@@ -74,7 +74,7 @@ const DRAWN: Drawn = {
   boxes: [],
   states: [],
   problems: [],
-  strong: { line: "", dead: "" },
+  heads: { line: "", dead: "" },
   lines: [],
 };
 
@@ -140,6 +140,7 @@ const Field = ({
       drawn={DRAWN}
       scope={DEFAULTS_SCOPE}
       os={os}
+      onAdd={() => {}}
       onEdit={async (edit) => {
         edits.push(edit);
         return makes;

@@ -221,6 +221,44 @@ fn a_secret_recording_is_dropped_by_a_tap_also_without_its_release() {
     assert_eq!(keyboard.phase(), (false, false));
 }
 
+/// No microphone stays open unseen: a key let go of before its hold time drops
+/// what it recorded in secret, whichever of its boxes in the recording is gone.
+#[test]
+fn a_short_tap_leaves_no_secret_recording_whatever_box_of_it_is_gone() {
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let whole = a_start_and_a_hold(platform, library);
+    let boxes: Vec<String> = exits_of(&whole, platform)
+        .iter()
+        .filter(|exit| matches!(exit.on, On::Time | On::Release))
+        .filter(|exit| exit.keys.as_deref() == Some("ctrl+x"))
+        .map(|exit| exit.id.clone())
+        .collect();
+    assert!(boxes.len() > 1, "{boxes:?}");
+    let mut taken = 0;
+    for picked in 1..1usize << boxes.len() {
+        let gone: Vec<String> = (0..boxes.len())
+            .filter(|at| picked >> at & 1 == 1)
+            .map(|at| boxes[at].clone())
+            .collect();
+        let Ok(settings) = without(&whole, &gone, platform) else {
+            continue;
+        };
+        let mut keyboard = Keyboard::new(&settings, platform, library);
+        keyboard.press("ctrl+x");
+        keyboard.until(keyboard.now + 40);
+        keyboard.release("ctrl+x");
+        keyboard.until(keyboard.now + 3 * HOLD_MS);
+        assert_eq!(
+            keyboard.phase(),
+            (false, false),
+            "{gone:?}: {:?}",
+            keyboard.did
+        );
+        taken += 1;
+    }
+    assert!(taken > 0);
+}
+
 // ---- The second description --------------------------------------------------
 
 /// A key down: its combination, since when, and whether its hold time passed.

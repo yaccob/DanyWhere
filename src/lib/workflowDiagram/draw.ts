@@ -978,7 +978,7 @@ export interface DrawnCircle {
   at: DrawnAt;
 }
 
-/** A line as a page that lets it stand out reads it. */
+/** A line as a page that lets the others recede reads it. */
 export interface DrawnLine {
   k: number;
   into: boolean;
@@ -1002,9 +1002,9 @@ export interface Drawn {
   states: DrawnCircle[];
   /** The lines, each by the box it leads to (`into`) or away from. */
   lines: DrawnLine[];
-  /** The colours a page draws a line in that is to stand out, by whether
-   * it ever happens. */
-  strong: { line: string; dead: string };
+  /** The colours of the lines' heads, by whether a line ever happens, for a
+   * page that draws paler ones. */
+  heads: { line: string; dead: string };
   /** What didn't fit the drawing's rules (none for a good picture). */
   problems: string[];
 }
@@ -1415,7 +1415,7 @@ async function drawLaidOut(
       path,
       dead: !!boxes[Number(id.slice(1, -1))].dead,
     })),
-    strong: { line: palette.ink, dead: palette.mutedInk },
+    heads: { line: palette.line, dead: palette.mutedInk },
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
     boxes: boxes
       .map((b) => ({

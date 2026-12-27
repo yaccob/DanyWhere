@@ -114,13 +114,19 @@ export const downloadProblem = (error: string): DownloadProblem => {
   if (/verification failed|file is corrupt|failed to verify/i.test(error)) {
     return { kind: "corrupt" };
   }
-  if (/no space left|os error 28|enospc|disk full/i.test(error)) {
+  // Windows says a full disk in the system's language; `StorageFull` is its
+  // name in Rust, which a speech model's download tells.
+  if (
+    /no space left|not enough space|StorageFull|os error 28|enospc|disk full/i.test(
+      error,
+    )
+  ) {
     return { kind: "disk_full" };
   }
-  const http = /\bHTTP (\d{3})\b/.exec(error);
-  if (http) return { kind: "server", status: Number(http[1]) };
+  const http = /\bHTTP (\d{3})\b|\bkind: Status\((\d{3})/.exec(error);
+  if (http) return { kind: "server", status: Number(http[1] ?? http[2]) };
   if (
-    /stalled|no response within|error sending request|connection|timed out|dns|network|incomplete/i.test(
+    /stalled|no response within|error sending request|connection|timed ?out|dns|network|incomplete|reqwest::Error/i.test(
       error,
     )
   ) {

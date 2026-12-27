@@ -32,6 +32,7 @@ mod log_capture;
 mod private_file;
 pub mod profile_file;
 pub mod recording;
+pub mod recordings_limit;
 pub mod recordings_without_entry;
 pub mod reset_backup;
 pub mod save_queue;

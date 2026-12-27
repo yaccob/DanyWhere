@@ -23,7 +23,7 @@ export const useScopePlace = (): string => {
 /**
  * DanyWhere: as `useState`, for what is begun on a page of the defaults or
  * of a profile and waits for an Enter or a button (a word, a new list's
- * name, a new exit). A page that turns to another profile keeps its
+ * name). A page that turns to another profile keeps its
  * components and with them a `useState`; this belongs to the profile it was
  * begun in: the other one shows its own, and it is there again once its
  * profile's page is, for as long as the window is open. An answer that comes

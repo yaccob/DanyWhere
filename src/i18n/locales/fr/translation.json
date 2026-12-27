@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Application",
-        "output": "Sortie",
         "transcription": "Transcription",
         "history": "Historique",
         "experimental": "Expérimental"
@@ -1305,6 +1304,7 @@
           "title": "Aperçu en direct avec n'importe quel modèle vocal",
           "description": "Affiche vos mots dans l'overlay « Live » pendant que vous parlez, quel que soit le modèle choisi. Un second modèle, Nemotron Streaming 3.5, écoute uniquement pour l'aperçu ; le texte inséré vient toujours de votre modèle. Pour les dictées dans l'une des 28 langues que connaît Nemotron Streaming 3.5. Utilise environ 1 Go de mémoire pendant la dictée.",
           "needsModel": "Nécessite le modèle vocal Nemotron Streaming 3.5. Le télécharger ici ne change pas votre modèle vocal.",
+          "needsModelHere": "Quand cet ordinateur transcrit, l’aperçu nécessite le modèle vocal Nemotron Streaming 3.5. Le télécharger ici ne change pas votre modèle vocal.",
           "download": "Télécharger ({{size}})",
           "preparing": "DanyWhere prépare l'aperçu pour cet ordinateur. D'ici là, l'overlay n'affiche aucun mot.",
           "unavailable": "Impossible sur cet ordinateur.",
@@ -2337,7 +2337,7 @@
         "toServerUnnamed": "Envoyé au serveur : {{items}}",
         "viaServer": "Envoyé au serveur {{server}} et, par son intermédiaire, à {{provider}} : {{items}}",
         "viaServerUnnamed": "Envoyé au serveur et, par son intermédiaire, à {{provider}} : {{items}}",
-        "keyToServer": "Votre clé API pour {{provider}} est partie avec vers le serveur.",
+        "keyToServer": "Votre clé API pour {{provider}} est aussi partie vers le serveur.",
         "failedTo": "Envoyé à {{provider}}, sans résultat : {{items}}",
         "failedMaybeTo": "Peut-être arrivé chez {{provider}} ; aucune réponse n'est venue : {{items}}",
         "failedToUnknown": "Envoyé au fournisseur du post-traitement, sans résultat : {{items}}",
@@ -2348,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Peut-être arrivé au serveur ; aucune réponse n'est venue : {{items}}",
         "failedPassedOn": "Le serveur l'a transmis à {{provider}}.",
         "failedMaybePassedOn": "Le serveur l'a peut-être transmis à {{provider}}.",
-        "keyMaybeToServer": "Votre clé API pour {{provider}} est peut-être partie avec vers le serveur.",
+        "keyMaybeToServer": "Votre clé API pour {{provider}} est peut-être aussi partie vers le serveur.",
         "fromHistory": "Depuis l'historique : {{sent}}",
         "unknownWhetherSent": "Le post-traitement n'a donné aucun résultat. On ne sait pas si la dictée a été envoyée pour cela.",
         "notCertain": "Pas certain, aucune réponse n'est venue : {{sent}}",
@@ -2469,7 +2469,7 @@
       "instructionField": {
         "label": "Votre instruction pour ce post-traitement",
         "placeholder": "p. ex. Traduis-le en anglais",
-        "hint": "S'exécute avec les instructions actives, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
+        "hint": "S'exécute avec les prompts actifs, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
         "run": "Post-traiter",
         "cancel": "Annuler",
         "dictate": "Dicter l'instruction",
@@ -2622,7 +2622,17 @@
         "description": "Quand l'ensemble des enregistrements dépasse cet espace, les plus anciens sont supprimés. Leurs transcriptions restent dans l'historique. Les enregistrements conservés définitivement (★) et les fichiers transcrits ne sont jamais supprimés automatiquement.",
         "unlimited": "Illimité",
         "usage": "Les enregistrements occupent {{size}}",
-        "protectedOverLimit": "Les enregistrements conservés définitivement et les fichiers transcrits occupent à eux seuls {{size}}, plus que cette limite. Parmi les autres enregistrements, seul le plus récent est conservé."
+        "protectedOverLimit": "Les enregistrements conservés définitivement et les fichiers transcrits occupent à eux seuls {{size}}, plus que cette limite. Parmi les autres enregistrements, seul le plus récent est conservé.",
+        "deletes": "Cela supprime maintenant {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} enregistrements",
+        "recordingsCount_one": "{{count, number}} enregistrement",
+        "recordingsCount_two": "{{count, number}} enregistrements",
+        "recordingsCount_few": "{{count, number}} enregistrements",
+        "recordingsCount_many": "{{count, number}} enregistrements",
+        "recordingsCount_other": "{{count, number}} enregistrements",
+        "oldest": "Le plus ancien date du {{date}}.",
+        "textsStay": "Les textes restent dans l'historique.",
+        "cantUndo": "Cette action est irréversible."
       },
       "alwaysOnMicrophone": {
         "label": "Microphone toujours actif",
@@ -2953,11 +2963,6 @@
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
         "desktop": "Sous Wayland, le bureau distribue les raccourcis : les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau."
       },
-      "withoutEnd": {
-        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
-        "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
-        "note": "Dans les cercles marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
-      },
       "pieces": {
         "heading": "Pour tout le flux de travail, sauf indication contraire d'une boîte :",
         "text": "Emporter les morceaux de texte : {{along}} · Morceaux de texte ensuite : {{after}}",
@@ -3033,13 +3038,13 @@
       },
       "list": {
         "title": "En liste",
-        "caption": "Toutes les boîtes du schéma : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène.",
-        "circle": "Cercle",
+        "caption": "Toutes les boîtes du schéma : l'état qu'elle quitte, sa touche, ce qui se passe et où elle mène.",
+        "circle": "État",
         "key": "Touche",
         "does": "Ce qui se passe",
         "to": "Mène à",
         "rest": "Repos (0)",
-        "circleNumber": "cercle {{n}}",
+        "circleNumber": "état {{n}}",
         "toRest": "retour au repos",
         "nothing": "rien",
         "notHere": "(ne fonctionne pas ici)"
@@ -3066,12 +3071,12 @@
         "boxes_other": "{{count}} boîtes",
         "keys": {
           "along": "Flèches : le long des lignes",
-          "over": "Flèches : de cercle en cercle",
+          "over": "Flèches : d'état en état",
           "change": "{{key}} : modifier",
           "add": "{{key}} : nouvelle boîte",
           "remove": "{{key}} : supprimer",
           "rest": "{{key}} : au repos",
-          "take": "{{key}} : choisir ce cercle",
+          "take": "{{key}} : choisir cet état",
           "pan": "{{key}} et flèches : déplacer le schéma",
           "find": "{{key}} : rechercher"
         }
@@ -3090,13 +3095,13 @@
       },
       "hints": {
         "other": "Le flux de travail a un problème que cette version ne sait pas nommer ({{code}}).",
-        "key-twice": "Deux boîtes d'un même cercle réagissent à {{keys}}.",
+        "key-twice": "Deux boîtes d'un même état réagissent à {{keys}}.",
         "release-without-press": "Une boîte relâche {{keys}}, qui n'est pas enfoncée à cet endroit.",
         "time-where-none-runs": "Une boîte attend le délai de {{keys}}, qui ne court pas à cet endroit.",
-        "no-way-to-rest": "Depuis un cercle, aucun chemin ne ramène au repos.",
-        "unreachable": "Un cercle est inaccessible depuis le repos.",
+        "no-way-to-rest": "Depuis un état, aucun chemin ne ramène au repos.",
+        "unreachable": "Un état est inaccessible depuis le repos.",
         "step-needs": "Une étape de {{keys}} manque de ce dont elle a besoin.",
-        "phase-conflict": "Deux chemins vers un même cercle laissent l'enregistrement dans des états différents.",
+        "phase-conflict": "Deux chemins vers un même état ne laissent pas le même enregistrement en cours.",
         "recording-left-running": "Une boîte de {{keys}} revient au repos alors que l'enregistrement tourne encore.",
         "exit-twice": "Deux boîtes portent le même nom.",
         "missing-key": "Une boîte ne nomme aucune touche.",
@@ -3132,15 +3137,16 @@
         "changeBox": "Modifier « {{event}} » dans {{circle}}",
         "boxIn": "« {{event}} » dans {{circle}}",
         "boxDoes": "{{event}} : {{does}}",
-        "notAnExit": "Cette boîte est une touche relâchée là où rien ne l'attend ; ce n'est pas une sortie à part. Ajoutez plutôt une sortie depuis son cercle.",
+        "notAnExit": "Cette boîte est une touche relâchée là où rien ne l'attend ; ce n'est pas une sortie à part. Ajoutez plutôt une sortie depuis son état.",
         "key": "Touche : {{keys}}",
         "changeKey": "Changer la touche",
         "chooseKey": "Choisir la touche",
-        "chooseBackKey": "Choisir la touche de retour",
+        "chooseOtherKey": "Choisir une autre touche",
         "pressKeys": "Appuyez sur les touches …",
         "noKeyYet": "Aucune touche choisie pour l'instant",
-        "noBackKeyYet": "Touche de retour au repos : aucune choisie pour l'instant",
-        "backKey": "Touche de retour au repos : {{keys}}",
+        "noBackKeyYet": "Du nouvel état vers le repos : aucune touche choisie pour l'instant",
+        "backKey": "Du nouvel état vers le repos : avec {{keys}}",
+        "backKeyTo": "Du nouvel état vers {{circle}} : avec {{keys}}",
         "backDoes": "Au retour, il fait",
         "event": "Événement",
         "newEvent": "Événement de la nouvelle sortie",
@@ -3152,15 +3158,24 @@
         "target": "Mène à",
         "newTarget": "Où mène la nouvelle sortie",
         "rest": "repos",
-        "circleNotDrawn": "cercle {{n}} du flux de travail (absent du schéma)",
-        "newCircle": "un nouveau cercle",
+        "stateTo": "l'état {{n}}",
+        "stateFrom": "l'état {{n}}",
+        "stateIn": "l'état {{n}}",
+        "restTo": "l'état de repos",
+        "restFrom": "l'état de repos",
+        "restIn": "l'état de repos",
+        "circleNotDrawn": "{{circle}} du flux de travail (absent du schéma)",
+        "newCircle": "un nouvel état",
+        "newStatePart": "Le nouvel état",
+        "newStateWhy": "Chaque état a besoin d'un chemin de retour au repos. Vous ajoutez ensuite les autres sorties dans le schéma, au cercle du nouvel état.",
+        "newStateName": "Nom du nouvel état",
         "pickTarget": "Choisir dans le schéma",
         "picking": "Cliquez sur le cercle où elle doit mener ; le cercle 0 est le repos.",
         "remove": "Supprimer la sortie",
         "add": "Ajouter une sortie",
-        "addFrom": "Ajouter une sortie : {{circle}}",
+        "addFrom": "Ajouter une sortie depuis {{circle}}",
         "addConfirm": "Ajouter",
-        "from": "De",
+        "from": "Depuis",
         "does": "Fait",
         "doesNothing": "rien",
         "command": "Commande",
@@ -3180,7 +3195,7 @@
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
           "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière."
         },
-        "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour.",
+        "newCircleWaits": "Le nouvel état n'est enregistré qu'avec son chemin de retour au repos : choisissez d'abord la touche pour cela.",
         "commandsCount": "Commandes venues de l'extérieur ({{n}})",
         "holdForAll": "pour toutes",
         "holdForAllMs": "pour toutes ({{ms}} ms)",
@@ -3188,14 +3203,13 @@
         "commandsWhy": "Un autre programme ou un script peut aussi commander DanyWhere ici, sans touche.",
         "commandsDontEnd": "Une commande venue de l'extérieur ne termine pas l'enregistrement ici.",
         "commandsHow": "Il lance DanyWhere avec l'une de ces commandes :",
-        "noCommandsHere": "Ce cercle ne prend aucune commande venue de l'extérieur.",
-        "commandsElsewhere": "Commandes dans des cercles que le schéma ne montre pas ({{n}})",
+        "noCommandsHere": "Cet état ne prend aucune commande venue de l'extérieur.",
+        "commandsElsewhere": "Commandes dans des états que le schéma ne montre pas ({{n}})",
         "addCommand": "Ajouter une commande",
         "onlySwitches": "passer seulement à un autre état",
         "circleName": "Nom",
         "circleNameShown": "Affiché près du cercle dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
         "circleNameInPicture": "Affiché près du cercle dans le diagramme.",
-        "keyBack": "Touche de retour : {{keys}}",
         "endKey": "Touche qui le termine : {{keys}}",
         "chooseEndKey": "Choisir la touche de fin",
         "endsLike": "Se termine comme",
@@ -3209,13 +3223,13 @@
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
         "breaks": {
-          "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un cercle.",
+          "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un état.",
           "releaseWithoutPress": "Non enregistré : une touche serait relâchée là où elle ne peut pas être enfoncée.",
           "timeWhereNoneRuns": "Non enregistré : aucune touche n'y est maintenue, donc aucune durée de maintien ne peut courir.",
-          "noWayToRest": "Non enregistré : depuis un cercle, aucun chemin ne ramènerait au repos.",
+          "noWayToRest": "Non enregistré : depuis un état, aucun chemin ne ramènerait au repos.",
           "recordingLeftRunning": "Non enregistré : un enregistrement resterait en cours sans moyen de le terminer.",
           "stepNeeds": "Non enregistré : une étape s'exécuterait là où ce dont elle a besoin manque.",
-          "phaseConflict": "Non enregistré : deux chemins vers un même cercle laisseraient l'enregistrement dans des états différents, par exemple en cours et arrêté.",
+          "phaseConflict": "Non enregistré : deux chemins vers un même état ne laisseraient pas le même enregistrement en cours, par exemple l'un en laisserait un et l'autre aucun.",
           "missingKey": "Non enregistré : la sortie a besoin d'une touche.",
           "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche.",
           "checkNamesPlace": "Non enregistré : les noms sont vérifiés une fois, juste après la reconnaissance du texte.",
@@ -3236,7 +3250,7 @@
         "postProcessNever": "Ce profil ne fait jamais de post-traitement. Activez d'abord le post-traitement pour lui.",
         "postProcessNeverInDefaults": "Le post-traitement est désactivé dans les paramètres de base. Activez-le d'abord.",
         "deliveryNotCarriedOut": "Ces étapes ne peuvent pas livrer le texte : une touche exige que le texte soit inséré, et le texte ne va qu'à un seul endroit.",
-        "endStepsDiffer": "Cette fin part aussi d'autres cercles, et la fin de l'enregistrement exécute les mêmes étapes pour toutes. Modifiez-les de la même façon."
+        "endStepsDiffer": "Cette fin part aussi d'autres états, et la fin de l'enregistrement exécute les mêmes étapes pour toutes. Modifiez-les de la même façon."
       },
       "keyOfWorkflow": "Une touche du flux de travail utilise déjà ce raccourci",
       "keyOfWorkflowIn": "Une touche du flux de travail de « {{profile}} » utilise déjà ce raccourci",
@@ -3491,13 +3505,13 @@
         "find": "Rechercher"
       },
       "find": {
-        "search": "Touche, étape, prompt ou cercle",
+        "search": "Touche, étape, prompt ou état",
         "press": "Appuyer sur une touche",
         "boxesOf": "Boîtes avec {{keys}}",
         "noBox": "Aucune boîte n'a {{keys}}.",
         "all": "Tout afficher",
         "appKey": "{{keys}} est « {{name}} », un raccourci de toute l'application.",
-        "cancelKey": "{{keys}} annule l'enregistrement, dans chaque cercle."
+        "cancelKey": "{{keys}} annule l'enregistrement, dans chaque état."
       },
       "notes": {
         "count_zero": "{{count}} remarques",
@@ -3507,7 +3521,15 @@
         "count_many": "{{count}} remarques",
         "count_other": "{{count}} remarques"
       },
-      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien."
+      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
+      "withoutEnd": {
+        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
+        "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
+        "note": "Dans les états marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
+      },
+      "addHere": {
+        "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."
+      }
     }
   },
   "footer": {
@@ -3859,7 +3881,10 @@
       "passwordManager": "Déverrouillez {{name}} ou fermez sa fenêtre.",
       "lockScreen": "Verrouillez l'écran (⌃⌘Q) et déverrouillez-le avec le mot de passe."
     },
-    "noEnd": "Aucune touche ne termine cet enregistrement avec son texte. « {{insert}} » le fait.",
+    "previewHint": {
+      "missing": "Pas d'aperçu en direct : {{model}} n'est pas téléchargé.",
+      "download": "Télécharger : {{place}}"
+    },
     "keyHint": {
       "tooShort": "Trop court – maintenez pour dicter",
       "elevated": "Ici, DanyWhere n'entend pas vos touches : ce programme s'exécute en tant qu'administrateur."
@@ -3884,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Texte avec cette dictée : {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contexte : {{what}}"
+    "contextPiecesSign": "Contexte : {{what}}",
+    "noEnd": "Aucune touche ne termine cet enregistrement avec son texte. « {{insert}} » le fait."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

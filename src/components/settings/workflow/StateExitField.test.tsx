@@ -219,8 +219,54 @@ describe("a state on the page", () => {
     expect(within(newState()!).getByText("Key that ends it: T")).toBeTruthy();
   });
 
+  test("a look at another target loses neither the new state's name nor its key back", async () => {
+    await show(at("a dictation on a letter, back in the state"));
+    await clickRest();
+    await key("ControlLeft", "F9");
+    await type("English", NEW_NAME);
+    await press(
+      within(newState()!).getByRole("button", { name: "Choose Another Key" }),
+    );
+    await pressKeys("ControlLeft", "F8");
+    const back = "From the new state back to rest: with Ctrl+F8";
+    expect(within(newState()!).getByText(back)).toBeTruthy();
+    await choose("Where the new exit leads", /Letters/);
+    expect(newState() === null).toBe(true);
+    await choose("Where the new exit leads", "a new state");
+    const part = within(newState()!);
+    expect((part.getByLabelText(NEW_NAME) as HTMLInputElement).value).toBe(
+      "English",
+    );
+    expect(part.getByText(back)).toBeTruthy();
+    await press(button("Add"));
+    const added = JSON.stringify(edits());
+    expect(edits().length).toBe(1);
+    for (const said of ["English", "f9", "f8"])
+      expect(added.toLowerCase()).toContain(said.toLowerCase());
+  });
+
   // The words of "leads to", "from" and "in", each with a value after it.
   const CASES = {
+    fr: {
+      to: [
+        "Mène à",
+        "l'état de repos",
+        /^l'état \d+ · Letters$/,
+        "un nouvel état",
+      ],
+      heading: /^Ajouter une sortie depuis l'état \d+ · Letters$/,
+      back: "Du nouvel état vers le repos : avec Ctrl+F9",
+    },
+    it: {
+      to: [
+        "Dove porta",
+        "a riposo",
+        /^allo stato \d+ · Letters$/,
+        "a un nuovo stato",
+      ],
+      heading: /^Aggiungi un'uscita dallo stato \d+ · Letters$/,
+      back: "Dal nuovo stato di nuovo a riposo: con Ctrl+F9",
+    },
     de: {
       to: [
         "Führt zu",
@@ -558,22 +604,20 @@ describe("a state on the page", () => {
     ).toBe(1);
   });
 
-  test("nothing typed is lost: the form keeps its name and key, and a restart waits for them", async () => {
-    await show(0);
-    await clickRest();
-    await key("ControlLeft", "F9");
-    expect(anyDraftHeld()).toBe(true);
-    await type("English", NEW_NAME);
-    await press(button("Close"));
-    expect(anyDraftHeld()).toBe(true);
-    await clickRest();
-    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe(
-      "English",
-    );
-    expect(field().getByText("Key: Ctrl+F9")).toBeTruthy();
-    await press(button("Cancel"));
-    await clickRest();
-    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  test("a restart waits for the name and key typed, and either way out of the field ends them", async () => {
+    for (const way of ["Cancel", "Close"]) {
+      await show(0);
+      await clickRest();
+      await key("ControlLeft", "F9");
+      expect(anyDraftHeld()).toBe(true);
+      await type("English", NEW_NAME);
+      await press(button(way));
+      expect(anyDraftHeld()).toBe(false);
+      await clickRest();
+      const name = field().getByLabelText(NEW_NAME) as HTMLInputElement;
+      expect(name.value).toBe("");
+      expect(field().getByText("No key chosen yet")).toBeTruthy();
+    }
   });
 
   test("in every language, with no raw text", async () => {

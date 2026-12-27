@@ -68,7 +68,7 @@ fn without_an_end(exit: &Exit) -> Option<Edit> {
 
 struct Run {
     ports: FakePorts,
-    coordinator: TranscriptionCoordinator,
+    coordinator: Arc<TranscriptionCoordinator>,
     offers: Receiver<Option<u32>>,
     /// What went to the language model.
     requests: Receiver<serde_json::Value>,
@@ -96,7 +96,7 @@ fn run(script: Script, settings: impl Fn(&str) -> AppSettings) -> Run {
     let collection = Arc::new(collection_in(dir.path()));
     let ports = FakePorts::new(script).with_collection(collection.clone());
     let (offers, heard) = channel();
-    let coordinator = TranscriptionCoordinator::with_runner(Offering {
+    let coordinator = Arc::new(TranscriptionCoordinator::with_runner(Offering {
         flow: FlowRunner {
             ports: ports.clone(),
             settings,
@@ -106,7 +106,10 @@ fn run(script: Script, settings: impl Fn(&str) -> AppSettings) -> Run {
         },
         kept: Arc::new(kept),
         offers,
-    });
+    }));
+    // As in the app: the end of the work on a text frees the coordinator for
+    // the next recording.
+    ports.tell(&coordinator);
     Run {
         ports,
         coordinator,
@@ -224,8 +227,12 @@ fn a_cancel_at_the_same_moment_leaves_one_text_or_none_and_no_recording() {
         // The next one is a recording of its own, with an offer of its own.
         let next = run.starts();
         assert_ne!(next, turn);
+        // A late click on the first one's offer ends neither this one nor its
+        // offer.
         run.coordinator.insert_recording(turn);
-        assert!(run.coordinator.phase().records_shown() || insert_first);
+        let told = run.offers.recv_timeout(Duration::from_millis(200));
+        assert!(told.is_err(), "{told:?}");
+        assert!(run.coordinator.phase().records_shown());
         run.coordinator.insert_recording(next);
         run.ports.expect_finished(SOON, "the next one");
         assert_eq!(run.pasted(), [("hello".to_string(), String::new())]);

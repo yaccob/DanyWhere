@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikasi",
-        "output": "Keluaran",
         "transcription": "Transkripsi",
         "history": "Riwayat",
         "experimental": "Eksperimental"
@@ -1305,6 +1304,7 @@
           "title": "Pratinjau langsung dengan model apa pun",
           "description": "Menampilkan kata-kata Anda di overlay Waktu Nyata saat Anda berbicara, apa pun model yang Anda pilih. Model kedua, Nemotron Streaming 3.5, ikut mendengarkan hanya untuk pratinjau; teks yang disisipkan tetap berasal dari model Anda. Untuk dikte dalam salah satu dari 28 bahasa yang dikenal Nemotron Streaming 3.5. Memakai sekitar 1 GB memori selama Anda mendikte.",
           "needsModel": "Memerlukan model Nemotron Streaming 3.5. Mengunduhnya di sini tidak mengubah model Anda.",
+          "needsModelHere": "Saat komputer ini yang mentranskripsikan, pratinjau memerlukan model Nemotron Streaming 3.5. Mengunduhnya di sini tidak mengubah model Anda.",
           "download": "Unduh ({{size}})",
           "preparing": "DanyWhere sedang menyiapkan pratinjau untuk komputer ini. Sampai selesai, overlay tidak menampilkan kata-kata.",
           "unavailable": "Tidak dapat dilakukan di komputer ini.",
@@ -2622,7 +2622,17 @@
         "description": "Jika semua rekaman bersama-sama memakai lebih banyak ruang dari ini, rekaman tertua dihapus. Transkripsinya tetap ada di riwayat. Rekaman yang disimpan permanen (★) dan file yang ditranskripsi tidak pernah dihapus otomatis.",
         "unlimited": "Tanpa Batas",
         "usage": "Rekaman memakai {{size}}",
-        "protectedOverLimit": "Rekaman yang disimpan permanen dan file yang ditranskripsi saja sudah memakai {{size}}, lebih dari batas ini. Dari rekaman lainnya, hanya yang terbaru yang disimpan."
+        "protectedOverLimit": "Rekaman yang disimpan permanen dan file yang ditranskripsi saja sudah memakai {{size}}, lebih dari batas ini. Dari rekaman lainnya, hanya yang terbaru yang disimpan.",
+        "deletes": "Ini menghapus {{recordings}} sekarang.",
+        "recordingsCount_zero": "{{count, number}} rekaman",
+        "recordingsCount_one": "{{count, number}} rekaman",
+        "recordingsCount_two": "{{count, number}} rekaman",
+        "recordingsCount_few": "{{count, number}} rekaman",
+        "recordingsCount_many": "{{count, number}} rekaman",
+        "recordingsCount_other": "{{count, number}} rekaman",
+        "oldest": "Yang tertua dari {{date}}.",
+        "textsStay": "Teksnya tetap ada di riwayat.",
+        "cantUndo": "Ini tidak dapat diurungkan."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon Selalu Aktif",
@@ -2953,11 +2963,6 @@
         "no_library": "Implementasi Keyboard diatur ke Tidak Ada: DanyWhere tidak mendaftarkan tombol apa pun, jadi tombol di diagram tidak berfungsi di sini; perintah dari luar memulai rekaman teks dan menyelesaikannya.",
         "desktop": "Di Wayland, desktop yang membagikan pintasan: tombol di diagram baru berfungsi setelah kamu menetapkannya di pengaturan desktop."
       },
-      "withoutEnd": {
-        "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
-        "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
-        "note": "Di lingkaran bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
-      },
       "pieces": {
         "heading": "Untuk seluruh alur kerja, kecuali kotak menyatakan lain:",
         "text": "Bawa potongan teks: {{along}} · Potongan teks sesudahnya: {{after}}",
@@ -3033,13 +3038,13 @@
       },
       "list": {
         "title": "Sebagai Daftar",
-        "caption": "Setiap kotak diagram: lingkaran asalnya, tombolnya, apa yang terjadi, dan ke mana menuju.",
-        "circle": "Lingkaran",
+        "caption": "Setiap kotak diagram: keadaan asalnya, tombolnya, apa yang terjadi, dan ke mana menuju.",
+        "circle": "Keadaan",
         "key": "Tombol",
         "does": "Yang terjadi",
         "to": "Menuju",
         "rest": "Diam (0)",
-        "circleNumber": "lingkaran {{n}}",
+        "circleNumber": "keadaan {{n}}",
         "toRest": "kembali ke diam",
         "nothing": "tidak ada",
         "notHere": "(tidak berfungsi di sini)"
@@ -3066,12 +3071,12 @@
         "boxes_other": "{{count}} kotak",
         "keys": {
           "along": "Tombol panah: mengikuti garis",
-          "over": "Tombol panah: dari lingkaran ke lingkaran",
+          "over": "Tombol panah: dari keadaan ke keadaan",
           "change": "{{key}}: ubah",
           "add": "{{key}}: kotak baru",
           "remove": "{{key}}: hapus",
           "rest": "{{key}}: ke diam",
-          "take": "{{key}}: pilih lingkaran ini",
+          "take": "{{key}}: pilih keadaan ini",
           "pan": "{{key}} dan tombol panah: geser diagram",
           "find": "{{key}}: cari"
         }
@@ -3090,13 +3095,13 @@
       },
       "hints": {
         "other": "Alur kerja punya masalah yang tidak dapat disebutkan versi ini ({{code}}).",
-        "key-twice": "Dua kotak pada satu lingkaran bereaksi terhadap {{keys}}.",
+        "key-twice": "Dua kotak pada satu keadaan bereaksi terhadap {{keys}}.",
         "release-without-press": "Sebuah kotak melepas {{keys}}, yang tidak sedang ditekan di sana.",
         "time-where-none-runs": "Sebuah kotak menunggu waktu {{keys}}, yang tidak berjalan di sana.",
-        "no-way-to-rest": "Dari satu lingkaran tidak ada jalan kembali ke diam.",
-        "unreachable": "Satu lingkaran tidak dapat dicapai dari diam.",
+        "no-way-to-rest": "Dari satu keadaan tidak ada jalan kembali ke diam.",
+        "unreachable": "Satu keadaan tidak dapat dicapai dari diam.",
         "step-needs": "Sebuah langkah {{keys}} kekurangan apa yang dibutuhkannya.",
-        "phase-conflict": "Dua jalur ke satu lingkaran meninggalkan rekaman dalam keadaan berbeda.",
+        "phase-conflict": "Setelah dua jalur ke satu keadaan, rekaman yang berjalan tidak sama.",
         "recording-left-running": "Sebuah kotak {{keys}} kembali ke diam saat rekaman masih berjalan.",
         "exit-twice": "Dua kotak memiliki nama yang sama.",
         "missing-key": "Sebuah kotak tidak menyebut tombol.",
@@ -3132,15 +3137,16 @@
         "changeBox": "Ubah “{{event}}” di {{circle}}",
         "boxIn": "“{{event}}” di {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Kotak ini adalah tombol yang dilepas di tempat yang tidak menunggunya; ini bukan jalur keluar tersendiri. Tambahkan saja jalur keluar dari lingkarannya.",
+        "notAnExit": "Kotak ini adalah tombol yang dilepas di tempat yang tidak menunggunya; ini bukan jalur keluar tersendiri. Tambahkan saja jalur keluar dari keadaannya.",
         "key": "Tombol: {{keys}}",
         "changeKey": "Ubah Tombol",
         "chooseKey": "Pilih Tombol",
-        "chooseBackKey": "Pilih Tombol Kembali",
+        "chooseOtherKey": "Pilih Tombol Lain",
         "pressKeys": "Tekan tombolnya …",
         "noKeyYet": "Belum ada tombol dipilih",
-        "noBackKeyYet": "Tombol kembali ke diam: belum dipilih",
-        "backKey": "Tombol kembali ke diam: {{keys}}",
+        "noBackKeyYet": "Dari keadaan baru kembali ke diam: belum ada tombol yang dipilih",
+        "backKey": "Dari keadaan baru kembali ke diam: dengan {{keys}}",
+        "backKeyTo": "Dari keadaan baru kembali ke {{circle}}: dengan {{keys}}",
         "backDoes": "Dalam perjalanan kembali ia melakukan",
         "event": "Peristiwa",
         "newEvent": "Peristiwa jalur keluar baru",
@@ -3152,13 +3158,22 @@
         "target": "Menuju",
         "newTarget": "Ke mana jalur keluar baru menuju",
         "rest": "diam",
-        "circleNotDrawn": "lingkaran {{n}} dari alur kerja (tidak ada di gambar)",
-        "newCircle": "lingkaran baru",
+        "stateTo": "keadaan {{n}}",
+        "stateFrom": "keadaan {{n}}",
+        "stateIn": "keadaan {{n}}",
+        "restTo": "diam",
+        "restFrom": "diam",
+        "restIn": "diam",
+        "circleNotDrawn": "{{circle}} dari alur kerja (tidak ada di gambar)",
+        "newCircle": "keadaan baru",
+        "newStatePart": "Keadaan baru",
+        "newStateWhy": "Setiap keadaan memerlukan jalan kembali ke diam. Jalur keluar lain kamu tambahkan setelah itu di diagram, pada lingkaran keadaan baru.",
+        "newStateName": "Nama keadaan baru",
         "pickTarget": "Pilih di Gambar",
         "picking": "Klik lingkaran tujuannya; lingkaran 0 adalah diam.",
         "remove": "Hapus Jalur Keluar",
         "add": "Tambah Jalur Keluar",
-        "addFrom": "Tambah Jalur Keluar: {{circle}}",
+        "addFrom": "Tambah Jalur Keluar dari {{circle}}",
         "addConfirm": "Tambah",
         "from": "Dari",
         "does": "Melakukan",
@@ -3180,7 +3195,7 @@
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
           "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya."
         },
-        "newCircleWaits": "Lingkaran baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol kembali.",
+        "newCircleWaits": "Keadaan baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol untuk itu.",
         "commandsCount": "Perintah dari luar ({{n}})",
         "holdForAll": "untuk semua",
         "holdForAllMs": "untuk semua ({{ms}} ms)",
@@ -3188,14 +3203,13 @@
         "commandsWhy": "Program lain atau skrip juga dapat mengendalikan DanyWhere di sini, tanpa tombol.",
         "commandsDontEnd": "Perintah dari luar tidak mengakhiri rekaman di sini.",
         "commandsHow": "Program itu menjalankan DanyWhere dengan salah satu perintah ini:",
-        "noCommandsHere": "Lingkaran ini tidak menerima perintah dari luar.",
-        "commandsElsewhere": "Perintah di lingkaran yang tidak ada di gambar ({{n}})",
+        "noCommandsHere": "Keadaan ini tidak menerima perintah dari luar.",
+        "commandsElsewhere": "Perintah di keadaan yang tidak ada di gambar ({{n}})",
         "addCommand": "Tambah Perintah",
         "onlySwitches": "hanya beralih ke keadaan lain",
         "circleName": "Nama",
         "circleNameShown": "Tampil di samping lingkaran pada diagram, serta di overlay dan pada ikon DanyWhere selama keadaan ini berlaku. Tanpa nama, yang tampil adalah nomornya.",
         "circleNameInPicture": "Tampil di samping lingkaran pada diagram.",
-        "keyBack": "Tombol kembali: {{keys}}",
         "endKey": "Tombol yang mengakhiri: {{keys}}",
         "chooseEndKey": "Pilih Tombol Akhir",
         "endsLike": "Berakhir seperti",
@@ -3209,13 +3223,13 @@
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
         "breaks": {
-          "keyTwice": "Tidak disimpan: tombol itu lalu akan melakukan dua hal dalam satu lingkaran.",
+          "keyTwice": "Tidak disimpan: tombol itu lalu akan melakukan dua hal dalam satu keadaan.",
           "releaseWithoutPress": "Tidak disimpan: sebuah tombol akan dilepas di tempat ia tidak mungkin ditekan.",
           "timeWhereNoneRuns": "Tidak disimpan: tidak ada tombol yang ditahan di sana, jadi waktu tahan tidak bisa berjalan.",
-          "noWayToRest": "Tidak disimpan: dari satu lingkaran tidak akan ada jalan kembali ke diam.",
+          "noWayToRest": "Tidak disimpan: dari satu keadaan tidak akan ada jalan kembali ke diam.",
           "recordingLeftRunning": "Tidak disimpan: sebuah rekaman akan terus berjalan tanpa cara mengakhirinya.",
           "stepNeeds": "Tidak disimpan: sebuah langkah akan berjalan di tempat yang kekurangan apa yang dibutuhkannya.",
-          "phaseConflict": "Tidak disimpan: dua jalur ke satu lingkaran akan meninggalkan rekaman dalam keadaan berbeda, misalnya berjalan dan tidak berjalan.",
+          "phaseConflict": "Tidak disimpan: setelah dua jalur ke satu keadaan, rekaman yang berjalan tidak akan sama, misalnya yang satu ada dan yang lain tidak ada.",
           "missingKey": "Tidak disimpan: jalur keluar membutuhkan tombol.",
           "unreadableKey": "Tidak disimpan: DanyWhere tidak bisa membaca tombol itu.",
           "checkNamesPlace": "Tidak disimpan: nama diperiksa sekali, tepat setelah teks dikenali.",
@@ -3236,7 +3250,7 @@
         "postProcessNever": "Profil ini tidak pernah melakukan pascaproses. Aktifkan dulu pascaproses untuknya.",
         "postProcessNeverInDefaults": "Pascaproses dimatikan di pengaturan dasar. Aktifkan dulu.",
         "deliveryNotCarriedOut": "Dengan langkah-langkah ini teks tidak bisa sampai: sebuah tombol memerlukan teks yang disisipkan, dan teks hanya pergi ke satu tempat.",
-        "endStepsDiffer": "Akhir ini juga keluar dari lingkaran lain, dan akhir rekaman menjalankan langkah yang sama untuk semuanya. Ubah semuanya dengan cara yang sama."
+        "endStepsDiffer": "Akhir ini juga keluar dari keadaan lain, dan akhir rekaman menjalankan langkah yang sama untuk semuanya. Ubah semuanya dengan cara yang sama."
       },
       "keyOfWorkflow": "Sebuah tombol alur kerja sudah memakai pintasan ini",
       "keyOfWorkflowIn": "Sebuah tombol alur kerja “{{profile}}” sudah memakai pintasan ini",
@@ -3491,13 +3505,13 @@
         "find": "Cari"
       },
       "find": {
-        "search": "Tombol, langkah, prompt, atau lingkaran",
+        "search": "Tombol, langkah, prompt, atau keadaan",
         "press": "Tekan Tombol",
         "boxesOf": "Kotak dengan {{keys}}",
         "noBox": "Tidak ada kotak dengan {{keys}}.",
         "all": "Tampilkan Semua",
         "appKey": "{{keys}} adalah “{{name}}”, pintasan untuk seluruh aplikasi.",
-        "cancelKey": "{{keys}} membatalkan rekaman, di setiap lingkaran."
+        "cancelKey": "{{keys}} membatalkan rekaman, di setiap keadaan."
       },
       "notes": {
         "count_zero": "{{count}} catatan",
@@ -3507,7 +3521,15 @@
         "count_many": "{{count}} catatan",
         "count_other": "{{count}} catatan"
       },
-      "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun."
+      "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun.",
+      "withoutEnd": {
+        "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
+        "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
+        "note": "Di keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
+      },
+      "addHere": {
+        "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."
+      }
     }
   },
   "footer": {
@@ -3859,7 +3881,10 @@
       "passwordManager": "Buka kunci {{name}} atau tutup jendelanya.",
       "lockScreen": "Kunci layar (⌃⌘Q) dan buka dengan kata sandi Anda."
     },
-    "noEnd": "Tidak ada tombol yang mengakhiri rekaman ini beserta teksnya. “{{insert}}” bisa.",
+    "previewHint": {
+      "missing": "Tidak ada pratinjau langsung: {{model}} belum diunduh.",
+      "download": "Unduh: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Terlalu singkat – tahan untuk mendikte",
       "elevated": "DanyWhere tak bisa mendengar tombol di sini: program ini berjalan sebagai administrator."
@@ -3884,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Teks dengan dikte ini: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Konteks: {{what}}"
+    "contextPiecesSign": "Konteks: {{what}}",
+    "noEnd": "Tidak ada tombol yang mengakhiri rekaman ini beserta teksnya. “{{insert}}” bisa."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

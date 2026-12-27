@@ -24,7 +24,8 @@ pub fn ids(settings: &AppSettings) -> BTreeSet<String> {
         .collect()
 }
 
-/// Puts `to` wherever the settings hold `from` as the chosen speech model.
+/// Puts `to` wherever the settings hold `from` as the chosen speech model,
+/// also where they note it as the person's choice.
 /// Which values are a profile's own stays as it is: equal ids stay equal.
 /// Returns whether anything changed.
 pub fn rename(settings: &mut AppSettings, from: &str, to: &str) -> bool {
@@ -49,7 +50,7 @@ pub fn rename(settings: &mut AppSettings, from: &str, to: &str) -> bool {
             changed = true;
         }
     }
-    changed
+    crate::server_model_choice::renamed(settings, from, to) || changed
 }
 
 #[cfg(test)]
