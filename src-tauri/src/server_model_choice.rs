@@ -16,6 +16,8 @@
 //! the server writes, the switch is settled and off; a model the person
 //! chooses themselves ends it too ([`chosen_by_person`]), so a local model
 //! chosen after that stays and the choice doesn't jump back at every link.
+//! One chosen after the sign-in for a profile or the defaults while another
+//! was in use leaves the switch due and stays all the same.
 //! A model of the server's the person chose stays while the server offers
 //! it, also where it lacks one of their languages.
 
@@ -146,8 +148,16 @@ fn remove_downloaded_models(app: &AppHandle) {
 /// change first. Blocks while a model loads; called off the sign-in's
 /// thread's way.
 pub fn signed_in(app: &AppHandle) {
+    let downloaded: Vec<String> = app
+        .try_state::<Arc<ModelManager>>()
+        .map(|models| models.get_available_models())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|model| model.is_downloaded)
+        .map(|model| model.id)
+        .collect();
     if let Err(error) = crate::settings_store::update_settings(app, |settings| {
-        danywhere_core::server_model_choice::signed_in(settings);
+        danywhere_core::server_model_choice::signed_in(settings, &downloaded);
         Ok(())
     }) {
         log::warn!("Cannot note that the switch to the server's model is due: {error}");
