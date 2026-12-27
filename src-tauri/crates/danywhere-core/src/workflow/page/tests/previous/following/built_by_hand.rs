@@ -443,3 +443,32 @@ fn a_built_one_of_the_defaults_is_kept_the_same_way() {
     assert!(!same(&now, &own));
     assert!(same(&one_press(&memory, &Scope::Defaults), &own));
 }
+
+/// The hold time alone was changed, by 0.12.0, which noted nothing of whose
+/// it was: with the exits a template makes it is the person's all the same.
+#[test]
+fn a_hold_time_alone_changed_by_0_12_0_comes_back() {
+    for replaced_by_0_12_0 in [false, true] {
+        for of_a_template in [false, true] {
+            let mut memory = with_profile();
+            if of_a_template {
+                template(&memory, &profile_scope(), Template::SeparateKeys);
+            }
+            hold_ms(&memory, &profile_scope(), 700);
+            let own = workflow_in(&memory, &profile_scope());
+            if !replaced_by_0_12_0 {
+                memory = as_0_12_0_wrote_them(&memory);
+            }
+            template(&memory, &profile_scope(), Template::ALL[0]);
+            if replaced_by_0_12_0 {
+                memory = as_0_12_0_wrote_them(&memory);
+            }
+            end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6");
+            let back = one_press(&memory, &profile_scope());
+            assert!(
+                same(&back, &own),
+                "replaced by 0.12.0: {replaced_by_0_12_0}, of a template: {of_a_template}"
+            );
+        }
+    }
+}
