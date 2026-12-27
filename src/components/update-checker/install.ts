@@ -109,6 +109,18 @@ export const meaningOf = (
   }
 };
 
+/** The version the backend loads, keeps for a dictation's end or installs
+ * now, where a look may have found a newer one meanwhile; `null` where none
+ * is under way. */
+export const versionUnderWay = (load: UpdateLoad): string | null =>
+  load.state === "loading" ||
+  load.state === "waiting_for_dictation" ||
+  load.state === "installing" ||
+  load.state === "restarting" ||
+  (load.state === "loaded" && load.when === "after_dictation")
+    ? load.version
+    : null;
+
 export interface UpdateInstaller {
   /** Loads `shown`, the version whose notes the person read, and installs
    * it `when`. Throws where the backend refused (this copy doesn't install

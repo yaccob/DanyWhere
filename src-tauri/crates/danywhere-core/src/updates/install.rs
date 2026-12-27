@@ -744,13 +744,16 @@ impl UpdateInstaller {
             if ready() {
                 return true;
             }
-            self.set(
-                run,
-                UpdateLoad::WaitingForDictation {
-                    version: version.to_string(),
-                    installed,
-                },
-            );
+            // The person may have chosen the Quit since `state.when` was
+            // looked at: then the version stays told as waiting for it.
+            self.change(run, |state| {
+                (installed || state.when == InstallWhen::AfterDictation).then(|| {
+                    UpdateLoad::WaitingForDictation {
+                        version: version.to_string(),
+                        installed,
+                    }
+                })
+            });
             let state = self.state();
             if state.run != run || state.quitting {
                 return false;

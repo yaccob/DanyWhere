@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Instant;
 
+mod choice;
+
 const SHOWN: &str = "0.11.0";
 const WITHIN: Duration = Duration::from_secs(5);
 

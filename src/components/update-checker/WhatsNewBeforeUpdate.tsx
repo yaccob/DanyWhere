@@ -14,6 +14,7 @@ import { Alert } from "../ui/Alert";
 import { ProgressBar } from "../shared";
 import { NotesFromNet } from "../whats-new/MarkdownContent";
 import { useUpdateStore } from "@/stores/updateStore";
+import { versionUnderWay } from "./install";
 import { commands, type ShownVersion } from "@/bindings";
 import { SOURCE_CODE_URL } from "@/lib/constants/branding";
 import { copyTextTellingFailure } from "@/lib/clipboard";
@@ -257,7 +258,10 @@ const ViewFooter: React.FC = () => {
   const startInstall = useUpdateStore((s) => s.startInstall);
   const atNextStart = useUpdateStore((s) => s.atNextStart);
   const downloadInstaller = useUpdateStore((s) => s.downloadInstaller);
-  const version = found?.version ?? "";
+  // The version at work goes on where a look finds a newer one meanwhile,
+  // so the sentences and buttons on it name that one.
+  const underWay = useUpdateStore((s) => versionUnderWay(s.load));
+  const version = underWay ?? found?.version ?? "";
   // The portable copy's button says what it does: DanyWhere's installer
   // for this system, or only the releases page where latest.json names
   // none of ours.

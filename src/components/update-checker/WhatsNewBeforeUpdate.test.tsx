@@ -795,6 +795,51 @@ describe("at once or at the next start", () => {
     ]);
   });
 
+  // A look finds 0.10.2 while 0.10.1 loads or installs.
+  const newerFoundDuring = async (load: UpdateLoad) => {
+    const held = heldInstaller();
+    await found({ installer: held.installer });
+    await held.report(load);
+    await act(async () => {
+      await useUpdateStore
+        .getState()
+        .setFound({ version: "0.10.2", rawJson: undefined });
+    });
+    await openViewOf();
+    return held;
+  };
+
+  test("a newer version came out while one loads for the next start: the one that loads is named", async () => {
+    const held = await newerFoundDuring(loading("at_quit"));
+    expect(
+      visibleText(dialog()).includes(
+        "Once everything is downloaded, 0.10.1 is installed when you quit DanyWhere.",
+      ),
+    ).toBe(true);
+    expect([atOnce("0.10.1") !== null, atOnce("0.10.2") !== null]).toEqual([
+      true,
+      false,
+    ]);
+    await press(atOnce("0.10.1")!);
+    expect(held.asked).toEqual([["after_dictation", "0.10.1"]]);
+  });
+
+  test("a newer version came out while one loads: the next start is chosen for the one that loads, the newer one stays offered", async () => {
+    const held = await newerFoundDuring(loading("after_dictation"));
+    await press(nextStart()!);
+    expect(held.asked).toEqual([["at_quit", "0.10.1"]]);
+    expect(callsOf("chooseForUpdate")).toEqual([]);
+  });
+
+  for (const when of ["after_dictation", "at_quit"] as InstallWhen[]) {
+    test(`a newer version came out while one installs (${when}): the one that installs is named`, async () => {
+      await newerFoundDuring({ state: "installing", version: "0.10.1", when });
+      const text = visibleText(dialog());
+      expect(text.includes("Installing 0.10.1 …")).toBe(true);
+      expect(text.includes("Installing 0.10.2")).toBe(false);
+    });
+  }
+
   test("installing as DanyWhere quits: no word of a new start", async () => {
     const held = heldInstaller();
     await found({ installer: held.installer });

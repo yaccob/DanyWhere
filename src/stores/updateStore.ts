@@ -22,6 +22,7 @@ import {
 import {
   backendInstaller,
   meaningOf,
+  versionUnderWay,
   type InstallState,
   type UpdateInstaller,
 } from "@/components/update-checker/install";
@@ -342,9 +343,13 @@ export const useUpdateStore = create<UpdateStore>()((set, get) => ({
     clearLocal(INSTALL_FAILED_KEY);
     set({ newerCame: null });
     // A package of this version loaded for the Quit is installed now,
-    // without the net; one of an older version gives way to it.
+    // without the net; one of an older version gives way to it. One that
+    // loads goes on, also where a newer one was found meanwhile.
     try {
-      await installer.begin("after_dictation", found.version);
+      await installer.begin(
+        "after_dictation",
+        versionUnderWay(get().load) ?? found.version,
+      );
     } catch (error) {
       const failure = describeUpdateFailure(error);
       console.error("Failed to install update:", failure.raw);
@@ -360,14 +365,17 @@ export const useUpdateStore = create<UpdateStore>()((set, get) => ({
     // Loaded already, there is nothing more to see; else the view shows
     // how far the loading is, or why it failed.
     if (install.kind === "waiting_for_dictation") set({ viewOpen: false });
+    const chosen = versionUnderWay(get().load) ?? found.version;
     try {
-      await installer.begin("at_quit", found.version);
+      await installer.begin("at_quit", chosen);
     } catch (error) {
       const failure = describeUpdateFailure(error);
       console.error("Failed to keep the update for the quit:", failure.raw);
       set({ install: { kind: "failed", failure }, viewOpen: true });
       return;
     }
+    // A newer one found while this one loads isn't decided on.
+    if (chosen !== found.version) return;
     // Decided: the bar goes, and nothing announces this version by itself
     // any more, as after "Later". The dot and the footer's word stay.
     set({ barVersion: null });
