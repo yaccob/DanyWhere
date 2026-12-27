@@ -26,7 +26,7 @@ DanyWhere prend les raccourcis de début et de maintien en permanence. Les racco
 
 ## Ce que fait une combinaison
 
-Ce que fait une combinaison de touches découle des boîtes qu'elle a dans le schéma. La même combinaison peut démarrer un enregistrement au repos et le terminer pendant un enregistrement ; dans un même cercle, deux boîtes ne peuvent pas avoir la même touche et le même événement.
+Ce que fait une combinaison de touches découle des boîtes qu'elle a dans le schéma. La même combinaison peut démarrer un enregistrement au repos et le terminer pendant un enregistrement ; dans un même état, deux boîtes ne peuvent pas avoir la même touche et le même événement.
 
 | La combinaison est … | Sans enregistrement | Pendant un enregistrement |
 |---|---|---|
@@ -126,7 +126,7 @@ Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez dé
 
 Vous modifiez les touches sur la page **Flux de travail**, sous **Paramètres de base › Flux de travail** ou à la place propre d'un profil. [Flux de travail](../workflow/) montre en entier le schéma et le champ d'une boîte ; voici le chemin court.
 
-Pour modifier une touche, cliquez sur sa boîte, puis sur la touche, en haut du champ, et appuyez sur la nouvelle combinaison. Pour en ajouter une, cliquez sur le cercle qu'elle doit quitter, par exemple celui d'un enregistrement en cours : choisissez la touche et l'événement, sous **Mène à** le cercle où elle doit aller, et sous **Fait** les étapes d'une sortie existante qu'elle reprend. Le champ s'ouvre ensuite à la nouvelle boîte, et vous y modifiez ses étapes. La nouvelle touche et la sortie choisie partagent dès lors ces étapes : ce que vous changez à l'une des deux boîtes vaut aussi pour l'autre touche. **Supprimer la sortie** retire une boîte. La page ne laisse pas un enregistrement sans moyen de se terminer.
+Pour modifier une touche, cliquez sur sa boîte, puis sur la touche, en haut du champ, et appuyez sur la nouvelle combinaison. Pour en ajouter une, cliquez sur le cercle de l'état qu'elle doit quitter, par exemple celui d'un enregistrement en cours : choisissez la touche et l'événement, sous **Mène à** l'état où elle doit aller, et sous **Fait** les étapes d'une sortie existante qu'elle reprend. Le champ s'ouvre ensuite à la nouvelle boîte, et vous y modifiez ses étapes. La nouvelle touche et la sortie choisie partagent dès lors ces étapes : ce que vous changez à l'une des deux boîtes vaut aussi pour l'autre touche. **Supprimer la sortie** retire une boîte. La page ne laisse pas un enregistrement sans moyen de se terminer.
 
 Le **Raccourci d'Annulation**, <kbd>Esc</kbd> d'usine, se trouve dans le coin du schéma : pendant un enregistrement, il l'annule, et rien n'est inséré ni conservé. Vous le changez sous **Paramètres de base › Général**. Linux n'en a pas.
 
@@ -140,7 +140,7 @@ Dans un chat, vous voulez en général dire votre message et qu'il parte, sans p
 
 1. Ouvrez **Paramètres de base › Flux de travail** et cliquez sur le cercle d'un enregistrement lancé d'un appui bref, celui auquel mène la boîte **relâcher** de votre touche de début.
 
-2. Dans le champ qui s'ouvre, cliquez sur **Choisir la touche** et appuyez sur la combinaison avec laquelle vous voulez envoyer, par exemple <kbd>Ctrl+Entrée</kbd> sous Windows ou <kbd>⌘↩</kbd> sur un Mac. Cliquez ensuite dans le schéma sur le cercle **0**, le repos. Sous **Fait**, choisissez `--toggle-post-process` dans ce cercle, la fin d'une commande venue de l'extérieur qu'aucune de vos touches n'utilise ; puis **Ajouter**.
+2. Dans le champ qui s'ouvre, cliquez sur **Choisir la touche** et appuyez sur la combinaison avec laquelle vous voulez envoyer, par exemple <kbd>Ctrl+Entrée</kbd> sous Windows ou <kbd>⌘↩</kbd> sur un Mac. Cliquez ensuite dans le schéma sur le cercle **0**, le repos. Sous **Fait**, choisissez `--toggle-post-process` dans cet état, la fin d'une commande venue de l'extérieur qu'aucune de vos touches n'utilise ; puis **Ajouter**.
 
 3. Le champ s'ouvre à la nouvelle boîte. Cliquez sur **Ajouter une étape** et choisissez **appuyer sur une touche** ; l'étape appuie sur <kbd>↩</kbd> (Entrée). Avant cela, la boîte post-traite le texte ; pour l'envoyer tel que vous l'avez dit, retirez l'étape **post-traiter**.
 
@@ -158,7 +158,7 @@ Si vous voulez souvent qu'une dictée soit retravaillée par vos prompts sans ri
 
 <Steps>
 
-1. Comme dans la recette ci-dessus, ajoutez une sortie depuis le cercle d'un enregistrement lancé d'un appui bref, avec une combinaison encore libre, par exemple <kbd>⌘⌥↩</kbd> sur un Mac. Sous **Fait**, choisissez ici aussi `--toggle-post-process` dans ce cercle, pour que vos autres touches restent comme elles sont.
+1. Comme dans la recette ci-dessus, ajoutez une sortie depuis le cercle d'un enregistrement lancé d'un appui bref, avec une combinaison encore libre, par exemple <kbd>⌘⌥↩</kbd> sur un Mac. Sous **Fait**, choisissez ici aussi `--toggle-post-process` dans cet état, pour que vos autres touches restent comme elles sont.
 
 2. La nouvelle boîte a déjà l'étape **post-traiter**. Pour que cette touche fasse quelque chose de propre, comme traduire en anglais, cliquez sur l'étape et choisissez un autre **Prompt**.
 

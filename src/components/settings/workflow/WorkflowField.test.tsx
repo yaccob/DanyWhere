@@ -985,7 +985,7 @@ describe("what stands in the field", () => {
     expect(
       inField().getByRole("combobox", { name: "Where the new exit leads" })
         .textContent,
-    ).toContain("circle");
+    ).toContain("state");
     mockCommand("editWorkflow", async (_scope, edit) => {
       const from = view.diagram.transitions.find((t) => t.from === 1)!;
       view.diagram.transitions.push({
@@ -1755,7 +1755,7 @@ describe("below the diagram, and without a mouse", () => {
     await show();
     await press(screen.getByText("As a List"));
     const change = list().getByRole("button", {
-      name: "Change “press ⌃ Space” in Rest (0)",
+      name: "Change “press ⌃ Space” in rest (0)",
     });
     act(() => change.focus());
     await press(change);

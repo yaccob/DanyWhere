@@ -221,6 +221,26 @@ describe("a state on the page", () => {
 
   // The words of "leads to", "from" and "in", each with a value after it.
   const CASES = {
+    fr: {
+      to: [
+        "Mène à",
+        "l'état de repos",
+        /^l'état \d+ · Letters$/,
+        "un nouvel état",
+      ],
+      heading: /^Ajouter une sortie depuis l'état \d+ · Letters$/,
+      back: "Du nouvel état vers le repos : avec Ctrl+F9",
+    },
+    it: {
+      to: [
+        "Dove porta",
+        "a riposo",
+        /^allo stato \d+ · Letters$/,
+        "a un nuovo stato",
+      ],
+      heading: /^Aggiungi un'uscita dallo stato \d+ · Letters$/,
+      back: "Dal nuovo stato di nuovo a riposo: con Ctrl+F9",
+    },
     de: {
       to: [
         "Führt zu",
@@ -567,13 +587,15 @@ describe("a state on the page", () => {
     await press(button("Close"));
     expect(anyDraftHeld()).toBe(true);
     await clickRest();
-    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe(
+    expect((field().getByLabelText(NEW_NAME) as HTMLInputElement).value).toBe(
       "English",
     );
     expect(field().getByText("Key: Ctrl+F9")).toBeTruthy();
     await press(button("Cancel"));
     await clickRest();
-    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe("");
+    expect((field().getByLabelText(NEW_NAME) as HTMLInputElement).value).toBe(
+      "",
+    );
   });
 
   test("in every language, with no raw text", async () => {

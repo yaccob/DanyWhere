@@ -481,9 +481,25 @@ describe("changing the workflow", () => {
     const waits =
       "The new state is saved only together with its way back to rest: choose the key for it first.";
     expect(within(form).getByRole("status").textContent).toBe(waits);
-    await press(within(form).getByRole("button", { name: "Choose Key" }));
+    const part = within(
+      within(form).getByRole("group", { name: "The new state" }),
+    );
+    const back = part.getByRole("group", {
+      name: "From the new state back to rest: no key chosen yet",
+    });
+    await press(within(back).getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyB");
     expect(within(form).queryAllByRole("status").length).toBe(0);
+    expect(
+      part.getByText("From the new state back to rest: with ⌃B"),
+    ).toBeTruthy();
+    expect(
+      part.getByRole("button", { name: "Choose Another Key" }),
+    ).toBeTruthy();
+    await choose("Where the new exit leads", "rest", "keyboard");
+    expect(
+      within(form).queryByRole("group", { name: "The new state" }) === null,
+    ).toBe(true);
   });
 
   test("the button Defaults … opens the field of the workflow's defaults", async () => {
@@ -532,7 +548,8 @@ describe("changing the workflow", () => {
       await notInThePicture();
       await choose("From", "state 2", "keyboard");
       await choose("Where the new exit leads", "a new state", "keyboard");
-      await press(within(form()).getByRole("button", { name: "Choose Key" }));
+      const part = screen.getByTestId("workflow-new-state");
+      await press(within(part).getByRole("button", { name: "Choose Key" }));
       await pressKeys("ControlLeft", "KeyB");
       expect(form().textContent === fresh).toBe(false);
       await press(within(form()).getByRole("button", { name: end }));
@@ -569,7 +586,9 @@ describe("changing the workflow", () => {
     expect(
       within(form).getByText("From the new state back to rest: with ⌃E"),
     ).toBeTruthy();
-    await press(within(form).getByRole("button", { name: "Choose Key" }));
+    await press(
+      within(form).getByRole("button", { name: "Choose Another Key" }),
+    );
     await pressKeys("ControlLeft", "KeyB");
     await press(within(form).getByRole("button", { name: "Add" }));
     const edit = lastEdit()[1] as {
