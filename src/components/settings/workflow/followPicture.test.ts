@@ -269,3 +269,102 @@ const stateBy = (into: string, back: string) =>
 
 console.log("followed from one picture into the next: ok");
 
+// Workflows by chance, numbered anew by chance: what each circle and each exit
+// is called now is known here from how the second was made of the first. Where
+// a circle went and another took its number and its exits' ids, nothing is ever
+// taken for another one.
+{
+  let seed = 789;
+  const upTo = (n: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor((seed / 2147483648) * n);
+  };
+  const shuffled = <T>(all: T[]): T[] => {
+    const left = [...all];
+    return all.map(() => left.splice(upTo(left.length), 1)[0]);
+  };
+  type Exit = { id: string; from: number; to: number; key: string };
+  type Flow = { circles: number[]; exits: Exit[] };
+  const drawnOf = ({ circles, exits }: Flow) =>
+    picture(
+      circles.map((circle) => [circle, []]),
+      exits.map(({ id, from, to, key }) => [
+        circles.indexOf(from),
+        "press",
+        key,
+        to === 0 ? null : circles.indexOf(to),
+        "",
+        id,
+      ]),
+    );
+  const editingOf = ({ circles, exits }: Flow) =>
+    ({
+      circles,
+      exits: exits.map(({ id, from, key }) => ({
+        id,
+        from,
+        on: "press",
+        keys: key,
+      })),
+    }) as unknown as WorkflowEditing;
+  let gone = 0;
+  let kept = 0;
+  for (let run = 0; run < 3000; run++) {
+    const count = 2 + upTo(4);
+    const flow: Flow = { circles: [0], exits: [] };
+    const add = (from: number, to: number) => {
+      const key = `f${1 + upTo(12)}`;
+      if (!flow.exits.some((one) => one.from === from && one.key === key))
+        flow.exits.push({ id: `x${flow.exits.length + 1}`, from, to, key });
+    };
+    for (let circle = 1; circle <= count; circle++) {
+      const before = flow.exits.length;
+      while (flow.exits.length === before) add(upTo(circle), circle);
+      flow.circles.push(circle);
+    }
+    for (let more = upTo(8); more > 0; more--)
+      add(upTo(count + 1), upTo(count + 1));
+    // The last circle goes in half of the runs, with its exits; the next new
+    // one takes its number and their ids, on keys of its own.
+    const goes = upTo(2) ? count : null;
+    const numbers = [
+      0,
+      ...shuffled(Array.from({ length: 9 }, (_, i) => i + 1)),
+    ];
+    const ids = shuffled(flow.exits.map(({ id }) => id));
+    const circleNow = (circle: number) => numbers[circle];
+    const idNow = (id: string) => ids[flow.exits.findIndex((e) => e.id === id)];
+    const anew: Flow = {
+      circles: [0, ...shuffled(flow.circles.slice(1)).map(circleNow)],
+      exits: shuffled(flow.exits).map((exit) => ({
+        id: idNow(exit.id),
+        from: circleNow(exit.from),
+        to: circleNow(exit.to),
+        key:
+          exit.from === goes || exit.to === goes ? `n${exit.key}` : exit.key,
+      })),
+    };
+    const drawn = drawnOf(flow);
+    const said = renumbered(
+      { drawn, editing: editingOf(flow) },
+      { editing: editingOf(anew) },
+      followPicture(drawn, drawnOf(anew)),
+    );
+    for (const circle of flow.circles) {
+      const now = said.circles.get(String(circle));
+      if (circle === goes) assert.equal(now, null, `run ${run}: ${circle}`);
+      else if (goes === null || now !== null)
+        assert.equal(now, String(circleNow(circle)), `run ${run}: ${circle}`);
+      if (now === null) gone += 1;
+      else kept += 1;
+    }
+    for (const { id, from, to } of flow.exits) {
+      const now = said.exits.get(id);
+      if (from === goes || to === goes)
+        assert.equal(now, null, `run ${run}: ${id}`);
+      else if (goes === null || now !== null)
+        assert.equal(now, idNow(id), `run ${run}: ${id}`);
+    }
+  }
+  assert.ok(gone > 1000 && kept > 9000, `${gone} gone, ${kept} kept`);
+}
