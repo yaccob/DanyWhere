@@ -646,9 +646,11 @@ describe("whatever one does in whatever order", () => {
         } else if (way === "drawn") await becomes(now);
         else if (way === "numbers")
           await becomes(
-            oneOf([BOTH, NEW_NUMBERS, numberedAnew(BOTH, 10)].filter(
-              (one) => one !== now,
-            )),
+            oneOf(
+              [BOTH, NEW_NUMBERS, numberedAnew(BOTH, 10)].filter(
+                (one) => one !== now,
+              ),
+            ),
           );
         else if (way === "cross") {
           await press(button("Close"));

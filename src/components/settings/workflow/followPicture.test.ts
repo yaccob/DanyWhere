@@ -340,8 +340,7 @@ console.log("followed from one picture into the next: ok");
         id: idNow(exit.id),
         from: circleNow(exit.from),
         to: circleNow(exit.to),
-        key:
-          exit.from === goes || exit.to === goes ? `n${exit.key}` : exit.key,
+        key: exit.from === goes || exit.to === goes ? `n${exit.key}` : exit.key,
       })),
     };
     const drawn = drawnOf(flow);
