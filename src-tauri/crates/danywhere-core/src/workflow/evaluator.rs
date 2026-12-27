@@ -26,8 +26,8 @@ use super::rules::{event_id, rules, KeyIs, Leads, Lost, Recording, Then, Unanswe
 pub struct Place {
     /// The state's number in the workflow; 0 is rest.
     pub state: u32,
-    /// The last state in which nothing was recorded and no key was down:
-    /// a recording that is cancelled leads back there.
+    /// Where a recording that is cancelled leads back to: where letting go of
+    /// the keys down led from the last state in which nothing was recorded.
     pub origin: u32,
     /// The keys down that are the workflow's, in the order they went down.
     pub down: Vec<Down>,
@@ -310,11 +310,23 @@ impl Evaluator {
             }
         }
         let place = &mut answer.place;
-        if self.recording(place.state) == Recording::None && place.down.is_empty() {
-            place.origin = place.state;
+        if self.recording(place.state) == Recording::None {
+            place.origin = self.let_go_from(place);
         }
         answer.next_hold = self.next_hold(&answer.place);
         answer
+    }
+
+    /// The state in which letting go of every key down at `place` ends, the
+    /// last one pressed first, as far as their releases only lead on.
+    fn let_go_from(&self, place: &Place) -> u32 {
+        let down = place.down.iter().rev();
+        down.fold(place.state, |state, down| {
+            let mut ways = self.ways_from(state).iter();
+            let way = ways.find(|way| self.waits(way, &On::Release, down));
+            let way = way.filter(|way| way.exit.steps.is_empty());
+            way.map_or(state, |way| way.exit.to)
+        })
     }
 
     /// When the next hold time an exit waits for passes at `place`.
