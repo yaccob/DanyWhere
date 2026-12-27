@@ -22,6 +22,13 @@ impl Random {
     }
 }
 
+/// The end shortcut a start shortcut comes with here, on every system: Linux
+/// refuses a start shortcut without an end shortcut of exactly its
+/// combination (`start_keys::still_starts`).
+fn its_end(id: &str, shortcut: &str) -> Value {
+    json!({ "id": id, "name": "", "shortcut": shortcut })
+}
+
 /// One change a person makes; a refused one changes nothing.
 fn change_something(memory: &MemoryFile, random: &mut Random) -> String {
     let scope = [Scope::Defaults, work(), profile(HOME)][random.below(3)].clone();
@@ -40,6 +47,10 @@ fn change_something(memory: &MemoryFile, random: &mut Random) -> String {
             let mut entry = json!({ "id": id, "shortcut": shortcut });
             if list == "end_keys" {
                 entry["name"] = json!("");
+            }
+            if list == "start_keys" {
+                let own_end = its_end(&format!("end_of_{which}"), &shortcut);
+                set_entry(s, &scope, "end_keys", &format!("end_of_{which}"), own_end)?;
             }
             set_entry(s, &scope, list, &id, entry)
         }
@@ -222,6 +233,10 @@ fn both_hold(memory: &MemoryFile, field: &str) {
             let mut entry = json!({ "id": "own_0", "shortcut": "f9" });
             if list == "end_keys" {
                 entry["name"] = json!("");
+            }
+            if list == "start_keys" {
+                let own_end = its_end("end_of_0", "f9");
+                put_entry(memory, &Scope::Defaults, "end_keys", "end_of_0", own_end);
             }
             put_entry(memory, &Scope::Defaults, list, "own_0", entry);
             for scope in [work(), profile(HOME)] {
