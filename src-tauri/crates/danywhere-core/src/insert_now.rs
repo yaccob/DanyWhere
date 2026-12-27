@@ -17,8 +17,9 @@
 //! cancelled; then the oldest one still waiting has it, then the
 //! next. One offer is never the next one's: each has a number
 //! ([`Offer::turn`]), a click says which it saw, and one that comes too late
-//! ends nothing. Between the offers of two dictations lies [`BETWEEN`], so
-//! that a click aimed at the first doesn't meet the second in its place.
+//! ends nothing. Between the offers of two dictations, and between the end
+//! of the newest and an older one's offer, lies [`BETWEEN`], so that a click
+//! aimed at the first, or at its ✕, doesn't meet the second in its place.
 //!
 //! **A cancel** ends the waits of the dictations it meets
 //! ([`InsertNow::cancel`]): the newest while its flow works on it, else all
@@ -128,7 +129,8 @@ struct Stand {
     /// The dictations not over yet, each with how many hold it
     /// ([`Waiting::held`]).
     live: Vec<(Arc<Waiting>, u32)>,
-    /// Whose offer ended last, and when.
+    /// Whose offer ended last, or which dictation did as the newest or was
+    /// cancelled as that, and when.
     last: Option<(u64, Instant)>,
 }
 
@@ -264,6 +266,13 @@ impl InsertNow {
         self.0.stand().offer()
     }
 
+    /// The recording session whose dictation is offered now.
+    #[cfg(test)]
+    pub fn offered_session(&self) -> Option<u64> {
+        let stand = self.0.stand();
+        stand.offered.as_ref().map(|waiting| waiting.session)
+    }
+
     /// The person asks for the text of the dictation offered as `turn`
     /// ([`Offer::turn`]); whether that offer still stood. A second ask, one
     /// that comes after the answer, and one of an offer that gave way to
@@ -294,6 +303,10 @@ impl InsertNow {
     pub fn cancel(&self, cancelling: &Cancelling, newest: u64) {
         let ended = {
             let mut stand = self.0.stand();
+            if cancelling.recording || cancelling.processing {
+                // Its ✕ stood where an older one's comes next.
+                stand.last = Some((newest, Instant::now()));
+            }
             for (waiting, _) in &stand.live {
                 if cancelling.inserting || (cancelling.processing && waiting.session == newest) {
                     waiting.cancelled.store(true, Ordering::SeqCst);
@@ -446,6 +459,7 @@ pub struct Held(Arc<Waiting>);
 
 impl Drop for Held {
     fn drop(&mut self) {
+        let newest = self.0.offers.newest() == self.0.session;
         let over = {
             let mut stand = self.0.board.stand();
             let at = stand
@@ -457,6 +471,10 @@ impl Drop for Held {
                 let over = stand.live[at].1 == 0;
                 if over {
                     stand.live.remove(at);
+                    // Its ✕ stood where an older one's comes next.
+                    if newest && stand.offered.is_none() {
+                        stand.last = Some((self.0.session, Instant::now()));
+                    }
                 }
                 over
             })

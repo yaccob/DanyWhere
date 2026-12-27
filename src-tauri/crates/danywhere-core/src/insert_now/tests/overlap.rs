@@ -79,7 +79,10 @@ async fn the_older_ones_are_offered_in_turn_once_the_newest_is_over() {
         tokio::time::sleep(ms(2_000)).await;
         assert_eq!(offered(&board), None);
         drop(recording);
-        tokio::time::sleep(LAG).await;
+        // Not at once: a click at the newest one's ✕ may still come.
+        tokio::time::sleep(ms(900)).await;
+        assert_eq!(offered(&board), None);
+        tokio::time::sleep(ms(200)).await;
         assert_eq!(offered(&board), Some(1), "the oldest");
         assert!(app.older.load(Ordering::SeqCst));
         let seen = board.offer();
