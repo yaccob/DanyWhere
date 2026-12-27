@@ -33,6 +33,10 @@ pub(in super::super) struct Control<R> {
     /// What was told of the circles, and why it last changed.
     standing: Standing,
     followed: Option<Followed>,
+    /// The binding of the last recording.
+    last_binding: String,
+    /// The microphone was found open at rest and is being closed.
+    closes: bool,
     /// The number of the offer that stands, and of the last one.
     offer: Option<u32>,
     last_offer: u32,
@@ -82,6 +86,8 @@ impl<R: EffectRunner> Control<R> {
             refused: None,
             standing: Standing::default(),
             followed: None,
+            last_binding: String::new(),
+            closes: false,
             offer: None,
             last_offer: 0,
         }
@@ -170,7 +176,43 @@ impl<R: EffectRunner> Control<R> {
             debug!("Back to rest: {}", self.rules.whereabouts());
         }
         self.settle(why);
+        if let Some(effect) = self.microphone_apart() {
+            self.carry_out(effect);
+            self.settle(CircleChange::Dictation);
+        }
         shows
+    }
+
+    /// The net against the microphone itself, whatever the parts believe:
+    /// where it is closed although the recording shows, and where it is open
+    /// although nothing is recorded or worked on, the recording ends, and
+    /// what it holds goes in as it was spoken. One found open again right
+    /// after that is closed without its text, or it would never be.
+    fn microphone_apart(&mut self) -> Option<Effect> {
+        let phase = self.rules.phase();
+        let open = self.runner.records()?;
+        let apart = match phase {
+            DictationPhase::Recording { shown: true, .. } => !open,
+            DictationPhase::Idle => open,
+            _ => false,
+        };
+        if !apart {
+            self.closes &= phase != DictationPhase::Idle;
+            return None;
+        }
+        error!(
+            "The microphone is {}, but {}",
+            if open { "open" } else { "closed" },
+            self.rules.whereabouts()
+        );
+        let binding_id = self.last_binding.clone();
+        if std::mem::replace(&mut self.closes, open) {
+            self.closes = false;
+            return Some(Effect::Discard { binding_id });
+        }
+        let mut effects = Vec::new();
+        self.rules.ends_by_itself(binding_id, &mut effects);
+        effects.pop()
     }
 
     /// Carries `effect` out; what the run hears of it where it failed.
@@ -303,6 +345,10 @@ impl<R: EffectRunner> Control<R> {
 
     /// What follows from where the run is now, told once per change.
     fn settle(&mut self, why: CircleChange) {
+        let binding_id = self.rules.binding_id();
+        if !binding_id.is_empty() {
+            self.last_binding = binding_id;
+        }
         let phase = self.phase();
         let locked = phase.locked();
         if locked && !self.locked {
@@ -417,3 +463,7 @@ fn at_an_edge(command: &Command) -> bool {
             | Command::WorkflowChanged
     )
 }
+
+#[cfg(test)]
+#[path = "control_tests.rs"]
+mod tests;

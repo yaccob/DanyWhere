@@ -380,6 +380,11 @@ impl EffectRunner for AppEffects {
         crate::shortcut::profile_sync::sync_now(&self.app);
     }
 
+    fn records(&mut self) -> Option<bool> {
+        let recorder = self.app.try_state::<Arc<AudioRecordingManager>>()?;
+        Some(recorder.is_recording())
+    }
+
     fn insert_offered(&mut self, offer: Option<u32>, binding_id: &str, before: bool) {
         crate::app_ports::offered_recording::told(&self.app, offer, binding_id, before);
     }

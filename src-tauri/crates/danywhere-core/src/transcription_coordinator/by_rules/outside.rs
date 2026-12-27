@@ -7,6 +7,8 @@
 use log::error;
 
 use super::*;
+use crate::workflow::commands::toggle;
+use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
 /// A recording that belongs to no workflow.
 #[derive(Debug, Clone)]
@@ -16,6 +18,11 @@ pub(super) struct Own {
     end: Option<EndChoice>,
     /// Else it waits for the dictation at work.
     began: bool,
+    /// It records the spoken instruction.
+    instructs: bool,
+    /// The key that cut it to its instruction, as long as it is down and no
+    /// tap: its id, the key, and since when.
+    cut_by: Option<(String, String, u64)>,
 }
 
 impl Own {
@@ -30,8 +37,41 @@ impl Own {
 }
 
 impl ByRules {
+    /// A person cancels.
+    pub(super) fn cancel(&mut self, effects: &mut Vec<Effect>) {
+        let own = self.own.take().is_some_and(|own| own.began);
+        let at = effects.len();
+        self.happens(&Happening::Cancel, self.now_ms, effects);
+        if let Some(Effect::Cancel(cancelling)) = effects.get_mut(at).filter(|_| own) {
+            cancelling.recording = true;
+            cancelling.inserting = false;
+        }
+    }
+
+    /// The command of the workflow the toggle of one's own that starts under
+    /// `binding_id` and ends with `end` stands for, where it starts a
+    /// recording from here.
+    fn as_command(&self, binding_id: &str, end: Option<&EndChoice>) -> Option<&'static str> {
+        let ready = self.ready.as_ref()?;
+        let starts = |name: &str| {
+            let mut exits = ready.evaluator.possible(&self.place).into_iter();
+            exits.any(|exit| {
+                exit.on == On::Command
+                    && exit.keys.as_deref() == Some(name)
+                    && !ready.idle.contains(&exit.to)
+            })
+        };
+        let names = [TOGGLE, TOGGLE_POST_PROCESS].into_iter();
+        names.filter(|name| starts(name)).find(|name| {
+            toggle(&ready.kept.made, name)
+                .is_some_and(|toggle| toggle.binding_id == binding_id && Some(&toggle.end) == end)
+        })
+    }
+
     /// A press of the field that dictates into itself, or a service's start:
-    /// it ends the recording that runs, or starts one of its own.
+    /// it ends the recording that runs, or starts one of its own. The field's
+    /// goes through the workflow where that has a box for what it is, so its
+    /// keys mean there what they mean in the state that leads to.
     pub(super) fn own(
         &mut self,
         binding_id: String,
@@ -40,6 +80,12 @@ impl ByRules {
     ) {
         let waits = self.own.as_ref().is_some_and(|own| !own.began);
         let records = self.own.is_some() || self.orders.recorder() != Recorder::Nothing;
+        let command = self.as_command(&binding_id, ends.as_ref());
+        if let Some(name) = command.filter(|_| !records) {
+            let command = Happening::Command(name.to_string());
+            self.happens(&command, self.now_ms, effects);
+            return;
+        }
         match (ends, records) {
             (Some(_), true) if waits => self.own = None,
             (Some(end), true) => self.end_from_outside(end, effects),
@@ -51,6 +97,8 @@ impl ByRules {
                     binding_id,
                     end,
                     began: false,
+                    instructs: false,
+                    cut_by: None,
                 });
                 self.begin_own(effects);
             }
@@ -69,30 +117,69 @@ impl ByRules {
         }
     }
 
-    /// `press` during a recording of one's own: a dictation key ends it, as
-    /// that key ends a recording, and does nothing else.
-    pub(super) fn press_in_own(&mut self, press: &Happening, effects: &mut Vec<Effect>) {
-        let (Some(keys), Some(ready)) = (pressed(press), self.ready.clone()) else {
-            return;
+    /// `event` of a key during a recording of one's own, whether it is that
+    /// recording's: a key that ends a recording ends it, with that key's end;
+    /// one that begins the instruction in a recording of the text begins it
+    /// here, and its release ends it once it was held. What the same key
+    /// means in several states counts by the first exit that has it.
+    pub(super) fn key_in_own(
+        &mut self,
+        event: &Happening,
+        at_ms: u64,
+        effects: &mut Vec<Effect>,
+    ) -> bool {
+        let (Some(ready), Some(own)) = (self.ready.clone(), self.own.clone()) else {
+            return false;
         };
-        let exits = ready.whole.workflow.exits.iter();
-        let mut presses = exits.filter(|exit| {
+        if let (Happening::Release(keys), Some((id, cut_by, since_ms))) = (event, &own.cut_by) {
+            if crate::key_sides::same_press(cut_by, keys) {
+                if let Some(own) = &mut self.own {
+                    own.cut_by = None;
+                }
+                if at_ms - since_ms >= ready.whole.workflow.hold_ms {
+                    self.end_from_outside(EndChoice::Instruction(id.clone()), effects);
+                }
+                return true;
+            }
+        }
+        // The workflow rests meanwhile, but knows what goes up.
+        let Some(keys) = pressed(event).filter(|_| own.began) else {
+            return pressed(event).is_some();
+        };
+        let presses = |exit: &&Exit| {
             let named = exit.keys.as_deref();
             exit.on == On::Press
                 && named.is_some_and(|named| crate::key_sides::same_press(named, keys))
+        };
+        let exits = || ready.whole.workflow.exits.iter().filter(presses);
+        let cuts = exits().find_map(|exit| match ready.decided(exit).first() {
+            Some(Decision::Instruction { id }) => Some(id.clone()),
+            _ => None,
         });
-        let end = presses.clone().find_map(|exit| {
+        if let Some(id) = cuts {
+            if let Some(running) = self.own.as_mut().filter(|own| !own.instructs) {
+                running.instructs = true;
+                running.cut_by = Some((id.clone(), keys.to_string(), at_ms));
+                effects.push(Effect::BeginInstruction {
+                    binding_id: own.binding_id,
+                    instruction_id: id,
+                    pressed_at: self.t0.unwrap_or_else(Instant::now) + Duration::from_millis(at_ms),
+                });
+            }
+            return true;
+        }
+        let end = exits().find_map(|exit| {
             let mut decided = ready.decided(exit).into_iter();
             decided.find_map(|decision| match decision {
                 Decision::Stop(end) => Some(end),
                 _ => None,
             })
         });
-        let starts = presses.any(|exit| ready.idle.contains(&exit.from));
-        let own = self.own.as_ref().and_then(|own| own.end.clone());
-        if let Some(end) = end.or(own.filter(|_| starts)) {
+        let starts = exits().any(|exit| ready.idle.contains(&exit.from));
+        if let Some(end) = end.or(own.end.filter(|_| starts)) {
             self.end_from_outside(end, effects);
         }
+        true
     }
 
     /// A service ends what records.
@@ -106,6 +193,20 @@ impl ByRules {
             .or_else(|| crate::start_keys::end_as_press(&binding_id))
             .unwrap_or(EndChoice::Start(binding_id));
         self.end_from_outside(end.by_no_key(), effects);
+    }
+
+    /// The microphone and the run are apart: the recording of `binding_id`
+    /// ends with what it holds, also one the run knows nothing of.
+    pub(super) fn ends_by_itself(&mut self, binding_id: String, effects: &mut Vec<Effect>) {
+        self.end_from_outside(EndChoice::InsertOnly, effects);
+        if effects.is_empty() {
+            self.at_work = Some(self.orders.at_work_from_outside());
+            effects.push(Effect::Stop {
+                binding_id,
+                hotkey_string: String::new(),
+                end: EndChoice::InsertOnly,
+            });
+        }
     }
 
     /// Whether this press is the way out of the recording that runs: another

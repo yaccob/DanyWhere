@@ -93,7 +93,6 @@ impl ByRules {
             torn: self.torn,
             orders,
             inserting: self.inserting.clone(),
-            ends_from_before: self.ends_from_before + u32::from(self.at_work.is_some()),
             ..Self::default()
         };
         anew.applies(self.homes.applies.clone());
@@ -215,11 +214,12 @@ impl ByRules {
     /// The place of `other` that means what the run's does in `here`: the
     /// same is recorded, with the most of the keys down and no other one;
     /// first where each is held or not as it is now, then the lowest number.
-    /// None where there is none, or where a key held back would be left out.
+    /// Another combination on the same main key is another key: what it holds
+    /// may be let go of differently. None where there is none, or where a key held back would be left out.
     fn counterpart(&self, here: &Ready, other: &Ready, home: u32) -> Option<(Place, Vec<String>)> {
         let mine = &self.place;
         let phase = here.evaluator.records(mine.state);
-        let same = |a: &str, b: &str| crate::workflow::keys::same_key(a, b);
+        let same = crate::key_sides::same_press;
         let of = |keys: &str| mine.down.iter().find(|down| same(&down.keys, keys));
         let alike = other.places().iter().filter(|place| {
             let mut down = place.down.iter();

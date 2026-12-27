@@ -245,9 +245,6 @@ pub(super) struct ByRules {
     before_cut: Option<Place>,
     /// The dictation that is worked on.
     at_work: Option<DictationNr>,
-    /// How many ends are still to come of dictations from before a crash,
-    /// which are none of this run's.
-    ends_from_before: u32,
     /// Those whose text is put in now.
     inserting: Vec<DictationNr>,
     /// The keys down that the keyboard library holds back from the app in
@@ -276,7 +273,6 @@ impl Default for ByRules {
             runs: None,
             before_cut: None,
             at_work: None,
-            ends_from_before: 0,
             inserting: Vec::new(),
             held_back: Vec::new(),
             held_unseen: false,
@@ -453,8 +449,7 @@ impl ByRules {
                 KeyOn::Hold => Happening::Hold(keys),
                 KeyOn::Release => Happening::Release(keys),
             };
-            if on == KeyOn::Press && self.own.is_some() {
-                self.press_in_own(&happened, effects);
+            if self.own.is_some() && self.key_in_own(&happened, at_ms, effects) {
                 continue;
             }
             self.happens(&happened, at_ms, effects);
@@ -468,9 +463,10 @@ impl ByRules {
             Heard::Command(name) => self.happens(&Happening::Command(name), now, effects),
             Heard::Own { binding_id, ends } => self.own(binding_id, ends, effects),
             Heard::Finish(end) => self.finish(end, effects),
-            Heard::Cancel => self.happens(&Happening::Cancel, now, effects),
+            Heard::Cancel => self.cancel(effects),
             Heard::ToRest => self.happens(&Happening::Reset, now, effects),
-            Heard::Worked if self.ends_from_before > 0 => self.ends_from_before -= 1,
+            // One that comes while nothing is worked on is of a dictation from
+            // before a crash, and ends nothing.
             Heard::Worked => {
                 if let Some(nr) = self.at_work.take() {
                     let orders = self.orders.worked(nr);
@@ -512,6 +508,11 @@ impl ByRules {
     /// `event` happens in the workflow at `at_ms`.
     fn happens(&mut self, event: &Happening, at_ms: u64, effects: &mut Vec<Effect>) {
         let Some(ready) = self.ready.clone() else {
+            // Whoever cancels is heard before any key was, too.
+            if *event == Happening::Cancel {
+                let orders = self.orders.cancel();
+                self.carry_out(orders, effects);
+            }
             return;
         };
         self.homes.hears(event, at_ms);
@@ -593,6 +594,10 @@ impl ByRules {
     }
 
     fn effect_of(&mut self, order: Order) -> Option<Effect> {
+        if let Order::Cancel(cancelling) = order {
+            self.runs = None;
+            return Some(Effect::Cancel(cancelling));
+        }
         let ready = self.asked_in.clone().or(self.ready.clone())?;
         let decided = |from: &Source| {
             let exit = ready.exit(&from.exit);
@@ -692,11 +697,7 @@ impl ByRules {
                 })
             }
             // Whoever held the key back hands it on.
-            Order::PassKey { .. } => None,
-            Order::Cancel(cancelling) => {
-                self.runs = None;
-                Some(Effect::Cancel(cancelling))
-            }
+            Order::PassKey { .. } | Order::Cancel(_) => None,
         }
     }
 }

@@ -345,15 +345,57 @@ fn with_values(values: ProfileValues, settings: AppSettings, platform: KeyPlatfo
     settings
 }
 
+fn the_user_s(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    let mut values = crate::workflow::tests::users_keys::users_keys();
+    values.workflow = None;
+    with_values(values, settings, platform)
+}
+
 /// Step 3: the user's keys.
 #[test]
 fn step_3_the_user_s_keys() {
-    let users = |settings, platform| {
-        let mut values = crate::workflow::tests::users_keys::users_keys();
-        values.workflow = None;
-        with_values(values, settings, platform)
+    assert_eq!(compare(3, KEYS_ALONE, the_user_s), 0);
+}
+
+/// Step 4: the user's keys, cancelling and a command from outside.
+#[test]
+fn step_4_the_user_s_keys_and_cancelling() {
+    let with = With {
+        escape: true,
+        command: true,
+        ..KEYS_ALONE
     };
-    assert_eq!(compare(3, KEYS_ALONE, users), 0);
+    assert_eq!(compare(3, with, the_user_s), 0);
+}
+
+/// Step 4: the user's keys while the last dictation is worked on.
+#[test]
+fn step_4_the_user_s_keys_while_a_dictation_is_worked_on() {
+    let with = With {
+        escape: true,
+        busy: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare(3, with, the_user_s), 0);
+}
+
+/// Step 4: the user's keys, and the other profile has the factory's.
+#[test]
+fn step_4_the_user_s_keys_and_another_profile() {
+    let with = With {
+        switch: true,
+        ..KEYS_ALONE
+    };
+    let with_the_factory_s = |settings: AppSettings, platform: KeyPlatform| {
+        let values = ProfileValues::from_settings(&settings);
+        let mut settings = the_user_s(settings, platform);
+        let other = |values_of: &mut ProfileValues| *values_of = values.clone();
+        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", other);
+        settings.profiles.push(work);
+        stored::settle(&mut settings, platform, None);
+        settings
+    };
+    assert_eq!(compare(3, with, with_the_factory_s), 0);
 }
 
 const TAPPED: &str = "alt+space";
@@ -395,6 +437,43 @@ fn step_2_the_user_s_example_as_a_start() {
         edits
     });
     assert_eq!(compare(4, KEYS_ALONE, example), 0);
+}
+
+/// Step 4: a key that holds the dictation, and the application in front
+/// changes to a profile that doesn't know the key: whatever the hand does
+/// then, the recording ends with that profile's key and its text comes.
+#[test]
+fn step_4_a_held_dictation_ends_in_a_profile_without_its_key() {
+    everywhere(|platform, library, name| {
+        let settings = factory(platform, library);
+        let known = known(&settings, platform);
+        let mut edits = without_key(&settings, platform, &known.key);
+        edits.push(doing(
+            exit(REST_, On::Press, "f8", TWO),
+            &[Action::StartRecording],
+        ));
+        edits.push(ending(TWO, "f8", REST_, &known.end));
+        let settings = edited(&settings, WORK, edits, platform);
+        let desk = Desk::new(&settings, platform, library);
+        for waits in 0..4 {
+            let mut both = Both::at(&desk, KEYS_ALONE);
+            let wait = |both: &mut Both, does: bool| {
+                if does {
+                    both.each(|desk| desk.until(desk.now + 400));
+                }
+            };
+            both.each(|desk| desk.press(&known.key));
+            wait(&mut both, waits & 1 != 0);
+            both.each(|desk| desk.profile(Some(WORK)));
+            wait(&mut both, waits & 2 != 0);
+            both.each(|desk| desk.release(&known.key));
+            both.each(|desk| desk.tap("f8"));
+            assert_eq!(both.differ(), None, "{name}, {waits}");
+            let did = both.new.did();
+            let ends = did.iter().filter(|did| did.starts_with("stop_recording"));
+            assert_eq!(ends.count(), 1, "{name}, {waits}: {did:?}");
+        }
+    });
 }
 
 /// The edits that take every exit at rest away that `keys` presses.
