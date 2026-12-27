@@ -204,7 +204,7 @@ describe("begun on the page Workflow and not added", () => {
   test("what the page proposes anyway, chosen by hand, doesn't count", async () => {
     await show(WITHOUT_STATE);
     await clickCircle(rest());
-    await choose("Where the new exit leads", "a new circle");
+    await choose("Where the new exit leads", "a new state");
     expect(told()).toEqual(NOTHING);
     await chooseKey();
     expect(told()).toEqual(HELD);
@@ -213,14 +213,18 @@ describe("begun on the page Workflow and not added", () => {
   test("nor does the way back of a new circle that is no longer chosen", async () => {
     await show(WITH_STATE);
     await clickCircle(recording());
-    await choose("Where the new exit leads", "a new circle");
-    await press(button("Choose Key Back"));
+    await choose("Where the new exit leads", "a new state");
+    await press(
+      within(screen.getByTestId("workflow-new-state")).getByRole("button", {
+        name: "Choose Key",
+      }),
+    );
     await pressKeys("ControlLeft", "F7");
     expect(told()).toEqual(HELD);
     await choose("Where the new exit leads", "rest");
     expect(told()).toEqual(NOTHING);
     await clickCircle(letters()!);
-    await choose("Where the new exit leads", "a new circle");
+    await choose("Where the new exit leads", "a new state");
     await choose("After that back to", "rest");
     expect(told()).toEqual(HELD);
     await choose("Where the new exit leads", "rest");
