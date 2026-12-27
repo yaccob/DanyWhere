@@ -300,6 +300,16 @@ fn a_cancel_cuts_putting_a_text_in_short_while_nothing_newer_shows() {
     assert_eq!(orders.cancel(), found(false, false, false, false));
     orders.inserted(nr);
     assert!(orders.is_quiet());
+    // The next dictation's end makes a new cancel of it, as ever.
+    let (mut orders, _) = inserts();
+    orders.cancel();
+    orders.take(start());
+    let ended = orders.take(end());
+    let [Order::End { nr, .. }] = ended[..] else {
+        panic!("{ended:?}");
+    };
+    orders.worked(nr);
+    assert_eq!(orders.cancel(), found(false, false, false, true));
     // A start doesn't wait for it; one that shows is newer, a secret one
     // isn't.
     let (mut orders, _) = inserts();
@@ -428,7 +438,7 @@ fn holds(log: &[told::Happens]) {
             did.seen[at], expected[at]
         );
     }
-    did.is_sound(log);
+    did.assert_sound(log);
 }
 
 /// The shortest beginning of `log` that fails, for a long one.
@@ -477,6 +487,14 @@ fn every_short_sequence_does_what_the_rules_tell() {
     assert_eq!(all, (told::ALL.len() as u64).pow(4));
     let few = every(&told::FEW, 7);
     assert_eq!(few, (told::FEW.len() as u64).pow(7));
+}
+
+/// The same one longer: `cargo test -p danywhere-core --lib --
+/// --ignored every_longer_sequence`.
+#[test]
+#[ignore = "2.5 million sequences take about a minute"]
+fn every_longer_sequence_does_what_the_rules_tell() {
+    every(&told::ALL, 5);
 }
 
 #[test]

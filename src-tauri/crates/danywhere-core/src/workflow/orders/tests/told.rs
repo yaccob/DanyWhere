@@ -195,7 +195,7 @@ impl Did {
     /// recording that began, none that began gone but by an end, a discard,
     /// a cancel, a crash or by itself; the recorder says that it records
     /// exactly while one runs; and with everything over the queue is empty.
-    pub(super) fn is_sound(mut self, log: &[Happens]) {
+    pub(super) fn assert_sound(mut self, log: &[Happens]) {
         let mut runs: Option<usize> = None;
         let mut ended: Vec<usize> = Vec::new();
         for (one, (came, recorder)) in log.iter().zip(&self.seen) {
@@ -337,7 +337,8 @@ fn takes_of(log: &[Happens]) -> Vec<Take> {
             over: None,
         };
         take.over = (asked + 1..log.len()).find(|at| is_over_by(log[*at], *at >= would));
-        if take.over.is_some_and(|over| over < would) {
+        // A crash is the end of the work it waits for and of itself.
+        if take.over.is_some_and(|over| over <= would) {
             take.begins = None;
         }
         let over = take.over;
