@@ -12,8 +12,7 @@ import {
   type DrawnAt,
   type DrawnCircle,
 } from "@/lib/workflowDiagram/draw";
-import { phasesOf, type T } from "@/lib/workflowDiagram/fromView";
-import { drawnName } from "./circleNames";
+import type { T } from "@/lib/workflowDiagram/fromView";
 import { commandAsTyped } from "./workflowEdits";
 
 const sorted = (keys: readonly string[]) => [...keys].sort().join(" ");
@@ -78,9 +77,6 @@ export const deadEnds = (view: WorkflowView): ReadonlySet<number> => {
 const deadEndAt = (view: WorkflowView, circle: Circle): number | null =>
   [...deadEnds(view)].find((index) => shows(view, circle, index)) ?? null;
 
-const records = (view: WorkflowView, state: number) =>
-  phasesOf(view)[state] !== "rest";
-
 /** The drawn circles the picture marks, by their ids. */
 export const circlesWarnedOf = (
   drawn: Drawn,
@@ -98,94 +94,45 @@ export const circlesWarnedOf = (
 
 const insert = (t: T) => ({ insert: t("overlay.keyLock.insert") });
 
-/** How whoever is in such a state gets out of it now: "Back to Rest" in the
- * tray's menu, which waits while a recording runs, or cancelling that. */
-const waysOut = (t: T, atRest: boolean, recording: boolean): string[] => [
-  ...(atRest
-    ? [t("settings.workflow.deadEnd.stuck", { toRest: t("tray.circleToRest") })]
-    : []),
-  ...(recording ? [t("settings.workflow.deadEnd.recording")] : []),
-];
-
-/** What is said at `circle`, null where there is nothing to warn of. `what`:
- * that no key ends the recording there with its text, and what does, or that
- * none leads back to rest; `todo`, may be empty: what to do about it, where
- * the workflow can be changed here (`editable`), and how one gets out. */
-export const warningAt = (
+/** What is said at `circle`, null where there is nothing to warn of: that no
+ * key ends the recording there with its text, and what does; or that none
+ * leads back to rest and, where the workflow can be changed here
+ * (`editable`), what to do about it. */
+export const warningSentence = (
   view: WorkflowView,
   circle: Circle,
   t: T,
   editable: boolean,
-): { what: string; todo: string } | null => {
-  const commands = commandsWithoutEnd(view, circle);
-  const dead = deadEndAt(view, circle);
-  if (commands === null && dead === null) return null;
-  const what: string[] = [];
-  const todo: string[] = [];
-  if (commands !== null) {
-    what.push(t("settings.workflow.withoutEnd.here", insert(t)));
-    if (commands.length > 0)
-      what.push(
-        t("settings.workflow.withoutEnd.commands", {
-          commands: commands
-            .map(commandAsTyped)
-            .join(t("settings.workflow.steps.separator")),
-        }),
-      );
-  } else what.push(t("settings.workflow.deadEnd.here"));
-  if (dead !== null) {
-    if (editable) todo.push(t("settings.workflow.deadEnd.fix"));
-    // "Insert" is the way out of a recording no key ends, said already.
-    if (commands === null) {
-      const recording = records(view, dead);
-      todo.push(...waysOut(t, !recording, recording));
-    }
-  }
-  return { what: what.join(" "), todo: todo.join(" ") };
-};
-
-/** {@link warningAt} as one text. */
-export const warningSentence = (
-  ...at: Parameters<typeof warningAt>
 ): string | null => {
-  const said = warningAt(...at);
-  return said && [said.what, said.todo].filter(Boolean).join(" ");
+  const commands = commandsWithoutEnd(view, circle);
+  if (commands !== null) {
+    const here = t("settings.workflow.withoutEnd.here", insert(t));
+    if (commands.length === 0) return here;
+    const typed = commands
+      .map(commandAsTyped)
+      .join(t("settings.workflow.steps.separator"));
+    return `${here} ${t("settings.workflow.withoutEnd.commands", { commands: typed })}`;
+  }
+  if (deadEndAt(view, circle) === null) return null;
+  const here = t("settings.workflow.deadEnd.here");
+  return editable ? `${here} ${t("settings.workflow.deadEnd.fix")}` : here;
 };
 
-/** What is said above the diagram where a recording can't be ended. */
+/** What is said above the diagram where a recording can't be ended; nothing
+ * where `DeadEndLine` leads to each such state already. */
 export const withoutEndNote = (view: WorkflowView, t: T): string[] =>
-  view.without_end.length > 0
+  view.without_end.some(({ state }) => !deadEnds(view).has(state))
     ? [t("settings.workflow.withoutEnd.note", insert(t))]
     : [];
 
-/** What is said above the diagram of the states no key leads to rest from,
- * by their names in the picture; null where it has none. */
-export const deadEndNote = (
+/** The drawn circles no key leads back to rest from, by their number. */
+export const deadEndsDrawn = (
   drawn: Drawn,
   view: WorkflowView,
-  t: T,
-  editable: boolean,
-): string | null => {
-  const dead = drawn.states
-    .map((circle) => ({ circle, state: deadEndAt(view, circle) }))
-    .filter((one): one is { circle: DrawnCircle; state: number } => {
-      return one.state !== null;
-    })
-    .sort((a, b) => a.circle.number - b.circle.number);
-  if (dead.length === 0) return null;
-  const recording = dead.map(({ state }) => records(view, state));
-  const said = [
-    t("settings.workflow.deadEnd.note", {
-      states: dead
-        .map(({ circle }) => drawnName(circle.number, drawn, t))
-        .join(t("settings.workflow.steps.separator")),
-    }),
-    ...(editable ? [t("settings.workflow.deadEnd.fix")] : []),
-    ...waysOut(t, recording.includes(false), recording.includes(true)),
-  ].join(" ");
-  // A state's name stands in lower case within a sentence.
-  return said.charAt(0).toLocaleUpperCase() + said.slice(1);
-};
+): DrawnCircle[] =>
+  drawn.states
+    .filter((circle) => deadEndAt(view, circle) !== null)
+    .sort((a, b) => a.number - b.number);
 
 /** The triangle's width by its circle's, the widest that finds room first. */
 const SIZES = [0.6, 0.5, 0.42];

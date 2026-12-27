@@ -1,8 +1,8 @@
 // DanyWhere: the states no key leads back to rest from (`deadEnds`): each is
-// marked in the picture as a recording no key ends is, and the page says of
-// it what that means, what to do and how one gets out: above the diagram, in
-// the sentence of where the keyboard stands, in the state's field and in the
-// list. Where nothing can be changed it says no word of changing it.
+// marked in the picture as a recording no key ends is; one line above the
+// diagram leads to them, one after the other; the state's field, the list and,
+// for a screen reader, the sentence of where the keyboard stands say it and
+// what to do. How one gets out is said only while DanyWhere is in one.
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import {
   act,
@@ -16,7 +16,7 @@ import { drawView } from "@/lib/workflowDiagram/drawView";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import i18n from "i18next";
-import { mockCommand, ok } from "@/test/bindings-mock";
+import { emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -30,11 +30,8 @@ setDefaultTimeout(60_000);
 afterEach(cleanup);
 
 const HERE = "No key leads back to rest from here.";
-const FIX =
-  "Give the state an exit that leads to rest, or remove every box that leads to it: then it disappears.";
-const STUCK =
-  "If you are in such a state right now, “Back to Rest” in the tray menu takes you out.";
-const RECORDING = "If a recording runs there, you can cancel it.";
+const FIX = "Add an exit that leads there.";
+const INSIDE = "in the tray menu takes you out.";
 
 /** The circles of `view` that `deadEnds` finds, with the keys down there. */
 const dead = (view: WorkflowView) =>
@@ -87,9 +84,14 @@ const show = async ({ view, editing }: Shown, editable = true) => {
 };
 const marks = () =>
   screen.getByTestId("workflow-marks").querySelectorAll("[data-warned]").length;
-const messages = () => screen.getByTestId("workflow-messages").textContent!;
 const stands = () => screen.getByTestId("workflow-stand").textContent!;
-const list = () => screen.getByTestId("workflow-list");
+const line = () =>
+  within(screen.getByTestId("workflow-dead-ends")).getByRole("button", {
+    hidden: true,
+  });
+const seen = (element: HTMLElement) => element.closest(".invisible") === null;
+const field = () =>
+  screen.getByTestId("workflow-without-end").textContent!.trim();
 const key = async (name: string) => {
   await act(async () => {
     fireEvent.keyDown(document.activeElement!, { key: name });
@@ -113,39 +115,53 @@ test("without one the page has no mark and no word of it", async () => {
   await show(STATES[1]);
   expect(marks()).toBe(0);
   expect(document.body.textContent).not.toContain("back to rest from");
+  expect(screen.queryByTestId("workflow-dead-ends") === null).toBe(true);
 });
 
-test("one is marked, named above the diagram at once, and said where one stands, in its field and in the list", async () => {
+test("one is marked, and one line above the diagram names it, leads to it and opens its field", async () => {
   await show(without(1, "w2"));
   expect(marks()).toBe(1);
-  const named = /(State \d+ · English): no key leads back to rest from there\./;
-  expect(messages()).toMatch(named);
-  expect(messages()).toContain(`${FIX} ${STUCK}`);
-  expect(messages()).not.toContain(RECORDING);
-  const says = `${HERE} ${FIX} ${STUCK}`;
-  await press(screen.getByText("As a List"));
-  // No box leaves it, so it stands below the table, once.
-  expect(document.body.textContent!.split(says)).toHaveLength(2);
-  await goTo(says);
-  await key("Enter");
-  expect(screen.getByTestId("workflow-without-end").textContent!.trim()).toBe(
-    says,
+  expect(line().textContent).toBe(
+    "No key leads back to rest from state 3 · English.",
   );
+  expect(seen(line())).toBe(true);
+  await press(line());
+  expect(field()).toBe(`${HERE} ${FIX}`);
+  // Its room is kept, so that the diagram stays where it is.
+  expect(seen(line())).toBe(false);
+  await key("Escape");
+  expect(screen.queryByTestId("workflow-without-end") === null).toBe(true);
+  expect(seen(line())).toBe(true);
+  expect(document.body.textContent).not.toContain(INSIDE);
   expect(rawTextIn()).toEqual([]);
 });
 
-test("a recording that only leads into one is marked too, and can be cancelled", async () => {
+test("of several each press goes on to the next, and round again", async () => {
   await show(without(4, "w2"));
   expect(marks()).toBe(3);
-  expect(messages()).toContain(`${FIX} ${STUCK} ${RECORDING}`);
-  expect(messages().match(/state \d+/gi)).toHaveLength(3);
-  await press(screen.getByText("As a List"));
-  const text = list().textContent!;
-  expect(text.split(`${HERE} ${FIX} ${STUCK}`)).toHaveLength(2);
-  expect(text.split(`${HERE} ${FIX} ${RECORDING}`)).toHaveLength(3);
+  expect(line().textContent).toBe("No key leads back to rest from 3 states.");
+  const went: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await press(line());
+    expect(field()).toBe(`${HERE} ${FIX}`);
+    went.push(/^State \d+/.exec(stands())![0]);
+    await key("Escape");
+  }
+  expect(new Set(went).size).toBe(3);
+  expect(went[3]).toBe(went[0]);
 });
 
-test("a recording no key ends keeps its sentence, and says what to do where it leads nowhere", async () => {
+test("the sentence of where one stands says it to a screen reader alone, once, and so does the list", async () => {
+  await show(without(1, "w2"));
+  await press(screen.getByText("As a List"));
+  expect(document.body.textContent!.split(`${HERE} ${FIX}`)).toHaveLength(2);
+  await goTo(HERE);
+  expect(stands().split(HERE)).toHaveLength(2);
+  const read = screen.getByTestId("workflow-stand").querySelector(".sr-only")!;
+  expect(read.textContent).toContain(`${HERE} ${FIX}`);
+});
+
+test("a recording no key ends keeps its own sentence, said in no note beside the line", async () => {
   const shown = without(4, "w4");
   shown.view.without_end = [
     { state: 7, commands: [] },
@@ -154,20 +170,46 @@ test("a recording no key ends keeps its sentence, and says what to do where it l
   expect(dead(shown.view)).toEqual(["10 t", "10"]);
   await show(shown);
   expect(marks()).toBe(2);
-  await press(screen.getByText("As a List"));
-  const text = document.body.textContent!;
-  expect(
-    text.split(`inserts the text without a language model. ${FIX}`),
-  ).toHaveLength(3);
-  expect(text).not.toContain(HERE);
+  expect(screen.queryByTestId("workflow-notes") === null).toBe(true);
+  await press(line());
+  expect(field()).toEndWith("inserts the text without a language model.");
 });
 
-test("where nothing can be changed it is marked and said, without a word of changing it", async () => {
+test("where nothing can be changed it is marked and named, the line leads there, and no word says to change it", async () => {
   await show(without(1, "w2"), false);
   expect(marks()).toBe(1);
-  expect(messages()).toContain(`from there. ${STUCK}`);
-  await goTo(`${HERE} ${STUCK}`);
+  await press(line());
+  expect(stands()).toStartWith("State 3 · English");
+  expect(stands()).toContain(HERE);
+  expect(
+    document.activeElement === screen.getByTestId("workflow-picture"),
+  ).toBe(true);
   expect(document.body.textContent).not.toContain(FIX);
+});
+
+test("how one gets out is said only while DanyWhere is in such a state of the workflow shown", async () => {
+  const at = (circle: number, layer = "default") => ({
+    layer,
+    circle,
+    name: null,
+  });
+  mockCommand("getWorkflowCircleNow", async () => at(9));
+  await show(without(1, "w2"));
+  const says = () => document.body.textContent!.includes(INSIDE);
+  expect(says()).toBe(true);
+  expect(screen.getByTestId("workflow-dead-ends").textContent).toContain(
+    "right now: state 3 · English",
+  );
+  for (const [now, expected] of [
+    [at(0), false],
+    [at(9), true],
+    [at(9, "profile_1795300000001"), false],
+  ] as const) {
+    await act(async () =>
+      emitEvent("workflowCircleChanged", { now, why: "switched" }),
+    );
+    expect(says()).toBe(expected);
+  }
 });
 
 test("the check's own word for it isn't said beside it", async () => {

@@ -21,7 +21,7 @@ import { says } from "@/lib/windowKeys";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { doingThere, standSentence } from "./pictureSentence";
-import { warningAt } from "./withoutEnd";
+import { warningSentence } from "./withoutEnd";
 import {
   circleAt,
   walk,
@@ -148,20 +148,15 @@ export const usePictureKeys = ({
       ];
 
   const warning =
-    view && there ? warningAt(view, there, t, !!editing?.editable) : null;
+    view && there ? warningSentence(view, there, t, !!editing?.editable) : null;
   return {
     onKey,
-    sentence:
-      drawn && view
-        ? [standSentence(drawn, view, at, os, t), warning?.what]
-            .filter(Boolean)
-            .join(" ")
-        : "",
-    // What to do stands above the diagram already, so it is said here for a
-    // screen reader alone: a third line would move the picture.
+    sentence: drawn && view ? standSentence(drawn, view, at, os, t) : "",
+    // The warning is seen in the picture, above it and in the field; here it
+    // is for a screen reader alone.
     doing:
       drawn && view
-        ? [warning?.todo, doingThere(drawn, view, at, os, t)]
+        ? [warning, doingThere(drawn, view, at, os, t)]
             .filter(Boolean)
             .join(" ")
         : "",

@@ -2955,10 +2955,15 @@
       },
       "deadEnd": {
         "here": "No key leads back to rest from here.",
-        "note": "{{states}}: no key leads back to rest from there.",
-        "fix": "Give the state an exit that leads to rest, or remove every box that leads to it: then it disappears.",
-        "stuck": "If you are in such a state right now, “{{toRest}}” in the tray menu takes you out.",
-        "recording": "If a recording runs there, you can cancel it."
+        "fix": "Add an exit that leads there.",
+        "from": "No key leads back to rest from {{state}}.",
+        "fromSeveral_zero": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_one": "No key leads back to rest from {{count}} state.",
+        "fromSeveral_two": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_few": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_many": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_other": "No key leads back to rest from {{count}} states.",
+        "inside": "DanyWhere is here right now: {{state}}. “{{toRest}}” in the tray menu takes you out."
       },
       "withoutEnd": {
         "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
