@@ -144,12 +144,70 @@ describe("a smaller storage for recordings", () => {
     expect(dialog() === null).toBe(true);
   });
 
-  test("a larger one is stored at once, without counting", async () => {
+  test("a larger one that everything fits in is stored without a question", async () => {
+    mockCommand("countRecordingsOverLimit", async () => ok(NOTHING));
+    await show("mb_500");
+    await choose("5 GB");
+    expect(dialog() === null).toBe(true);
+    expect(stored()).toEqual([["gb_5"]]);
+  });
+
+  // More than the limit can be there: "Undo" brought entries back, a star
+  // was taken off, or the settings file lost the limit.
+  test("a larger one asks as well where recordings would go", async () => {
     mockCommand("countRecordingsOverLimit", async () => ok(TWELVE));
+    await show("mb_500");
+    await choose("1 GB");
+    expect(callsOf("countRecordingsOverLimit")).toEqual([["gb_1"]]);
+    expect(stored()).toEqual([]);
+    await press(inDialog("Cancel"));
+    unchanged("500 MB");
+    await choose("1 GB");
+    await press(inDialog(YES));
+    expect(stored()).toEqual([["gb_1"]]);
+  });
+
+  test("the one in use, chosen again, asks as well", async () => {
+    mockCommand("countRecordingsOverLimit", async () => ok(TWELVE));
+    await show("mb_500");
+    await choose("500 MB");
+    expect(dialog() !== null).toBe(true);
+    expect(stored()).toEqual([]);
+  });
+
+  test("Unlimited is stored at once, without counting", async () => {
+    mockCommand("countRecordingsOverLimit", async () => err("no database"));
     await show("mb_500");
     await choose("Unlimited");
     expect(callsOf("countRecordingsOverLimit")).toEqual([]);
     expect(stored()).toEqual([["unlimited"]]);
+  });
+
+  test("after the yes it shows what the recordings take then", async () => {
+    let bytes = 3_000_000_000;
+    mockCommand("countRecordingsOverLimit", async () => ok(TWELVE));
+    mockCommand("getRecordingStorageUsage", async () =>
+      ok({ total_bytes: bytes, protected_bytes: 0 }),
+    );
+    await show();
+    expect(visibleText()).toContain("Recordings take 3 GB");
+    let deleted = () => {};
+    mockCommand(
+      "updateRecordingStorageLimit",
+      (next) =>
+        new Promise((resolve) => {
+          deleted = () => {
+            bytes = 400_000_000;
+            setBackendSettings(settingsAt(next));
+            resolve(ok(null));
+          };
+        }),
+    );
+    await choose("500 MB");
+    await press(inDialog(YES));
+    await act(async () => deleted());
+    await settle();
+    expect(visibleText()).toContain("Recordings take 400 MB");
   });
 
   test("of two chosen quickly only the second counts", async () => {
@@ -174,6 +232,7 @@ describe("a smaller storage for recordings", () => {
     await choose("5 GB");
     await answers[0](TWELVE);
     expect(dialog() === null).toBe(true);
+    await answers[1](NOTHING);
     expect(stored()).toEqual([["gb_5"]]);
   });
 
@@ -273,6 +332,65 @@ describe("what changed between the question and the yes", () => {
     await settle();
     expect(callsOf("countRecordingsOverLimit")).toEqual([["mb_500"]]);
   });
+});
+
+// A backend with recordings of 100 MB each, in any order of choices, answers,
+// new dictations and "Undo": a choice deletes only what a question named and
+// a yes confirmed.
+test("in any sequence nothing goes that no yes named", async () => {
+  const options = ["100 MB", "500 MB", "1 GB", "5 GB"];
+  const room: Record<RecordingStorageLimit, number> = {
+    mb_100: 1,
+    mb_500: 5,
+    gb_1: 10,
+    gb_5: 50,
+    unlimited: Infinity,
+  };
+  let deleted = 0;
+  const wrong: string[] = [];
+  for (let seed = 1; seed <= 6; seed++) {
+    let random = seed * 7919;
+    const below = (end: number) => {
+      random = (random * 48271) % 2147483647;
+      return random % end;
+    };
+    let made = Array.from({ length: 12 }, (_, n) => OLDEST + n * 86400);
+    const over = (limit: RecordingStorageLimit) =>
+      made.slice(0, Math.max(0, made.length - room[limit]));
+    /** What the yes just pressed was told; none was pressed: nothing. */
+    let agreed = 0;
+    mockCommand("countRecordingsOverLimit", async (limit) => {
+      const going = over(limit);
+      return ok({ recordings: going.length, oldest: going[0] ?? null });
+    });
+    await show("gb_5");
+    mockCommand("updateRecordingStorageLimit", async (limit) => {
+      const going = over(limit);
+      if (going.length !== agreed)
+        wrong.push(`seed ${seed}: ${going.length} go, ${agreed} agreed`);
+      deleted += going.length;
+      made = made.slice(going.length);
+      setBackendSettings(settingsAt(limit));
+      return ok(null);
+    });
+    for (let step = 0; step < 14; step++) {
+      agreed = 0;
+      if (below(3) === 0) made = [...made, OLDEST + (100 + step) * 86400];
+      if (below(4) === 0) made = [OLDEST - 86400 * (step + 1), ...made];
+      await choose(options[below(4)]);
+      while (dialog() !== null) {
+        if (below(4) === 0) made = [...made, OLDEST + (200 + step) * 86400];
+        const told = visibleText(dialog()!).match(/deletes ([0-9]+) recording/);
+        const yes = below(3) > 0;
+        agreed = yes ? Number(told?.[1]) : 0;
+        const some = `${agreed} recording${agreed === 1 ? "" : "s"}`;
+        await press(inDialog(yes ? `Delete ${some} and change` : "Cancel"));
+      }
+    }
+    cleanup();
+  }
+  expect(wrong).toEqual([]);
+  expect(deleted).toBeGreaterThan(20);
 });
 
 test("the question in German names one and several recordings", async () => {

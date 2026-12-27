@@ -25,12 +25,6 @@ export const storageLimitBytes = (
   limit: RecordingStorageLimit,
 ): number | null => LIMIT_BYTES[limit];
 
-/** Whether `next` leaves the recordings less space than `current`. */
-export const isSmallerLimit = (
-  next: RecordingStorageLimit,
-  current: RecordingStorageLimit,
-): boolean => STORAGE_LIMITS.indexOf(next) < STORAGE_LIMITS.indexOf(current);
-
 /** A size in MB or GB as Finder counts them (1 MB = 1,000,000 bytes). */
 export const formatStorageSize = (bytes: number, locale: string): string => {
   const gigabytes = bytes >= GB;

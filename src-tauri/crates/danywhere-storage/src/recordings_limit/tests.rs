@@ -218,6 +218,28 @@ fn a_hidden_entry_is_neither_counted_nor_loses_its_recording() {
     assert_eq!(h.count(RecordingStorageLimit::Mb100), over(1, T0));
 }
 
+/// Why the settings count before a larger limit too: what "Undo" brings back
+/// can take more than the limit in use and more than a larger one.
+#[test]
+fn a_larger_limit_deletes_what_an_undo_brought_back_over_it() {
+    let h = open();
+    let old: Vec<i64> = (0..3).map(|n| h.dictation(T0 + n, 200 * MB)).collect();
+    let newest = h.dictation(T0 + 9, 50 * MB);
+    let batches: Vec<i64> = old.iter().map(|id| h.hide(*id)).collect();
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), NOTHING);
+    h.choose(RecordingStorageLimit::Mb100);
+    for batch in batches {
+        h.history.undo_clearing(batch).unwrap();
+    }
+    assert!(old.iter().all(|id| h.has_file(*id)));
+
+    assert_eq!(h.count(RecordingStorageLimit::Mb500), over(1, T0));
+    h.choose(RecordingStorageLimit::Mb500);
+    let kept: Vec<bool> = old.iter().map(|id| h.has_file(*id)).collect();
+    assert_eq!(kept, [false, true, true]);
+    assert!(h.has_file(newest));
+}
+
 #[test]
 fn an_entry_whose_file_is_missing_is_not_counted() {
     let h = open();
@@ -286,7 +308,7 @@ fn in_any_sequence_exactly_the_counted_recordings_go() {
     ];
     let mut gone_in_all = 0;
     for seed in 1..=20u64 {
-        let mut n = Numbers(seed * 0x9E37_79B9_7F4A_7C15);
+        let mut n = Numbers(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let h = open();
         let mut times = std::collections::BTreeMap::new();
         let mut hidden = Vec::new();

@@ -15,7 +15,6 @@ import {
 import {
   STORAGE_LIMITS,
   formatStorageSize,
-  isSmallerLimit,
   protectedExceedsLimit,
   storageLimitBytes,
 } from "@/lib/utils/storageSize";
@@ -43,10 +42,11 @@ const countOver = async (
 };
 
 /** How much space History's recordings may take; replaces the count and age options.
- * DanyWhere: a smaller limit that deletes recordings now asks first, with
- * their number and the oldest one's date, and the yes counts once more: where
- * something else would go by then, such as after another dictation, the
- * question stays with the new numbers. */
+ * DanyWhere: a limit that deletes recordings now asks first, with their number
+ * and the oldest one's date, and the yes counts once more: where something
+ * else would go by then, such as after another dictation, the question stays
+ * with the new numbers. A larger limit is counted too: more than the one in use
+ * can be there, such as after an "Undo". */
 export const RecordingStorageLimitSetting: React.FC<RecordingStorageLimitProps> =
   React.memo(({ descriptionMode = "tooltip", grouped = false }) => {
     const { t, i18n } = useTranslation();
@@ -72,7 +72,7 @@ export const RecordingStorageLimitSetting: React.FC<RecordingStorageLimitProps> 
     const choose = async (value: RecordingStorageLimit) => {
       const turn = ++latest.current;
       setFailed(false);
-      if (!isSmallerLimit(value, limit)) {
+      if (storageLimitBytes(value) === null) {
         await store(value);
         return;
       }
@@ -124,7 +124,9 @@ export const RecordingStorageLimitSetting: React.FC<RecordingStorageLimitProps> 
       </p>
     );
 
-    // Read again after a change: the new limit may have removed recordings.
+    // Read again once a change is stored: the new limit may have removed
+    // recordings.
+    const storing = isUpdating("recording_storage_limit");
     useEffect(() => {
       let cancelled = false;
       commands
@@ -138,7 +140,7 @@ export const RecordingStorageLimitSetting: React.FC<RecordingStorageLimitProps> 
       return () => {
         cancelled = true;
       };
-    }, [limit]);
+    }, [limit, storing]);
 
     const options = STORAGE_LIMITS.map((value) => {
       const bytes = storageLimitBytes(value);
@@ -164,7 +166,7 @@ export const RecordingStorageLimitSetting: React.FC<RecordingStorageLimitProps> 
             options={options}
             selectedValue={limit}
             onSelect={(value) => void choose(value as RecordingStorageLimit)}
-            disabled={isUpdating("recording_storage_limit")}
+            disabled={storing}
           />
           {usage && (
             <p className="text-xs text-ink-3 text-right max-w-xs">
