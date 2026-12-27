@@ -5,13 +5,13 @@
 //! own, held against each other by what is carried out, what reaches the app
 //! in front and the circle the workflow is in.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::by_rules::beside::Beside;
 use super::super::by_rules::control::Control;
 use super::workflow_states::{
-    doing, edited, ending, everywhere, exit, exits, factory, known, staying, Desk, Shared, REST_,
-    THREE, TWO, WORK,
+    doing, edited, ending, everywhere, exit, exits, factory, known, staying, App, Desk, Shared,
+    REST_, THREE, TWO, WORK,
 };
 use super::*;
 use crate::append_text::KeyPlatform;
@@ -21,13 +21,16 @@ use crate::workflow::edit::Edit;
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE};
 
+#[path = "told_tests.rs"]
+pub(super) mod told;
+
 impl Desk {
     /// The same desk, still at rest, where the run by the rules decides.
     pub(super) fn by_rules(mut self) -> Self {
         let app = self.shared.app().clone();
         let runner = Shared::of(app);
-        let board = PhaseBoard::default();
-        self.control = Some(Box::new(Control::new(runner, board)));
+        self.board = PhaseBoard::default();
+        self.control = Some(Box::new(Control::new(runner, self.board.clone())));
         self
     }
 
@@ -72,6 +75,16 @@ enum Does {
     Worked,
     /// The application in front changes to one of the other profile, or back.
     Switch,
+    /// The dictation at work goes on to its post-processing.
+    PostProcesses,
+    /// It hands its text to be put in and is done, before that is.
+    HandsOver,
+    /// A text handed over is in.
+    PutIn,
+    /// An update's install holds starts off, or lets them go again.
+    Installs,
+    /// The step at the next key panics.
+    Breaks,
 }
 
 /// What the sequences may hold beside the keys.
@@ -83,6 +96,10 @@ struct With {
     /// Every dictation is worked on until it is said to be done.
     busy: bool,
     switch: bool,
+    /// A dictation is worked on in its steps, and its text put in after it.
+    steps: bool,
+    /// An update may be being installed.
+    installs: bool,
 }
 
 /// The sequences through both, and where they differ.
@@ -92,6 +109,8 @@ struct Compared {
     alike: u32,
     /// By what each of the two did, the shortest sequence and how many.
     differ: BTreeMap<String, (usize, Vec<Does>)>,
+    /// What the app was told otherwise, though the same was done.
+    told: told::Found,
 }
 
 impl Compared {
@@ -104,7 +123,8 @@ impl Compared {
     }
 
     fn total(&self) -> usize {
-        self.differ.values().map(|(times, _)| times).sum()
+        let did: usize = self.differ.values().map(|(times, _)| times).sum();
+        did + self.told.total()
     }
 
     fn told(&self) -> String {
@@ -113,22 +133,24 @@ impl Compared {
             lines.push(format!("{times} x {what}\n    {shortest:?}"));
         }
         format!(
-            "{} sequences, {} effects alike, {} differ\n{}",
+            "{} sequences, {} effects alike, {} differ\n{}\n{}",
             self.sequences,
             self.alike,
             self.total(),
-            lines.join("\n")
+            lines.join("\n"),
+            self.told.told()
         )
     }
 }
 
 /// The same keyboard at two desks.
-#[derive(Clone)]
 struct Both {
     /// The coordinator decides, the rules reckon along.
     old: Desk,
     /// The rules decide.
     new: Desk,
+    /// Where the app was told otherwise already, on the way here.
+    known: BTreeSet<told::Kind>,
 }
 
 impl Both {
@@ -138,7 +160,8 @@ impl Both {
         old.may_be_taken_off = true;
         old.reported.beside = Beside::new(true);
         let new = old.clone().by_rules();
-        Self { old, new }
+        let known = Default::default();
+        Self { old, new, known }
     }
 
     fn each(&mut self, does: impl Fn(&mut Desk)) {
@@ -147,6 +170,11 @@ impl Both {
     }
 
     fn does(&mut self, does: &Does) {
+        self.happens(does);
+        self.each(told::asks);
+    }
+
+    fn happens(&mut self, does: &Does) {
         match does {
             Does::Gap(ms) => self.each(|desk| desk.until(desk.now + ms)),
             Does::Press(keys) => self.each(|desk| desk.press(keys)),
@@ -175,6 +203,26 @@ impl Both {
                 if matches!(desk.phase(), DictationPhase::Processing { .. }) {
                     desk.finish();
                 }
+            }),
+            Does::PostProcesses => self.each(|desk| {
+                desk.command(Command::FlowStep(FlowStep::PostProcessing));
+            }),
+            Does::HandsOver => self.each(|desk| {
+                desk.command(Command::Inserting);
+                desk.until(desk.now + 20);
+                desk.finish();
+            }),
+            Does::Installs => self.each(|desk| {
+                if desk.board.starts_held() {
+                    desk.board.release_starts();
+                } else {
+                    desk.board.hold_starts_if_idle();
+                }
+            }),
+            Does::Breaks => self.each(|desk| desk.shared.app().breaks = Some("workflow")),
+            Does::PutIn => self.each(|desk| {
+                desk.until(desk.now + 20);
+                desk.command(Command::Inserted);
             }),
         }
     }
@@ -216,7 +264,7 @@ fn every(desk: &Desk, keys: &[String], longest: usize, with: With, found: &mut C
     let start = Both::at(desk, with);
     let mut done = Vec::new();
     go(
-        &start,
+        start,
         keys,
         longest,
         with,
@@ -227,7 +275,7 @@ fn every(desk: &Desk, keys: &[String], longest: usize, with: With, found: &mut C
 }
 
 fn go(
-    desk: &Both,
+    mut desk: Both,
     keys: &[String],
     longest: usize,
     with: With,
@@ -242,6 +290,7 @@ fn go(
             return;
         }
         found.alike = found.alike.max(desk.old.reported.beside.alike);
+        found.told.hold(&mut desk, done);
     }
     if done.len() == longest {
         return;
@@ -270,6 +319,16 @@ fn go(
     }
     if matches!(desk.old.phase(), DictationPhase::Processing { .. }) {
         next.push(Does::Worked);
+        if with.steps {
+            next.push(Does::PostProcesses);
+            next.push(Does::HandsOver);
+        }
+    }
+    if with.installs && !done.contains(&Does::Installs) {
+        next.push(Does::Installs);
+    }
+    if with.steps && done.contains(&Does::HandsOver) && !done.contains(&Does::PutIn) {
+        next.push(Does::PutIn);
     }
     for does in next {
         let mut desk = desk.clone();
@@ -281,7 +340,7 @@ fn go(
             _ => {}
         }
         done.push(does);
-        go(&desk, keys, longest, with, done, down, found);
+        go(desk, keys, longest, with, done, down, found);
         done.pop();
         *down = before;
     }
@@ -303,12 +362,13 @@ fn fast(desk: &Desk, keys: &[String], with: With, seed: u64, count: usize, found
             both.does(does);
         }
         found.sequences += 1;
-        if let Some(what) = both.differ() {
-            let done: Vec<Does> = sequence
-                .iter()
-                .flat_map(|(gap, does)| [Does::Gap(*gap), does.clone()])
-                .collect();
-            found.differs(what, &done);
+        let done: Vec<Does> = sequence
+            .iter()
+            .flat_map(|(gap, does)| [Does::Gap(*gap), does.clone()])
+            .collect();
+        match both.differ() {
+            Some(what) => found.differs(what, &done),
+            None => found.told.hold(&mut both, &done),
         }
     };
     for (a, b) in keys.iter().flat_map(|a| keys.iter().map(move |b| (a, b))) {
@@ -470,6 +530,8 @@ const KEYS_ALONE: With = With {
     field: false,
     busy: false,
     switch: false,
+    steps: false,
+    installs: false,
 };
 
 /// Step 1: a key that switches to a named state and back, and the others.

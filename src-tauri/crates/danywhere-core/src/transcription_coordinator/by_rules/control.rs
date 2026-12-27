@@ -97,6 +97,12 @@ impl<R: EffectRunner> Control<R> {
         }
     }
 
+    /// The same on a board of its own.
+    #[cfg(test)]
+    pub(in super::super) fn moves_to(&mut self, board: PhaseBoard) {
+        self.reported.moves_to(board);
+    }
+
     /// One step: `command`, or only that time passed until `now`.
     pub(in super::super) fn take(&mut self, command: Option<Command>, now: Instant) {
         crate::tapped_key_log::write_out_if_older(now);

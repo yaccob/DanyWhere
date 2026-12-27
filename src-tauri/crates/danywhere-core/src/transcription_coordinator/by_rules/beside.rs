@@ -122,7 +122,8 @@ impl Beside {
         }
     }
 
-    fn now(&self) -> Instant {
+    /// The moment it is.
+    pub(in super::super) fn now(&self) -> Instant {
         #[cfg(test)]
         if let Some(clock) = self.clock {
             return clock;

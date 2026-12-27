@@ -120,7 +120,7 @@ pub(super) fn publish_offer(
     before: bool,
 ) {
     let keys_heard = state.recording_binding().is_none() || runner.keys_are_heard();
-    state.look_at_offer(Instant::now(), keys_heard);
+    state.look_at_offer(reported.beside.now(), keys_heard);
     let stands = state.offering.stands;
     if stands == reported.offer {
         return;
