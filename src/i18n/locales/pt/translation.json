@@ -3522,6 +3522,11 @@
         "count_other": "{{count}} avisos"
       },
       "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada.",
+      "withoutEnd": {
+        "here": "Daqui nenhuma tecla leva ao texto da gravação. “{{insert}}”, na sobreposição e no menu da bandeja, termina a gravação e insere o texto sem um modelo de linguagem.",
+        "commands": "De fora, isto também a termina: {{commands}}.",
+        "note": "Nos estados marcados com um triângulo de aviso, nenhuma tecla termina a gravação com o texto. “{{insert}}”, na sobreposição e no menu da bandeja, termina."
+      },
       "addHere": {
         "hint": "Aponte para um círculo e aparece um “+”: ele adiciona ali uma saída, ou seja, uma tecla e o que ela faz."
       }
@@ -3904,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Texto com este ditado: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contexto: {{what}}"
+    "contextPiecesSign": "Contexto: {{what}}",
+    "noEnd": "Nenhuma tecla termina esta gravação com o texto. “{{insert}}” termina."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

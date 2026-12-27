@@ -531,6 +531,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     app_ports::insert_now::asked_in_menu(app, turn);
                 }
             }
+            id if danywhere_core::tray_menu::insert_recording_turn(id).is_some() => {
+                if let Some(turn) = danywhere_core::tray_menu::insert_recording_turn(id) {
+                    app_ports::offered_recording::asked_in_menu(app, turn);
+                }
+            }
             "cancel" => {
                 use crate::app_ports::cancel::cancel_current_operation;
 
@@ -944,6 +949,7 @@ pub fn run(cli_args: CliArgs) {
             commands::cancel_operation,
             commands::end_recording_inserting_only,
             commands::insert_without_waiting,
+            commands::insert_recording,
             commands::is_portable,
             commands::is_update_checks_locked,
             commands::get_app_dir_path,
@@ -1112,6 +1118,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::KeyLockHintChanged,
             app_events::PreviewHintChanged,
             app_events::InsertNowOffered,
+            app_events::RecordingInsertOffered,
             app_events::KeyHintShown,
             app_events::KeyLabelsChanged,
             app_events::CircleShown,

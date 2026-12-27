@@ -3522,6 +3522,11 @@
         "count_other": "{{count}} Hinweise"
       },
       "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
+      "withoutEnd": {
+        "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
+        "commands": "Von außen beendet sie auch: {{commands}}.",
+        "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
+      },
       "addHere": {
         "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
       }
@@ -3904,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text mit diesem Diktat: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontext: {{what}}"
+    "contextPiecesSign": "Kontext: {{what}}",
+    "noEnd": "Keine Taste beendet diese Aufnahme mit Text, nur „{{insert}}“."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

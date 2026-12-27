@@ -9,6 +9,10 @@
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+/// Whether the tray's menu takes the focus from the window in front, which is
+/// noted only then.
+pub const MENU_TAKES_THE_FOCUS: bool = cfg!(target_os = "windows");
+
 /// How long a window noted counts without another look: an earlier
 /// dictation's may be long out of use. Offers of dictations that overlap
 /// follow each other sooner, also under an open menu.

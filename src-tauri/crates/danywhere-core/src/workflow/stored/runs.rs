@@ -229,7 +229,9 @@ pub fn lists_beside(
 /// only where all those exits take the same steps (`edit::carried_out`,
 /// `end-steps-differ`). An end no exit stands for (the overlay's button,
 /// "Copy Last Transcript" during a recording) reads the exit of the end it
-/// takes instead, changed or not ([`super::no_exit`]).
+/// takes instead, changed or not ([`super::no_exit`]); "Insert" where no key
+/// ends the recording (`EndChoice::AsSpoken`) has steps of its own in every
+/// workflow.
 pub fn end_steps(
     values: &ProfileValues,
     choice: &crate::end_keys::EndChoice,
@@ -238,6 +240,9 @@ pub fn end_steps(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Option<crate::end_steps::ExitSteps> {
+    if *choice == crate::end_keys::EndChoice::AsSpoken {
+        return Some(super::no_exit::as_spoken());
+    }
     // Cheap first: only a stored workflow the lists can't say is looked at.
     let stored = values.workflow.as_ref()?;
     if from_lists_of(stored).is_none_or(|note| note.lossless) {
@@ -318,6 +323,9 @@ pub fn end_steps_in(
     choice: &crate::end_keys::EndChoice,
     spoken: bool,
 ) -> Option<crate::end_steps::ExitSteps> {
+    if *choice == crate::end_keys::EndChoice::AsSpoken {
+        return Some(super::no_exit::as_spoken());
+    }
     let (hold_ms, platform, library) = kept.made_with?;
     if !kept.runs || kept.made.origins.is_empty() {
         return None;

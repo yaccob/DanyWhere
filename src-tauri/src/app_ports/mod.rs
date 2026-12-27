@@ -27,6 +27,7 @@ pub(crate) mod preview_hint;
 // The first setup's key test (`danywhere_core::key_test`).
 pub(crate) mod key_test;
 pub(crate) mod main_window;
+pub(crate) mod offered_recording;
 pub(crate) mod package_fit;
 pub(crate) mod package_replaced;
 // DanyWhere as the application in front (`danywhere_core::own_app`).

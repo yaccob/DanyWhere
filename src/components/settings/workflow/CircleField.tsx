@@ -6,11 +6,13 @@ import { isIdle } from "./newExitDrafts";
 import { NewExitField } from "./NewExitField";
 import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField } from "./StateExitField";
+import { WarningSign } from "./WarningSign";
 
 const NOTHING = () => {};
 
 /**
- * DanyWhere: what the field at a circle holds, one `FieldSection` each: its
+ * DanyWhere: what the field at a circle holds: that no key ends a recording
+ * there with its text, where none does, and then one `FieldSection` each: its
  * name (rest has none of its own), a new exit from it on a key, out of a
  * circle without a recording `StateExitField`, else `NewExitField`, and last
  * the commands from outside (`CircleCommands`).
@@ -19,10 +21,12 @@ export const CircleField: React.FC<
   Omit<React.ComponentProps<typeof NewExitField>, "by"> & {
     /** Opened to add an exit: the form for it has the focus. */
     adding: boolean;
+    /** That no key ends the recording here with its text; null: one does. */
+    warning: string | null;
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
   }
-> = ({ adding, commandsOpen, onCommandsOpen, ...props }) => {
+> = ({ adding, warning, commandsOpen, onCommandsOpen, ...props }) => {
   // Two forms can ask the picture for a target; the click is the one's that
   // asked.
   const [asking, setAsking] = useState<"key" | "command">("key");
@@ -37,6 +41,11 @@ export const CircleField: React.FC<
   const { circle, editing } = props;
   return (
     <div className="space-y-2" data-testid="workflow-circle">
+      {warning && (
+        <p data-testid="workflow-without-end">
+          <WarningSign /> {warning}
+        </p>
+      )}
       {circle.number !== 0 && (
         <FieldSection>
           <CircleNameField
