@@ -36,7 +36,7 @@ import { withSizes } from "@/test/layout";
 import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
-import { drawnAlone } from "@/test/workflowWays";
+import { drawnAlone, standing } from "@/test/workflowWays";
 import { fieldSaved } from "@/lib/fieldSaves";
 import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -222,8 +222,10 @@ const show = async (
 
 const frame = () => screen.getByTestId("workflow-picture");
 const inner = () => frame().firstElementChild as HTMLElement;
-/** The drawer's picture as the page holds it. */
+/** The drawer's picture, whatever recedes in it. */
 const drawing = drawnAlone;
+/** The picture as the page holds it, with the marks of what recedes. */
+const asItStands = () => inner().querySelector("svg")!.outerHTML;
 const scale = () =>
   parseFloat(inner().style.width) /
   Number(inner().querySelector("svg")!.getAttribute("viewBox")!.split(" ")[2]);
@@ -277,6 +279,23 @@ const clickAt = async (target: Element, to = { x: 10, y: 10 }) => {
   await act(async () => {});
 };
 const click = (box: Element) => clickAt(box.querySelector("rect, circle")!);
+/** The pointer comes over the middle of `shape`, or leaves the picture. */
+const pointAt = (shape: Element | null) =>
+  act(async () => {
+    if (!shape) {
+      fireEvent.pointerOut(frame(), { relatedTarget: document.body });
+      fireEvent.pointerLeave(frame());
+      return;
+    }
+    const n = (name: string) => Number(shape.getAttribute(name));
+    const round = shape.hasAttribute("r");
+    const x = round ? n("cx") : n("x") + n("width") / 2;
+    const y = round ? n("cy") : n("y") + n("height") / 2;
+    fireEvent.pointerMove(frame(), {
+      clientX: px(inner().style.paddingLeft) - frame().scrollLeft + x * scale(),
+      clientY: px(inner().style.paddingTop) - frame().scrollTop + y * scale(),
+    });
+  });
 
 const field = () => screen.queryByTestId("workflow-field");
 const inField = () => within(screen.getByTestId("workflow-field"));
@@ -309,7 +328,7 @@ const drawnAgain = async (before: string) => {
 const changed = () => inner().querySelectorAll("[data-changed]").length;
 
 describe("what one can click", () => {
-  test("a box and a circle have the pointing hand and look no otherwise under the pointer; beside them the hand grabs", async () => {
+  test("a box and a circle have the pointing hand and look no otherwise under the pointer, while the rest recedes; beside them the hand grabs", async () => {
     await show();
     const hits = [
       ...frame().querySelectorAll(
@@ -320,10 +339,24 @@ describe("what one can click", () => {
       boxes().length +
         inner().querySelector("svg")!.querySelectorAll("[data-state]").length,
     );
+    const whole: string[] = [];
     for (const hit of hits) {
       expect(hit.getAttribute("class")).toContain("cursor-pointer");
       expect(hit.getAttribute("class")).not.toContain("hover:");
+      await pointAt(hit);
+      const box = hit.getAttribute("data-box");
+      const name = box
+        ? `box ${box}`
+        : `circle ${hit.getAttribute("data-state")}`;
+      const now = standing();
+      if (now) expect(now.parts).toContain(name);
+      else whole.push(name);
     }
+    // Every way leads through rest, the one key that begins there and the
+    // circle after it, so on these nothing is left to recede.
+    expect(whole.sort()).toEqual(["box 0", "circle 0", "circle 1"]);
+    await pointAt(null);
+    expect(standing()).toBe(null);
     expect(frame().className).toContain("cursor-grab");
   });
 
@@ -809,15 +842,79 @@ describe("the frames over the diagram", () => {
     expect(changed()).toBe(0);
   });
 
-  test("the drawing itself stays the drawer's: nothing chosen, lit or changed touches it", async () => {
+  /** A press with the mouse, which takes the focus out of the picture. */
+  const byMouse = (name: string) => {
+    const button = inField().getByRole("button", { name });
+    return act(async () => {
+      fireEvent.pointerDown(button);
+      button.focus();
+      fireEvent.click(button);
+    });
+  };
+  const cross = () => byMouse("Close");
+  const escape = () =>
+    act(async () => {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    });
+  const beside = () => clickAt(frame());
+
+  test("the drawing itself stays the drawer's: with a field open the rest recedes, and once it closes the picture is as it was", async () => {
     await show();
-    const before = drawing();
+    const before = asItStands();
+    for (const close of [cross, escape, beside]) {
+      await click(tapped());
+      const chosen = `box ${tapped().getAttribute("data-box")}`;
+      expect(drawing() === before).toBe(true);
+      expect(standing()?.parts).toContain(chosen);
+      // Every circle may be the target.
+      await byMouse("Choose in the Picture");
+      expect(asItStands() === before).toBe(true);
+      await byMouse("Cancel");
+      expect(standing()?.parts).toContain(chosen);
+      await close();
+      expect(isClosed()).toBe(true);
+      // Escape leaves the keyboard at the box, and so its ways as they are.
+      if (close === escape) {
+        expect(standing()?.parts).toContain(chosen);
+        await act(async () => (document.activeElement as HTMLElement).blur());
+      }
+      expect([close.name, standing()]).toEqual([close.name, null]);
+      expect(asItStands() === before).toBe(true);
+    }
+  });
+
+  test("a picture drawn anew keeps nothing of what receded in the one before", async () => {
+    await show();
+    const first = asItStands();
     await click(tapped());
-    expect(drawing() === before).toBe(true);
-    await press(
-      inField().getByRole("button", { name: "Choose in the Picture" }),
-    );
-    expect(drawing() === before).toBe(true);
+    for (const step of ["space", "insert"]) {
+      const before = drawing();
+      await press(inField().getByRole("button", { name: `Remove “${step}”` }));
+      await drawnAgain(before);
+      const chosen = inner().querySelector("[data-chosen]")!;
+      expect(standing()?.parts).toContain(
+        `box ${chosen.getAttribute("data-of")}`,
+      );
+    }
+    // Closed on the changed picture, which is then the drawer's too.
+    await cross();
+    expect(asItStands() === drawing()).toBe(true);
+    for (let left = 2; left > 0; left -= 1) {
+      const before = drawing();
+      await press(screen.getByRole("button", { name: "Undo" }));
+      await drawnAgain(before);
+    }
+    expect(asItStands() === first).toBe(true);
+    // Undone with the field open, and closed only then.
+    await click(tapped());
+    const before = drawing();
+    await press(inField().getByRole("button", { name: "Remove “space”" }));
+    await drawnAgain(before);
+    await press(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(drawing() === first).toBe(true));
+    expect(asItStands() === first).toBe(false);
+    await cross();
+    expect(asItStands() === first).toBe(true);
   });
 });
 
