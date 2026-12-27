@@ -67,6 +67,12 @@
 //! step this version doesn't know is an error of the checks
 //! (`Problem::UnknownStep`): such a workflow never runs.
 //!
+//! A workflow of an older file is completed as it is read
+//! ([`super::complete`]): here ([`completed`], [`edit_layer`]) and where it is
+//! asked what runs ([`runs`]). A read never writes it back so; the next
+//! change a person makes stores it complete, and its undo the older one.
+//! Off until the run carries it out (`complete::WHEN_READ`).
+//!
 //! The starting picture ([`start_over`]) is the defaults' in a profile and
 //! the factory's in the defaults.
 
@@ -77,6 +83,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::checks::CheckContext;
+use super::complete::whole;
 use super::edit::{
     apply, bare, noted_origins, origins_of, with_origins, Edit, EditContext, ListEntry, Refused,
     Told,
@@ -492,7 +499,7 @@ impl<J: JsonConversion> Making<J> {
         if let Some(made) = self.made.borrow().get(sha256) {
             return made.clone();
         }
-        let made = from_lists(values, self.hold_ms, self.platform, self.library);
+        let made = lists_make(values, self.hold_ms, self.platform, self.library);
         let made = self
             .json
             .write(&with_note(&made.workflow, sha256, true))
@@ -544,7 +551,7 @@ fn current(
                 Workflow::from_json_through(making.json, &found),
                 Workflow::from_json_through(making.json, &made),
             ),
-            (Ok(found), Ok(made)) if body(&found) == body(&made)
+            (Ok(found), Ok(made)) if whole(&body(&found)) == whole(&body(&made))
         );
         if !same {
             return None;
@@ -602,7 +609,7 @@ fn made_anew(
         Workflow::from_json_through(making.json, other),
         Workflow::from_json_through(making.json, &workflow),
     ) {
-        (Ok(other), Ok(made)) => bare(&other) == bare(&made),
+        (Ok(other), Ok(made)) => whole(&bare(&other)) == whole(&bare(&made)),
         _ => false,
     };
     let says_more = |stored: &Value| {
@@ -714,7 +721,19 @@ pub fn of_layer<'a>(settings: &'a AppSettings, id: &str) -> Option<&'a Value> {
 
 /// `values` with the defaults' workflow where they hold none: those of a
 /// profile that follows the defaults' workflow, which holds no copy of it.
-pub fn followed(settings: &AppSettings, mut values: ProfileValues) -> ProfileValues {
+/// Either is complete ([`completed`]).
+pub fn followed(settings: &AppSettings, values: ProfileValues) -> ProfileValues {
+    let mut values = followed_as_stored(settings, values);
+    values.workflow = values.workflow.map(completed);
+    values
+}
+
+/// [`followed`] with the workflow as the settings hold it, for what writes
+/// them.
+pub(crate) fn followed_as_stored(
+    settings: &AppSettings,
+    mut values: ProfileValues,
+) -> ProfileValues {
     if values.workflow.is_none() {
         values.workflow = settings
             .default_values
@@ -1057,10 +1076,12 @@ pub fn edit_layer(
     let values = layer_values(&next, id)?;
     let stored = values.workflow.clone();
     let stored = stored.map(|stored| check_names::moved_in(stored, values.word_list_llm_check));
-    let workflow = match stored.as_ref().map(Stored::read) {
+    // As the file has it, for the undo; the change is made to the complete one.
+    let as_stored = match stored.as_ref().map(Stored::read) {
         Some(Stored::Known(workflow)) => body(&workflow),
         _ => return Err(Refused::new("not-editable")),
     };
+    let workflow = whole(&as_stored);
     let making = Making::of(&next, platform);
     let lists = lists_beside(
         values.workflow.as_ref(),
@@ -1104,7 +1125,7 @@ pub fn edit_layer(
             undo: None,
         });
     }
-    let before = with_origins(&workflow, &lists).to_json();
+    let before = with_origins(&as_stored, &lists).to_json();
     match next.profiles.iter_mut().find(|profile| profile.id == id) {
         // Its own goes as the lists' replacing it does (`couple`): a copy of
         // the defaults' would stay as it is once theirs changes.
@@ -1649,7 +1670,7 @@ pub fn store_edited(
 ) -> Result<bool, Refused> {
     let making = Making::of(settings, platform);
     let values = layer_values(settings, id)?;
-    let made = from_lists(&values, making.hold_ms, platform, making.library);
+    let made = lists_make(&values, making.hold_ms, platform, making.library);
     let lossless = if same_shape(workflow, &made.workflow) {
         put_as_lists_say(settings, id, &made, &making)?;
         true
@@ -1741,15 +1762,16 @@ fn keep_own(settings: &mut AppSettings, id: &str, making: &Making<impl JsonConve
         return;
     }
     let values = &profile.values;
-    let made = from_lists(values, making.hold_ms, making.platform, making.library);
+    let made = lists_make(values, making.hold_ms, making.platform, making.library);
     profile.values.workflow = Some(as_changed(values, &made, making));
 }
 
 /// Whether `a` and `b` are one workflow, whatever their exits and circles
 /// are numbered and in whichever order they come, and however their keys
 /// are written ([`canonical`]); the names a person gave circles are part
-/// of it, since the lists can't say them.
+/// of it, since the lists can't say them. An older one is compared complete.
 fn same_shape(a: &Workflow, b: &Workflow) -> bool {
+    let (a, b) = (&whole(a), &whole(b));
     a.hold_ms == b.hold_ms && a.defaults == b.defaults && canonical(a) == canonical(b)
 }
 
@@ -1871,7 +1893,7 @@ fn written_back(
     set_lists(&mut next, id, &changes).ok()?;
     let making = Making::of(&next, platform);
     let values = layer_values(&next, id).ok()?;
-    let made = from_lists(&values, making.hold_ms, platform, making.library);
+    let made = lists_make(&values, making.hold_ms, platform, making.library);
     if !same_shape(workflow, &made.workflow) {
         return None;
     }
@@ -1928,6 +1950,7 @@ pub(crate) fn couple(profile: &mut Profile) {
 
 mod beside_lists;
 pub mod check_names;
+mod completed;
 pub mod from_file;
 mod let_go;
 mod new_keys;
@@ -1942,6 +1965,7 @@ pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
     keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
 };
+use completed::{completed, lists_make};
 pub use let_go::FollowsNow;
 pub use noted_own::{NotedInProfiles, NotedOwn};
 pub use previous::{
