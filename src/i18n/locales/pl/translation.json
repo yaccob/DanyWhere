@@ -3526,6 +3526,9 @@
         "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
         "commands": "Z zewnątrz kończy je też: {{commands}}.",
         "note": "W stanach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
+      },
+      "addHere": {
+        "hint": "Wskaż koło, a pojawi się „+”: dodaje tam wyjście, czyli klawisz i to, co robi."
       }
     }
   },

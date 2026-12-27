@@ -3526,6 +3526,9 @@
         "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
         "commands": "Zvenčí ho ukončí i: {{commands}}.",
         "note": "Ve stavech označených výstražným trojúhelníkem žádná klávesa neukončí nahrávání s textem. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti ano."
+      },
+      "addHere": {
+        "hint": "Ukaž na kruh a objeví se „+“: přidá tam výstup, tedy klávesu a to, co dělá."
       }
     }
   },

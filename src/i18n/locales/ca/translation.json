@@ -3526,6 +3526,9 @@
         "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
         "commands": "Des de fora també l'acaba: {{commands}}.",
         "note": "Als estats marcats amb un triangle d'avís cap tecla no acaba l'enregistrament amb el seu text. «{{insert}}», a la finestra superposada i al menú de la safata, sí."
+      },
+      "addHere": {
+        "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
       }
     }
   },

@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
+import { AddExitMark } from "./AddExitMark";
 import { OneOf } from "./OneOf";
 import { AsideHeads } from "./AsideHeads";
 import { PictureMarks } from "./PictureMarks";
@@ -133,6 +134,8 @@ interface Props {
   /** A click (not a drag) on a box or a circle, by their numbers in the
    * picture, or on neither. */
   onPick?: (picked: Chosen | null) => void;
+  /** The "+" at a circle was pressed; without it there is none. */
+  onAdd?: (circle: Chosen) => void;
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
@@ -236,8 +239,9 @@ interface Left {
  * was fitted, and shows in its middle what it showed there before; made
  * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
  * size, and it is never drawn otherwise: what one can click, what is chosen
- * and what changed lies over it (`PictureMarks`), and what isn't on the ways of
- * the part one is on recedes by a mark (`restAside.ts`).
+ * and what changed lies over it (`PictureMarks`), and so does the "+" at a
+ * circle (`AddExitMark`); what isn't on the ways of the part one is on recedes
+ * by a mark (`restAside.ts`).
  *
  * The field of the chosen box or circle lies over the picture beside it
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
@@ -257,6 +261,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   label,
   takes,
   onPick,
+  onAdd,
   chosen = null,
   changed = NONE,
   warned = NONE,
@@ -1375,6 +1380,14 @@ export const WorkflowPicture: React.FC<Props> = ({
               />
             </div>
           </div>
+          <AddExitMark
+            drawn={drawn}
+            scale={scale}
+            from={{ left: room.left, up: height * scale + room.bottom }}
+            takes={takes}
+            at={[pointed, chosen, framed]}
+            onAdd={onAdd}
+          />
         </div>
         {open && (
           <div
