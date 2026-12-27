@@ -117,7 +117,10 @@ impl ServerSignInHost for Host {
         // model is due (`server_model_choice::signed_in`).
         if event.error.is_none() {
             if let Some(app) = self.app.get().and_then(std::sync::Weak::upgrade) {
-                app.change(danywhere_core::server_model_choice::signed_in);
+                // No speech model has files here.
+                app.change(|settings| {
+                    danywhere_core::server_model_choice::signed_in(settings, &[])
+                });
             }
         }
         let _ = self.finished.send(event);

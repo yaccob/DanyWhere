@@ -215,7 +215,10 @@ fn person_s_offered_choice(settings: &AppSettings, map: &SpeechModelMap) -> bool
 /// ended well, or the first link after the update to 0.9.8), a model with
 /// files here no longer keeps the choice: the person signed in to dictate
 /// on the server (298 b, point 1), nor does a choice of the person's made
-/// before it. A model the server writes his languages with still stays.
+/// before it ([`signed_in`] forgets those). One the person made since, in
+/// the layer the model comes from, stays: the switch is still due where it
+/// was made for a profile or the defaults while another was in use. A model
+/// the server writes his languages with still stays.
 pub fn model_to_choose(
     settings: &AppSettings,
     map: Option<&SpeechModelMap>,
@@ -225,7 +228,7 @@ pub fn model_to_choose(
     let map = map?;
     let selected = settings.selected_model.as_str();
     if !selected.is_empty() {
-        if selected_has_files && !settings.server_model_switch_due {
+        if selected_has_files && (!settings.server_model_switch_due || noted_as_chosen(settings)) {
             return None;
         }
         if !settings.server_model_switch_due && person_s_offered_choice(settings, map) {
@@ -250,9 +253,15 @@ pub fn switch_settled(settings: &AppSettings, map: Option<&SpeechModelMap>) -> b
 }
 
 /// A sign-in to a Sharplight server has ended well: the next open link
-/// puts the person on its model, over a model with files here.
-pub fn signed_in(settings: &mut AppSettings) {
+/// puts the person on its model, over a model with files here
+/// (`downloaded`: the ids of all of them), also over one the person chose
+/// until now, in whichever layer. Their notes go, so that a note of such a
+/// model is of a choice made since, which [`model_to_choose`] leaves alone.
+pub fn signed_in(settings: &mut AppSettings, downloaded: &[String]) {
     settings.server_model_switch_due = true;
+    settings
+        .speech_models_chosen_by_person
+        .retain(|_, model| !downloaded.contains(model));
 }
 
 /// The person set `field` of `scope` to `value` by hand (the command
@@ -592,7 +601,7 @@ mod tests {
     #[test]
     fn a_sign_in_makes_the_switch_due_and_a_choice_of_his_ends_it() {
         let mut settings = on_the_server(&["de"], &app_id("whisper-large-v3-turbo"));
-        signed_in(&mut settings);
+        signed_in(&mut settings, &[]);
         assert!(settings.server_model_switch_due);
         settings.remove_models_on_server = true;
         chosen_by_person(&mut settings);
@@ -680,7 +689,7 @@ mod tests {
     fn a_due_switch_still_replaces_a_model_the_person_chose_before_the_sign_in() {
         let mut settings = on_the_server(&["de", "ja"], "");
         clicked(&mut settings, "parakeet-ultra");
-        signed_in(&mut settings);
+        signed_in(&mut settings, &[]);
         assert_eq!(
             model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
             Some(app_id("Qwen3-ASR-1.7B"))
@@ -837,6 +846,186 @@ mod tests {
         assert_eq!(
             model_to_choose(&settings, Some(&both_listed(&ROOM)), false),
             Some(app_id("Qwen3-ASR-1.7B"))
+        );
+    }
+
+    /// A speech model of this computer's that the server doesn't offer.
+    const HERE: &str = "parakeet-tdt-0.6b-v3";
+
+    /// The link to the server opens, with the files of [`HERE`] on this
+    /// computer: what the app's `server_model_choice::choose_now` and
+    /// `settle` do, the change stored as `settings::update` stores it.
+    fn link_opens(settings: &mut AppSettings, map: &SpeechModelMap) -> Option<String> {
+        let has_files = settings.selected_model == app_id(HERE);
+        let chosen = model_to_choose(settings, Some(map), has_files);
+        if let Some(model) = &chosen {
+            settings.selected_model = model.clone();
+            crate::profile_layers::route_flat(settings);
+        }
+        if switch_settled(settings, Some(map)) {
+            settings.server_model_switch_due = false;
+        }
+        chosen
+    }
+
+    /// The model each layer dictates with: the defaults, Work, Home.
+    fn models_of(settings: &AppSettings) -> [String; 3] {
+        [crate::profiles::DEFAULT_PROFILE_ID, WORK, HOME].map(|id| {
+            crate::profiles::values_of(settings, id)
+                .expect("the layer")
+                .selected_model
+        })
+    }
+
+    /// A person who dictated on this computer with a model nobody noted as
+    /// theirs, has the profiles Work and Home, and signed in; the server
+    /// hasn't let them in yet.
+    fn waiting_to_be_let_in() -> AppSettings {
+        let mut settings = on_the_server(&["de"], &app_id(HERE));
+        crate::profile_layers::route_flat(&mut settings);
+        with_profiles(&mut settings, &[(WORK, "Work"), (HOME, "Home")]);
+        signed_in(&mut settings, &[app_id(HERE)]);
+        settings
+    }
+
+    /// As the settings file keeps it from one start to the next.
+    fn restarted(settings: &AppSettings) -> AppSettings {
+        serde_json::from_value(serde_json::to_value(settings).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_model_chosen_for_a_profile_not_in_use_stays_once_the_server_lets_the_person_in() {
+        let mut settings = waiting_to_be_let_in();
+        set_in(&mut settings, WORK, HERE);
+        crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
+        assert_eq!(link_opens(&mut settings, &listed(&ROOM)), None);
+        assert_eq!(models_of(&settings)[1], app_id(HERE));
+        // Nor at the next start.
+        let mut settings = restarted(&settings);
+        assert_eq!(link_opens(&mut settings, &listed(&ROOM)), None);
+        assert_eq!(models_of(&settings)[1], app_id(HERE));
+    }
+
+    #[test]
+    fn a_model_chosen_for_the_defaults_stays_though_a_profile_was_in_use() {
+        // Work, in use, holds a model of its own, so the choice in the
+        // defaults isn't the one in use.
+        let mut settings = on_the_server(&["de"], &app_id(HERE));
+        crate::profile_layers::route_flat(&mut settings);
+        with_profiles(&mut settings, &[(WORK, "Work"), (HOME, "Home")]);
+        set_in(&mut settings, WORK, HERE);
+        crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
+        signed_in(&mut settings, &[app_id(HERE)]);
+        let defaults = crate::profiles::DEFAULT_PROFILE_ID;
+        set_in(&mut settings, defaults, HERE);
+        assert!(settings.server_model_switch_due);
+        crate::profiles::switch_to(&mut settings, defaults, false).expect("the defaults in use");
+        assert_eq!(link_opens(&mut settings, &listed(&ROOM)), None);
+        assert_eq!(models_of(&settings)[0], app_id(HERE));
+        let mut settings = restarted(&settings);
+        assert_eq!(link_opens(&mut settings, &listed(&ROOM)), None);
+        assert_eq!(models_of(&settings)[0], app_id(HERE));
+    }
+
+    #[test]
+    fn a_model_chosen_for_the_profile_in_use_stays() {
+        let mut settings = waiting_to_be_let_in();
+        crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
+        set_in(&mut settings, WORK, HERE);
+        assert_eq!(link_opens(&mut settings, &listed(&ROOM)), None);
+        assert_eq!(models_of(&settings)[1], app_id(HERE));
+    }
+
+    #[test]
+    fn a_choice_in_the_defaults_stays_for_a_profile_that_follows_them() {
+        let mut settings = waiting_to_be_let_in();
+        crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
+        set_in(&mut settings, crate::profiles::DEFAULT_PROFILE_ID, HERE);
+        assert_eq!(link_opens(&mut settings, &listed(&ROOM)), None);
+        assert_eq!(models_of(&settings), [HERE; 3].map(app_id));
+    }
+
+    #[test]
+    fn who_chose_no_model_gets_the_server_s_beside_a_profile_with_a_choice() {
+        let mut settings = waiting_to_be_let_in();
+        set_in(&mut settings, WORK, HERE);
+        assert_eq!(
+            link_opens(&mut settings, &listed(&ROOM)),
+            Some(app_id("parakeet-ultra"))
+        );
+        // The defaults and Home, which follows them, and not Work.
+        assert_eq!(
+            models_of(&settings),
+            ["parakeet-ultra", HERE, "parakeet-ultra"].map(app_id)
+        );
+        assert!(!settings.server_model_switch_due);
+        // Work comes into use, and the link opens again.
+        crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
+        assert_eq!(link_opens(&mut settings, &listed(&ROOM)), None);
+        assert_eq!(models_of(&settings)[1], app_id(HERE));
+    }
+
+    #[test]
+    fn a_kept_choice_leaves_the_switch_due_for_who_chose_none() {
+        let mut settings = waiting_to_be_let_in();
+        set_in(&mut settings, WORK, HERE);
+        crate::profiles::switch_to(&mut settings, WORK, false).expect("Work in use");
+        assert_eq!(link_opens(&mut settings, &listed(&ROOM)), None);
+        crate::profiles::switch_to(&mut settings, HOME, false).expect("Home in use");
+        assert_eq!(
+            link_opens(&mut settings, &listed(&ROOM)),
+            Some(app_id("parakeet-ultra"))
+        );
+        assert_eq!(
+            models_of(&settings),
+            ["parakeet-ultra", HERE, "parakeet-ultra"].map(app_id)
+        );
+    }
+
+    #[test]
+    fn a_model_of_this_computer_s_chosen_before_the_sign_in_gives_way() {
+        // 298 b, point 1: the person signs in to dictate on the server.
+        for id in [crate::profiles::DEFAULT_PROFILE_ID, WORK] {
+            let mut settings = on_the_server(&["de"], &app_id(HERE));
+            crate::profile_layers::route_flat(&mut settings);
+            with_profiles(&mut settings, &[(WORK, "Work"), (HOME, "Home")]);
+            set_in(&mut settings, id, HERE);
+            crate::profiles::switch_to(&mut settings, id, false).expect("in use");
+            signed_in(&mut settings, &[app_id(HERE)]);
+            assert_eq!(
+                link_opens(&mut settings, &listed(&ROOM)),
+                Some(app_id("parakeet-ultra")),
+                "{id}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_sign_in_forgets_nothing_but_whose_choice_a_model_here_was() {
+        let mut settings = on_the_server(&["de"], "");
+        settings.custom_words = vec!["Bethli".to_string()];
+        crate::profile_layers::route_flat(&mut settings);
+        for (id, name) in [(WORK, "Work"), (HOME, "Home")] {
+            let profile = crate::profiles::profile_for_test(&settings, id, name, |values| {
+                values.profile_words = vec!["Sayob".to_string()];
+                values.post_process_mode = crate::settings::PostProcessMode::Never;
+                values.audio_feedback = !values.audio_feedback;
+            });
+            settings.profiles.push(profile);
+        }
+        clicked(&mut settings, "Qwen3-ASR-1.7B");
+        set_in(&mut settings, WORK, HERE);
+        set_in(&mut settings, HOME, "parakeet-ultra");
+        let mut expected = settings.clone();
+        signed_in(&mut settings, &[app_id(HERE)]);
+        expected.server_model_switch_due = true;
+        expected.speech_models_chosen_by_person.remove(WORK);
+        assert_eq!(expected.speech_models_chosen_by_person.len(), 2);
+        // The profiles with their models, words, workflows and modes, and
+        // every other setting.
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap(),
+            serde_json::to_value(&expected).unwrap()
         );
     }
 }
