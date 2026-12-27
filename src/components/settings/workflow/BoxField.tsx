@@ -82,10 +82,11 @@ export const LeadsTo: React.FC<{
 /**
  * DanyWhere: what the field at a box changes, for every exit the box stands
  * for: its key first, what is to be said of it alone, the hold time where it
- * waits for one, then its steps, where it leads and its removal; below
- * "More" its event, the name of the shortcut it ends as, the steps that
- * stand in no box and what becomes of the pieces at it. It only calls the
- * core's operations (`edit_workflow`), which check and store each change.
+ * waits for one, then its steps, where it leads, the way to a new exit there
+ * (`AddFromBox`) and its removal; below "More" its event, the name of the
+ * shortcut it ends as, the steps that stand in no box and what becomes of the
+ * pieces at it. It only calls the core's operations (`edit_workflow`), which
+ * check and store each change.
  */
 export const BoxField: React.FC<
   FieldProps & {

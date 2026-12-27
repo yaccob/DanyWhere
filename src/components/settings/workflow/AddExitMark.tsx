@@ -8,7 +8,8 @@ import { drawnName } from "./circleNames";
 import { circleOf, type Chosen } from "./followPicture";
 
 /** An event that is the "+"'s own: the picture under it is not dragged, the
- * focus stays where it is, and the circle one came from stays lit. */
+ * focus stays where it is, and the circle one came from stays the one pointed
+ * at until the press is over. */
 const own = (event: React.SyntheticEvent) => event.stopPropagation();
 
 /**
@@ -66,6 +67,7 @@ export const AddExitMark: React.FC<{
             onPointerDown={own}
             onPointerOver={own}
             onPointerMove={own}
+            onPointerUp={own}
             onMouseDown={(event) => {
               own(event);
               event.preventDefault();

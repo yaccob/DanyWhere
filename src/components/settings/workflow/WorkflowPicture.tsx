@@ -237,7 +237,8 @@ interface Left {
  * was fitted, and shows in its middle what it showed there before; made
  * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
  * size, and it is never touched: what one can click, what is chosen and
- * what changed lies over it (`PictureMarks`).
+ * what changed lies over it (`PictureMarks`), and so does the "+" at a circle
+ * (`AddExitMark`).
  *
  * The field of the chosen box or circle lies over the picture beside it
  * (`placeField.ts`) and goes along as the picture moves. The same workflow

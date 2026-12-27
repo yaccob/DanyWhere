@@ -698,9 +698,10 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   // Of the two choices the one that holds is the stop, as in any window;
   // what is typed in the number replaces it.
   expect(await tabs(2)).toEqual(["Hold time (ms)", "for all"]);
-  expect((await tabs(20)).slice(-6)).toEqual([
+  expect((await tabs(20)).slice(-7)).toEqual([
     "Leads to",
     "Choose in the Picture",
+    "Add an exit from state 3",
     "Remove Exit",
     "More",
     // The closed list below the picture is one stop; after it the page ends.
