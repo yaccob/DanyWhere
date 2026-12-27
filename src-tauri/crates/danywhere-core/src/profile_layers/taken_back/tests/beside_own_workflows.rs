@@ -81,6 +81,9 @@ fn without_checksums(mut stored: Value) -> Value {
 #[derive(Debug, Clone, Copy)]
 enum Between {
     Nothing,
+    /// A dictation, saved or still under way: of the settings it writes only
+    /// what it told once ([`dictated`]).
+    Dictated,
     /// The other profile in use, whose values the next dictation takes.
     InUse(&'static str),
     /// A profile deleted, and back before the value.
@@ -89,10 +92,17 @@ enum Between {
     DeletedLonger(&'static str),
 }
 
+/// What a dictation writes into the settings: that post-processing isn't set
+/// up, and that a hold shortcut was let go of too soon, were said.
+fn dictated(settings: &mut AppSettings) {
+    crate::not_set_up_notice::note_told(settings);
+    crate::key_hints::tell_too_short(settings, true);
+}
+
 /// Whether `change` took something; then it is taken back after `between`.
 #[track_caller]
 fn back_exactly(memory: &MemoryFile, change: Change, between: Between, what: &str) -> bool {
-    let before = (memory.stored().unwrap(), previous_states(memory));
+    let mut before = (memory.stored().unwrap(), previous_states(memory));
     let Ok((was, is)) = settings::update(memory, change) else {
         return false;
     };
@@ -110,6 +120,18 @@ fn back_exactly(memory: &MemoryFile, change: Change, between: Between, what: &st
     }
     match between {
         Between::Nothing => undone(memory),
+        Between::Dictated => {
+            make(memory, |s| {
+                dictated(s);
+                Ok(())
+            });
+            undone(memory);
+            // What it told stays told.
+            let mut told = was;
+            dictated(&mut told);
+            before.0["not_set_up_told"] = json!(told.not_set_up_told);
+            before.0["too_short_hold_told"] = json!(told.too_short_hold_told);
+        }
         Between::InUse(id) => {
             make(memory, |s| switch_to(s, id, false).map(|_| ()));
             undone(memory);
@@ -140,7 +162,10 @@ fn back_exactly(memory: &MemoryFile, change: Change, between: Between, what: &st
     assert_eq!(left, None, "{what}, {between:?}");
     // The states kept of a deleted profile come back with the store's own
     // step (`delete_stored`), not here.
-    if matches!(between, Between::Nothing | Between::InUse(_)) {
+    if matches!(
+        between,
+        Between::Nothing | Between::Dictated | Between::InUse(_)
+    ) {
         assert!(
             previous_states(memory) == before.1,
             "other states before: {what}, {between:?}"
@@ -217,6 +242,7 @@ fn a_value_one_of_two_profiles_made_the_default_leaves_the_other_nothing() {
         both_hold(&memory, field);
         for between in [
             Between::Nothing,
+            Between::Dictated,
             Between::InUse(HOME),
             Between::Deleted(WORK),
             Between::Deleted(HOME),
@@ -245,7 +271,7 @@ fn what_is_taken_back_leaves_no_profile_anything_it_did_not_have() {
 }
 
 #[test]
-fn a_profile_put_in_use_or_deleted_meanwhile_changes_nothing_of_that() {
+fn a_dictation_or_a_profile_put_in_use_or_deleted_meanwhile_changes_nothing_of_that() {
     let mut taken = BTreeMap::new();
     for seed in 0..24 {
         let mut random = Random(1000 + seed);
@@ -255,8 +281,12 @@ fn a_profile_put_in_use_or_deleted_meanwhile_changes_nothing_of_that() {
         let mut said = vec![in_use.to_string()];
         said.extend((0..7).map(|_| change_something(&memory, &mut random)));
         let id = [WORK, HOME][random.below(2)];
-        let ways = [Between::InUse, Between::Deleted, Between::DeletedLonger];
-        let between = ways[seed as usize % 3](id);
+        let between = match seed % 4 {
+            0 => Between::Dictated,
+            1 => Between::InUse(id),
+            2 => Between::Deleted(id),
+            _ => Between::DeletedLonger(id),
+        };
         some_ways(&memory, between, &said, &mut random, &mut taken);
     }
     assert!(taken.values().sum::<u32>() > 5, "{taken:?}");
