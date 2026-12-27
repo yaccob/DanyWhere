@@ -3,8 +3,9 @@
 //
 // The page Workflow says "state" where it means a state, in every language,
 // and the word for the circle only where the shape in the picture is meant,
-// clicked or described. A state's name stands in the case the words before
-// it ask for, and no text about the way back reads like the key ⌫.
+// clicked, pointed at or described. A state's name stands in the case the
+// words before it ask for, and no text about the way back reads like the key
+// ⌫.
 import assert from "node:assert";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -67,8 +68,8 @@ const CIRCLE: Record<string, RegExp> = {
   "zh-TW": /圓/,
 };
 
-/** Where the shape itself is meant: described, clicked, or as the place at
- * which something stands. */
+/** Where the shape itself is meant: described, clicked, pointed at, or as the
+ * place at which something stands. */
 const THE_SHAPE = [
   "description",
   "edit.clickHint",
@@ -76,6 +77,7 @@ const THE_SHAPE = [
   "edit.newStateWhy",
   "edit.circleNameShown",
   "edit.circleNameInPicture",
+  "addHere.hint",
 ];
 
 /** What says something about the way back from a new state. */

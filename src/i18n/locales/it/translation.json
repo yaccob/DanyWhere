@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} avvisi",
         "count_other": "{{count}} avvisi"
       },
-      "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla."
+      "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla.",
+      "addHere": {
+        "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un'uscita, cioè un tasto e ciò che fa."
+      }
     }
   },
   "footer": {

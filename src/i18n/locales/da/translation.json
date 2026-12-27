@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} bemærkninger",
         "count_other": "{{count}} bemærkninger"
       },
-      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting."
+      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting.",
+      "addHere": {
+        "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en udgang der, altså en tast og hvad den gør."
+      }
     }
   },
   "footer": {

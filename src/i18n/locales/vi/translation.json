@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} lưu ý",
         "count_other": "{{count}} lưu ý"
       },
-      "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả."
+      "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả.",
+      "addHere": {
+        "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một lối ra ở đó, tức là một phím và việc phím đó làm."
+      }
     }
   },
   "footer": {

@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} megjegyzés",
         "count_other": "{{count}} megjegyzés"
       },
-      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit."
+      "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit.",
+      "addHere": {
+        "hint": "Mutass egy körre, és megjelenik egy „+”: ott egy kimenetet ad hozzá, vagyis egy billentyűt és azt, amit az tesz."
+      }
     }
   },
   "footer": {
