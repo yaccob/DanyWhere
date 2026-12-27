@@ -3,6 +3,7 @@
 //! witness from outside.
 
 pub(crate) mod by_hand;
+mod by_state;
 mod checks;
 mod commands;
 mod decide;
