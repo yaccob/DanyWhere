@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
-import { drawnName } from "./circleNames";
+import { drawnIn, drawnName } from "./circleNames";
 import type { Chosen } from "./followPicture";
 
 /**
@@ -83,7 +83,7 @@ export const WorkflowList: React.FC<{
                     data-opens={`circle ${drawn.states.find((state) => state.number === box.from)?.id}`}
                     className="block underline text-logo-primary"
                     aria-label={t("settings.workflow.edit.addFrom", {
-                      circle: drawnName(box.from, drawn, t),
+                      circle: drawnName(box.from, drawn, t, "from"),
                     })}
                     onClick={(event) => {
                       const circle = drawn.states.find(
@@ -115,7 +115,7 @@ export const WorkflowList: React.FC<{
               <td>
                 {box.to === null
                   ? t("settings.workflow.list.toRest")
-                  : drawnName(box.to, drawn, t)}
+                  : drawnName(box.to, drawn, t, "to")}
               </td>
               {onChoose && (
                 <td className="ps-2">
@@ -125,10 +125,7 @@ export const WorkflowList: React.FC<{
                     className="underline text-logo-primary"
                     aria-label={t("settings.workflow.edit.changeBox", {
                       event: box.event,
-                      circle:
-                        box.from === 0
-                          ? t("settings.workflow.list.rest")
-                          : drawnName(box.from, drawn, t),
+                      circle: drawnIn(box.from, drawn, t),
                     })}
                     onClick={(event) =>
                       onChoose({ kind: "box", k: box.k }, event.currentTarget)

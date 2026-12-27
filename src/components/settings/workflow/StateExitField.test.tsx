@@ -21,7 +21,7 @@ import { settingsWith } from "@/test/fixtures";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
-import { switchTestLanguage } from "@/test/i18n";
+import i18n, { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { WorkflowSettings } from "./WorkflowSettings";
 import changes from "./testdata/state-edits.json";
@@ -138,14 +138,18 @@ const edits = () =>
   callsOf("editWorkflow")
     .slice(before)
     .map(([, edit]) => edit as unknown);
-const type = async (text: string) => {
-  const input = field().getByLabelText("Name") as HTMLInputElement;
+const type = async (text: string, label = "Name") => {
+  const input = field().getByLabelText(label) as HTMLInputElement;
   await act(async () => {
     input.focus();
     fireEvent.change(input, { target: { value: text } });
   });
   return input;
 };
+/** The new state's name in the form that adds it. */
+const NEW_NAME = "Name of the new state";
+/** What of the form is only about the new state. */
+const newState = () => field().queryByRole("group", { name: "The new state" });
 const key = async (...codes: string[]) => {
   await press(button("Choose Key"));
   await pressKeys(...codes);
@@ -163,15 +167,122 @@ describe("a state on the page", () => {
     await key("ControlLeft", "F9");
     // It asks for nothing more: the key switches, into a new circle.
     expect(selected("Does")).toContain("only switch to another state");
-    expect(selected("Where the new exit leads")).toContain("a new circle");
-    expect(field().getByText("Key back: Ctrl+F9")).toBeTruthy();
-    await type("English");
+    expect(selected("Where the new exit leads")).toContain("a new state");
+    expect(
+      field().getByText("From the new state back to rest: with Ctrl+F9"),
+    ).toBeTruthy();
+    await type("English", NEW_NAME);
     expect(rawTextIn()).toEqual([]);
     await press(button("Add"));
     expect(edits()).toEqual([change(0)]);
     // The picture has the name at its circle.
     await drawn(() => circleNamed("English") !== undefined);
   });
+
+  test("what is about the new state stands in a part of its own, only while a new one is chosen", async () => {
+    const n = at("a dictation on a letter, back in the state");
+    await show(n);
+    await clickRest();
+    await choose("Where the new exit leads", "a new state");
+    const part = within(newState()!);
+    expect(
+      part.getByText(
+        "Every state needs a way back to rest. You add further exits afterwards in the diagram, at the circle of the new state.",
+      ),
+    ).toBeTruthy();
+    expect(part.getByLabelText(NEW_NAME)).toBeTruthy();
+    await key("ControlLeft", "F9");
+    // The key back and the button that changes it belong together.
+    const back = part.getByRole("group", {
+      name: "From the new state back to rest: with Ctrl+F9",
+    });
+    expect(
+      within(back).getAllByRole("button", { name: "Choose Another Key" })
+        .length,
+    ).toBe(1);
+    // The way there isn't in it.
+    expect(part.queryByText("Key: Ctrl+F9") === null).toBe(true);
+    expect(
+      part.queryByRole("combobox", { name: "Where the new exit leads" }) ===
+        null,
+    ).toBe(true);
+    await choose("Where the new exit leads", /Letters/);
+    expect(newState() === null).toBe(true);
+    expect(field().queryAllByLabelText(NEW_NAME).length).toBe(0);
+    expect(field().queryAllByText(/^From the new state/).length).toBe(0);
+    expect(field().queryAllByText(/^Every state needs/).length).toBe(0);
+    // A recording started into a new state has its end there too.
+    await clickCircle("Letters");
+    await key("KeyT");
+    expect(newState() === null).toBe(true);
+    await choose("Does", "start text recording");
+    expect(within(newState()!).getByText("Key that ends it: T")).toBeTruthy();
+  });
+
+  // The words of "leads to", "from" and "in", each with a value after it.
+  const CASES = {
+    fr: {
+      to: [
+        "Mène à",
+        "l'état de repos",
+        /^l'état \d+ · Letters$/,
+        "un nouvel état",
+      ],
+      heading: /^Ajouter une sortie depuis l'état \d+ · Letters$/,
+      back: "Du nouvel état vers le repos : avec Ctrl+F9",
+    },
+    it: {
+      to: [
+        "Dove porta",
+        "a riposo",
+        /^allo stato \d+ · Letters$/,
+        "a un nuovo stato",
+      ],
+      heading: /^Aggiungi un'uscita dallo stato \d+ · Letters$/,
+      back: "Dal nuovo stato di nuovo a riposo: con Ctrl+F9",
+    },
+    de: {
+      to: [
+        "Führt zu",
+        "der Ruhe",
+        /^Zustand \d+ · Letters$/,
+        "einem neuen Zustand",
+      ],
+      heading: /^Ausgang von Zustand \d+ · Letters hinzufügen$/,
+      back: "Vom neuen Zustand zurück in die Ruhe: mit Strg+F9",
+    },
+    pl: {
+      to: ["Prowadzi do", "spoczynku", /^stanu \d+ · Letters$/, "nowego stanu"],
+      heading: /^Dodaj wyjście ze stanu \d+ · Letters$/,
+      back: "Z nowego stanu z powrotem do spoczynku: klawiszem Ctrl+F9",
+    },
+    cs: {
+      to: ["Vede do", "klidu", /^stavu \d+ · Letters$/, "nového stavu"],
+      heading: /^Přidat výstup ze stavu \d+ · Letters$/,
+      back: "Z nového stavu zpět do klidu: klávesou Ctrl+F9",
+    },
+  } as const;
+  for (const [language, { to, heading, back }] of Object.entries(CASES))
+    test(`in ${language} each value has the case the words before it ask for`, async () => {
+      const words = i18n.getFixedT(language);
+      const target = words("settings.workflow.edit.newTarget");
+      const [label, rest, state, another] = to;
+      await show(at("a dictation on a letter, back in the state"));
+      await switchTestLanguage(language);
+      await clickRest();
+      expect(field().getByText(label)).toBeTruthy();
+      const fromRest = await optionsOf(target);
+      expect(fromRest.some((one) => state.test(one ?? ""))).toBe(true);
+      expect(fromRest).toContain(another);
+      await press(button(words("settings.workflow.edit.chooseKey")));
+      await pressKeys("ControlLeft", "F9");
+      await choose(target, another);
+      expect(field().getByText(back)).toBeTruthy();
+      await clickCircle("Letters");
+      expect(await optionsOf(target)).toContain(rest);
+      expect(field().getByText(heading)).toBeTruthy();
+      expect(rawTextIn()).toEqual([]);
+    });
 
   test("without a name it is added too, and has its number", async () => {
     await show(0);
@@ -186,7 +297,7 @@ describe("a state on the page", () => {
     await show(0, { kind: "profile", id: WORK });
     await clickRest();
     await key("ControlLeft", "F9");
-    await type("English");
+    await type("English", NEW_NAME);
     await press(button("Add"));
     expect(callsOf("editWorkflow")[0]).toEqual([
       { kind: "profile", id: WORK },
@@ -265,10 +376,9 @@ describe("a state on the page", () => {
   test("rest has no name", async () => {
     await show(1);
     await clickRest();
-    expect(field().queryAllByLabelText("Name").length).toBe(
-      // The new circle's, which the form adds.
-      1,
-    );
+    expect(field().queryAllByLabelText("Name").length).toBe(0);
+    // The one there is belongs to the new state, which the form adds.
+    expect(field().getAllByLabelText(NEW_NAME).length).toBe(1);
   });
 
   test("its key is changed at its box, for both ways", async () => {
@@ -298,7 +408,7 @@ describe("a state on the page", () => {
       "While this state applies, you can't type “T”.",
     ]);
     await choose("Does", "start text recording");
-    expect(selected("Where the new exit leads")).toContain("a new circle");
+    expect(selected("Where the new exit leads")).toContain("a new state");
     expect(field().getByText("Key that ends it: T")).toBeTruthy();
     // By what becomes of the text, the first of the ends there are.
     expect(selected("Ends like")).toBe("post-process, insert");
@@ -331,15 +441,18 @@ describe("a state on the page", () => {
     await show(n);
     await clickCircle("Letters");
     await key("KeyT");
-    await choose("Where the new exit leads", "a new circle");
+    await choose("Where the new exit leads", "a new state");
     expect(selected("Does")).toContain("only switch");
-    expect(field().getByText("Key back: T")).toBeTruthy();
+    expect(
+      field().getByText(
+        /^From the new state back to state \d+ · Letters: with T$/,
+      ),
+    ).toBeTruthy();
     // The state's own name stands in a field of its own above it.
-    const inputs = field().getAllByLabelText("Name");
-    const input = inputs[inputs.length - 1] as HTMLInputElement;
-    await act(async () => {
-      fireEvent.change(input, { target: { value: "Inner" } });
-    });
+    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe(
+      "Letters",
+    );
+    await type("Inner", NEW_NAME);
     await press(button("Add"));
     const state = { circle: STATES[n].names.$state };
     const way = {
@@ -386,7 +499,7 @@ describe("a state on the page", () => {
     const state = STATES[n].view.diagram.states;
     expect(state.some((one) => one.circle === held)).toBe(true);
     const options = await optionsOf("Where the new exit leads");
-    for (const option of options.filter((one) => one !== "a new circle")) {
+    for (const option of options.filter((one) => one !== "a new state")) {
       await choose("Where the new exit leads", option!);
       if (screen.queryByTestId("workflow-needs-held")) break;
     }
@@ -394,7 +507,7 @@ describe("a state on the page", () => {
     expect(
       says.getByText(/expects Ctrl\+Alt\+.* to be held down/),
     ).toBeTruthy();
-    await press(says.getByRole("button", { name: /^Lead to circle \d+$/ }));
+    await press(says.getByRole("button", { name: /^Lead to state \d+$/ }));
     expect(screen.queryByTestId("workflow-needs-held") === null).toBe(true);
     await press(button("Add"));
     expect(edits()).toEqual([change(n)]);
@@ -470,17 +583,19 @@ describe("a state on the page", () => {
     await clickRest();
     await key("ControlLeft", "F9");
     expect(anyDraftHeld()).toBe(true);
-    await type("English");
+    await type("English", NEW_NAME);
     await press(button("Close"));
     expect(anyDraftHeld()).toBe(true);
     await clickRest();
-    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe(
+    expect((field().getByLabelText(NEW_NAME) as HTMLInputElement).value).toBe(
       "English",
     );
     expect(field().getByText("Key: Ctrl+F9")).toBeTruthy();
     await press(button("Cancel"));
     await clickRest();
-    expect((field().getByLabelText("Name") as HTMLInputElement).value).toBe("");
+    expect((field().getByLabelText(NEW_NAME) as HTMLInputElement).value).toBe(
+      "",
+    );
   });
 
   test("in every language, with no raw text", async () => {

@@ -12,6 +12,7 @@ import { circleName, exitName } from "./circleNames";
 import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
 import { hasBegun, newExitDraft } from "./newExitDrafts";
+import { NewStatePart } from "./NewStatePart";
 import { TakesFromTyping } from "./TakesFromTyping";
 import {
   COMMANDS,
@@ -131,8 +132,11 @@ export const NewExitField: React.FC<
     return () => onTarget(null);
   });
 
-  const optionsFor = (of: readonly number[]) =>
-    of.map((c) => ({ value: String(c), label: circleName(c, drawn, t) }));
+  const optionsFor = (of: readonly number[], after: "to" | "from") =>
+    of.map((c) => ({
+      value: String(c),
+      label: circleName(c, drawn, t, after),
+    }));
   const isIdle = (c: number) => phaseOfCircle(editing, c) === "idle";
   const fromCircles = circles.includes(Number(from)) ? circles : [Number(from)];
   const doesOptions = [
@@ -202,6 +206,7 @@ export const NewExitField: React.FC<
         </FormRow>
       ) : (
         <FormRow
+          grouped
           label={
             keys
               ? t("settings.workflow.edit.key", {
@@ -244,7 +249,7 @@ export const NewExitField: React.FC<
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={[
-          ...optionsFor(editing.circles),
+          ...optionsFor(editing.circles, "to"),
           { value: NEW, label: t("settings.workflow.edit.newCircle") },
         ]}
         selected={to}
@@ -262,14 +267,15 @@ export const NewExitField: React.FC<
           onInstead={(free) => put({ to: String(free) })}
         />
       )}
-      {to === NEW && !backKeys && (
-        <p className="text-ink-2" role="status">
-          {t("settings.workflow.edit.newCircleWaits")}
-        </p>
-      )}
       {to === NEW && (
-        <>
+        <NewStatePart>
+          {!backKeys && (
+            <p className="text-ink-2" role="status">
+              {t("settings.workflow.edit.newCircleWaits")}
+            </p>
+          )}
           <FormRow
+            grouped
             label={
               backKeys
                 ? t("settings.workflow.edit.backKey", {
@@ -280,7 +286,11 @@ export const NewExitField: React.FC<
           >
             <AddKeyButton
               captureId={(now) => `workflow_state:back:${now}`}
-              label={t("settings.workflow.edit.chooseBackKey")}
+              label={t(
+                backKeys
+                  ? "settings.workflow.edit.chooseOtherKey"
+                  : "settings.workflow.edit.chooseKey",
+              )}
               pressKeys={t("settings.workflow.edit.pressKeys")}
               onAdd={(captured) => put({ backKeys: captured })}
               onCapturingChange={onCapturing}
@@ -296,7 +306,7 @@ export const NewExitField: React.FC<
               onSelect={(value) => put({ backLike: value })}
             />
           </FormRow>
-        </>
+        </NewStatePart>
       )}
       <FormRow label={t("settings.workflow.edit.does")}>
         <Dropdown
@@ -314,6 +324,7 @@ export const NewExitField: React.FC<
           // Out of a circle of the other kind it is another form's.
           options={optionsFor(
             editing.circles.filter((c) => isIdle(c) === isIdle(circles[0])),
+            "from",
           )}
           selectedValue={from}
           onSelect={(value) => put({ from: value, like: "", backLike: "" })}
