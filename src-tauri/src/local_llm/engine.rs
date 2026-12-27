@@ -7,13 +7,15 @@
 //! Vulkan or the CPU. Intel Macs get none: only Sharplight's CPU path would
 //! run there, unmeasured and likely too slow for a 12B model.
 
+use danywhere_core::named_helper::NamedHelper;
 use std::path::{Path, PathBuf};
 
 // The Sharplight helper's file name (`.exe` on Windows): with the helper's
 // start in `danywhere-llm`, which the program `danywhere-server` uses too.
 pub use danywhere_llm::helper::SHARPLIGHT_HOST;
 
-/// A full path to the Sharplight helper, for trying one in Dev.
+/// A full path to the Sharplight helper, for trying one in a debug or test
+/// build ([`NamedHelper`] says which builds take it).
 pub const SHARPLIGHT_HOST_ENV: &str = "DANYWHERE_LLM_HOST";
 
 /// The helper's version DanyWhere looks for among its downloads
@@ -85,7 +87,8 @@ fn has_x86_64_v3() -> bool {
 }
 
 /// Where the Sharplight helper may be on `os`, in the order DanyWhere looks:
-/// [`SHARPLIGHT_HOST_ENV`] (`env`), inside the app (the folder
+/// the program [`SHARPLIGHT_HOST_ENV`] names where this build takes one
+/// (`named`), inside the app (the folder
 /// `danywhere-llm-host` among the app's resources, `bundled`, as
 /// `AppPaths::resource` resolves it: macOS `Contents/Resources/`, Windows the
 /// program's folder, Linux `/usr/lib/DanyWhere/`), and a download in
@@ -96,7 +99,7 @@ fn has_x86_64_v3() -> bool {
 /// the app could not be signed with them there.
 pub fn sharplight_locations(
     os: &str,
-    env: Option<PathBuf>,
+    named: &NamedHelper,
     bundled: Option<&Path>,
     app_data: &Path,
 ) -> Vec<PathBuf> {
@@ -105,10 +108,7 @@ pub fn sharplight_locations(
     } else {
         SHARPLIGHT_HOST.to_string()
     };
-    let mut places: Vec<PathBuf> = env
-        .filter(|path| !path.as_os_str().is_empty())
-        .into_iter()
-        .collect();
+    let mut places: Vec<PathBuf> = named.program().map(Path::to_path_buf).into_iter().collect();
     if let Some(bundled) = bundled {
         places.push(bundled.join(&file));
     }
@@ -176,7 +176,7 @@ mod tests {
         let data = Path::new("/data/com.yaccob.danywhere");
         let mac = sharplight_locations(
             "macos",
-            Some(PathBuf::from("/tmp/host/danywhere-llm-host")),
+            &NamedHelper::Program(PathBuf::from("/tmp/host/danywhere-llm-host")),
             Some(Path::new(
                 "/Applications/DanyWhere.app/Contents/Resources/danywhere-llm-host",
             )),
@@ -197,7 +197,7 @@ mod tests {
 
         let windows = sharplight_locations(
             "windows",
-            None,
+            &NamedHelper::NotSet,
             Some(Path::new("C:/Program Files/DanyWhere/danywhere-llm-host")),
             data,
         );
@@ -215,7 +215,7 @@ mod tests {
 
         let linux = sharplight_locations(
             "linux",
-            Some(PathBuf::new()),
+            &NamedHelper::choose("com.pais.handy.dev", true, Some("".into())),
             Some(Path::new("/usr/lib/DanyWhere/danywhere-llm-host")),
             data,
         );
@@ -229,6 +229,24 @@ mod tests {
             ],
             "an empty variable counts as not set"
         );
+    }
+
+    #[test]
+    fn a_release_runs_its_own_helper_whatever_the_variable_names() {
+        let bundled = Path::new("/usr/lib/DanyWhere/danywhere-llm-host");
+        let data = Path::new("/data/com.yaccob.danywhere");
+        let places = |os: &str, debug: bool, value: Option<&str>| {
+            let named = NamedHelper::choose("com.yaccob.danywhere", debug, value.map(Into::into));
+            sharplight_locations(os, &named, Some(bundled), data)
+        };
+        for os in ["macos", "windows", "linux"] {
+            let own = places(os, false, None);
+            assert_eq!(places(os, false, Some("/tmp/try/helper")), own, "{os}");
+            // The same app as a debug build tries it first.
+            let tried = places(os, true, Some("/tmp/try/helper"));
+            assert_eq!(tried[0], PathBuf::from("/tmp/try/helper"), "{os}");
+            assert_eq!(tried[1..], own, "{os}");
+        }
     }
 
     /// Where the build stages the helper for the Windows and Linux packages:

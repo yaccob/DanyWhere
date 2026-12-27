@@ -3693,10 +3693,10 @@
     "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, e con «Apri la cronologia» nel menu della barra puoi copiarlo.",
     "wrongPackageTitle": "Versione per un altro processore",
     "packageReplacedTitle": "Nuova versione installata",
-    "packageReplaced": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione. Si riavvierà da solo con la nuova versione non appena nessuno lavorerà nelle sue finestre (chiuse, ridotte a icona o lasciate da dieci minuti), non ci sarà testo digitato non salvato e nessuna dettatura o download sarà in corso. Puoi anche chiudere DanyWhere e riaprirlo tu stesso.",
+    "packageReplaced": "DanyWhere {{version}} è stato installato mentre DanyWhere era in esecuzione. Si riavvierà da solo con la nuova versione non appena nessuno lavorerà nelle sue finestre (chiuse, ridotte a icona o lasciate da dieci minuti), non ci sarà nulla di digitato o iniziato e non salvato e nessuna dettatura o download sarà in corso. Puoi anche chiudere DanyWhere e riaprirlo tu stesso.",
     "restartNow": {
       "button": "Riavvia ora",
-      "unsavedText": "Il testo digitato nelle finestre di DanyWhere e non salvato andrà perso.",
+      "unsavedText": "Tutto ciò che è stato digitato o iniziato nelle finestre di DanyWhere e non salvato andrà perso.",
       "waiting": "Si riavvia appena questo è finito: {{what}}.",
       "restarting": "Riavvio…",
       "waitsFor": {

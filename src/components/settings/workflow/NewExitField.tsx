@@ -11,11 +11,11 @@ import { phaseOfCircle } from "./circleFacts";
 import { circleName, exitName } from "./circleNames";
 import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
+import { hasBegun, newExitDraft } from "./newExitDrafts";
 import { TakesFromTyping } from "./TakesFromTyping";
 import {
   COMMANDS,
   commandAsTyped,
-  NEW_EXIT_DRAFTS,
   several,
   type WorkflowEdit,
   type WorkflowTarget,
@@ -104,8 +104,16 @@ export const NewExitField: React.FC<
     backLike: "",
   };
   const [form, setForm] = useScopedDraft<NewExit>(
-    `${NEW_EXIT_DRAFTS}${circles.join(",")}${by === "command" ? "/command" : ""}`,
+    newExitDraft(circles, by),
     fresh,
+    {
+      // The way back shows only with a new circle.
+      unsaved: (form) =>
+        hasBegun(
+          form.to === NEW ? form : { ...form, backKeys: "", backLike: "" },
+          fresh,
+        ),
+    },
   );
   const { from, on, keys, command, to, like, backKeys, backLike } = form;
   const put = (part: Partial<NewExit>) =>

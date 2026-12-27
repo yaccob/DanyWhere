@@ -27,10 +27,10 @@ import {
   useWorkflowGuard,
 } from "@/stores/workflowGuardStore";
 import type { Renamed } from "./followPicture";
+import { NEW_EXIT_DRAFTS } from "./newExitDrafts";
 import { blockedSentence } from "./PreviousState";
 import type { useDrawnWorkflow } from "./useDrawnWorkflow";
 import {
-  NEW_EXIT_DRAFTS,
   refusalSentence,
   toldSentence,
   type WorkflowEdit,

@@ -603,11 +603,17 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
       again = setTimeout(askAgain, recheckMs);
     };
     Promise.resolve()
-      .then(() =>
-        Promise.all([commands.getServerState(), commands.getServerModels()]),
-      )
-      .then(([now, models]) => {
-        if (!current) return;
+      .then(() => {
+        // Closed before it came to asking: a page that is gone asks nothing.
+        if (!current) return null;
+        return Promise.all([
+          commands.getServerState(),
+          commands.getServerModels(),
+        ]);
+      })
+      .then((answers) => {
+        if (!current || !answers) return;
+        const [now, models] = answers;
         setState(now);
         setChosen(models);
         later();

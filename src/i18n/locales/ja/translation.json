@@ -3693,10 +3693,10 @@
     "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入でき、トレイメニューの「履歴を開く」からコピーできます。",
     "wrongPackageTitle": "別のプロセッサ用のバージョン",
     "packageReplacedTitle": "新しいバージョンをインストールしました",
-    "packageReplaced": "DanyWhere の実行中に DanyWhere {{version}} がインストールされました。DanyWhere のウィンドウで作業している人がいなくなり（閉じた、最小化した、または 10 分間離れた）、入力して保存していない内容がなく、音声入力やダウンロードが行われていなければ、新しいバージョンとして自動的に再起動します。DanyWhere を自分で終了して開き直すこともできます。",
+    "packageReplaced": "DanyWhere の実行中に DanyWhere {{version}} がインストールされました。DanyWhere のウィンドウで作業している人がいなくなり（閉じた、最小化した、または 10 分間離れた）、入力または開始して保存していない内容がなく、音声入力やダウンロードが行われていなければ、新しいバージョンとして自動的に再起動します。DanyWhere を自分で終了して開き直すこともできます。",
     "restartNow": {
       "button": "今すぐ再起動",
-      "unsavedText": "DanyWhere のウィンドウで入力して保存していないテキストは失われます。",
+      "unsavedText": "DanyWhere のウィンドウで入力または開始して保存していない内容は失われます。",
       "waiting": "次が終わりしだい再起動します: {{what}}。",
       "restarting": "再起動しています…",
       "waitsFor": {

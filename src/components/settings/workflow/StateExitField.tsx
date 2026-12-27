@@ -12,9 +12,11 @@ import { CIRCLE_NAME_MAX, circlesIn, endsOf } from "./circleFacts";
 import { circleName, endDoes, exitName } from "./circleNames";
 import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
+import { hasBegun, newExitDraft } from "./newExitDrafts";
 import type { AddedExit } from "./NewExitField";
 import {
   addingOf,
+  chosenOf,
   effectInto,
   effectsOf,
   NEW,
@@ -27,7 +29,6 @@ import {
   type StateExit,
 } from "./stateExit";
 import { TakesFromTyping } from "./TakesFromTyping";
-import { NEW_EXIT_DRAFTS } from "./workflowEdits";
 
 /**
  * DanyWhere: in the field at a circle without a recording, rest or one a
@@ -62,9 +63,12 @@ export const StateExitField: React.FC<
   const from = circle.circles;
   const atRest = from.includes(0);
   const [form, setForm] = useScopedDraft<StateExit>(
-    `${NEW_EXIT_DRAFTS}state/${from.join(",")}`,
+    newExitDraft(from, "state"),
     NOTHING_CHOSEN,
-    { unsaved: ({ name }) => name.trim() !== "" },
+    {
+      unsaved: (form) =>
+        hasBegun(chosenOf(editing, from, form), NOTHING_CHOSEN),
+    },
   );
   const put = (part: Partial<StateExit>) =>
     setForm((now) => ({ ...now, ...part }));

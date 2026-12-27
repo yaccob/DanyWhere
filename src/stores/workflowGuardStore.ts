@@ -17,6 +17,7 @@ import {
   type ReplacedWorkflows,
 } from "@/bindings";
 import { saving } from "@/lib/fieldSaves";
+import { draftsChanged, holdDrafts } from "@/lib/heldDrafts";
 import { OWN_WORKFLOW } from "@/lib/profileFields";
 import { notify } from "./noticeStore";
 
@@ -56,6 +57,11 @@ export const useWorkflowGuard = create<WorkflowGuardState>()(() => ({
   asked: null,
   replaced: null,
 }));
+
+// The change that waits for the answer is made nowhere yet: a restart would
+// take it, as it takes text typed and not saved (`useUnsavedInputNote`).
+holdDrafts({ holdsDraft: () => useWorkflowGuard.getState().asked !== null });
+useWorkflowGuard.subscribe(draftsChanged);
 
 const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
   new Promise((resolve) => {

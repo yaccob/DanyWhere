@@ -139,6 +139,8 @@ pub mod model_places;
 pub mod model_removal;
 pub mod model_selection;
 pub mod model_spec;
+// DanyWhere: a helper an environment variable names, and which builds take it.
+pub mod named_helper;
 // DanyWhere: the port through which the adapters raise notices (step 1e-a).
 pub mod not_set_up_notice;
 pub mod notice_board;

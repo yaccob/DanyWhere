@@ -3693,10 +3693,10 @@
     "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, a przez „Otwórz historię” w menu zasobnika możesz go skopiować.",
     "wrongPackageTitle": "Wersja dla innego procesora",
     "packageReplacedTitle": "Zainstalowano nową wersję",
-    "packageReplaced": "DanyWhere {{version}} zostało zainstalowane, gdy DanyWhere nadal działało. Uruchomi się ponownie samo w nowej wersji, gdy tylko nikt nie będzie pracować w jego oknach (zamkniętych, zminimalizowanych lub nieużywanych od dziesięciu minut), nie będzie w nich niezapisanego wpisanego tekstu i nie będzie trwać żadne dyktowanie ani pobieranie. Możesz też samodzielnie zamknąć DanyWhere i otworzyć je ponownie.",
+    "packageReplaced": "DanyWhere {{version}} zostało zainstalowane, gdy DanyWhere nadal działało. Uruchomi się ponownie samo w nowej wersji, gdy tylko nikt nie będzie pracować w jego oknach (zamkniętych, zminimalizowanych lub nieużywanych od dziesięciu minut), nie będzie w nich nic wpisanego ani zaczętego, a niezapisanego, i nie będzie trwać żadne dyktowanie ani pobieranie. Możesz też samodzielnie zamknąć DanyWhere i otworzyć je ponownie.",
     "restartNow": {
       "button": "Uruchom ponownie teraz",
-      "unsavedText": "Tekst wpisany w oknach DanyWhere i niezapisany zostanie utracony.",
+      "unsavedText": "Wszystko, co wpisano lub zaczęto w oknach DanyWhere i czego nie zapisano, zostanie utracone.",
       "waiting": "Uruchomi się ponownie, gdy tylko to się skończy: {{what}}.",
       "restarting": "Ponowne uruchamianie…",
       "waitsFor": {

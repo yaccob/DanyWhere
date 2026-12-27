@@ -3693,10 +3693,10 @@
     "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i, amb «Obre l'Historial» al menú de la safata, el pots copiar.",
     "wrongPackageTitle": "Versió per a un altre processador",
     "packageReplacedTitle": "Nova versió instal·lada",
-    "packageReplaced": "DanyWhere {{version}} s’ha instal·lat mentre DanyWhere continuava funcionant. Es reiniciarà sol amb la nova versió tan bon punt ningú no treballi a les seves finestres (tancades, minimitzades o sense fer servir des de fa deu minuts), no hi quedi cap text escrit sense desar i no hi hagi cap dictat ni descàrrega en curs. També pots sortir de DanyWhere i tornar-lo a obrir tu mateix.",
+    "packageReplaced": "DanyWhere {{version}} s’ha instal·lat mentre DanyWhere continuava funcionant. Es reiniciarà sol amb la nova versió tan bon punt ningú no treballi a les seves finestres (tancades, minimitzades o sense fer servir des de fa deu minuts), no hi quedi res escrit o començat sense desar i no hi hagi cap dictat ni descàrrega en curs. També pots sortir de DanyWhere i tornar-lo a obrir tu mateix.",
     "restartNow": {
       "button": "Reinicia ara",
-      "unsavedText": "Es perdrà el text escrit a les finestres de DanyWhere que no s'hagi desat.",
+      "unsavedText": "Es perdrà tot el que s’hagi escrit o començat a les finestres de DanyWhere i no s’hagi desat.",
       "waiting": "Es reinicia tan aviat com acabi: {{what}}.",
       "restarting": "S'està reiniciant…",
       "waitsFor": {

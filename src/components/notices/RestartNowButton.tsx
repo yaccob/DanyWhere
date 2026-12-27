@@ -4,8 +4,8 @@
 // The button asks for it now: the window, in which the person pressed it,
 // holds the restart up no more, and the new version opens it again; what
 // else runs that a restart would cut off is waited for and named here, and
-// text typed in the window and not saved, which the restart loses, is
-// named beside the button before (`updates::replaced::RestartNow`).
+// text typed in the window or something begun there and not saved, which
+// the restart loses, is named beside the button before (`updates::replaced::RestartNow`).
 import React, { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, events, type RestartNow, type WaitsFor } from "@/bindings";

@@ -465,13 +465,12 @@ describe("a state on the page", () => {
     ).toBe(1);
   });
 
-  test("nothing typed is lost: the form keeps its name and key, and a restart waits for the name", async () => {
+  test("nothing typed is lost: the form keeps its name and key, and a restart waits for them", async () => {
     await show(0);
     await clickRest();
     await key("ControlLeft", "F9");
-    expect(anyDraftHeld()).toBe(false);
-    await type("English");
     expect(anyDraftHeld()).toBe(true);
+    await type("English");
     await press(button("Close"));
     expect(anyDraftHeld()).toBe(true);
     await clickRest();

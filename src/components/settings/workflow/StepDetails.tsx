@@ -135,6 +135,7 @@ export const StepDetails: React.FC<Props> = ({
       {step.do === "type_text" && (
         <input
           type="text"
+          data-saves-on-blur
           aria-label={t(`${B}.text`)}
           className="w-full px-2 py-1 rounded border border-line bg-transparent"
           value={text.draft}
