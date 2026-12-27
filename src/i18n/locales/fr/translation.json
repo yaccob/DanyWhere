@@ -3522,6 +3522,11 @@
         "count_other": "{{count}} remarques"
       },
       "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
+      "withoutEnd": {
+        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
+        "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
+        "note": "Dans les états marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
+      },
       "addHere": {
         "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."
       }
@@ -3904,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Texte avec cette dictée : {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contexte : {{what}}"
+    "contextPiecesSign": "Contexte : {{what}}",
+    "noEnd": "Aucune touche ne termine cet enregistrement avec son texte. « {{insert}} » le fait."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

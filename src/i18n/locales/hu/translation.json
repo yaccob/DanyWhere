@@ -3522,6 +3522,11 @@
         "count_other": "{{count}} megjegyzés"
       },
       "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit.",
+      "withoutEnd": {
+        "here": "Innen egyik billentyű sem vezet a felvétel szövegéhez. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
+        "commands": "Kívülről ez is befejezi: {{commands}}.",
+        "note": "A figyelmeztető háromszöggel jelölt állapotokban egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
+      },
       "addHere": {
         "hint": "Mutass egy körre, és megjelenik egy „+”: ott egy kimenetet ad hozzá, vagyis egy billentyűt és azt, amit az tesz."
       }
@@ -3904,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Szöveg ezzel a diktálással: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontextus: {{what}}"
+    "contextPiecesSign": "Kontextus: {{what}}",
+    "noEnd": "Ezt a felvételt egyik billentyű sem fejezi be a szövegével. A „{{insert}}” igen."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkolhat 1 billentyűparancsot",

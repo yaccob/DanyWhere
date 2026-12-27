@@ -3522,6 +3522,11 @@
         "count_other": "お知らせ {{count}} 件"
       },
       "greyBox": "今はどのキーを押してもここには進みません。この四角は何もしません。",
+      "withoutEnd": {
+        "here": "ここから録音のテキストに至るキーはありません。オーバーレイとトレイメニューの「{{insert}}」で録音を終え、言語モデルを使わずにテキストを挿入できます。",
+        "commands": "外部からは {{commands}} でも終えられます。",
+        "note": "警告の三角が付いた状態では、録音をテキスト付きで終えるキーがありません。オーバーレイとトレイメニューの「{{insert}}」で終えられます。"
+      },
       "addHere": {
         "hint": "丸にポインタを合わせると「+」が表示され、そこに出口（キーとその動作）を追加できます。"
       }
@@ -3904,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "この音声入力と一緒に入るテキスト: {{pieces}}、{{chars}}",
-    "contextPiecesSign": "コンテキスト: {{what}}"
+    "contextPiecesSign": "コンテキスト: {{what}}",
+    "noEnd": "この録音をテキスト付きで終えるキーはありません。「{{insert}}」で終えられます。"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",

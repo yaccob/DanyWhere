@@ -48,6 +48,10 @@ pub struct WorkflowView {
     /// that isn't registered, and every way out of a state nothing leads
     /// to. Drawn grey.
     pub unreached_transitions: Vec<u32>,
+    /// The states of [`Self::diagram`] in which a recording runs that no key
+    /// ends with its text here: "Insert" on the overlay and in the tray's
+    /// menu does ([`super::without_end`]).
+    pub without_end: Vec<super::without_end::CircleWithoutEnd>,
     /// The entries of the lists left out, in the lists' order.
     pub left_out: Vec<WorkflowLeftOut>,
     /// What the checks found, beside the presses not registered here.
@@ -309,6 +313,21 @@ pub fn keys_lost(
     lost
 }
 
+/// Why no key at all is heard on `platform` with `library` (`wayland`: a
+/// Linux session on Wayland), if so.
+pub fn keys_unheard(
+    library: KeyboardImplementation,
+    platform: KeyPlatform,
+    wayland: bool,
+) -> Option<WorkflowKeysUnheard> {
+    let desktop =
+        platform == KeyPlatform::Linux && wayland && library == KeyboardImplementation::Tauri;
+    match library {
+        KeyboardImplementation::None => Some(WorkflowKeysUnheard::NoLibrary),
+        _ => desktop.then_some(WorkflowKeysUnheard::Desktop),
+    }
+}
+
 /// `scope`'s workflow that runs on `platform`, with its layer's values: the
 /// stored one, a changed one too, where it runs here; else the lists'. None
 /// for a profile that isn't there.
@@ -335,14 +354,7 @@ pub fn view(
     wayland: bool,
 ) -> Option<WorkflowView> {
     let library = settings.keyboard_implementation;
-    let keys_unheard = if library == KeyboardImplementation::None {
-        Some(WorkflowKeysUnheard::NoLibrary)
-    } else if platform == KeyPlatform::Linux && wayland && library == KeyboardImplementation::Tauri
-    {
-        Some(WorkflowKeysUnheard::Desktop)
-    } else {
-        None
-    };
+    let keys_unheard = keys_unheard(library, platform, wayland);
     let drawn_with = super::stored::library_stored_for(settings, platform);
     let (values, made) = that_runs(settings, scope, platform)?;
     let heard = match keys_unheard {
@@ -357,6 +369,14 @@ pub fn view(
             .map(|(exit, keys)| (exit.to_string(), keys.to_string()))
             .collect(),
     };
+    let diagram = diagram(&made.workflow);
+    let Unreached {
+        states: unreached_states,
+        transitions: unreached_transitions,
+    } = unreached(&made.workflow, &diagram, &heard);
+    let keys_heard = keys_unheard.is_none();
+    let without_end =
+        super::without_end::warned(&made, &diagram, &heard, keys_heard, &unreached_states);
     let Made {
         workflow, left_out, ..
     } = made;
@@ -452,11 +472,6 @@ pub fn view(
             })
         })
         .collect();
-    let diagram = diagram(&workflow);
-    let Unreached {
-        states: unreached_states,
-        transitions: unreached_transitions,
-    } = unreached(&workflow, &diagram, &heard);
     Some(WorkflowView {
         follows_defaults,
         hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
@@ -466,6 +481,7 @@ pub fn view(
         unregistered: unregistered.into_iter().collect(),
         unreached_states,
         unreached_transitions,
+        without_end,
         left_out: left_out
             .iter()
             .map(|problem| WorkflowLeftOut::of(&problem.reason))

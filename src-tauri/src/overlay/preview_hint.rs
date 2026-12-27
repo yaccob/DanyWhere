@@ -34,7 +34,8 @@ pub(super) fn resize_layer_shell_on_main(
     } else {
         "recording"
     };
-    let (width, height) = super::overlay_window_size(state, super::hint_shown());
+    let says_more = super::needed::says_more(tauri::Manager::app_handle(overlay_window));
+    let (width, height) = super::overlay_window_size(state, says_more);
     match overlay_window.gtk_window() {
         Ok(gtk_window) => {
             super::configure_layer_shell_surface(&gtk_window, position, width, height)
@@ -95,9 +96,10 @@ mod tests {
     }
 
     /// Read from the source, since each system compiles its own ways: every
-    /// size of the window, on every system, asks for both hints.
+    /// size of the window, on every system, asks for both hints and for the
+    /// line of a recording no key ends (`needed::says_more`).
     #[test]
-    fn every_way_that_sizes_the_window_asks_for_both_hints() {
+    fn every_way_that_sizes_the_window_asks_for_every_line() {
         let overlay = include_str!("../overlay.rs");
         let overlay = &overlay[..overlay.find("\nmod tests {").expect("its tests")];
         let here = include_str!("preview_hint.rs");
@@ -110,10 +112,11 @@ mod tests {
                 }
                 let arguments = &source[at + call.len()..];
                 let arguments = &arguments[..arguments.find(';').expect("its end")];
-                assert!(arguments.contains("hint_shown()"), "{arguments}");
+                assert!(arguments.contains("says_more"), "{arguments}");
                 ways += 1;
             }
         }
         assert!(ways >= 5, "found {ways}");
+        assert!(include_str!("needed.rs").contains("super::hint_shown()\n        || "));
     }
 }

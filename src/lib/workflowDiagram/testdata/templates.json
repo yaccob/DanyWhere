@@ -567,7 +567,8 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   },
   "template-one_key_as_spoken-macos": {
     "cancel_keys": "escape",
@@ -1489,7 +1490,8 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   },
   "template-one_key_as_spoken-windows": {
     "cancel_keys": "escape",
@@ -2331,7 +2333,8 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   },
   "template-one_key_tap_post_processes-linux": {
     "cancel_keys": "escape",
@@ -2909,7 +2912,8 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   },
   "template-one_key_tap_post_processes-macos": {
     "cancel_keys": "escape",
@@ -3839,7 +3843,8 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   },
   "template-one_key_tap_post_processes-windows": {
     "cancel_keys": "escape",
@@ -4689,7 +4694,8 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   },
   "template-separate_keys-linux": {
     "cancel_keys": "escape",
@@ -5205,7 +5211,8 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   },
   "template-separate_keys-macos": {
     "cancel_keys": "escape",
@@ -6266,7 +6273,8 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   },
   "template-separate_keys-windows": {
     "cancel_keys": "escape",
@@ -7303,6 +7311,7 @@
     ],
     "unreached_states": [],
     "unreached_transitions": [],
-    "unregistered": []
+    "unregistered": [],
+    "without_end": []
   }
 }

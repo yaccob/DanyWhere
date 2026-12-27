@@ -3522,6 +3522,11 @@
         "count_other": "{{count}} opmerkingen"
       },
       "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets.",
+      "withoutEnd": {
+        "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
+        "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
+        "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
+      },
       "addHere": {
         "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
       }
@@ -3904,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst bij dit dictaat: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Context: {{what}}"
+    "contextPiecesSign": "Context: {{what}}",
+    "noEnd": "Geen toets beëindigt deze opname met de tekst. “{{insert}}” wel."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

@@ -3522,6 +3522,11 @@
         "count_other": "알림 {{count}}개"
       },
       "greyBox": "지금은 어떤 키로도 이곳에 올 수 없습니다. 이 상자는 아무 일도 하지 않습니다.",
+      "withoutEnd": {
+        "here": "여기서 녹음의 텍스트로 이어지는 키가 없습니다. 오버레이와 트레이 메뉴의 ‘{{insert}}’이 녹음을 끝내고 언어 모델 없이 텍스트를 삽입합니다.",
+        "commands": "외부에서는 {{commands}} 명령으로도 끝낼 수 있습니다.",
+        "note": "경고 삼각형이 표시된 상태에서는 녹음을 텍스트와 함께 끝내는 키가 없습니다. 오버레이와 트레이 메뉴의 ‘{{insert}}’으로 끝낼 수 있습니다."
+      },
       "addHere": {
         "hint": "원을 가리키면 ‘+’가 나타나며, 거기에 출구, 즉 키와 그 키가 하는 일을 추가합니다."
       }
@@ -3904,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "이 받아쓰기와 함께 들어갈 텍스트: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "컨텍스트: {{what}}"
+    "contextPiecesSign": "컨텍스트: {{what}}",
+    "noEnd": "이 녹음을 텍스트와 함께 끝내는 키가 없습니다. ‘{{insert}}’으로 끝낼 수 있습니다."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",

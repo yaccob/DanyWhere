@@ -48,6 +48,9 @@ pub struct Kept {
     pub roles: std::collections::HashMap<String, crate::start_keys::Roles>,
     /// The circles without a recording ([`super::without_recording`]).
     pub idle: std::collections::HashSet<u32>,
+    /// The exits whose press comes to DanyWhere (`registration::heard`): with
+    /// which keys a recording can be ended here ([`super::without_end`]).
+    pub heard: std::collections::HashSet<String>,
     /// How the key of each start drives its recording that `roles` says
     /// nothing of (`super::states::starts`).
     pub starts: std::collections::HashMap<String, super::Drives>,
@@ -243,11 +246,22 @@ impl Kept {
         let roles = super::roles::all(&made);
         let idle = super::without_recording(&made.workflow);
         let starts = super::states::starts(&made, &idle, &roles);
+        let heard = match made_with {
+            Some((_, platform, library)) => {
+                super::registration::heard(&values, &made, platform, library)
+            }
+            None => {
+                let presses = made.workflow.exits.iter();
+                let presses = presses.filter(|exit| exit.on == super::On::Press);
+                presses.map(|exit| exit.id.clone()).collect()
+            }
+        };
         Self {
             made,
             runs,
             roles,
             idle,
+            heard,
             starts,
             values,
             made_with,

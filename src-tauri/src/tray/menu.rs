@@ -15,7 +15,7 @@ use tauri::AppHandle;
 fn shown_lines(inputs: &MenuInputs, looking_locked: bool) -> tray_menu::Shown {
     tray_menu::Shown {
         busy: inputs.busy,
-        insert_now: inputs.insert_now.is_some(),
+        insert_now: inputs.insert_now.or(inputs.insert_recording).is_some(),
         update_news: inputs.update.is_some(),
         secure_input: inputs.secure_input.is_some(),
         notice: inputs.notice.is_some(),
@@ -125,8 +125,13 @@ pub(super) fn build_menu(
             Line::Cancel => add("cancel", &strings.cancel, true)?,
             // DanyWhere: in the word of the overlay's button.
             Line::InsertNow => {
-                if let Some(turn) = inputs.insert_now {
-                    add(&tray_menu::insert_now_id(turn), &strings.insert_now, true)?;
+                // The recording that runs before an older dictation's wait.
+                let id = inputs
+                    .insert_recording
+                    .map(tray_menu::insert_recording_id)
+                    .or_else(|| inputs.insert_now.map(tray_menu::insert_now_id));
+                if let Some(id) = id {
+                    add(&id, &strings.insert_now, true)?;
                 }
             }
             // DanyWhere: both collections with their pieces and the
@@ -272,6 +277,10 @@ mod tests {
         waits.insert_now = Some(1);
         assert!(lines_of(&waits).contains(&Line::InsertNow));
         assert_ne!(waits, inputs(true), "the menu is built again");
+        let mut records = inputs(true);
+        records.insert_recording = Some(1);
+        assert!(lines_of(&records).contains(&Line::InsertNow));
+        assert_ne!(records, waits, "each names its own offer");
         // In the word of the overlay's button.
         let strings = get_tray_translations(Some("de".to_string()));
         assert_eq!(strings.insert_now, "Einfügen");
