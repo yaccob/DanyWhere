@@ -15,6 +15,7 @@ import {
 // (P10): a list changed or added in a profile is its own entry there, one of
 // the defaults it deletes is switched off.
 import { changeEntry, useProfileWriter } from "./profiles/scope/profileWriter";
+import { useSettingsScope } from "./profiles/scope/SettingsScope";
 import { DEFAULTS_SCOPE } from "../../lib/profileScope";
 import type { DraftEntry } from "../../stores/scopedDraftStore";
 import { useSettingsStore } from "../../stores/settingsStore";
@@ -36,6 +37,7 @@ type Renaming = { id: string; name: string } | null;
 export const WordLists: React.FC<WordListsProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
+    const inDefaults = useSettingsScope()?.kind === "defaults";
     const { getSetting, refreshSettings } = useSettings();
     const writer = useProfileWriter();
     const lists = getSetting("word_lists") || [];
@@ -204,7 +206,11 @@ export const WordLists: React.FC<WordListsProps> = React.memo(
     return (
       <SettingContainer
         title={t("settings.profileView.fields.wordLists")}
-        description={t("settings.advanced.wordLists.description")}
+        description={
+          inDefaults
+            ? t("settings.advanced.wordLists.descriptionInDefaults")
+            : t("settings.advanced.wordLists.description")
+        }
         descriptionMode={descriptionMode}
         layout="stacked"
         grouped={grouped}

@@ -1512,14 +1512,27 @@ fn held_as(settings: &AppSettings, id: &str, taken: &mut [ListEntry]) {
     }
 }
 
-/// Puts `entries` back into layer `id`'s lists, each at its place, through
-/// the layers' own way of changing lists together
-/// (`profile_layers::set_profile_values`, with its checks); an entry whose
-/// id the list has again stays out, and one the change renamed
-/// ([`ListEntry::renamed`]) only gets its combination back. Each
-/// comes back held as it was ([`held_as`]): one a profile followed
-/// follows the defaults again, and one the defaults get back stays
-/// switched off in the profiles that had switched it off.
+/// Sets lists of layer `id` through the layers' own way of changing them
+/// together, with its checks: one by one, a key that goes from a start and
+/// the end on it, or from one list to another, would be refused halfway.
+fn set_lists(
+    settings: &mut AppSettings,
+    id: &str,
+    changes: &[(&str, Value)],
+) -> Result<(), String> {
+    if id == DEFAULT_PROFILE_ID {
+        crate::profile_layers::set_default_values(settings, changes)
+    } else {
+        crate::profile_layers::set_profile_values(settings, id, changes)
+    }
+}
+
+/// Puts `entries` back into layer `id`'s lists, each at its place, the lists
+/// together ([`set_lists`]); an entry whose id the list has again stays out,
+/// and one the change renamed ([`ListEntry::renamed`]) only gets its
+/// combination back. Each comes back held as it was ([`held_as`]): one a
+/// profile followed follows the defaults again, and one the defaults get back
+/// stays switched off in the profiles that had switched it off.
 fn put_entries_back(
     settings: &mut AppSettings,
     id: &str,
@@ -1560,11 +1573,7 @@ fn put_entries_back(
         }
         changes.push((list, Value::Array(now)));
     }
-    if id == DEFAULT_PROFILE_ID {
-        crate::profile_layers::set_default_values(settings, &changes).map_err(not_back)?;
-    } else {
-        crate::profile_layers::set_profile_values(settings, id, &changes).map_err(not_back)?;
-    }
+    set_lists(settings, id, &changes).map_err(not_back)?;
     let values = values_now(settings)?;
     // One renamed that got something since, a name, stays the profile's own.
     let as_it_was = |entry: &ListEntry| {
@@ -1783,11 +1792,10 @@ fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
 }
 
 /// Settings whose lists of layer `id` say all of `workflow`, changed from
-/// the lists that made `made` as the workflow was: each combination an
-/// exit of the lists now has another of, renamed in every entry, and each
-/// end or instruction shortcut whose exits are all gone removed, through
-/// the layers' own way of changing a list (`profile_layers::set_value`,
-/// with its checks); `None` where that doesn't make `workflow`.
+/// the lists that made `made` as the workflow was: each entry with the
+/// combination its exits have now ([`new_keys::NewKeys`]), and each end or
+/// instruction shortcut whose exits are all gone removed, the lists
+/// together ([`set_lists`]); `None` where that doesn't make `workflow`.
 fn written_back(
     settings: &AppSettings,
     id: &str,
@@ -1795,27 +1803,8 @@ fn written_back(
     made: &Made,
     platform: KeyPlatform,
 ) -> Option<AppSettings> {
-    // Exits are paired by their id where it stands for the same entry in
-    // both (the workflow's ids may be another numbering's).
     let origins = origins_of(workflow, made);
-    let mut renames: Vec<(String, String)> = Vec::new();
-    for exit in &made.workflow.exits {
-        if exit.on == super::model::On::Command {
-            continue;
-        }
-        let now = workflow.exits.iter().find(|other| {
-            other.id == exit.id && origins.get(&other.id) == made.origins.get(&exit.id)
-        });
-        if let (Some(old), Some(new)) = (&exit.keys, now.and_then(|now| now.keys.as_ref())) {
-            if !crate::key_sides::identical_press(old, new)
-                && !renames
-                    .iter()
-                    .any(|(from, _)| crate::key_sides::identical_press(from, old))
-            {
-                renames.push((old.clone(), new.clone()));
-            }
-        }
-    }
+    let renamed = new_keys::NewKeys::of(workflow, &origins, made);
     let still = |origin: &Origin| origins.values().any(|other| other == origin);
     let mut removed: Vec<String> = Vec::new();
     for origin in made.origins.values() {
@@ -1828,16 +1817,12 @@ fn written_back(
             removed.push(entry.clone());
         }
     }
-    if renames.is_empty() && removed.is_empty() {
+    if renamed.is_empty() && removed.is_empty() {
         return None;
     }
-    let scope = if id == DEFAULT_PROFILE_ID {
-        crate::profile_layers::Scope::Defaults
-    } else {
-        crate::profile_layers::Scope::Profile { id: id.to_string() }
-    };
     let mut next = settings.clone();
     let values = serde_json::to_value(layer_values(&next, id).ok()?).ok()?;
+    let mut changes: Vec<(&str, Value)> = Vec::new();
     for list in LISTS {
         let Some(entries) = values.get(list).and_then(Value::as_array) else {
             continue;
@@ -1853,25 +1838,19 @@ fn written_back(
                 continue;
             }
             let mut entry = entry.clone();
-            let shortcut = entry
-                .get("shortcut")
-                .and_then(Value::as_str)
-                .map(str::to_string);
-            if let Some(shortcut) = shortcut {
-                if let Some((_, to)) = renames
-                    .iter()
-                    .find(|(from, _)| crate::key_sides::identical_press(from, &shortcut))
-                {
-                    entry["shortcut"] = Value::String(to.clone());
-                    changed = true;
-                }
+            let shortcut = entry.get("shortcut").and_then(Value::as_str);
+            let new = shortcut.and_then(|keys| renamed.of_entry(list, entry_id, keys));
+            if let Some(new) = new {
+                entry["shortcut"] = Value::String(new.to_string());
+                changed = true;
             }
             now.push(entry);
         }
         if changed {
-            crate::profile_layers::set_value(&mut next, &scope, list, Value::Array(now)).ok()?;
+            changes.push((list, Value::Array(now)));
         }
     }
+    set_lists(&mut next, id, &changes).ok()?;
     let making = Making::of(&next, platform);
     let values = layer_values(&next, id).ok()?;
     let made = from_lists(&values, making.hold_ms, platform, making.library);
@@ -1933,10 +1912,12 @@ mod beside_lists;
 pub mod check_names;
 pub mod from_file;
 mod let_go;
+mod new_keys;
 mod no_exit;
 mod noted_own;
 mod previous;
 mod runs;
+pub(super) mod since;
 mod start_over;
 mod template;
 pub(crate) use beside_lists::{brought_beside, same_lists};

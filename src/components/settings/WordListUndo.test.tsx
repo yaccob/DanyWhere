@@ -3,7 +3,13 @@
 // What comes back is the backend's (`word_lists/deleted.rs`, tested there);
 // here: what the window asks it for, and where and how long it offers it.
 import { describe, expect, test } from "bun:test";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { AppSettings, DeletedWordList } from "@/bindings";
 import SettingsWindow from "@/SettingsWindow";
 import type { NavLocation } from "@/lib/navigation";
@@ -47,7 +53,10 @@ const show = async (location: NavLocation) => {
 
 /** The settings window at `location`, and a backend that deletes a list and
  * puts it back at the front. */
-const start = async (location: NavLocation = defaults) => {
+const start = async (
+  location: NavLocation = defaults,
+  { workHasNames = false }: { workHasNames?: boolean } = {},
+) => {
   let stored = settingsWith({
     app: { onboarding_completed: true },
     defaults: {
@@ -58,7 +67,13 @@ const start = async (location: NavLocation = defaults) => {
       active_word_list_id: NAMES,
     },
     profiles: [
-      { id: WORK, name: "Work" },
+      {
+        id: WORK,
+        name: "Work",
+        ownEntries: workHasNames
+          ? { word_lists: { own: [NAMES], off: [] } }
+          : {},
+      },
       { id: HOME, name: "Home" },
     ],
   });
@@ -109,6 +124,16 @@ const start = async (location: NavLocation = defaults) => {
 
 const deleteShown = () =>
   press(screen.getByRole("button", { name: "Delete List" }));
+const fieldOf = (placeholder: string) =>
+  within(
+    document.querySelector<HTMLElement>("[data-word-lists]")!,
+  ).getByPlaceholderText<HTMLInputElement>(placeholder);
+const wordField = () => fieldOf("Add a word");
+const nameField = () => fieldOf("List name, e.g. Work");
+const type = (field: HTMLInputElement, value: string) =>
+  act(async () => {
+    fireEvent.change(field, { target: { value } });
+  });
 const undoOf = (name: string) => {
   const notice = screen
     .queryAllByRole("status")
@@ -246,6 +271,40 @@ describe("a deleted word list", () => {
     expect(notices).toHaveLength(1);
     expect(notices[0].expiresAt).toBeGreaterThanOrEqual(before + 10_000);
     expect(notices[0].deleted.list.words).toEqual(["Sayuri", "Jakob"]);
+  });
+
+  test("brings back what was typed for it and not added", async () => {
+    await start();
+    await type(wordField(), "Graz");
+    await type(nameField(), "People");
+    await deleteShown();
+    expect(wordField().value).toBe("");
+    await press(undoOf("Names")!);
+    expect(listShown()).toBe("Names");
+    expect(wordField().value).toBe("Graz");
+    expect(nameField().value).toBe("People");
+  });
+
+  test("brings back what was typed for it in a profile that follows", async () => {
+    await start(profile(WORK));
+    await type(wordField(), "Graz");
+    await show(defaults);
+    await deleteShown();
+    await press(undoOf("Names")!);
+    await show(profile(WORK));
+    expect(wordField().value).toBe("Graz");
+  });
+
+  test("leaves alone what was typed since for a list of a profile's own", async () => {
+    await start(profile(WORK), { workHasNames: true });
+    await type(wordField(), "Graz");
+    await show(defaults);
+    await deleteShown();
+    await show(profile(WORK));
+    expect(wordField().value).toBe("Graz");
+    await type(wordField(), "");
+    await press(undoOf("Names")!);
+    expect(wordField().value).toBe("");
   });
 
   test("is named in the interface's language", async () => {

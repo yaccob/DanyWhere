@@ -1,7 +1,8 @@
 // DanyWhere: the field for an instruction of one's own when post-processing
 // a version in History (user, 2026-11-29), for example "translate it into
-// English". It runs with the profile's active prompts, as a spoken
-// instruction does in a dictation (option i). The instruction is typed, or
+// English". It runs with the active prompts of what is in use, a profile or
+// the defaults, as a spoken instruction does in a dictation (option i), and
+// its hint names neither. The instruction is typed, or
 // dictated with the field's microphone button (option b): that starts an
 // ordinary dictation whose text comes back into the field instead of being
 // pasted (`field_dictation`), so the microphone, sounds, overlay and Escape

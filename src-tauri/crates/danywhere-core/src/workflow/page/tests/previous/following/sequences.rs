@@ -70,6 +70,8 @@ type Expected = Option<Seen>;
 struct Undo {
     edit: Value,
     before: Expected,
+    /// What the layer was once the change was made.
+    left: (PostProcessMode, Value),
 }
 
 #[derive(Default)]
@@ -184,12 +186,22 @@ impl Model {
         counts.changes += 1;
         counts.defaults_changed += usize::from(id == "default");
         counts.to_the_lists += usize::from(id != "default" && next.hold_ms == HOLD_MS[0]);
+        let left = self.stands(id);
         self.undos.entry(id).or_default().push(Undo {
             edit: done.undo.unwrap(),
             before: self.expected[id].clone(),
+            left,
         });
         self.expected.insert(id, Some(next));
         step
+    }
+
+    /// When layer `id` post-processes, and its workflow.
+    fn stands(&self, id: &str) -> (PostProcessMode, Value) {
+        let settings = crate::settings::load(&self.memory);
+        let values = values_of(&settings, &scope_of(id)).unwrap();
+        let workflow = workflow_in(&self.memory, &scope_of(id));
+        (values.post_process_mode, workflow)
     }
 
     fn undo(&mut self, id: &'static str, counts: &mut Counts) -> String {
@@ -201,6 +213,18 @@ impl Model {
             scope: scope_of(id),
             edit: undo.edit.clone(),
         });
+        // One of a layer that is another by now, by its lists or by when it
+        // post-processes, is turned down, and with it the page drops those
+        // before it.
+        let (left, now) = (undo.left, self.stands(id));
+        if left.0 != now.0 || !same(&left.1, &now.1) {
+            let done = crate::settings::update_made(&self.memory, MadeBy::TakenBack, |settings| {
+                edit_anywhere(settings, &scope_of(id), &undo.edit).map(|_| ())
+            });
+            assert_eq!(done.err().as_deref(), Some("changed-since"), "{step}");
+            self.undos.remove(id);
+            return step;
+        }
         edited(&self.memory, &scope_of(id), undo.edit);
         counts.undos += 1;
         self.expected.insert(id, undo.before);

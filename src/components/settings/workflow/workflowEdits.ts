@@ -85,10 +85,12 @@ const camel = (kind: string) =>
 
 /** The sentence for a refusal's code (`edit.rs`, `stored.rs`), under
  * `settings.workflow.refused`: by its kind, the code's part before `:`;
- * a profile a code names after `@` by `layerName`. */
+ * a profile a code names after `@` by `layerName`. `inDefaults`: the change
+ * was one of the defaults, so the sentence speaks of no profile. */
 export const refusalSentence = (
   code: string,
   t: T,
+  inDefaults: boolean,
   layerName: LayerName = storeLayerName(t),
 ): string => {
   const kind = code.split(":")[0];
@@ -127,6 +129,8 @@ export const refusalSentence = (
     case "key-not-found":
     case "layer-not-found":
       return r("gone");
+    case "post-process-never":
+      return r(inDefaults ? "postProcessNeverInDefaults" : "postProcessNever");
     default:
       return t(`settings.workflow.refused.${camel(kind)}`, {
         defaultValue: other(),

@@ -55,6 +55,12 @@ type Undo =
  * (`danywhere_core::workflow::templates::INSTRUCTION_FROM_REST`). */
 const INSTRUCTION_FROM_REST = "ctrl+shift+i";
 
+/** What the program turns an undo down with once anything it writes over,
+ * in any of its layers, is otherwise than the change left it
+ * (`danywhere_core::workflow::stored::since::CHANGED_SINCE`): that may be
+ * newer than what this window has read, or be in a layer it doesn't show. */
+const CHANGED_SINCE = "changed-since";
+
 /** Where the page's changes wait for each other (`inTurn`). */
 const TURN = "workflow-page";
 
@@ -184,6 +190,21 @@ export const useWorkflowChanges = ({
     });
   }, [scopeKey, setUndos]);
 
+  /** An undo was turned down with `code`: true where something changed
+   * since is why, and then neither it nor one before it is left, as after a
+   * choice this window has read. */
+  const overtaken = useCallback(
+    (code: string): boolean => {
+      if (code !== CHANGED_SINCE) return false;
+      if (layer.current === scopeKey) {
+        setUndos(() => []);
+        setMessage(null);
+      }
+      return true;
+    },
+    [scopeKey, setUndos],
+  );
+
   /** Says what came of a change. */
   const say = useCallback(
     (text: string, refused: boolean, inCommands = false) => {
@@ -223,7 +244,12 @@ export const useWorkflowChanges = ({
         const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
         if (answer.status === "error") {
           refuse();
-          say(refusalSentence(answer.error, t), true, inCommands);
+          if (from === "undo" && overtaken(answer.error)) return false;
+          say(
+            refusalSentence(answer.error, t, of.kind === "defaults"),
+            true,
+            inCommands,
+          );
           return false;
         }
         readAgain();
@@ -253,7 +279,7 @@ export const useWorkflowChanges = ({
         return false;
       }
     },
-    [scopeKey, t, say, setUndos, begin, refuse, readAgain],
+    [scopeKey, t, say, setUndos, begin, refuse, readAgain, overtaken],
   );
   /** Makes a change of the page. An edit names what stood on the page as a
    * whole (`useDrawnWorkflow`, `behind`): one made before the page shows
@@ -405,6 +431,7 @@ export const useWorkflowChanges = ({
     try {
       const answer = await commands.undoWorkflowTemplate(undone);
       if (answer.status === "error") {
+        if (overtaken(answer.error)) return false;
         say(t("settings.workflow.edit.failed"), true);
         return false;
       }
@@ -424,7 +451,7 @@ export const useWorkflowChanges = ({
     try {
       const answer = await commands.startWorkflowOver(of);
       if (answer.status === "error") {
-        say(refusalSentence(answer.error, t), true);
+        say(refusalSentence(answer.error, t, of.kind === "defaults"), true);
         return false;
       }
       setUndos(() => []);

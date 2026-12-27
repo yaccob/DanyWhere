@@ -606,11 +606,18 @@ describe("what is being typed into an entry", () => {
   test("typed into an entry that is cleared, it holds a restart up while Undo can bring the entry back", async () => {
     await show(WIDE);
     const real = globalThis.setTimeout;
-    const over: (() => void)[] = [];
-    globalThis.setTimeout = ((run: () => void, ms?: number) =>
-      (ms ?? 0) >= UNDO_MS
-        ? over.push(run)
-        : real(run, ms)) as unknown as typeof setTimeout;
+    const realClear = globalThis.clearTimeout;
+    // What waits for the end of "Undo", by the timer's number, below zero.
+    const over = new Map<number, () => void>();
+    let timer = 0;
+    globalThis.setTimeout = ((run: () => void, ms?: number) => {
+      if ((ms ?? 0) < UNDO_MS) return real(run, ms);
+      over.set(--timer, run);
+      return timer;
+    }) as unknown as typeof setTimeout;
+    globalThis.clearTimeout = ((id?: number) => {
+      if (id === undefined || !over.delete(id)) realClear(id);
+    }) as unknown as typeof clearTimeout;
     try {
       const deleted = (id: number) =>
         act(async () => {
@@ -635,12 +642,13 @@ describe("what is being typed into an entry", () => {
       expect(anyDraftHeld()).toBe(true);
       await press(rowOf(8));
       expect(fieldOf(8, INSTRUCTION).value).toBe("make it short");
-      over.length = 0;
+      over.clear();
       await deleted(8);
       await act(async () => over.forEach((run) => run()));
       expect(anyDraftHeld()).toBe(false);
     } finally {
       globalThis.setTimeout = real;
+      globalThis.clearTimeout = realClear;
     }
   });
 
@@ -746,7 +754,8 @@ describe("what is being typed into an entry", () => {
   });
 
   test("an entry deleted takes what was typed into it along", async () => {
-    mockCommand("deleteHistoryEntry", async () => ok(null));
+    // Its own notice holds it, so without that "Undo" nothing is left.
+    mockCommand("deleteHistoryEntry", async () => ok({ batch: 1, count: 1 }));
     await show(WIDE);
     await press(rowOf(8));
     await instruct(8);

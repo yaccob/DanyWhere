@@ -422,7 +422,7 @@ fn an_undo_of_before_this_version_is_still_taken() {
     let mut undo = done.undo.unwrap();
     undo.as_object_mut()
         .unwrap()
-        .retain(|field, _| ["op", "workflow", "entries"].contains(&field.as_str()));
+        .retain(|field, _| ["op", "workflow", "entries", "left"].contains(&field.as_str()));
     edited(&memory, &profile_scope(), undo);
     assert_eq!(page_of(&memory, &profile_scope()).hold_ms, lists);
 }
@@ -483,6 +483,10 @@ fn a_workflow_without_a_keyboard_library_is_never_kept_as_one_without_keys() {
 mod by_others;
 mod given_back;
 mod imported_between;
+mod keys_taken_back;
 mod sequences;
 mod three_profiles;
+mod undo_after_choice;
+mod undo_and_choice;
 mod undone_in_defaults;
+mod undone_together;

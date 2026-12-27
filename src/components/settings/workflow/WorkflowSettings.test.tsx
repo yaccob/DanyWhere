@@ -281,6 +281,27 @@ describe("the page Workflow", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("an instruction without post-processing: the defaults' page names the defaults, a profile's the profile", async () => {
+    const view = viewOf("factory-macos");
+    view.hints = [
+      {
+        code: "instruction-as-dictation",
+        error: false,
+        exit: "x3",
+        keys: "ctrl+return",
+        command: null,
+      },
+    ];
+    await show(view);
+    expect(screen.getByTestId("workflow-notes").textContent).toBe(
+      "⌃↩ starts a spoken instruction, but post-processing is off in the defaults: it records an ordinary dictation.",
+    );
+    await show(view, { kind: "profile", id: WORK });
+    expect(screen.getByTestId("workflow-notes").textContent).toContain(
+      "but this profile never post-processes",
+    );
+  });
+
   test("one hint alone stands there itself", async () => {
     const view = viewOf("factory-macos");
     view.left_out = [{ kind: "twice", list: "end", keys: "shift+return" }];

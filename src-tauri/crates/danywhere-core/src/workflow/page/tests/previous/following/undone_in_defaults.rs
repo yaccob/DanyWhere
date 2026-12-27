@@ -9,7 +9,7 @@ use super::*;
 use crate::settings::AppSettings;
 use crate::workflow::templates::Template;
 
-const SWITCH: &str = "word_list_llm_check";
+pub(super) const SWITCH: &str = "word_list_llm_check";
 pub(super) const OTHER: &str = "profile_1795300000009";
 pub(super) const THIRD: &str = "profile_1795300000019";
 
@@ -99,12 +99,73 @@ fn unchanged(before: &AllHeld, memory: &MemoryFile, what: &str) {
     }
 }
 
+/// `held` without the names' check: neither the switch nor the ends' steps.
+fn but_the_check(mut all: AllHeld) -> AllHeld {
+    for held in all.values_mut() {
+        held.rest["values"].as_object_mut().unwrap().remove(SWITCH);
+        if let Some(own) = held.rest["own"].as_array_mut() {
+            own.retain(|field| field != SWITCH);
+        }
+        for exit in held.workflow["exits"].as_array_mut().unwrap() {
+            let steps = exit["steps"].as_array_mut().into_iter();
+            steps.for_each(|steps| steps.retain(|step| step["do"] != json!("check_names")));
+        }
+    }
+    all
+}
+
+/// Whether some end of `scope` checks the names.
+fn an_end_checks(memory: &MemoryFile, scope: &Scope) -> bool {
+    let exits = page_of(memory, scope).exits;
+    let mut steps = exits.iter().filter_map(|exit| exit.steps.as_array());
+    steps.any(|steps| steps.iter().any(|step| step["do"] == json!("check_names")))
+}
+
+/// The state before brought back in the defaults, where one is offered.
+fn brought_back_if_offered(memory: &MemoryFile) {
+    if offered(memory, &Scope::Defaults).is_some() {
+        brought_back(memory, &Scope::Defaults).unwrap();
+    }
+}
+
+/// Whether `undo` would take the changed workflow profile `id` holds if
+/// nothing turned it down.
+pub(super) fn would_take_from(memory: &MemoryFile, undo: &Value, id: &str) -> bool {
+    let trial = copy_of(memory);
+    let before = held(&trial);
+    crate::settings::update_made(&trial, MadeBy::TakenBack, |settings| {
+        if undo.get("op").is_some() {
+            let edit = serde_json::from_value(undo.clone()).unwrap();
+            let done = crate::workflow::stored::edit_layer(settings, "default", &edit, platform());
+            return done.map(|_| ()).map_err(|refused| refused.code);
+        }
+        for one in undo.as_array().unwrap_or(&vec![undo.clone()]) {
+            let one = serde_json::from_value(one.clone()).unwrap();
+            crate::workflow::stored::undo_template(settings, &one).unwrap();
+        }
+        Ok(())
+    })
+    .unwrap();
+    let (was, now) = (&before[id], &held(&trial)[id]);
+    let stays = now.lossless == Some(false) && same(&was.workflow, &now.workflow);
+    was.lossless == Some(false) && !stays
+}
+
+/// `undo` is turned down, which leaves everything as it is.
+pub(super) fn turned_down(memory: &MemoryFile, undo: &Value, what: &str) {
+    let before = held(memory);
+    let done = undone(memory, &Scope::Defaults, undo);
+    let code = crate::workflow::stored::since::CHANGED_SINCE;
+    assert_eq!(done, Err(code.to_string()), "{what}");
+    unchanged(&before, memory, what);
+}
+
 fn check(memory: &MemoryFile, scope: &Scope) -> bool {
     let settings = crate::settings::load(memory);
     values_of(&settings, scope).unwrap().word_list_llm_check
 }
 
-fn make(memory: &MemoryFile, planned: &PlannedChange) -> Result<(), String> {
+pub(super) fn make(memory: &MemoryFile, planned: &PlannedChange) -> Result<(), String> {
     use crate::profile_layers as layers;
     crate::settings::update(memory, |settings| match planned.clone() {
         PlannedChange::SetValue {
@@ -369,13 +430,15 @@ fn a_hold_time_set_in_such_a_profile_since_stays_though_the_lists_say_it_too() {
 
 #[test]
 fn a_switch_of_its_own_that_says_the_defaults_leaves_a_profile_following_them() {
-    // Its switch was theirs' too; theirs set otherwise and brought back.
-    for check in [false, true] {
+    // Its switch was theirs' too; theirs set otherwise by a template, which
+    // is taken back, or by a person, which no state brought back takes away.
+    for by_template in [true, false] {
+        let is = by_template;
         let memory = with_second_end();
         for (scope, value) in [
-            (Scope::Defaults, !check),
-            (profile_scope(), check),
-            (Scope::Defaults, check),
+            (Scope::Defaults, !is),
+            (profile_scope(), is),
+            (Scope::Defaults, is),
         ] {
             make(&memory, &set(scope, SWITCH, json!(value))).unwrap();
         }
@@ -390,15 +453,26 @@ fn a_switch_of_its_own_that_says_the_defaults_leaves_a_profile_following_them() 
             crate::profile_layers::reset_entry(settings, PROFILE, "end_keys", SECOND_END)
         })
         .unwrap();
+        if by_template {
+            one_end_unchecked(&memory, &Scope::Defaults);
+        }
         assert_eq!(held(&memory)[PROFILE].rest["own"], json!([SWITCH]));
-        assert!(says_it_follows(&memory), "check {check}");
+        assert!(says_it_follows(&memory), "check {is}");
         let before = held(&memory);
-        make(&memory, &set(Scope::Defaults, SWITCH, json!(!check))).unwrap();
-        assert!(!says_it_follows(&memory), "check {check}");
+        if by_template {
+            let undo = made(&memory, template()).unwrap().unwrap();
+            assert!(!check(&memory, &Scope::Defaults));
+            undone(&memory, &Scope::Defaults, &undo).unwrap();
+            unchanged(&before, &memory, "a template");
+            continue;
+        }
+        make(&memory, &set(Scope::Defaults, SWITCH, json!(!is))).unwrap();
+        assert!(!says_it_follows(&memory), "check {is}");
         let memory = restarted(&memory);
-        brought_back(&memory, &Scope::Defaults).unwrap();
-        unchanged(&before, &memory, &format!("check {check}"));
-        assert!(says_it_follows(&memory), "check {check}");
+        brought_back_if_offered(&memory);
+        assert_eq!(check(&memory, &Scope::Defaults), !is);
+        assert_eq!(check(&memory, &profile_scope()), is);
+        assert!(!says_it_follows(&memory), "check {is}");
     }
 }
 
@@ -441,10 +515,19 @@ fn the_state_before_brought_back_leaves_the_profiles_what_they_held() {
             made(&memory, change.clone()).unwrap();
             let after = held(&memory);
             assert_ne!(after, before, "{what}");
-            // After a restart too, and there and back again.
+            // After a restart too, and there and back again: all but the
+            // names' check, which the template switched off and which asks
+            // a language model.
             let memory = restarted(&memory);
             let undo = brought_back(&memory, &Scope::Defaults).unwrap();
-            unchanged(&before, &memory, &what);
+            let now = held(&memory);
+            let found = difference(&but_the_check(before), &but_the_check(now));
+            assert!(found.is_empty(), "{what}: {found:#?}");
+            for (id, held) in &after {
+                let is = check(&memory, &scope_of(id));
+                assert_eq!(held.rest["values"][SWITCH], json!(is), "{what}: {id}");
+                assert_eq!(an_end_checks(&memory, &scope_of(id)), is, "{what}: {id}");
+            }
             let there = copy_of(&memory);
             brought_back(&there, &Scope::Defaults).unwrap();
             unchanged(&after, &there, &format!("{what}, brought back twice"));
@@ -508,7 +591,7 @@ fn a_profile_reset_to_the_defaults_meanwhile_goes_on_following_them() {
 
 #[test]
 fn a_workflow_changed_in_a_profile_since_is_there_or_can_be_brought_back() {
-    let mut found = Vec::new();
+    let (mut found, mut refused) = (Vec::new(), 0);
     for start in [beside_one_end_unchecked, second_end_off] {
         for change in [template(), without_second_end()] {
             let memory = start();
@@ -517,8 +600,13 @@ fn a_workflow_changed_in_a_profile_since_is_there_or_can_be_brought_back() {
                 continue;
             };
             hold_ms(&memory, &profile_scope(), 900);
-            undone(&memory, &Scope::Defaults, &undo).unwrap();
             let hold = |memory: &MemoryFile| page_of(memory, &profile_scope()).hold_ms;
+            if would_take_from(&memory, &undo, PROFILE) {
+                turned_down(&memory, &undo, &format!("{change:?}"));
+                refused += 1;
+            } else {
+                undone(&memory, &Scope::Defaults, &undo).unwrap();
+            }
             if hold(&memory) == 900 {
                 continue;
             }
@@ -530,6 +618,82 @@ fn a_workflow_changed_in_a_profile_since_is_there_or_can_be_brought_back() {
         }
     }
     assert!(found.is_empty(), "{found:#?}");
+    assert!(refused > 0);
+}
+
+#[test]
+fn what_the_change_noted_goes_back_and_what_a_person_made_of_it_stays() {
+    // The template leaves the profile a workflow noted as a person's.
+    for made_since in [false, true] {
+        let memory = second_end_off();
+        let before = held(&memory);
+        let undo = made(&memory, template()).unwrap().unwrap();
+        assert_eq!(held(&memory)[PROFILE].lossless, Some(false));
+        if made_since {
+            hold_ms(&memory, &profile_scope(), 900);
+            assert!(would_take_from(&memory, &undo, PROFILE));
+            turned_down(&memory, &undo, "a hold time set since");
+        } else {
+            undone(&memory, &Scope::Defaults, &undo).unwrap();
+            unchanged(&before, &memory, "nothing since");
+        }
+    }
+}
+
+/// The page's own changes of the defaults, whose undo gives their lists back.
+#[test]
+fn an_undo_of_a_change_on_the_page_takes_no_workflow_a_profile_got_since() {
+    let mut lost = Vec::new();
+    for nr in 0..4 {
+        for since in 0..3 {
+            let memory = with_second_end();
+            let exit = second_exit(&memory, &Scope::Defaults);
+            let edit = match nr {
+                0 => json!({ "op": "remove_exit", "exit": exit.id }),
+                1 => json!({ "op": "rename_key", "from": "f6", "to": "f10" }),
+                2 => key_of(&exit, "f10"),
+                _ => json!({ "op": "set_hold_ms", "ms": 600 }),
+            };
+            let undo = edited(&memory, &Scope::Defaults, edit.clone())
+                .undo
+                .unwrap();
+            let scope = profile_scope();
+            match since {
+                0 => drop(hold_ms(&memory, &scope, 900)),
+                1 => {
+                    let end = end_in(&memory, &scope);
+                    drop(edited(&memory, &scope, key_of(&end, "f9")));
+                }
+                _ => {
+                    let end = end_in(&memory, &scope);
+                    let steps = steps_with_key(&end.steps, true);
+                    let edit = json!({ "op": "set_steps_of_end", "exit": end.id, "steps": steps });
+                    drop(edited(&memory, &scope, edit));
+                }
+            }
+            let before = held(&memory);
+            let done = undone(&memory, &Scope::Defaults, &undo);
+            let now = held(&memory);
+            let (was, is) = (&before[PROFILE], &now[PROFILE]);
+            // A shortcut's name in the lists is its name in every workflow.
+            let named = match nr {
+                1 => was.workflow.to_string().replace("\"f10\"", "\"f6\""),
+                _ => was.workflow.to_string(),
+            };
+            let named = serde_json::from_str(&named).unwrap();
+            let stays = is.lossless == Some(false) && same(&named, &is.workflow);
+            let nothing = done.is_ok() || difference(&before, &now).is_empty();
+            if !stays || !nothing {
+                lost.push(format!("{edit}, since {since}: {done:?}"));
+            }
+        }
+    }
+    assert!(
+        lost.is_empty(),
+        "{} of 12:\n{}",
+        lost.len(),
+        lost.join("\n")
+    );
 }
 
 #[test]
@@ -548,12 +712,13 @@ fn an_end_the_person_took_the_check_from_never_gets_it_back_by_the_defaults_stat
         end_in_the_list(&memory, &profile_scope(), "end_1795307930036", "f7");
         assert_eq!(held(&memory)[PROFILE].lossless, Some(true));
         let memory = restarted(&memory);
-        brought_back(&memory, &Scope::Defaults).unwrap();
-        assert!(check(&memory, &Scope::Defaults));
-        assert_eq!(check(&memory, &profile_scope()), !unchecked);
-        let own = &held(&memory)[PROFILE].rest["own"];
-        let is_own = own.as_array().unwrap().contains(&json!(SWITCH));
-        assert_eq!(is_own, unchecked);
+        let own = held(&memory)[PROFILE].rest["own"].clone();
+        brought_back_if_offered(&memory);
+        // The defaults' switch stays off, as the person set it.
+        for scope in [Scope::Defaults, profile_scope()] {
+            assert!(!check(&memory, &scope) && !an_end_checks(&memory, &scope));
+        }
+        assert_eq!(held(&memory)[PROFILE].rest["own"], own);
     }
 }
 

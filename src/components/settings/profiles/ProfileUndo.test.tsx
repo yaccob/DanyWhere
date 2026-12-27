@@ -304,15 +304,18 @@ describe("a deleted profile and a prompt or list deleted around it", () => {
     return undo.kind === "deleted" ? undo.deleted.before.profiles : null;
   };
   const list = (off_in: string[]) =>
-    useWordListUndoStore.getState().show({
-      scope: { kind: "defaults" },
-      list: wordList("names", "Names"),
-      order: ["names"],
-      followed: false,
-      active: false,
-      active_own: false,
-      off_in,
-    });
+    useWordListUndoStore.getState().show(
+      {
+        scope: { kind: "defaults" },
+        list: wordList("names", "Names"),
+        order: ["names"],
+        followed: false,
+        active: false,
+        active_own: false,
+        off_in,
+      },
+      [],
+    );
 
   test("deleted before it: it takes along what they remember of it", async () => {
     await start();

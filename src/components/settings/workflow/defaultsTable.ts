@@ -75,6 +75,9 @@ export interface DefaultsRow {
   os?: readonly OSType[];
   /** Shown only on a laptop (`is_laptop`, a Mac with a lid). */
   laptop?: true;
+  /** A list that belongs to a profile, as on the page it is changed on: the
+   * defaults show it only while they still hold some, without its hint. */
+  profileOnly?: true;
   when?: readonly Condition[];
   number?: NumberShape;
   /** Its own name under `settings.workflow.defaults.labels`, where the
@@ -183,6 +186,7 @@ export const DEFAULTS_ROWS: readonly DefaultsRow[] = [
     field: "profile_words",
     tab: "recognize",
     kind: "page",
+    profileOnly: true,
     hint: "profileWords",
   },
   { field: "word_lists", tab: "recognize", kind: "page" },

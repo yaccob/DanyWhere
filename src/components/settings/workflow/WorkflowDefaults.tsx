@@ -206,7 +206,12 @@ export const WorkflowDefaults: React.FC<Props> = ({
   }, [factorySettings, library, editing]);
 
   const laptop = useIsLaptop(os);
-  const rows = rowsOn(os, laptop);
+  const inDefaults = scope.kind === "defaults";
+  const rows = rowsOn(os, laptop).filter(
+    (row) =>
+      !(inDefaults && row.profileOnly) ||
+      ((values[row.field] as unknown[] | undefined) ?? []).length > 0,
+  );
   // A factory value may be none (`null`: no microphone chosen), never missing.
   const known = (row: DefaultsRow) => factory[row.field] !== undefined;
   const differs = (row: DefaultsRow) =>
@@ -312,12 +317,16 @@ export const WorkflowDefaults: React.FC<Props> = ({
       onOpen={(opened) => setOpen(opened ? row.field : null)}
       onWrite={(value) => write(row, value)}
       onPage={
-        openLocation
+        openLocation && !(inDefaults && row.profileOnly)
           ? () => openLocation(scopePage(scope, pageOfValue(row.field)))
           : null
       }
       choices={choicesOf(row, values, os, models, i18n.language)}
-      hint={row.hint ? t(`${K}.hints.${row.hint}`) : null}
+      hint={
+        row.hint && !(inDefaults && row.profileOnly)
+          ? t(`${K}.hints.${row.hint}`)
+          : null
+      }
     />
   );
 

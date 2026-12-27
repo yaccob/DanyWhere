@@ -10,7 +10,7 @@
 - **DanyWhere opens with History.** In a wide window, the entry you choose stands beside the list with all its versions. The settings and the manual have windows of their own.
 - **The editor (⌘3, or Ctrl+3 on Windows and Linux) is a window to type and dictate in.** Your text stays there until you clear it, even after a restart.
 - **⌘+, ⌘− and ⌘0 (Ctrl on Windows and Linux) make any window larger, smaller and normal again.** On a Mac, DanyWhere has a menu bar of its own.
-- **On a Mac, the windows open where you are,** also over another app in full screen.
+- **On a Mac, the windows open where you are,** also over another app in full screen. With several screens, they may open on another one than the one you're working on.
 
 ## Collect texts on Windows and Linux too
 
@@ -20,9 +20,9 @@
 
 ## Updates
 
-- **DanyWhere tells you when there is a new version and shows what is new since yours** before you install it. You decide whether it goes in now or the next time DanyWhere starts.
+- **DanyWhere tells you when there is a new version and shows what is new since yours** before you install it. You install it right away or later. If a dictation is running, DanyWhere waits for its end, or installs the next time it starts if you prefer.
 - **A download that stops moving fails after a minute, and you can start it again.** Until now, it could wait forever.
-- **If you update with Homebrew, apt or dnf, one button restarts DanyWhere into the new version.** It waits until your dictation is done.
+- **If you update with Homebrew, apt or dnf, one button restarts DanyWhere into the new version.** If you aren't using its windows, it restarts by itself. Either way, it waits until your dictation is done.
 - **On Windows, updating with the MSI never restarts your computer by itself.**
 
 ## What changes when you update

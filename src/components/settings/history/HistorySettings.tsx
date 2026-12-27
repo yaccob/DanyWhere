@@ -114,7 +114,6 @@ import { HistoryNotices } from "./HistoryNotices";
 import { deleteVersion as deleteOneVersion } from "./versionDeletion";
 // DanyWhere: and so does an entry deleted with its trash can.
 import { deleteEntry } from "./entryDeletion";
-import { UNDO_MS } from "./historyClear";
 
 const PAGE_SIZE = 30;
 
@@ -742,10 +741,6 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     if (appFilterRef.current) void countApp(appFilterRef.current);
     recountProfile();
     if (queryRef.current) void countSearch(queryRef.current, true);
-    // What was typed into one waits as long as "Undo" may bring it back.
-    setTimeout(() => {
-      for (const id of gone) if (deletedIds.current.has(id)) works.forget(id);
-    }, UNDO_MS + 1000);
   });
   const droppedAt = useRef(-Infinity);
   const dropTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -779,6 +774,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         // its old place.
         const { entry } = payload;
         cameBack = deletedIds.current.delete(entry.id);
+        works.keep(entry.id);
         useHistoryPlaceStore.getState().entryBack(entry.id);
         useHistoryVersionStore.getState().entryBack(entry.id);
         if (
@@ -832,6 +828,8 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         useHistoryPlaceStore.getState().entryGone(payload.id);
         useHistoryVersionStore.getState().entryGone(payload.id);
         deletedIds.current.add(payload.id);
+        // What was typed into it waits as long as "Undo" may bring it back.
+        works.forgetLater(payload.id);
       }
       // DanyWhere: a clearing and its "Undo" tell of each entry on its own;
       // the lists and the numbers follow for many at once. The search's old
@@ -875,6 +873,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     countSearch,
     recountProfile,
     dictation,
+    works,
     dropSoon,
   ]);
 
@@ -953,12 +952,12 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   });
 
   // DanyWhere: an entry somebody else deleted, a limit say, leaves the lists
-  // once a change of it finds it gone.
+  // once a change of it finds it gone. A clearing's "Undo" may bring it back.
   const dropGone = useSteady((id: number) => {
     dictation.release(id);
     still.hold();
     updateEntries((prev) => prev.filter((e) => e.id !== id));
-    works.forget(id);
+    works.forgetLater(id);
     useHistoryPlaceStore.getState().entryGone(id);
     useHistoryVersionStore.getState().entryGone(id);
   });
