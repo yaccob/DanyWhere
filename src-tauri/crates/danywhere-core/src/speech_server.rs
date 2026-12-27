@@ -386,7 +386,12 @@ pub fn chosen_models(
 }
 
 /// A recording's preview from a server where it offers the preview's model,
-/// and from this computer's own preview everywhere else.
+/// and from this computer's own preview everywhere else. Only for a
+/// recording that goes to the server to be transcribed: the preview of one
+/// this computer transcribes stays here
+/// ([`on_this_computer`](PreviewEngine::on_this_computer)), and which of
+/// the two it is the transcription decides, by the answer the overlay's
+/// cloud gives too (`crate::server_sign::audio_goes_to_server`).
 pub struct PreviewThroughServer {
     /// The server's streams (`danywhere_transcription::server_client`).
     server: Arc<dyn SpeechEngine>,
@@ -454,6 +459,10 @@ impl PreviewEngine for PreviewThroughServer {
 
     fn goes_to_server(&self) -> bool {
         self.through_server()
+    }
+
+    fn on_this_computer(&self) -> Option<&dyn PreviewEngine> {
+        Some(self.own.as_ref())
     }
 
     fn rewarm(&self) {
