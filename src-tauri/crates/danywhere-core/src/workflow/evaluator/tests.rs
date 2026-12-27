@@ -132,7 +132,7 @@ fn every_way_the_rules_were_written_with_goes_as_it_says() {
         }
         counts.push(ways.len());
     }
-    assert_eq!(counts, [7, 38, 40, 10]);
+    assert_eq!(counts, [7, 38, 40, 10, 2, 3]);
 }
 
 /// The ways of the reports of the keys, by what the workflow hears of them.
@@ -244,6 +244,46 @@ fn a_release_after_the_hold_time_is_a_long_one() {
         run.now_ms += after_ms - 1;
         assert_eq!(run.release("space").taken, taken, "{after_ms} ms");
     }
+}
+
+/// No exit names what becomes of a secret recording when its key goes up or
+/// another one is pressed: it goes, the key held back is the app's in front,
+/// and the other key counts where the workflow is then.
+#[test]
+fn a_secret_recording_no_exit_ends_is_dropped_and_its_key_handed_on() {
+    let secret = || vec![Step::of(Action::StartSecret)];
+    let workflow = workflow_of(vec![
+        exit("start", 0, On::Press, Some("alt+space"), 1, secret()),
+        exit("f9", 0, On::Press, Some("f9"), 2, vec![]),
+        exit("f9 up", 2, On::Release, Some("f9"), 0, vec![]),
+    ]);
+    let handed_on = |answer: &Answer| {
+        assert_eq!(acts(answer), ["discard_recording", "pass_key"]);
+        assert!(answer.acts.iter().all(|act| act.exit.is_none()));
+        assert_eq!(answer.acts[1].step.key.as_deref(), Some("alt+space"));
+    };
+    let mut run = Run::of(&workflow);
+    run.press("alt+space");
+    let up = run.release("alt+space");
+    handed_on(&up);
+    assert!(run.evaluator.is_rest(&run.place));
+
+    for (keys, taken, state) in [("a", vec![], 0), ("f9", vec!["f9"], 2)] {
+        run = Run::of(&workflow);
+        run.press("alt+space");
+        let other = run.press(keys);
+        handed_on(&other);
+        assert_eq!(other.taken, taken);
+        assert_eq!(other.to_app, taken.is_empty(), "{keys}");
+        assert_eq!(run.place.state, state);
+        assert!(run.release("alt+space").acts.is_empty());
+    }
+    // A key that didn't begin it drops nothing by going up.
+    let mut run = Run::of(&workflow);
+    run.press("f9");
+    run.place.state = 1;
+    assert!(run.release("f9").acts.is_empty());
+    assert_eq!(run.place.state, 1);
 }
 
 /// The library that holds a key back says itself whether it was a tap.

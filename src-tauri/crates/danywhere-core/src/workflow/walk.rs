@@ -16,8 +16,8 @@
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::keys::{release_of_keys, Keys, Up};
-use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
-use super::rules::{rules, KeyIs};
+use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::rules::{event_id, rules, KeyIs, Leads, Recording};
 
 /// At most this many combinations down at once while the walk follows
 /// the ways, and at most this many states: a person has ten fingers, and
@@ -302,7 +302,14 @@ struct Ways<'w> {
     /// The keys whose hold time can still matter there.
     timed: Awaited,
     /// The key every state names ([`Walk::of_key`]).
-    asked: Option<Keys>,
+    asked: Option<Asked>,
+}
+
+/// A key asked for, and the circles its press or hold time began a secret
+/// recording into.
+struct Asked {
+    keys: Keys,
+    holds_a_secret_in: HashSet<u32>,
 }
 
 impl<'w> Ways<'w> {
@@ -364,7 +371,16 @@ impl<'w> Ways<'w> {
                 *awaited |= asked.same_key(key);
             }
         }
-        self.asked = Some(asked);
+        let begins = |way: &&Way| {
+            let mut steps = way.exit.steps.iter();
+            steps.any(|step| step.action == Action::StartSecret)
+                && way.keys.as_ref().is_some_and(|keys| keys.same_key(&asked))
+        };
+        let holds_a_secret_in = self.out.values().flatten().filter(begins);
+        self.asked = Some(Asked {
+            holds_a_secret_in: holds_a_secret_in.map(|way| way.exit.to).collect(),
+            keys: asked,
+        });
     }
 
     /// What a press by `exit` makes of the key: by the run's walk always
@@ -557,8 +573,11 @@ impl<'w> Ways<'w> {
                     && way.keys.as_ref().is_some_and(|waits| waits.same_key(keys))
             });
             let is = if *held { KeyIs::Held } else { KeyIs::Down };
-            let after = rules().after_unanswered(&On::Release, is);
-            if let Some(after) = after.filter(|_| !waited_for) {
+            if waited_for || self.drops_the_recording(state.circle, keys) {
+                continue;
+            }
+            let row = rules().unanswered(event_id(&On::Release), Recording::None, false);
+            if let Some(after) = row.map(|row| row.key().unwrap_or(is)) {
                 next.push(WalkState {
                     circle: state.circle,
                     held: state.held_with(name, after),
@@ -566,6 +585,19 @@ impl<'w> Ways<'w> {
             }
         }
         next
+    }
+
+    /// Whether `keys` going up, for which `circle` has no exit, drops the
+    /// secret recording they began and so leads back to where it came from.
+    fn drops_the_recording(&self, circle: u32, keys: &Keys) -> bool {
+        let Some(asked) = &self.asked else {
+            return false;
+        };
+        let release = event_id(&On::Release);
+        let row = rules().unanswered(release, Recording::Secret, true);
+        asked.keys.same_key(keys)
+            && asked.holds_a_secret_in.contains(&circle)
+            && row.is_some_and(|row| row.to != Leads::Same)
     }
 
     /// `state`, come to by `exit`, once its steps moved the key asked for
@@ -577,10 +609,10 @@ impl<'w> Ways<'w> {
         };
         for step in &exit.steps {
             let named = step.key.as_deref().and_then(Keys::of);
-            if !named.is_some_and(|named| named.same_key(asked)) {
+            if !named.is_some_and(|named| named.same_key(&asked.keys)) {
                 continue;
             }
-            let found = self.found(&state, asked);
+            let found = self.found(&state, &asked.keys);
             let name = found.map(|(name, _)| name.to_string());
             if let (Some(name), Some(now)) = (name, rules().moves_its_key(&step.action)) {
                 state.held = state.held_with(&name, now);

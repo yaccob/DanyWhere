@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use super::keys::Keys;
 use super::keys_at::StatePhase;
 use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
-use super::rules::{rules, KeyIs, Leads, Lost, Recording};
+use super::rules::{event_id, rules, KeyIs, Leads, Lost, Recording, Then, Unanswered, Whose};
 
 /// Where a workflow is: a state and the keys down.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
@@ -52,6 +52,8 @@ pub struct Down {
     /// Whoever reports the key also reports its hold time
     /// ([`Happening::Hold`]): no clock counts for it.
     pub held_back: bool,
+    /// Its press or its hold time began the recording that runs.
+    pub began: bool,
 }
 
 impl Down {
@@ -168,6 +170,16 @@ pub struct Answer {
     pub drops_the_work: bool,
     /// When to ask again with [`Happening::TimePassed`].
     pub next_hold: Option<NextHold>,
+}
+
+impl Answer {
+    /// `keys`, held back so far, go on to the app in front.
+    fn passes_on(&mut self, keys: String) {
+        self.acts.push(Act {
+            exit: None,
+            step: Step::with_key(Action::PassKey, &keys),
+        });
+    }
 }
 
 /// An exit with its keys read.
@@ -415,7 +427,8 @@ impl Evaluator {
     fn hold(&self, answer: &mut Answer, exit: &Exit, at: usize) {
         let down = &mut answer.place.down[at];
         down.held = rules().after(&On::Time, down.is()) == Some(KeyIs::Held);
-        self.take(answer, exit);
+        let keys = down.keys.clone();
+        self.take_by(answer, exit, &keys);
     }
 
     fn press(&self, answer: &mut Answer, keys: &str, at_ms: u64, left_out: &dyn Fn(&Exit) -> bool) {
@@ -428,6 +441,16 @@ impl Evaluator {
         place.modifiers &= reported;
         let find = |place: &Place| self.pressed(place, keys, left_out);
         let Some(exit) = self.find_or_defer(answer, &On::Press, find) else {
+            let recording = self.recording(answer.place.state);
+            let row = rules().unanswered(event_id(&On::Press), recording, false);
+            let again = row.is_some_and(|row| {
+                self.goes_by(answer, row);
+                row.then == Some(Then::TheEventAgain) && recording != Recording::None
+            });
+            if again {
+                // There nothing is recorded, so it ends there.
+                return self.press(answer, keys, at_ms, left_out);
+            }
             answer.to_app = true;
             return;
         };
@@ -438,14 +461,15 @@ impl Evaluator {
         let now = rules().pressed(exit);
         if now != KeyIs::Up {
             answer.place.down.push(Down {
-                keys,
+                keys: keys.clone(),
                 since_ms: at_ms,
                 held: now == KeyIs::Held,
                 other,
                 held_back: false,
+                began: false,
             });
         }
-        self.take(answer, exit);
+        self.take_by(answer, exit, &keys);
     }
 
     /// The exit `find` finds at the place of `answer`; else, where the state
@@ -545,16 +569,16 @@ impl Evaluator {
         };
         let down = place.down.remove(at);
         let mut ways = self.ways_from(place.state).iter();
-        let way = ways.find(|way| self.waits(way, &On::Release, &down));
-        let after = match way {
-            Some(_) => rules().after(&On::Release, down.is()),
-            None => rules().after_unanswered(&On::Release, down.is()),
-        };
-        if after != Some(KeyIs::Up) {
-            place.down.insert(at, down);
-        }
-        if let Some(way) = way {
+        if let Some(way) = ways.find(|way| self.waits(way, &On::Release, &down)) {
             self.take(answer, &way.exit);
+            return;
+        }
+        let recording = self.recording(place.state);
+        let row = rules().unanswered(event_id(&On::Release), recording, down.began);
+        if let Some(row) = row {
+            if self.goes_by(answer, row) && down.began && recording == Recording::Secret {
+                answer.passes_on(down.keys);
+            }
         }
     }
 
@@ -571,21 +595,50 @@ impl Evaluator {
             self.take(answer, &way.exit);
             return;
         }
-        let Some(row) = rules().unanswered(id, recording) else {
-            return;
-        };
+        if let Some(row) = rules().unanswered(id, recording, false) {
+            self.goes_by(answer, row);
+        }
+    }
+
+    /// What `row` says of an event without an exit; whether it dropped a
+    /// recording.
+    fn goes_by(&self, answer: &mut Answer, row: &Unanswered) -> bool {
+        let recording = self.recording(answer.place.state);
         answer.drops_the_work = row.drops_the_work();
-        if row.recorded(recording) != recording {
+        let drops = row.recorded(recording) != recording;
+        if drops {
             answer.acts.push(Act {
                 exit: None,
                 step: Step::of(Action::DiscardRecording),
             });
         }
-        let_go(answer, row.every_key());
+        match row.of {
+            Some(Whose::EveryKey) => let_go(answer, row.key()),
+            // A key held back while the recording was secret is the app's in
+            // front, its release too.
+            Some(Whose::KeyOfTheRecording) if row.key() == Some(KeyIs::Up) => {
+                if let Some(at) = answer.place.down.iter().position(|down| down.began) {
+                    let keys = answer.place.down.remove(at).keys;
+                    answer.passes_on(keys);
+                }
+            }
+            _ => {}
+        }
         match row.to {
             Leads::Origin => answer.place.state = answer.place.origin,
             Leads::Rest => answer.place.state = REST,
             Leads::App | Leads::Same | Leads::Own | Leads::Counterpart => {}
+        }
+        drops
+    }
+
+    /// Takes `exit` at an event of `keys`: a recording it begins is theirs.
+    fn take_by(&self, answer: &mut Answer, exit: &Exit, keys: &str) {
+        if self.take(answer, exit) {
+            let mut down = answer.place.down.iter_mut();
+            if let Some(down) = down.find(|down| self.same(&down.keys, keys)) {
+                down.began = true;
+            }
         }
     }
 
@@ -603,13 +656,15 @@ impl Evaluator {
         }
     }
 
-    /// Takes `exit`, unless it has a step this version doesn't know.
+    /// Takes `exit`, unless it has a step this version doesn't know; whether
+    /// that began a recording.
     fn take(&self, answer: &mut Answer, exit: &Exit) -> bool {
         let unknown = |step: &Step| matches!(step.action, Action::Unknown(_));
         if exit.steps.iter().any(unknown) {
             answer.refused = Some(exit.id.clone());
             return false;
         }
+        let before = self.recording(answer.place.state);
         answer.taken.push(exit.id.clone());
         answer.place.state = exit.to;
         for (at, step) in exit.steps.iter().enumerate() {
@@ -623,7 +678,16 @@ impl Evaluator {
                 self.hand_on(&mut answer.place, step);
             }
         }
-        true
+        let after = self.recording(answer.place.state);
+        let begins = before == Recording::None && after != Recording::None;
+        if begins {
+            answer
+                .place
+                .down
+                .iter_mut()
+                .for_each(|down| down.began = false);
+        }
+        begins
     }
 }
 

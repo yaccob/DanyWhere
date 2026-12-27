@@ -161,14 +161,36 @@ pub(super) enum Leads {
     Counterpart,
 }
 
+/// Which keys a rule speaks of, where it isn't the one that moves.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Whose {
+    EveryKey,
+    /// The one whose exit began the recording that runs.
+    KeyOfTheRecording,
+}
+
+/// What follows an event for which a state had no exit.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Then {
+    /// It counts once more where it led.
+    TheEventAgain,
+}
+
 /// What an event does in a state without an exit for it.
 #[derive(Deserialize)]
 pub(super) struct Unanswered {
     event: String,
     #[serde(default)]
     needs: Needs,
+    /// It holds only for an event of this key.
+    only: Option<Whose>,
     pub to: Leads,
     changes: Changes,
+    /// The keys `changes` moves; the event's own where it names none.
+    pub of: Option<Whose>,
+    pub then: Option<Then>,
     /// What of the app goes with it (`at_work`: the last dictation).
     #[serde(default)]
     drops: Vec<String>,
@@ -180,8 +202,8 @@ impl Unanswered {
         self.changes.recording.unwrap_or(recording)
     }
 
-    /// What it makes of every key that is down, where it moves them.
-    pub fn every_key(&self) -> Option<KeyIs> {
+    /// What it makes of the keys it moves, where it moves any.
+    pub fn key(&self) -> Option<KeyIs> {
         self.changes.key
     }
 
@@ -302,7 +324,7 @@ pub(super) fn rules() -> &'static Rules {
 
 /// The name the file has for the event `on`, whose files of workflows call
 /// the hold time "time"; none for one this version doesn't know.
-fn event_id(on: &On) -> &str {
+pub(super) fn event_id(on: &On) -> &str {
     match on {
         On::Time => "hold",
         on => on.name(),
@@ -320,14 +342,6 @@ impl Rules {
         };
         let rule = self.events.iter().find(|rule| rule.id == id)?;
         rule.needs.met(&now).then(|| rule.changes.of(&now).key)
-    }
-
-    /// The same key where the state has no exit for the event.
-    pub fn after_unanswered(&self, on: &On, key: KeyIs) -> Option<KeyIs> {
-        self.after(on, key)?;
-        let id = event_id(on);
-        let rule = self.unanswered.iter().find(|rule| rule.event == id)?;
-        Some(rule.changes.key.unwrap_or(key))
     }
 
     /// The key a press takes by `exit`, after it. One without steps that
@@ -348,11 +362,21 @@ impl Rules {
     }
 
     /// What the event `id` does where `recording` runs in a state without
-    /// an exit for it.
-    pub fn unanswered(&self, id: &str, recording: Recording) -> Option<&Unanswered> {
+    /// an exit for it; `began_it`: its key is the one that began the
+    /// recording.
+    pub fn unanswered(
+        &self,
+        id: &str,
+        recording: Recording,
+        began_it: bool,
+    ) -> Option<&Unanswered> {
         let now = Now::with(recording);
+        let of_it = |row: &&Unanswered| match row.only {
+            Some(Whose::KeyOfTheRecording) => began_it,
+            Some(Whose::EveryKey) | None => true,
+        };
         let mut rows = self.unanswered.iter();
-        rows.find(|row| row.event == id && row.needs.met(&now))
+        rows.find(|row| row.event == id && row.needs.met(&now) && of_it(row))
     }
 
     /// Whether the event `on`, for which a state that records `recording`
