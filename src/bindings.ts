@@ -5815,7 +5815,7 @@ apps?: ChosenApp[];
  * `title` finds. Empty: none is chosen.
  */
 windows?: ChosenWindow[] }
-export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
+export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number; saved: boolean }
 /**
  * One version of an entry's text.
  */

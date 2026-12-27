@@ -304,17 +304,21 @@ describe("a page read while an entry is being deleted", () => {
     return () => act(async () => finish());
   };
 
+  const search = async (text: string) => {
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText("Search History"), {
+        target: { value: text },
+      });
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+  };
+
   for (const searching of [false, true]) {
     const where = searching ? "in a search" : "in the plain list";
     const open = async (fails = false) => {
       const finish = await slow(fails);
       if (searching) {
-        await act(async () => {
-          fireEvent.change(screen.getByPlaceholderText("Search History"), {
-            target: { value: "note" },
-          });
-        });
-        await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+        await search("note");
       } else {
         cleanup();
         await renderPage(<HistorySettings />, {
@@ -329,10 +333,11 @@ describe("a page read while an entry is being deleted", () => {
     test(`doesn't bring it back, but "Undo" does, ${where}`, async () => {
       const finish = await open();
       await remove(3);
-      // The list's end comes into sight; the backend still has the entry.
+      // The list's end comes into sight; the backend still has the entry. The
+      // next page goes on below the ones read, not below the last row left.
       await act(async () => reachEnd());
       await settle();
-      expect(rows()).toEqual([4, 2]);
+      expect(rows()).toEqual([4, 2, 1]);
       await finish();
       await settle();
       await press(within(notices()[0]).getByRole("button", { name: "Undo" }));
@@ -340,6 +345,21 @@ describe("a page read while an entry is being deleted", () => {
       await act(async () => reachEnd());
       await settle();
       expect(rows()).toEqual([4, 3, 2, 1]);
+    });
+
+    test(`isn't in the results of a search begun then, ${where}`, async () => {
+      const finish = await open();
+      await remove(3);
+      await search("notes");
+      await settle();
+      // The backend still has the entry and answers with it.
+      expect(rows()).toEqual([4]);
+      await act(async () => reachEnd());
+      await settle();
+      expect(rows()).toEqual([4, 2, 1]);
+      await finish();
+      await settle();
+      expect(rows()).toEqual([4, 2, 1]);
     });
 
     test(`shows it again where the deleting failed, ${where}`, async () => {
