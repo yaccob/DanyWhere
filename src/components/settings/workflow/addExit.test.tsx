@@ -304,7 +304,13 @@ test("the user's way: from state 1, ⌥ Space let go of leads to a new state", a
 test("the diagram stays what it was, byte for byte, and is neither drawn nor moved for the “+”", async () => {
   await showFactory();
   const drawing = svg();
-  const before = drawing.outerHTML;
+  // But for the mark by which what the pointer isn't on recedes.
+  const bytes = () =>
+    svg().outerHTML.replace(
+      / (?:[a-z-]*aside(?:="[^"]*")?|marker-end="[^"]*")/g,
+      "",
+    );
+  const before = bytes();
   const size = frame().firstElementChild!.getAttribute("style");
   const asked = callsOf("getWorkflowView").length;
   // Without the pointer there is nothing of it in the frame.
@@ -313,7 +319,7 @@ test("the diagram stays what it was, byte for byte, and is neither drawn nor mov
     await pointAt(circle(n));
     expect(pluses().length).toBe(1);
     expectSame(svg(), drawing);
-    expect(svg().outerHTML === before).toBe(true);
+    expect(bytes() === before).toBe(true);
     expect(frame().firstElementChild!.getAttribute("style")).toBe(size);
   }
   expect(before).not.toContain("add-exit");
@@ -340,4 +346,22 @@ test("there is none where nothing can be changed, nor while a circle is chosen a
   );
   await pointAt(circle(1));
   expect(pluses()).toEqual([]);
+});
+
+test("a name typed in the field is stored when the “+” is pressed from there", async () => {
+  await showUsers();
+  await click(circle(1));
+  const name = field()!.querySelector("input")!;
+  await act(async () => {
+    name.focus();
+    fireEvent.change(name, { target: { value: "Quiet" } });
+  });
+  await pointAt(circle(1));
+  await act(async () => {
+    // As in a browser: the press takes the focus away where the page lets it.
+    if (fireEvent.mouseDown(plus(), { button: 0 })) name.blur();
+  });
+  await press(plus());
+  expect(JSON.stringify(edits())).toContain('"name":"Quiet"');
+  onChooseKey();
 });
