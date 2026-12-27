@@ -14,6 +14,7 @@ use super::*;
 use crate::fake_app::FakeApp;
 use crate::profile_transfer::{build_export, import_stored, preview, KeyConflictChoice};
 use crate::settings::AppSettings;
+use crate::workflow::templates::Template;
 
 const BASE: i64 = 1_795_300_100_000;
 
@@ -100,8 +101,8 @@ pub(super) fn does_otherwise(all: &AllHeld, from: &str, twin: &str) -> Vec<Strin
 }
 
 /// One sequence; the imports, the changes undone after one, which an import
-/// keeps from being undone only where it would lose a workflow by it, and the imports compared with the original
-/// after the undo.
+/// keeps from being undone only where it would lose a workflow by it, and
+/// the imports compared with the original after the undo.
 fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 3] {
     let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
     // For the change on trial after the undo.
@@ -239,6 +240,45 @@ fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_origin
     );
     let [imports, undos, compared] = done;
     assert!(imports > 100 && undos > 150 && compared > 80, "{done:?}");
+}
+
+/// Each template in the defaults, an import of each profile since, then the
+/// template undone: where the lists make the original's own workflow, since
+/// only its switch of the names' check is its own, they make the import's
+/// too, and nothing keeps the template from being undone.
+#[test]
+fn an_import_since_a_template_is_by_the_lists_as_the_original_and_leaves_the_undo() {
+    let mut found = Vec::new();
+    let mut by_the_lists = 0;
+    for template in Template::ALL {
+        for from in [PROFILE, OTHER, THIRD] {
+            let memory = three_profiles();
+            let change = PlannedChange::ApplyTemplate {
+                scope: Scope::Defaults,
+                template,
+            };
+            let undo = made(&memory, change).unwrap().expect("an undo");
+            let twin = imported(&memory, from, BASE, "the template");
+            let mut told = |when: &str, all: &AllHeld| {
+                let (was, is) = (all[from].lossless, all[&twin].lossless);
+                if was != is {
+                    found.push(format!("{when} {template:?}, {from} {was:?}: {is:?}"));
+                }
+                for one in does_otherwise(all, from, &twin) {
+                    found.push(format!("{when} {template:?}, {from}: {one}"));
+                }
+            };
+            let all = held(&memory);
+            by_the_lists += usize::from(all[from].lossless == Some(true));
+            told("after", &all);
+            match undone(&memory, &Scope::Defaults, &undo) {
+                Ok(()) => told("after the undo of", &held(&memory)),
+                Err(code) => found.push(format!("{template:?} beside {from}'s import: {code}")),
+            }
+        }
+    }
+    assert!(found.is_empty(), "{} found: {found:#?}", found.len());
+    assert!(by_the_lists > 3, "{by_the_lists}");
 }
 
 fn checks_the_names(memory: &MemoryFile, id: &str) -> bool {
