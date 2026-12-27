@@ -350,9 +350,9 @@ impl<R: EffectRunner> Control<R> {
     }
 
     fn publish_standing(&mut self, why: CircleChange) {
-        let (circles, held) = self.rules.stands();
+        let (circles, held, keys) = self.rules.stands();
         let before = self.standing.why;
-        let mut standing = Standing::now(circles, held, before);
+        let mut standing = Standing::now(circles, held, before).with_keys(keys);
         if standing != self.standing {
             if !standing.same_circles(&self.standing) {
                 standing.why = Some(why);

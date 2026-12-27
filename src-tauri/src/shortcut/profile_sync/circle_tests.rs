@@ -111,6 +111,7 @@ fn a_switch_registers_the_keys_of_the_circle() {
         let target = |circle: u32, held: &[&str]| {
             let standing = Standing::in_circle(kept.clone(), circle, held);
             Target {
+                how: Default::default(),
                 wanted: desired_following(
                     &s,
                     "default",
@@ -363,4 +364,75 @@ fn only_the_letters_that_mean_something_now_are_told() {
             }
         }
     }
+}
+
+/// One pass to `wanted`, each with how it is registered, with `held` down; the
+/// calls it made.
+fn pass_to(following: &mut Following, wanted: &[(&str, &str, How)], held: &[&str]) -> Vec<String> {
+    let log = CallLog::default();
+    let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log);
+    following.sync(&backend, || Target {
+        wanted: wanted
+            .iter()
+            .map(|(id, keys, _)| (id.to_string(), binding(id, keys)))
+            .collect(),
+        how: wanted
+            .iter()
+            .map(|(id, _, how)| (id.to_string(), *how))
+            .collect(),
+        frozen: Vec::new(),
+        held: held.iter().map(|keys| keys.to_string()).collect(),
+        label: "the active profile".to_string(),
+    });
+    log.lines()
+}
+
+/// A key held back in one state and taken at once in the next is registered
+/// anew, once it is up; one registered alike is left alone.
+#[test]
+fn a_key_changes_how_it_is_registered_once_it_is_up() {
+    const ID: &str = "hold_key:space";
+    let (back, once) = (How::HeldBack(300), How::AtOnce);
+    let mut following = Following::new();
+    let mut to = |how, held: &[&str]| pass_to(&mut following, &[(ID, "ctrl+space", how)], held);
+    let registered = "handy_keys: register hold_key:space ctrl+space";
+    let off = "handy_keys: unregister hold_key:space ctrl+space";
+    let held_back = format!("{registered}, held back for 300 ms");
+    assert_eq!(to(back, &[]), [held_back.as_str()]);
+    assert_eq!(to(back, &[]), Vec::<String>::new());
+    assert_eq!(
+        to(once, &["ctrl+space"]),
+        Vec::<String>::new(),
+        "it is down"
+    );
+    assert_eq!(to(once, &[]), [off, registered]);
+    assert_eq!(to(once, &[]), Vec::<String>::new());
+    assert_eq!(to(back, &[]), [off, held_back.as_str()]);
+}
+
+/// The next state's keys are registered before the last one's are taken off,
+/// but for one that stands in the way.
+#[test]
+fn by_the_rules_the_new_keys_come_first() {
+    let once = How::AtOnce;
+    let mut following = Following::new();
+    pass_to(
+        &mut following,
+        &[("a", "f7", once), ("b", "ctrl_left+f8", once)],
+        &[],
+    );
+    let calls = pass_to(
+        &mut following,
+        &[("c", "f9", once), ("d", "ctrl+f8", once)],
+        &[],
+    );
+    assert_eq!(
+        calls,
+        [
+            "handy_keys: register c f9",
+            "handy_keys: unregister a f7",
+            "handy_keys: unregister b ctrl_left+f8",
+            "handy_keys: register d ctrl+f8",
+        ]
+    );
 }

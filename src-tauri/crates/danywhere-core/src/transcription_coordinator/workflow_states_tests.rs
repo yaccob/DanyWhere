@@ -19,175 +19,16 @@ use crate::key_sides::identical_press;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::registration::{keep_held, library_takes, registered_now, with_held};
 use crate::workflow::{
-    during_recording, stored, Action, CircleChange, Exit, Followed, Kept, KeptWorkflows, On,
-    Step as WorkflowStep, REST,
+    stored, Action, CircleChange, Exit, Followed, Kept, KeptWorkflows, On, Step as WorkflowStep,
+    REST,
 };
 
+#[path = "workflow_states_app_tests.rs"]
+mod app;
+use app::App;
+
 pub(super) const WORK: &str = "profile_1795300000001";
-
-/// The app around the coordinator, as `coordinator_effects` and
-/// `shortcut::profile_sync` are: it keeps the settings, the workflows and
-/// what is registered.
-#[derive(Clone)]
-pub(super) struct App {
-    pub settings: AppSettings,
-    /// The profile whose keys apply, none for the defaults.
-    pub layer: Option<String>,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-    /// Another app holds the keys (macOS Secure Input): the shortcuts come
-    /// through the system's (`profile_sync::shadows_in`).
-    locked: bool,
-    /// The workflow of each layer asked for, until the settings change.
-    fresh: BTreeMap<String, Arc<Kept>>,
-    /// What each of them is with the system's shortcuts, kept as long.
-    through_system: Vec<(Arc<Kept>, Arc<Kept>)>,
-    followed: Option<Followed>,
-    pub standing: Standing,
-    pub registered: BTreeMap<String, ShortcutBinding>,
-    recording: bool,
-    /// Whether the microphone opens.
-    pub opens: bool,
-    pub did: Vec<String>,
-    /// The bindings each pass took off and registered.
-    pub passes: Vec<(Vec<String>, Vec<String>)>,
-}
-
-impl App {
-    pub(super) fn keys(&self) -> AppSettings {
-        let profile = self.layer.as_ref().map(|id| {
-            self.settings
-                .profiles
-                .iter()
-                .find(|one| one.id == *id)
-                .unwrap()
-        });
-        crate::app_profiles::with_values(&self.settings, profile.map(|one| &one.values))
-    }
-
-    /// The system and the library the shortcuts come through.
-    fn machine(&self) -> (KeyPlatform, KeyboardImplementation) {
-        let through = if self.locked {
-            KeyboardImplementation::Tauri
-        } else {
-            self.library
-        };
-        (self.platform, through)
-    }
-
-    /// `combo` as it is reported: the system's shortcuts know no side.
-    fn comes_as(&self, combo: &str) -> String {
-        if self.locked {
-            widened(combo)
-        } else {
-            combo.to_string()
-        }
-    }
-
-    fn layer_name(&self) -> String {
-        let default = || DEFAULT_PROFILE_ID.to_string();
-        self.layer.clone().unwrap_or_else(default)
-    }
-
-    /// The workflow whose keys apply (`profile_sync::keys_meant`).
-    pub(super) fn kept(&mut self) -> Arc<Kept> {
-        let layer = self.layer_name();
-        if !self.fresh.contains_key(&layer) {
-            let of = KeptWorkflows::default().of(&self.keys(), self.platform, self.library);
-            self.fresh.insert(layer.clone(), of);
-        }
-        during_recording(self.followed.as_ref(), &layer, self.fresh[&layer].clone())
-    }
-
-    /// One pass of the shortcuts (`profile_sync::pass`).
-    pub(super) fn sync(&mut self) {
-        let kept = self.kept();
-        let mut keys = self.keys();
-        kept.values.apply_to(&mut keys);
-        let standing = self.standing.clone();
-        let starting = crate::start_keys::bindings_to_register(&keys.start_keys, &keys.hold_keys);
-        let (platform, library) = self.machine();
-        let kept = if self.locked {
-            let mut known = self.through_system.iter();
-            let made = known.find(|(of, _)| Arc::ptr_eq(of, &kept));
-            let made = made.map(|(_, made)| made.clone());
-            made.unwrap_or_else(|| {
-                let made = KeptWorkflows::default().of(&keys, platform, library);
-                self.through_system.push((kept, made.clone()));
-                made
-            })
-        } else {
-            kept
-        };
-        let wanted = registered_now(
-            starting,
-            &keys,
-            self.recording,
-            standing.circle_of(&kept),
-            platform,
-            library,
-            &kept,
-        );
-        let wanted = if self.locked {
-            with_held(
-                &kept.values,
-                &kept.made,
-                wanted,
-                &standing.held,
-                platform,
-                library,
-            )
-        } else {
-            wanted
-        };
-        let wanted = keep_held(&self.registered, wanted, &standing.held);
-        let mut taken: Vec<String> = Vec::new();
-        let wanted: BTreeMap<_, _> = wanted
-            .into_iter()
-            .map(|(id, mut binding)| {
-                if self.locked {
-                    binding.current_binding = widened(&binding.current_binding);
-                }
-                (id, binding)
-            })
-            .filter(|(id, binding)| {
-                let keys = &binding.current_binding;
-                // A second one on the same keys is refused as already in use.
-                let free = !self.locked || !taken.contains(keys);
-                taken.push(keys.clone());
-                free && key_registration(id, keys, platform, library).registers()
-                    && library_takes(keys, library)
-            })
-            .collect();
-        let keys_of = |of: &BTreeMap<String, ShortcutBinding>, id: &String| {
-            of.get(id).map(|one| one.current_binding.clone())
-        };
-        let differs = |id: &&String| keys_of(&self.registered, id) != keys_of(&wanted, id);
-        let off: Vec<String> = self.registered.keys().filter(differs).cloned().collect();
-        let on: Vec<String> = wanted.keys().filter(differs).cloned().collect();
-        if !off.is_empty() || !on.is_empty() {
-            self.passes.push((off, on));
-        }
-        self.registered = wanted;
-        for one in self.registered.values() {
-            let twice = self
-                .registered
-                .values()
-                .filter(|other| identical_press(&other.current_binding, &one.current_binding))
-                .count();
-            assert_eq!(twice, 1, "{} is registered twice", one.current_binding);
-        }
-    }
-}
-
-/// `keys` as the fallback asks the system for them while another app holds
-/// the keys, and as they come then: either side
-/// (`secure_input::plan_fallback_binding`).
-fn widened(keys: &str) -> String {
-    keys.replace("_left", "").replace("_right", "")
-}
 
 /// What follows a start whose microphone didn't open.
 const REFUSED: &str = "didn't open";
@@ -291,6 +132,8 @@ struct Down {
     combo: String,
     since: u64,
     binding: Option<ShortcutBinding>,
+    /// The hold time of a key the library holds back from the app in front.
+    held_back_for: Option<u64>,
     /// The profile it was pressed in, where its workflow has no circles
     /// between recordings: its release means nothing in another one.
     only_in: Option<String>,
@@ -323,22 +166,7 @@ impl Desk {
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        let mut app = App {
-            settings: settings.clone(),
-            layer: None,
-            platform,
-            library,
-            locked: false,
-            fresh: BTreeMap::new(),
-            through_system: Vec::new(),
-            followed: None,
-            standing: Standing::default(),
-            registered: BTreeMap::new(),
-            recording: false,
-            opens: true,
-            did: Vec::new(),
-            passes: Vec::new(),
-        };
+        let mut app = App::new(settings, platform, library);
         assert!(app.kept().runs, "the workflow runs");
         app.sync();
         let shared = Shared(Arc::new(Mutex::new(app)));
@@ -439,7 +267,8 @@ impl Desk {
         loop {
             let held = self.held_back.as_ref().map(|combo| {
                 let down = self.down.iter().find(|down| down.combo == *combo);
-                down.expect("held back is down").since + HOLD_MS
+                let down = down.expect("held back is down");
+                down.since + down.held_back_for.unwrap_or(HOLD_MS)
             });
             let due = self.next_deadline().map(|(at, step)| {
                 let at = at.saturating_duration_since(self.t0).as_millis() as u64;
@@ -521,7 +350,11 @@ impl Desk {
     }
 
     pub(super) fn press(&mut self, combo: &str) {
-        self.until(self.now + 40);
+        self.press_after(40, combo);
+    }
+
+    pub(super) fn press_after(&mut self, ms: u64, combo: &str) {
+        self.until(self.now + ms);
         // Another key hands a held-back press to the app in front.
         if let Some(back) = self.held_back.take() {
             self.tap_through(&back, TapThroughPhase::Tapped);
@@ -539,7 +372,10 @@ impl Desk {
                 .find(|binding| identical_press(&binding.current_binding, &comes_as));
             found.cloned()
         };
+        let held_back_for = binding.as_ref();
+        let held_back_for = held_back_for.and_then(|one| self.shared.app().holds_back(one));
         self.down.push(Down {
+            held_back_for,
             combo: combo.to_string(),
             since: self.now,
             binding: binding.clone(),
@@ -549,9 +385,7 @@ impl Desk {
             self.reached.push(combo.to_string());
             return;
         };
-        let (platform, library) = self.shared.app().machine();
-        let how = key_registration(&binding.id, &binding.current_binding, platform, library);
-        if how == KeyRegistration::TapThrough && !self.phase().records_shown() {
+        if held_back_for.is_some() && !self.phase().records_shown() {
             self.held_back = Some(combo.to_string());
             self.tap_through(combo, TapThroughPhase::Pressed);
         } else {
@@ -560,7 +394,13 @@ impl Desk {
     }
 
     pub(super) fn release(&mut self, combo: &str) {
-        self.until(self.now + 5);
+        self.release_after(5, combo);
+        self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
+    }
+
+    /// `combo` goes up; what waits for its release's grace is still to come.
+    pub(super) fn release_after(&mut self, ms: u64, combo: &str) {
+        self.until(self.now + ms);
         let at = self
             .down
             .iter()
@@ -585,24 +425,21 @@ impl Desk {
             assert!(fine, "{combo} was taken off while down");
             if !there {
                 self.down.remove(at);
-                self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
                 return;
             }
-            let (platform, library) = self.shared.app().machine();
-            let how = key_registration(&binding.id, &binding.current_binding, platform, library);
+            let down = &self.down[at];
+            let is_held = |ms| down.since + ms <= self.now;
+            let is_a_hold = down.held_back_for.is_some_and(is_held);
             if self.held_back.as_deref() == Some(combo) {
                 self.held_back = None;
                 self.tap_through(combo, TapThroughPhase::Tapped);
-            } else if how == KeyRegistration::TapThrough
-                && self.down[at].since + HOLD_MS <= self.now
-            {
+            } else if is_a_hold {
                 self.tap_through(combo, TapThroughPhase::Released);
             } else {
                 self.edge(&binding, combo, false);
             }
         }
         self.down.remove(at);
-        self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
     }
 
     pub(super) fn tap(&mut self, combo: &str) {
@@ -665,6 +502,16 @@ impl Desk {
             self.phase(),
             DictationPhase::Recording { .. } | DictationPhase::Starting
         )
+    }
+
+    /// Whether every key that is down and was heard is registered still.
+    pub(super) fn hears_every_release(&self) -> bool {
+        let app = self.shared.app();
+        let mut heard = self.down.iter().filter_map(|down| down.binding.as_ref());
+        heard.all(|was| {
+            let now = app.registered.get(&was.id);
+            now.is_some_and(|now| now.current_binding == was.current_binding)
+        })
     }
 
     /// The combinations registered now.

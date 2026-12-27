@@ -3,6 +3,7 @@
 //! witness from outside.
 
 mod by_hand;
+mod by_state;
 mod checks;
 mod commands;
 mod decide;

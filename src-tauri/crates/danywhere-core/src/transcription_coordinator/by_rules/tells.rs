@@ -2,6 +2,8 @@
 //! workflow is in, whether a key holds the recording, whether one ends it.
 
 use super::*;
+use crate::transcription_coordinator::standing::KeysOf;
+use crate::workflow::registration::by_state::KeysNow;
 use crate::workflow::{Followed, REST};
 
 impl ByRules {
@@ -69,8 +71,8 @@ impl ByRules {
     }
 
     /// The circle without a recording each workflow is in that isn't at rest,
-    /// or came from, and the keys down.
-    pub(super) fn stands(&self) -> (Vec<(Arc<Kept>, u32)>, Vec<String>) {
+    /// or came from, the keys down, and what the state needs registered.
+    pub(super) fn stands(&self) -> (Vec<(Arc<Kept>, u32)>, Vec<String>, Option<KeysOf>) {
         let own = self.ready.iter().map(|ready| (ready, &self.place));
         let all = own.chain(self.homes.all());
         let circles = all.filter_map(|(ready, place)| {
@@ -82,8 +84,33 @@ impl ByRules {
             (state != REST && drawn).then(|| (ready.kept.clone(), state))
         });
         let held = self.reports.down();
-        let held = held.into_iter().map(str::to_string).collect();
-        (circles.collect(), held)
+        let held: Vec<String> = held.into_iter().map(str::to_string).collect();
+        let keys = self.ready.as_ref().map(|ready| KeysOf {
+            kept: ready.kept.clone(),
+            now: self.keys_now(ready, &held),
+        });
+        (circles.collect(), held, keys)
+    }
+
+    /// What is registered where the run is.
+    fn keys_now(&self, ready: &Ready, held: &[String]) -> KeysNow {
+        let evaluator = &ready.evaluator;
+        if self.own.is_some() {
+            let ends = |keys: &&str| {
+                let (mut run, mut effects) = (self.clone(), Vec::new());
+                run.press_in_own(&Happening::Press(keys.to_string()), &mut effects);
+                !effects.is_empty()
+            };
+            let names = evaluator.press_names().into_iter().filter(ends);
+            return KeysNow::ending(names.map(str::to_string), held);
+        }
+        let left_out = |exit: &Exit| {
+            self.orders.meets(&self.actions(exit, exit.steps.clone())) == Meets::LeftOut
+        };
+        let made_with = ready.kept.made_with;
+        let platform =
+            made_with.map_or_else(crate::append_text::KeyPlatform::current, |with| with.1);
+        KeysNow::at(evaluator, &self.place, held, left_out, platform)
     }
 
     /// Whether a person knows of the recording that runs: it shows, or its
@@ -109,7 +136,9 @@ impl ByRules {
         let evaluator = &ready.evaluator;
         let heard = |exit: &Exit| match exit.on {
             On::Command => !keys_heard,
-            On::Press => keys_heard && (!ready.kept.runs || ready.kept.heard.contains(&exit.id)),
+            On::Press => {
+                keys_heard && (!ready.kept.runs || ready.kept.heard_by_state().contains(&exit.id))
+            }
             _ => true,
         };
         let mut seen: Vec<(u32, Vec<(String, bool)>)> = Vec::new();

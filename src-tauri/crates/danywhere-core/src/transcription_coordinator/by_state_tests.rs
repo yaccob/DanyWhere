@@ -1,0 +1,581 @@
+//! The shortcuts registered while the run by the rules decides
+//! (`workflow::registration::by_state`), on the app's whole way ([`Desk`]):
+//! the app in front loses a key only where it does something, and no key a
+//! person presses quickly after another gets lost.
+
+use super::workflow_states::{
+    doing, edited, ending, everywhere, exit, exits, factory, known, letting_go, Desk, Factory,
+    REST_, THREE, TWO,
+};
+use super::*;
+use crate::append_text::KeyPlatform;
+use crate::end_keys::EndKey;
+use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
+use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::edit::{Edit, Target};
+use crate::workflow::{stored, Action, Exit, On, REST};
+
+/// How long after one key the next one goes down.
+const GAPS: [u64; 4] = [20, 40, 60, 100];
+/// How long a tapped key is down.
+const DOWN: u64 = 30;
+
+const TAPPED: &str = "alt+space";
+
+/// The settings with `values` as the defaults.
+pub(super) fn with_values(
+    settings: AppSettings,
+    platform: KeyPlatform,
+    change: impl Fn(&mut ProfileValues),
+) -> AppSettings {
+    let mut settings = AppSettings {
+        default_values: None,
+        profiles: Vec::new(),
+        ..settings
+    };
+    let mut values = ProfileValues::from_settings(&settings);
+    change(&mut values);
+    values.workflow = None;
+    values.apply_to(&mut settings);
+    settings.default_values = Some(ProfileValues::from_settings(&settings));
+    crate::profiles::ensure_profiles(&mut settings);
+    stored::settle(&mut settings, platform, None);
+    settings
+}
+
+fn users_keys(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    with_values(settings, platform, |values| {
+        *values = crate::workflow::tests::users_keys::users_keys();
+    })
+}
+
+/// The exits at rest that `keys` presses.
+fn at_rest(settings: &AppSettings, platform: KeyPlatform, keys: &str) -> Vec<Exit> {
+    let of_it = |exit: &Exit| {
+        let named = exit.keys.as_deref();
+        exit.from == REST
+            && exit.on == On::Press
+            && named.is_some_and(|named| crate::key_sides::same_press(named, keys))
+    };
+    exits(settings, platform)
+        .into_iter()
+        .filter(of_it)
+        .collect()
+}
+
+fn without(settings: &AppSettings, platform: KeyPlatform, keys: &str) -> Vec<Edit> {
+    let there = at_rest(settings, platform, keys).into_iter();
+    there
+        .map(|exit| Edit::RemoveExit { exit: exit.id })
+        .collect()
+}
+
+/// A press that ends a recording of a text and leads to rest.
+fn an_end(settings: &AppSettings, platform: KeyPlatform) -> Exit {
+    let ends = |exit: &Exit| {
+        let does = |action| exit.steps.iter().any(|step| step.action == action);
+        exit.on == On::Press
+            && exit.to == REST
+            && does(Action::StopRecording)
+            && !does(Action::PostProcessWithInstruction)
+    };
+    let mut exits = exits(settings, platform).into_iter();
+    exits.find(ends).expect("a press ends a recording")
+}
+
+/// The user's example: ⌥Space leads to another state and back, and there
+/// Space alone starts a dictation and ends it.
+fn example(settings: &AppSettings, platform: KeyPlatform) -> AppSettings {
+    let end = an_end(settings, platform);
+    let mut edits = without(settings, platform, TAPPED);
+    edits.extend([
+        exit(REST_, On::Press, TAPPED, TWO),
+        exit(TWO, On::Press, TAPPED, REST_),
+        doing(
+            exit(TWO, On::Press, "space", THREE),
+            &[Action::StartRecording],
+        ),
+        ending(THREE, "space", TWO, &end),
+    ]);
+    edited(settings, DEFAULT_PROFILE_ID, edits, platform)
+}
+
+/// ⌥Space starts a dictation that shows, and its next press ends it. The
+/// exit stands for the hold shortcut on ⌥Space where there is one, as after a
+/// person changed its secret start.
+fn visible_start(settings: &AppSettings, platform: KeyPlatform) -> AppSettings {
+    let end = an_end(settings, platform);
+    let before = at_rest(settings, platform, TAPPED);
+    let mut start = doing(
+        exit(REST_, On::Press, TAPPED, TWO),
+        &[Action::StartRecording],
+    );
+    if let (Edit::AddExit { like, .. }, Some(before)) = (&mut start, before.first()) {
+        *like = Some(before.id.clone());
+    }
+    let mut edits = vec![start, ending(TWO, TAPPED, REST_, &end)];
+    edits.extend(without(settings, platform, TAPPED));
+    edited(settings, DEFAULT_PROFILE_ID, edits, platform)
+}
+
+/// The settings every sequence is played on, by what they are.
+fn bases(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(String, AppSettings)> {
+    let settings = factory(platform, library);
+    let held = with_values(settings.clone(), platform, |values| {
+        values.hold_keys.push(EndKey {
+            id: "hold_alt_space".to_string(),
+            shortcut: TAPPED.to_string(),
+            ..EndKey::default()
+        });
+    });
+    vec![
+        ("the factory's keys".into(), settings.clone()),
+        ("the user's keys".into(), users_keys(settings, platform)),
+        ("⌥Space holds".into(), held),
+    ]
+}
+
+/// The three desks: the coordinator decides, or the rules do, first with the
+/// shortcuts registered by the lists, then by what the state needs.
+fn desks(
+    settings: &AppSettings,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> [(&'static str, Desk); 3] {
+    let [before, now] = by_rules(settings, platform, library);
+    let today = Desk::new(settings, platform, library);
+    [
+        ("the coordinator", today),
+        ("the rules, keys by the lists", before),
+        ("the rules", now),
+    ]
+}
+
+fn by_rules(
+    settings: &AppSettings,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> [Desk; 2] {
+    [true, false].map(|by_lists| {
+        let mut desk = Desk::new(settings, platform, library).by_rules();
+        desk.shared.app().by_lists = by_lists;
+        desk.may_be_taken_off = by_lists;
+        desk.command(Command::WorkflowChanged);
+        desk
+    })
+}
+
+fn tap(desk: &mut Desk, gap: u64, keys: &str) {
+    desk.press_after(gap, keys);
+    desk.release_after(DOWN, keys);
+}
+
+/// What was carried out, by the name alone, and what reached the app.
+fn heard(desk: &mut Desk) -> (Vec<String>, Vec<String>) {
+    let first = |what: String| what.split(' ').next().unwrap_or_default().to_string();
+    (desk.did().into_iter().map(first).collect(), desk.reached())
+}
+
+/// Plays `play` on every system with every library, for each of the `GAPS`,
+/// with `made` made of each of the [`bases`]; what went wrong, by who decides.
+fn played(
+    made: impl Fn(&AppSettings, KeyPlatform) -> AppSettings,
+    play: impl Fn(&mut Desk, u64) -> Result<(), String>,
+) -> [Vec<String>; 3] {
+    let found = std::cell::RefCell::new([Vec::new(), Vec::new(), Vec::new()]);
+    everywhere(|platform, library, name| {
+        for (base, settings) in bases(platform, library) {
+            let settings = made(&settings, platform);
+            for gap in GAPS {
+                let both = desks(&settings, platform, library).into_iter().enumerate();
+                for (at, (who, mut desk)) in both {
+                    if let Err(wrong) = play(&mut desk, gap) {
+                        let line = format!("{who}, {name}, {base}, {gap} ms: {wrong}");
+                        println!("{line}");
+                        found.borrow_mut()[at].push(line);
+                    }
+                }
+            }
+        }
+    });
+    let found = found.into_inner();
+    let wrong = found.each_ref().map(Vec::len);
+    println!("wrong with the coordinator, the rules by the lists, the rules: {wrong:?}");
+    found
+}
+
+/// Whether `keys` typed at rest arrive in the app in front, and only there.
+fn types_at_rest(desk: &mut Desk, gap: u64, keys: &str) -> Result<(), String> {
+    tap(desk, gap, keys);
+    desk.until(desk.now + 400);
+    let (did, app) = heard(desk);
+    // Held back, the key's recording is secret and gone with its tap.
+    let shows = did.iter().any(|did| did != "start_secret");
+    match shows || app != [keys] || desk.records() {
+        true => Err(format!("{keys} at rest: did {did:?}, the app got {app:?}")),
+        false => Ok(()),
+    }
+}
+
+/// Taps `keys`, which do exactly `does` at once, and nothing reaches the app.
+fn does(desk: &mut Desk, gap: u64, keys: &str, does: &[&str]) -> Result<(), String> {
+    desk.press_after(gap, keys);
+    let at_once = heard(desk);
+    let shows = desk.phase().records_shown();
+    desk.release_after(DOWN, keys);
+    let later = heard(desk);
+    let fine = at_once.0 == does && at_once.1.is_empty() && later == Default::default();
+    match fine && shows == does.contains(&"start_recording") {
+        true => Ok(()),
+        false => Err(format!(
+            "{keys} is to do {does:?}: did {at_once:?} and once up {later:?}, shows: {shows}"
+        )),
+    }
+}
+
+/// The user's example, key by key, twice.
+#[test]
+fn the_user_s_example_loses_no_key_and_types_none() {
+    let [_, _, rules] = played(example, |desk, gap| {
+        types_at_rest(desk, 100, "space")?;
+        for _ in 0..2 {
+            does(desk, gap, TAPPED, &[])?;
+            does(desk, gap, "space", &["start_recording"])?;
+            does(desk, gap, "space", &["stop_recording"])?;
+            does(desk, gap, TAPPED, &[])?;
+            desk.until(desk.now + 100);
+        }
+        types_at_rest(desk, 100, "space")
+    });
+    assert_eq!(rules, Vec::<String>::new());
+}
+
+/// ⌥Space as a start that shows, and as its end.
+#[test]
+fn a_start_that_shows_begins_at_once_and_types_nothing() {
+    let [_, _, rules] = played(visible_start, |desk, gap| {
+        for _ in 0..2 {
+            does(desk, gap, TAPPED, &["start_recording"])?;
+            does(desk, gap, TAPPED, &["stop_recording"])?;
+        }
+        desk.until(desk.now + 100);
+        types_at_rest(desk, 100, "space")
+    });
+    assert_eq!(rules, Vec::<String>::new());
+}
+
+// ---- What a state needs and nothing else -------------------------------------
+
+/// [`edited`], on the factory's settings of a system with a library.
+fn factory_with(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    edits: impl Fn(&Factory) -> Vec<Edit>,
+) -> AppSettings {
+    let settings = factory(platform, library);
+    let edits = edits(&known(&settings, platform));
+    edited(&settings, DEFAULT_PROFILE_ID, edits, platform)
+}
+
+/// Every system with every library: `check` at a desk where the rules decide
+/// on the settings `made` makes; what went wrong.
+fn on_each(
+    made: impl Fn(KeyPlatform, KeyboardImplementation) -> AppSettings,
+    check: impl Fn(&mut Desk, KeyPlatform, KeyboardImplementation) -> Result<(), String>,
+) -> Vec<String> {
+    let found = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let [mut before, mut now] = by_rules(&made(platform, library), platform, library);
+        if let Err(wrong) = check(&mut before, platform, library) {
+            println!("{name}, keys by the lists: {wrong}");
+        }
+        if let Err(wrong) = check(&mut now, platform, library) {
+            found.borrow_mut().push(format!("{name}: {wrong}"));
+        }
+    });
+    found.into_inner()
+}
+
+fn is(
+    what: &str,
+    is: (Vec<String>, Vec<String>),
+    did: &[&str],
+    app: &[&str],
+) -> Result<(), String> {
+    match is.0 == did && is.1 == app {
+        true => Ok(()),
+        false => Err(format!("{what}: did {:?}, the app got {:?}", is.0, is.1)),
+    }
+}
+
+/// Only ⇥ is drawn: in a recording ⌥F8 began, ⌃⇥ is the app's in front, and
+/// ⌥⇥ is ⇥ while ⌥ may still be down.
+#[test]
+fn a_combination_nothing_is_drawn_for_reaches_the_app_in_front() {
+    let made = |platform, library| {
+        factory_with(platform, library, |known| {
+            let start = exit(REST_, On::Press, "alt+f8", Target::Circle(known.free));
+            vec![doing(start, &[Action::StartRecording])]
+        })
+    };
+    let wrong = on_each(made, |desk, platform, _| {
+        desk.tap("alt+f8");
+        is("⌥F8", heard(desk), &["start_recording"], &[])?;
+        desk.tap("ctrl+tab");
+        is("⌃⇥", heard(desk), &[], &["ctrl+tab"])?;
+        desk.tap("tab");
+        match platform {
+            // Nothing is registered there for a recording only.
+            KeyPlatform::Linux => is("⇥", heard(desk), &[], &["tab"]),
+            _ => is("⇥", heard(desk), &["start_instruction"], &[]),
+        }
+    });
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+/// ⇧Space held, then ⇧↩, which ends the recording.
+#[test]
+fn a_key_that_ends_beside_a_held_one_is_heard() {
+    let made = |platform, library| users_keys(factory(platform, library), platform);
+    let wrong = on_each(made, |desk, platform, library| {
+        desk.press("shift+space");
+        if (platform, library) != (KeyPlatform::Macos, KeyboardImplementation::HandyKeys) {
+            // A key that types isn't taken where a tap can't be handed back.
+            return is("⇧Space", heard(desk), &[], &["shift+space"]);
+        }
+        desk.until(desk.now + 400);
+        let shown = ["start_secret", "reveal_recording"];
+        is("⇧Space held", heard(desk), &shown, &[])?;
+        desk.press("shift+return");
+        is("⇧↩", heard(desk), &["stop_recording"], &[])?;
+        desk.release("shift+return");
+        desk.release("shift+space");
+        is("both up", heard(desk), &[], &[])
+    });
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+/// A key whose press in a recording only leads on, and whose release or hold
+/// time ends it.
+#[test]
+fn a_key_that_only_leads_on_is_heard_for_what_follows() {
+    for on in [On::Release, On::Time] {
+        let made = |platform, library| {
+            factory_with(platform, library, |known| {
+                let mut end = ending(TWO, "ctrl+alt+f7", REST_, &known.end);
+                if let Edit::AddExit { on: at, .. } = &mut end {
+                    *at = on.clone();
+                }
+                let free = Target::Circle(known.free);
+                vec![exit(free, On::Press, "ctrl+alt+f7", TWO), end]
+            })
+        };
+        let wrong = on_each(made, |desk, platform, library| {
+            let start = known(&factory(platform, library), platform).key;
+            desk.tap(&start);
+            is("the start", heard(desk), &["start_recording"], &[])?;
+            desk.press("ctrl+alt+f7");
+            // On Linux a recording registers no key of its own.
+            if platform == KeyPlatform::Linux {
+                return is("⌃⌥F7", heard(desk), &[], &["ctrl+alt+f7"]);
+            }
+            is("⌃⌥F7", heard(desk), &[], &[])?;
+            desk.until(desk.now + 400);
+            desk.release("ctrl+alt+f7");
+            is("⌃⌥F7 up", heard(desk), &["stop_recording"], &[])
+        });
+        assert_eq!(wrong, Vec::<String>::new(), "{on:?}");
+    }
+}
+
+/// A secret start in a named state: held back where the library can, else it
+/// shows at once.
+#[test]
+fn a_secret_start_in_another_state_is_heard() {
+    const KEY: &str = "ctrl+alt+f8";
+    let made = |platform, library| {
+        factory_with(platform, library, |known| {
+            let mut dropped = doing(
+                exit(THREE, On::Release, KEY, TWO),
+                &[Action::DiscardRecording, Action::PassKey],
+            );
+            if let Edit::AddExit { steps, .. } = &mut dropped {
+                steps[1].key = Some(KEY.to_string());
+            }
+            let shown = Target::New(3);
+            vec![
+                exit(REST_, On::Press, "ctrl+f9", TWO),
+                exit(TWO, On::Press, "ctrl+f9", REST_),
+                doing(exit(TWO, On::Press, KEY, THREE), &[Action::StartSecret]),
+                dropped,
+                doing(
+                    exit(THREE, On::Time, KEY, shown),
+                    &[Action::RevealRecording],
+                ),
+                letting_go(shown, KEY, TWO, &known.end),
+            ]
+        })
+    };
+    let wrong = on_each(made, |desk, platform, library| {
+        desk.tap("ctrl+f9");
+        is("⌃F9", heard(desk), &[], &[])?;
+        let held_back =
+            (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+        let (start, tapped, held): (_, &[&str], &[&str]) = match held_back {
+            true => ("start_secret", &[KEY], &["reveal_recording"]),
+            false => ("start_recording", &[], &[]),
+        };
+        desk.press(KEY);
+        is("the press", heard(desk), &[start], &[])?;
+        desk.release(KEY);
+        // A secret one goes without a trace.
+        let dropped: &[&str] = if held_back {
+            &[]
+        } else {
+            &["discard_recording"]
+        };
+        is("the tap", heard(desk), dropped, tapped)?;
+        desk.press(KEY);
+        is("the next press", heard(desk), &[start], &[])?;
+        desk.until(desk.now + 400);
+        is("the hold", heard(desk), held, &[])?;
+        desk.release(KEY);
+        is("the end", heard(desk), &["stop_recording"], &[])
+    });
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+/// Every key that is down stays registered, and as it was, on every way the
+/// keys can go; a key registered that nothing is down for does something.
+#[test]
+fn every_key_that_is_down_reports_its_release() {
+    everywhere(|platform, library, name| {
+        for (base, settings) in bases(platform, library) {
+            for (what, settings) in [
+                ("as it is", settings.clone()),
+                ("the example", example(&settings, platform)),
+                ("a visible start", visible_start(&settings, platform)),
+            ] {
+                let [_, _, (_, desk)] = desks(&settings, platform, library);
+                let mut keys: Vec<String> = Vec::new();
+                for exit in exits(&settings, platform) {
+                    let named = exit.keys.filter(|_| exit.on == On::Press);
+                    keys.extend(named.filter(|keys| keys != crate::workflow::OTHER_KEY));
+                }
+                keys.sort();
+                keys.dedup();
+                let told = format!("{name}, {base}, {what}");
+                every_way(&desk, &keys, 3, &mut Vec::new(), &told);
+            }
+        }
+    });
+}
+
+fn every_way(desk: &Desk, keys: &[String], more: usize, down: &mut Vec<String>, told: &str) {
+    assert!(
+        desk.hears_every_release(),
+        "{told}, {down:?} down: {:?}",
+        desk.keys()
+    );
+    if more == 0 {
+        return;
+    }
+    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    if down.len() < 2 {
+        for key in keys {
+            if down.iter().any(|down| main(down) == main(key)) {
+                continue;
+            }
+            let mut desk = desk.clone();
+            desk.press(key);
+            down.push(key.clone());
+            every_way(&desk, keys, more - 1, down, told);
+            desk.until(desk.now + 400);
+            every_way(&desk, keys, more - 1, down, told);
+            down.pop();
+        }
+    }
+    for at in 0..down.len() {
+        let mut desk = desk.clone();
+        let key = down.remove(at);
+        desk.release(&key);
+        every_way(&desk, keys, more - 1, down, told);
+        down.insert(at, key);
+    }
+}
+
+// ---- A key whose release nobody reports --------------------------------------
+
+/// Which keys the system says are down.
+struct Reads(Vec<crate::key_combo::Key>);
+
+impl crate::main_key::KeyState for Reads {
+    fn down(&self, key: crate::key_combo::Key) -> Option<bool> {
+        Some(self.0.contains(&key))
+    }
+}
+
+/// ⌃F8 went down, its shortcut was taken off and registered anew: nobody
+/// reports its release any more. Where the system can be read (macOS) the key
+/// is down until it reads as up; elsewhere it counts as up at once, and the
+/// next press is one.
+#[test]
+fn a_key_down_as_it_is_registered_anew_is_read_or_pressed_again() {
+    use crate::key_combo::{Hotkey, Key};
+    use crate::key_reports::{
+        Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What,
+    };
+    use crate::main_key::KeyState;
+    const KEY: &str = "ctrl+f8";
+    let report = |reports: &mut KeyReports, at_ms, what| {
+        let keys = KEY.to_string();
+        reports.report(Report {
+            keys,
+            at_ms,
+            what,
+            own: false,
+        });
+        let mut events = Vec::new();
+        while let Some(KeyEvent { on, .. }) = reports.next(at_ms + 60, |_| None) {
+            events.push(on);
+        }
+        events
+    };
+    // What whoever registers does for each key to read.
+    let look = |reports: &mut KeyReports, at_ms, system: Option<&dyn KeyState>| {
+        let main = |keys: &str| keys.parse::<Hotkey>().ok()?.key;
+        let up = |keys: &&str| {
+            let read = system.zip(main(keys));
+            read.and_then(|(system, key)| system.down(key)) != Some(true)
+        };
+        let gone: Vec<String> = reports
+            .to_read()
+            .into_iter()
+            .filter(up)
+            .map(str::to_string)
+            .collect();
+        gone.iter()
+            .flat_map(|_| report(reports, at_ms, What::Up))
+            .collect::<Vec<_>>()
+    };
+    let press = What::Down(Down {
+        repeat: Repeat::Unknown,
+        held_back: false,
+        hold_reported: false,
+    });
+    let (is_down, is_up) = (Reads(vec![Key::F8]), Reads(Vec::new()));
+
+    let mut mac = KeyReports::new(LostRelease::ReleaseFirst);
+    assert_eq!(report(&mut mac, 0, press), [KeyOn::Press]);
+    assert_eq!(report(&mut mac, 100, What::Unheard), []);
+    assert_eq!(look(&mut mac, 200, Some(&is_down)), []);
+    assert_eq!(report(&mut mac, 300, press), [], "a repeat of the key held");
+    assert_eq!(look(&mut mac, 400, Some(&is_up)), [KeyOn::Release]);
+    assert_eq!(report(&mut mac, 600, press), [KeyOn::Press]);
+
+    let mut elsewhere = KeyReports::new(LostRelease::ReleaseFirst);
+    assert_eq!(report(&mut elsewhere, 0, press), [KeyOn::Press]);
+    assert_eq!(report(&mut elsewhere, 100, What::Unheard), []);
+    assert_eq!(look(&mut elsewhere, 200, None), [KeyOn::Release]);
+    assert_eq!(report(&mut elsewhere, 400, press), [KeyOn::Press]);
+}
