@@ -4,6 +4,9 @@
 //! releases and hold times can come, and which states reach rest again. The
 //! checks and [`super::meaning`] read it.
 //!
+//! Which event can happen to a key, and what it makes of it, the rules say
+//! ([`super::rules`]); how a combination's modifiers go up, the keyboard.
+//!
 //! A key that is down and that nothing waits for any more is left out of a
 //! state ([`Ways::forgotten`]). Kept, every key once pressed could be down
 //! or up at rest, whichever others are, and the states doubled with every
@@ -14,6 +17,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::keys::{release_of_keys, Keys, Up};
 use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
+use super::rules::{rules, KeyIs};
 
 /// At most this many combinations down at once while the walk follows
 /// the ways, and at most this many states: a person has ten fingers, and
@@ -52,6 +56,26 @@ impl WalkState {
             .collect()
     }
 
+    /// What the key `keys` is here, by the keys it names.
+    pub fn key(&self, keys: &str) -> KeyIs {
+        let mut held = self.held.iter();
+        match held.find(|(name, _)| super::keys::same_key(name, keys)) {
+            None => KeyIs::Up,
+            Some((_, false)) => KeyIs::Down,
+            Some((_, true)) => KeyIs::Held,
+        }
+    }
+
+    /// The keys down here once the one of that name is `now`.
+    fn held_with(&self, name: &str, now: KeyIs) -> BTreeSet<(String, bool)> {
+        let others = self.held.iter().filter(|(other, _)| other != name);
+        let key = (name.to_string(), now == KeyIs::Held);
+        others
+            .cloned()
+            .chain((now != KeyIs::Up).then_some(key))
+            .collect()
+    }
+
     /// The fewest events that can lead from here to `other`: one moves one
     /// key at most.
     fn at_least_to(&self, other: &WalkState) -> usize {
@@ -76,6 +100,9 @@ pub(super) struct Walk {
     pub released: HashSet<String>,
     /// The time exits taken somewhere without their key's time running.
     pub time_without_key: BTreeSet<String>,
+    /// The exits that led to rest with a key rest can't have, with its name;
+    /// every such key only in a walk that names it ([`Walk::of_key`]).
+    pub rest_with_key: BTreeSet<(String, String)>,
 }
 
 impl Walk {
@@ -110,6 +137,7 @@ impl Walk {
             reaching: HashSet::new(),
             released: HashSet::new(),
             time_without_key: BTreeSet::new(),
+            rest_with_key: BTreeSet::new(),
         };
         let mut index: HashMap<WalkState, usize> = HashMap::new();
         let mut cut: HashSet<usize> = HashSet::new();
@@ -215,6 +243,8 @@ trait Told {
     fn released(&mut self, exit: &Exit);
     /// This exit's key isn't timing.
     fn not_timing(&mut self, exit: &Exit);
+    /// This exit led to `state`.
+    fn led_to(&mut self, exit: &Exit, state: &WalkState);
 }
 
 impl Told for Walk {
@@ -229,6 +259,17 @@ impl Told for Walk {
             self.time_without_key.insert(exit.id.clone());
         }
     }
+
+    fn led_to(&mut self, exit: &Exit, state: &WalkState) {
+        if state.circle != REST {
+            return;
+        }
+        for (name, held) in &state.held {
+            if !rules().at_rest(if *held { KeyIs::Held } else { KeyIs::Down }) {
+                self.rest_with_key.insert((exit.id.clone(), name.clone()));
+            }
+        }
+    }
 }
 
 struct Nothing;
@@ -236,6 +277,7 @@ struct Nothing;
 impl Told for Nothing {
     fn released(&mut self, _: &Exit) {}
     fn not_timing(&mut self, _: &Exit) {}
+    fn led_to(&mut self, _: &Exit, _: &WalkState) {}
 }
 
 /// An exit with its keys read.
@@ -260,9 +302,14 @@ struct Ways<'w> {
     awaited: Awaited,
     /// The keys whose hold time can still matter there.
     timed: Awaited,
-    /// The key asked for ([`Walk::of_key`]) and the circles nothing waits
-    /// for it in or ahead of.
-    ignored_in: Option<(Keys, HashSet<u32>)>,
+    /// The key every state names ([`Walk::of_key`]).
+    asked: Option<Asked>,
+}
+
+/// A key asked for, and the circles nothing waits for it in or ahead of.
+struct Asked {
+    keys: Keys,
+    ignored_in: HashSet<u32>,
 }
 
 impl<'w> Ways<'w> {
@@ -291,7 +338,7 @@ impl<'w> Ways<'w> {
             index,
             awaited: Awaited::new(),
             timed: Awaited::new(),
-            ignored_in: None,
+            asked: None,
         };
         let asked: Vec<Keys> = asked.iter().filter_map(|keys| Keys::of(keys)).collect();
         let surely = ways.surely_down();
@@ -333,16 +380,19 @@ impl<'w> Ways<'w> {
                 ignored_in.insert(*circle);
             }
         }
-        self.ignored_in = Some((asked, ignored_in));
+        self.asked = Some(Asked {
+            keys: asked,
+            ignored_in,
+        });
     }
 
     /// Whether `exit`, a press of `keys`, says that its state ignores them.
     fn ignores(&self, exit: &Exit, keys: &Keys) -> bool {
-        self.ignored_in.as_ref().is_some_and(|(asked, circles)| {
+        self.asked.as_ref().is_some_and(|asked| {
             exit.to == exit.from
                 && exit.steps.is_empty()
-                && asked.same_key(keys)
-                && circles.contains(&exit.from)
+                && asked.keys.same_key(keys)
+                && asked.ignored_in.contains(&exit.from)
         })
     }
 
@@ -462,77 +512,98 @@ impl<'w> Ways<'w> {
         }
     }
 
+    /// The key of `state` that is the same as `keys`, by its name there.
+    fn found<'s>(&self, state: &'s WalkState, keys: &Keys) -> Option<(&'s str, KeyIs)> {
+        let mut held = state.held.iter();
+        let (name, held) = held.find(|(name, _)| self.keys(name).same_key(keys))?;
+        Some((name, if *held { KeyIs::Held } else { KeyIs::Down }))
+    }
+
     /// Every state one event leads to from `state`: its exits in their
     /// order, then each key that goes up where no exit waits for it.
-    fn next(&self, state: &WalkState, told: &mut impl Told) -> Vec<WalkState> {
+    fn next<T: Told>(&self, state: &WalkState, told: &mut T) -> Vec<WalkState> {
         let mut next: Vec<WalkState> = Vec::new();
-        let to = |circle: u32, held: BTreeSet<(String, bool)>| WalkState { circle, held };
-        let down = || state.held.iter().map(|(name, _)| self.keys(name));
+        let mut take = |exit: &Exit, held: BTreeSet<(String, bool)>, told: &mut T| {
+            let circle = exit.to;
+            let after = self.handed_on(exit, WalkState { circle, held });
+            told.led_to(exit, &after);
+            next.push(after);
+        };
         for way in self.out_of(state.circle) {
             let exit = way.exit;
-            match (&exit.on, &way.keys) {
-                (On::Press, None) => {
-                    if exit.keys.as_deref() == Some(OTHER_KEY) {
-                        next.push(to(exit.to, state.held.clone()));
-                    }
+            let Some(keys) = &way.keys else {
+                match exit.on {
+                    On::Press if exit.keys.as_deref() != Some(OTHER_KEY) => {}
+                    On::Release => {}
+                    On::Time => told.not_timing(exit),
+                    // Any other key and a command move no key of a state.
+                    _ => take(exit, state.held.clone(), told),
                 }
-                (On::Press, Some(keys)) => {
-                    if self.ignores(exit, keys) {
-                        continue;
-                    }
-                    if state.held.len() < MOST_HELD && !down().any(|down| down.same_key(keys)) {
-                        let name = exit.keys.as_deref().unwrap_or_default().trim();
-                        let mut held = state.held.clone();
-                        held.insert((name.to_string(), false));
-                        next.push(to(exit.to, held));
-                    }
-                }
-                (On::Release, None) => {}
-                (On::Release, Some(keys)) => match release_of_keys(down().map(Some), keys) {
-                    Up::Held(index) => {
+                continue;
+            };
+            let up = || (exit.keys.as_deref().unwrap_or_default().trim(), KeyIs::Up);
+            let (name, is) = self.found(state, keys).unwrap_or_else(up);
+            let can = match exit.on {
+                On::Press => state.held.len() < MOST_HELD && !self.ignores(exit, keys),
+                // The checks take a time at rest for wrong whatever is down.
+                On::Time => state.circle != REST || self.asked.is_some(),
+                _ => true,
+            };
+            match rules().after(&exit.on, is).filter(|_| can) {
+                Some(after) => {
+                    if exit.on == On::Release {
                         told.released(exit);
-                        let held = state.held.iter().enumerate();
-                        let left = held.filter(|(at, _)| *at != index);
-                        next.push(to(exit.to, left.map(|(_, key)| key.clone()).collect()));
                     }
-                    Up::Modifiers => {
+                    take(exit, state.held_with(name, after), told);
+                }
+                None if exit.on == On::Time => told.not_timing(exit),
+                None if exit.on == On::Release => {
+                    let down = state.held.iter().map(|(name, _)| Some(self.keys(name)));
+                    if release_of_keys(down, keys) == Up::Modifiers {
                         told.released(exit);
-                        next.push(to(exit.to, state.held.clone()));
-                    }
-                    Up::Nothing => {}
-                },
-                (On::Time, keys) => {
-                    let mut held = state.held.iter();
-                    let timing = keys.as_ref().and_then(|keys| {
-                        held.find(|(name, passed)| !passed && self.keys(name).same_key(keys))
-                    });
-                    match timing {
-                        Some(down) if state.circle != REST => {
-                            let mut held = state.held.clone();
-                            held.remove(down);
-                            held.insert((down.0.clone(), true));
-                            next.push(to(exit.to, held));
-                        }
-                        _ => told.not_timing(exit),
+                        take(exit, state.held.clone(), told);
                     }
                 }
-                (On::Command | On::Unknown(_), _) => next.push(to(exit.to, state.held.clone())),
+                None => {}
             }
         }
-        // A key goes up where no exit waits for it all the same.
-        for down in &state.held {
-            let keys = self.keys(&down.0);
+        for (name, held) in &state.held {
+            let keys = self.keys(name);
             let waited_for = self.out_of(state.circle).iter().any(|way| {
                 way.exit.on == On::Release
                     && way.keys.as_ref().is_some_and(|waits| waits.same_key(keys))
             });
-            if !waited_for {
-                let mut held = state.held.clone();
-                held.remove(down);
-                next.push(to(state.circle, held));
+            let is = if *held { KeyIs::Held } else { KeyIs::Down };
+            let after = rules().after_unanswered(&On::Release, is);
+            if let Some(after) = after.filter(|_| !waited_for) {
+                next.push(WalkState {
+                    circle: state.circle,
+                    held: state.held_with(name, after),
+                });
             }
         }
         next
+    }
+
+    /// `state`, come to by `exit`, once its steps moved the key asked for
+    /// themselves: one handed on to the app in front is the workflow's no
+    /// more.
+    fn handed_on(&self, exit: &Exit, mut state: WalkState) -> WalkState {
+        let Some(asked) = &self.asked else {
+            return state;
+        };
+        for step in &exit.steps {
+            let named = step.key.as_deref().and_then(Keys::of);
+            if !named.is_some_and(|named| named.same_key(&asked.keys)) {
+                continue;
+            }
+            let found = self.found(&state, &asked.keys);
+            let name = found.map(|(name, _)| name.to_string());
+            if let (Some(name), Some(now)) = (name, rules().moves_its_key(&step.action)) {
+                state.held = state.held_with(&name, now);
+            }
+        }
+        state
     }
 }
 

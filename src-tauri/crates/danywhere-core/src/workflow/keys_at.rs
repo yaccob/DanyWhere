@@ -9,10 +9,11 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::checks::{phases_of, Phase};
 use super::diagram::main_key;
+use super::evaluator::Evaluator;
 use super::keys::same_key;
 use super::model::{On, Workflow, OTHER_KEY, REST};
+use super::rules::Recording;
 use super::walk::Walk;
 use crate::key_sides::identical_press;
 
@@ -69,9 +70,20 @@ struct Found {
     passed: usize,
 }
 
+impl From<Recording> for StatePhase {
+    fn from(recording: Recording) -> Self {
+        match recording {
+            Recording::None => Self::Idle,
+            Recording::Secret => Self::Secret,
+            Recording::Text => Self::Text,
+            Recording::Instruction => Self::Instruction,
+        }
+    }
+}
+
 /// Every state of `workflow`, rest first, with the keys down in it.
 pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
-    let phases = phases_of(workflow);
+    let evaluator = Evaluator::of(workflow);
     let walk = Walk::of(workflow);
     let mut stuck = without_way_to_rest(workflow);
     for (at, state) in walk.states.iter().enumerate() {
@@ -85,31 +97,18 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
         .into_iter()
         .map(|circle| KeysAt {
             circle,
-            phase: match phases.get(&circle) {
-                Some(Phase::Secret) => StatePhase::Secret,
-                Some(Phase::Text) => StatePhase::Text,
-                Some(Phase::Instruction) => StatePhase::Instruction,
-                Some(Phase::Idle) | None => StatePhase::Idle,
-            },
+            phase: evaluator.records(circle).into(),
             down: Vec::new(),
             leads_to_rest: !stuck.contains(&circle),
         })
         .collect();
 
     let pressed = pressed_keys(workflow);
-    // One walk for each main key, whatever combinations press it: with all
-    // of them in one, the states would double with every key.
     let mut downs: Vec<Vec<Option<KeyDownAt>>> = states.iter().map(|_| Vec::new()).collect();
     for down in &mut downs {
         down.resize(pressed.len(), None);
     }
-    let mut done: Vec<&str> = Vec::new();
-    for keys in &pressed {
-        if done.iter().any(|done| same_key(done, keys)) {
-            continue;
-        }
-        done.push(keys);
-        let walk = Walk::of_key(workflow, keys);
+    for (keys, walk) in walks(workflow) {
         let mut times: HashMap<u32, usize> = HashMap::new();
         let mut found: HashMap<(u32, usize), Found> = HashMap::new();
         for state in &walk.states {
@@ -149,6 +148,19 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
         state.down = down.into_iter().flatten().collect();
     }
     states
+}
+
+/// One walk for each main key the exits press, by the first combination
+/// that presses it: with all of them in one, the states would double with
+/// every key.
+pub(super) fn walks(workflow: &Workflow) -> Vec<(&str, Walk)> {
+    let mut walks: Vec<(&str, Walk)> = Vec::new();
+    for keys in pressed_keys(workflow) {
+        if !walks.iter().any(|(done, _)| same_key(done, keys)) {
+            walks.push((keys, Walk::of_key(workflow, keys)));
+        }
+    }
+    walks
 }
 
 /// The combinations the exits press, each once, as they write them.

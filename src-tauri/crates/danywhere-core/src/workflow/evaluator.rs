@@ -1,0 +1,619 @@
+//! What happens in a workflow, by its rules ([`super::rules`]): an event in
+//! a place gives the place after it and the actions to carry out, in their
+//! order, each with the exit it stands at. It knows no microphone, no
+//! window, no setting and no clock: whoever asks hands in the moment, keeps
+//! the [`Place`], carries the actions out, and asks again when the next hold
+//! time passes ([`Answer::next_hold`]). The state changes at once, whatever
+//! the actions still have to wait for.
+//!
+//! Which event a key can have, what it makes of the key and what rest is
+//! stand in `workflow-rules.json`; here is only how a combination as the
+//! system reports it is found among the exits.
+
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, VecDeque};
+
+use serde::{Deserialize, Serialize};
+
+use super::keys::Keys;
+use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
+use super::rules::{rules, KeyIs, Leads, Recording};
+
+/// Where a workflow is: a state and the keys down.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Place {
+    /// The state's number in the workflow; 0 is rest.
+    pub state: u32,
+    /// The last state in which nothing was recorded and no key was down:
+    /// a recording that is cancelled leads back there.
+    pub origin: u32,
+    /// The keys down that are the workflow's, in the order they went down.
+    pub down: Vec<Down>,
+    /// The keys down that are not, or no more: they mean nothing here until
+    /// they were up, and pressing them again before is the system's repeat.
+    pub others: Vec<Other>,
+}
+
+/// A key that is down and not the workflow's.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Other {
+    /// The combination as the system reported it, or as an exit names it.
+    pub keys: String,
+    /// It is the app's in front, its release and repeats too: no exit took
+    /// it, or a step handed it on. Else it was let go of or is ignored, and
+    /// nobody gets them.
+    pub to_app: bool,
+}
+
+/// A key of the workflow's that is down.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Down {
+    /// The combination as the exit names it whose press put it down; for
+    /// any other key ([`Self::other`]) as the system reported it.
+    pub keys: String,
+    /// The moment it went down.
+    pub since_ms: u64,
+    /// An exit took its hold time, which passes once for each press.
+    pub held: bool,
+    /// The exit for any other key took it.
+    pub other: bool,
+}
+
+impl Down {
+    fn is(&self) -> KeyIs {
+        if self.held {
+            KeyIs::Held
+        } else {
+            KeyIs::Down
+        }
+    }
+}
+
+impl Place {
+    /// Rest, no key down: where every run begins.
+    pub fn rest() -> Self {
+        Self {
+            state: REST,
+            origin: REST,
+            down: Vec::new(),
+            others: Vec::new(),
+        }
+    }
+}
+
+/// What happened.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
+#[serde(tag = "event", content = "keys", rename_all = "snake_case")]
+pub enum Happening {
+    /// A combination went down, as the system reported it; one that is down
+    /// already is the system's repeat and nothing happens.
+    Press(String),
+    /// The same where whoever reports it knows that it is no repeat: its
+    /// release was lost and comes first.
+    PressAnew(String),
+    /// A combination went up.
+    Release(String),
+    /// Only time passed (asked at [`Answer::next_hold`]).
+    TimePassed,
+    /// The hold time of a combination passed, where whoever reports the keys
+    /// reports that too and no clock counts.
+    Hold(String),
+    /// A command came from outside, by its name in the workflow.
+    Command(String),
+    /// A person cancels.
+    Cancel,
+    /// The recording breaks off by itself, or never began.
+    Fail,
+    /// A person asks for the way back to rest.
+    Reset,
+    /// The computer sleeps or locks, or the keyboard is gone.
+    Away,
+    /// A person changed the workflow; asked of the changed one where
+    /// nothing is recorded, of the one before during a recording.
+    Edit,
+}
+
+impl Happening {
+    /// The name the rules have for an event that moves no key, which an
+    /// exit for it has too ([`On::name`]).
+    fn id(&self) -> Option<&'static str> {
+        match self {
+            Self::Cancel => Some("cancel"),
+            Self::Fail => Some("fail"),
+            Self::Reset => Some("reset"),
+            Self::Away => Some("away"),
+            Self::Edit => Some("edit"),
+            _ => None,
+        }
+    }
+}
+
+/// One action to carry out.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Act {
+    /// The exit it stands at; none for what an event without one does.
+    pub exit: Option<String>,
+    /// The action with its parameters.
+    pub step: Step,
+}
+
+/// When the next hold time passes.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct NextHold {
+    pub keys: String,
+    pub at_ms: u64,
+}
+
+/// What an event did.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Answer {
+    /// Where the workflow is now.
+    pub place: Place,
+    /// The ids of the exits taken, in their order: the hold times that
+    /// passed by then first.
+    pub taken: Vec<String>,
+    /// What their steps do, in the order they are carried out.
+    pub acts: Vec<Act>,
+    /// The key is not the workflow's: it belongs to the app in front.
+    pub to_app: bool,
+    /// An exit the event would take, but that has a step this version
+    /// doesn't know: it isn't taken, and the app says so.
+    pub refused: Option<String>,
+    /// The dictation still worked on, or inserted, is dropped too.
+    pub drops_the_work: bool,
+    /// When to ask again with [`Happening::TimePassed`].
+    pub next_hold: Option<NextHold>,
+}
+
+/// An exit with its keys read.
+struct Way<'w> {
+    exit: &'w Exit,
+    /// None for any other key, a command and what doesn't read.
+    keys: Option<Keys>,
+}
+
+impl Way<'_> {
+    /// Whether it waits for `on` of the key `down`.
+    fn waits_for(&self, on: &On, down: &Down) -> bool {
+        if self.exit.on != *on {
+            return false;
+        }
+        if is_other(self.exit) {
+            return down.other;
+        }
+        let named = Keys::of(&down.keys);
+        matches!((&self.keys, named), (Some(own), Some(named)) if own.same_key(&named))
+    }
+}
+
+/// A workflow read once, to be asked many times.
+pub struct Evaluator<'w> {
+    workflow: &'w Workflow,
+    ways: HashMap<u32, Vec<Way<'w>>>,
+    recorded: HashMap<u32, Recording>,
+}
+
+/// What `event` at `at_ms` does in `workflow` at `place`.
+pub fn step(workflow: &Workflow, place: &Place, event: &Happening, at_ms: u64) -> Answer {
+    Evaluator::of(workflow).step(place, event, at_ms)
+}
+
+impl<'w> Evaluator<'w> {
+    pub fn of(workflow: &'w Workflow) -> Self {
+        let mut ways: HashMap<u32, Vec<Way>> = HashMap::new();
+        for exit in &workflow.exits {
+            let names_a_key = matches!(exit.on, On::Press | On::Release | On::Time);
+            let keys = exit.keys.as_deref().filter(|_| names_a_key);
+            let keys = keys.and_then(Keys::of);
+            ways.entry(exit.from).or_default().push(Way { exit, keys });
+        }
+        Self {
+            workflow,
+            ways,
+            recorded: recorded_in(workflow),
+        }
+    }
+
+    /// What `event` at `at_ms` does at `place`.
+    pub fn step(&self, place: &Place, event: &Happening, at_ms: u64) -> Answer {
+        self.step_without(place, event, at_ms, |_| false)
+    }
+
+    /// [`Self::step`] where the exits at a press or a command that
+    /// `left_out` names count as not drawn: those that don't while a start
+    /// waits for the last dictation, or an update is being installed.
+    pub fn step_without(
+        &self,
+        place: &Place,
+        event: &Happening,
+        at_ms: u64,
+        left_out: impl Fn(&Exit) -> bool,
+    ) -> Answer {
+        let mut answer = Answer {
+            place: place.clone(),
+            taken: Vec::new(),
+            acts: Vec::new(),
+            to_app: false,
+            refused: None,
+            drops_the_work: false,
+            next_hold: None,
+        };
+        // The hold times that passed by now, the earliest first.
+        while let Some((way, at, due_ms)) = self.next_hold(&answer.place) {
+            if due_ms > at_ms {
+                break;
+            }
+            self.hold(&mut answer, way.exit, at);
+            if answer.refused.is_some() {
+                break;
+            }
+        }
+        if answer.refused.is_none() {
+            match event {
+                Happening::Press(keys) => self.press(&mut answer, keys, at_ms, &left_out),
+                Happening::PressAnew(keys) => {
+                    self.release(&mut answer, keys);
+                    answer.to_app = false;
+                    self.press(&mut answer, keys, at_ms, &left_out);
+                }
+                Happening::Release(keys) => self.release(&mut answer, keys),
+                Happening::TimePassed => {}
+                Happening::Hold(keys) => {
+                    let place = &answer.place;
+                    let at = place.down.iter().position(|down| same(&down.keys, keys));
+                    let way = at.and_then(|at| self.held(place, &place.down[at]));
+                    if let (Some(at), Some(way)) = (at, way) {
+                        self.hold(&mut answer, way.exit, at);
+                    }
+                }
+                Happening::Command(name) => {
+                    let find = |place: &Place| self.commanded(place, name, &left_out);
+                    if let Some(exit) = self.find_or_defer(&mut answer, &On::Command, find) {
+                        self.take(&mut answer, exit);
+                    }
+                }
+                Happening::Cancel
+                | Happening::Fail
+                | Happening::Reset
+                | Happening::Away
+                | Happening::Edit => self.without_key(&mut answer, event.id().unwrap_or_default()),
+            }
+        }
+        let place = &mut answer.place;
+        if self.records(place.state) == Recording::None && place.down.is_empty() {
+            place.origin = place.state;
+        }
+        let next = self.next_hold(&answer.place);
+        answer.next_hold = next.map(|(_, at, at_ms)| NextHold {
+            keys: answer.place.down[at].keys.clone(),
+            at_ms,
+        });
+        answer
+    }
+
+    /// Whether `place` is rest: its state, nothing recorded, no key down.
+    pub fn is_rest(&self, place: &Place) -> bool {
+        place.state == REST && place.down.iter().all(|down| rules().at_rest(down.is()))
+    }
+
+    /// The exits that can happen at `place`, whatever the system registers:
+    /// those of its state whose key is where their event needs it.
+    pub fn possible(&self, place: &Place) -> Vec<&'w Exit> {
+        let ways = self.ways_from(place.state).iter();
+        ways.filter(|way| {
+            let mut down = place.down.iter();
+            let is = match way.exit.on {
+                On::Press if is_other(way.exit) => KeyIs::Up,
+                // A press names its key itself, whether it is down or not.
+                On::Press => {
+                    let own = |down: &&Down| way.waits_for(&On::Press, down);
+                    down.find(own).map_or(KeyIs::Up, Down::is)
+                }
+                _ => down
+                    .find(|down| way.waits_for(&way.exit.on, down))
+                    .map_or(KeyIs::Up, Down::is),
+            };
+            rules().after(&way.exit.on, is).is_some()
+        })
+        .map(|way| way.exit)
+        .collect()
+    }
+
+    /// What is recorded in `state`.
+    pub(super) fn records(&self, state: u32) -> Recording {
+        self.recorded
+            .get(&state)
+            .copied()
+            .unwrap_or(Recording::None)
+    }
+
+    fn ways_from(&self, state: u32) -> &[Way<'w>] {
+        self.ways.get(&state).map(Vec::as_slice).unwrap_or_default()
+    }
+
+    /// The exit for the hold time of the key `down` at `place`.
+    fn held(&self, place: &Place, down: &Down) -> Option<&Way<'w>> {
+        rules().after(&On::Time, down.is())?;
+        let mut ways = self.ways_from(place.state).iter();
+        ways.find(|way| way.waits_for(&On::Time, down))
+    }
+
+    /// The exit for the hold time at `place` that passes first, the key it
+    /// waits for and when. It counts from the press, whatever states came
+    /// between.
+    fn next_hold(&self, place: &Place) -> Option<(&Way<'w>, usize, u64)> {
+        let down = place.down.iter().enumerate();
+        down.filter_map(|(at, down)| {
+            let way = self.held(place, down)?;
+            let due_ms = down.since_ms + self.workflow.hold_ms_of(way.exit);
+            Some((way, at, due_ms))
+        })
+        .min_by_key(|(_, _, due_ms)| *due_ms)
+    }
+
+    /// The hold time of the key `at` passes, for which `exit` waits.
+    fn hold(&self, answer: &mut Answer, exit: &Exit, at: usize) {
+        let down = &mut answer.place.down[at];
+        down.held = rules().after(&On::Time, down.is()) == Some(KeyIs::Held);
+        self.take(answer, exit);
+    }
+
+    fn press(&self, answer: &mut Answer, keys: &str, at_ms: u64, left_out: &dyn Fn(&Exit) -> bool) {
+        let place = &mut answer.place;
+        if place.down.iter().any(|down| same(&down.keys, keys)) {
+            return;
+        }
+        if let Some(other) = place.others.iter().find(|other| same(&other.keys, keys)) {
+            answer.to_app = other.to_app;
+            return;
+        }
+        let find = |place: &Place| self.pressed(place, keys, left_out);
+        let Some(exit) = self.find_or_defer(answer, &On::Press, find) else {
+            answer.to_app = true;
+            answer.place.others.push(Other {
+                keys: keys.trim().to_string(),
+                to_app: true,
+            });
+            return;
+        };
+        let other = is_other(exit);
+        let named = exit.keys.as_deref().filter(|_| !other);
+        let keys = named.unwrap_or(keys).trim().to_string();
+        match rules().pressed(exit) {
+            KeyIs::Up => answer.place.others.push(Other {
+                keys,
+                to_app: false,
+            }),
+            now => answer.place.down.push(Down {
+                keys,
+                since_ms: at_ms,
+                held: now == KeyIs::Held,
+                other,
+            }),
+        }
+        self.take(answer, exit);
+    }
+
+    /// The exit `find` finds at the place of `answer`; else, where the state
+    /// only waits for releases, the one where those lead: the keys down are
+    /// let go of for it, the last one pressed first, each by the exit of its
+    /// release.
+    fn find_or_defer<'e>(
+        &self,
+        answer: &mut Answer,
+        on: &On,
+        find: impl Fn(&Place) -> Option<&'e Exit>,
+    ) -> Option<&'e Exit> {
+        if let Some(exit) = find(&answer.place) {
+            return Some(exit);
+        }
+        let mut ahead = answer.clone();
+        loop {
+            let place = &ahead.place;
+            let exits = self.ways_from(place.state).iter().map(|way| way.exit);
+            if !rules().defers(on, self.records(place.state), exits) {
+                return None;
+            }
+            let last = place.down.last()?.keys.clone();
+            self.release(&mut ahead, &last);
+            ahead.place.others.push(Other {
+                keys: last,
+                to_app: false,
+            });
+            if ahead.refused.is_some() {
+                return None;
+            }
+            if let Some(exit) = find(&ahead.place) {
+                *answer = ahead;
+                return Some(exit);
+            }
+        }
+    }
+
+    /// The exit for the command `name` at `place`.
+    fn commanded(
+        &self,
+        place: &Place,
+        name: &str,
+        left_out: &dyn Fn(&Exit) -> bool,
+    ) -> Option<&'w Exit> {
+        let mut exits = self.ways_from(place.state).iter().map(|way| way.exit);
+        exits.find(|exit| {
+            exit.on == On::Command
+                && exit.keys.as_deref().map(str::trim) == Some(name.trim())
+                && !left_out(exit)
+        })
+    }
+
+    /// The exit a press of `keys` takes at `place`: the one of its very
+    /// combination, else the one it is without modifiers still down from an
+    /// earlier combination, the closest first, else the one for any other
+    /// key, which a modifier alone is not.
+    fn pressed(
+        &self,
+        place: &Place,
+        keys: &str,
+        left_out: &dyn Fn(&Exit) -> bool,
+    ) -> Option<&'w Exit> {
+        let presses = || {
+            let ways = self.ways_from(place.state).iter();
+            ways.filter(|way| way.exit.on == On::Press && !left_out(way.exit))
+        };
+        let named = |way: &&Way| {
+            let named = way.exit.keys.as_deref().filter(|_| !is_other(way.exit));
+            named.is_some_and(|named| crate::key_sides::same_press(named, keys))
+        };
+        if let Some(way) = presses().find(named) {
+            return Some(way.exit);
+        }
+        let pressed = Keys::of(keys)?;
+        let still_down = place.down.iter().filter_map(|down| Keys::of(&down.keys));
+        let still_down = still_down.fold(0, |all, down| all | down.modifiers());
+        let without = presses().filter_map(|way| {
+            let own = way.keys.as_ref()?;
+            own.is_with(&pressed, still_down)
+                .then(|| (own.modifiers().count_ones(), way))
+        });
+        // The first of the closest ones, in the order of the exits.
+        let closest = without.reduce(|a, b| if b.0 > a.0 { b } else { a });
+        let other = || presses().find(|way| is_other(way.exit) && pressed.has_main());
+        closest
+            .map(|(_, way)| way)
+            .or_else(other)
+            .map(|way| way.exit)
+    }
+
+    fn release(&self, answer: &mut Answer, keys: &str) {
+        let place = &mut answer.place;
+        let Some(at) = place.down.iter().position(|down| same(&down.keys, keys)) else {
+            let mut others = place.others.iter();
+            if let Some(at) = others.position(|other| same(&other.keys, keys)) {
+                answer.to_app = place.others.remove(at).to_app;
+            }
+            return;
+        };
+        let down = place.down.remove(at);
+        let mut ways = self.ways_from(place.state).iter();
+        let way = ways.find(|way| way.waits_for(&On::Release, &down));
+        let after = match way {
+            Some(_) => rules().after(&On::Release, down.is()),
+            None => rules().after_unanswered(&On::Release, down.is()),
+        };
+        if after != Some(KeyIs::Up) {
+            place.down.insert(at, down);
+        }
+        if let Some(way) = way {
+            self.take(answer, way.exit);
+        }
+    }
+
+    /// The event `id`, which no key moves: by its exit, else as the rules
+    /// say of a state without one.
+    fn without_key(&self, answer: &mut Answer, id: &str) {
+        let recording = self.records(answer.place.state);
+        let Some(every_key) = rules().happens(id, recording) else {
+            return;
+        };
+        let mut exits = self.ways_from(answer.place.state).iter();
+        if let Some(way) = exits.find(|way| way.exit.on.name() == id) {
+            let_go(&mut answer.place, every_key);
+            self.take(answer, way.exit);
+            return;
+        }
+        let Some(row) = rules().unanswered(id, recording) else {
+            return;
+        };
+        answer.drops_the_work = row.drops_the_work();
+        if row.recorded(recording) != recording {
+            answer.acts.push(Act {
+                exit: None,
+                step: Step::of(Action::DiscardRecording),
+            });
+        }
+        let_go(&mut answer.place, row.every_key());
+        match row.to {
+            Leads::Origin => answer.place.state = answer.place.origin,
+            Leads::Rest => answer.place.state = REST,
+            Leads::App | Leads::Same | Leads::Own | Leads::Counterpart => {}
+        }
+    }
+
+    /// Takes `exit`, unless it has a step this version doesn't know.
+    fn take(&self, answer: &mut Answer, exit: &Exit) -> bool {
+        let unknown = |step: &Step| matches!(step.action, Action::Unknown(_));
+        if exit.steps.iter().any(unknown) {
+            answer.refused = Some(exit.id.clone());
+            return false;
+        }
+        answer.taken.push(exit.id.clone());
+        answer.place.state = exit.to;
+        for step in &exit.steps {
+            answer.acts.push(Act {
+                exit: Some(exit.id.clone()),
+                step: step.clone(),
+            });
+            if rules().moves_its_key(&step.action) == Some(KeyIs::Up) {
+                hand_on(&mut answer.place, step);
+            }
+        }
+        true
+    }
+}
+
+/// The key `step` names is the workflow's no more, if it is still down.
+fn hand_on(place: &mut Place, step: &Step) {
+    let Some(named) = step.key.as_deref().map(str::trim) else {
+        return;
+    };
+    let is_it = |down: &Down| match named {
+        OTHER_KEY => down.other,
+        named => same(&down.keys, named),
+    };
+    if let Some(at) = place.down.iter().position(is_it) {
+        let keys = place.down.remove(at).keys;
+        place.others.push(Other { keys, to_app: true });
+    }
+}
+
+/// Every key down is `now`, where an event says so: one that is up although
+/// a finger is still on it was let go of.
+fn let_go(place: &mut Place, now: Option<KeyIs>) {
+    if now != Some(KeyIs::Up) {
+        return;
+    }
+    let down = std::mem::take(&mut place.down).into_iter();
+    place.others.extend(down.map(|down| Other {
+        keys: down.keys,
+        to_app: false,
+    }));
+}
+
+/// Whether `exit` is one for any other key.
+fn is_other(exit: &Exit) -> bool {
+    exit.keys.as_deref().map(str::trim) == Some(OTHER_KEY)
+}
+
+/// Whether the two are one key: down by the one, up by the other.
+fn same(a: &str, b: &str) -> bool {
+    super::keys::same_key(a, b)
+}
+
+/// What is recorded in each state reached from rest, as the first way into
+/// it leaves it.
+fn recorded_in(workflow: &Workflow) -> HashMap<u32, Recording> {
+    let mut recorded = HashMap::from([(REST, Recording::None)]);
+    let mut todo = VecDeque::from([REST]);
+    while let Some(state) = todo.pop_front() {
+        let before = recorded[&state];
+        for exit in workflow.exits_from(state) {
+            if let Entry::Vacant(entry) = recorded.entry(exit.to) {
+                entry.insert(rules().recorded_after(&exit.steps, before));
+                todo.push_back(exit.to);
+            }
+        }
+    }
+    recorded
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,387 @@
+//! The rules of a workflow, as `workflow-rules.json` beside this file has
+//! them: what each event needs and changes, what each action needs and
+//! changes, and when a workflow is at rest. Whoever has to know what can
+//! happen in a state asks here ([`rules`]); no rule stands in the code, so a
+//! person changes one in the file.
+//!
+//! A rule names variables (a key, the recording, what the steps of an exit
+//! have in hand) with the values it needs and the ones it sets; one it
+//! doesn't name may have any value, and stays as it is.
+
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
+use serde::Deserialize;
+
+use super::model::{Action, Exit, On, Step};
+
+/// Of a key: up, down, or down for longer than the hold time.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum KeyIs {
+    Up,
+    Down,
+    Held,
+}
+
+/// Of a state: what is being recorded.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Recording {
+    None,
+    Secret,
+    Text,
+    Instruction,
+}
+
+/// Of an exit: what its steps have in hand.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Work {
+    Nothing,
+    SpokenText,
+    SpokenInstruction,
+    Text,
+    TextWithInstruction,
+    Checked,
+    Done,
+}
+
+/// Of an exit: whether it put its text into History.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Saved {
+    No,
+    Yes,
+}
+
+/// Of an exit: where it put its text.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Delivered {
+    No,
+    Inserted,
+    Clipboard,
+}
+
+/// The variables the rules speak of, each with its value now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) struct Now {
+    /// The key an event moves.
+    pub key: KeyIs,
+    pub recording: Recording,
+    pub work: Work,
+    pub saved: Saved,
+    pub delivered: Delivered,
+}
+
+impl Now {
+    /// As every exit begins where `recording` runs.
+    pub fn with(recording: Recording) -> Self {
+        Self {
+            key: KeyIs::Up,
+            recording,
+            work: Work::Nothing,
+            saved: Saved::No,
+            delivered: Delivered::No,
+        }
+    }
+}
+
+/// The values a rule needs; a variable it doesn't name may have any.
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct Needs {
+    key: Option<Vec<KeyIs>>,
+    recording: Option<Vec<Recording>>,
+    work: Option<Vec<Work>>,
+    saved: Option<Vec<Saved>>,
+    delivered: Option<Vec<Delivered>>,
+}
+
+impl Needs {
+    fn met(&self, now: &Now) -> bool {
+        fn among<T: PartialEq>(some: &Option<Vec<T>>, value: &T) -> bool {
+            some.as_ref().is_none_or(|some| some.contains(value))
+        }
+        among(&self.key, &now.key)
+            && among(&self.recording, &now.recording)
+            && among(&self.work, &now.work)
+            && among(&self.saved, &now.saved)
+            && among(&self.delivered, &now.delivered)
+    }
+}
+
+/// The values a rule sets; a variable it doesn't name stays as it is.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Changes {
+    key: Option<KeyIs>,
+    recording: Option<Recording>,
+    work: Option<Work>,
+    saved: Option<Saved>,
+    delivered: Option<Delivered>,
+}
+
+impl Changes {
+    fn of(&self, now: &Now) -> Now {
+        Now {
+            key: self.key.unwrap_or(now.key),
+            recording: self.recording.unwrap_or(now.recording),
+            work: self.work.unwrap_or(now.work),
+            saved: self.saved.unwrap_or(now.saved),
+            delivered: self.delivered.unwrap_or(now.delivered),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct EventRule {
+    id: String,
+    needs: Needs,
+    changes: Changes,
+}
+
+/// Where an event leads for which a state has no exit.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Leads {
+    /// The state stays; the key is the app's in front.
+    App,
+    /// The state stays.
+    Same,
+    /// The last state in which nothing was recorded and no key was down.
+    Origin,
+    Rest,
+    /// Another workflow's own state, and its counterpart of a recording's:
+    /// whoever changes the workflow asks for them.
+    Own,
+    Counterpart,
+}
+
+/// What an event does in a state without an exit for it.
+#[derive(Deserialize)]
+pub(super) struct Unanswered {
+    event: String,
+    #[serde(default)]
+    needs: Needs,
+    pub to: Leads,
+    changes: Changes,
+    /// What of the app goes with it (`at_work`: the last dictation).
+    #[serde(default)]
+    drops: Vec<String>,
+}
+
+impl Unanswered {
+    /// What is recorded after it where `recording` ran.
+    pub fn recorded(&self, recording: Recording) -> Recording {
+        self.changes.recording.unwrap_or(recording)
+    }
+
+    /// What it makes of every key that is down, where it moves them.
+    pub fn every_key(&self) -> Option<KeyIs> {
+        self.changes.key
+    }
+
+    pub fn drops_the_work(&self) -> bool {
+        self.drops.iter().any(|dropped| dropped == "at_work")
+    }
+}
+
+/// Which events count in a state that only waits for releases as if its keys
+/// were up already.
+#[derive(Deserialize)]
+struct Deferred {
+    events: Vec<String>,
+    #[serde(rename = "in")]
+    within: DeferredIn,
+    at_most_ms: u64,
+}
+
+#[derive(Deserialize)]
+struct DeferredIn {
+    recording: Vec<Recording>,
+    exits: Vec<String>,
+}
+
+/// How a name an older file has is read.
+#[derive(Deserialize)]
+struct OlderFile {
+    #[serde(default)]
+    reads: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+struct EffectRule {
+    id: String,
+    cases: Vec<Case>,
+    /// The step stands only in an exit that has one of these too.
+    #[cfg(test)]
+    #[serde(default)]
+    beside: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct Case {
+    needs: Needs,
+    changes: Changes,
+}
+
+/// What an exit may end with: one of `any`.
+#[cfg(test)]
+#[derive(Deserialize)]
+struct ExitEnd {
+    /// Only after these events; empty: after every one.
+    #[serde(default)]
+    on: Vec<String>,
+    any: Vec<Needs>,
+}
+
+#[derive(Deserialize)]
+struct Rest {
+    needs: Needs,
+}
+
+/// The rules, as the file has them. What it says in words alone ("always",
+/// "keys", "outside") is for people, and what it says of the last dictation
+/// ("queue", "guards") for whoever carries the actions out.
+#[derive(Deserialize)]
+pub(super) struct Rules {
+    events: Vec<EventRule>,
+    unanswered: Vec<Unanswered>,
+    effects: Vec<EffectRule>,
+    #[cfg(test)]
+    exit_ends: Vec<ExitEnd>,
+    rest: Rest,
+    deferred: Deferred,
+    older_files: Vec<OlderFile>,
+}
+
+/// The rules of `workflow-rules.json`, read once.
+pub(super) fn rules() -> &'static Rules {
+    static RULES: OnceLock<Rules> = OnceLock::new();
+    RULES.get_or_init(|| {
+        serde_json::from_str(include_str!("workflow-rules.json"))
+            .expect("the file is part of the program, and a test reads it")
+    })
+}
+
+/// The name the file has for the event `on`, whose files of workflows call
+/// the hold time "time"; none for one this version doesn't know.
+fn event_id(on: &On) -> &str {
+    match on {
+        On::Time => "hold",
+        on => on.name(),
+    }
+}
+
+impl Rules {
+    /// The key an exit's event moves, after it; `None` where the event can't
+    /// happen to a key that is `key`.
+    pub fn after(&self, on: &On, key: KeyIs) -> Option<KeyIs> {
+        let id = event_id(on);
+        let now = Now {
+            key,
+            ..Now::with(Recording::None)
+        };
+        let rule = self.events.iter().find(|rule| rule.id == id)?;
+        rule.needs.met(&now).then(|| rule.changes.of(&now).key)
+    }
+
+    /// The same key where the state has no exit for the event.
+    pub fn after_unanswered(&self, on: &On, key: KeyIs) -> Option<KeyIs> {
+        self.after(on, key)?;
+        let id = event_id(on);
+        let rule = self.unanswered.iter().find(|rule| rule.event == id)?;
+        Some(rule.changes.key.unwrap_or(key))
+    }
+
+    /// The key a press takes by `exit`, after it. One without steps that
+    /// leads back to its own state says that the state ignores the key.
+    pub fn pressed(&self, exit: &Exit) -> KeyIs {
+        let ignores = exit.to == exit.from && exit.steps.is_empty();
+        let id = if ignores { "ignore" } else { "press" };
+        let rule = self.events.iter().find(|rule| rule.id == id);
+        rule.and_then(|rule| rule.changes.key).unwrap_or(KeyIs::Up)
+    }
+
+    /// Whether the event `id`, which no key moves, can happen where
+    /// `recording` runs, and what it makes of every key before its exit.
+    pub fn happens(&self, id: &str, recording: Recording) -> Option<Option<KeyIs>> {
+        let rule = self.events.iter().find(|rule| rule.id == id)?;
+        let can = rule.needs.met(&Now::with(recording));
+        can.then_some(rule.changes.key)
+    }
+
+    /// What the event `id` does where `recording` runs in a state without
+    /// an exit for it.
+    pub fn unanswered(&self, id: &str, recording: Recording) -> Option<&Unanswered> {
+        let now = Now::with(recording);
+        let mut rows = self.unanswered.iter();
+        rows.find(|row| row.event == id && row.needs.met(&now))
+    }
+
+    /// Whether the event `on`, for which a state that records `recording`
+    /// and has the exits `exits` has none, counts where the releases it
+    /// waits for lead. A time to wait for them (`at_most_ms`) isn't built.
+    pub fn defers<'e>(
+        &self,
+        on: &On,
+        recording: Recording,
+        exits: impl IntoIterator<Item = &'e Exit>,
+    ) -> bool {
+        let deferred = &self.deferred;
+        let among = |exit: &Exit| {
+            let mut only = deferred.within.exits.iter();
+            only.any(|only| only == event_id(&exit.on))
+        };
+        let mut exits = exits.into_iter().peekable();
+        deferred.at_most_ms == 0
+            && deferred.events.iter().any(|event| event == event_id(on))
+            && deferred.within.recording.contains(&recording)
+            && exits.peek().is_some()
+            && exits.all(among)
+    }
+
+    /// Whether a workflow at rest can have a key that is `key`, while
+    /// nothing is recorded.
+    pub fn at_rest(&self, key: KeyIs) -> bool {
+        self.rest.needs.met(&Now {
+            key,
+            ..Now::with(Recording::None)
+        })
+    }
+
+    /// What `action` does where the steps before it left `now`; `None`
+    /// where it lacks what it needs, or isn't known.
+    pub fn step(&self, action: &Action, now: &Now) -> Option<Now> {
+        let effect = self.effect(action)?;
+        let case = effect.cases.iter().find(|case| case.needs.met(now))?;
+        Some(case.changes.of(now))
+    }
+
+    /// What is recorded after `steps` where `recording` ran before; a step
+    /// that lacks what it needs changes nothing.
+    pub fn recorded_after(&self, steps: &[Step], recording: Recording) -> Recording {
+        let after = steps.iter().fold(Now::with(recording), |now, step| {
+            self.step(&step.action, &now).unwrap_or(now)
+        });
+        after.recording
+    }
+
+    /// What `action` makes of the key it names, where it moves one.
+    pub fn moves_its_key(&self, action: &Action) -> Option<KeyIs> {
+        let cases = &self.effect(action)?.cases;
+        cases.iter().find_map(|case| case.changes.key)
+    }
+
+    fn effect(&self, action: &Action) -> Option<&EffectRule> {
+        let mut names = self.older_files.iter().map(|older| &older.reads);
+        let name = names.find_map(|reads| reads.get(action.name()));
+        let name = name.map_or(action.name(), String::as_str);
+        self.effects.iter().find(|rule| rule.id == name)
+    }
+}
+
+#[cfg(test)]
+mod tests;
