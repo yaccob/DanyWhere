@@ -104,6 +104,15 @@ import {
 import { useStillList } from "./useStillList";
 import { useWidePage } from "./useWidePage";
 import { useEntryWorks } from "./useEntryWorks";
+// DanyWhere: what is told while a query is read holds before its answer.
+import {
+  ChecksToCome,
+  HistoryNews,
+  byTime,
+  joined,
+  withStar,
+} from "./historyReads";
+import { useEntryList, type ChangeList } from "./useEntryList";
 import { useSteady } from "@/hooks/useSteady";
 import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
@@ -116,9 +125,6 @@ import { deleteVersion as deleteOneVersion } from "./versionDeletion";
 import { deleteEntry } from "./entryDeletion";
 
 const PAGE_SIZE = 30;
-
-const lowestId = (before: number, page: HistoryEntry[]): number =>
-  page.reduce((lowest, { id }) => Math.min(lowest, id), before);
 
 /** How long the page waits for the row of an entry that came back, to give
  * it the focus, in milliseconds: the search is asked about it first. */
@@ -266,34 +272,36 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     );
     return () => clearTimeout(timer);
   }, [now]);
-  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [entries, changeEntries, entriesRef] = useEntryList();
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(true);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const entriesRef = useRef<HistoryEntry[]>([]);
   const loadingRef = useRef(false);
+  // DanyWhere: counts the readings from the top, so an older answer, whose
+  // place in the list is gone, is dropped.
+  const loadGeneration = useRef(0);
   // DanyWhere: the lowest id the pages loaded so far hold, also once that
   // entry was deleted: one that comes back takes its place among them, and
   // one from below comes with its page.
   const loadedDownTo = useRef(Infinity);
-  // DanyWhere: the entries deleted while the page is open. A page read
-  // before one was deleted has it yet, and it would be in the list again.
-  const deletedIds = useRef(new Set<number>());
+  // DanyWhere: what is told while the page is open, for the queries under
+  // way: a page read before has a deleted entry yet, and one that came back
+  // or was changed not or as it was.
+  const [news] = useState(() => new HistoryNews());
   // Counts the pages read, the search's too: one may add no entry.
   const [pagesRead, setPagesRead] = useState(0);
   // DanyWhere: the History of one window (the criterion context is chosen
   // by), and an entry to scroll to once it shows.
   const [windowFilter, setWindowFilter] = useState<WindowFilter | null>(null);
-  const [windowEntries, setWindowEntries] = useState<HistoryEntry[]>([]);
+  const [windowEntries, changeWindowEntries, windowEntriesRef] = useEntryList();
   const [scrollToId, setScrollToId] = useState<number | null>(null);
   const windowFilterRef = useRef<WindowFilter | null>(null);
   useEffect(() => {
     windowFilterRef.current = windowFilter;
   }, [windowFilter]);
-  const windowEntriesRef = useRef<HistoryEntry[]>([]);
-  useEffect(() => {
-    windowEntriesRef.current = windowEntries;
-  }, [windowEntries]);
+  // Counts the windows asked for, so a late answer for an earlier one is
+  // dropped.
+  const windowAsked = useRef(0);
   // DanyWhere: the History of one app, whatever its window (what "the same
   // app" chooses context by; sidecar qa 2026-12-08_1554, part D). It is a
   // search of its own: the backend finds the app's entries page by page, as
@@ -321,18 +329,42 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     if (appFilter) void countApp(appFilter);
   }, [appFilter, countApp]);
 
-  const showWindow: ShowWindow = useCallback(
-    async (filter, focusId) => {
+  // The entries of one window; null where they can't be read.
+  const readWindow = useCallback(
+    async (filter: WindowFilter): Promise<HistoryEntry[] | null> => {
+      const read = news.begin();
       try {
         const result = await commands.getHistoryEntriesInWindow(
           filter.app_id,
           filter.title,
         );
-        setWindowEntries(result.status === "ok" ? result.data : []);
+        if (result.status === "ok") {
+          return read.page(
+            { entries: result.data, has_more: false },
+            {
+              belongs: (entry) => inWindow(entry.window_context, filter),
+              order: byTime,
+            },
+          ).entries;
+        }
       } catch (error) {
         console.error("Failed to load the window's entries:", error);
-        setWindowEntries([]);
+      } finally {
+        read.end();
       }
+      return null;
+    },
+    [news],
+  );
+  const showWindow: ShowWindow = useCallback(
+    async (filter, focusId) => {
+      windowAsked.current += 1;
+      const asked = windowAsked.current;
+      const found = (await readWindow(filter)) ?? [];
+      if (asked !== windowAsked.current) return;
+      changeWindowEntries(() => found);
+      // At once: what is told from now on goes by this window.
+      windowFilterRef.current = filter;
       setWindowFilter(filter);
       setAppFilter(null);
       setScrollToId(focusId ?? null);
@@ -344,14 +376,17 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         setOpen(focusId, true);
       }
     },
-    [setOpen],
+    [setOpen, readWindow, changeWindowEntries],
   );
 
-  const showApp: ShowApp = useCallback((filter) => {
-    setAppFilter(filter);
-    setWindowFilter(null);
-    setWindowEntries([]);
-  }, []);
+  const showApp: ShowApp = useCallback(
+    (filter) => {
+      setAppFilter(filter);
+      setWindowFilter(null);
+      changeWindowEntries(() => []);
+    },
+    [changeWindowEntries],
+  );
 
   useEffect(() => {
     if (scrollToId === null) return;
@@ -367,7 +402,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   // window filter, if one is set).
   const [searchFields, setSearchFields] = useState<SearchFields>(EMPTY_SEARCH);
   const [search, setSearch] = useState<SearchFields>(EMPTY_SEARCH);
-  const [searchEntries, setSearchEntries] = useState<HistoryEntry[]>([]);
+  const [searchEntries, changeSearchEntries, searchEntriesRef] = useEntryList();
   const [searchHasMore, setSearchHasMore] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchInvalid, setSearchInvalid] = useState<PatternField | null>(null);
@@ -406,9 +441,12 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     [searchActive, search],
   );
   const queryRef = useRef<HistorySearchQuery | null>(null);
-  const searchEntriesRef = useRef<HistoryEntry[]>([]);
   const searchHasMoreRef = useRef(false);
   const searchLoadedDownTo = useRef(Infinity);
+  // DanyWhere: whether the results are the ones of the search as it is now;
+  // the earlier one's stay until its first page is there.
+  const searchAnswered = useRef(false);
+  const [checksToCome] = useState(() => new ChecksToCome());
   const searchLoadingRef = useRef(false);
   // Counts the queries, so a late answer to an earlier one is dropped.
   const searchGeneration = useRef(0);
@@ -480,12 +518,10 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
 
   // Live updates are checked one after another, in the order they came.
   const searchUpdates = useRef<Promise<void>>(Promise.resolve());
-  useEffect(() => {
-    searchEntriesRef.current = searchEntries;
-  }, [searchEntries]);
-  useEffect(() => {
-    searchHasMoreRef.current = searchHasMore;
-  }, [searchHasMore]);
+  const changeSearchHasMore = useCallback((more: boolean) => {
+    searchHasMoreRef.current = more;
+    setSearchHasMore(more);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchFields), SEARCH_DELAY_MS);
@@ -496,8 +532,11 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     async (pageQuery: HistorySearchQuery, cursor?: number) => {
       const isFirstPage = cursor === undefined;
       if (!isFirstPage && searchLoadingRef.current) return;
+      // A reading from the top drops what was asked before it.
+      if (isFirstPage) searchGeneration.current += 1;
       const generation = searchGeneration.current;
       searchLoadingRef.current = true;
+      const read = news.begin();
       if (isFirstPage) setSearchLoading(true);
       try {
         const result = await commands.searchHistoryEntries(
@@ -507,20 +546,21 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         );
         if (generation !== searchGeneration.current) return;
         if (result.status === "ok") {
-          const { entries: page, has_more } = result.data;
-          const found = page.filter(({ id }) => !deletedIds.current.has(id));
-          searchLoadedDownTo.current = lowestId(
+          const { entries, hasMore, downTo } = read.page(result.data, {
+            cursor,
+            size: PAGE_SIZE,
+            belongs: read.matches,
+          });
+          searchLoadedDownTo.current = Math.min(
             isFirstPage ? Infinity : searchLoadedDownTo.current,
-            page,
+            downTo,
           );
           setPagesRead((pages) => pages + 1);
           setSearchInvalid(null);
-          setSearchEntries((prev) => {
-            if (isFirstPage) return found;
-            const shown = new Set(prev.map((entry) => entry.id));
-            return [...prev, ...found.filter((entry) => !shown.has(entry.id))];
-          });
-          setSearchHasMore(has_more);
+          changeSearchEntries((prev) =>
+            isFirstPage ? entries : joined(prev, entries),
+          );
+          changeSearchHasMore(hasMore);
         } else {
           // An invalid pattern searches nothing; the last results stay.
           const field = invalidField(result.error);
@@ -532,126 +572,169 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       } catch (error) {
         console.error("Failed to search the history:", error);
       } finally {
+        read.end();
         if (generation === searchGeneration.current) {
+          searchAnswered.current = true;
           setSearchLoading(false);
           searchLoadingRef.current = false;
         }
       }
     },
-    [],
+    [news, changeSearchEntries, changeSearchHasMore],
   );
 
   useEffect(() => {
     searchGeneration.current += 1;
     queryRef.current = query;
     searchLoadingRef.current = false;
+    searchAnswered.current = false;
+    searchLoadedDownTo.current = Infinity;
     countAsked.current += 1;
     setSearchTotal(null);
     if (!query) {
-      setSearchEntries([]);
-      setSearchHasMore(false);
+      changeSearchEntries(() => []);
+      changeSearchHasMore(false);
       setSearchInvalid(null);
       setSearchLoading(false);
       return;
     }
     void loadSearchPage(query);
     void countSearch(query, true);
-  }, [query, loadSearchPage, countSearch]);
+  }, [
+    query,
+    loadSearchPage,
+    countSearch,
+    changeSearchEntries,
+    changeSearchHasMore,
+  ]);
 
-  // A new or changed entry joins the results only if it matches.
-  const updateSearch = useCallback((entry: HistoryEntry) => {
-    const updateQuery = queryRef.current;
-    if (!updateQuery) return;
-    const generation = searchGeneration.current;
-    searchUpdates.current = searchUpdates.current.then(async () => {
-      // DanyWhere: one from below the pages loaded comes with its page.
-      const below = entry.id < searchLoadedDownTo.current;
-      const known = searchLoadedDownTo.current !== Infinity;
-      if (known && below && searchHasMoreRef.current) return;
-      const shown = searchEntriesRef.current.some((e) => e.id === entry.id);
-      let matches = shown;
-      if (!shown) {
-        try {
-          const result = await commands.historyEntryMatchesSearch(
-            entry.id,
-            updateQuery,
-          );
-          matches = result.status === "ok" && result.data;
-        } catch (error) {
-          console.error("Failed to check an entry against the search:", error);
-        }
-      }
-      if (generation !== searchGeneration.current) return;
-      if (deletedIds.current.has(entry.id)) return;
-      if (known && below) {
-        if (matches) {
-          searchHasMoreRef.current = true;
-          setSearchHasMore(true);
-        }
+  // A new or changed entry joins the results only if it matches; one shown
+  // stays, so that it doesn't vanish while the user works on it.
+  const checkSearch = useCallback(
+    (id: number, entry: HistoryEntry | undefined) => {
+      const updateQuery = queryRef.current;
+      if (!updateQuery) return;
+      const shown = searchEntriesRef.current.some((e) => e.id === id);
+      if (shown && searchAnswered.current) {
+        news.checked(id, true);
         return;
       }
-      setSearchEntries((prev) => {
-        const next = mergeSearchUpdate(prev, entry, matches, false);
-        searchEntriesRef.current = next;
-        return next;
-      });
-    });
-  }, []);
+      const generation = searchGeneration.current;
+      // DanyWhere: one from below the pages loaded comes with its page.
+      const below = () =>
+        searchLoadedDownTo.current !== Infinity &&
+        id < searchLoadedDownTo.current;
+      const check = async () => {
+        if (generation !== searchGeneration.current) return;
+        // Not where that page is being read already: it may be older.
+        if (below() && searchHasMoreRef.current && !searchLoadingRef.current) {
+          return;
+        }
+        let matches: boolean;
+        try {
+          const result = await commands.historyEntryMatchesSearch(
+            id,
+            updateQuery,
+          );
+          if (result.status !== "ok") return;
+          matches = result.data;
+        } catch (error) {
+          console.error("Failed to check an entry against the search:", error);
+          return;
+        }
+        if (generation !== searchGeneration.current) return;
+        news.checked(id, matches);
+        if (!searchAnswered.current || news.gone.has(id)) return;
+        const now = checksToCome.entryOf(id);
+        if (!matches) {
+          // It came with a page read before it changed.
+          changeSearchEntries((prev) =>
+            prev.some((e) => e.id === id)
+              ? prev.filter((e) => e.id !== id)
+              : prev,
+          );
+        } else if (below()) {
+          changeSearchHasMore(true);
+        } else if (now) {
+          changeSearchEntries((prev) =>
+            mergeSearchUpdate(prev, now, true, false),
+          );
+        }
+      };
+      checksToCome.add(id, entry);
+      searchUpdates.current = searchUpdates.current
+        .then(check)
+        .finally(() => checksToCome.done(id));
+    },
+    [
+      news,
+      checksToCome,
+      searchEntriesRef,
+      changeSearchEntries,
+      changeSearchHasMore,
+    ],
+  );
 
   // DanyWhere: a change to an entry reaches every list.
-  const updateEntries = (change: (list: HistoryEntry[]) => HistoryEntry[]) => {
-    setEntries(change);
-    setWindowEntries(change);
-    setSearchEntries(change);
-  };
+  const updateEntries: ChangeList = useCallback(
+    (change) => {
+      changeEntries(change);
+      changeWindowEntries(change);
+      changeSearchEntries(change);
+    },
+    [changeEntries, changeWindowEntries, changeSearchEntries],
+  );
+  // DanyWhere: and so does its star, and every query under way.
+  const showStar = useCallback(
+    (id: number, saved: boolean) => {
+      news.starred(id, saved);
+      checksToCome.starred(id, saved);
+      updateEntries((prev) => withStar(prev, id, saved));
+    },
+    [news, checksToCome, updateEntries],
+  );
 
-  // Keep ref in sync for use in IntersectionObserver callback
-  useEffect(() => {
-    entriesRef.current = entries;
-  }, [entries]);
+  const loadPage = useCallback(
+    async (cursor?: number) => {
+      const isFirstPage = cursor === undefined;
+      if (!isFirstPage && loadingRef.current) return;
+      if (isFirstPage) loadGeneration.current += 1;
+      const generation = loadGeneration.current;
+      loadingRef.current = true;
+      const read = news.begin();
 
-  const loadPage = useCallback(async (cursor?: number) => {
-    const isFirstPage = cursor === undefined;
-    if (!isFirstPage && loadingRef.current) return;
-    loadingRef.current = true;
+      if (isFirstPage) setLoading(true);
 
-    if (isFirstPage) setLoading(true);
-
-    try {
-      const result = await commands.getHistoryEntries(
-        cursor ?? null,
-        PAGE_SIZE,
-      );
-      if (result.status === "ok") {
-        const { entries: page, has_more } = result.data;
-        const newEntries = page.filter(({ id }) => !deletedIds.current.has(id));
-        loadedDownTo.current = lowestId(
-          isFirstPage ? Infinity : loadedDownTo.current,
-          page,
+      try {
+        const result = await commands.getHistoryEntries(
+          cursor ?? null,
+          PAGE_SIZE,
         );
-        setPagesRead((pages) => pages + 1);
-        setEntries((prev) => {
-          if (isFirstPage) return newEntries;
-          const existingIds = new Set(prev.map((entry) => entry.id));
-          return [
-            ...prev,
-            ...newEntries.filter((entry) => !existingIds.has(entry.id)),
-          ];
-        });
-        setHasMore(has_more);
+        if (generation !== loadGeneration.current) return;
+        if (result.status === "ok") {
+          const page = read.page(result.data, { cursor, size: PAGE_SIZE });
+          loadedDownTo.current = Math.min(
+            isFirstPage ? Infinity : loadedDownTo.current,
+            page.downTo,
+          );
+          setPagesRead((pages) => pages + 1);
+          changeEntries((prev) =>
+            isFirstPage ? page.entries : joined(prev, page.entries),
+          );
+          setHasMore(page.hasMore);
+        }
+      } catch (error) {
+        console.error("Failed to load history entries:", error);
+      } finally {
+        read.end();
+        if (generation === loadGeneration.current) {
+          setLoading(false);
+          loadingRef.current = false;
+        }
       }
-    } catch (error) {
-      console.error("Failed to load history entries:", error);
-    } finally {
-      setLoading(false);
-      loadingRef.current = false;
-    }
-  }, []);
-
-  // Initial load
-  useEffect(() => {
-    loadPage();
-  }, [loadPage]);
+    },
+    [news, changeEntries],
+  );
 
   // Infinite scroll via IntersectionObserver
   // DanyWhere: a search pages through its own results; the observer starts
@@ -688,10 +771,15 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
             ? searchEntriesRef.current
             : entriesRef.current;
           const lastEntry = list[list.length - 1];
+          // DanyWhere: below the pages read, not below the last row: what is
+          // missing between them was deleted or is about to be told of.
           if (lastEntry && pageQuery) {
-            void loadSearchPage(pageQuery, lastEntry.id);
+            void loadSearchPage(
+              pageQuery,
+              Math.min(lastEntry.id, searchLoadedDownTo.current),
+            );
           } else if (lastEntry) {
-            loadPage(lastEntry.id);
+            loadPage(Math.min(lastEntry.id, loadedDownTo.current));
           }
         }
       },
@@ -712,12 +800,14 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     windowFilter,
     pagesRead,
     loadSearchPage,
+    entriesRef,
+    searchEntriesRef,
   ]);
 
   // DanyWhere: the entries deleted leave every list, those of one clearing
   // together, and what is counted is counted once for them.
   const dropDeleted = useSteady(() => {
-    const gone = new Set(deletedIds.current);
+    const gone = new Set(news.gone);
     // The keyboard, if it was in one of them, goes on from the next one.
     const row = document.activeElement?.closest("[id^='history-entry-']");
     const at = shownEntries.findIndex(
@@ -765,6 +855,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   );
 
   // Listen for new entries added from the transcription pipeline
+  const listening = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
     const unlisten = events.historyUpdatePayload.listen((event) => {
       const payload: HistoryUpdatePayload = event.payload;
@@ -773,7 +864,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         // DanyWhere: a new one goes first; one "Undo" brings back goes to
         // its old place.
         const { entry } = payload;
-        cameBack = deletedIds.current.delete(entry.id);
+        cameBack = news.added(entry);
         works.keep(entry.id);
         useHistoryPlaceStore.getState().entryBack(entry.id);
         useHistoryVersionStore.getState().entryBack(entry.id);
@@ -783,42 +874,58 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         ) {
           setHasMore(true);
         } else {
-          setEntries((prev) => mergeSearchUpdate(prev, entry, true, false));
+          changeEntries((prev) => mergeSearchUpdate(prev, entry, true, false));
         }
         // DanyWhere: a new dictation in the shown window shows there too.
         const filter = windowFilterRef.current;
         if (filter && inWindow(payload.entry.window_context, filter)) {
-          setWindowEntries((prev) =>
-            mergeSearchUpdate(prev, entry, true, false),
+          changeWindowEntries((prev) =>
+            mergeSearchUpdate(prev, entry, true, false).sort(byTime),
           );
         }
       } else if (payload.action === "updated") {
-        setEntries((prev) =>
+        news.changed(payload.entry);
+        changeEntries((prev) =>
           prev.map((e) => (e.id === payload.entry.id ? payload.entry : e)),
         );
         // DanyWhere: the window's list too; a dictation whose window was
         // stored only now joins it.
         const filter = windowFilterRef.current;
-        setWindowEntries((prev) => {
+        changeWindowEntries((prev) => {
           if (prev.some((e) => e.id === payload.entry.id)) {
             return prev.map((e) =>
               e.id === payload.entry.id ? payload.entry : e,
             );
           }
           if (filter && inWindow(payload.entry.window_context, filter)) {
-            return [payload.entry, ...prev].sort(
-              (a, b) => b.timestamp - a.timestamp || b.id - a.id,
-            );
+            return [payload.entry, ...prev].sort(byTime);
           }
           return prev;
         });
       }
       // DanyWhere: and the search's results, if it matches.
       if (payload.action === "added" || payload.action === "updated") {
-        updateSearch(payload.entry);
+        const { entry } = payload;
+        checksToCome.changed(entry);
+        changeSearchEntries((prev) =>
+          prev.map((e) => (e.id === entry.id ? entry : e)),
+        );
+        checkSearch(entry.id, entry);
       }
-      // "toggled" is handled by an optimistic update only, so we
-      // intentionally ignore it here to avoid double-mutation.
+      // DanyWhere: the star as the database has it, which a click here shows
+      // before; under the filter ★ it decides what is found.
+      if (payload.action === "toggled") {
+        const { id, saved } = payload;
+        showStar(id, saved);
+        if (queryRef.current?.saved) {
+          const lists = [entriesRef, windowEntriesRef, searchEntriesRef];
+          const entry = lists
+            .flatMap((list) => list.current)
+            .find((e) => e.id === id);
+          if (entry) news.changed(entry);
+          checkSearch(id, entry);
+        }
+      }
       // DanyWhere: a dictation into the instruction of an entry that is
       // gone, also by a clearing, goes its usual way.
       if (payload.action === "deleted") {
@@ -827,7 +934,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
         // "Undo" brings it back.
         useHistoryPlaceStore.getState().entryGone(payload.id);
         useHistoryVersionStore.getState().entryGone(payload.id);
-        deletedIds.current.add(payload.id);
+        news.gone.add(payload.id);
         // What was typed into it waits as long as "Undo" may bring it back.
         works.forgetLater(payload.id);
       }
@@ -864,11 +971,21 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       }
     });
 
+    listening.current = unlisten;
     return () => {
       unlisten.then((fn) => fn());
     };
   }, [
-    updateSearch,
+    checkSearch,
+    showStar,
+    news,
+    checksToCome,
+    changeEntries,
+    changeWindowEntries,
+    changeSearchEntries,
+    entriesRef,
+    windowEntriesRef,
+    searchEntriesRef,
     countApp,
     countSearch,
     recountProfile,
@@ -877,25 +994,32 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     dropSoon,
   ]);
 
+  // Initial load
+  // DanyWhere: once the page hears what is told, or what changes between the
+  // reading and then would be missed.
+  useEffect(() => {
+    let open = true;
+    const load = () => {
+      if (open) void loadPage();
+    };
+    listening.current.then(load, load);
+    return () => {
+      open = false;
+    };
+  }, [loadPage]);
+
   const toggleSaved = useSteady(async (id: number) => {
     // Optimistic update
-    updateEntries((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, saved: !e.saved } : e)),
-    );
+    const saved = !shownEntries.find((e) => e.id === id)?.saved;
+    showStar(id, saved);
     try {
       const result = await commands.toggleHistoryEntrySaved(id);
-      if (result.status !== "ok") {
-        // Revert on failure
-        updateEntries((prev) =>
-          prev.map((e) => (e.id === id ? { ...e, saved: !e.saved } : e)),
-        );
-      }
+      // Revert on failure
+      if (result.status !== "ok") showStar(id, !saved);
     } catch (error) {
       console.error("Failed to toggle saved status:", error);
       // Revert on failure
-      updateEntries((prev) =>
-        prev.map((e) => (e.id === id ? { ...e, saved: !e.saved } : e)),
-      );
+      showStar(id, !saved);
     }
   });
 
@@ -935,7 +1059,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
     dictation.release(id);
     const deleted = shownEntries.find((e) => e.id === id);
     still.hold();
-    deletedIds.current.add(id);
+    news.gone.add(id);
     // Optimistically remove
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     try {
@@ -943,10 +1067,15 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       await deleteEntry(id, deleted, works);
     } catch (error) {
       console.error("Failed to delete entry:", error);
-      deletedIds.current.delete(id);
+      news.gone.delete(id);
       loadPage();
-      // DanyWhere: the search's results too.
+      // DanyWhere: the search's results too, and the shown window's.
       if (queryRef.current) void loadSearchPage(queryRef.current);
+      const filter = windowFilterRef.current;
+      const found = filter && (await readWindow(filter));
+      if (found && windowFilterRef.current === filter) {
+        changeWindowEntries(() => found);
+      }
       throw error;
     }
   });
@@ -956,6 +1085,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
   const dropGone = useSteady((id: number) => {
     dictation.release(id);
     still.hold();
+    news.gone.add(id);
     updateEntries((prev) => prev.filter((e) => e.id !== id));
     works.forgetLater(id);
     useHistoryPlaceStore.getState().entryGone(id);
@@ -1006,7 +1136,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
       cursor = found[found.length - 1].id;
     }
     return ids;
-  }, []);
+  }, [windowEntriesRef]);
 
   const openRecordingsFolder = async () => {
     try {
@@ -1349,7 +1479,7 @@ export const HistorySettings: React.FC<HistorySettingsProps> = ({ asked }) => {
             count={madeIn(windowEntries, windowFilter).length}
             onClear={() => {
               setWindowFilter(null);
-              setWindowEntries([]);
+              changeWindowEntries(() => []);
             }}
           />
         )}

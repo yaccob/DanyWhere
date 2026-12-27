@@ -62,6 +62,8 @@ mod unasked_unload;
 // DanyWhere: the overlay's sign is one dictation's: a server back in the
 // middle, and runs of other dictations or of History.
 mod dictation_sign;
+// DanyWhere: a server shows the words only of a recording it transcribes.
+mod preview_stays_here;
 // DanyWhere: a failed transcription whose recording a server got
 // (`danywhere_core::sent_recording`).
 mod sent_recording;
@@ -399,11 +401,26 @@ struct Remote {
     runs: RecordingRuns,
     journal: Journal,
     during_run: Mutex<Option<Box<dyn FnMut() + Send>>>,
+    /// A test set it: a load is taken only while this link says that the
+    /// server offers the model, as a real server's is.
+    offers_by: Mutex<Option<FakeLink>>,
 }
 
 impl RunEngine for Remote {
     fn load(&self, request: &LoadRequest, limit: Duration) -> Result<Loaded, LoadError> {
         lock(&self.journal).push("the server is asked");
+        if let Some(link) = lock(&self.offers_by).as_ref() {
+            use danywhere_core::speech_server::ServerLink;
+            let file = request.model.file_name().and_then(|name| name.to_str());
+            let model = file.and_then(danywhere_core::catalog::catalog_id_of_file);
+            let offered = link.offer().unwrap_or_default();
+            if !offered
+                .iter()
+                .any(|offered| offered.whole && Some(offered.id.as_str()) == model)
+            {
+                return Err("the server doesn't take the model".to_string().into());
+            }
+        }
         self.runs.load(request, limit)
     }
 
@@ -518,14 +535,25 @@ fn with_server_previewed(
     missing: &[&str],
     preview: Option<Arc<dyn danywhere_core::live_preview::PreviewEngine>>,
 ) -> WithServer {
+    with_server_linked(settings, missing, FakeLink::default(), preview)
+}
+
+/// [`with_server_previewed`], with `link` as what the app knows of the
+/// server.
+fn with_server_linked(
+    settings: AppSettings,
+    missing: &[&str],
+    link: FakeLink,
+    preview: Option<Arc<dyn danywhere_core::live_preview::PreviewEngine>>,
+) -> WithServer {
     let journal = Journal::default();
     let remote = RecordingRuns::default();
     let engine = Arc::new(Remote {
         runs: remote.clone(),
         journal: journal.clone(),
         during_run: Mutex::new(None),
+        offers_by: Mutex::new(None),
     });
-    let link = FakeLink::default();
     let server = Arc::new(ServerRecognition::new(
         engine.clone(),
         Arc::new(link.clone()),

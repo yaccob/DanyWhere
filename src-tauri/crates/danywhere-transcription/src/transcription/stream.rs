@@ -113,6 +113,12 @@ impl StreamRouter {
         self.holding.store(true, Ordering::Release);
     }
 
+    /// DanyWhere: [`hold`](Self::hold), after the frames held back already.
+    fn hold_on(&self) {
+        self.held.lock().unwrap().get_or_insert_with(Vec::new);
+        self.holding.store(true, Ordering::Release);
+    }
+
     /// DanyWhere: frees what is held back; nothing more is.
     fn free_held(&self) {
         let mut held = self.held.lock().unwrap();
@@ -157,8 +163,8 @@ impl StreamRouter {
         if let Some(frames) = held.take() {
             if !frames.is_empty() {
                 info!(
-                    "Live preview: the server gets the {} frames held back until the press \
-                     was a dictation",
+                    "Live preview: it gets the {} frames that waited until the press was a \
+                     dictation or the model's load was done",
                     frames.len()
                 );
             }
@@ -349,12 +355,26 @@ impl TranscriptionManager {
         // server nothing, not even the request for its stream, until it is
         // a dictation; its frames wait in memory (`held_back`). A preview
         // on this computer begins at once, as before.
-        if gate.now() == Held::Back && self.preview_goes_to_server(&settings) {
-            info!("Live preview: the server gets this recording once the press is a dictation");
-            if !self.wait_for_dictation(&gate) {
-                self.router.free_held();
-                return;
+        let mut to_server = self.preview_goes_to_server(&settings);
+        if to_server {
+            if gate.now() == Held::Back {
+                info!("Live preview: the server gets this recording once the press is a dictation");
+                if !self.wait_for_dictation(&gate) {
+                    self.router.free_held();
+                    return;
+                }
             }
+            // DanyWhere: a server shows the words only of a recording it
+            // transcribes, and a load still under way decides whether it
+            // does: this computer may be loading the model because the
+            // server wasn't there when the dictation started. The frames
+            // wait in memory meanwhile; with a session open the server
+            // takes a model at once.
+            if self.load_under_way() {
+                self.router.hold_on();
+                self.wait_for_load_quietly();
+            }
+            to_server = self.preview_goes_to_server(&settings);
         } else {
             self.router.free_held();
         }
@@ -365,7 +385,7 @@ impl TranscriptionManager {
         // this worker decodes (`preview`).
         // A recording that ended meanwhile begins no preview any more.
         let preview = if self.router.is_open() {
-            self.begin_preview(&settings)
+            self.begin_preview(&settings, to_server)
         } else {
             None
         };
