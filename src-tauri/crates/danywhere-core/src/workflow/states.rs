@@ -60,7 +60,9 @@ pub(super) fn starts(
             continue;
         };
         let binding_id = match decided.first() {
-            Some(Decision::Start { binding_id }) => binding_id,
+            Some(Decision::Start { binding_id } | Decision::StartSecret { binding_id }) => {
+                binding_id
+            }
             Some(Decision::StartInstruction { binding_id }) if exit.from != REST => binding_id,
             _ => continue,
         };

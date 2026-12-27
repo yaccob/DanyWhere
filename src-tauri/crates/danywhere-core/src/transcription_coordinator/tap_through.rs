@@ -16,6 +16,14 @@
 //!   ([`Effect::DiscardSecret`]), the key went to the app;
 //! - [`TapThroughPhase::Released`]: the hold ends as a hold shortcut's does.
 //!
+//! It is so whether the workflow draws that start secret or, changed on
+//! another system or with another library, open ([`super::follow`]). Only an
+//! open one without a box that drops a short press runs on after a tap: it
+//! shows then, locked. A key whose release after the hold time is drawn as
+//! no hold shortcut's end starts all the same
+//! ([`super::follow::Follow::own_press`]); where nothing is drawn for its
+//! release at all, its recording locks once it is a hold.
+//!
 //! While a recording shows, the app pauses tap-through (told by
 //! [`EffectRunner::phase_changed`], [`PhaseChange::recording_shown`]): a press is then the shortcut's
 //! at once (`Pressed` and `Held` together) and goes the way any press of a
@@ -61,15 +69,17 @@ impl CoordinatorState {
         match phase {
             TapThroughPhase::Pressed => match &self.stage {
                 Stage::Idle => {
-                    let Some(press) = input.press() else {
+                    self.last_press = Some(now);
+                    self.follow.press_held_back(&input.hotkey_string, now);
+                    // A key whose release is drawn as no hold shortcut's end
+                    // drives its recording as its box's circle goes on.
+                    let Some(press) = self.follow.own_press().or_else(|| input.press()) else {
                         debug!(
                             "Ignoring press for '{}': its combination is in no list now",
                             input.binding_id
                         );
                         return None;
                     };
-                    self.last_press = Some(now);
-                    self.follow.press_held_back(&input.hotkey_string, now);
                     // Whether it starts is the workflow's run's.
                     let binding_id = self.follow.starts(true, &input.binding_id)?;
                     Some(self.begin_secretly(binding_id, input.hotkey_string, now, press))
@@ -96,6 +106,9 @@ impl CoordinatorState {
                         self.follow.held(now);
                         if let Some(hold) = self.hold.as_mut() {
                             hold.secret = false;
+                            // Whatever its release would do, it is drawn
+                            // to do nothing.
+                            hold.locked = hold.press.mode == PressMode::Tap;
                         }
                         return Some(Effect::Reveal {
                             binding_id: input.binding_id,
@@ -119,6 +132,15 @@ impl CoordinatorState {
                 self.follow.release(&input.hotkey_string, now);
                 match &self.stage {
                     Stage::Recording(id) if own(id) && self.is_secret() => {
+                        if self.follow.runs_on_tapped(&input.hotkey_string) {
+                            if let Some(hold) = self.hold.as_mut() {
+                                hold.secret = false;
+                                hold.locked = true;
+                            }
+                            return Some(Effect::Reveal {
+                                binding_id: input.binding_id,
+                            });
+                        }
                         self.stage = Stage::Idle;
                         self.hold = None;
                         self.let_pending_release_go();
@@ -148,6 +170,11 @@ impl CoordinatorState {
                 // for repeats that a held-back key doesn't have.
                 Stage::Recording(id) if own(id) && self.session_holds() && !self.is_locked() => {
                     self.follow.release(&input.hotkey_string, now);
+                    if let Some(effect) =
+                        self.release_as_ruled(&input.binding_id, &input.hotkey_string)
+                    {
+                        return effect;
+                    }
                     let instruction_key_down = self.instruction_key_down();
                     self.finish_hold(
                         input.binding_id,
