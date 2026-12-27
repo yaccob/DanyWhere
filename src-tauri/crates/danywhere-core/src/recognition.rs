@@ -646,7 +646,7 @@ pub mod testing {
         }
 
         /// Each load from now on, and one under way, takes `takes` before
-        /// its answer.
+        /// its answer; an unload ends it before.
         pub fn load_after(&self, takes: Duration) {
             self.seen().load_takes = takes;
         }
@@ -727,8 +727,16 @@ pub mod testing {
     impl RunEngine for RecordingRuns {
         fn load(&self, request: &LoadRequest, _limit: Duration) -> Result<Loaded, LoadError> {
             let started = std::time::Instant::now();
+            let unloads = self.seen().unloads;
             while started.elapsed() < self.seen().load_takes {
                 std::thread::sleep(Duration::from_millis(2));
+                if self.seen().unloads != unloads {
+                    // As the helper's engine ends a load that is let go.
+                    self.seen().loads.push(request.clone());
+                    return Err("the model was let go before it was loaded"
+                        .to_string()
+                        .into());
+                }
             }
             let mut seen = self.seen();
             seen.loads.push(request.clone());
