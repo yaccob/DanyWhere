@@ -1003,6 +1003,7 @@
       "serverModelsUnknown": "⚠ {{reason}}. Which models it offers shows here as soon as it answers again.",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "Also on this computer. If the server doesn't answer, this computer transcribes with it.",
+      "staysHere": "Your voice stays on this computer.",
       "downloadAlso": "Download {{name}} to this computer too",
       "serverOnlyHere": "The speech models already on this computer no longer run here. You can delete them.",
       "livePreviewOverlay": {

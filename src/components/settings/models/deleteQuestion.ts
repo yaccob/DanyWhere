@@ -10,6 +10,7 @@ import type { TFunction } from "i18next";
 import { commands, type ModelUsers } from "@/bindings";
 import { useModelStore } from "@/stores/modelStore";
 import { notify } from "@/stores/noticeStore";
+import { modelOf } from "@/lib/modelChoice";
 
 /** What the question needs to know of a model. */
 export interface Asked {
@@ -87,7 +88,7 @@ export const useDeleteQuestion = (
   asking: boolean,
 ): string | null => {
   const { t, i18n } = useTranslation();
-  const inUse = useModelStore((s) => s.currentModel === id);
+  const inUse = useModelStore((s) => modelOf(s.currentModel) === id);
   const [users, setUsers] = useState<ModelUsers | null>(null);
 
   useEffect(() => {

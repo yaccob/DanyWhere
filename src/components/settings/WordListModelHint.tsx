@@ -1,3 +1,4 @@
+import { chosenHere, modelOf, staysHere } from "@/lib/modelChoice";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -85,7 +86,7 @@ const useWordListModel = () => {
   const { settings } = useSettings();
   const asks = useCheckAsks();
   const recognition = useRecognition();
-  const info = models.find((m) => m.id === chosen);
+  const info = models.find((m) => m.id === modelOf(chosen));
   const model = info && {
     name: getTranslatedModelName(info, t),
     supports_vocabulary: info.supports_vocabulary,
@@ -148,7 +149,8 @@ const WordListModelActions: React.FC<{
   const vocabularyModel = useModelStore((s) =>
     s.models.find((m) => m.id === VOCABULARY_MODEL_ID),
   );
-  const place = usePlace(VOCABULARY_MODEL_ID);
+  const place = usePlace(VOCABULARY_MODEL_ID, true);
+  const chosen = useChosenModel();
   const percentage = useModelStore(
     (s) => s.downloadProgress[VOCABULARY_MODEL_ID]?.percentage ?? 0,
   );
@@ -216,7 +218,16 @@ const WordListModelActions: React.FC<{
             variant="secondary"
             size="sm"
             disabled={busy}
-            onClick={() => pickModel(VOCABULARY_MODEL_ID, scope)}
+            onClick={() =>
+              // A voice that stays on this computer stays there.
+              pickModel(
+                VOCABULARY_MODEL_ID,
+                staysHere(chosen)
+                  ? chosenHere(VOCABULARY_MODEL_ID)
+                  : VOCABULARY_MODEL_ID,
+                scope,
+              )
+            }
           >
             {switchLabel()}
           </Button>
