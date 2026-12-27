@@ -2,7 +2,7 @@
 // would be downloaded, with what it needs and what there is, offers the
 // largest one that fits, and downloads only after a second, named step.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { PostProcessingSettings } from "../PostProcessingSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
@@ -27,6 +27,7 @@ import {
 import type { LocalModelStatus, OfferedModel, SetupStatus } from "@/bindings";
 import type { SetupAnswers } from "@/lib/postProcessSetup/questions";
 import { useLocalModelStore } from "@/stores/localModelStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 
 const LARGE = "gemma-4-26b-a4b-local";
 const PROFILE = "profile_1795300000001";
@@ -245,9 +246,13 @@ describe("the chosen model is too large for this computer", () => {
     if (change?.getAttribute("aria-expanded") === "false") await press(change);
     await press(screen.getAllByRole("button", { name: /^Use .* instead$/ })[0]);
     await settle();
-    expect(callsOf("applyPostProcessChoice").map(([c]) => c.model)).toEqual([
-      "gemma-4-12b",
+    // Only the model, as the menu does: finishing a way would also turn
+    // post-processing on where the person set it to never.
+    expect(callsOf("applyPostProcessChoice")).toEqual([]);
+    expect(callsOf("setProfileEntry")).toEqual([
+      [DEFAULTS_SCOPE, "post_process_models", "local", "gemma-4-12b"],
     ]);
+    expect(callsOf("setProfileValue")).toEqual([]);
     expect(downloads()).toEqual(["gemma-4-12b"]);
   });
 
@@ -301,6 +306,119 @@ describe("the chosen model is too large for this computer", () => {
     expect(visibleText()).toContain("ist für diesen Computer zu groß");
     expect(rawTextIn()).toEqual([]);
     await switchTestLanguage("en");
+  });
+});
+
+/** Both other models judged as `more` says, beside the one too large. */
+const others = (more: Partial<OfferedModel>, large = tooLarge()) =>
+  answerOffer(
+    offerOf([
+      offeredModel("gemma-4-12b", [], { fits: false, ...more }),
+      offeredModel("gemma-4-e4b", [], { fits: false, ...more }),
+      large,
+    ]),
+  );
+
+describe("at the edges", () => {
+  test("a double click is no second step", async () => {
+    answer(three());
+    await render(LARGE);
+    const anyway = button("Download anyway …")!;
+    await act(async () => {
+      fireEvent.click(anyway, { detail: 1 });
+    });
+    await act(async () => {
+      fireEvent.click(anyway, { detail: 2 });
+    });
+    await settle();
+    expect(downloads()).toEqual([]);
+    await press(button("Download 13 GB although it is too large")!);
+    expect(downloads()).toEqual([LARGE]);
+  });
+
+  test("the first step for one model is none for another", async () => {
+    answerLocalModels(three());
+    others({ fit: "too_little_memory" });
+    await render(LARGE);
+    await press(button("Download anyway …")!);
+    await act(async () => {
+      const { settings, setSettings } = useSettingsStore.getState();
+      const models = { local: "gemma-4-12b" };
+      setSettings({
+        ...settings!,
+        post_process_models: models,
+        default_values: {
+          ...settings!.default_values,
+          post_process_models: models,
+        },
+      } as typeof settings & object);
+    });
+    await settle();
+    expect(visibleText()).toContain("Gemma 4 12B is too large");
+    expect(button("Download anyway …") === null).toBe(false);
+  });
+
+  test("a need just above what there is never reads as the same number", async () => {
+    answer(
+      three(),
+      tooLarge({
+        shortage: {
+          need_bytes: Math.round(14.04 * GiB),
+          have_bytes: Math.round(13.96 * GiB),
+          graphics: false,
+        },
+      }),
+    );
+    await render(LARGE);
+    expect(visibleText()).toContain(
+      "needs 14.1 GB of memory, and this computer has 13.9 GB for a model",
+    );
+  });
+
+  test("others that only lack disk space aren't too large", async () => {
+    answerLocalModels(three());
+    others({ fit: "too_little_disk" });
+    await render(LARGE);
+    expect(visibleText()).toContain("It is too large for this computer.");
+    expect(visibleText()).not.toContain("No local model fits this computer.");
+    expect(button(/^Use .* instead$/) === null).toBe(true);
+  });
+
+  test("one DanyWhere would never start here isn't offered for download", async () => {
+    const unavailable = "too_little_memory" as const;
+    answerLocalModels([
+      localModel({ unavailable }),
+      e4bModel({ unavailable }),
+      gemma26bModel({ unavailable }),
+    ]);
+    others({ fit: "too_little_memory" });
+    await render(LARGE);
+    expect(visibleText()).toContain("It is too large for this computer.");
+    expect(button("Download anyway …") === null).toBe(true);
+  });
+
+  test("a model left while its fit was still asked for isn't downloaded", async () => {
+    answerLocalModels(three());
+    let answered = () => {};
+    const asked = new Promise<void>((done) => (answered = done));
+    mockCommand("getLocalModelOffer", async () => {
+      await asked;
+      return offerOf([
+        offeredModel("gemma-4-12b"),
+        offeredModel("gemma-4-e4b"),
+        tooLarge(),
+      ]);
+    });
+    mockCommand("downloadLocalModel", async () => ok(null));
+    const store = useLocalModelStore.getState();
+    const first = store.ensureDownloaded("gemma-4-12b");
+    await settle();
+    await store.dropAutoDownload("gemma-4-12b", new Set(["gemma-4-e4b"]));
+    const second = store.ensureDownloaded("gemma-4-e4b");
+    await settle();
+    answered();
+    await Promise.all([first, second]);
+    expect(downloads()).toEqual(["gemma-4-e4b"]);
   });
 });
 

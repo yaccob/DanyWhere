@@ -128,7 +128,15 @@ export interface TooLarge {
   usable: boolean;
   /** The largest model that can run here; none when none can. */
   alternative: LocalModelStatus | null;
+  /** No other model runs here either; one that only lacks disk space would. */
+  noneFits: boolean;
 }
+
+const TOO_LARGE: readonly (LocalModelBlock | null)[] = [
+  "memory",
+  "graphics",
+  "does_not_fit",
+];
 
 /** Whether `status` is too large for this computer, the one rule of every
  * place that would download it: what `localModelBlock` says of memory,
@@ -140,20 +148,21 @@ export const localModelTooLarge = (
   models: readonly LocalModelStatus[],
 ): TooLarge | null => {
   const offered = offeredModel(offer, status.model_id);
-  const block = localModelBlock(status, offered);
-  if (block !== "memory" && block !== "graphics" && block !== "does_not_fit") {
-    return null;
-  }
-  const fitting = models.filter(
+  const blockOf = (model: LocalModelStatus) =>
+    localModelBlock(model, offeredModel(offer, model.model_id));
+  if (!TOO_LARGE.includes(blockOf(status))) return null;
+  const runnable = models.filter(
     (model) =>
       model.model_id !== status.model_id &&
       model.unavailable === null &&
-      localModelBlock(model, offeredModel(offer, model.model_id)) === null,
+      !TOO_LARGE.includes(blockOf(model)),
   );
+  const fitting = runnable.filter((model) => blockOf(model) === null);
   return {
     shortage: offered?.shortage ?? null,
     usable: status.downloaded && status.unavailable === null,
     alternative: fitting.sort((a, b) => b.size_bytes - a.size_bytes)[0] ?? null,
+    noneFits: runnable.length === 0,
   };
 };
 

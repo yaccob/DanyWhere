@@ -302,11 +302,16 @@ export const LocalModelStateLine: React.FC<{
   return (
     <div className="space-y-2">
       <LocalModelTooLarge
+        // The first of the two steps counts for this model only.
+        key={status.model_id}
         status={status}
         tooLarge={tooLarge}
         inert={inert}
         download={
-          status.downloaded || downloading || !offerRead
+          status.downloaded ||
+          status.unavailable !== null ||
+          downloading ||
+          !offerRead
             ? null
             : {
                 room: hasRoom(status, models, running),

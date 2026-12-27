@@ -7253,7 +7253,7 @@ languages: OfferedLanguage[];
 /**
  * For a model too large for this computer, what it needs and what
  * there is ([`LocalModelOffer::count_shortages`]); `None` for one that
- * fits or that only lacks disk space.
+ * fits, that only lacks disk space, or whose lack no numbers show.
  */
 shortage: Shortage | null }
 /**

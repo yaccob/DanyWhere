@@ -85,8 +85,10 @@ interface LocalModelState {
   /** Choosing a model while it is missing downloads it (sidecar qa
    * 2026-12-04_0825, decided; per model since qa 2026-12-04_1255): unless
    * it can't run here, is too large for this computer, is there or
-   * downloading already, or the free space isn't enough, which the place that chose it says instead. An id the
-   * catalog doesn't know stands for the suggested model. */
+   * downloading already, or the free space isn't enough, which the place
+   * that chose it says instead; nor when `dropAutoDownload` took it back
+   * while the helper was still asked. An id the catalog doesn't know
+   * stands for the suggested model. */
   ensureDownloaded: (modelId?: string) => Promise<void>;
   /** Cancels the download of `modelId` when a choice started it by itself
    * and none of `inUse` (the models some place still uses,
@@ -137,6 +139,10 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
   let listing: Promise<void> | null = null;
   /** The offer's read under way. */
   let offering: Promise<void> | null = null;
+  /** How often a model's download by itself was taken back, by model id:
+   * asking the helper what fits may take seconds, and the person may have
+   * chosen another model by then. */
+  const takenBack = new Map<string, number>();
 
   /** The offer again, where a place has asked for one: a download or a
    * deletion changes the free space. */
@@ -288,12 +294,14 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
     },
 
     ensureDownloaded: async (modelId) => {
+      const before = new Map(takenBack);
       await get().load();
       // What fits this computer: a model too large for it is downloaded
       // only by the person's own second step.
       if (!get().offerRead) await get().loadOffer();
       const model = modelOf(modelId);
       if (!model || model.unavailable || model.downloaded) return;
+      if (takenBack.get(model.model_id) !== before.get(model.model_id)) return;
       if (localModelTooLarge(model, get().offer, get().models)) return;
       if (model.downloading || get().running[model.model_id]) return;
       // Next to the other running downloads (finding 2).
@@ -305,7 +313,9 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
     },
 
     dropAutoDownload: async (modelId, inUse) => {
-      if (!get().auto[modelId] || inUse.has(modelId)) return;
+      if (inUse.has(modelId)) return;
+      takenBack.set(modelId, (takenBack.get(modelId) ?? 0) + 1);
+      if (!get().auto[modelId]) return;
       await get().cancel(modelId);
     },
 

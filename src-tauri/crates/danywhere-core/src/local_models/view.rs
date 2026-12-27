@@ -154,7 +154,7 @@ pub struct OfferedModel {
     pub languages: Vec<OfferedLanguage>,
     /// For a model too large for this computer, what it needs and what
     /// there is ([`LocalModelOffer::count_shortages`]); `None` for one that
-    /// fits or that only lacks disk space.
+    /// fits, that only lacks disk space, or whose lack no numbers show.
     pub shortage: Option<Shortage>,
 }
 
@@ -195,7 +195,7 @@ fn shortage(
     if model.fits || model.fit == OfferFit::TooLittleDisk {
         return None;
     }
-    Some(match counted {
+    let found = match counted {
         // It runs, on the processor only: the graphics memory is what lacks.
         Some(counted) if model.fit == OfferFit::Cpu => Shortage {
             need_bytes: counted.need_bytes,
@@ -219,7 +219,14 @@ fn shortage(
             have_bytes: None,
             graphics: true,
         },
-    })
+    };
+    // An amount that couldn't be read (0), or one that doesn't show the lack
+    // (Sharplight keeps a share of the graphics memory free, so a model may
+    // need less than there is in all), would contradict the sentence.
+    match found.have_bytes {
+        Some(have) if have == 0 || have >= found.need_bytes => None,
+        _ => Some(found),
+    }
 }
 
 impl LocalModelOffer {
@@ -1050,6 +1057,59 @@ mod tests {
                 })
             );
         }
+    }
+
+    /// Every need against every amount, 0 for "couldn't be read" included:
+    /// a sentence that names both never says there is enough, nor that there
+    /// is none.
+    #[test]
+    fn what_there_is_is_always_less_than_the_need_and_never_nothing() {
+        let catalog = bundled();
+        let amounts = [0, 1, 8 * GIB, 15 * GIB, 16 * GIB, 17 * GIB, 64 * GIB];
+        let fits = [
+            Fit::Gpu,
+            Fit::Cpu,
+            Fit::TooLittleMemory,
+            Fit::TooLittleDisk,
+            Fit::Unknown,
+        ];
+        let mut wrong = Vec::new();
+        for fit in fits {
+            for total in amounts {
+                for budget_bytes in amounts {
+                    for graphics in amounts.map(Some).into_iter().chain([None]) {
+                        let mut offer = offer_view(catalog, |_| fit, &codes(&["de"]), &[], total);
+                        let count = |entry: &ModelEntry| {
+                            (fit != Fit::Unknown || budget_bytes > 0).then_some(Counted {
+                                need_bytes: entry.memory_bytes,
+                                budget_bytes,
+                                graphics_bytes: graphics,
+                                too_little_memory: !matches!(fit, Fit::Gpu | Fit::Cpu),
+                            })
+                        };
+                        offer.count_shortages(catalog, count, total);
+                        for model in offer.models {
+                            let Some(shortage) = model.shortage else {
+                                continue;
+                            };
+                            let sound = match shortage.have_bytes {
+                                Some(have) => have > 0 && have < shortage.need_bytes,
+                                None => shortage.graphics,
+                            };
+                            if !sound || model.fits {
+                                wrong.push((model.model_id, fit, total, shortage));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{} wrong, first {:?}",
+            wrong.len(),
+            wrong[0]
+        );
     }
 
     /// Nothing counted the graphics memory: no number is made up for it.
