@@ -7354,7 +7354,7 @@ off?: string[];
  * defaults, which stays switched off here then ([`had_off`]); one the
  * defaults get otherwise is the profile's too.
  */
-gone?: string[] }
+gone: string[] }
 /**
  * DanyWhere: "Add to Text" or "Add to Context" was pressed with the window
  * labelled `window` in front, which answers with `answer_own_selection` and
@@ -7759,7 +7759,7 @@ own_entries?: Partial<{ [key in string]: OwnEntries }>;
  * the defaults made before the import takes back here what it takes
  * back there (`workflow::stored::noted_own`).
  */
-came_from?: string[] }
+came_from: string[] }
 /**
  * A field of [`ProfileValues`]: its serde name and how it couples.
  */

@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 
 use super::sequences::Random;
 use super::undone_in_defaults::{
-    any_change, difference, held, made, scope_of, three_profiles, turned_down, undone,
-    would_take_from, AllHeld, Held, OTHER, THIRD,
+    any_change, difference, held, made, scope_of, three_profiles, undone, AllHeld, Held, OTHER,
+    THIRD,
 };
 use super::*;
 use crate::fake_app::FakeApp;
@@ -18,7 +18,7 @@ use crate::settings::AppSettings;
 const BASE: i64 = 1_795_300_100_000;
 
 /// Exports profile `from` and imports the file, all it asks for allowed.
-fn imported(memory: &MemoryFile, from: &str, now: i64, after: &str) -> String {
+pub(super) fn imported(memory: &MemoryFile, from: &str, now: i64, after: &str) -> String {
     let settings = crate::settings::load(memory);
     let yaml = build_export(&settings, from, "Default", None).unwrap();
     let shown = preview(&yaml, &settings).unwrap();
@@ -93,21 +93,21 @@ fn apart(all: &AllHeld, from: &str, twin: &str) -> Vec<String> {
 }
 
 /// What the import `twin` does otherwise than `from`.
-fn does_otherwise(all: &AllHeld, from: &str, twin: &str) -> Vec<String> {
+pub(super) fn does_otherwise(all: &AllHeld, from: &str, twin: &str) -> Vec<String> {
     let mut found = apart(all, from, twin);
     found.retain(|one| !one.starts_with("own only"));
     found
 }
 
-/// One sequence; the imports, the changes undone after one, the undos turned
-/// down for what an import holds, and the imports compared with the original
+/// One sequence; the imports, the changes undone after one, which an import
+/// keeps from being undone only where it would lose a workflow by it, and the imports compared with the original
 /// after the undo.
-fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 4] {
+fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 3] {
     let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
     // For the change on trial after the undo.
     let mut beside = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x2F);
-    let mut memory = three_profiles();
-    let (mut imports, mut undos, mut refused, mut compared) = (0, 0, 0, 0);
+    let memory = three_profiles();
+    let (mut imports, mut undos, mut compared) = (0, 0, 0);
     let mut log = Vec::new();
     for nr in 0..steps {
         let settings = crate::settings::load(&memory);
@@ -140,27 +140,17 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 4] {
                     found.push(format!("undo of {what} after the import: {one}\n{log:#?}"));
                 }
             }
-            // The import came since: an undo that would take its changed
-            // workflow is turned down, and goes in once the import is gone.
-            if would_take_from(&memory, &undo, &twin) {
-                let without = copy_of(&memory);
-                crate::settings::update(&without, |settings| {
-                    settings.profiles.retain(|profile| profile.id != twin);
-                    Ok(())
-                })
-                .unwrap();
-                turned_down(&memory, &undo, &what);
-                refused += 1;
-                undone(&without, &Scope::Defaults, &undo)
-                    .unwrap_or_else(|code| panic!("{what}: {code}"));
-                for one in difference(&before, &held(&without)) {
-                    found.push(format!("undo of {what}, no import: {one}\n{log:#?}"));
+            if let Err(code) = undone(&memory, &Scope::Defaults, &undo) {
+                // Only where the change replaced a workflow a person had
+                // changed in the original: the import would lose its own.
+                let mut layers = undo.as_array().into_iter().flatten();
+                if !layers.any(|undo| undo["layer"] == json!(from)) {
+                    found.push(format!(
+                        "{what} beside an import of {from}: {code}\n{log:#?}"
+                    ));
                 }
-                memory = without;
-                continue;
+                return [imports, undos, compared];
             }
-            undone(&memory, &Scope::Defaults, &undo)
-                .unwrap_or_else(|code| panic!("{what}: {code}"));
             undos += 1;
             let mut now = held(&memory);
             // The change replaced a workflow a person had changed in the
@@ -216,13 +206,13 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 4] {
             log.pop();
         }
     }
-    [imports, undos, refused, compared]
+    [imports, undos, compared]
 }
 
 #[test]
 fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_original_did() {
     let mut found = Vec::new();
-    let mut done = [0; 4];
+    let mut done = [0; 3];
     std::thread::scope(|scope| {
         let part = |first: u64| {
             let seeds = (1..=25).skip(first as usize).step_by(4);
@@ -235,7 +225,7 @@ fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_origin
         for part in [0, 1, 2, 3].map(part) {
             let (counts, what) = part.join().unwrap();
             for more in counts {
-                (0..4).for_each(|nr| done[nr] += more[nr]);
+                (0..3).for_each(|nr| done[nr] += more[nr]);
             }
             found.extend(what);
         }
@@ -247,11 +237,8 @@ fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_origin
         "{} found of {done:?}: {shown:#?}",
         found.len()
     );
-    let [imports, undos, refused, compared] = done;
-    assert!(
-        imports > 100 && undos > 150 && refused > 0 && compared > 80,
-        "{done:?}"
-    );
+    let [imports, undos, compared] = done;
+    assert!(imports > 100 && undos > 150 && compared > 80, "{done:?}");
 }
 
 fn checks_the_names(memory: &MemoryFile, id: &str) -> bool {

@@ -94,7 +94,7 @@ fn changed_of(profile: &Profile) -> Option<&Value> {
 
 /// What `noted` says of `profile`: one imported since the change has what
 /// the change noted in the one it was exported from.
-fn noted_for<'a>(noted: &'a NotedInProfiles, profile: &Profile) -> Option<&'a NotedOwn> {
+pub(super) fn noted_for<'a>(noted: &'a NotedInProfiles, profile: &Profile) -> Option<&'a NotedOwn> {
     let ids = std::iter::once(&profile.id).chain(&profile.came_from);
     ids.into_iter().find_map(|id| noted.get(id))
 }

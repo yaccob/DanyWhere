@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use super::beside_lists::{once_stored, replaced};
+use super::noted_own::noted_for;
 use super::template::TemplateUndo;
 use super::{bare, canonical, check_names, layer_values, FIELD, FROM_LISTS};
 use crate::append_text::KeyPlatform;
@@ -103,7 +104,8 @@ pub fn holds(undo: &Value, now: &AppSettings, id: &str) -> Result<(), String> {
 /// Whether `made`, `now` with `undone` in it, takes a workflow a person
 /// changed from another layer, whose lists follow the defaults': it was no
 /// part of the change, so nobody was asked about it. One the change itself
-/// noted as a profile's own (`NotedOwn`) goes back with it.
+/// noted as a profile's own (`NotedOwn`) goes back with it, also in a
+/// profile imported since from the one it was noted in.
 pub fn takes_from_others(
     now: &AppSettings,
     made: &AppSettings,
@@ -113,9 +115,8 @@ pub fn takes_from_others(
     let after = once_stored(now, made, platform);
     let noted = |undo: &TemplateUndo, layer: &str| {
         let profile = now.profiles.iter().find(|profile| profile.id == layer);
-        let noted = undo.noted.get(layer);
-        noted
-            .zip(profile)
+        profile
+            .and_then(|is| Some((noted_for(&undo.noted, is)?, is)))
             .is_some_and(|(noted, is)| noted.is_left(is))
     };
     let part_of = |layer: &str| {
