@@ -43,28 +43,27 @@ const isUnsaved = (stored: PromptDraft, draft: PromptDraft): boolean =>
   draft.name.trim() !== stored.name.trim() ||
   draft.text.trim() !== stored.text.trim();
 
-/** Keeps `draft` as what is begun; one that says what is stored is none, and
- * one that differs in blanks only is kept without counting as unsaved. */
+/** Keeps `draft` for `prompt`, held against what is stored: one that says the
+ * same, or differs in blanks only, doesn't count as unsaved. */
+const holdDraft = (prompt: LLMPrompt | null, draft: PromptDraft): void => {
+  const id = prompt?.id ?? null;
+  keepDraft(NO_PLACE, draftName(id), {
+    value: draft,
+    unsaved: isUnsaved(storedDraft(prompt), draft),
+    entry: draftEntry(id),
+  });
+};
+
+/** Keeps `draft` as what is begun; one written back to what is stored is
+ * none. */
 export const setPromptDraft = (
   prompt: LLMPrompt | null,
   draft: PromptDraft | null,
 ): void => {
-  const id = prompt?.id ?? null;
   const stored = storedDraft(prompt);
-  const begun =
-    draft !== null &&
-    (draft.name !== stored.name || draft.text !== stored.text);
-  keepDraft(
-    NO_PLACE,
-    draftName(id),
-    begun
-      ? {
-          value: draft,
-          unsaved: isUnsaved(stored, draft),
-          entry: draftEntry(id),
-        }
-      : null,
-  );
+  if (draft && (draft.name !== stored.name || draft.text !== stored.text))
+    holdDraft(prompt, draft);
+  else keepDraft(NO_PLACE, draftName(prompt?.id ?? null), null);
 };
 
 const draftOf = (id: string | null): PromptDraft | null => {
@@ -95,13 +94,14 @@ export const usePromptUnsaved = (): ((id: string | null) => boolean) => {
 };
 
 // Another text is stored now (saved, or an earlier one is back with "Undo"):
-// what is begun is held against that one.
+// what is begun is held against that one. Where it says the same it stays: the
+// next "Undo" may store another text again.
 useSettingsStore.subscribe(
   (state) => state.settings?.post_process_prompts,
   (prompts) => {
     for (const prompt of prompts ?? []) {
       const draft = draftOf(prompt.id);
-      if (draft) setPromptDraft(prompt, draft);
+      if (draft) holdDraft(prompt, draft);
     }
   },
 );

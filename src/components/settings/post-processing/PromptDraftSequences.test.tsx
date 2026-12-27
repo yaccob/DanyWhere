@@ -207,10 +207,10 @@ test("nothing begun goes unasked or into another prompt", async () => {
           );
         begun.set(back.id, back.was);
       }
+      if (back.what !== "stored") forgetSame(back.id);
       // Which editor shows then is no part of the rule.
       if (onPage()) open = openNow();
       else await go(PLACES[0]).then(() => (open = openNow()));
-      forgetSame();
       return;
     }
     if (!onPage()) return go(PLACES[below(3)]);
@@ -243,8 +243,9 @@ test("nothing begun goes unasked or into another prompt", async () => {
       note("write", `${open} ${JSON.stringify(next)}`);
       await type(nameField()!, next.name);
       await type(textField()!, next.text);
+      if (JSON.stringify(next) === JSON.stringify(was)) return;
       begun.set(open, next);
-      forgetSame();
+      forgetSame(open);
       return;
     }
     if (what < 18) {
@@ -292,11 +293,11 @@ test("nothing begun goes unasked or into another prompt", async () => {
     begun.delete(open);
     open = null;
   };
-  /** Written back to what is stored, nothing is begun. */
-  const forgetSame = () => {
-    for (const [id, now] of begun)
-      if (JSON.stringify(now) === JSON.stringify(storedOf(id)))
-        begun.delete(id);
+  /** Written back to what is stored, nothing is begun; what an "Undo"
+   * stores for a while stays begun. */
+  const forgetSame = (id: string) => {
+    if (JSON.stringify(begun.get(id)) === JSON.stringify(storedOf(id)))
+      begun.delete(id);
   };
 
   await act(async () => openLocation(place));
