@@ -723,7 +723,12 @@ fn lists_that_can_t_name_a_renamed_key_stay_as_they_were() {
     let mut tried = 0;
     for ([renamed, theirs], holds, id, mode) in [
         (in_recordings, PROFILE, DEFAULT_PROFILE_ID, "always"),
-        (in_recordings, DEFAULT_PROFILE_ID, DEFAULT_PROFILE_ID, "never"),
+        (
+            in_recordings,
+            DEFAULT_PROFILE_ID,
+            DEFAULT_PROFILE_ID,
+            "never",
+        ),
         (in_recordings, DEFAULT_PROFILE_ID, PROFILE, "never"),
         (at_rest, PROFILE, DEFAULT_PROFILE_ID, "always"),
         (at_rest, PROFILE, DEFAULT_PROFILE_ID, "never"),

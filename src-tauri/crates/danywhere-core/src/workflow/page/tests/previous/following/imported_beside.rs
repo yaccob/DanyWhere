@@ -132,3 +132,70 @@ fn every_import_goes_on_doing_what_the_profile_does_whatever_becomes_of_the_defa
         "{done:?}"
     );
 }
+
+/// The same changes made in the profile and in its import, the defaults
+/// changed between them, each of them undone: both undos come through or
+/// both are turned down, and both profiles do the same afterwards.
+#[test]
+fn an_undo_in_an_import_ends_as_the_same_one_in_the_profile() {
+    let (mut undos, mut refused) = (0, 0);
+    let mut found: Vec<String> = Vec::new();
+    for seed in 1..=20_u64 {
+        let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x77);
+        let memory = three_profiles();
+        let from = random.of(&[PROFILE, OTHER, THIRD]);
+        let mut log = vec![format!("seed {seed}: {from}")];
+        for nr in 0..random.below(3) {
+            let settings = crate::settings::load(&memory);
+            let change = any_change(&mut random, &settings, from, 2000 + nr);
+            if made(&memory, change.clone()).is_ok() {
+                log.push(format!("{change:?}"));
+            }
+        }
+        let twin = imported(&memory, from, BASE, &format!("{log:#?}"));
+        for nr in 0..4 {
+            let settings = crate::settings::load(&memory);
+            let state = random.0;
+            let change = any_change(&mut random, &settings, from, 10 + nr);
+            let same = any_change(&mut Random(state), &settings, &twin, 10 + nr);
+            log.push(format!("{change:?}"));
+            let (one, other) = (made(&memory, change), made(&memory, same));
+            if one.is_ok() != other.is_ok() {
+                found.push(format!("made {one:?} but {other:?}: {log:#?}"));
+                break;
+            }
+            let (Ok(Some(one)), Ok(Some(other))) = (one, other) else {
+                continue;
+            };
+            for nr in 0..random.below(3) {
+                let settings = crate::settings::load(&memory);
+                let change = any_change(&mut random, &settings, "default", 100 + nr);
+                if made(&memory, change.clone()).is_ok() {
+                    log.push(format!("{change:?}"));
+                }
+            }
+            let one = undone(&memory, &scope_of(from), &one);
+            let other = undone(&memory, &scope_of(&twin), &other);
+            log.push(format!("undone: {one:?}, {other:?}"));
+            undos += usize::from(one.is_ok());
+            refused += usize::from(one.is_err());
+            let all = held(&memory);
+            let apart = does_otherwise(&all, from, &twin);
+            if one != other || !apart.is_empty() {
+                found.push(format!("{apart:?}: {log:#?}"));
+                break;
+            }
+        }
+    }
+    found.sort_by_key(String::len);
+    let shown = found[..found.len().min(2)].join("\n");
+    assert!(
+        found.is_empty(),
+        "{} of 20 sequences, {undos} undone, {refused} turned down:\n{shown}",
+        found.len()
+    );
+    assert!(
+        undos > 20 && refused > 0,
+        "{undos} undone, {refused} turned down"
+    );
+}
