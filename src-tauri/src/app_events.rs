@@ -140,7 +140,7 @@ pub fn deliver(event: CoreEvent, bus: &impl Bus) {
             HistoryChange::Added { entry } => HistoryUpdatePayload::Added { entry: *entry },
             HistoryChange::Updated { entry } => HistoryUpdatePayload::Updated { entry: *entry },
             HistoryChange::Deleted { id } => HistoryUpdatePayload::Deleted { id },
-            HistoryChange::Toggled { id } => HistoryUpdatePayload::Toggled { id },
+            HistoryChange::Toggled { id, saved } => HistoryUpdatePayload::Toggled { id, saved },
         }),
         CoreEvent::TranscriptionJob { entry_id, status } => {
             bus.put(TranscriptionJob { entry_id, status })
@@ -398,7 +398,11 @@ pub enum HistoryUpdatePayload {
     #[serde(rename = "deleted")]
     Deleted { id: i64 },
     #[serde(rename = "toggled")]
-    Toggled { id: i64 },
+    Toggled {
+        id: i64,
+        /// Whether the entry has its star now.
+        saved: bool,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
@@ -508,10 +512,12 @@ pub struct KeyLockHintChanged {
 }
 
 /// DanyWhere: whether the overlay offers "Insert" while a dictation waits for
-/// a language model's answer (`danywhere_core::insert_now`).
+/// a language model's answer (`danywhere_core::insert_now`). Two may arrive in
+/// the wrong order: the one with the higher `turn` holds, and a click names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct InsertNowOffered {
     pub offered: bool,
+    pub turn: u32,
 }
 
 /// DanyWhere: what the overlay says for a moment of a press that came to
@@ -979,8 +985,12 @@ mod tests {
             json!({ "action": "deleted", "id": 9 })
         );
         assert_eq!(
-            wire(CoreEvent::History(HistoryChange::Toggled { id: 10 })).1,
-            json!({ "action": "toggled", "id": 10 })
+            wire(CoreEvent::History(HistoryChange::Toggled {
+                id: 10,
+                saved: true
+            }))
+            .1,
+            json!({ "action": "toggled", "id": 10, "saved": true })
         );
     }
 

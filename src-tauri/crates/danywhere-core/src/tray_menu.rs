@@ -21,8 +21,20 @@ pub const NOTICE_ID: &str = "notice";
 pub const CIRCLE_TO_REST_ID: &str = "circle_to_rest";
 
 /// The menu item id of "Insert" while a language model's answer is waited
-/// for (`insert_now`).
-pub const INSERT_NOW_ID: &str = "insert_now";
+/// for (`insert_now`), before the number of its offer.
+const INSERT_NOW_ID: &str = "insert_now:";
+
+/// The menu item id of "Insert" for the offer `turn`
+/// (`insert_now::Offer::turn`).
+pub fn insert_now_id(turn: u32) -> String {
+    format!("{INSERT_NOW_ID}{turn}")
+}
+
+/// The offer a click on the menu item `id` was made for; `None` for every
+/// other item.
+pub fn insert_now_turn(id: &str) -> Option<u32> {
+    id.strip_prefix(INSERT_NOW_ID)?.parse().ok()
+}
 
 /// The menu item id of "Quit".
 pub const QUIT_ID: &str = "quit";
@@ -301,6 +313,16 @@ pub(crate) mod tests {
         rest.retain(|line| *line != Line::InsertNow);
         assert_eq!(rest, lines(plain(true)));
         assert_eq!(with(false), lines(plain(false)));
+    }
+
+    #[test]
+    fn a_click_on_insert_names_its_offer_and_no_other_item_does() {
+        for turn in [0, 7, u32::MAX] {
+            assert_eq!(insert_now_turn(&insert_now_id(turn)), Some(turn));
+        }
+        for other in ["cancel", "insert_now", "insert_now:", "insert_now:x", ""] {
+            assert_eq!(insert_now_turn(other), None, "{other}");
+        }
     }
 
     #[test]

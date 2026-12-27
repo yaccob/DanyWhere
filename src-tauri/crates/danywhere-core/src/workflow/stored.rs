@@ -1552,6 +1552,24 @@ fn put_entries_back(
             .map_err(|e| Refused::new(format!("unreadable:{e}")))
     };
     let not_back = |reason: String| Refused::new(format!("entries-not-back:{reason}"));
+    // Those who had it off then, and those who remember it themselves, one
+    // imported since among them.
+    let off_in = |settings: &AppSettings, entry: &ListEntry| -> Vec<String> {
+        let entry_id = entry.entry.get("id").and_then(Value::as_str);
+        let had_off = |profile: &&Profile| {
+            entry_id.is_some_and(|id| crate::profile_layers::had_off(profile, &entry.list, id))
+        };
+        let remember = settings.profiles.iter().filter(had_off);
+        let mut all = entry.off_in.clone();
+        if id == DEFAULT_PROFILE_ID {
+            all.extend(remember.map(|profile| profile.id.clone()));
+        }
+        all
+    };
+    let off: Vec<Vec<String>> = entries
+        .iter()
+        .map(|entry| off_in(settings, entry))
+        .collect();
     let values = values_now(settings)?;
     let mut changes: Vec<(&str, Value)> = Vec::new();
     for list in LISTS {
@@ -1580,7 +1598,7 @@ fn put_entries_back(
         let list = values[entry.list.as_str()].as_array();
         list.is_some_and(|list| list.contains(&entry.entry))
     };
-    for entry in entries {
+    for (entry, off) in entries.iter().zip(&off) {
         let Some(entry_id) = entry.entry.get("id").and_then(Value::as_str) else {
             continue;
         };
@@ -1589,7 +1607,7 @@ fn put_entries_back(
             crate::profile_layers::reset_entry(settings, id, &entry.list, entry_id)
                 .map_err(not_back)?;
         }
-        for profile in &entry.off_in {
+        for profile in off {
             let has_it = settings.profiles.iter().any(|p| {
                 &p.id == profile
                     && serde_json::to_value(&p.values).is_ok_and(|values| {

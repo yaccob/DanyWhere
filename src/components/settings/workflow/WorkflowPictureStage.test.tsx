@@ -356,14 +356,18 @@ describe("a diagram made larger by hand", () => {
 
 // Whatever the order: the size by a description of its own. By hand, or above
 // the size it was fitted at, nothing but the page grows; else it fits.
-test("any order of sizes, keys, scrolling and other windows", async () => {
-  let seed = 635;
-  const random = (below: number) => {
-    seed = (seed * 48271) % 2147483647;
-    return seed % below;
-  };
-  const sizes = WINDOW_SIZES.map((size) => size / 100);
-  for (let round = 0; round < 60; round++) {
+// Each round is a test of its own: the time a test may take holds for its
+// 25 steps, however busy the computer is with others.
+const ROUNDS = Array.from({ length: 60 }, (_, round) => round);
+test.each(ROUNDS)(
+  "any order of sizes, keys, scrolling and other windows, round %d",
+  async (round) => {
+    let seed = 635 + round * 7919;
+    const random = (below: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % below;
+    };
+    const sizes = WINDOW_SIZES.map((size) => size / 100);
     const size = { ...WINDOWS[random(WINDOWS.length)] };
     let stage = 1;
     let fittedAt: number | null = 1;
@@ -415,8 +419,8 @@ test("any order of sizes, keys, scrolling and other windows", async () => {
       }
     }
     page.unmount();
-  }
-});
+  },
+);
 
 test("the sidebar's widths are those of Sidebar.tsx", async () => {
   expect([719, 720, 899, 900].map(sidebarIn)).toEqual([0, 208, 208, 240]);

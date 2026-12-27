@@ -43,8 +43,13 @@ pub enum OverlayLook {
     /// A notice, in place of what showed before.
     Notice,
     /// Anything else: "Transcribing…", "Processing…", another short
-    /// notice, or nothing (hidden).
+    /// notice.
     Other,
+    /// "Processing…" of an older dictation than the newest, which has it
+    /// only while nothing else does ([`NoticeReturn::lend`]).
+    Lent,
+    /// Nothing: the overlay is hidden.
+    Hidden,
 }
 
 /// Which notice ends: the one a show handed its ticket to, when its time
@@ -148,7 +153,7 @@ impl Default for NoticeReturn {
         Self {
             shown: Mutex::new(Shown {
                 looks: 0,
-                now: OverlayLook::Other,
+                now: OverlayLook::Hidden,
                 covered: None,
             }),
         }
@@ -174,6 +179,30 @@ impl NoticeReturn {
     /// The overlay took on `look` (a hide, say); the ticket of that show.
     pub fn showed(&self, look: OverlayLook) -> NoticeTicket {
         Self::took_on(&mut self.shown(), look)
+    }
+
+    /// Whether the overlay is hidden, so that it may be lent.
+    pub fn is_free(&self) -> bool {
+        self.shown().now == OverlayLook::Hidden
+    }
+
+    /// The hidden overlay is lent to an older dictation that still waits,
+    /// whose newer ones are over (`insert_now`): `place` shows it, as in
+    /// [`NoticeReturn::show`]. Whether it was; anything that shows keeps it.
+    pub fn lend(&self, place: impl FnOnce()) -> bool {
+        let mut shown = self.shown();
+        if shown.now != OverlayLook::Hidden {
+            return false;
+        }
+        place();
+        Self::took_on(&mut shown, OverlayLook::Lent);
+        true
+    }
+
+    /// That dictation no longer waits: whether the overlay still shows it
+    /// and the caller hides it; whatever showed since keeps it.
+    pub fn is_lent(&self) -> bool {
+        self.shown().now == OverlayLook::Lent
     }
 
     /// Whether a notice shows on the overlay now.
@@ -857,5 +886,48 @@ mod tests {
         assert!(app.session_owns_overlay());
         assert_eq!(app.time_up(ticket), AfterNotice::Return { live: false });
         assert_eq!(app.screen(), Screen::Pill(session));
+    }
+
+    /// The hidden overlay alone is lent to an older dictation, and only
+    /// what still shows it is taken back.
+    #[test]
+    fn the_overlay_is_lent_only_while_nothing_else_shows() {
+        let returns = NoticeReturn::default();
+        for look in [
+            OverlayLook::Recording(RecordingLook {
+                session: 1,
+                live: false,
+            }),
+            OverlayLook::Notice,
+            OverlayLook::Other,
+        ] {
+            returns.showed(look);
+            assert!(!returns.is_free(), "{look:?}");
+            assert!(!returns.lend(|| panic!("{look:?} keeps it")));
+            assert!(!returns.is_lent(), "{look:?}");
+            returns.showed(OverlayLook::Hidden);
+            assert!(returns.is_free());
+            let mut placed = false;
+            assert!(returns.lend(|| placed = true));
+            assert!(placed && returns.is_lent());
+            assert!(!returns.lend(|| panic!("lent already")));
+            // It takes the lent overlay, which nobody takes back from it.
+            returns.showed(look);
+            assert!(!returns.is_lent(), "{look:?}");
+        }
+        // A notice over the lent overlay gives it to nobody: it hides, and
+        // is free again.
+        returns.showed(OverlayLook::Hidden);
+        assert!(returns.lend(|| {}));
+        let ticket = returns.showed(OverlayLook::Notice);
+        let now = OverlayNow {
+            session: 1,
+            session_start: 1,
+            phase: DictationPhase::Inserting,
+            start: 1,
+            enabled: true,
+        };
+        let after = returns.notice_over(NoticeEnd::TimeUp(ticket), now, |_| panic!("nothing"));
+        assert_eq!(after, AfterNotice::Hide);
     }
 }

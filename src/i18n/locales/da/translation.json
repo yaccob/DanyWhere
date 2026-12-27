@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Efterbehandling på serveren",
-        "description": "Hvem der efterbehandler en diktering, når en server er i brug. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
+        "description": "Hvem der efterbehandler en diktering, når en server er i brug. Fra start gør den indstillede udbyder det, fra denne computer.",
         "who": {
           "label": "Efterbehandles af",
-          "off": "Den udbyder, der er indstillet i profilen, fra denne computer",
+          "off": "Den indstillede udbyder, fra denne computer",
           "model": "{{model}} på serveren",
           "modelNotOffered": "{{model}} på serveren (tilbydes ikke lige nu)",
-          "forward": "Den udbyder, der er indstillet i profilen, via serveren",
-          "forwardNotOffered": "Den udbyder, der er indstillet i profilen, via serveren (tilbydes ikke lige nu)"
+          "forward": "Den indstillede udbyder, via serveren",
+          "forwardNotOffered": "Den indstillede udbyder, via serveren (tilbydes ikke lige nu)"
         },
         "modelNote": "Dikteringen går til serveren; ingen anden udbyder får den.",
-        "forwardNote": "Dikteringen og profilens API-nøgle går til serveren, som spørger udbyderen.",
-        "forwardHeldBack": "Videregivelse til udbyderen, der er angivet i profilen, er slået fra: den blev valgt over en krypteret forbindelse, og serverens adresse er nu ukrypteret, så profilens API-nøgle ville blive sendt ukrypteret. Vælg den igen for at videregive alligevel, eller giv serveren en krypteret adresse (wss:// eller https://), så kommer den tilbage.",
-        "forwardsTo": "Dikteringen og profilens API-nøgle sendes til serveren, som sender dikteringen videre til {{recipient}}.",
+        "forwardNote": "Dikteringen og din API-nøgle til udbyderen går til serveren, som spørger udbyderen.",
+        "forwardHeldBack": "Videregivelse til den indstillede udbyder er slået fra: den blev valgt over en krypteret forbindelse, og serverens adresse er nu ukrypteret, så din API-nøgle til udbyderen ville blive sendt ukrypteret. Vælg den igen for at videregive alligevel, eller giv serveren en krypteret adresse (wss:// eller https://), så kommer den tilbage.",
+        "forwardsTo": "Dikteringen og din API-nøgle til udbyderen sendes til serveren, som sender dikteringen videre til {{recipient}}.",
         "notHandedOn": "Serveren sender intet videre: denne computer spørger selv {{recipient}}.",
         "fallbackTo": "Hvis serveren ikke efterbehandler, sender denne computer dikteringen til {{recipient}}.",
         "fallback": {
           "label": "Hvis serveren ikke efterbehandler",
           "keepText": "Indsæt teksten, som den blev dikteret",
-          "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
+          "profileProvider": "Brug den indstillede udbyder, med en advarsel"
         },
         "noServer": "Der er ikke angivet nogen server.",
         "noSession": "Der er ingen forbindelse til serveren lige nu.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til »{{provider}}«.",
         "llmCheckDescriptionServer": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til sprogmodellen på {{server}}.",
         "llmCheckDescriptionOwnServer": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til sprogmodellen på DanyWheres server.",
-        "llmCheckDescriptionServerForward": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til {{server}}, som sender den videre til »{{provider}}« med profilens API-nøgle.",
-        "llmCheckDescriptionServerForwardInDefaults": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til {{server}}, som sender den videre til »{{provider}}« med grundindstillingernes API-nøgle.",
+        "llmCheckDescriptionServerForward": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til {{server}}, som sender den videre til »{{provider}}« med din API-nøgle til den.",
         "llmCheckNeedsModel": "Kræver en udbyder til efterbehandling med en model eller en server med en sprogmodel, der skriver dine dikteringer.",
         "llmCheckServerTooOld": "Ikke nu: {{server}} kører en ældre version, der ikke kan tjekke navne, og hvor serveren ikke efterbehandler, beholder du teksten som dikteret. Opdater serveren, eller sæt på siden {{page}} “{{fallback}}” til “{{choice}}”: så tjekker »{{provider}}« dem.",
         "llmCheckNever": "Ikke så længe efterbehandling er sat til »{{mode}}«: så sendes intet til en udbyder.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "»{{name}}« er aktiv her: {{profiles}}. Sletter du den, forsvinder den fra dem alle.",
           "runsAlone": "Denne prompt indeholder stadig ${output}, så den kører alene: mens den er aktiv, udelades de andre aktive prompts.",
           "runsAloneBadge": "Kører alene",
+          "unsaved": "Ikke gemt",
           "length_zero": "{{count}} tegn",
           "length_one": "{{count}} tegn",
           "length_two": "{{count}} tegn",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Endnu ikke målt på {{languages}}",
             "cleansUpBadly": "Pudser ikke dikteringer pålideligt af på {{languages}}",
             "suggestedFor": "Foreslået til denne computer og til diktering på {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} kræver {{need}} hukommelse, og denne computer har {{have}} til en model. Den er for stor til denne computer.",
+            "graphics": "{{name}} kræver {{need}} grafikhukommelse, og denne computers grafik har {{have}}. Den er for stor til denne computer.",
+            "graphicsUnknown": "{{name}} kræver {{need}} grafikhukommelse. DanyWhere kunne ikke bekræfte, at denne computer har så meget.",
+            "plain": "{{name}} er for stor til denne computer.",
+            "stays": "Den er hentet og bliver ved med at blive brugt; den kan være langsom eller ikke kunne indlæses.",
+            "unusable": "Den er hentet, men DanyWhere kan ikke bruge den på denne computer. Filen bliver liggende, indtil du sletter den.",
+            "noneFits": "Ingen lokal model passer til denne computer.",
+            "useInstead": "Brug {{name}} i stedet",
+            "downloadAnyway": "Hent alligevel …",
+            "downloadConfirm": "Hent {{size}}, selvom den er for stor"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} på denne computer; serveren blev ikke spurgt",
           "viaServer": "{{step}} via serveren {{server}}",
           "viaServerUnnamed": "{{step}} via serveren",
-          "providerUnreachable": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke svarede",
-          "providerFailed": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke kunne",
-          "providerNotOffered": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke tilbyder den valgte efterbehandling",
+          "providerUnreachable": "{{step}} af den dengang indstillede udbyder, fordi serveren ikke svarede",
+          "providerFailed": "{{step}} af den dengang indstillede udbyder, fordi serveren ikke kunne",
+          "providerNotOffered": "{{step}} af den dengang indstillede udbyder, fordi serveren ikke tilbyder den valgte efterbehandling",
           "ai": "Efterbehandlet",
           "aiPrompt": "Efterbehandlet med „{{prompt}}“",
           "user": "Redigeret af dig",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Sendt til serveren: {{items}}",
         "viaServer": "Sendt til serveren {{server}} og via den til {{provider}}: {{items}}",
         "viaServerUnnamed": "Sendt til serveren og via den til {{provider}}: {{items}}",
-        "keyToServer": "Profilens API-nøgle til {{provider}} gik med til serveren.",
+        "keyToServer": "Din API-nøgle til {{provider}} gik med til serveren.",
         "failedTo": "Sendt til {{provider}}, uden resultat: {{items}}",
         "failedMaybeTo": "Nåede måske frem til {{provider}}; der kom intet svar: {{items}}",
         "failedToUnknown": "Sendt til udbyderen af efterbehandlingen, uden resultat: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Nåede måske frem til serveren; der kom intet svar: {{items}}",
         "failedPassedOn": "Serveren gav det videre til {{provider}}.",
         "failedMaybePassedOn": "Serveren har måske givet det videre til {{provider}}.",
-        "keyMaybeToServer": "Profilens API-nøgle til {{provider}} gik måske med til serveren.",
+        "keyMaybeToServer": "Din API-nøgle til {{provider}} gik måske med til serveren.",
         "fromHistory": "Fra historikken: {{sent}}",
         "unknownWhetherSent": "Efterbehandlingen gav intet resultat. Om dikteringen blev sendt til den, vides ikke.",
         "notCertain": "Ikke sikkert, der kom intet svar: {{sent}}",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Installeres efter dikteringen",
     "updateInstallsAtQuit": "Installeres når DanyWhere lukkes",
     "restarting": "Genstarter...",
+    "installing": "Installerer...",
     "checkForUpdates": "Tjek for opdateringer",
     "skippedHint": "Du har sprunget denne version over. Klik for at læse, hvad der er nyt; under Opdateringer tilbyder „Vis den igen“ den igen."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Indsats afvist",
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
-    "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
+    "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke, så den indstillede udbyder efterbehandlede fra denne computer i stedet.",
     "wordListCheckFailedTitle": "Navnetjek mislykkedes",
     "wordListCheckFailed": {
       "provider": "Tjekket af ordlisterne blev ikke kørt: udbyderen afviste det, eller den kunne ikke nås. Din tekst blev indsat uden tjekket. Tjek udbyderen og nøglen under Efterbehandling.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "Teksten kan gå til DanyWheres server ({{country}}) for at kontrollere navnene i dine ordlister.",
       "via": "Den går via {{server}}.",
       "viaService": "Den går via DanyWheres server ({{country}}).",
-      "fallback": "Serveren efterbehandlede ikke, så denne computer spørger profilens udbyder.",
+      "fallback": "Serveren efterbehandlede ikke, så denne computer spørger den indstillede udbyder.",
       "withAudio": {
         "postProcessing": "Teksten går også dertil, til efterbehandling.",
         "mayCheckNames": "Teksten kan også gå dertil, for at kontrollere navnene i dine ordlister."
@@ -3929,12 +3942,13 @@
       "loading": "Downloader … {{percent}} %",
       "loadingNoSize": "Downloader …",
       "keepDictating": "Du kan lukke dette og blive ved med at diktere. DanyWhere genstarter først, når alt er downloadet.",
+      "keepDictatingAtQuit": "Du kan lukke dette og blive ved med at diktere. Når alt er downloadet, installeres {{version}}, når du afslutter DanyWhere.",
       "waits": "Downloadet. En diktering kører: DanyWhere genstarter, så snart teksten er indsat.",
-      "atNextStart": "Først ved næste start",
+      "atNextStart": "Installer ved næste start",
+      "choices": "»{{atNextStart}}« downloader {{version}} nu og installerer den, når du afslutter DanyWhere. Med »{{later}}« downloades intet.",
       "atQuit": "Version {{version}} er downloadet og installeres, når du afslutter DanyWhere.",
       "failed": "Ikke installeret.",
       "keepsRunning": "Din version {{installed}} kører videre som hidtil.",
-      "tryAgain": "Prøv igen",
       "password": "Systemet beder om din adgangskode under installationen, fordi pakken installeres for alle brugere af denne computer.",
       "homebrew": "Installeret med Homebrew? Du kan også opdatere i Terminal:",
       "copyCommand": "Kopiér kommando",
@@ -3944,7 +3958,8 @@
       "packageManager": "Dit system holder denne kopi opdateret, ikke DanyWhere selv. Så snart din pakkehåndtering tilbyder {{version}}, kommer den med systemets næste opdatering.",
       "gotIt": "Forstået",
       "openReleases": "Åbn GitHub Releases",
-      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik."
+      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik.",
+      "installingAtQuit": "Installerer {{version}} … Derefter afsluttes DanyWhere."
     },
     "settings": {
       "checks": {

@@ -1096,8 +1096,15 @@ impl CoordinatorState {
         let processing = matches!(self.stage, Stage::Processing);
         let again = processing && self.cancelled;
         // DanyWhere: a text that goes in after its flow ended is cut short
-        // too, as the person still sees that dictation at work.
-        let inserting = self.phase() == DictationPhase::Inserting;
+        // too, as the person still sees that dictation at work: while
+        // nothing newer shows, be it that a cancelled flow still ends or a
+        // hold shortcut's key was only just pressed (`insert_now`).
+        let newer_shows = match self.stage {
+            Stage::Idle => false,
+            Stage::Processing => !self.cancelled,
+            Stage::Recording(_) | Stage::Instruction(_) => !self.is_secret(),
+        };
+        let inserting = self.inserting > 0 && !self.inserting_cancelled && !newer_shows;
         if inserting {
             self.inserting_cancelled = true;
         }
@@ -1905,6 +1912,8 @@ pub use standing::Standing;
 mod tap_through;
 pub use tap_through::TapThroughPhase;
 
+#[cfg(test)]
+mod cancel_meets_shown_tests;
 #[cfg(test)]
 mod from_rest_tests;
 #[cfg(test)]

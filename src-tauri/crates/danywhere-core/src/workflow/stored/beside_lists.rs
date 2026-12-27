@@ -444,19 +444,23 @@ pub fn leaves_changed(before: &AppSettings, after: &AppSettings, platform: KeyPl
         .all(|id| without_note(before, id) == without_note(&next, id))
 }
 
+/// Whether the lists made `is` in place of `was`, a workflow a person
+/// changed, and it is another one.
+pub(super) fn made_anew(was: &Value, is: &Value) -> bool {
+    match (Workflow::from_json(was), Workflow::from_json(is)) {
+        (Ok(was), Ok(now)) => lossless(is) && !same_shape(&bare(&was), &bare(&now)),
+        _ => was != is,
+    }
+}
+
 /// The layers of `before` that ran a changed workflow and in `after`, which
 /// is settled, run another one: the defaults, and each profile that held
 /// its own or, while the defaults' stays, no longer follows it.
 pub(super) fn replaced(before: &AppSettings, after: &AppSettings) -> Vec<String> {
     let changed_of = |id: &str| of_layer(before, id).filter(|stored| !lossless(stored));
     let gone = |id: &str| {
-        let (Some(was), Some(is)) = (changed_of(id), of_layer(after, id)) else {
-            return false;
-        };
-        match (Workflow::from_json(was), Workflow::from_json(is)) {
-            (Ok(was), Ok(now)) => lossless(is) && !same_shape(&bare(&was), &bare(&now)),
-            _ => was != is,
-        }
+        let both = changed_of(id).zip(of_layer(after, id));
+        both.is_some_and(|(was, is)| made_anew(was, is))
     };
     let defaults_gone = gone(DEFAULT_PROFILE_ID);
     let mut layers = Vec::new();

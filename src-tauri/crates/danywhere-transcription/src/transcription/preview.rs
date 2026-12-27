@@ -3,13 +3,20 @@
 //! what the dictation's model hears (the recorder's voice-passed frames,
 //! straight from the stream router, not through the model's worker) and
 //! never gives text to the dictation: the inserted text is the model's.
+//!
+//! DanyWhere: a server shows the words only of a recording that goes to it
+//! anyway, to be transcribed there. The recording of a model this computer
+//! runs is previewed by this computer's own preview or, where that can't
+//! run, by none, as without a server.
 
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+use danywhere_core::dictation_place::SelectedModel;
 use danywhere_core::live_preview::{
-    preview_source, why_no_preview, PreviewSource, PreviewStream, PreviewUnavailable,
+    preview_source, why_no_preview, PreviewEngine, PreviewSource, PreviewStream, PreviewUnavailable,
 };
+use danywhere_core::server_sign::{audio_goes_to_server, Holder};
 use danywhere_core::settings::AppSettings;
 use log::{debug, info};
 
@@ -17,11 +24,49 @@ use super::stream::emit_stream_text;
 use super::TranscriptionManager;
 
 impl TranscriptionManager {
+    /// DanyWhere: whether the server transcribes a recording with
+    /// `settings`, whose model `holder` holds, so that it gets the audio
+    /// anyway: the answer the overlay's cloud gives
+    /// (`danywhere_core::server_sign`).
+    fn server_transcribes(&self, settings: &AppSettings, holder: &Holder) -> bool {
+        self.host.server.as_deref().is_some_and(|server| {
+            audio_goes_to_server(
+                settings,
+                Some(server.link()),
+                &SelectedModel {
+                    id: &settings.selected_model,
+                    // Only the lines that name the place show it.
+                    name: "",
+                    files_here: self.runs_here(&settings.selected_model),
+                    files_idle: false,
+                },
+                server.credential(),
+                holder,
+            )
+        })
+    }
+
+    /// DanyWhere: the preview for a recording the server transcribes, or
+    /// (`by_server`: `false`) for one this computer does, which no server
+    /// is asked to show.
+    fn preview_engine(&self, by_server: bool) -> Option<&dyn PreviewEngine> {
+        let preview = self.host.preview.as_deref()?;
+        match preview.on_this_computer() {
+            Some(own) if !by_server => Some(own),
+            _ => Some(preview),
+        }
+    }
+
     /// Where the preview of a dictation with `settings` comes from, as far
     /// as it is known before its model is loaded: what the model registry
     /// says of the model, as the start's plan does (`dictation_start`), so
-    /// the overlay and the worker agree.
-    fn preview_source(&self, settings: &AppSettings) -> PreviewSource {
+    /// the overlay and the worker agree. `engine`: who would show it
+    /// ([`preview_engine`](Self::preview_engine)).
+    fn preview_source(
+        &self,
+        settings: &AppSettings,
+        engine: Option<&dyn PreviewEngine>,
+    ) -> PreviewSource {
         let model_streams = self
             .model_manager
             .get_model_info(&settings.selected_model)
@@ -29,21 +74,17 @@ impl TranscriptionManager {
         // Asked only where the answer counts: it looks at files.
         let ready = settings.live_preview_beside_model
             && !model_streams
-            && self
-                .host
-                .preview
-                .as_ref()
-                .is_some_and(|preview| match preview.ready() {
-                    Ok(()) => true,
-                    Err(reason) => {
-                        debug!(
-                            "Live preview: the preview's model can't show this dictation's \
-                             words ({reason:?}); the dictation shows what it showed without \
-                             the setting"
-                        );
-                        false
-                    }
-                });
+            && engine.is_some_and(|preview| match preview.ready() {
+                Ok(()) => true,
+                Err(reason) => {
+                    debug!(
+                        "Live preview: the preview's model can't show this dictation's \
+                         words ({reason:?}); the dictation shows what it showed without \
+                         the setting"
+                    );
+                    false
+                }
+            });
         preview_source(
             settings.live_preview_beside_model,
             settings.overlay_style,
@@ -60,8 +101,9 @@ impl TranscriptionManager {
     /// whenever it can't: the dictation is then planned as without the
     /// setting.
     pub fn previews_beside_model(&self, settings: &AppSettings) -> bool {
+        let by_server = self.server_transcribes(settings, &self.dictation_holder());
         matches!(
-            self.preview_source(settings),
+            self.preview_source(settings, self.preview_engine(by_server)),
             PreviewSource::BesideModel { .. }
         )
     }
@@ -69,13 +111,17 @@ impl TranscriptionManager {
     /// Why a dictation in `selected_language`, by a profile that names
     /// `spoken_languages`, gets no words from the preview's model now, for
     /// the settings to say under its switch; `None` when it does. Without
-    /// a preview (a headless run) there is no helper.
+    /// a preview (a headless run) there is no helper. DanyWhere: `settings`
+    /// say with which model it would start, so whether a server would show
+    /// its words or this computer has to.
     pub fn preview_unavailable(
         &self,
+        settings: &AppSettings,
         selected_language: &str,
         spoken_languages: &[String],
     ) -> Option<PreviewUnavailable> {
-        let ready = match &self.host.preview {
+        let by_server = self.server_transcribes(settings, &self.holder());
+        let ready = match self.preview_engine(by_server) {
             Some(preview) => preview.ready(),
             None => Err(PreviewUnavailable::NoHelper),
         };
@@ -85,14 +131,12 @@ impl TranscriptionManager {
     /// DanyWhere: whether the preview of a dictation with `settings`, begun
     /// now, would hand its recording to a server. Starts nothing.
     pub(super) fn preview_goes_to_server(&self, settings: &AppSettings) -> bool {
+        let by_server = self.server_transcribes(settings, &self.dictation_holder());
+        let engine = self.preview_engine(by_server);
         matches!(
-            self.preview_source(settings),
+            self.preview_source(settings, engine),
             PreviewSource::BesideModel { .. }
-        ) && self
-            .host
-            .preview
-            .as_ref()
-            .is_some_and(|preview| preview.goes_to_server())
+        ) && engine.is_some_and(|preview| preview.goes_to_server())
     }
 
     /// Begins the preview of a recording with `settings` in the preview's
@@ -100,12 +144,20 @@ impl TranscriptionManager {
     /// ([`previews_beside_model`](Self::previews_beside_model)); its text
     /// goes to the overlay as the live text. While it runs the dictation
     /// counts as streaming, so the overlay keeps its live look until the
-    /// dictation ends (the worker's guard takes that back).
-    pub(super) fn begin_preview(&self, settings: &AppSettings) -> Option<Box<dyn PreviewStream>> {
-        let PreviewSource::BesideModel { language } = self.preview_source(settings) else {
+    /// dictation ends (the worker's guard takes that back). DanyWhere:
+    /// `to_server`: a server may show it, as the worker decided
+    /// ([`preview_goes_to_server`](Self::preview_goes_to_server)); without
+    /// it none is asked, whatever the link says by now.
+    pub(super) fn begin_preview(
+        &self,
+        settings: &AppSettings,
+        to_server: bool,
+    ) -> Option<Box<dyn PreviewStream>> {
+        let engine = self.preview_engine(to_server)?;
+        let PreviewSource::BesideModel { language } = self.preview_source(settings, Some(engine))
+        else {
             return None;
         };
-        let engine = self.host.preview.as_ref()?;
         let events = Arc::clone(&self.events);
         // DanyWhere: begun through the gate an unload of the preview's model
         // takes (`unasked_unload`): one under way is waited for, and the
@@ -286,21 +338,21 @@ mod tests {
         let data = tempfile::tempdir().unwrap();
         let (without, _fakes) = manager(data.path());
         assert_eq!(
-            without.preview_unavailable("de", &[]),
+            without.preview_unavailable(&settings(), "de", &[]),
             Some(PreviewUnavailable::NoHelper)
         );
 
         let preview = RecordingPreview::default();
         let (with, _fakes) = manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
-        assert_eq!(with.preview_unavailable("de", &[]), None);
+        assert_eq!(with.preview_unavailable(&settings(), "de", &[]), None);
         // The scope's language counts: the one the row's page shows.
         assert_eq!(
-            with.preview_unavailable("sl", &[]),
+            with.preview_unavailable(&settings(), "sl", &[]),
             Some(PreviewUnavailable::OtherLanguage)
         );
         preview.make_unavailable(PreviewUnavailable::NoModel);
         assert_eq!(
-            with.preview_unavailable("de", &[]),
+            with.preview_unavailable(&settings(), "de", &[]),
             Some(PreviewUnavailable::NoModel)
         );
     }

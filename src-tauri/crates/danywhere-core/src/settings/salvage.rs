@@ -744,6 +744,10 @@ fn profile(
     let own_entries = |value: &Value| json.read::<OwnEntries>(value.clone()).is_ok();
     let apps = items(&format!("{root}.apps"), profile.get("apps"), strings);
     profile.insert("apps".into(), apps);
+    if let Some(from) = profile.get("came_from") {
+        let from = items(&format!("{root}.came_from"), Some(from), strings);
+        profile.insert("came_from".into(), from);
+    }
     let mut own = items(&format!("{root}.own"), profile.get("own"), strings);
     let mut entries = members(
         &format!("{root}.own_entries"),

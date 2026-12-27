@@ -19,7 +19,7 @@ use super::noted_own::{NotedInProfiles, NotedOwn};
 use super::{holds_own, keep_own, layer_values, put_layer, Making, Refused, FIELD, LISTS};
 
 use crate::append_text::KeyPlatform;
-use crate::profile_layers::OwnEntries;
+use crate::profile_layers::{had_off, OwnEntries};
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::edit::Edit;
@@ -86,9 +86,30 @@ fn switched_off(settings: &AppSettings) -> SwitchedOff {
 }
 
 /// Notes in the profiles of `settings` what they had switched off, `then`,
-/// before the defaults get those entries back.
-fn switch_off_again(settings: &mut AppSettings, then: &SwitchedOff) {
+/// before the defaults get those entries back; of what a profile remembers
+/// itself ([`had_off`]), one imported since among them, only where it still
+/// has a workflow of its own.
+fn switch_off_again(
+    settings: &mut AppSettings,
+    then: &SwitchedOff,
+    back: &BTreeMap<String, Value>,
+) {
     for profile in &mut settings.profiles {
+        let remembers = profile.own.contains(FIELD) && profile.values.workflow.is_some();
+        for list in LISTS.iter().filter(|_| remembers) {
+            let entries = back.get(*list).and_then(Value::as_array);
+            let ids = entries
+                .into_iter()
+                .flatten()
+                .filter_map(|e| e["id"].as_str());
+            let ids: Vec<String> = ids
+                .filter(|id| had_off(profile, list, id))
+                .map(str::to_string)
+                .collect();
+            if let Some(held) = profile.own_entries.get_mut(*list) {
+                held.off.extend(ids);
+            }
+        }
         for (list, off) in then.get(&profile.id).into_iter().flatten() {
             let held = profile.own_entries.entry(list.clone()).or_default();
             for id in off {
@@ -348,9 +369,13 @@ pub(super) fn put_state(
             })
             .collect();
         if as_it_was {
-            switch_off_again(&mut next, &undo.still_to_switch_off(settings));
+            switch_off_again(&mut next, &undo.still_to_switch_off(settings), &undo.lists);
         } else {
-            switch_off_again(&mut next, &undo.switched_off_unless_reset(settings));
+            switch_off_again(
+                &mut next,
+                &undo.switched_off_unless_reset(settings),
+                &undo.lists,
+            );
         }
         crate::profile_layers::set_default_values(&mut next, &changes).map_err(refused)?;
         if let Some(defaults) = next.default_values.as_mut() {

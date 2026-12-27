@@ -190,6 +190,8 @@ fn same_beside_workflow(a: &TemplateUndo, b: &TemplateUndo) -> bool {
     let held = |state: &TemplateUndo| -> BTreeMap<String, OwnEntries> {
         let mut held = state.own_entries.clone();
         held.retain(|_, entries| !entries.is_empty());
+        // What is gone from the defaults changes nothing here.
+        held.values_mut().for_each(|entries| entries.gone.clear());
         held
     };
     a.lists == b.lists && a.names_check == b.names_check && held(a) == held(b)

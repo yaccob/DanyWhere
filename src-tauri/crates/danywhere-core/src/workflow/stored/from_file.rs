@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::{
     as_changed, body, changed_form, check_names, lists_own, lossless, on_keys_beside, put_layer,
-    runs, shortcuts_beside, switch_own, Making,
+    runs, shortcuts_beside, stored_form, switch_own, Making,
 };
 use crate::append_text::KeyPlatform;
 use crate::settings::AppSettings;
@@ -49,7 +49,8 @@ pub enum Taken {
 /// - One a person changed is held as such, noted beside the lists here.
 /// - One the lists say all of is what they make here. A profile that held
 ///   it as its own does so here too, also where its lists equal the
-///   defaults'.
+///   defaults': as one the lists make where its switch of the names' check
+///   keeps it its own, else as one a person changed.
 /// - A profile that followed the defaults there follows them here, as far
 ///   as its lists do.
 pub fn take(
@@ -67,15 +68,19 @@ pub fn take(
     let file = profile.values.workflow.take();
     // With another switch of the names' check alone it would take a copy of
     // the defaults' changed workflow (`settle`).
-    let follows =
-        !lists_own(profile) && (changed_here || !switch_own(profile, defaults.word_list_llm_check));
+    let by_its_switch = switch_own(profile, defaults.word_list_llm_check);
+    let follows = !lists_own(profile) && (changed_here || !by_its_switch);
     let mut values = profile.values.clone();
     let Some(stored) = file.filter(|stored| !lossless(stored)) else {
         if own != Some(true) || !follows {
             return Taken::AsHere;
         }
         let made = from_lists(&values, making.hold_ms, platform, making.library);
-        put_layer(settings, id, as_changed(&values, &made, &making), true);
+        let ours = match by_its_switch {
+            true => stored_form(&made.workflow, &making.checksum(&values), true),
+            false => as_changed(&values, &made, &making),
+        };
+        put_layer(settings, id, ours, true);
         return Taken::Own;
     };
     if own == Some(false) {

@@ -1016,10 +1016,10 @@ fn the_end_a_tapped_start_key_is_expected_to_take_is_the_workflow_s() {
         differ.len(),
         differ.join("\n")
     );
-    assert_eq!((compared, not_by_its_tap), (39, 229));
+    assert_eq!((compared, not_by_its_tap), (39, 247));
     assert_eq!(
         why_not.into_iter().collect::<Vec<_>>(),
-        [("its next tap does nothing in the recording", 229)]
+        [("its next tap does nothing in the recording", 247)]
     );
 }
 

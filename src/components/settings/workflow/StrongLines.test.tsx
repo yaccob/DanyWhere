@@ -1,6 +1,8 @@
-// DanyWhere: pointing at a box, a circle or a line of the workflow's
-// diagram, or having the keyboard on one, makes its lines stand out and dims
-// the others (user, 2026-12-23). The diagram itself stays the drawer's.
+// DanyWhere: pointing at a box or a circle of the workflow's diagram, or
+// having the keyboard on one, makes every way that leads to it and on from it
+// stand out, over all steps up to rest (user, 2026-12-27), and lights the boxes
+// and circles on them; pointing at a line makes that one stand out. The other
+// lines are dimmed. The diagram itself stays the drawer's.
 // Where things lie is read from the drawn picture; the frame has a size
 // here, so the picture is shown smaller than it is drawn.
 import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
@@ -13,6 +15,8 @@ import {
 } from "@testing-library/react";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
+import many from "@/lib/workflowDiagram/testdata/manyKeys.json";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { settingsWith } from "@/test/fixtures";
 import { mockCommand, ok } from "@/test/bindings-mock";
 import { withSizes } from "@/test/layout";
@@ -97,12 +101,30 @@ const strongWays = () =>
       .querySelectorAll("[data-line][marker-end]"),
   ].map((line) => line.getAttribute("d")!);
 
+/** The boxes and circles lit with them, as "box 3" or "circle 1". */
+const litParts = () =>
+  [
+    ...document.querySelectorAll(
+      "[data-testid=workflow-lit-parts] [data-on-way]",
+    ),
+  ]
+    .map((part) => part.getAttribute("data-on-way")!)
+    .sort();
+
+/** The frame around the part the keyboard is at. */
+const stands = () => [
+  ...document.querySelectorAll("[data-testid=workflow-marks] [data-stands]"),
+];
+
 type Point = [number, number];
+/** The room beside a picture drawn anew, whose boxes stay where they were. */
+const roomAt = (side: "paddingLeft" | "paddingTop") =>
+  parseFloat((frame().firstElementChild as HTMLElement).style[side]) || 0;
 const moveTo = ([x, y]: Point, more = {}) =>
   act(async () => {
     fireEvent.pointerMove(frame(), {
-      clientX: x * scale() - frame().scrollLeft,
-      clientY: y * scale() - frame().scrollTop,
+      clientX: x * scale() + roomAt("paddingLeft") - frame().scrollLeft,
+      clientY: y * scale() + roomAt("paddingTop") - frame().scrollTop,
       ...more,
     });
   });
@@ -139,6 +161,66 @@ const touches = (circle: Element, [x, y]: Point) => {
   return Math.abs(Math.hypot(x - cx, y - cy) - r) < 0.7;
 };
 
+/** The ways to `start` and on from it, worked out from where the picture's
+ * lines begin and end: over the lines again and again until none is new. */
+const waysOn = (start: string) => {
+  const nameOf = (at: Point) => {
+    const circle = circles().find((one) => touches(one, at));
+    if (circle) return `circle ${circle.getAttribute("data-state")}`;
+    const box = boxes().find((one) => {
+      const rect = one.querySelector("rect")!;
+      const [x, y] = [n(rect, "x"), n(rect, "y")];
+      return (
+        [x, x + n(rect, "width")].some(
+          (side) => Math.abs(side - at[0]) < 0.7,
+        ) &&
+        at[1] > y - 0.7 &&
+        at[1] < y + n(rect, "height") + 0.7
+      );
+    })!;
+    return `box ${box.getAttribute("data-box")}`;
+  };
+  // Rest is the leftmost circle.
+  const [first] = circles().sort((a, b) => inCircle(a)[0] - inCircle(b)[0]);
+  const rest = `circle ${first.getAttribute("data-state")}`;
+  const joins = wayEnds().map(({ at }) => {
+    const from = nameOf(at[0]);
+    const to = nameOf(at[at.length - 1]);
+    const line = to.startsWith("box ")
+      ? to.replace("box", "into")
+      : from.replace("box", "out of");
+    return { from, to, line };
+  });
+  // A box without a line on leads back to rest, in a ball.
+  for (const box of boxes()) {
+    const from = `box ${box.getAttribute("data-box")}`;
+    if (!joins.some((join) => join.from === from))
+      joins.push({ from, to: rest, line: from.replace("box", "out of") });
+  }
+  const lines = new Set<string>();
+  const parts = new Set([start]);
+  for (const [near, far] of [
+    ["from", "to"],
+    ["to", "from"],
+  ] as const) {
+    const reached = new Set([start]);
+    for (let before = -1; before !== reached.size; ) {
+      before = reached.size;
+      for (const join of joins) {
+        const at = join[near];
+        if (!reached.has(at) || (at === rest && start !== rest)) continue;
+        lines.add(join.line);
+        reached.add(join[far]);
+      }
+    }
+    for (const part of reached) parts.add(part);
+  }
+  return { lines: [...lines].sort(), parts: [...parts].sort() };
+};
+const waysOnBox = (box: Element) =>
+  waysOn(`box ${box.getAttribute("data-box")}`).lines;
+const nowOut = () => ({ lines: strong(), parts: litParts() });
+
 test("at rest nothing stands out, and pointing never touches the picture", async () => {
   await show();
   const before = holder().innerHTML;
@@ -151,27 +233,35 @@ test("at rest nothing stands out, and pointing never touches the picture", async
   expect(holder().innerHTML === before).toBe(true);
 });
 
-test("on a box its way in and its way out stand out, back to rest too", async () => {
+test("on a box or a circle every way to it and on from it stands out over all steps up to rest, with the boxes and circles on them, and nothing else", async () => {
   await show();
-  for (const box of boxes()) {
-    const k = box.getAttribute("data-box");
-    await moveTo(inBox(box));
-    expect(strong()).toEqual([`into ${k}`, `out of ${k}`]);
+  const seen = new Set<number>();
+  const on = [
+    ...boxes().map((box) => ({
+      part: `box ${box.getAttribute("data-box")}`,
+      at: inBox(box),
+    })),
+    ...circles().map((circle) => ({
+      part: `circle ${circle.getAttribute("data-state")}`,
+      at: inCircle(circle),
+    })),
+  ];
+  for (const { part, at } of on) {
+    await moveTo(at);
+    expect({ part, ...nowOut() }).toEqual({ part, ...waysOn(part) });
+    seen.add(strong()!.length);
   }
-});
-
-test("on a circle every line that ends or begins there stands out, and no other", async () => {
-  await show();
-  for (const circle of circles()) {
-    await moveTo(inCircle(circle));
-    const its = wayEnds()
-      .filter(({ at }) =>
-        [at[0], at[at.length - 1]].some((p) => touches(circle, p)),
-      )
-      .map(({ d }) => d);
-    expect(its.length).toBeGreaterThan(0);
-    expect(strongWays().sort()).toEqual(its.sort());
-  }
+  // Some parts have more ways than others, and most not all.
+  expect(seen.size).toBeGreaterThan(3);
+  expect(Math.min(...seen)).toBeLessThan(2 * boxes().length);
+  // Nothing of what is lit can be met by a click, and it is lit once.
+  expect(
+    screen.getByTestId("workflow-lit-parts").getAttribute("class"),
+  ).toContain("pointer-events-none");
+  expect(frame().dataset.ways).toBe("");
+  await leave();
+  expect(nowOut()).toEqual({ lines: null, parts: [] });
+  expect(frame().dataset.ways).toBe(undefined);
 });
 
 test("near a line it stands out alone, and a click there still opens nothing", async () => {
@@ -180,6 +270,7 @@ test("near a line it stands out alone, and a click there still opens nothing", a
     // Just behind its beginning, a little beside it.
     await moveTo([at[0][0] + 5, at[0][1] + 1]);
     expect(strongWays()).toEqual([d]);
+    expect(litParts()).toEqual([]);
   }
   await act(async () => {
     const on = { button: 0, clientX: 10, clientY: 10 };
@@ -195,9 +286,9 @@ test("near a line it stands out alone, and a click there still opens nothing", a
 
 test("also where the workflow can't be changed", async () => {
   await show(false);
-  const box = boxes()[0];
+  const box = boxes()[1];
   await moveTo(inBox(box));
-  expect(strong()?.length).toBe(2);
+  expect(nowOut()).toEqual(waysOn(`box ${box.getAttribute("data-box")}`));
 });
 
 test("a finger points at nothing before it presses", async () => {
@@ -217,8 +308,8 @@ test("the picture moves under a pointer that stays: what is under it now counts"
     frame().scrollTop += (by - ay) * scale();
     fireEvent.scroll(frame());
   });
-  const k = second.getAttribute("data-box");
-  expect(strong()).toEqual([`into ${k}`, `out of ${k}`]);
+  expect(waysOnBox(second)).not.toEqual(waysOnBox(first));
+  expect(strong()).toEqual(waysOnBox(second));
 });
 
 test("the page scrolls under a pointer that stays, and some browsers say so by what it is over only", async () => {
@@ -246,14 +337,13 @@ test("the page scrolls under a pointer that stays, and some browsers say so by w
       clientY: y * scale(),
     });
   });
-  const k = second.getAttribute("data-box");
-  expect(strong()).toEqual([`into ${k}`, `out of ${k}`]);
+  expect(waysOnBox(second)).not.toEqual(waysOnBox(first));
+  expect(strong()).toEqual(waysOnBox(second));
 });
 
 test("while the picture is dragged the same lines stay", async () => {
   await show();
   const [first] = boxes();
-  const k = first.getAttribute("data-box");
   const [x, y] = inBox(first).map((v) => v * scale());
   await moveTo(inBox(first));
   await act(async () => {
@@ -263,7 +353,7 @@ test("while the picture is dragged the same lines stay", async () => {
     fireEvent.pointerOver(frame(), there);
     fireEvent.pointerMove(frame(), there);
   });
-  expect(strong()).toEqual([`into ${k}`, `out of ${k}`]);
+  expect(strong()).toEqual(waysOnBox(first));
 });
 
 test("the keyboard on a box's or a circle's button does the same, a pointer that moves goes first, and leaving puts all back", async () => {
@@ -274,18 +364,35 @@ test("the keyboard on a box's or a circle's button does the same, a pointer that
   for (const box of boxes()) {
     const k = box.getAttribute("data-box");
     await act(async () => button(`box ${k}`).focus());
-    expect(strong()).toEqual([`into ${k}`, `out of ${k}`]);
+    expect(nowOut()).toEqual(waysOn(`box ${k}`));
+    // Among all that is lit one sees which box it is, by its frame.
+    const [frameOf, ...more] = stands();
+    expect(more.length).toBe(0);
+    const inside = box.querySelector("rect")!;
+    const middle = (el: Element) =>
+      [n(el, "x") + n(el, "width") / 2, n(el, "y") + n(el, "height") / 2].map(
+        Math.round,
+      );
+    expect(middle(frameOf)).toEqual(middle(inside));
+    // It is filled once, with the others on its ways.
+    expect(frameOf.getAttribute("fill")).toBe("none");
+    expect(frameOf.getAttribute("class")).not.toContain("fill-");
   }
   const circle = circles()[1];
   await moveTo(inCircle(circle));
+  expect(stands().length).toBe(0);
   const byPointer = strong();
   await leave();
   await act(async () =>
     button(`circle ${circle.getAttribute("data-state")}`).focus(),
   );
   expect(strong()).toEqual(byPointer);
-  const box = boxes()[0];
+  // One whose ways aren't the circle's.
+  const box = boxes().find(
+    (one) => waysOnBox(one).length < (byPointer?.length ?? 0),
+  )!;
   await moveTo(inBox(box));
+  expect(strong()).toEqual(waysOnBox(box));
   expect(strong()).not.toEqual(byPointer);
   await leave();
   expect(strong()).toEqual(byPointer);
@@ -298,9 +405,7 @@ test("the keyboard comes to another part while the pointer rests on one: the key
   const list = screen.getByTestId("workflow-list");
   const [first, second, third] = boxes().map((box) => ({
     at: inBox(box),
-    lines: ["into", "out of"].map(
-      (way) => `${way} ${box.getAttribute("data-box")}`,
-    ),
+    lines: waysOnBox(box),
     button: list.querySelector<HTMLElement>(
       `[data-opens="box ${box.getAttribute("data-box")}"]`,
     )!,
@@ -342,14 +447,14 @@ test("a window that is closed or left with the pointer on a box shows the pictur
   await show();
   const [first] = boxes();
   await moveTo(inBox(first));
-  expect(strong()?.length).toBe(2);
+  expect(strong()).toEqual(waysOnBox(first));
   // Closing only hides it, and no pointer leaves a hidden window.
   await act(async () => {
     window.dispatchEvent(new Event("blur"));
   });
   expect(strong()).toBe(null);
   await moveTo(inBox(first));
-  expect(strong()?.length).toBe(2);
+  expect(strong()).toEqual(waysOnBox(first));
 });
 
 test("a picture made small dims its thin lines less", async () => {
@@ -396,4 +501,57 @@ test("what never happens stays grey and dashed as it stands out, in light and da
   } finally {
     delete document.documentElement.dataset.theme;
   }
+});
+
+test("nothing that stands out carries the mark of a setting the search found, which has an outline and goes dark again", async () => {
+  const css = await Bun.file(`${import.meta.dir}/../../../App.css`).text();
+  const marks = new Set(
+    [...css.matchAll(/^\s*((?:\[data-[\w-]+\])+)\s*\{/gm)].map(([, of]) => of),
+  );
+  expect([...marks]).toContain("[data-lit]");
+  await show();
+  await moveTo(inBox(boxes()[0]));
+  expect(litParts().length).toBeGreaterThan(1);
+  const marked = [frame(), ...frame().querySelectorAll("*")].filter((el) =>
+    [...marks].some((mark) => el.matches(mark)),
+  );
+  expect(
+    marked.map((el) => el.getAttribute("data-testid") ?? el.tagName),
+  ).toEqual([]);
+});
+
+test("another picture under a pointer that stays, and the one before back: only ways of the picture shown stand out", async () => {
+  const first = VIEWS["factory-macos"];
+  const second = (many as unknown as typeof VIEWS)["3"];
+  await show(true, first);
+  const box = boxes()[2];
+  await moveTo(inBox(box));
+  const before = { picture: holder().innerHTML, out: nowOut() };
+  let delay = 100;
+  const turnTo = async (view: WorkflowView) => {
+    const was = holder().innerHTML;
+    mockCommand("getWorkflowView", async () => ok(structuredClone(view)));
+    delay += 1;
+    act(() =>
+      useSettingsStore.setState((state) => ({
+        settings: { ...state.settings!, paste_delay_ms: delay },
+      })),
+    );
+    await waitFor(() => expect(holder().innerHTML === was).toBe(false), {
+      timeout: 30_000,
+    });
+    // Before the pointer moves again.
+    const ways = wayEnds().map(({ d }) => d);
+    if (strong())
+      expect(strongWays().filter((d) => !ways.includes(d))).toEqual([]);
+  };
+  await turnTo(second);
+  for (const one of boxes().filter((_, i) => i % 5 === 0)) {
+    await moveTo(inBox(one));
+    expect(nowOut()).toEqual(waysOn(`box ${one.getAttribute("data-box")}`));
+  }
+  await turnTo(first);
+  expect(holder().innerHTML === before.picture).toBe(true);
+  await moveTo(inBox(boxes()[2]));
+  expect(nowOut()).toEqual(before.out);
 });

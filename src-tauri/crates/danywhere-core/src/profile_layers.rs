@@ -79,6 +79,12 @@ pub struct OwnEntries {
     /// Entries of the defaults the profile switched off, by id.
     #[serde(default)]
     pub off: BTreeSet<String>,
+    /// Entries the profile had switched off when the defaults lost them, by
+    /// id. Nothing follows from them until an undo brings one back to the
+    /// defaults, which stays switched off here then ([`had_off`]); one the
+    /// defaults get otherwise is the profile's too.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub gone: BTreeSet<String>,
 }
 
 impl OwnEntries {
@@ -86,6 +92,15 @@ impl OwnEntries {
     pub fn is_empty(&self) -> bool {
         self.own.is_empty() && self.off.is_empty()
     }
+}
+
+/// Whether `profile` had entry `id` of `list` switched off when the
+/// defaults lost it: an undo that brings it back there leaves it switched
+/// off here, also in a profile that wasn't there yet when it was lost (an
+/// import, whose file names it).
+pub fn had_off(profile: &Profile, list: &str, id: &str) -> bool {
+    let held = profile.own_entries.get(list);
+    held.is_some_and(|held| held.gone.contains(id))
 }
 
 /// How the entries of a list field are told apart.
@@ -342,17 +357,21 @@ fn compare_list(key: EntryKey, defaults: &Value, profile: &Value) -> OwnEntries 
             .filter(|(id, _)| find(&mine, id).is_none())
             .map(|(id, _)| id.clone())
             .collect(),
+        gone: BTreeSet::new(),
     }
 }
 
-/// Drops own ids the profile's list no longer has and switched-off ids the
-/// defaults no longer have.
+/// Drops own ids the profile's list no longer has; switched-off ids the
+/// defaults no longer have are noted as gone until they have them again.
 fn tidy_list(key: EntryKey, defaults: &Value, profile: &Value, own: &mut OwnEntries) {
     let defaults = entries(key, Some(defaults));
     let mine = entries(key, Some(profile));
     own.own.retain(|id| find(&mine, id).is_some());
-    own.off
-        .retain(|id| find(&defaults, id).is_some() && !own.own.contains(id));
+    let theirs = |id: &String| find(&defaults, id).is_some();
+    let lost = own.off.iter().filter(|id| !theirs(id)).cloned();
+    own.gone.extend(lost);
+    own.gone.retain(|id| !theirs(id) && !own.own.contains(id));
+    own.off.retain(|id| theirs(id) && !own.own.contains(id));
 }
 
 // ---- Fields --------------------------------------------------------------
@@ -526,7 +545,9 @@ fn recompute(json: impl JsonConversion, profile: &mut Profile, defaults: &Fields
             );
         }
     }
-    profile.own_entries.retain(|_, held| !held.is_empty());
+    profile
+        .own_entries
+        .retain(|_, held| !held.is_empty() || !held.gone.is_empty());
     let mut changed = (profile.own.clone(), profile.own_entries.clone()) != before;
     let effective = effective_fields(
         LIST_FIELDS,
@@ -665,7 +686,7 @@ pub fn own_where_different(profile: &mut Profile, defaults: &ProfileValues, fiel
             held.own.extend(found.own);
             held.off.extend(found.off);
             let changed = *held != before;
-            if held.is_empty() {
+            if held.is_empty() && held.gone.is_empty() {
                 profile.own_entries.remove(field);
             }
             changed
@@ -1005,6 +1026,7 @@ pub fn hold_value(settings: &mut AppSettings, id: &str, field: &str) -> Result<(
                             .filter(|(id, _)| find(&mine, id).is_none())
                             .map(|(id, _)| id.clone())
                             .collect(),
+                        gone: BTreeSet::new(),
                     },
                 );
             }
@@ -1187,14 +1209,17 @@ pub fn reset_entry(
         if let Some(held) = s.profiles[index].own_entries.get_mut(field) {
             held.own.remove(entry_id);
             held.off.remove(entry_id);
+            held.gone.remove(entry_id);
         }
         Ok(())
     })
 }
 
+mod in_file;
 mod reset;
 pub mod taken_back;
 mod together;
+pub use in_file::HeldOwn;
 pub use reset::{reset_or_name, reset_profile, reset_values, ResetRefused, ResetValue};
 pub use together::{set_default_values, set_profile_values};
 

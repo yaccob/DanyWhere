@@ -96,6 +96,7 @@ const model = (
   offered: true,
   suitable: true,
   languages,
+  shortage: null,
   ...more,
 });
 

@@ -810,7 +810,10 @@ impl Session for AppPorts {
     }
 
     fn cancelled(&self) -> bool {
-        self.rm.was_cancelled_since(self.cancel_generation)
+        // DanyWhere: once its text is on its way in, a cancel of the next
+        // dictation isn't this one's (`insert_now`).
+        self.waiting
+            .cancelled_or(|| self.rm.was_cancelled_since(self.cancel_generation))
     }
 
     fn owns_ui(&self) -> bool {

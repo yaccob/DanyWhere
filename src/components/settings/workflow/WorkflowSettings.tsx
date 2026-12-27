@@ -432,7 +432,6 @@ export const WorkflowSettings: React.FC = () => {
   useLayoutEffect(() => {
     if (!undoable && document.activeElement?.matches(":disabled")) keepFocus();
   }, [undoable, keepFocus]);
-  const circleIn = (number: number) => drawnName(number, drawn!, t);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -440,10 +439,10 @@ export const WorkflowSettings: React.FC = () => {
         box
           ? t("settings.workflow.edit.boxIn", {
               event: box.event,
-              circle: circleIn(box.from),
+              circle: drawnName(box.from, drawn!, t, "in"),
             })
           : t("settings.workflow.edit.addFrom", {
-              circle: circleIn(circle!.number),
+              circle: drawnName(circle!.number, drawn!, t, "from"),
             })
       }
       onClose={close}

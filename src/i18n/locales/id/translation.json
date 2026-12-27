@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Pascaproses di Server",
-        "description": "Siapa yang melakukan pascaproses dikte saat sebuah server digunakan. Secara bawaan, penyedia yang diatur di tiap profil yang melakukannya, dari komputer ini.",
+        "description": "Siapa yang melakukan pascaproses dikte saat sebuah server digunakan. Secara bawaan, penyedia yang diatur yang melakukannya, dari komputer ini.",
         "who": {
           "label": "Pascaproses oleh",
-          "off": "Penyedia yang diatur di profil, dari komputer ini",
+          "off": "Penyedia yang diatur, dari komputer ini",
           "model": "{{model}} di server",
           "modelNotOffered": "{{model}} di server (saat ini tidak ditawarkan)",
-          "forward": "Penyedia yang diatur di profil, melalui server",
-          "forwardNotOffered": "Penyedia yang diatur di profil, melalui server (saat ini tidak ditawarkan)"
+          "forward": "Penyedia yang diatur, melalui server",
+          "forwardNotOffered": "Penyedia yang diatur, melalui server (saat ini tidak ditawarkan)"
         },
         "modelNote": "Dikte dikirim ke server; tidak ada penyedia lain yang menerimanya.",
-        "forwardNote": "Dikte dan kunci API profil dikirim ke server, yang lalu menanyakan penyedia.",
-        "forwardHeldBack": "Penerusan ke penyedia yang diatur di profil dimatikan: penerusan dipilih melalui koneksi terenkripsi, dan alamat server kini tidak terenkripsi, sehingga kunci API profil akan terkirim tanpa enkripsi. Pilih lagi untuk tetap meneruskan, atau beri server alamat terenkripsi (wss:// atau https://), maka penerusan kembali.",
-        "forwardsTo": "Dikte dan kunci API profil dikirim ke server, yang meneruskan dikte ke {{recipient}}.",
+        "forwardNote": "Dikte dan kunci API Anda untuk penyedia dikirim ke server, yang lalu bertanya ke penyedia itu.",
+        "forwardHeldBack": "Penerusan ke penyedia yang diatur dimatikan: penerusan dipilih melalui koneksi terenkripsi, dan alamat server kini tidak terenkripsi, sehingga kunci API Anda untuk penyedia akan terkirim tanpa enkripsi. Pilih lagi untuk tetap meneruskan, atau beri server alamat terenkripsi (wss:// atau https://), maka penerusan kembali.",
+        "forwardsTo": "Dikte dan kunci API Anda untuk penyedia dikirim ke server, yang meneruskan dikte ke {{recipient}}.",
         "notHandedOn": "Server tidak meneruskan apa pun: komputer ini menanyai {{recipient}} sendiri.",
         "fallbackTo": "Jika server tidak melakukan pascaproses, komputer ini mengirim dikte ke {{recipient}}.",
         "fallback": {
           "label": "Jika server tidak melakukan pascaproses",
           "keepText": "Sisipkan teks seperti yang didiktekan",
-          "profileProvider": "Gunakan penyedia yang diatur di profil, disertai peringatan"
+          "profileProvider": "Gunakan penyedia yang diatur, disertai peringatan"
         },
         "noServer": "Tidak ada server yang diatur.",
         "noSession": "Saat ini tidak ada koneksi ke server.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke “{{provider}}”.",
         "llmCheckDescriptionServer": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke model bahasa {{server}}.",
         "llmCheckDescriptionOwnServer": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke model bahasa server DanyWhere.",
-        "llmCheckDescriptionServerForward": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke {{server}}, yang meneruskannya ke “{{provider}}” dengan kunci API profil.",
-        "llmCheckDescriptionServerForwardInDefaults": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke {{server}}, yang meneruskannya ke “{{provider}}” dengan kunci API pengaturan dasar.",
+        "llmCheckDescriptionServerForward": "Hanya pada dikte dengan kata yang mirip entri daftar kata. Seluruh dikte lalu dikirim ke {{server}}, yang meneruskannya ke “{{provider}}” dengan kunci API Anda untuk penyedia itu.",
         "llmCheckNeedsModel": "Memerlukan penyedia pascaproses dengan model, atau server dengan model bahasa yang menuliskan dikte Anda.",
         "llmCheckServerTooOld": "Tidak sekarang: {{server}} menjalankan versi lama yang tidak dapat memeriksa nama, dan saat server tidak melakukan pascaproses Anda menyimpan teks seperti yang didiktekan. Perbarui server, atau di halaman {{page}} atur “{{fallback}}” ke “{{choice}}”: maka “{{provider}}” memeriksanya.",
         "llmCheckNever": "Tidak selama pascaproses diatur ke “{{mode}}”: saat itu tidak ada yang dikirim ke penyedia.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}” aktif di sini: {{profiles}}. Menghapusnya akan mengeluarkannya dari semuanya.",
           "runsAlone": "Prompt ini masih berisi ${output}, jadi ia berjalan sendiri: selama aktif, prompt aktif lainnya tidak diikutkan.",
           "runsAloneBadge": "Berjalan sendiri",
+          "unsaved": "Belum disimpan",
           "length_zero": "{{count}} karakter",
           "length_one": "{{count}} karakter",
           "length_two": "{{count}} karakter",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Belum diukur dalam bahasa {{languages}}",
             "cleansUpBadly": "Tidak merapikan dikte dengan andal dalam bahasa {{languages}}",
             "suggestedFor": "Disarankan untuk komputer ini dan dikte dalam bahasa {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} memerlukan memori {{need}}, dan komputer ini punya {{have}} untuk sebuah model. Model ini terlalu besar untuk komputer ini.",
+            "graphics": "{{name}} memerlukan memori grafis {{need}}, dan grafis komputer ini punya {{have}}. Model ini terlalu besar untuk komputer ini.",
+            "graphicsUnknown": "{{name}} memerlukan memori grafis {{need}}. DanyWhere tidak bisa memastikan komputer ini punya sebanyak itu.",
+            "plain": "{{name}} terlalu besar untuk komputer ini.",
+            "stays": "Model ini sudah diunduh dan tetap dipakai; mungkin lambat atau gagal dimuat.",
+            "unusable": "Model ini sudah diunduh, tetapi DanyWhere tidak bisa memakainya di komputer ini. Berkasnya tetap ada sampai Anda menghapusnya.",
+            "noneFits": "Tidak ada model lokal yang muat di komputer ini.",
+            "useInstead": "Pakai {{name}} saja",
+            "downloadAnyway": "Tetap unduh …",
+            "downloadConfirm": "Unduh {{size}} meskipun terlalu besar"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} di komputer ini; server tidak diminta",
           "viaServer": "{{step}} melalui server {{server}}",
           "viaServerUnnamed": "{{step}} melalui server",
-          "providerUnreachable": "{{step}} oleh penyedia yang diatur di profil, karena server tidak menjawab",
-          "providerFailed": "{{step}} oleh penyedia yang diatur di profil, karena server tidak dapat melakukannya",
-          "providerNotOffered": "{{step}} oleh penyedia yang diatur di profil, karena server tidak menawarkan pascaproses yang dipilih",
+          "providerUnreachable": "{{step}} oleh penyedia yang diatur saat itu, karena server tidak menjawab",
+          "providerFailed": "{{step}} oleh penyedia yang diatur saat itu, karena server tidak dapat melakukannya",
+          "providerNotOffered": "{{step}} oleh penyedia yang diatur saat itu, karena server tidak menawarkan pascaproses yang dipilih",
           "ai": "Dipascaproses",
           "aiPrompt": "Dipascaproses dengan “{{prompt}}”",
           "user": "Diedit oleh Anda",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Dikirim ke server: {{items}}",
         "viaServer": "Dikirim ke server {{server}} dan melaluinya ke {{provider}}: {{items}}",
         "viaServerUnnamed": "Dikirim ke server dan melaluinya ke {{provider}}: {{items}}",
-        "keyToServer": "Kunci API profil untuk {{provider}} ikut dikirim ke server.",
+        "keyToServer": "Kunci API Anda untuk {{provider}} ikut dikirim ke server.",
         "failedTo": "Dikirim ke {{provider}}, tanpa hasil: {{items}}",
         "failedMaybeTo": "Mungkin sampai ke {{provider}}; tidak ada jawaban: {{items}}",
         "failedToUnknown": "Dikirim ke penyedia pascaproses, tanpa hasil: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Mungkin sampai ke server; tidak ada jawaban: {{items}}",
         "failedPassedOn": "Server meneruskannya ke {{provider}}.",
         "failedMaybePassedOn": "Server mungkin meneruskannya ke {{provider}}.",
-        "keyMaybeToServer": "Kunci API profil untuk {{provider}} mungkin ikut dikirim ke server.",
+        "keyMaybeToServer": "Kunci API Anda untuk {{provider}} mungkin ikut dikirim ke server.",
         "fromHistory": "Dari Riwayat: {{sent}}",
         "unknownWhetherSent": "Pascaproses tidak memberi hasil. Tidak diketahui apakah dikte dikirim untuk itu.",
         "notCertain": "Tidak pasti, tidak ada jawaban: {{sent}}",
@@ -2869,7 +2881,7 @@
     },
     "collectedContext": {
       "title": "Potongan",
-      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang dipascaproses dan akhirnya membawa potongan konteks (\"Bawa potongan konteks\" di alur kerja, aktif sejak awal), ke penyedia yang memprosesnya. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, dipascaproses atau tidak. Jika dikte itu dipascaproses, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang. Setelah dimasukkan, potongan teks tetap ada tetapi nonaktif: hanya instruksi lisan tanpa dikte yang mengerjakannya lagi, sampai Anda mengaktifkannya, menambahkan teks baru, atau menghapusnya.",
+      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang dipascaproses dan akhirnya membawa potongan konteks (“Bawa potongan konteks” di alur kerja, aktif sejak awal), ke penyedia yang memprosesnya. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, dipascaproses atau tidak. Jika dikte itu dipascaproses, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang. Setelah dimasukkan, potongan teks tetap ada tetapi nonaktif: hanya instruksi lisan tanpa dikte yang mengerjakannya lagi, sampai Anda mengaktifkannya, menambahkan teks baru, atau menghapusnya.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
       "emptyWithoutKeys": "Belum ada potongan. Tambah ke Konteks belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "notOnThisSystem": "Menambah potongan belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Dipasang setelah dikte",
     "updateInstallsAtQuit": "Dipasang saat DanyWhere ditutup",
     "restarting": "Memulai ulang...",
+    "installing": "Menginstal...",
     "checkForUpdates": "Periksa pembaruan",
     "skippedHint": "Anda melewati versi ini. Klik untuk membaca yang baru; di Pembaruan, “Tampilkan lagi” menawarkannya kembali."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Upaya Ditolak",
     "postProcessEffortRefused": "{{model}} menolak upaya yang dipilih, jadi teks datang dengan bawaan model. Pilih upaya lain, atau “Bawaan model”, di samping model pascaproses.",
     "serverDidNotPostProcessTitle": "Tanpa Pascaproses dari Server",
-    "serverDidNotPostProcess": "Server tidak menjawab atau tidak dapat melakukannya, jadi penyedia yang diatur di profil yang melakukan pascaproses dari komputer ini.",
+    "serverDidNotPostProcess": "Server tidak menjawab atau tidak dapat melakukannya, jadi penyedia yang diatur yang melakukan pascaproses dari komputer ini.",
     "wordListCheckFailedTitle": "Pemeriksaan Nama Gagal",
     "wordListCheckFailed": {
       "provider": "Pemeriksaan daftar kata tidak berjalan: penyedia menolaknya atau tidak dapat dijangkau. Teksmu disisipkan tanpa pemeriksaan. Periksa penyedia dan kunci di Pascaproses.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "Teks mungkin dikirim ke server DanyWhere ({{country}}) untuk memeriksa nama dalam daftar kata Anda.",
       "via": "Teks lewat {{server}}.",
       "viaService": "Teks lewat server DanyWhere ({{country}}).",
-      "fallback": "Server tidak melakukan pascaproses, jadi komputer ini bertanya ke penyedia profil.",
+      "fallback": "Server tidak melakukan pascaproses, jadi komputer ini bertanya ke penyedia yang diatur.",
       "withAudio": {
         "postProcessing": "Teks juga dikirim ke sana, untuk pascaproses.",
         "mayCheckNames": "Teks mungkin juga dikirim ke sana, untuk memeriksa nama dalam daftar kata Anda."
@@ -3929,12 +3942,13 @@
       "loading": "Mengunduh … {{percent}} %",
       "loadingNoSize": "Mengunduh …",
       "keepDictating": "Anda dapat menutup ini dan terus mendikte. DanyWhere baru dimulai ulang setelah semuanya terunduh.",
+      "keepDictatingAtQuit": "Anda dapat menutup ini dan terus mendikte. Setelah semuanya terunduh, {{version}} diinstal saat Anda keluar dari DanyWhere.",
       "waits": "Terunduh. Dikte sedang berjalan: DanyWhere dimulai ulang begitu teksnya dimasukkan.",
-      "atNextStart": "Hanya saat dimulai berikutnya",
+      "atNextStart": "Instal saat dimulai berikutnya",
+      "choices": "“{{atNextStart}}” mengunduh {{version}} sekarang dan menginstalnya saat Anda keluar dari DanyWhere. Dengan “{{later}}”, tidak ada yang diunduh.",
       "atQuit": "Versi {{version}} sudah diunduh dan akan diinstal saat Anda keluar dari DanyWhere.",
       "failed": "Tidak terinstal.",
       "keepsRunning": "Versi {{installed}} Anda tetap berjalan seperti biasa.",
-      "tryAgain": "Coba lagi",
       "password": "Sistem akan meminta kata sandi Anda saat instalasi, karena paket diinstal untuk semua pengguna komputer ini.",
       "homebrew": "Dipasang dengan Homebrew? Anda juga bisa memperbarui di Terminal:",
       "copyCommand": "Salin perintah",
@@ -3944,7 +3958,8 @@
       "packageManager": "Salinan ini diperbarui oleh sistem Anda, bukan oleh DanyWhere sendiri. Begitu pengelola paket Anda menawarkan {{version}}, versi itu datang bersama pembaruan sistem berikutnya.",
       "gotIt": "Mengerti",
       "openReleases": "Buka GitHub Releases",
-      "installing": "Menginstal {{version}} … DanyWhere akan mulai lagi sebentar lagi."
+      "installing": "Menginstal {{version}} … DanyWhere akan mulai lagi sebentar lagi.",
+      "installingAtQuit": "Menginstal {{version}} … Setelah itu DanyWhere ditutup."
     },
     "settings": {
       "checks": {

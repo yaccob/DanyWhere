@@ -133,7 +133,9 @@ pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Resul
 /// names `spoken_languages`, gets no words from the preview's model beside
 /// its own (`live_preview`), for the row of the setting to say; `None` when
 /// it does. The languages are the ones of the page the row is on (the
-/// defaults or a profile), which need not be the ones in use.
+/// defaults or a profile), which need not be the ones in use; the model is
+/// the one in use, which says whether a server shows its words or this
+/// computer has to.
 #[tauri::command]
 #[specta::specta]
 pub fn get_live_preview_unavailable(
@@ -141,8 +143,9 @@ pub fn get_live_preview_unavailable(
     selected_language: String,
     spoken_languages: Vec<String>,
 ) -> Option<danywhere_core::live_preview::PreviewUnavailable> {
+    let settings = crate::settings_store::get_settings(&app);
     app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
-        .preview_unavailable(&selected_language, &spoken_languages)
+        .preview_unavailable(&settings, &selected_language, &spoken_languages)
 }
 
 /// DanyWhere: the id of the speech model that shows the words of the

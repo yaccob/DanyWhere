@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Post-elaborazione sul server",
-        "description": "Chi post-elabora una dettatura quando si usa un server. Per impostazione predefinita lo fa il provider impostato in ogni profilo, da questo computer.",
+        "description": "Chi post-elabora una dettatura quando si usa un server. Per impostazione predefinita lo fa il provider impostato, da questo computer.",
         "who": {
           "label": "Post-elaborazione a cura di",
-          "off": "Il provider impostato nel profilo, da questo computer",
+          "off": "Il provider impostato, da questo computer",
           "model": "{{model}} sul server",
           "modelNotOffered": "{{model}} sul server (al momento non offerto)",
-          "forward": "Il provider impostato nel profilo, tramite il server",
-          "forwardNotOffered": "Il provider impostato nel profilo, tramite il server (al momento non offerto)"
+          "forward": "Il provider impostato, tramite il server",
+          "forwardNotOffered": "Il provider impostato, tramite il server (al momento non offerto)"
         },
         "modelNote": "La dettatura va al server; nessun altro provider la riceve.",
-        "forwardNote": "La dettatura e la chiave API del profilo vanno al server, che interroga il provider.",
-        "forwardHeldBack": "L'inoltro al provider impostato nel profilo è disattivato: è stato scelto su una connessione cifrata e l'indirizzo del server ora non è cifrato, quindi la chiave API del profilo uscirebbe in chiaro. Sceglilo di nuovo per inoltrare comunque, oppure dai al server un indirizzo cifrato (wss:// o https://) e tornerà.",
-        "forwardsTo": "La dettatura e la chiave API del profilo vanno al server, che inoltra la dettatura a {{recipient}}.",
+        "forwardNote": "La dettatura e la tua chiave API per il provider vanno al server, che interroga il provider.",
+        "forwardHeldBack": "L'inoltro al provider impostato è disattivato: è stato scelto su una connessione cifrata e l'indirizzo del server ora non è cifrato, quindi la tua chiave API per il provider uscirebbe in chiaro. Sceglilo di nuovo per inoltrare comunque, oppure dai al server un indirizzo cifrato (wss:// o https://) e tornerà.",
+        "forwardsTo": "La dettatura e la tua chiave API per il provider vanno al server, che inoltra la dettatura a {{recipient}}.",
         "notHandedOn": "Il server non inoltra nulla: questo computer interroga direttamente {{recipient}}.",
         "fallbackTo": "Se il server non esegue la post-elaborazione, questo computer invia la dettatura a {{recipient}}.",
         "fallback": {
           "label": "Se il server non post-elabora",
           "keepText": "Inserisci il testo così come è stato dettato",
-          "profileProvider": "Usa il provider impostato nel profilo, con un avviso"
+          "profileProvider": "Usa il provider impostato, con un avviso"
         },
         "noServer": "Non è impostato alcun server.",
         "noSession": "Al momento non c'è alcuna connessione con il server.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora a «{{provider}}».",
         "llmCheckDescriptionServer": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora al modello linguistico di {{server}}.",
         "llmCheckDescriptionOwnServer": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora al modello linguistico del server di DanyWhere.",
-        "llmCheckDescriptionServerForward": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora a {{server}}, che la passa a «{{provider}}» con la chiave API del profilo.",
-        "llmCheckDescriptionServerForwardInDefaults": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora a {{server}}, che la passa a «{{provider}}» con la chiave API delle impostazioni di base.",
+        "llmCheckDescriptionServerForward": "Solo nelle dettature con una parola simile a una voce dei tuoi elenchi di parole. L'intera dettatura va allora a {{server}}, che la passa a «{{provider}}» con la tua chiave API per quel provider.",
         "llmCheckNeedsModel": "Richiede un provider di post-elaborazione con un modello, o un server con un modello linguistico che trascrive le tue dettature.",
         "llmCheckServerTooOld": "Non ora: {{server}} usa una versione precedente che non sa controllare i nomi, e dove il server non esegue la post-elaborazione tieni il testo come dettato. Aggiorna il server, oppure nella pagina {{page}} imposta «{{fallback}}» su «{{choice}}»: allora li controlla «{{provider}}».",
         "llmCheckNever": "Non finché la post-elaborazione è impostata su «{{mode}}»: allora nulla va a un provider.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "«{{name}}» è attivo qui: {{profiles}}. Eliminarlo lo toglie da tutti.",
           "runsAlone": "Questo prompt contiene ancora ${output}, quindi viene eseguito da solo: finché è attivo, gli altri prompt attivi restano esclusi.",
           "runsAloneBadge": "Eseguito da solo",
+          "unsaved": "Non salvato",
           "length_zero": "{{count}} caratteri",
           "length_one": "{{count}} carattere",
           "length_two": "{{count}} caratteri",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Non ancora misurato in {{languages}}",
             "cleansUpBadly": "Non rifinisce le dettature in modo affidabile in {{languages}}",
             "suggestedFor": "Suggerito per questo computer e per dettare in {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} richiede {{need}} di memoria e questo computer ne ha {{have}} per un modello. È troppo grande per questo computer.",
+            "graphics": "{{name}} richiede {{need}} di memoria grafica e la grafica di questo computer ne ha {{have}}. È troppo grande per questo computer.",
+            "graphicsUnknown": "{{name}} richiede {{need}} di memoria grafica. DanyWhere non ha potuto verificare che questo computer ne abbia tanta.",
+            "plain": "{{name}} è troppo grande per questo computer.",
+            "stays": "È scaricato e resta in uso; può essere lento o non caricarsi.",
+            "unusable": "È scaricato, ma DanyWhere non può usarlo su questo computer. Il file resta finché non lo elimini.",
+            "noneFits": "Nessun modello locale sta in questo computer.",
+            "useInstead": "Usa invece {{name}}",
+            "downloadAnyway": "Scarica comunque …",
+            "downloadConfirm": "Scarica {{size}} anche se è troppo grande"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} su questo computer; il server non è stato interpellato",
           "viaServer": "{{step}} tramite il server {{server}}",
           "viaServerUnnamed": "{{step}} tramite il server",
-          "providerUnreachable": "{{step}} dal provider impostato nel profilo, perché il server non ha risposto",
-          "providerFailed": "{{step}} dal provider impostato nel profilo, perché il server non ci è riuscito",
-          "providerNotOffered": "{{step}} dal provider impostato nel profilo, perché il server non offre la post-elaborazione scelta",
+          "providerUnreachable": "{{step}} dal provider impostato allora, perché il server non ha risposto",
+          "providerFailed": "{{step}} dal provider impostato allora, perché il server non ci è riuscito",
+          "providerNotOffered": "{{step}} dal provider impostato allora, perché il server non offre la post-elaborazione scelta",
           "ai": "Post-elaborato",
           "aiPrompt": "Post-elaborato con «{{prompt}}»",
           "user": "Modificato da te",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Inviato al server: {{items}}",
         "viaServer": "Inviato al server {{server}} e, tramite questo, a {{provider}}: {{items}}",
         "viaServerUnnamed": "Inviato al server e, tramite questo, a {{provider}}: {{items}}",
-        "keyToServer": "Insieme è andata al server anche la chiave API del profilo per {{provider}}.",
+        "keyToServer": "Insieme è andata al server anche la tua chiave API per {{provider}}.",
         "failedTo": "Inviato a {{provider}}, senza risultato: {{items}}",
         "failedMaybeTo": "Forse arrivato a {{provider}}; non è giunta risposta: {{items}}",
         "failedToUnknown": "Inviato al fornitore della post-elaborazione, senza risultato: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Forse arrivato al server; non è giunta risposta: {{items}}",
         "failedPassedOn": "Il server l'ha passato a {{provider}}.",
         "failedMaybePassedOn": "Il server forse l'ha passato a {{provider}}.",
-        "keyMaybeToServer": "Insieme forse è andata al server anche la chiave API del profilo per {{provider}}.",
+        "keyMaybeToServer": "Insieme forse è andata al server anche la tua chiave API per {{provider}}.",
         "fromHistory": "Dalla cronologia: {{sent}}",
         "unknownWhetherSent": "La post-elaborazione non ha dato risultato. Non si sa se la dettatura sia stata inviata per farla.",
         "notCertain": "Non certo, nessuna risposta: {{sent}}",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Si installa dopo la dettatura",
     "updateInstallsAtQuit": "Si installa all'uscita da DanyWhere",
     "restarting": "Riavvio in corso...",
+    "installing": "Installazione...",
     "checkForUpdates": "Controlla aggiornamenti",
     "skippedHint": "Hai saltato questa versione. Fai clic per leggere le novità; in Aggiornamenti, «Mostrala di nuovo» la ripropone."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Sforzo rifiutato",
     "postProcessEffortRefused": "{{model}} ha rifiutato lo sforzo scelto, quindi il testo è arrivato con l'impostazione predefinita del modello. Scegli un altro sforzo, o «Predefinito del modello», accanto al modello di post-elaborazione.",
     "serverDidNotPostProcessTitle": "Il server non ha post-elaborato",
-    "serverDidNotPostProcess": "Il server non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato nel profilo da questo computer.",
+    "serverDidNotPostProcess": "Il server non ha risposto o non ci è riuscito, quindi ha post-elaborato il provider impostato da questo computer.",
     "wordListCheckFailedTitle": "Controllo dei nomi non riuscito",
     "wordListCheckFailed": {
       "provider": "Il controllo degli elenchi di parole non è stato eseguito: il provider l'ha rifiutato o non era raggiungibile. Il tuo testo è stato inserito senza il controllo. Controlla il provider e la chiave in Post-Elaborazione.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "Il testo può andare al server di DanyWhere ({{country}}) per controllare i nomi dei tuoi elenchi di parole.",
       "via": "Passa per {{server}}.",
       "viaService": "Passa per il server di DanyWhere ({{country}}).",
-      "fallback": "Il server non ha eseguito la post-elaborazione, quindi questo computer chiede al fornitore del profilo.",
+      "fallback": "Il server non ha eseguito la post-elaborazione, quindi questo computer chiede al provider impostato.",
       "withAudio": {
         "postProcessing": "Il testo va anche lì, per la post-elaborazione.",
         "mayCheckNames": "Il testo può andare anche lì, per controllare i nomi dei tuoi elenchi di parole."
@@ -3929,12 +3942,13 @@
       "loading": "Download in corso … {{percent}} %",
       "loadingNoSize": "Download in corso …",
       "keepDictating": "Puoi chiudere e continuare a dettare. DanyWhere si riavvia solo quando tutto è stato scaricato.",
+      "keepDictatingAtQuit": "Puoi chiudere e continuare a dettare. Quando tutto è stato scaricato, la {{version}} viene installata alla chiusura di DanyWhere.",
       "waits": "Scaricata. È in corso una dettatura: DanyWhere si riavvia non appena il suo testo è inserito.",
-      "atNextStart": "Solo al prossimo avvio",
+      "atNextStart": "Installa al prossimo avvio",
+      "choices": "«{{atNextStart}}» scarica ora la {{version}} e la installa quando chiudi DanyWhere. Con «{{later}}» non viene scaricato nulla.",
       "atQuit": "La versione {{version}} è stata scaricata e verrà installata quando chiuderai DanyWhere.",
       "failed": "Non installata.",
       "keepsRunning": "La tua versione {{installed}} continua a funzionare come prima.",
-      "tryAgain": "Riprova",
       "password": "Durante l'installazione il sistema ti chiede la password, perché il pacchetto viene installato per tutti gli utenti di questo computer.",
       "homebrew": "Installato con Homebrew? Puoi aggiornare anche nel Terminale:",
       "copyCommand": "Copia comando",
@@ -3944,7 +3958,8 @@
       "packageManager": "È il tuo sistema a mantenere aggiornata questa copia, non DanyWhere. Appena il gestore di pacchetti offrirà la {{version}}, arriverà con il prossimo aggiornamento del sistema.",
       "gotIt": "Ho capito",
       "openReleases": "Apri i rilasci su GitHub",
-      "installing": "Installazione di {{version}} … DanyWhere si riavvia tra un attimo."
+      "installing": "Installazione di {{version}} … DanyWhere si riavvia tra un attimo.",
+      "installingAtQuit": "Installazione di {{version}} … Poi DanyWhere si chiude."
     },
     "settings": {
       "checks": {

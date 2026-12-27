@@ -482,11 +482,13 @@ fn a_workflow_without_a_keyboard_library_is_never_kept_as_one_without_keys() {
 
 mod by_others;
 mod given_back;
+mod imported_beside;
 mod imported_between;
 mod keys_taken_back;
 mod sequences;
 mod three_profiles;
 mod undo_after_choice;
 mod undo_and_choice;
+mod undo_over_new_defaults;
 mod undone_in_defaults;
 mod undone_together;

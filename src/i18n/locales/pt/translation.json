@@ -1234,25 +1234,25 @@
       },
       "serverPostProcessing": {
         "title": "Pós-processamento no servidor",
-        "description": "Quem pós-processa um ditado quando um servidor está em uso. Por padrão, o provedor configurado em cada perfil faz isso, a partir deste computador.",
+        "description": "Quem pós-processa um ditado quando um servidor está em uso. Por padrão, o provedor configurado faz isso, a partir deste computador.",
         "who": {
           "label": "Pós-processado por",
-          "off": "O provedor configurado no perfil, a partir deste computador",
+          "off": "O provedor configurado, a partir deste computador",
           "model": "{{model}} no servidor",
           "modelNotOffered": "{{model}} no servidor (não oferecido no momento)",
-          "forward": "O provedor configurado no perfil, por meio do servidor",
-          "forwardNotOffered": "O provedor configurado no perfil, por meio do servidor (não oferecido no momento)"
+          "forward": "O provedor configurado, por meio do servidor",
+          "forwardNotOffered": "O provedor configurado, por meio do servidor (não oferecido no momento)"
         },
         "modelNote": "O ditado vai para o servidor; nenhum outro provedor o recebe.",
-        "forwardNote": "O ditado e a chave da API do perfil vão para o servidor, que consulta o provedor.",
-        "forwardHeldBack": "O reencaminhamento para o fornecedor definido no perfil está desativado: foi escolhido numa ligação encriptada e o endereço do servidor já não é encriptado, pelo que a chave API do perfil sairia sem encriptação. Escolha-o de novo para reencaminhar mesmo assim, ou dê ao servidor um endereço encriptado (wss:// ou https://) e ele volta.",
-        "forwardsTo": "O ditado e a chave de API do perfil vão para o servidor, que repassa o ditado a {{recipient}}.",
+        "forwardNote": "O ditado e a sua chave da API para o provedor vão para o servidor, que consulta o provedor.",
+        "forwardHeldBack": "O encaminhamento para o provedor configurado está desativado: foi escolhido em uma conexão criptografada e o endereço do servidor agora não é criptografado, então a sua chave de API para o provedor sairia sem criptografia. Escolha-o de novo para encaminhar mesmo assim, ou dê ao servidor um endereço criptografado (wss:// ou https://) e ele volta.",
+        "forwardsTo": "O ditado e a sua chave de API para o provedor vão para o servidor, que repassa o ditado a {{recipient}}.",
         "notHandedOn": "O servidor não repassa nada: este computador consulta {{recipient}} diretamente.",
         "fallbackTo": "Se o servidor não fizer o pós-processamento, este computador envia o ditado para {{recipient}}.",
         "fallback": {
           "label": "Se o servidor não pós-processar",
           "keepText": "Inserir o texto como foi ditado",
-          "profileProvider": "Usar o provedor configurado no perfil, com um aviso"
+          "profileProvider": "Usar o provedor configurado, com um aviso"
         },
         "noServer": "Nenhum servidor está configurado.",
         "noSession": "No momento não há conexão com o servidor.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para o provedor de pós-processamento: “{{provider}}”.",
         "llmCheckDescriptionServer": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para o modelo de linguagem de {{server}}.",
         "llmCheckDescriptionOwnServer": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para o modelo de linguagem do servidor do DanyWhere.",
-        "llmCheckDescriptionServerForward": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para {{server}}, que o passa a “{{provider}}” com a chave da API do perfil.",
-        "llmCheckDescriptionServerForwardInDefaults": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para {{server}}, que o passa a “{{provider}}” com a chave da API das configurações básicas.",
+        "llmCheckDescriptionServerForward": "Só em ditados com uma palavra parecida com uma entrada das suas listas de palavras. O ditado inteiro vai então para {{server}}, que o passa a “{{provider}}” com a sua chave da API para ele.",
         "llmCheckNeedsModel": "Precisa de um provedor de pós-processamento com um modelo, ou de um servidor com um modelo de linguagem que escreve seus ditados.",
         "llmCheckServerTooOld": "Agora não: {{server}} roda uma versão antiga que não consegue verificar nomes, e quando o servidor não faz o pós-processamento você mantém o texto como ditado. Atualize o servidor, ou na página {{page}} defina “{{fallback}}” como “{{choice}}”: então “{{provider}}” os verifica.",
         "llmCheckNever": "Não enquanto o pós-processamento estiver definido como “{{mode}}”: nesse caso, nada é enviado a um provedor.",
@@ -1509,7 +1508,7 @@
           "title": "Redefinir todas as configurações?",
           "text": "O DanyWhere será configurado como novo e reiniciará. Antes é feito um backup, a partir do qual você pode restaurar tudo.",
           "goes": "Volta ao padrão de fábrica",
-          "goesList": "Atalhos, perfis, fluxo de trabalho, escolha do modelo de voz, microfone, sons, overlay, pós-processamento, configurações do app",
+          "goesList": "Atalhos, perfis, fluxo de trabalho, escolha do modelo de voz, microfone, sons, sobreposição, pós-processamento, configurações do app",
           "stays": "Fica",
           "staysList": "Chaves de API, servidor e logins, histórico e gravações com seus limites “{{storage}}” e “{{keep}}”, modelos, peças, listas de palavras e seus próprios prompts",
           "earlierKept": "O backup de {{date}} fica: restaurar traz as configurações daquela época.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}” está ativo aqui: {{profiles}}. Excluí-lo o remove de todos eles.",
           "runsAlone": "Este prompt ainda contém ${output}, por isso é executado sozinho: enquanto estiver ativo, os outros prompts ativos ficam de fora.",
           "runsAloneBadge": "Executado sozinho",
+          "unsaved": "Não salvo",
           "length_zero": "{{count}} caracteres",
           "length_one": "{{count}} caractere",
           "length_two": "{{count}} caracteres",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Ainda não medido em {{languages}}",
             "cleansUpBadly": "Não dá acabamento confiável aos ditados em {{languages}}",
             "suggestedFor": "Sugerido para este computador e para ditar em {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} precisa de {{need}} de memória, e este computador tem {{have}} para um modelo. Ele é grande demais para este computador.",
+            "graphics": "{{name}} precisa de {{need}} de memória gráfica, e a placa gráfica deste computador tem {{have}}. Ele é grande demais para este computador.",
+            "graphicsUnknown": "{{name}} precisa de {{need}} de memória gráfica. O DanyWhere não conseguiu confirmar que este computador tem tanto.",
+            "plain": "{{name}} é grande demais para este computador.",
+            "stays": "Ele está baixado e continua em uso; pode ficar lento ou não carregar.",
+            "unusable": "Ele está baixado, mas o DanyWhere não pode usá-lo neste computador. O arquivo fica até você excluí-lo.",
+            "noneFits": "Nenhum modelo local cabe neste computador.",
+            "useInstead": "Usar {{name}} no lugar",
+            "downloadAnyway": "Baixar mesmo assim …",
+            "downloadConfirm": "Baixar {{size}} mesmo sendo grande demais"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} neste computador; o servidor não foi consultado",
           "viaServer": "{{step}} por meio do servidor {{server}}",
           "viaServerUnnamed": "{{step}} por meio do servidor",
-          "providerUnreachable": "{{step}} pelo provedor configurado no perfil, porque o servidor não respondeu",
-          "providerFailed": "{{step}} pelo provedor configurado no perfil, porque o servidor não conseguiu",
-          "providerNotOffered": "{{step}} pelo provedor configurado no perfil, porque o servidor não oferece o pós-processamento escolhido",
+          "providerUnreachable": "{{step}} pelo provedor configurado na época, porque o servidor não respondeu",
+          "providerFailed": "{{step}} pelo provedor configurado na época, porque o servidor não conseguiu",
+          "providerNotOffered": "{{step}} pelo provedor configurado na época, porque o servidor não oferece o pós-processamento escolhido",
           "ai": "Pós-processado",
           "aiPrompt": "Pós-processado com “{{prompt}}”",
           "user": "Editado por você",
@@ -2251,7 +2263,7 @@
         "changeError": "Falha ao mover ou excluir. Tente novamente.",
         "deleted": "Versão “{{text}}” excluída.",
         "undoError": "Não foi possível restaurar a versão. Tente novamente.",
-        "gone": "Entretanto, o texto escolhido foi excluído ou alterado. Nada foi feito e nada foi enviado à IA.",
+        "gone": "Enquanto isso, o texto escolhido foi excluído ou alterado. Nada foi feito e nada foi enviado à IA.",
         "unchanged": "A IA devolveu o mesmo texto do resultado da entrada, por isso nenhuma versão nova foi adicionada."
       },
       "madeWith": {
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Enviado para o servidor: {{items}}",
         "viaServer": "Enviado para o servidor {{server}} e, por meio dele, para {{provider}}: {{items}}",
         "viaServerUnnamed": "Enviado para o servidor e, por meio dele, para {{provider}}: {{items}}",
-        "keyToServer": "A chave da API do perfil para {{provider}} foi junto para o servidor.",
+        "keyToServer": "A sua chave da API para {{provider}} foi junto para o servidor.",
         "failedTo": "Enviado para {{provider}}, sem resultado: {{items}}",
         "failedMaybeTo": "Pode ter chegado a {{provider}}; não veio resposta: {{items}}",
         "failedToUnknown": "Enviado para o provedor de pós-processamento, sem resultado: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Pode ter chegado ao servidor; não veio resposta: {{items}}",
         "failedPassedOn": "O servidor o repassou para {{provider}}.",
         "failedMaybePassedOn": "O servidor pode tê-lo repassado para {{provider}}.",
-        "keyMaybeToServer": "A chave da API do perfil para {{provider}} pode ter ido junto para o servidor.",
+        "keyMaybeToServer": "A sua chave da API para {{provider}} pode ter ido junto para o servidor.",
         "fromHistory": "Do histórico: {{sent}}",
         "unknownWhetherSent": "O pós-processamento não deu resultado. Não se sabe se o ditado foi enviado para isso.",
         "notCertain": "Não é certo, nenhuma resposta veio: {{sent}}",
@@ -3516,6 +3528,7 @@
     "updateWaitsForDictation": "Instala após o ditado",
     "updateInstallsAtQuit": "Instala ao sair do DanyWhere",
     "restarting": "A reiniciar...",
+    "installing": "Instalando...",
     "checkForUpdates": "Verificar atualizações",
     "skippedHint": "Você pulou esta versão. Clique para ler as novidades; em Atualizações, “Mostrar de novo” a oferece novamente."
   },
@@ -3688,7 +3701,7 @@
     "postProcessEffortRefusedTitle": "Esforço recusado",
     "postProcessEffortRefused": "{{model}} recusou o esforço escolhido, por isso o texto chegou com o padrão do modelo. Escolha outro esforço, ou “Padrão do modelo”, ao lado do modelo de pós-processamento.",
     "serverDidNotPostProcessTitle": "O servidor não pós-processou",
-    "serverDidNotPostProcess": "O servidor não respondeu ou não conseguiu, então o provedor configurado no perfil pós-processou a partir deste computador.",
+    "serverDidNotPostProcess": "O servidor não respondeu ou não conseguiu, então o provedor configurado pós-processou a partir deste computador.",
     "wordListCheckFailedTitle": "Falha na Verificação de Nomes",
     "wordListCheckFailed": {
       "provider": "A verificação das listas de palavras não foi executada: o provedor a recusou ou não pôde ser alcançado. Seu texto foi inserido sem a verificação. Confira o provedor e a chave em Pós-Processamento.",
@@ -3853,7 +3866,7 @@
       "mayCheckNamesService": "O texto pode ir para o servidor do DanyWhere ({{country}}) para verificar os nomes das suas listas de palavras.",
       "via": "Passa por {{server}}.",
       "viaService": "Passa pelo servidor do DanyWhere ({{country}}).",
-      "fallback": "O servidor não fez o pós-processamento, por isso este computador pergunta ao fornecedor do perfil.",
+      "fallback": "O servidor não fez o pós-processamento, por isso este computador pergunta ao fornecedor configurado.",
       "withAudio": {
         "postProcessing": "O texto também vai para lá, para o pós-processamento.",
         "mayCheckNames": "O texto também pode ir para lá, para verificar os nomes das suas listas de palavras."
@@ -3929,12 +3942,13 @@
       "loading": "Baixando … {{percent}} %",
       "loadingNoSize": "Baixando …",
       "keepDictating": "Você pode fechar isto e continuar ditando. O DanyWhere só reinicia quando tudo estiver baixado.",
+      "keepDictatingAtQuit": "Você pode fechar isto e continuar ditando. Quando tudo estiver baixado, a {{version}} será instalada ao fechar o DanyWhere.",
       "waits": "Baixada. Há um ditado em andamento: o DanyWhere reinicia assim que o texto for inserido.",
-      "atNextStart": "Só na próxima inicialização",
+      "atNextStart": "Instalar na próxima inicialização",
+      "choices": "“{{atNextStart}}” baixa a {{version}} agora e a instala quando você fechar o DanyWhere. Com “{{later}}”, nada é baixado.",
       "atQuit": "A versão {{version}} foi baixada e será instalada quando você fechar o DanyWhere.",
       "failed": "Não instalada.",
       "keepsRunning": "Sua versão {{installed}} continua funcionando como antes.",
-      "tryAgain": "Tentar novamente",
       "password": "O sistema pede sua senha durante a instalação, pois o pacote é instalado para todos os usuários deste computador.",
       "homebrew": "Instalado com o Homebrew? Também pode atualizar no Terminal:",
       "copyCommand": "Copiar comando",
@@ -3944,7 +3958,8 @@
       "packageManager": "Seu sistema mantém esta cópia atualizada, não o próprio DanyWhere. Assim que o seu gerenciador de pacotes oferecer a {{version}}, ela virá na próxima atualização do sistema.",
       "gotIt": "Entendi",
       "openReleases": "Abrir GitHub Releases",
-      "installing": "Instalando {{version}} … O DanyWhere reinicia em instantes."
+      "installing": "Instalando {{version}} … O DanyWhere reinicia em instantes.",
+      "installingAtQuit": "Instalando {{version}} … Depois o DanyWhere se fecha."
     },
     "settings": {
       "checks": {

@@ -58,13 +58,10 @@ const UpdateChecker: React.FC = () => {
     (settings?.update_checks ?? "never") !== "never" &&
     updateChecksLocked === false;
   // DanyWhere: looking by hand always works, also with the setting `never`
-  // (A232); only a copy whose updates are locked never looks.
+  // (A232), from the footer too; only a copy whose updates are locked never
+  // looks, and its footer says so.
   const canLookByHand = settingsLoaded && updateChecksLocked === false;
   const checksSetting = settings?.update_checks ?? "never";
-  // A look by hand while the setting is `never`: the footer says what it
-  // found until the setting changes.
-  const [lookedByHand, setLookedByHand] = useState(false);
-  const footerActive = updateChecksEnabled || lookedByHand;
   // DanyWhere: a look by hand that found a version the person skipped
   // says so in a word, until the next look.
   const [skippedFound, setSkippedFound] = useState<string | null>(null);
@@ -100,7 +97,6 @@ const UpdateChecker: React.FC = () => {
     const allowed = manual ? canLookByHand : updateChecksEnabled;
     if (!allowed || checkingRef.current) return;
     checkingRef.current = true;
-    if (manual && !updateChecksEnabled) setLookedByHand(true);
     setSkippedFound(null);
 
     try {
@@ -170,14 +166,14 @@ const UpdateChecker: React.FC = () => {
     // Wait for settings to load before doing anything
     if (!settingsLoaded) return;
 
-    setLookedByHand(false);
     if (!updateChecksEnabled) {
       if (upToDateTimeoutRef.current) {
         clearTimeout(upToDateTimeoutRef.current);
       }
-      setIsChecking(false);
+      // A look under way ends by itself and says what it found.
       setUpdateAvailable(false);
       setShowUpToDate(false);
+      setSkippedFound(null);
       setCheckFailure(null);
       void setFound(null);
       return;
@@ -256,9 +252,13 @@ const UpdateChecker: React.FC = () => {
     }
     if (install.kind === "waiting_for_dictation")
       return t("footer.updateWaitsForDictation");
-    if (install.kind === "installing") return t("footer.restarting");
+    if (install.kind === "installing") {
+      return install.when === "at_quit"
+        ? t("footer.installing")
+        : t("footer.restarting");
+    }
     if (installsAtQuit) return t("footer.updateInstallsAtQuit");
-    if (!footerActive) {
+    if (!canLookByHand) {
       return t("footer.updateCheckingDisabled");
     }
     if (isChecking) return t("footer.checkingUpdates");
@@ -276,7 +276,7 @@ const UpdateChecker: React.FC = () => {
     // The view says how far it is and installs a version loaded for the
     // Quit now.
     if (installsAtQuit) return openView;
-    if (!footerActive) return undefined;
+    if (!canLookByHand) return undefined;
     if (shownVersion && !isInstalling) return openView;
     if (skippedFound && !isInstalling) return openView;
     if (!isChecking && !isInstalling && !shownVersion)
@@ -293,7 +293,7 @@ const UpdateChecker: React.FC = () => {
       : undefined;
 
   const isUpdateDisabled =
-    isInstalling || (!installsAtQuit && (!footerActive || isChecking));
+    isInstalling || (!installsAtQuit && (!canLookByHand || isChecking));
   const isUpdateClickable =
     !isUpdateDisabled &&
     (installsAtQuit ||

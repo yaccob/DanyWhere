@@ -344,8 +344,8 @@ const inGerman = await drawView(
     of.map((at) => says("factory-macos", inGerman, at));
   assert.deepEqual(all([circle(0), circle(1), circle(4)]), [
     "Ruhe (0), 1 Kasten.",
-    "Kreis 1: Textaufnahme läuft, gehalten: Control+Leertaste, 3 Kästen.",
-    "Kreis 4: Textaufnahme läuft, 2 Kästen.",
+    "Zustand 1: Textaufnahme läuft, gehalten: Control+Leertaste, 3 Kästen.",
+    "Zustand 4: Textaufnahme läuft, 2 Kästen.",
   ]);
   const box = (from: number, event: string): Chosen => ({
     kind: "box",
@@ -358,9 +358,9 @@ const inGerman = await drawView(
       box(1, "⇥ drücken"),
     ]).map((text) => text.replace(/\d (von \d)/, "n $1")),
     [
-      "Control+Leertaste festhalten: nichts. Führt zu Kreis 3. Kasten n von 3 in Kreis 1.",
-      "Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten, mit früheren Diktaten, einfügen, Leerzeichen. Führt zurück in die Ruhe. Kasten n von 2 in Kreis 4.",
-      "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Kreis 2. Kasten n von 3 in Kreis 1.",
+      "Control+Leertaste festhalten: nichts. Führt zu Zustand 3. Kasten n von 3 in Zustand 1.",
+      "Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten, mit früheren Diktaten, einfügen, Leerzeichen. Führt zurück in die Ruhe. Kasten n von 2 in Zustand 4.",
+      "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 2. Kasten n von 3 in Zustand 1.",
     ],
   );
 }
@@ -379,7 +379,7 @@ for (const [view, os] of [
     // No symbol is left that a screen reader may have no name for.
     assert.doesNotMatch(text, /[⌃⌥⌘⇧⇥↩⌫]/u);
     const list = boxesFrom(drawn, box.from);
-    const circle = box.from === 0 ? "Rest (0)" : `circle ${box.from}`;
+    const circle = box.from === 0 ? "rest (0)" : `state ${box.from}`;
     assert.ok(
       text.endsWith(
         `Box ${list.indexOf(box) + 1} of ${list.length} in ${circle}.`,
@@ -388,7 +388,7 @@ for (const [view, os] of [
     );
     assert.ok(
       text.includes(
-        box.to === null ? "Leads back to rest." : `Leads to circle ${box.to}.`,
+        box.to === null ? "Leads back to rest." : `Leads to state ${box.to}.`,
       ),
     );
     assert.equal(text.includes("(doesn't work here)"), box.muted);
