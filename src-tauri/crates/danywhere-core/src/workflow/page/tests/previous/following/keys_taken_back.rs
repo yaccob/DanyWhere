@@ -1,8 +1,10 @@
-//! A key renamed on the page and taken back: the lists and the workflow name
-//! the same keys at every step, whichever lists the key stands in, however
-//! many keys stand beside it, and in every layer; what was there before the
-//! change is there again after its undo, or once the state before it is
-//! brought back.
+//! A key renamed on the page and taken back. What counts is the workflow: at
+//! every step, and after the next start of the app, the keys registered and
+//! what each of them does are those the page shows, in every layer, and a
+//! renamed key does what the old one did. The lists name the new key too
+//! wherever they can; where they can't, they stay at the last state they
+//! could say. What was there before the change is there again after its undo,
+//! or once the state before it is brought back.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,9 +12,14 @@ use super::sequences::Random;
 use super::undone_in_defaults::{made, scope_of, undone};
 use super::*;
 use crate::settings::AppSettings;
-use crate::workflow::model::OTHER_KEY;
+use crate::start_keys::bindings_to_register;
+use crate::workflow::model::{On, OTHER_KEY};
+use crate::workflow::registration::registered_now;
 use crate::workflow::stored::LISTS;
 use crate::workflow::templates::Template;
+use crate::workflow::{KeptWorkflows, REST};
+
+const IDS: [&str; 2] = [DEFAULT_PROFILE_ID, PROFILE];
 
 /// The defaults, a profile that follows them, or one with keys of its own:
 /// the layer whose lists hold the keys, and the one whose page is changed.
@@ -47,7 +54,8 @@ fn choose(memory: &MemoryFile, mode: &str) {
     .unwrap();
 }
 
-/// `keys` as entry `nr` more of `list` in layer `id`.
+/// `keys` as entry `nr` more of `list` in layer `id`, each with a text of its
+/// own at the end, so that one key's end is told from another's.
 fn add(memory: &MemoryFile, id: &str, list: &str, nr: usize, keys: &str) -> Result<(), String> {
     crate::settings::update(memory, |settings| {
         let values = json!(values_of(settings, &scope_of(id)).unwrap());
@@ -59,6 +67,7 @@ fn add(memory: &MemoryFile, id: &str, list: &str, nr: usize, keys: &str) -> Resu
         new["shortcut"] = json!(keys);
         if list != "start_keys" {
             new["name"] = json!("");
+            new["append_text"] = json!(format!("-{nr}-"));
         }
         let mut now = values[list].clone();
         now.as_array_mut().unwrap().push(new);
@@ -101,34 +110,53 @@ fn hold_time(id: &str, ms: u64) -> PlannedChange {
     }
 }
 
-/// A layer, by its lists and by its page.
+/// Each key pressed at rest (`true`) or during a recording, with the steps it
+/// takes there.
+type Presses = BTreeSet<(bool, String, String)>;
+
+fn presses(of: impl Iterator<Item = (u32, Option<String>, Value)>) -> Presses {
+    of.filter_map(|(from, keys, steps)| Some((from == REST, keys?, steps.to_string())))
+        .filter(|(_, keys, _)| keys != OTHER_KEY)
+        .collect()
+}
+
+/// The keys of `list` that count: under "Never" no instruction shortcut does.
+fn counts(values: &Value, list: &str) -> bool {
+    list != "instruction_keys" || values["post_process_mode"] != json!("never")
+}
+
+/// A layer as its page shows it, and its lists.
 struct Layer {
-    /// The keys its lists name, as far as they count.
-    listed: BTreeSet<String>,
-    /// Those its workflow does.
+    /// Whether it has a workflow of its own; else it is the defaults'.
+    own: bool,
+    lists: Vec<Value>,
     pressed: BTreeSet<String>,
-    /// Whether its workflow has another hold time than the lists: they stay
-    /// at the last state they could say then.
+    presses: Presses,
+    runs: bool,
+    /// Whether its lists make another workflow: they stay at the last state
+    /// they could say then.
     beside: bool,
     workflow: Value,
 }
 
 fn layer(settings: &AppSettings, id: &str) -> Layer {
     let scope = scope_of(id);
-    let values = json!(values_of(settings, &scope).unwrap());
-    let never = values["post_process_mode"] == json!("never");
-    let entries = LISTS
-        .iter()
-        .filter(|list| !(never && **list == "instruction_keys"))
-        .flat_map(|list| values[list].as_array().unwrap());
-    let listed = entries.map(|entry| entry["shortcut"].as_str().unwrap().to_string());
+    let lists = values_of(settings, &scope).unwrap();
+    let values = json!(lists);
+    let (hold_ms, library) = (settings.hold_threshold_ms, settings.keyboard_implementation);
+    let made = crate::workflow::from_lists(&lists, hold_ms, platform(), library);
     let page = editing(settings, &scope, platform()).unwrap();
-    let exits = page.exits.into_iter().filter(|exit| exit.on != "command");
-    let pressed = exits.filter_map(|exit| exit.keys);
+    let profile = settings.profiles.iter().find(|profile| profile.id == id);
+    let exits = page.exits.iter().filter(|exit| exit.on != "command");
+    let pressed = exits.filter_map(|exit| exit.keys.clone());
+    let press = page.exits.iter().filter(|exit| exit.on == "press");
     Layer {
-        listed: listed.collect(),
+        own: profile.is_none_or(|profile| profile.own.contains("workflow")),
+        lists: LISTS.iter().map(|list| values[*list].clone()).collect(),
         pressed: pressed.filter(|keys| keys != OTHER_KEY).collect(),
-        beside: u64::from(page.hold_ms) != settings.hold_threshold_ms,
+        presses: presses(press.map(|exit| (exit.from, exit.keys.clone(), exit.steps.clone()))),
+        runs: page.runs,
+        beside: !same(&json!(made.workflow), &values["workflow"]),
         workflow: values["workflow"].clone(),
     }
 }
@@ -142,7 +170,7 @@ struct Seen {
 fn seen(memory: &MemoryFile) -> Seen {
     let settings = crate::settings::load(memory);
     Seen {
-        layers: [DEFAULT_PROFILE_ID, PROFILE].map(|id| layer(&settings, id)),
+        layers: IDS.map(|id| layer(&settings, id)),
         state: json!(settings),
     }
 }
@@ -152,30 +180,132 @@ fn main_key(keys: &str) -> &str {
     keys.rsplit('+').next().unwrap()
 }
 
-impl Seen {
-    /// Whether `planned` renames a key that shares its main key with another
-    /// one in the layer it is changed in, or comes to. No list says such a
-    /// workflow: whoever holds one of the two can't press the other, so the
-    /// lists make fewer exits of both than of two keys apart.
-    fn shares_its_main_key(&self, planned: &PlannedChange) -> bool {
-        let PlannedChange::EditWorkflow { scope, edit } = planned else {
-            return false;
-        };
-        let (Some(from), Some(to)) = (edit["from"].as_str(), edit["to"].as_str()) else {
-            return false;
-        };
-        let layer = &self.layers[usize::from(*scope != Scope::Defaults)];
-        let mut others = layer.pressed.iter().filter(|keys| *keys != from);
-        others.any(|keys| [from, to].map(main_key).contains(&main_key(keys)))
+/// What the app takes up with layer `id` in use, where that is something
+/// else than its `page` shows: the workflow it runs, the keys registered at
+/// rest and those registered during a recording.
+fn counts_otherwise(settings: &AppSettings, id: &str, page: &Layer) -> Vec<String> {
+    let mut now = settings.clone();
+    crate::profiles::switch_to(&mut now, id, false).unwrap();
+    let library = now.keyboard_implementation;
+    let kept = KeptWorkflows::default().of(&now, platform(), library);
+    if kept.runs != page.runs {
+        return vec![format!("runs {}, page {}", kept.runs, page.runs)];
     }
+    // The lists' keys count beside a workflow with an error.
+    if !kept.runs {
+        return Vec::new();
+    }
+    let mut wrong = Vec::new();
+    let exits = kept.made.workflow.exits.iter();
+    let press = exits.filter(|exit| exit.on == On::Press);
+    let runs = presses(press.map(|exit| (exit.from, exit.keys.clone(), json!(exit.steps))));
+    if runs != page.presses {
+        wrong.push(format!("runs {runs:?}, page {:?}", page.presses));
+    }
+    for recording in [false, true] {
+        let starting = bindings_to_register(&now.start_keys, &now.hold_keys);
+        let platform = platform();
+        let registered = registered_now(starting, &now, recording, REST, platform, library, &kept);
+        let registered = registered.into_values();
+        let registered: BTreeSet<_> = registered.map(|one| one.current_binding).collect();
+        // On Linux a recording registers no key more.
+        let all = recording && platform != KeyPlatform::Linux;
+        let shown = page.presses.iter().filter(|(rest, ..)| all || *rest);
+        let shown: BTreeSet<_> = shown.map(|(_, keys, _)| keys.clone()).collect();
+        // An instruction key is registered with a held key's modifiers too.
+        let known = |keys: &String| shown.iter().any(|one| main_key(one) == main_key(keys));
+        if !shown.is_subset(&registered) || !registered.iter().all(known) {
+            wrong.push(format!(
+                "recording {recording}: registered {registered:?}, page {shown:?}"
+            ));
+        }
+    }
+    wrong
+}
 
-    /// Where lists and workflow name other keys.
-    fn apart(&self) -> Vec<String> {
-        let layers = [DEFAULT_PROFILE_ID, PROFILE].into_iter().zip(&self.layers);
-        layers
-            .filter(|(_, layer)| !layer.beside && layer.listed != layer.pressed)
-            .map(|(id, layer)| format!("{id}: lists {:?}, page {:?}", layer.listed, layer.pressed))
-            .collect()
+/// Keys renamed on the page, the old and the new one, in turn.
+type Renames = Vec<(String, String)>;
+
+/// Whether the lists of layer `id`, each key that counts renamed as in
+/// `since` and all of them set together, are taken and make its workflow.
+fn lists_say(memory: &MemoryFile, id: &str, since: &Renames) -> bool {
+    let mut settings = crate::settings::load(memory);
+    let values = json!(values_of(&settings, &scope_of(id)).unwrap());
+    let mut changes = Vec::new();
+    for list in LISTS.into_iter().filter(|list| counts(&values, list)) {
+        let mut entries = values[list].clone();
+        for entry in entries.as_array_mut().unwrap() {
+            for (from, to) in since {
+                if entry["shortcut"] == json!(from) {
+                    entry["shortcut"] = json!(to);
+                }
+            }
+        }
+        if entries != values[list] {
+            changes.push((list, entries));
+        }
+    }
+    let set = match id == DEFAULT_PROFILE_ID {
+        true => crate::profile_layers::set_default_values(&mut settings, &changes),
+        false => crate::profile_layers::set_profile_values(&mut settings, id, &changes),
+    };
+    let (hold_ms, library) = (settings.hold_threshold_ms, settings.keyboard_implementation);
+    let lists = values_of(&settings, &scope_of(id)).unwrap();
+    let made = crate::workflow::from_lists(&lists, hold_ms, platform(), library);
+    set.is_ok() && same(&json!(made.workflow), &values["workflow"])
+}
+
+/// The layer, by its place in [`IDS`], and the two keys of a renamed one.
+fn rename_of(planned: &PlannedChange) -> Option<(usize, String, String)> {
+    let PlannedChange::EditWorkflow { scope, edit } = planned else {
+        return None;
+    };
+    let key = |name: &str| edit[name].as_str().map(str::to_string);
+    Some((
+        usize::from(*scope != Scope::Defaults),
+        key("from")?,
+        key("to")?,
+    ))
+}
+
+impl Seen {
+    /// Where a key does something else than in `before`, after `from` was
+    /// renamed `to` in layer `nr`, whose lists called it `listed` until then.
+    fn does_otherwise(
+        &self,
+        before: &Seen,
+        nr: usize,
+        (listed, from, to): (&str, &str, &str),
+    ) -> Vec<String> {
+        // A tap of a hold key hands the key itself to the application.
+        let passed = |keys: &str| json!({ "do": "pass_key", "key": keys }).to_string();
+        let renamed = |presses: &Presses, from: &str| -> Presses {
+            let one = |(rest, keys, steps): &(bool, String, String)| {
+                let keys = if keys == from { to } else { keys.as_str() };
+                let steps = steps.replace(&passed(from), &passed(to));
+                (*rest, keys.to_string(), steps)
+            };
+            presses.iter().map(one).collect()
+        };
+        let mut wrong = Vec::new();
+        for (at, id) in IDS.into_iter().enumerate() {
+            let (was, is) = (&before.layers[at], &self.layers[at].presses);
+            let along = *is == renamed(&was.presses, from);
+            let right = match (at == nr, nr) {
+                (true, _) => along,
+                (false, 1) => *is == was.presses,
+                // A profile's own workflow goes along or stays; which of two
+                // ends counts on a key it had already isn't asked here.
+                _ => {
+                    let by_lists = *is == renamed(&was.presses, listed);
+                    along || by_lists || *is == was.presses || was.pressed.contains(to)
+                }
+            };
+            if !right {
+                wrong.push(format!("{id}: did {:?}, does {is:?}", was.presses));
+            }
+        }
+        wrong
     }
 
     /// Whether all is as in `before`; where a workflow was beside its lists,
@@ -200,6 +330,8 @@ struct Rows {
     /// How many changes were made and taken back, or refused.
     taken_back: usize,
     refused: usize,
+    /// How often the lists couldn't say a change.
+    behind: usize,
     wrong: Vec<String>,
 }
 
@@ -211,6 +343,7 @@ impl Rows {
             starts: BTreeMap::new(),
             taken_back: 0,
             refused: 0,
+            behind: 0,
             wrong: Vec::new(),
         }
     }
@@ -228,20 +361,54 @@ impl Rows {
     }
 
     /// What is seen now, noting where the next start of the app has another
-    /// state.
+    /// state, or takes up something else than the page shows.
     fn after_a_start(&mut self, memory: &MemoryFile, what: &str) -> Seen {
         let now = seen(memory);
-        if state_of(&restarted(memory)) != now.state {
+        let next = restarted(memory);
+        if state_of(&next) != now.state {
             self.wrong
                 .push(format!("{what}: another state after the next start"));
+        }
+        let settings = crate::settings::load(&next);
+        for (id, page) in IDS.into_iter().zip(&now.layers) {
+            let found = counts_otherwise(&settings, id, page).into_iter();
+            self.wrong
+                .extend(found.map(|one| format!("{what}: {id} {one}")));
         }
         now
     }
 
-    /// Notes where the lists name other keys than the workflow.
-    fn same_keys(&mut self, now: &Seen, what: &str) {
-        let apart = now.apart().into_iter();
-        self.wrong.extend(apart.map(|one| format!("{what}: {one}")));
+    /// Notes where lists that could name the keys of the workflow don't, by
+    /// the keys renamed `since` they last did, and where those of layer `nr`,
+    /// where a key was renamed, are neither that nor as `before`.
+    fn lists_follow(
+        &mut self,
+        memory: &MemoryFile,
+        (before, now): (&Seen, &Seen),
+        (nr, since): (Option<usize>, &mut [Renames; 2]),
+        what: &str,
+    ) {
+        for (at, id) in IDS.into_iter().enumerate() {
+            let layer = &now.layers[at];
+            if !layer.own {
+                continue;
+            }
+            if !layer.beside {
+                since[at].clear();
+                continue;
+            }
+            self.behind += 1;
+            let wrong = if lists_say(memory, id, &since[at]) {
+                "could name"
+            } else if nr == Some(at) && layer.lists != before.layers[at].lists {
+                "changed and don't name"
+            } else {
+                continue;
+            };
+            let (keys, lists) = (&layer.pressed, &layer.lists);
+            self.wrong
+                .push(format!("{what}: {id}: lists {wrong} {keys:?}: {lists:?}"));
+        }
     }
 
     /// Makes the changes of `row` in turn, then takes them back, the last
@@ -249,7 +416,7 @@ impl Rows {
     fn there_and_back(&mut self, memory: &MemoryFile, row: &[PlannedChange], what: &str) {
         let mut undos = Vec::new();
         let mut now = seen(memory);
-        let mut the_lists_say_it = true;
+        let mut since: [Renames; 2] = Default::default();
         for (nr, planned) in row.iter().enumerate() {
             let scope = match planned {
                 PlannedChange::EditWorkflow { scope, .. }
@@ -260,12 +427,26 @@ impl Rows {
                 Ok(Some(undo)) => {
                     let what = format!("{what}, change {nr}");
                     let next = self.after_a_start(memory, &what);
-                    // A template's keys stand in the workflow alone.
-                    let template = matches!(planned, PlannedChange::ApplyTemplate { .. });
-                    the_lists_say_it &= !template && !now.shares_its_main_key(planned);
-                    if the_lists_say_it {
-                        self.same_keys(&next, &what);
+                    if let Some((at, from, to)) = rename_of(planned) {
+                        // A profile without its own had the defaults'.
+                        if !now.layers[at].own {
+                            since[at] = since[0].clone();
+                        }
+                        let earlier = since[at].iter().rev();
+                        let listed = earlier.fold(from.clone(), |keys, (old, new)| {
+                            if *new == keys {
+                                old.clone()
+                            } else {
+                                keys
+                            }
+                        });
+                        let found = next.does_otherwise(&now, at, (&listed, &from, &to));
+                        self.wrong
+                            .extend(found.into_iter().map(|one| format!("{what}: {one}")));
+                        since[at].push((from, to));
                     }
+                    let at = rename_of(planned).map(|(at, ..)| at);
+                    self.lists_follow(memory, (&now, &next), (at, &mut since), &what);
                     undos.push((nr, scope, std::mem::replace(&mut now, next), undo));
                 }
                 // The name the key has already, or one that is refused.
@@ -284,8 +465,14 @@ impl Rows {
             self.taken_back += 1;
             let now = self.after_a_start(memory, &what);
             if !now.is(&before) {
-                self.wrong.push(format!("{what}: not as before"));
-                self.same_keys(&now, &what);
+                let layers = before.layers.iter().zip(&now.layers);
+                let other = layers.map(|(was, is)| {
+                    let lost = was.presses.difference(&is.presses).collect::<Vec<_>>();
+                    let new = is.presses.difference(&was.presses).collect::<Vec<_>>();
+                    format!("lost {lost:?}, new {new:?}")
+                });
+                let other: Vec<_> = other.collect();
+                self.wrong.push(format!("{what}: not as before: {other:?}"));
             }
         }
     }
@@ -433,7 +620,6 @@ fn brought_back_after_a_start(rows: &mut Rows) {
                 if back.state != before {
                     rows.wrong.push(format!("{what}: not as before"));
                 }
-                rows.same_keys(&back, &what);
                 undone(&memory, &scope_of(id), &undo).unwrap();
                 let what = format!("{what}, undo of it");
                 if rows.after_a_start(&memory, &what).state != now {
@@ -465,7 +651,10 @@ fn at_random(rows: &mut Rows, seeds: std::ops::Range<u64>) {
         }
         let theirs = crate::settings::load(&memory).hold_threshold_ms;
         let start = seen(&memory);
-        rows.same_keys(&start, &format!("seed {seed}"));
+        assert!(
+            start.layers.iter().all(|layer| !layer.beside),
+            "seed {seed}"
+        );
         let mut row = Vec::new();
         for _ in 0..2 + random.below(5) {
             let (id, layer) = random.of(&layers);
@@ -473,7 +662,7 @@ fn at_random(rows: &mut Rows, seeds: std::ops::Range<u64>) {
                 row.push(hold_time(id, random.of(&[600, theirs])));
                 continue;
             }
-            let keys = start.layers[layer].listed.iter();
+            let keys = start.layers[layer].pressed.iter();
             let keys: Vec<&str> = keys.map(String::as_str).collect();
             row.push(rename(id, random.of(&keys), random.of(&pool)));
         }
@@ -515,6 +704,37 @@ fn the_state_before_a_renamed_key_is_brought_back_with_its_lists() {
 #[test]
 fn random_rows_of_renamed_keys_go_back_step_by_step() {
     some_of(1, |rows| at_random(rows, 1..9));
+}
+
+/// The new name of an end is an instruction shortcut already, one of the
+/// profile's own, or one that doesn't count under "Never": the workflow has
+/// it, the lists refuse it.
+#[test]
+fn lists_that_can_t_name_a_renamed_key_stay_as_they_were() {
+    let mut rows = Rows::one_in(1);
+    let mut tried = 0;
+    for (holds, id, mode) in [
+        (PROFILE, DEFAULT_PROFILE_ID, "always"),
+        (DEFAULT_PROFILE_ID, DEFAULT_PROFILE_ID, "never"),
+        (DEFAULT_PROFILE_ID, PROFILE, "never"),
+    ] {
+        let memory = rows.start(DEFAULT_PROFILE_ID, &["end_keys"], 2);
+        let Some(memory) =
+            memory.filter(|one| on_a_key(one, holds, &["instruction_keys"], 9, "f10"))
+        else {
+            continue;
+        };
+        choose(&memory, mode);
+        let mut row = vec![rename(id, "f6", "f10")];
+        // The profile's lists would follow the defaults' second new name.
+        if holds == id || mode == "never" {
+            row.push(rename(id, "f10", "f1"));
+        }
+        rows.there_and_back(&memory, &row, &format!("{holds} has it, {id}, {mode}"));
+        tried += 1;
+    }
+    assert_eq!(rows.behind, tried, "the second name can be said again");
+    rows.done();
 }
 
 /// All of them, for a change of how the lists follow the workflow.
