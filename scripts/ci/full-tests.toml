@@ -4,52 +4,36 @@
 #   cargo test --config ../scripts/ci/full-tests.toml --workspace --locked
 #
 # The core's tests load, change and write whole settings files thousands of
-# times; unoptimized they took 1132 s of a Linux run on GitHub. Optimized
+# times; unoptimized they took half of the Linux job on GitHub. Optimized
 # they check the same: debug assertions and overflow checks stay on, only the
 # compiler's work on these crates changes. It costs compile time each time the
 # core changes, so it is not in src-tauri/Cargo.toml: a run of a few tests
 # while working is faster without it.
 #
-# Nothing here is set for every crate: a change of the whole profile runs all
-# build scripts again for the Clippy step after the tests, C code included.
+# Nothing is set for every crate: a change of the whole profile runs all build
+# scripts again for the Clippy step after the tests, C code included.
 
-# opt-level 2, not 1: up to 1 the compiler takes generic code (maps, vectors,
-# strings) from the unoptimized crates below where they have it already.
-# Line tables: a panic's backtrace still names the file and the line.
-[profile.dev.package.danywhere-core]
-opt-level = 2
-debug = "line-tables-only"
+[profile.dev.package]
+# opt-level 1: at 2 the tests took 154 s less, but the build 275 s more.
+danywhere-core = { opt-level = 1, debug = false }
 
-[profile.dev.package.danywhere]
-debug = "line-tables-only"
+# Without debug info: a panic names its file and line all the same.
+danywhere = { debug = false }
+danywhere-audio = { debug = false }
+danywhere-llm = { debug = false }
+danywhere-platform = { debug = false }
+danywhere-server = { debug = false }
+danywhere-storage = { debug = false }
+danywhere-transcription = { debug = false }
 
 # What the settings go through: JSON, numbers, checksums, patterns.
-[profile.dev.package.serde_json]
-opt-level = 3
-
-[profile.dev.package.serde_core]
-opt-level = 3
-
-[profile.dev.package.serde]
-opt-level = 3
-
-[profile.dev.package.itoa]
-opt-level = 3
-
-[profile.dev.package.zmij]
-opt-level = 3
-
-[profile.dev.package.memchr]
-opt-level = 3
-
-[profile.dev.package.sha2]
-opt-level = 3
-
-[profile.dev.package.regex-automata]
-opt-level = 3
-
-[profile.dev.package.regex-syntax]
-opt-level = 3
-
-[profile.dev.package.aho-corasick]
-opt-level = 3
+aho-corasick = { opt-level = 3 }
+itoa = { opt-level = 3 }
+memchr = { opt-level = 3 }
+regex-automata = { opt-level = 3 }
+regex-syntax = { opt-level = 3 }
+serde = { opt-level = 3 }
+serde_core = { opt-level = 3 }
+serde_json = { opt-level = 3 }
+sha2 = { opt-level = 3 }
+zmij = { opt-level = 3 }
