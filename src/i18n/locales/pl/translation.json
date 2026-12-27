@@ -2991,8 +2991,6 @@
         "finishText": "zakończ nagrywanie tekstu",
         "startInstruction": "rozpocznij nagrywanie instrukcji",
         "finishInstruction": "zakończ nagrywanie instrukcji",
-        "textRuns": "nagrywanie tekstu trwa dalej",
-        "instructionRuns": "nagrywanie instrukcji trwa dalej",
         "postProcess": "przetwórz końcowo",
         "withEarlier": "z wcześniejszymi dyktandami",
         "withoutEarlier": "bez wcześniejszych dyktand",

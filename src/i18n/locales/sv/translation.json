@@ -2991,8 +2991,6 @@
         "finishText": "slutför textinspelningen",
         "startInstruction": "starta instruktionsinspelningen",
         "finishInstruction": "slutför instruktionsinspelningen",
-        "textRuns": "textinspelningen fortsätter",
-        "instructionRuns": "instruktionsinspelningen fortsätter",
         "postProcess": "efterbearbeta",
         "withEarlier": "med tidigare diktat",
         "withoutEarlier": "utan tidigare diktat",

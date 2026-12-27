@@ -2991,8 +2991,6 @@
         "finishText": "metin kaydını tamamla",
         "startInstruction": "talimat kaydını başlat",
         "finishInstruction": "talimat kaydını tamamla",
-        "textRuns": "metin kaydı sürüyor",
-        "instructionRuns": "talimat kaydı sürüyor",
         "postProcess": "son işle",
         "withEarlier": "önceki diktelerle",
         "withoutEarlier": "önceki dikteler olmadan",

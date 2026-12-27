@@ -111,7 +111,8 @@ function typed(text: string, t: T): string {
 }
 
 /** Where a rule of an exit differs from the workflow's, in words: which
- * pieces go along, and what becomes of them after it. */
+ * pieces go along, and what becomes of them after it (left active, which is
+ * nothing done, among what goes along). */
 function piecesWords(
   own: PiecesView | undefined,
   all: PiecesView,
@@ -130,7 +131,7 @@ function piecesWords(
         t(`settings.workflow.steps.${kind}${a.along ? "Along" : "NotAlong"}`),
       );
     if (a.along && a.after !== b.after)
-      after.push(
+      (a.after === "kept" ? along : after).push(
         t(`settings.workflow.steps.${kind}After.${a.after}`, {
           defaultValue: a.after,
         }),
@@ -187,66 +188,27 @@ export function phasesOf(view: WorkflowView): Phase[] {
   return phases.map((phase) => phase ?? "rest");
 }
 
-/** Where a transition stands, for the words that depend on it. */
-export interface Place {
-  /** The phase of the circle it leaves. */
-  phase: Phase;
-  /** A release within its key's hold time that leaves the recording
-   * running without the key: the key was tapped, and the recording stays
-   * on until an end key comes. */
-  locks: boolean;
-}
-
-/** Whether `transition` is a tap that locks the recording: a release
- * without steps, out of a circle in which the key's hold time still runs,
- * into another circle of a recording. */
-function locks(
-  transition: WorkflowTransition,
-  view: WorkflowView,
-  phase: Phase,
-): boolean {
-  if (transition.on !== "release" || transition.to === null) return false;
-  if (transition.steps.length) return false;
-  if (phase !== "text" && phase !== "instruction") return false;
-  return view.diagram.transitions.some(
-    (other) =>
-      other.from === transition.from &&
-      other.on === "time" &&
-      other.main_key === transition.main_key,
-  );
-}
-
 /**
  * What a transition does, one action per step, in the order the steps run:
  * the recordings started, shown, discarded and finished by name, the
  * keys let through, then what becomes of the text. Recognizing and
  * History happen at every end and stand in no box; the end says so by
  * finishing its recording. Nothing is left out: a box that discards,
- * lets a key through and starts anew says all three.
+ * lets a key through and starts anew says all three. And nothing is said
+ * where DanyWhere does nothing: a recording no step ends runs on (user,
+ * 2026-12-27).
  */
 export function stepActions(
   steps: WorkflowStep[],
-  place: Place,
+  from: Phase,
   view: Pick<WorkflowView, "prompts">,
   os: OSType,
   t: T,
   valueWords?: ValueWords,
 ): DrawAction[] {
-  const actions = actionsOfSteps(
-    steps,
-    place.phase,
-    view,
-    os,
-    t,
-    valueWords,
-  ).filter((one) => one !== null);
-  if (place.locks)
-    actions.unshift({
-      does: t(
-        `settings.workflow.steps.${place.phase === "instruction" ? "instructionRuns" : "textRuns"}`,
-      ),
-      with: [],
-    });
+  const actions = actionsOfSteps(steps, from, view, os, t, valueWords).filter(
+    (one) => one !== null,
+  );
   // What two steps say alike stands in the box once.
   const seen = new Set<string>();
   return actions.filter((action) => {
@@ -453,11 +415,10 @@ export function graphOf(
       dead: deadStates.has(index),
     })),
     trans: view.diagram.transitions.map((transition, index) => {
-      const phase = phases[transition.from];
       const actions = withPieces(
         stepActions(
           transition.steps,
-          { phase, locks: locks(transition, view, phase) },
+          phases[transition.from],
           view,
           os,
           t,

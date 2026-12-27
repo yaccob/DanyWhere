@@ -2991,8 +2991,6 @@
         "finishText": "tekstopname afronden",
         "startInstruction": "instructieopname starten",
         "finishInstruction": "instructieopname afronden",
-        "textRuns": "tekstopname loopt door",
-        "instructionRuns": "instructieopname loopt door",
         "postProcess": "naverwerken",
         "withEarlier": "met eerdere dictaten",
         "withoutEarlier": "zonder eerdere dictaten",

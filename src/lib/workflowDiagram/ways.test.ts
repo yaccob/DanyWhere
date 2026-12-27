@@ -55,12 +55,12 @@ const wayOn = (drawn: Drawn) => {
     const own = drawn.lines.filter((line) => line.k === box.k);
     const into = own.find((line) => line.into)!;
     const out = own.find((line) => !line.into);
-    const [x, y] = into.points.at(-1)!;
+    const [x, y] = into.points[into.points.length - 1];
     assert.ok(Math.abs(x - box.at.x) < 0.5, "a line ends at its box");
     assert.ok(y > box.at.y && y < box.at.y + box.at.height);
     return {
       from: circleAt(into.points[0]),
-      to: out ? circleAt(out.points.at(-1)!) : null,
+      to: out ? circleAt(out.points[out.points.length - 1]) : null,
       on: box.on,
       keys: box.key,
     };

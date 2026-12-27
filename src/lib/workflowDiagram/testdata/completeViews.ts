@@ -53,7 +53,7 @@ export interface Complete {
   ways: WayStep[][];
 }
 
-export const mainKey = (keys: string) => keys.split("+").at(-1)!;
+export const mainKey = (keys: string) => keys.slice(keys.lastIndexOf("+") + 1);
 
 const viewOf = (all: Exit[], ways: WayStep[][]): WorkflowView => {
   // Commands from outside aren't drawn, nor is a press that changes nothing.

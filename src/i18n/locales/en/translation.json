@@ -2991,8 +2991,6 @@
         "finishText": "finish text recording",
         "startInstruction": "start instruction recording",
         "finishInstruction": "finish instruction recording",
-        "textRuns": "text recording keeps running",
-        "instructionRuns": "instruction recording keeps running",
         "postProcess": "post-process",
         "withInstruction": "with the instruction",
         "withPrompt": "with “{{prompt}}”",

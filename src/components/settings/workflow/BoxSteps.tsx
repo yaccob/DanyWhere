@@ -147,8 +147,7 @@ export const BoxSteps: React.FC<Props> = ({
     const name = own?.does ?? actionName(step.do);
     return [{ step, at, name, more: (there ?? own)?.with ?? [] }];
   });
-  // What the box says beside its steps: that a tap keeps the recording
-  // running, and what becomes of its pieces.
+  // What the box says beside its steps: what becomes of its pieces.
   const beside = drawn.filter((one) => !taken.has(one));
 
   const row = (

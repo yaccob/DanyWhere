@@ -2991,8 +2991,6 @@
         "finishText": "dokončit nahrávání textu",
         "startInstruction": "spustit nahrávání pokynu",
         "finishInstruction": "dokončit nahrávání pokynu",
-        "textRuns": "nahrávání textu běží dál",
-        "instructionRuns": "nahrávání pokynu běží dál",
         "postProcess": "následně zpracovat",
         "withEarlier": "s dřívějšími diktáty",
         "withoutEarlier": "bez dřívějších diktátů",

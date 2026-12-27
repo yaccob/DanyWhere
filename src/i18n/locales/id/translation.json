@@ -2991,8 +2991,6 @@
         "finishText": "selesaikan rekaman teks",
         "startInstruction": "mulai rekaman instruksi",
         "finishInstruction": "selesaikan rekaman instruksi",
-        "textRuns": "rekaman teks terus berjalan",
-        "instructionRuns": "rekaman instruksi terus berjalan",
         "postProcess": "pascaproses",
         "withEarlier": "dengan dikte sebelumnya",
         "withoutEarlier": "tanpa dikte sebelumnya",

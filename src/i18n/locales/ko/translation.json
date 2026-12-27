@@ -2991,8 +2991,6 @@
         "finishText": "텍스트 녹음 완료",
         "startInstruction": "지시 녹음 시작",
         "finishInstruction": "지시 녹음 완료",
-        "textRuns": "텍스트 녹음 계속",
-        "instructionRuns": "지시 녹음 계속",
         "postProcess": "후처리",
         "withEarlier": "이전 받아쓰기 포함",
         "withoutEarlier": "이전 받아쓰기 제외",

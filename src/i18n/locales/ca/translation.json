@@ -2991,8 +2991,6 @@
         "finishText": "completa l'enregistrament del text",
         "startInstruction": "inicia l'enregistrament de la instrucció",
         "finishInstruction": "completa l'enregistrament de la instrucció",
-        "textRuns": "l'enregistrament del text continua",
-        "instructionRuns": "l'enregistrament de la instrucció continua",
         "postProcess": "postprocessa",
         "withEarlier": "amb dictats anteriors",
         "withoutEarlier": "sense dictats anteriors",

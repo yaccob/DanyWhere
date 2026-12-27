@@ -108,6 +108,7 @@ const Field = ({
     event: "press ⌃ Space",
     text: "",
     steps: lines,
+    actions: [],
     caps: [],
     to: null,
     muted: false,

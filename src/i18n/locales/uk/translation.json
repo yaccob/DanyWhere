@@ -2991,8 +2991,6 @@
         "finishText": "завершити запис тексту",
         "startInstruction": "почати запис інструкції",
         "finishInstruction": "завершити запис інструкції",
-        "textRuns": "запис тексту триває",
-        "instructionRuns": "запис інструкції триває",
         "postProcess": "постобробка",
         "withEarlier": "з попередніми диктуваннями",
         "withoutEarlier": "без попередніх диктувань",

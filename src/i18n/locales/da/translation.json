@@ -2991,8 +2991,6 @@
         "finishText": "afslut tekstoptagelsen",
         "startInstruction": "start instruktionsoptagelsen",
         "finishInstruction": "afslut instruktionsoptagelsen",
-        "textRuns": "tekstoptagelsen kører videre",
-        "instructionRuns": "instruktionsoptagelsen kører videre",
         "postProcess": "efterbehandl",
         "withEarlier": "med tidligere dikteringer",
         "withoutEarlier": "uden tidligere dikteringer",

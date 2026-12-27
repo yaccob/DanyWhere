@@ -2991,8 +2991,6 @@
         "finishText": "dokončaj snemanje besedila",
         "startInstruction": "začni snemanje navodila",
         "finishInstruction": "dokončaj snemanje navodila",
-        "textRuns": "snemanje besedila teče naprej",
-        "instructionRuns": "snemanje navodila teče naprej",
         "postProcess": "naknadno obdelaj",
         "withEarlier": "s prejšnjimi narekovanji",
         "withoutEarlier": "brez prejšnjih narekovanj",

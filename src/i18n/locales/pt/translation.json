@@ -2991,8 +2991,6 @@
         "finishText": "concluir a gravação do texto",
         "startInstruction": "iniciar a gravação da instrução",
         "finishInstruction": "concluir a gravação da instrução",
-        "textRuns": "a gravação do texto continua",
-        "instructionRuns": "a gravação da instrução continua",
         "postProcess": "pós-processar",
         "withEarlier": "com ditados anteriores",
         "withoutEarlier": "sem ditados anteriores",

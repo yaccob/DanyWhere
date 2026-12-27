@@ -2991,8 +2991,6 @@
         "finishText": "完成文本录音",
         "startInstruction": "开始指令录音",
         "finishInstruction": "完成指令录音",
-        "textRuns": "文本录音继续",
-        "instructionRuns": "指令录音继续",
         "postProcess": "后处理",
         "withEarlier": "带上之前的听写",
         "withoutEarlier": "不带之前的听写",

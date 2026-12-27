@@ -2991,8 +2991,6 @@
         "finishText": "テキスト録音を完了",
         "startInstruction": "指示録音を開始",
         "finishInstruction": "指示録音を完了",
-        "textRuns": "テキスト録音は続く",
-        "instructionRuns": "指示録音は続く",
         "postProcess": "後処理",
         "withEarlier": "以前の音声入力を含める",
         "withoutEarlier": "以前の音声入力を含めない",

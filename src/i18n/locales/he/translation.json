@@ -2991,8 +2991,6 @@
         "finishText": "השלמת הקלטת הטקסט",
         "startInstruction": "התחלת הקלטת הוראה",
         "finishInstruction": "השלמת הקלטת ההוראה",
-        "textRuns": "הקלטת הטקסט ממשיכה",
-        "instructionRuns": "הקלטת ההוראה ממשיכה",
         "postProcess": "עיבוד משלים",
         "withEarlier": "עם הכתבות קודמות",
         "withoutEarlier": "בלי הכתבות קודמות",

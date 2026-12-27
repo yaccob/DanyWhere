@@ -2991,8 +2991,6 @@
         "finishText": "إتمام تسجيل النص",
         "startInstruction": "بدء تسجيل التعليمات",
         "finishInstruction": "إتمام تسجيل التعليمات",
-        "textRuns": "يستمر تسجيل النص",
-        "instructionRuns": "يستمر تسجيل التعليمات",
         "postProcess": "معالجة لاحقة",
         "withEarlier": "مع الإملاءات السابقة",
         "withoutEarlier": "بدون الإملاءات السابقة",

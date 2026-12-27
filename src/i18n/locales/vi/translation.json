@@ -2991,8 +2991,6 @@
         "finishText": "hoàn tất ghi âm văn bản",
         "startInstruction": "bắt đầu ghi âm chỉ dẫn",
         "finishInstruction": "hoàn tất ghi âm chỉ dẫn",
-        "textRuns": "ghi âm văn bản tiếp tục",
-        "instructionRuns": "ghi âm chỉ dẫn tiếp tục",
         "postProcess": "xử lý sau",
         "withEarlier": "kèm các lần đọc trước",
         "withoutEarlier": "không kèm các lần đọc trước",

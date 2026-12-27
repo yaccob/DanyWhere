@@ -2991,8 +2991,6 @@
         "finishText": "completa la registrazione del testo",
         "startInstruction": "avvia la registrazione dell'istruzione",
         "finishInstruction": "completa la registrazione dell'istruzione",
-        "textRuns": "la registrazione del testo continua",
-        "instructionRuns": "la registrazione dell'istruzione continua",
         "postProcess": "post-elabora",
         "withEarlier": "con le dettature precedenti",
         "withoutEarlier": "senza le dettature precedenti",

@@ -2991,8 +2991,6 @@
         "finishText": "achever l'enregistrement du texte",
         "startInstruction": "démarrer l'enregistrement de l'instruction",
         "finishInstruction": "achever l'enregistrement de l'instruction",
-        "textRuns": "l'enregistrement du texte continue",
-        "instructionRuns": "l'enregistrement de l'instruction continue",
         "postProcess": "post-traiter",
         "withEarlier": "avec les dictées précédentes",
         "withoutEarlier": "sans les dictées précédentes",

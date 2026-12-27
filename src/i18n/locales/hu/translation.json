@@ -2991,8 +2991,6 @@
         "finishText": "a szövegfelvétel lezárása",
         "startInstruction": "utasításfelvétel indítása",
         "finishInstruction": "az utasításfelvétel lezárása",
-        "textRuns": "a szövegfelvétel folytatódik",
-        "instructionRuns": "az utasításfelvétel folytatódik",
         "postProcess": "utófeldolgozás",
         "withEarlier": "korábbi diktálásokkal",
         "withoutEarlier": "korábbi diktálások nélkül",
