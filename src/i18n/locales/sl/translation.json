@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} opomb",
         "count_other": "{{count}} opomb"
       },
-      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar."
+      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
+      "addHere": {
+        "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
+      }
     }
   },
   "footer": {

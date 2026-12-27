@@ -449,11 +449,18 @@ test("a window that is closed or left with the pointer on a box shows the pictur
   expect(strong()).toEqual(waysOnBox(first));
 });
 
+/** The "+" at the circle under the pointer: a button beside the circle
+ * (`AddExitMark`), no part of the picture. */
+const pluses = () => frame().querySelectorAll("[data-add-exit]").length;
+
 /** What of the frame can be seen, with its every attribute but the marks of
- * what recedes, by its place in the picture or over it. */
+ * what recedes, by its place in the picture or over it; without the "+". */
 const looks = () => {
   const over = [...frame().querySelectorAll("svg *")].filter(
-    (el) => !holder().contains(el) && !el.closest("defs"),
+    (el) =>
+      !holder().contains(el) &&
+      !el.closest("defs") &&
+      !el.closest("[data-add-exit]"),
   );
   return {
     drawn: [...picture().querySelectorAll("*")],
@@ -466,8 +473,12 @@ test("what stays looks exactly as without a pointer, the part under it too: noth
   const plain = looks();
   const were = plain.drawn.map((el) => (el.cloneNode() as Element).outerHTML);
   let receded = 0;
-  for (const at of [...boxes().map(inBox), ...circles().map(inCircle)]) {
+  for (const [at, added] of [
+    ...boxes().map((box) => [inBox(box), 0] as const),
+    ...circles().map((circle) => [inCircle(circle), 1] as const),
+  ]) {
     await moveTo(at);
+    expect(pluses()).toBe(added);
     const now = looks();
     expect(now.over).toEqual(plain.over);
     expect(now.drawn.length).toBe(plain.drawn.length);

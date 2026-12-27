@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} uwag",
         "count_other": "{{count}} uwagi"
       },
-      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi."
+      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi.",
+      "addHere": {
+        "hint": "Wskaż koło, a pojawi się „+”: dodaje tam wyjście, czyli klawisz i to, co robi."
+      }
     }
   },
   "footer": {

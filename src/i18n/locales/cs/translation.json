@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} upozornění",
         "count_other": "{{count}} upozornění"
       },
-      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá."
+      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá.",
+      "addHere": {
+        "hint": "Ukaž na kruh a objeví se „+“: přidá tam výstup, tedy klávesu a to, co dělá."
+      }
     }
   },
   "footer": {

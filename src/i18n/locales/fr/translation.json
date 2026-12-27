@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} remarques",
         "count_other": "{{count}} remarques"
       },
-      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien."
+      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
+      "addHere": {
+        "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."
+      }
     }
   },
   "footer": {

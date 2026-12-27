@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} avisos",
         "count_other": "{{count}} avisos"
       },
-      "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada."
+      "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada.",
+      "addHere": {
+        "hint": "Aponte para um círculo e aparece um “+”: ele adiciona ali uma saída, ou seja, uma tecla e o que ela faz."
+      }
     }
   },
   "footer": {

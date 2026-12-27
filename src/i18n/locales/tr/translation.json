@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} not",
         "count_other": "{{count}} not"
       },
-      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz."
+      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
+      "addHere": {
+        "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir çıkış, yani bir tuş ve yaptığı işi ekler."
+      }
     }
   },
   "footer": {

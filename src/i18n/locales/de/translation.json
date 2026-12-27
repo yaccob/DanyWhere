@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} Hinweise",
         "count_other": "{{count}} Hinweise"
       },
-      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts."
+      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
+      "addHere": {
+        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
+      }
     }
   },
   "footer": {

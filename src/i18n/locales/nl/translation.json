@@ -3521,7 +3521,10 @@
         "count_many": "{{count}} opmerkingen",
         "count_other": "{{count}} opmerkingen"
       },
-      "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets."
+      "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets.",
+      "addHere": {
+        "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
+      }
     }
   },
   "footer": {
