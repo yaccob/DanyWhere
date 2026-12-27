@@ -76,6 +76,7 @@ const OVERLAY_STREAM_HEIGHT: f64 = 120.0;
 const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 
 mod follow;
+pub mod lent;
 mod owner;
 mod screen;
 pub use follow::at_the_end;
@@ -1464,7 +1465,7 @@ pub fn hide_recording_overlay(app_handle: &AppHandle) {
     // (`notice_return`).
     crate::app_ports::dictation_state(app_handle)
         .notice_return()
-        .showed(OverlayLook::Other);
+        .showed(OverlayLook::Hidden);
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
     // DanyWhere: it no longer follows the screen with the focus (`follow`).
     follow::stop(app_handle);
@@ -1651,7 +1652,7 @@ mod tests {
 
         let hide = body_of("pub fn hide_recording_overlay(app_handle: &AppHandle) {");
         let told = hide
-            .find(".showed(OverlayLook::Other)")
+            .find(".showed(OverlayLook::Hidden)")
             .expect("a hide tells the core");
         assert!(told < hide.find("HideOverlay.emit(").expect("the hide itself"));
         let show = body_of("fn show_overlay_state_on_main(");

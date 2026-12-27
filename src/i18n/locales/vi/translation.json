@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "“{{name}}” đang bật ở đây: {{profiles}}. Xóa nó sẽ gỡ nó khỏi tất cả những nơi đó.",
           "runsAlone": "Câu lệnh này vẫn chứa ${output}, nên nó chạy một mình: khi nó đang bật, các câu lệnh đang bật khác bị bỏ qua.",
           "runsAloneBadge": "Chạy một mình",
+          "unsaved": "Chưa lưu",
           "length_zero": "{{count}} ký tự",
           "length_one": "{{count}} ký tự",
           "length_two": "{{count}} ký tự",

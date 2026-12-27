@@ -621,11 +621,13 @@ fn asked_again(reason: &FailureReason) -> (bool, bool) {
     match reason {
         // A limit, an ended sign-in, a plan that may not be used, a
         // dictation too long for the model: the one message meets it too.
-        // So does a model without memory, which is asked the same request
-        // once more after a pause instead (`tests/memory.rs`), and so is
-        // not in `every_reason`.
+        // An answer cut off would be cut off at the same limit again.
+        // A model without memory meets it as well; it is asked the same
+        // request once more after a pause instead (`tests/memory.rs`), and
+        // so is not in `every_reason`.
         FailureReason::TooLittleMemory
         | FailureReason::TooLongForLocalModel
+        | FailureReason::Truncated
         | FailureReason::PlanLimit
         | FailureReason::FreeBusy
         | FailureReason::FreeDailyLimit
@@ -643,7 +645,6 @@ fn asked_again(reason: &FailureReason) -> (bool, bool) {
         | FailureReason::KeyRefused
         | FailureReason::ModelNotFound
         | FailureReason::EmptyReply
-        | FailureReason::Truncated
         | FailureReason::ImplausibleReply => (true, false),
         // Nobody answered, or nothing was asked: no connection, its
         // time-out, an answer that broke off or a raw error, a setup

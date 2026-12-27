@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "“{{name}}”은(는) 다음 위치에서 활성 상태입니다: {{profiles}}. 삭제하면 모든 위치에서 빠집니다.",
           "runsAlone": "이 프롬프트에는 아직 ${output}이 들어 있어 단독으로 실행됩니다. 활성 상태인 동안 다른 활성 프롬프트는 제외됩니다.",
           "runsAloneBadge": "단독 실행",
+          "unsaved": "저장 안 됨",
           "length_zero": "{{count}}자",
           "length_one": "{{count}}자",
           "length_two": "{{count}}자",

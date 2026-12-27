@@ -24,6 +24,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -392,11 +393,16 @@ impl HistoryManager {
         self.prepare_clearing(conn)?;
         let (condition, value) = condition(request, noted_up_to);
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let batch: i64 = tx.query_row(
-            "SELECT COALESCE(MAX(batch), 0) + 1 FROM history_clear_batches",
+        let waiting: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(batch), 0) FROM history_clear_batches",
             [],
             |row| row.get(0),
         )?;
+        // A number of its own for the whole run, also after the clearings
+        // before were taken back or finished: the time of one of them, its
+        // "Undo" in a window or its finishing would take this one for it.
+        self.last_clearing.fetch_max(waiting, Ordering::SeqCst);
+        let batch = self.last_clearing.fetch_add(1, Ordering::SeqCst) + 1;
         let ids: Vec<i64> = {
             let mut statement = tx.prepare(&format!(
                 "SELECT id FROM transcription_history WHERE {condition} ORDER BY id"
@@ -601,6 +607,8 @@ impl HistoryManager {
     /// entries kept. An entry whose file can't be deleted now stays hidden
     /// for the next try.
     pub fn finish_clearing(&self, batch: i64) -> Result<Finished> {
+        // One an earlier run left counts as this run's from here on.
+        self.last_clearing.fetch_max(batch, Ordering::SeqCst);
         let mut conn = self.get_connection()?;
         let kind: Option<(bool, bool)> = self.step_on(&mut conn, |conn| {
             self.prepare_clearing(conn)?;

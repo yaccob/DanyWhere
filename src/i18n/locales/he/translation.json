@@ -1715,6 +1715,7 @@
           "deleteActiveIn": "„{{name}}“ פעיל כאן: {{profiles}}. מחיקתו מסירה אותו מכולם.",
           "runsAlone": "הפרומפט הזה עדיין מכיל ${output}, ולכן הוא פועל לבד: כל עוד הוא פעיל, שאר הפרומפטים הפעילים לא נכללים.",
           "runsAloneBadge": "פועל לבד",
+          "unsaved": "לא נשמר",
           "length_zero": "{{count}} תווים",
           "length_one": "{{count}} תו",
           "length_two": "{{count}} תווים",

@@ -489,5 +489,6 @@ mod sequences;
 mod three_profiles;
 mod undo_after_choice;
 mod undo_and_choice;
+mod undo_over_new_defaults;
 mod undone_in_defaults;
 mod undone_together;

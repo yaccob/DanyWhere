@@ -311,11 +311,14 @@ fn sent_request(system: Option<&str>, user: &str, context: Option<&ContextBlock>
 /// DanyWhere: the reasons of a failed structured request that a second
 /// request without the schema would meet as well (lead, 2026-11-26): a
 /// limit, an ended sign-in, a plan that may not be used, a dictation too
-/// long for the model on this computer (2026-12-06).
+/// long for the model on this computer (2026-12-06), an answer cut off at
+/// the model's limit, which would cut the second one off too, after as long
+/// a wait.
 pub fn ends_without_fallback(reason: &FailureReason) -> bool {
     matches!(
         reason,
         FailureReason::TooLongForLocalModel
+            | FailureReason::Truncated
             | FailureReason::PlanLimit
             | FailureReason::FreeBusy
             | FailureReason::FreeDailyLimit

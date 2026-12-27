@@ -59,6 +59,19 @@ fn always(url: &str) -> AppSettings {
     in_mode(url, PostProcessMode::Always)
 }
 
+/// [`always`], asked with a schema first.
+fn with_schema(url: &str) -> AppSettings {
+    let mut settings = always(url);
+    let provider_id = settings.post_process_provider_id.clone();
+    settings
+        .post_process_providers
+        .iter_mut()
+        .find(|provider| provider.id == provider_id)
+        .expect("the provider")
+        .supports_structured_output = true;
+    settings
+}
+
 /// Finishes `snapshot`'s dictation while somebody clicks "Insert" as soon as
 /// it is offered; its events.
 fn finish_clicking(ports: &FakePorts, snapshot: DictationSnapshot) -> Vec<Event> {
@@ -70,7 +83,7 @@ fn finish_clicking(ports: &FakePorts, snapshot: DictationSnapshot) -> Vec<Event>
     finish(ports, snapshot);
     assert!(clicks.join().unwrap(), "Insert was offered");
     assert!(started.elapsed() < LONG, "{:?}", started.elapsed());
-    assert!(!ports.insert().board.offered());
+    assert!(!ports.insert().board.offer().stands);
     ports.take_events()
 }
 
@@ -153,14 +166,11 @@ fn asked_for_during_the_names_check_the_text_goes_in_as_heard() {
     assert!(entry.window_context.word_replacements.is_empty());
 }
 
-/// The provider's first answer gives no text (cut off, refused in its form,
-/// busy), and the second request never gets one: a click ends that one too,
-/// the text as recognized goes in, never the piece that came, and no third
-/// request goes out.
+/// The provider refuses the first request in its form, and the second request never gets one: a click ends that one too,
+/// the text as recognized goes in, and no third request goes out.
 #[test]
-fn asked_for_during_a_second_request_no_piece_of_the_first_goes_in() {
-    let firsts: [fn() -> Reply; 3] = [
-        || chat("hel", "length"),
+fn asked_for_during_a_second_request_the_text_as_recognized_goes_in() {
+    let firsts: [fn() -> Reply; 2] = [
         || Reply::whole("400 Bad Request", "application/json", UNSUPPORTED),
         || Reply::whole("422 Unprocessable Entity", "application/json", UNSUPPORTED),
     ];
@@ -187,22 +197,106 @@ fn asked_for_during_a_second_request_no_piece_of_the_first_goes_in() {
                 ports.insert().click_once_offered(LONG)
             }
         });
-        // Asked with a schema first, then without one.
-        let mut settings = always(&url);
-        let provider_id = settings.post_process_provider_id.clone();
-        settings
-            .post_process_providers
-            .iter_mut()
-            .find(|provider| provider.id == provider_id)
-            .expect("the provider")
-            .supports_structured_output = true;
-        finish(&ports, snapshot_with(settings));
+        finish(&ports, snapshot_with(with_schema(&url)));
         assert!(clicks.join().unwrap(), "case {index}");
         assert_eq!(pasted(&ports.take_events()), ["hello"], "case {index}");
         assert_eq!(ports.entries()[0].post_processed_text, None);
         std::thread::sleep(SETTLED);
         assert_eq!(requests.load(Ordering::SeqCst), 2, "case {index}");
     }
+}
+
+/// An answer cut off at the model's limit would be cut off again: nobody is
+/// asked a second time, the text as recognized goes in, and the notice says
+/// why.
+#[test]
+fn an_answer_cut_off_is_not_asked_for_again() {
+    let (url, requests) = counting_provider(|_| Some(chat("hel", "length")));
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot_with(with_schema(&url)));
+    let events = ports.take_events();
+    assert_eq!(pasted(&events), ["hello"]);
+    assert!(raised(&events), "{events:#?}");
+    let record = ports.entries()[0].dictation.clone().expect("a record");
+    assert!(record.post_process_failure.is_some());
+    assert_eq!(requests.load(Ordering::SeqCst), 1);
+}
+
+/// A dictation whose redo at its end waits, on a thread of its own, once
+/// its wait is on the board.
+fn waits_at_its_end(
+    side: InsertSide,
+    text: &'static str,
+) -> (FakePorts, std::thread::JoinHandle<()>) {
+    side.redo_waits.store(true, Ordering::SeqCst);
+    let ports = FakePorts::new(Script {
+        insert: side,
+        transcription: Ok(text.to_string()),
+        ..Script::default()
+    });
+    let runs = std::thread::spawn({
+        let ports = ports.clone();
+        move || finish(&ports, snapshot_with(get_default_settings()))
+    });
+    (ports, runs)
+}
+
+fn once(what: &str, holds: impl Fn() -> bool) {
+    let started = Instant::now();
+    while !holds() {
+        assert!(started.elapsed() < LONG, "{what}");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// Three dictations overlap, the newest is done: "Insert" is the oldest
+/// one's, then the next one's, and a click made for the first never ends the
+/// second's wait.
+#[test]
+fn once_the_newest_is_done_the_older_ones_are_offered_one_after_the_other() {
+    let first = at_once();
+    let (one, runs_one) = waits_at_its_end(first.clone(), "one");
+    once("the first alone", || first.board.offer().stands);
+    let second = first.next_begins();
+    second.newest_is_through();
+    let (two, runs_two) = waits_at_its_end(second.clone(), "two");
+    let third = second.next_begins();
+    once("a third records", || !first.board.offer().stands);
+    let three = FakePorts::new(Script {
+        insert: third.clone(),
+        transcription: Ok("three".to_string()),
+        ..Script::default()
+    });
+    finish(&three, snapshot_with(get_default_settings()));
+    third.newest_is_through();
+    assert_eq!(pasted(&three.take_events()), ["three"]);
+
+    once("the first again", || first.board.offer().stands);
+    let seen = first.board.offer();
+    assert!(first.board.ask(seen.turn));
+    runs_one.join().unwrap();
+    assert_eq!(pasted(&one.take_events()), ["one"]);
+    assert!(!first.board.ask(seen.turn), "a click too late");
+    assert!(pasted(&two.take_events()).is_empty(), "it waits on");
+
+    once("the second", || first.board.offer().stands);
+    assert!(!first.board.ask(seen.turn), "a click for the first");
+    assert!(first.click());
+    runs_two.join().unwrap();
+    assert_eq!(pasted(&two.take_events()), ["two"]);
+    assert!(!first.board.offer().stands);
+}
+
+/// A cancel while the redo at its end runs: its text doesn't go in after it.
+#[test]
+fn a_cancel_during_the_redo_at_its_end_leaves_nothing_to_come() {
+    let side = at_once();
+    let (ports, runs) = waits_at_its_end(side.clone(), "hello");
+    once("offered", || side.board.offer().stands);
+    ports.cancel();
+    runs.join().unwrap();
+    assert!(pasted(&ports.take_events()).is_empty());
+    assert!(!side.board.offer().stands);
 }
 
 /// The redo for the profile of the application in front waits as well: what
@@ -289,7 +383,7 @@ fn a_cancel_while_it_is_offered_leaves_nothing() {
     let cancels = std::thread::spawn({
         let ports = ports.clone();
         move || {
-            while !ports.insert().board.offered() {
+            while !ports.insert().board.offer().stands {
                 std::thread::sleep(Duration::from_millis(1));
             }
             ports.cancel();
@@ -300,7 +394,7 @@ fn a_cancel_while_it_is_offered_leaves_nothing() {
     assert!(pasted(&ports.take_events()).is_empty());
     assert!(ports.entries().is_empty());
     assert_eq!(ports.recordings(), Vec::<String>::new());
-    assert!(!ports.insert().board.ask());
+    assert!(!ports.insert().click());
     assert_eq!(*ports.insert().told.lock().unwrap(), [true, false]);
 }
 
@@ -358,7 +452,7 @@ fn random_orders_put_in_one_text_and_lose_none() {
         });
         let newer = newer_at.map(|after| {
             at(&ports, after, |ports| {
-                ports.insert().newest.store(false, Ordering::SeqCst);
+                ports.insert().next_begins();
                 true
             })
         });
@@ -426,7 +520,7 @@ fn random_orders_put_in_one_text_and_lose_none() {
             assert_eq!(shown, (text == "polished").then_some("polished"), "{said}");
             assert_eq!(entries[0].transcription_text, "hello", "{said}");
         }
-        assert!(!ports.insert().board.offered(), "{said}");
+        assert!(!ports.insert().board.offer().stands, "{said}");
 
         // The next dictation isn't the one that was asked for.
         let (url, _requests) = llm_server(vec![("200 OK", POLISHED)]);
@@ -437,4 +531,59 @@ fn random_orders_put_in_one_text_and_lose_none() {
     // Which orders came up is the machine's to say, so nothing is asserted of
     // it; the tests above have each of them alone.
     println!("as recognized {raw}, answered {answered}, cancelled {cancelled}");
+}
+
+/// Four dictations that overlap, each redone at its end while a model takes
+/// its time, clicks that name the offer seen a moment before, the newest
+/// cancelled now and then, against the rule said on its own: every text
+/// goes in exactly once, only those of cancelled ones don't.
+#[test]
+fn random_overlaps_put_in_every_text_exactly_once() {
+    const TEXTS: [&str; 4] = ["one", "two", "three", "four"];
+    let (mut clicked, mut late, mut cancelled) = (0, 0, 0);
+    for seed in 1..=25u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut below = |n: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state % n
+        };
+        let mut side = at_once();
+        let board = side.board.clone();
+        let mut runs = Vec::new();
+        for text in TEXTS {
+            if !runs.is_empty() {
+                side = side.next_begins();
+            }
+            std::thread::sleep(Duration::from_millis(below(60)));
+            if below(5) == 0 {
+                // Its recording is dropped: the older ones go on.
+                cancelled += 1;
+                side.newest_is_through();
+                continue;
+            }
+            side.redo_answers_after(Duration::from_millis(below(250)));
+            let (ports, run) = waits_at_its_end(side.clone(), text);
+            // Its flow ends before the next one may record.
+            once("its text on its way", || ports.text_on_its_way());
+            side.newest_is_through();
+            runs.push((text, ports, run));
+            let seen = board.offer();
+            std::thread::sleep(Duration::from_millis(below(60)));
+            if seen.stands {
+                if board.ask(seen.turn) {
+                    clicked += 1;
+                } else {
+                    late += 1;
+                }
+            }
+        }
+        for (text, ports, run) in runs {
+            run.join().unwrap();
+            assert_eq!(pasted(&ports.take_events()), [text], "seed {seed}");
+        }
+        assert!(!board.offer().stands, "seed {seed}");
+    }
+    println!("clicked {clicked}, too late {late}, dropped {cancelled}");
 }

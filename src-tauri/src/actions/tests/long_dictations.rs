@@ -353,6 +353,31 @@ fn an_answer_the_model_cannot_finish_is_never_taken() {
     assert_eq!(limits[1], Some(8_192), "once more, with the model's own");
 }
 
+/// Asked with a schema, it isn't asked again without one: the same limit
+/// would cut that answer off too, after as long a wait.
+#[test]
+fn an_answer_cut_off_after_a_schema_is_not_asked_for_again() {
+    let way = Way {
+        provider: "gemini",
+        model: "some-model",
+        effort: None,
+        path: "/v1",
+        format: Format::OpenAi { schema: true },
+        limits: Limits {
+            default: 1_024,
+            most: 1_024,
+            thinks: 0,
+        },
+    };
+    let (outcome, asked) = way.post_process(&dictated(LANGUAGES[0], 30));
+    let PostProcessOutcome::Failed(failure) = outcome else {
+        panic!("an answer cut off was taken");
+    };
+    assert_eq!(failure.reason, FailureReason::Truncated);
+    assert_eq!(asked.len(), 1);
+    assert!(asked[0].json().get("response_format").is_some());
+}
+
 /// platform.claude.com, "Handling stop reasons": an answer that fills the
 /// context window ends there with a reason of its own.
 #[test]

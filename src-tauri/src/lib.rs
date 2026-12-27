@@ -526,8 +526,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             danywhere_core::tray_menu::CIRCLE_TO_REST_ID => {
                 app_ports::workflow_circle::to_rest(app);
             }
-            danywhere_core::tray_menu::INSERT_NOW_ID => {
-                app_ports::insert_now::asked_in_menu(app);
+            id if danywhere_core::tray_menu::insert_now_turn(id).is_some() => {
+                if let Some(turn) = danywhere_core::tray_menu::insert_now_turn(id) {
+                    app_ports::insert_now::asked_in_menu(app, turn);
+                }
             }
             "cancel" => {
                 use crate::app_ports::cancel::cancel_current_operation;
