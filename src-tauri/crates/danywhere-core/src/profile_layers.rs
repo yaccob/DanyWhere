@@ -25,7 +25,9 @@
 //! entry, add one, or switch one of the defaults' entries off
 //! ([`OwnEntries`]). A list is either an array of objects told apart by a
 //! property (`word_lists` by `id`) or a map told apart by its keys (the
-//! model and effort per provider).
+//! model and effort per provider). In the four lists of shortcuts a
+//! profile's own entry wins over one of the defaults' on its keys
+//! (`own_keys`).
 //!
 //! **In use (P2).** `active_profile_id == DEFAULT_PROFILE_ID` means the
 //! defaults are in use; no profile has that id. The flat fields of
@@ -58,6 +60,7 @@ use specta::Type;
 use crate::json_conversion::{JsonConversion, Serde};
 use crate::profiles::{self, Profile, ProfileValues, DEFAULT_PROFILE_ID, WORKFLOW_FIELD};
 use crate::settings::{self, AppSettings};
+use crate::workflow::stored::LISTS;
 
 /// Where a command sets or removes a value: in the defaults or in a profile.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
@@ -387,14 +390,26 @@ fn effective_fields(
 ) -> Fields {
     let mut effective = profile.clone();
     let coupled = OwnEntries::default();
+    let workflow = profile.get(WORKFLOW_FIELD).filter(|w| !w.is_null());
+    let drawn = own.contains(WORKFLOW_FIELD)
+        && workflow.is_some_and(|w| !crate::workflow::stored::lossless(w));
     for (field, default) in defaults.iter().filter(|f| f.0 != WORKFLOW_FIELD) {
         let value = match list_key(lists, field) {
-            Some(key) => merge_list(
-                key,
-                default,
-                profile.get(field).unwrap_or(&Value::Null),
-                own_entries.get(field).unwrap_or(&coupled),
-            ),
+            Some(key) => {
+                let mine = profile.get(field).unwrap_or(&Value::Null);
+                let own = own_entries.get(field).unwrap_or(&coupled);
+                let merged = merge_list(key, default, mine, own);
+                if own.own.is_empty() || !LISTS.contains(&field.as_str()) {
+                    merged
+                } else {
+                    let is_own = |(id, entry)| (own.own.contains(&id), id, entry);
+                    let merged = entries(key, Some(&merged)).into_iter().map(is_own);
+                    let merged = merged.map(|(is_own, id, entry)| (id, entry, is_own));
+                    let before = entries(key, Some(mine));
+                    let settled = own_keys::own_first(merged.collect(), &before, drawn);
+                    assemble(key, settled.into_iter().map(|e| (e.0, e.1)).collect())
+                }
+            }
             None if own.contains(field) && profile.contains_key(field) => continue,
             None => default.clone(),
         };
@@ -1216,10 +1231,12 @@ pub fn reset_entry(
 }
 
 mod in_file;
+mod own_keys;
 mod reset;
 pub mod taken_back;
 mod together;
 pub use in_file::HeldOwn;
+pub(crate) use own_keys::meets_own;
 pub use reset::{reset_or_name, reset_profile, reset_values, ResetRefused, ResetValue};
 pub use together::{set_default_values, set_profile_values};
 
