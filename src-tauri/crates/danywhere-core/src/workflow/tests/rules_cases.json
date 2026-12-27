@@ -324,6 +324,20 @@
       ]
     },
     {
+      "workflow": "secret-and-another-key",
+      "step": 4,
+      "circle_names": {},
+      "exits": [
+        {"from": 0, "on": "press", "keys": "alt+space", "to": 1, "steps": [{"do": "start_secret"}], "id": "x1"},
+        {"from": 0, "on": "press", "keys": "f9", "to": 2, "steps": [], "id": "x2"},
+        {"from": 2, "on": "release", "keys": "f9", "to": 0, "steps": [], "id": "x3"},
+        {"from": 2, "on": "press", "keys": "alt+space", "to": 3, "steps": [{"do": "start_secret"}], "id": "x4"}
+      ],
+      "ways": [
+        [{"on": "press", "keys": "f9", "down": ["f9"], "recording": "none", "state": 2}, {"on": "press", "keys": "alt+space", "down": ["f9", "space"], "recording": "secret", "state": 3}, {"on": "release", "keys": "f9", "down": ["space"], "recording": "secret", "state": 3}, {"on": "release", "keys": "alt+space", "down": [], "recording": "none", "state": 0}]
+      ]
+    },
+    {
       "workflow": "factory-macos",
       "step": 4,
       "at_work": true,
