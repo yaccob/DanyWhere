@@ -3555,7 +3555,7 @@
         "nameStored": "Name saved.",
         "rest": "Rest",
         "quoted": "“{{text}}”",
-        "removedWith": "Saved. Gone with it, since it can't happen there any more: {{exits}}. Undo brings it back.",
+        "removedWith": "Saved. Gone with it, since it can't happen any more: {{exits}}. Undo brings it back.",
         "refused": {
           "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
           "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",

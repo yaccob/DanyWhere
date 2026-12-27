@@ -47,14 +47,14 @@ const Page: React.FC<{ os: OSType }> = ({ os }) => {
   }, []);
   return (
     <>
-      <button onClick={() => void start()}>record</button>
+      <button onClick={() => void start()}>{`record`}</button>
       <button
         onClick={() => {
           pressedBeside += 1;
         }}
         onKeyDown={() => heard.push("beside")}
       >
-        beside
+        {`beside`}
       </button>
     </>
   );

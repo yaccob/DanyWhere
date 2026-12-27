@@ -7,7 +7,7 @@
  */
 import type { EditableExit, StatePhase, WorkflowEditing } from "@/bindings";
 import { hasTypingGuard } from "@/lib/keyRegistration";
-import { keysAt, keysDownAt } from "./possibleHere";
+import { keysAt, surelyDownAt } from "./possibleHere";
 import { stepsOf } from "./stepsOfExit";
 
 /** What runs in a circle, as `EditableExit.phase` names it. */
@@ -62,7 +62,7 @@ export const freeInstead = (
   const free = (other: number) =>
     other !== circle &&
     phaseOfCircle(editing, other) === phase &&
-    keysDownAt(editing, [other]).length === 0;
+    surelyDownAt(editing, [other]).length === 0;
   const tapped = editing.exits.find(
     (exit) => exit.from === circle && exit.on === "release" && free(exit.to),
   );

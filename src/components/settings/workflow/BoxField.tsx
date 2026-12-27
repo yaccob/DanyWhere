@@ -23,7 +23,7 @@ import { menuFor } from "./fieldStyle";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
-import { downAfter, eventsOf, keysDownAt } from "./possibleHere";
+import { downAfter, eventsOf, keysDownAt, surelyDownAt } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
 import { TakesFromTyping } from "./TakesFromTyping";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
@@ -229,7 +229,7 @@ export const BoxField: React.FC<
           os={os}
           circle={turnedDown}
           down={downAfter(
-            keysDownAt(editing, [first.from]),
+            surelyDownAt(editing, [first.from]),
             first.on,
             first.keys,
           )}

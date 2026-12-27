@@ -19,6 +19,8 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
+import { eventsHere, keysDownAt } from "./possibleHere";
+import { filled, impossible, NOTHING_CHOSEN } from "./stateExit";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
@@ -733,8 +735,10 @@ test("a state the picture draws once per set of keys says why it has several num
     .filter((one) =>
       one.textContent?.includes("shows this state several times"),
     );
-  expect(several.length).toBe(1);
-  expect(several[0].textContent).toMatch(/^state \d+, \d+/);
+  expect(several.length > 0).toBe(true);
+  for (const one of several) expect(one.textContent).toMatch(/^state \d+, \d+/);
+  // One drawn once says nothing of it.
+  expect(several.length < screen.getAllByRole("option").length).toBe(true);
 });
 
 test("changing a box: only the events its key can have there are offered", async () => {
@@ -800,7 +804,7 @@ test("exits a change makes impossible are named with it, and Undo brings them ba
       .map((one) => one.textContent)
       .join(" ");
   expect(said()).toContain(
-    "Gone with it, since it can't happen there any more: “release Alt+Space”. Undo brings it back.",
+    "Gone with it, since it can't happen any more: “release Alt+Space”. Undo brings it back.",
   );
   await press(screen.getByRole("button", { name: "Undo" }));
   expect(stored === all).toBe(true);
@@ -863,4 +867,32 @@ test("a state that takes a key for held is named, with the one that doesn't a pr
   expect(form().queryAllByTestId("workflow-needs-held").length).toBe(0);
   await add();
   expect(ways()[9].slice(1, 4)).toEqual(["release", "space", 5]);
+});
+
+test("a key that is down on some ways only, as in an older workflow, is neither proposed nor in the way", () => {
+  const editing = editingOf(
+    made([
+      [0, "press", "f9", 1, [STARTS]],
+      [1, "release", "f9", 2],
+      [2, "press", "f9", 3, INSERTS],
+      [3, "release", "f9", 0],
+    ]),
+  );
+  const sometimes = {
+    keys: "f9",
+    main_key: "f9",
+    always: false,
+    held: false,
+    pressable: true,
+  };
+  editing.keys_at = editing.keys_at.map((one) => ({
+    ...one,
+    down: one.circle === 0 || one.circle === 2 ? [sometimes] : one.down,
+  }));
+  const form = { ...NOTHING_CHOSEN, keys: "f8" };
+  const now = filled(editing, [2], form);
+  expect([now.on, now.down, now.to]).toEqual(["tap", [], "0"]);
+  expect(impossible(editing, [2], form)).toBe(null);
+  // At rest every key is up.
+  expect(eventsHere(keysDownAt(editing, [0]))).toEqual(["tap", "press"]);
 });

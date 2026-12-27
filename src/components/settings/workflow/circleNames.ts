@@ -124,24 +124,3 @@ export const exitName = (
       : box.event;
   return `${t(`settings.workflow.edit.events.${exit.on}`)} ${formatKeyCombination(exit.keys ?? "", os, t)}`;
 };
-
-/** What becomes of the text at an end, in the picture's words, without the
- * line every end begins with (it finishes its recording); the whole exit
- * where its box says no more, or isn't in the picture. */
-export const endDoes = (
-  exit: EditableExit,
-  drawn: Drawn | null,
-  os: OSType,
-  t: T,
-): string => {
-  const finishes = [
-    t("settings.workflow.steps.finishText"),
-    t("settings.workflow.steps.finishInstruction"),
-  ];
-  const does = (
-    drawn?.boxes.find((b) => b.exits.includes(exit.id))?.steps ?? []
-  ).filter((line) => !finishes.includes(line));
-  return does.length
-    ? does.join(t("settings.workflow.steps.separator"))
-    : exitName(exit, drawn, os, t);
-};

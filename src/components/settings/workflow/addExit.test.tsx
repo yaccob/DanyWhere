@@ -270,22 +270,16 @@ test("the user's way: from state 1, ⌥ Space let go of leads to a new state", a
   await pointAt(circle(1));
   await press(plus());
   const form = within(screen.getByTestId("workflow-add"));
-  await press(form.getByRole("button", { name: "Choose Key" }));
-  await pressKeys("AltLeft", "Space");
-  const choose = async (name: string, option: string) => {
-    await press(form.getByRole("combobox", { name }));
-    await press(screen.getByRole("option", { name: option }));
-  };
-  await choose("Event of the new exit", "release");
-  await choose("Where the new exit leads", "a new state");
+  // All of it is proposed: the key is down there.
+  expect(form.getByText("Key: ⌥ Space")).toBeTruthy();
   await press(form.getByRole("button", { name: "Add" }));
   const [edit] = edits().slice(before) as { edits: unknown[] }[];
-  // Of the way back, which goes with it, `StateExitField.test.tsx` has more.
+  // Of the way back, which goes with it, `possibleHere.test.tsx` has more.
   expect(edit.edits[0]).toEqual({
     op: "add_exit",
     from: { circle: 1 },
     on: "release",
-    keys: "option+space",
+    keys: "alt+space",
     to: { new: 0 },
     steps: [],
     like: null,

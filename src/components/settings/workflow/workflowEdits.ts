@@ -145,6 +145,9 @@ export const refusalSentence = (
   }
 };
 
+/** How many exits that went with a change are named. */
+const NAMED_AT_MOST = 4;
+
 /** What the page says after a change that went in; `named`: the exits of
  * these ids in words, as they stood before it. */
 export const toldSentence = (
@@ -160,7 +163,9 @@ export const toldSentence = (
       return t("settings.workflow.edit.told.unchanged");
     case "removed_with": {
       const exits = [...new Set(named(told.exits))];
-      if (!exits.length) return t("settings.workflow.edit.told.removedWith");
+      // A whole branch is no list anybody reads.
+      if (!exits.length || exits.length > NAMED_AT_MOST)
+        return t("settings.workflow.edit.told.removedWith");
       return t("settings.workflow.possible.removedWith", {
         exits: new Intl.ListFormat(language, { type: "conjunction" }).format(
           exits.map((exit) =>

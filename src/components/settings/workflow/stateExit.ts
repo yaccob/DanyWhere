@@ -23,6 +23,7 @@ import {
   keysFor,
   missingAt,
   stillDown,
+  surelyDownAt,
   TAP_ACTS_ON,
   type FormEvent,
 } from "./possibleHere";
@@ -287,7 +288,7 @@ const mayLeadTo = (
  * key is down. */
 export const waysBackTo = (editing: WorkflowEditing): string[] =>
   circlesIn(editing, "idle")
-    .filter((circle) => keysDownAt(editing, [circle]).length === 0)
+    .filter((circle) => surelyDownAt(editing, [circle]).length === 0)
     .map(String);
 
 /**
@@ -307,8 +308,9 @@ export const filled = (
   form: StateExit,
 ): Filled => {
   const down = keysDownAt(editing, from);
+  const surely = surelyDownAt(editing, from);
   const open = (on: "release" | "time") =>
-    keysFor(on, down).find((key) => !taken(editing, from, on, key.keys));
+    keysFor(on, surely).find((key) => !taken(editing, from, on, key.keys));
   const may = eventsHere(down);
   const on =
     form.on !== "" && may.includes(form.on)
@@ -334,7 +336,7 @@ export const filled = (
     endsThere(editing, runs),
   );
   const phase = phaseThrough(does.steps, runs);
-  const left = downAfter(down, on, keys);
+  const left = downAfter(surely, on, keys);
   const ended = runs !== "idle" && phase === "idle";
   const targets = mayLeadTo(editing, from, phase);
   const to = targets.includes(form.to)

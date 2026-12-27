@@ -3555,7 +3555,7 @@
         "nameStored": "Name gespeichert.",
         "rest": "Ruhe",
         "quoted": "„{{text}}“",
-        "removedWith": "Gespeichert. Mit verschwunden, weil es dort nicht mehr geschehen kann: {{exits}}. „Rückgängig“ bringt es zurück.",
+        "removedWith": "Gespeichert. Mit verschwunden, weil es nicht mehr vorkommen kann: {{exits}}. „Rückgängig“ bringt es zurück.",
         "refused": {
           "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
           "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",

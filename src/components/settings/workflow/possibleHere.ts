@@ -52,6 +52,14 @@ export const keysDownAt = (
   return down;
 };
 
+/** The keys down in `circles` on every way there. One that is down on some
+ * ways only, as in a workflow of an older version, may be let go of there,
+ * but nothing is taken for granted of it. */
+export const surelyDownAt = (
+  editing: Keys,
+  circles: readonly number[],
+): KeyDownAt[] => keysDownAt(editing, circles).filter((key) => key.always);
+
 /** The keys of which `on` may be said where `down` are down; for a key that
  * is up, tapped or pressed, the person names one. */
 export const keysFor = (on: string, down: readonly KeyDownAt[]): KeyDownAt[] =>
@@ -75,16 +83,24 @@ export const stillDown = (
 ): KeyDownAt | undefined =>
   down.find((key) => !key.pressable && sameKey(key, keys));
 
-/** The first key every way into `circle` finds down and that isn't among
- * `keys`, those down as an exit leads there; undefined where the way is
- * good. */
+/** The first key `circle` waits for the release or the hold time of, down on
+ * every way there is, that isn't among `keys`, those down as an exit leads
+ * there; undefined where the way is good. */
 export const missingAt = (
-  editing: Keys,
+  editing: Keys & Pick<WorkflowEditing, "exits">,
   circle: number,
   keys: readonly string[],
 ): KeyDownAt | undefined =>
-  keysDownAt(editing, [circle]).find(
-    (key) => key.always && !keys.some((one) => sameKey(key, one)),
+  surelyDownAt(editing, [circle]).find(
+    (key) =>
+      !keys.some((one) => sameKey(key, one)) &&
+      editing.exits.some(
+        ({ from, on, keys: of }) =>
+          from === circle &&
+          (on === "release" || on === "time") &&
+          of !== null &&
+          sameKey(key, of),
+      ),
   );
 
 /** The keys that are down after `on` of `keys`, as they are written. */

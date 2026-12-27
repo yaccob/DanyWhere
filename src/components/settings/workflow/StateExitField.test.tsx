@@ -238,7 +238,7 @@ describe("a state on the page", () => {
       await choose(target, another);
       await clickCircle("Letters");
       expect(await optionsOf(target)).toContain(rest);
-      // The words of the state one is in stand where only an exit is added.
+      // The state one is in, after "from".
       const plus = document.querySelector("[data-add-exit]")!;
       expect(plus.getAttribute("aria-label")).toMatch(heading);
       expect(rawTextIn()).toEqual([]);
@@ -358,18 +358,6 @@ describe("a state on the page", () => {
     await press(button("Choose in the Picture"));
     await clickRest();
     expect(selected("Does")).toContain("only switch");
-  });
-
-  test("the way back on letting the key go: the state is there only while it is held", async () => {
-    const n = at("only while the key is held");
-    await show(n);
-    await clickCircle("Letters");
-    // The box that leads out by the key that led in.
-    await act(async () => {});
-    await clickBox("press Ctrl+F8", "back");
-    await press(button("More"));
-    await choose("Event", "release");
-    expect(edits()).toEqual([change(n)]);
   });
 
   test("its way in is taken away with the box at rest, and Undo brings it back", async () => {

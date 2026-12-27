@@ -314,7 +314,7 @@ describe("a new exit begun and not added", () => {
   test("Undo takes it along, with its state there and the field open", async () => {
     await show(LETTERS, RENAMED, LETTERS);
     await clickCircle("Letters");
-    const name = field().getByLabelText("Name");
+    const name = field().getByLabelText("Name of this state");
     await act(async () => {
       name.focus();
       fireEvent.change(name, { target: { value: "Other" } });
@@ -333,7 +333,7 @@ describe("a new exit begun and not added", () => {
     await show(LETTERS, RENAMED);
     await clickCircle("Letters");
     await chooseF12();
-    const name = field().getByLabelText("Name");
+    const name = field().getByLabelText("Name of this state");
     await act(async () => {
       name.focus();
       fireEvent.change(name, { target: { value: "Other" } });

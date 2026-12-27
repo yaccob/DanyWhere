@@ -995,7 +995,7 @@ describe("what stands in the field", () => {
       view.diagram.transitions.push({
         ...structuredClone(from),
         on: "press",
-        keys: (edit as { keys: string }).keys,
+        keys: (edit as { edits: { keys: string }[] }).edits[0].keys,
         main_key: "g",
         modifiers: ["ctrl"],
         exit: "w1",

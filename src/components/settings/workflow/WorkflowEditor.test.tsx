@@ -171,15 +171,6 @@ const lastEdit = () => {
 };
 const message = () => screen.getByTestId("workflow-message").textContent;
 
-/** Its key chosen, a new exit asks the picture where it leads; its lists
- * say it as well. */
-const notInThePicture = () =>
-  press(
-    within(screen.getByTestId("workflow-field")).getByRole("button", {
-      name: "Cancel",
-    }),
-  );
-
 /** Chooses `option` of the selection named `name`: by mouse, or by the
  * keyboard (Enter opens, the arrows move, Enter chooses). */
 const choose = async (
@@ -250,11 +241,33 @@ describe("changing the workflow", () => {
   };
 
   test("a click on a box chooses it; its event changes for every exit it stands for", async () => {
-    await show();
+    // The key it waits for is down there, so it can be let go of or held.
+    const held = VIEW.diagram.transitions.find(({ on }) => on === "time")!;
+    const { circle } = VIEW.diagram.states[held.from];
+    const down = {
+      keys: held.keys,
+      main_key: held.main_key,
+      always: true,
+      held: false,
+      pressable: false,
+    };
+    await show({
+      editing: {
+        ...EDITING,
+        keys_at: [{ circle, phase: "text", down: [down], leads_to_rest: true }],
+      },
+    });
     // Every box and circle is marked for a click.
     expect(svg().querySelectorAll("[data-box]").length > 3).toBe(true);
     expect(svg().querySelectorAll("[data-state]").length > 2).toBe(true);
-    await clickBox(0);
+    await clickBox(
+      [...svg().querySelectorAll("[data-box]")].findIndex((one) =>
+        [...one.querySelectorAll("text")]
+          .map((text) => text.textContent)
+          .join(" ")
+          .startsWith("hold"),
+      ),
+    );
     await openMore();
     const panel = screen.getByTestId("workflow-box");
     expect(within(panel).getByText(/^Event$/)).toBeTruthy();
@@ -511,7 +524,6 @@ describe("changing the workflow", () => {
     expect(add.hasAttribute("disabled")).toBe(true);
     await press(within(form).getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyE");
-    await notInThePicture();
     expect(within(form).getByText("Key: ⌃E")).toBeTruthy();
     await press(within(form).getByRole("button", { name: "Add" }));
     const edit = JSON.stringify(lastEdit()[1]);
@@ -535,7 +547,6 @@ describe("changing the workflow", () => {
       const fresh = form().textContent;
       await press(within(form()).getByRole("button", { name: "Choose Key" }));
       await pressKeys("ControlLeft", "KeyE");
-      await notInThePicture();
       await choose("Where the new exit leads", "a new state", "keyboard");
       await press(
         within(form()).getAllByRole("button", {
@@ -558,7 +569,6 @@ describe("changing the workflow", () => {
       expect(form().textContent).toBe(fresh);
       await press(within(form()).getByRole("button", { name: "Choose Key" }));
       await pressKeys("ControlLeft", "KeyG");
-      await notInThePicture();
       await press(within(form()).getByRole("button", { name: "Add" }));
       expect(callsOf("editWorkflow").length).toBe(before + 1);
       const edit = JSON.stringify(lastEdit()[1]);
