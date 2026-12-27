@@ -3,15 +3,15 @@
 //! with their lists and the choice when a dictation is post-processed, so it
 //! goes in only as long as all of that still stands in every layer it writes
 //! to ([`holds`]), and while no other layer loses a workflow a person
-//! changed by it ([`takes_from_others`]). The window may ask for one before
-//! it has read that something changed.
+//! changed by it and the one it brings back holds ([`loses_a_workflow`]).
+//! The window may ask for one before it has read that something changed.
 
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use super::beside_lists::{once_stored, replaced};
+use super::beside_lists::{made_anew, once_stored, replaced};
 use super::template::TemplateUndo;
-use super::{bare, canonical, check_names, layer_values, FIELD, FROM_LISTS};
+use super::{bare, canonical, check_names, layer_values, lossless, of_layer, FIELD, FROM_LISTS};
 use crate::append_text::KeyPlatform;
 use crate::settings::AppSettings;
 use crate::workflow::model::Stored;
@@ -100,11 +100,17 @@ pub fn holds(undo: &Value, now: &AppSettings, id: &str) -> Result<(), String> {
     }
 }
 
-/// Whether `made`, `now` with `undone` in it, takes a workflow a person
-/// changed from another layer, whose lists follow the defaults': it was no
-/// part of the change, so nobody was asked about it. One the change itself
-/// noted as a profile's own (`NotedOwn`) goes back with it.
-pub fn takes_from_others(
+/// Whether with `made`, `now` with `undone` in it, a workflow a person
+/// changed is gone:
+///
+/// - that of another layer, whose lists follow the defaults': it was no part
+///   of the change, so nobody was asked about it. One the change itself
+///   noted as a profile's own (`NotedOwn`) goes back with it.
+/// - the very one `undone` brings back to a profile, made anew at once: the
+///   lists and the choice when a dictation is post-processed, which the
+///   profile follows again, are others in the defaults by now. Turned down,
+///   the undo leaves it as the previous state, which comes back with them.
+pub fn loses_a_workflow(
     now: &AppSettings,
     made: &AppSettings,
     undone: &[TemplateUndo],
@@ -122,5 +128,10 @@ pub fn takes_from_others(
         let mut undone = undone.iter();
         undone.any(|undo| undo.layer == layer || noted(undo, layer))
     };
-    replaced(now, &after).iter().any(|layer| !part_of(layer))
+    let holds = |undo: &TemplateUndo| {
+        let back = undo.workflow.as_ref().filter(|back| !lossless(back));
+        let both = back.zip(of_layer(&after, &undo.layer));
+        !both.is_some_and(|(back, is)| made_anew(back, is))
+    };
+    replaced(now, &after).iter().any(|layer| !part_of(layer)) || !undone.iter().all(holds)
 }
