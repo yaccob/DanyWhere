@@ -98,6 +98,9 @@ pub mod key_choice;
 pub mod key_combo;
 pub mod key_hints;
 pub mod key_lock;
+// DanyWhere: from what the system reports of the keys to a press, a hold time
+// passed and a release, for the workflow.
+pub mod key_reports;
 pub mod key_sides;
 pub mod key_test;
 // DanyWhere: which of the word lists' terms a post-processing request

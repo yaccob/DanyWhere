@@ -126,7 +126,7 @@ pub mod edit;
 pub mod ends;
 pub(crate) mod from_lists;
 mod kept;
-mod keys;
+pub(crate) mod keys;
 mod meaning;
 mod merge;
 mod model;
