@@ -31,14 +31,25 @@ const THINGS: [Thing; 9] = [
     Thing::Mode,
 ];
 
-/// Who stored what: 0.12.0 up to the change, or up to the template after it,
-/// or this version all of it.
+/// Who stored what: 0.12.0 up to the change, up to the template after it, or
+/// up to the first or the second change of the defaults after that, or this
+/// version all of it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum By012 {
     Nothing,
     TheChange,
     TheTemplateToo,
+    ADefaultToo,
+    TwoDefaultsToo,
 }
+
+const BY_0_12_0: [By012; 5] = [
+    By012::Nothing,
+    By012::TheChange,
+    By012::TheTemplateToo,
+    By012::ADefaultToo,
+    By012::TwoDefaultsToo,
+];
 
 impl Thing {
     fn change(self, memory: &MemoryFile) {
@@ -98,6 +109,24 @@ fn has(memory: &MemoryFile) -> (Value, String) {
     (workflow_in(memory, &scope), name_of(memory, &scope))
 }
 
+/// `memory`'s files as 0.12.0 wrote them, which kept a state before every
+/// change of the defaults: one more than this version does, `left`, before the
+/// last.
+fn with_one_more_state(memory: &MemoryFile, left: &AppSettings) -> MemoryFile {
+    let memory = as_0_12_0_wrote_them(memory);
+    let mut kept = memory.kept().unwrap();
+    let states = kept["layers"][PROFILE]["before"].as_array_mut().unwrap();
+    // The change was none of the profile's own: only its workflow and its
+    // lists are others than the template left them.
+    let mut state = states[0].clone();
+    let values = &left.profiles[0].values;
+    state["state"]["workflow"] = json!(values.workflow);
+    state["state"]["lists"]["end_keys"] = json!(values.end_keys);
+    assert_ne!(state, states[0]);
+    states.insert(0, state);
+    MemoryFile::holding(memory.stored().unwrap()).with_kept(kept)
+}
+
 /// Whether one press brings what the person built, `start` with `thing`
 /// changed, back.
 fn comes_back(start: Option<Template>, thing: Thing, by: By012, restart: bool) -> bool {
@@ -126,6 +155,14 @@ fn comes_back(start: Option<Template>, thing: Thing, by: By012, restart: bool) -
     }
     again(&mut memory);
     end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6");
+    if by == By012::ADefaultToo {
+        memory = as_0_12_0_wrote_them(&memory);
+    }
+    if by == By012::TwoDefaultsToo {
+        let left = crate::settings::load(&memory);
+        end_in_the_list(&memory, &Scope::Defaults, "end_1795307930077", "f9");
+        memory = with_one_more_state(&memory, &left);
+    }
     again(&mut memory);
     if brought_back(&memory, &profile_scope()).is_err() {
         return false;
@@ -139,7 +176,7 @@ fn whatever_the_one_thing_is_it_comes_back() {
     let mut lost = Vec::new();
     for thing in THINGS {
         for start in std::iter::once(None).chain(Template::ALL.map(Some)) {
-            for by in [By012::Nothing, By012::TheChange, By012::TheTemplateToo] {
+            for by in BY_0_12_0 {
                 for restart in [false, true] {
                     if !comes_back(start, thing, by, restart) {
                         lost.push(format!("{thing:?} on {start:?}, {by:?}, {restart}"));
