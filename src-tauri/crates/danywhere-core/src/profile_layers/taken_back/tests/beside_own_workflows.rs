@@ -22,11 +22,19 @@ impl Random {
     }
 }
 
-/// The end shortcut a start shortcut comes with here, on every system: Linux
-/// refuses a start shortcut without an end shortcut of exactly its
-/// combination (`start_keys::still_starts`).
-fn its_end(id: &str, shortcut: &str) -> Value {
-    json!({ "id": id, "name": "", "shortcut": shortcut })
+/// The shortcut one of `list` comes with here, on every system, as its list,
+/// id and entry: Linux refuses a start shortcut without an end shortcut of
+/// exactly its combination (`start_keys::still_starts`), and an instruction
+/// shortcut without a start or hold shortcut of it
+/// (`instruction_keys::check_instruction_keys`).
+fn comes_with(list: &str, which: usize, shortcut: &str) -> Option<(&'static str, String, Value)> {
+    let (other, id) = match list {
+        "start_keys" => ("end_keys", format!("end_of_{which}")),
+        "instruction_keys" => ("hold_keys", format!("hold_of_{which}")),
+        _ => return None,
+    };
+    let entry = json!({ "id": id, "name": "", "shortcut": shortcut });
+    Some((other, id, entry))
 }
 
 /// One change a person makes; a refused one changes nothing.
@@ -48,9 +56,8 @@ fn change_something(memory: &MemoryFile, random: &mut Random) -> String {
             if list == "end_keys" {
                 entry["name"] = json!("");
             }
-            if list == "start_keys" {
-                let own_end = its_end(&format!("end_of_{which}"), &shortcut);
-                set_entry(s, &scope, "end_keys", &format!("end_of_{which}"), own_end)?;
+            if let Some((other, id, entry)) = comes_with(list, which, &shortcut) {
+                set_entry(s, &scope, other, &id, entry)?;
             }
             set_entry(s, &scope, list, &id, entry)
         }
@@ -234,9 +241,8 @@ fn both_hold(memory: &MemoryFile, field: &str) {
             if list == "end_keys" {
                 entry["name"] = json!("");
             }
-            if list == "start_keys" {
-                let own_end = its_end("end_of_0", "f9");
-                put_entry(memory, &Scope::Defaults, "end_keys", "end_of_0", own_end);
+            if let Some((other, id, entry)) = comes_with(list, 0, "f9") {
+                put_entry(memory, &Scope::Defaults, other, &id, entry);
             }
             put_entry(memory, &Scope::Defaults, list, "own_0", entry);
             for scope in [work(), profile(HOME)] {
