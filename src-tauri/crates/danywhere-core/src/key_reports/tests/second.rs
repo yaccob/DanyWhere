@@ -89,7 +89,13 @@ pub(super) fn told(
                     let bounces =
                         !down.held_back && key.last_press.is_some_and(|last| now < last + 30);
                     let new = match key.finger {
-                        Finger::Off => down.repeat != Repeat::Yes && !bounces,
+                        Finger::Off if bounces && down.repeat != Repeat::Yes => {
+                            key.finger = Finger::Silent;
+                            key.held_back = false;
+                            key.unheard = false;
+                            false
+                        }
+                        Finger::Off => down.repeat != Repeat::Yes,
                         Finger::Leaving(..) => {
                             key.finger = Finger::On;
                             // The hold time may have passed meanwhile.

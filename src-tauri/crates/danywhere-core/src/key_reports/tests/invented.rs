@@ -75,3 +75,55 @@ fn a_key_let_go_of_with_its_release_settled_still_bounces() {
         ["0 press f9", "1 press f10", "2 release f10", "8 press f11"]
     );
 }
+
+/// The finger stays on after a press that only bounced: the system's repeats
+/// of it are no press either.
+#[test]
+fn the_repeats_after_a_bounce_are_no_press() {
+    assert_eq!(
+        events(&[
+            down(0, "f9"),
+            up(5, "f9"),
+            down(8, "f10"),
+            down(12, "f9"),
+            up(100, "f10"),
+            down(512, "f9"),
+            down(545, "f9"),
+            up(600, "f9"),
+            down(700, "f9"),
+            up(800, "f9"),
+        ]),
+        [
+            "0 press f9",
+            "5 release f9",
+            "8 press f10",
+            "100 release f10",
+            "700 press f9",
+            "800 release f9"
+        ]
+    );
+}
+
+/// The 30 ms go on counting from the press, not from its bounce.
+#[test]
+fn a_press_after_the_quiet_of_the_first_one_counts_though_it_bounced() {
+    assert_eq!(
+        events(&[
+            down(0, "f9"),
+            up(5, "f9"),
+            down(8, "f10"),
+            down(12, "f9"),
+            fresh(35, "f9"),
+            up(100, "f9"),
+            up(200, "f10"),
+        ]),
+        [
+            "0 press f9",
+            "5 release f9",
+            "8 press f10",
+            "35 press f9",
+            "100 release f9",
+            "200 release f10"
+        ]
+    );
+}

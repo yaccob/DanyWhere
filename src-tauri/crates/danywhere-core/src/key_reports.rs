@@ -177,7 +177,8 @@ struct DownKey {
     since_ms: u64,
     hold: Hold,
     held_back: bool,
-    /// Let go of: up for the workflow, whatever is reported until it is up.
+    /// Let go of, or on again after a bounce: up for the workflow, whatever is
+    /// reported until it is up.
     silent: bool,
     /// Nobody reports its release.
     unheard: bool,
@@ -215,7 +216,10 @@ enum Press {
     /// The same, where the key counts as still held: no event, but a press of
     /// its own for the releases of other keys, which may change what it is.
     HeldOn,
-    /// A repeat or a bounce.
+    /// A bounce of a key that counts as up already, pressed at that moment:
+    /// the finger is on it again.
+    Bounce(u64),
+    /// A repeat, or a bounce of a key that is down.
     Nothing,
 }
 
@@ -403,7 +407,7 @@ impl KeyReports {
         let brings_one = match next.what {
             What::Down(down) => match self.press(down, keys, next.at_ms) {
                 Press::New | Press::AfterLost(_) | Press::HeldOn => true,
-                Press::TakesBack(_) | Press::Nothing => false,
+                Press::TakesBack(_) | Press::Bounce(_) | Press::Nothing => false,
             },
             What::Held => key.is_some_and(DownKey::takes_reported_hold),
             What::Up => key.is_some_and(|key| key.held_back && !key.silent && key.up.is_none()),
@@ -425,15 +429,12 @@ impl KeyReports {
     fn press(&self, down: Down, keys: &Keys, at_ms: u64) -> Press {
         let bounces = |pressed_ms: u64| !down.held_back && at_ms < pressed_ms + BOUNCE_MS;
         let Some(index) = self.index_of(keys) else {
-            let bounced = self
-                .lately
-                .iter()
-                .any(|(lately, pressed_ms)| lately.same_key(keys) && bounces(*pressed_ms));
-            return match down.repeat {
-                Repeat::Yes => Press::Nothing,
-                Repeat::No | Repeat::Unknown if bounced => Press::Nothing,
-                Repeat::No | Repeat::Unknown => Press::New,
-            };
+            if down.repeat == Repeat::Yes {
+                return Press::Nothing;
+            }
+            let mut lately = self.lately.iter();
+            let bounced = lately.find(|(key, at)| key.same_key(keys) && bounces(*at));
+            return bounced.map_or(Press::New, |(_, at)| Press::Bounce(*at));
         };
         let key = &self.down[index];
         if key.up.is_some() {
@@ -471,6 +472,15 @@ impl KeyReports {
                         lost: true,
                         ..self.tell(KeyOn::Release, lost.name, at_ms)
                     })
+                }
+                Press::Bounce(since_ms) => {
+                    // Until it is up its repeats are no press either.
+                    self.down.push(DownKey {
+                        since_ms,
+                        silent: true,
+                        ..DownKey::of(report, down, keys)
+                    });
+                    None
                 }
                 Press::HeldOn | Press::Nothing => None,
             },
