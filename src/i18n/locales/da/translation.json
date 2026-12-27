@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Installeres efter dikteringen",
     "updateInstallsAtQuit": "Installeres når DanyWhere lukkes",
     "restarting": "Genstarter...",
+    "installing": "Installerer...",
     "checkForUpdates": "Tjek for opdateringer",
     "skippedHint": "Du har sprunget denne version over. Klik for at læse, hvad der er nyt; under Opdateringer tilbyder „Vis den igen“ den igen."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Downloader … {{percent}} %",
       "loadingNoSize": "Downloader …",
       "keepDictating": "Du kan lukke dette og blive ved med at diktere. DanyWhere genstarter først, når alt er downloadet.",
+      "keepDictatingAtQuit": "Du kan lukke dette og blive ved med at diktere. Når alt er downloadet, installeres {{version}}, når du afslutter DanyWhere.",
       "waits": "Downloadet. En diktering kører: DanyWhere genstarter, så snart teksten er indsat.",
-      "atNextStart": "Først ved næste start",
+      "atNextStart": "Installer ved næste start",
+      "choices": "»{{atNextStart}}« downloader {{version}} nu og installerer den, når du afslutter DanyWhere. Med »{{later}}« downloades intet.",
       "atQuit": "Version {{version}} er downloadet og installeres, når du afslutter DanyWhere.",
       "failed": "Ikke installeret.",
       "keepsRunning": "Din version {{installed}} kører videre som hidtil.",
-      "tryAgain": "Prøv igen",
       "password": "Systemet beder om din adgangskode under installationen, fordi pakken installeres for alle brugere af denne computer.",
       "homebrew": "Installeret med Homebrew? Du kan også opdatere i Terminal:",
       "copyCommand": "Kopiér kommando",
@@ -3944,7 +3946,8 @@
       "packageManager": "Dit system holder denne kopi opdateret, ikke DanyWhere selv. Så snart din pakkehåndtering tilbyder {{version}}, kommer den med systemets næste opdatering.",
       "gotIt": "Forstået",
       "openReleases": "Åbn GitHub Releases",
-      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik."
+      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik.",
+      "installingAtQuit": "Installerer {{version}} … Derefter afsluttes DanyWhere."
     },
     "settings": {
       "checks": {

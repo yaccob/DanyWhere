@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "聽寫結束後安裝",
     "updateInstallsAtQuit": "結束 DanyWhere 時安裝",
     "restarting": "正在重新啟動...",
+    "installing": "正在安裝...",
     "checkForUpdates": "檢查更新",
     "skippedHint": "你已略過此版本。按一下查看新內容；在「更新」中，「再次顯示」會重新提供它。"
   },
@@ -3929,12 +3930,13 @@
       "loading": "正在下載… {{percent}}%",
       "loadingNoSize": "正在下載…",
       "keepDictating": "您可以關閉此視窗並繼續聽寫。全部下載完成後，DanyWhere 才會重新啟動。",
+      "keepDictatingAtQuit": "您可以關閉此視窗並繼續聽寫。全部下載完成後，{{version}} 將在您結束 DanyWhere 時安裝。",
       "waits": "已下載。正在進行聽寫：文字插入後 DanyWhere 會立即重新啟動。",
-      "atNextStart": "僅在下次啟動時",
+      "atNextStart": "下次啟動時安裝",
+      "choices": "「{{atNextStart}}」會立即下載 {{version}}，並在您結束 DanyWhere 時安裝。選擇「{{later}}」則不會下載任何內容。",
       "atQuit": "版本 {{version}} 已下載，將在您結束 DanyWhere 時安裝。",
       "failed": "未能安裝。",
       "keepsRunning": "您的版本 {{installed}} 會照常繼續執行。",
-      "tryAgain": "重試",
       "password": "安裝時系統會要求輸入密碼，因為此安裝套件會為這台電腦的所有使用者安裝。",
       "homebrew": "使用 Homebrew 安裝？也可以在終端機中更新：",
       "copyCommand": "複製指令",
@@ -3944,7 +3946,8 @@
       "packageManager": "此副本由您的系統而非 DanyWhere 本身保持最新。一旦您的套件管理員提供 {{version}}，它會隨系統的下次更新一併到來。",
       "gotIt": "知道了",
       "openReleases": "開啟 GitHub Releases",
-      "installing": "正在安裝 {{version}} … DanyWhere 稍後將重新啟動。"
+      "installing": "正在安裝 {{version}} … DanyWhere 稍後將重新啟動。",
+      "installingAtQuit": "正在安裝 {{version}} … 隨後 DanyWhere 將結束。"
     },
     "settings": {
       "checks": {

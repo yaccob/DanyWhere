@@ -92,7 +92,11 @@ interface UpdateStore {
   closeView: () => Promise<void>;
   choose: (choice: UpdateChoice) => Promise<void>;
   loadNotes: (language: string) => Promise<void>;
+  /** Loads the version found, where it isn't here yet, and installs it as
+   * soon as no dictation runs; DanyWhere starts again then. */
   startInstall: () => Promise<void>;
+  /** Loads the version found, where it isn't here yet, and installs it when
+   * DanyWhere quits. */
   atNextStart: () => Promise<void>;
   /** The portable copy's button: the installer of DanyWhere's own
    * releases, or the releases page. */
@@ -272,16 +276,16 @@ export const useUpdateStore = create<UpdateStore>()((set, get) => ({
   },
 
   closeView: async () => {
-    const { install, viewOpen } = get();
+    const { found, install, viewOpen } = get();
     set({ viewOpen: false });
     // Closed while it loads, waits or installs: nothing was chosen, it
-    // goes on.
+    // goes on. A version newer than the one that waits is put off.
     if (
       !viewOpen ||
       install.kind === "loading" ||
       install.kind === "waiting_for_dictation" ||
       install.kind === "installing" ||
-      install.kind === "at_quit"
+      (install.kind === "at_quit" && install.version === found?.version)
     )
       return;
     await get().choose("later");
@@ -330,18 +334,17 @@ export const useUpdateStore = create<UpdateStore>()((set, get) => ({
     const { found, install, installer } = get();
     if (!found) return;
     if (
-      install.kind === "loading" ||
+      (install.kind === "loading" && install.when === "after_dictation") ||
       install.kind === "waiting_for_dictation" ||
       install.kind === "installing"
     )
       return;
     clearLocal(INSTALL_FAILED_KEY);
     set({ newerCame: null });
-    // A package loaded for the Quit is installed now, without the net.
-    const shown = install.kind === "at_quit" ? get().load : null;
-    const version = shown?.state === "loaded" ? shown.version : found.version;
+    // A package of this version loaded for the Quit is installed now,
+    // without the net; one of an older version gives way to it.
     try {
-      await installer.begin("after_dictation", version);
+      await installer.begin("after_dictation", found.version);
     } catch (error) {
       const failure = describeUpdateFailure(error);
       console.error("Failed to install update:", failure.raw);
@@ -350,15 +353,29 @@ export const useUpdateStore = create<UpdateStore>()((set, get) => ({
   },
 
   atNextStart: async () => {
-    const { found, installer } = get();
-    if (!found) return;
+    const { found, install, installer } = get();
+    if (!found || install.kind === "installing") return;
+    clearLocal(INSTALL_FAILED_KEY);
+    set({ newerCame: null });
+    // Loaded already, there is nothing more to see; else the view shows
+    // how far the loading is, or why it failed.
+    if (install.kind === "waiting_for_dictation") set({ viewOpen: false });
     try {
       await installer.begin("at_quit", found.version);
     } catch (error) {
-      console.error("Failed to keep the update for the quit:", error);
+      const failure = describeUpdateFailure(error);
+      console.error("Failed to keep the update for the quit:", failure.raw);
+      set({ install: { kind: "failed", failure }, viewOpen: true });
       return;
     }
-    set({ viewOpen: false });
+    // Decided: the bar goes, and nothing announces this version by itself
+    // any more, as after "Later". The dot and the footer's word stay.
+    set({ barVersion: null });
+    const stored = await commands.chooseForUpdate(found.version, "later");
+    if (stored.status === "error") {
+      console.error("Failed to store the choice for the update:", stored.error);
+    }
+    await get().refreshOffer();
   },
 
   downloadInstaller: async () => {

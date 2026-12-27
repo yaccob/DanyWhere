@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Installs after the dictation",
     "updateInstallsAtQuit": "Installs when DanyWhere quits",
     "restarting": "Restarting...",
+    "installing": "Installing...",
     "checkForUpdates": "Check for updates",
     "skippedHint": "You skipped this version. Click to read what's new in it; under Updates, “Show it again” offers it again."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Downloading … {{percent}} %",
       "loadingNoSize": "Downloading …",
       "keepDictating": "You can close this and keep dictating. DanyWhere restarts only once everything is downloaded.",
+      "keepDictatingAtQuit": "You can close this and keep dictating. Once everything is downloaded, {{version}} is installed when you quit DanyWhere.",
       "waits": "Downloaded. A dictation is running: DanyWhere restarts as soon as its text is in.",
-      "atNextStart": "Only at the next start",
+      "atNextStart": "Install at the next start",
+      "choices": "“{{atNextStart}}” downloads {{version}} now and installs it when you quit DanyWhere. With “{{later}}”, nothing is downloaded.",
       "atQuit": "Version {{version}} is downloaded and is installed when you quit DanyWhere.",
       "failed": "Not installed.",
       "keepsRunning": "Your version {{installed}} keeps running as before.",
-      "tryAgain": "Try again",
       "password": "Your system asks for your password while installing, since the package is installed for every user of this computer.",
       "homebrew": "Installed with Homebrew? You can also update in the Terminal:",
       "copyCommand": "Copy command",
@@ -3944,7 +3946,8 @@
       "packageManager": "Your system keeps this copy up to date, not DanyWhere itself. As soon as your package manager offers {{version}}, it comes with your system's next update.",
       "gotIt": "Got it",
       "openReleases": "Open GitHub Releases",
-      "installing": "Installing {{version}} … DanyWhere starts again in a moment."
+      "installing": "Installing {{version}} … DanyWhere starts again in a moment.",
+      "installingAtQuit": "Installing {{version}} … Then DanyWhere quits."
     },
     "settings": {
       "checks": {

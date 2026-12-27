@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Zainstaluje się po dyktowaniu",
     "updateInstallsAtQuit": "Zainstaluje się przy zamykaniu DanyWhere",
     "restarting": "Ponowne uruchamianie...",
+    "installing": "Instalowanie...",
     "checkForUpdates": "Sprawdź aktualizacje",
     "skippedHint": "Ta wersja została pominięta. Kliknij, aby przeczytać, co nowego; w Aktualizacjach „Pokaż ją ponownie” proponuje ją znowu."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Pobieranie … {{percent}} %",
       "loadingNoSize": "Pobieranie …",
       "keepDictating": "Możesz to zamknąć i dalej dyktować. DanyWhere uruchomi się ponownie dopiero po pobraniu wszystkiego.",
+      "keepDictatingAtQuit": "Możesz to zamknąć i dalej dyktować. Gdy wszystko zostanie pobrane, {{version}} zainstaluje się po zamknięciu DanyWhere.",
       "waits": "Pobrano. Trwa dyktowanie: DanyWhere uruchomi się ponownie, gdy tylko wstawi tekst.",
-      "atNextStart": "Dopiero przy następnym uruchomieniu",
+      "atNextStart": "Zainstaluj przy następnym uruchomieniu",
+      "choices": "„{{atNextStart}}” pobiera teraz {{version}} i instaluje ją po zamknięciu DanyWhere. „{{later}}” niczego nie pobiera.",
       "atQuit": "Wersja {{version}} została pobrana i zainstaluje się po zamknięciu DanyWhere.",
       "failed": "Nie zainstalowano.",
       "keepsRunning": "Twoja wersja {{installed}} działa dalej jak dotąd.",
-      "tryAgain": "Spróbuj ponownie",
       "password": "Podczas instalacji system poprosi o hasło, ponieważ pakiet jest instalowany dla wszystkich użytkowników tego komputera.",
       "homebrew": "Zainstalowano przez Homebrew? Możesz też zaktualizować w Terminalu:",
       "copyCommand": "Kopiuj polecenie",
@@ -3944,7 +3946,8 @@
       "packageManager": "Tę kopię aktualizuje twój system, nie sam DanyWhere. Gdy menedżer pakietów zaoferuje wersję {{version}}, trafi ona na komputer przy następnej aktualizacji systemu.",
       "gotIt": "Rozumiem",
       "openReleases": "Otwórz GitHub Releases",
-      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie."
+      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie.",
+      "installingAtQuit": "Instalowanie {{version}} … Potem DanyWhere się zamknie."
     },
     "settings": {
       "checks": {

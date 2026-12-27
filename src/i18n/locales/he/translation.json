@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "יותקן אחרי ההכתבה",
     "updateInstallsAtQuit": "יותקן ביציאה מ-DanyWhere",
     "restarting": "מופעל מחדש...",
+    "installing": "מתקין...",
     "checkForUpdates": "בדוק עדכונים",
     "skippedHint": "דילגת על הגרסה הזו. לחיצה מציגה מה חדש בה; תחת עדכונים, „להציג שוב” מציע אותה שוב."
   },
@@ -3929,12 +3930,13 @@
       "loading": "מוריד … {{percent}}%",
       "loadingNoSize": "מוריד …",
       "keepDictating": "אפשר לסגור את זה ולהמשיך להכתיב. DanyWhere יופעל מחדש רק אחרי שהכול יורד.",
+      "keepDictatingAtQuit": "אפשר לסגור את זה ולהמשיך להכתיב. אחרי שהכול יורד, {{version}} תותקן כשתסגור את DanyWhere.",
       "waits": "ירד. הכתבה פועלת כרגע: DanyWhere יופעל מחדש ברגע שהטקסט שלה יוכנס.",
-      "atNextStart": "רק בהפעלה הבאה",
+      "atNextStart": "התקן בהפעלה הבאה",
+      "choices": "„{{atNextStart}}” מוריד את {{version}} עכשיו ומתקין אותה כשתסגור את DanyWhere. עם „{{later}}” לא יורד דבר.",
       "atQuit": "גרסה {{version}} ירדה ותותקן כשתסגור את DanyWhere.",
       "failed": "לא הותקנה.",
       "keepsRunning": "הגרסה שלך {{installed}} ממשיכה לפעול כרגיל.",
-      "tryAgain": "נסה שוב",
       "password": "המערכת תבקש את הסיסמה שלך בזמן ההתקנה, כי החבילה מותקנת לכל המשתמשים במחשב הזה.",
       "homebrew": "הותקן עם Homebrew? אפשר לעדכן גם ב־Terminal:",
       "copyCommand": "העתקת הפקודה",
@@ -3944,7 +3946,8 @@
       "packageManager": "המערכת שלך מעדכנת את העותק הזה, לא DanyWhere עצמו. ברגע שמנהל החבילות שלך יציע את {{version}}, היא תגיע עם העדכון הבא של המערכת.",
       "gotIt": "הבנתי",
       "openReleases": "פתח את GitHub Releases",
-      "installing": "מתקין את {{version}} … DanyWhere יופעל מחדש בעוד רגע."
+      "installing": "מתקין את {{version}} … DanyWhere יופעל מחדש בעוד רגע.",
+      "installingAtQuit": "מתקין את {{version}} … אחר כך DanyWhere ייסגר."
     },
     "settings": {
       "checks": {

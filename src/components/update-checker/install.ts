@@ -1,7 +1,7 @@
 // DanyWhere: the one way the window installs an update. The backend loads
 // and installs (`danywhere_core::updates::install`, `app_ports::update_install`):
 // loading goes on while one dictates, installing and the restart wait for
-// the dictation's end, "Only at the next start" keeps the package for the
+// the dictation's end, "Install at the next start" keeps the package for the
 // Quit, and one at a time, whoever asks (the view, the footer, the menu).
 // The window only asks and follows how far it is, which it may ask at any
 // time, so a window opened again finds the loading where it is.
@@ -18,15 +18,17 @@ import { installFailure, type UpdateFailure } from "./updateFailure";
 export type InstallState =
   | { kind: "idle" }
   /** It looks once more or the package comes in; `percent` where the
-   * server said its size. */
-  | { kind: "loading"; percent: number | null }
+   * server said its size, `when` it is installed then. */
+  | { kind: "loading"; percent: number | null; when: InstallWhen }
   /** Loaded; it waits for the dictation at work to end. */
   | { kind: "waiting_for_dictation" }
-  /** The files take the old one's place, or DanyWhere starts again. */
-  | { kind: "installing" }
-  /** Loaded, installed when DanyWhere quits; `failedBefore`: why the last
-   * try, at a Quit or a start, didn't install it. */
-  | { kind: "at_quit"; failedBefore: InstallFailure | null }
+  /** The files take the old one's place; then DanyWhere starts again, or,
+   * `at_quit`, ends. */
+  | { kind: "installing"; when: InstallWhen }
+  /** `version` is loaded and installed when DanyWhere quits, also where a
+   * look found a newer one meanwhile; `failedBefore`: why the last try, at
+   * a Quit or a start, didn't install it. */
+  | { kind: "at_quit"; version: string; failedBefore: InstallFailure | null }
   | { kind: "failed"; failure: UpdateFailure };
 
 /** What a change of the backend's state means to the window. */
@@ -55,12 +57,15 @@ export const meaningOf = (
         gone: before?.state === "looking",
       };
     case "looking":
-      return { ...plain, install: { kind: "loading", percent: null } };
+      return {
+        ...plain,
+        install: { kind: "loading", percent: null, when: load.when },
+      };
     case "loading":
       return {
         ...plain,
         version: load.version,
-        install: { kind: "loading", percent: load.percent },
+        install: { kind: "loading", percent: load.percent, when: load.when },
       };
     case "loaded":
       return {
@@ -68,15 +73,19 @@ export const meaningOf = (
         version: load.version,
         install:
           load.when === "at_quit"
-            ? { kind: "at_quit", failedBefore: load.failed_before }
-            : { kind: "loading", percent: 100 },
+            ? {
+                kind: "at_quit",
+                version: load.version,
+                failedBefore: load.failed_before,
+              }
+            : { kind: "loading", percent: 100, when: load.when },
       };
     case "waiting_for_dictation":
       return {
         ...plain,
         version: load.version,
         install: load.installed
-          ? { kind: "installing" }
+          ? { kind: "installing", when: "after_dictation" }
           : { kind: "waiting_for_dictation" },
       };
     case "installing":
@@ -84,7 +93,7 @@ export const meaningOf = (
       return {
         ...plain,
         version: load.version,
-        install: { kind: "installing" },
+        install: { kind: "installing", when: load.when },
       };
     case "newer_than_shown":
       return { ...plain, install: { kind: "idle" }, newer: load.found };

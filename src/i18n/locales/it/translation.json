@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Si installa dopo la dettatura",
     "updateInstallsAtQuit": "Si installa all'uscita da DanyWhere",
     "restarting": "Riavvio in corso...",
+    "installing": "Installazione...",
     "checkForUpdates": "Controlla aggiornamenti",
     "skippedHint": "Hai saltato questa versione. Fai clic per leggere le novità; in Aggiornamenti, «Mostrala di nuovo» la ripropone."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Download in corso … {{percent}} %",
       "loadingNoSize": "Download in corso …",
       "keepDictating": "Puoi chiudere e continuare a dettare. DanyWhere si riavvia solo quando tutto è stato scaricato.",
+      "keepDictatingAtQuit": "Puoi chiudere e continuare a dettare. Quando tutto è stato scaricato, la {{version}} viene installata alla chiusura di DanyWhere.",
       "waits": "Scaricata. È in corso una dettatura: DanyWhere si riavvia non appena il suo testo è inserito.",
-      "atNextStart": "Solo al prossimo avvio",
+      "atNextStart": "Installa al prossimo avvio",
+      "choices": "«{{atNextStart}}» scarica ora la {{version}} e la installa quando chiudi DanyWhere. Con «{{later}}» non viene scaricato nulla.",
       "atQuit": "La versione {{version}} è stata scaricata e verrà installata quando chiuderai DanyWhere.",
       "failed": "Non installata.",
       "keepsRunning": "La tua versione {{installed}} continua a funzionare come prima.",
-      "tryAgain": "Riprova",
       "password": "Durante l'installazione il sistema ti chiede la password, perché il pacchetto viene installato per tutti gli utenti di questo computer.",
       "homebrew": "Installato con Homebrew? Puoi aggiornare anche nel Terminale:",
       "copyCommand": "Copia comando",
@@ -3944,7 +3946,8 @@
       "packageManager": "È il tuo sistema a mantenere aggiornata questa copia, non DanyWhere. Appena il gestore di pacchetti offrirà la {{version}}, arriverà con il prossimo aggiornamento del sistema.",
       "gotIt": "Ho capito",
       "openReleases": "Apri i rilasci su GitHub",
-      "installing": "Installazione di {{version}} … DanyWhere si riavvia tra un attimo."
+      "installing": "Installazione di {{version}} … DanyWhere si riavvia tra un attimo.",
+      "installingAtQuit": "Installazione di {{version}} … Poi DanyWhere si chiude."
     },
     "settings": {
       "checks": {

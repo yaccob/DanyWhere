@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "S'installe après la dictée",
     "updateInstallsAtQuit": "S'installe à la fermeture de DanyWhere",
     "restarting": "Redémarrage...",
+    "installing": "Installation...",
     "checkForUpdates": "Rechercher des mises à jour",
     "skippedHint": "Vous avez ignoré cette version. Cliquez pour lire ses nouveautés ; dans Mises à jour, « La montrer à nouveau » la propose de nouveau."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Téléchargement … {{percent}} %",
       "loadingNoSize": "Téléchargement …",
       "keepDictating": "Vous pouvez fermer cette fenêtre et continuer à dicter. DanyWhere ne redémarre qu’une fois tout téléchargé.",
+      "keepDictatingAtQuit": "Vous pouvez fermer cette fenêtre et continuer à dicter. Une fois tout téléchargé, la {{version}} s’installe quand vous quittez DanyWhere.",
       "waits": "Téléchargé. Une dictée est en cours : DanyWhere redémarre dès que son texte est inséré.",
-      "atNextStart": "Au prochain démarrage seulement",
+      "atNextStart": "Installer au prochain démarrage",
+      "choices": "« {{atNextStart}} » télécharge la {{version}} maintenant et l’installe quand vous quittez DanyWhere. Avec « {{later}} », rien n’est téléchargé.",
       "atQuit": "La version {{version}} est téléchargée et sera installée à la fermeture de DanyWhere.",
       "failed": "Non installée.",
       "keepsRunning": "Votre version {{installed}} continue de fonctionner comme avant.",
-      "tryAgain": "Réessayer",
       "password": "Votre système demande votre mot de passe pendant l’installation, car le paquet est installé pour tous les utilisateurs de cet ordinateur.",
       "homebrew": "Installé avec Homebrew ? Vous pouvez aussi mettre à jour dans le Terminal :",
       "copyCommand": "Copier la commande",
@@ -3944,7 +3946,8 @@
       "packageManager": "Votre système tient cette copie à jour, pas DanyWhere lui-même. Dès que votre gestionnaire de paquets proposera la {{version}}, elle arrivera avec la prochaine mise à jour du système.",
       "gotIt": "Compris",
       "openReleases": "Ouvrir GitHub Releases",
-      "installing": "Installation de {{version}} … DanyWhere redémarre dans un instant."
+      "installing": "Installation de {{version}} … DanyWhere redémarre dans un instant.",
+      "installingAtQuit": "Installation de {{version}} … DanyWhere se ferme ensuite."
     },
     "settings": {
       "checks": {

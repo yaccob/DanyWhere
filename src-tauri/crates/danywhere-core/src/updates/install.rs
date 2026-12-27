@@ -106,14 +106,17 @@ pub enum UpdateLoad {
     /// Nothing asked yet, or the last look found nothing newer.
     #[default]
     Idle,
-    /// The updater asks which version is the newest.
-    Looking,
+    /// The updater asks which version is the newest; what it finds is
+    /// installed `when`.
+    Looking { when: InstallWhen },
     /// The package of `version` comes in: `received_kb` so far, `percent`
-    /// where the server said its size.
+    /// where the server said its size. `when` it is installed may still
+    /// change while it loads.
     Loading {
         version: String,
         received_kb: u32,
         percent: Option<u8>,
+        when: InstallWhen,
     },
     /// The package of `version` is here and checked; with
     /// [`InstallWhen::AtQuit`] it waits for the person's Quit.
@@ -127,11 +130,12 @@ pub enum UpdateLoad {
     /// It waits for the dictation at work to end: before installing, or
     /// (`installed`) before the restart.
     WaitingForDictation { version: String, installed: bool },
-    /// The new version's files take the old one's place.
-    Installing { version: String },
-    /// DanyWhere ends and starts again as `version`, or quits with it
-    /// installed.
-    Restarting { version: String },
+    /// The new version's files take the old one's place; with
+    /// [`InstallWhen::AtQuit`] DanyWhere quits after it.
+    Installing { version: String, when: InstallWhen },
+    /// DanyWhere ends and starts again as `version`, or, with
+    /// [`InstallWhen::AtQuit`], quits with it installed.
+    Restarting { version: String, when: InstallWhen },
     /// The newest version is `found`, not `shown`, the one whose notes the
     /// person read before asking: nothing was loaded, so that the window
     /// shows what `found` brings before anything else is installed.
@@ -149,7 +153,7 @@ impl UpdateLoad {
     pub fn under_way(&self) -> bool {
         matches!(
             self,
-            Self::Looking
+            Self::Looking { .. }
                 | Self::Loading { .. }
                 | Self::WaitingForDictation { .. }
                 | Self::Installing { .. }
@@ -447,6 +451,24 @@ impl UpdateInstaller {
         })
     }
 
+    /// `version`, which is here, waits for the Quit from now on: the wish to
+    /// keep and the state to tell, once the lock is let go of
+    /// ([`Self::tell_kept`]).
+    fn keep_for_quit(state: &mut State, version: String) -> (Option<QuitWish>, UpdateLoad) {
+        let load = UpdateLoad::Loaded {
+            version,
+            when: InstallWhen::AtQuit,
+            failed_before: state.failed_before,
+        };
+        state.load = load.clone();
+        (Self::wish_of(state), load)
+    }
+
+    fn tell_kept(&self, (wish, load): (Option<QuitWish>, UpdateLoad)) {
+        self.0.package.remember(wish.as_ref());
+        self.0.sink.changed(&load);
+    }
+
     /// The person asks to load the newest version and install it `when`,
     /// having read the notes up to `shown` (`None` where the ask doesn't
     /// come from them). One under way only takes the new `when`. A package
@@ -464,28 +486,35 @@ impl UpdateInstaller {
             if state.load.under_way() {
                 let was = state.when;
                 state.when = when;
-                // A wait for the dictation before installing gives way to
-                // "at quit"; once installed, only the restart is left.
+                // The windows hear what the loading leads to now. A wait for
+                // the dictation before installing gives way to "at quit";
+                // once installed, only the restart is left.
                 let mut keep = None;
+                let mut told = None;
+                if let UpdateLoad::Looking { when: shown }
+                | UpdateLoad::Loading { when: shown, .. } = &mut state.load
+                {
+                    if *shown != when {
+                        *shown = when;
+                        told = Some(state.load.clone());
+                    }
+                }
                 if was != when && when == InstallWhen::AtQuit {
                     if let UpdateLoad::WaitingForDictation {
                         version,
                         installed: false,
                     } = &state.load
                     {
-                        let load = UpdateLoad::Loaded {
-                            version: version.clone(),
-                            when,
-                            failed_before: state.failed_before,
-                        };
-                        state.load = load.clone();
-                        keep = Some((Self::wish_of(&state), load));
+                        let version = version.clone();
+                        keep = Some(Self::keep_for_quit(&mut state, version));
                     }
                 }
                 drop(state);
                 self.0.changed.notify_all();
-                if let Some((wish, load)) = keep {
-                    self.0.package.remember(wish.as_ref());
+                if let Some(kept) = keep {
+                    self.tell_kept(kept);
+                }
+                if let Some(load) = told {
                     self.0.sink.changed(&load);
                 }
                 return Begun::AlreadyUnderWay;
@@ -498,6 +527,21 @@ impl UpdateInstaller {
                 // What is asked for waits already.
                 (Some(loaded), InstallWhen::AtQuit) if shown.as_deref() == Some(&loaded) => {
                     state.when = when;
+                    // Loaded to be installed at once, and asked for the Quit
+                    // before that began: the installing sees `when` and
+                    // leaves it, so the wish is kept here.
+                    let kept = matches!(
+                        state.load,
+                        UpdateLoad::Loaded {
+                            when: InstallWhen::AfterDictation,
+                            ..
+                        }
+                    )
+                    .then(|| Self::keep_for_quit(&mut state, loaded));
+                    drop(state);
+                    if let Some(kept) = kept {
+                        self.tell_kept(kept);
+                    }
                     return Begun::AlreadyUnderWay;
                 }
                 (Some(loaded), InstallWhen::AfterDictation) => {
@@ -510,11 +554,11 @@ impl UpdateInstaller {
                     state.run += 1;
                     state.loaded = None;
                     state.failed_before = None;
-                    state.load = UpdateLoad::Looking;
+                    state.load = UpdateLoad::Looking { when };
                     (
                         state.run,
                         Next::Look(shown.clone()),
-                        Some(UpdateLoad::Looking),
+                        Some(UpdateLoad::Looking { when }),
                     )
                 }
             }
@@ -614,14 +658,18 @@ impl UpdateInstaller {
             );
             return;
         }
-        if !self.set(
-            run,
-            UpdateLoad::Loading {
-                version: version.clone(),
-                received_kb: 0,
-                percent: None,
-            },
-        ) {
+        // `when` as asked last: it may change at any time while it loads.
+        let loading = |received_kb: u32, percent: Option<u8>| {
+            self.change(run, |state| {
+                Some(UpdateLoad::Loading {
+                    version: version.clone(),
+                    received_kb,
+                    percent,
+                    when: state.when,
+                })
+            })
+        };
+        if !loading(0, None) {
             return;
         }
         // Told once per percent, or per megabyte where the size isn't known.
@@ -641,14 +689,7 @@ impl UpdateInstaller {
             );
             if told != Some(step) {
                 told = Some(step);
-                self.set(
-                    run,
-                    UpdateLoad::Loading {
-                        version: version.clone(),
-                        received_kb,
-                        percent,
-                    },
-                );
+                loading(received_kb, percent);
             }
         };
         if let Err(failure) = self.0.package.load(&version, &mut progress) {
@@ -756,6 +797,7 @@ impl UpdateInstaller {
             state.loaded = None;
             Some(UpdateLoad::Installing {
                 version: version.clone(),
+                when: InstallWhen::AfterDictation,
             })
         });
         if !taken {
@@ -785,6 +827,7 @@ impl UpdateInstaller {
                 run,
                 UpdateLoad::Restarting {
                     version: version.clone(),
+                    when: InstallWhen::AtQuit,
                 },
             );
             return;
@@ -797,6 +840,7 @@ impl UpdateInstaller {
             restarts = !state.quitting;
             restarts.then(|| UpdateLoad::Restarting {
                 version: version.clone(),
+                when: InstallWhen::AfterDictation,
             })
         });
         if !restarts {
@@ -883,6 +927,7 @@ impl UpdateInstaller {
             run,
             UpdateLoad::Installing {
                 version: version.clone(),
+                when: InstallWhen::AtQuit,
             },
         );
         log::info!("Updates: installing {version} as DanyWhere quits");
@@ -893,7 +938,13 @@ impl UpdateInstaller {
         match installed {
             Ok(()) => {
                 self.0.package.remember(None);
-                self.set(run, UpdateLoad::Restarting { version });
+                self.set(
+                    run,
+                    UpdateLoad::Restarting {
+                        version,
+                        when: InstallWhen::AtQuit,
+                    },
+                );
                 true
             }
             Err(failure) => {

@@ -3516,6 +3516,7 @@
     "updateWaitsForDictation": "Installiert nach dem Diktat",
     "updateInstallsAtQuit": "Installiert beim Beenden",
     "restarting": "Startet neu...",
+    "installing": "Wird installiert...",
     "checkForUpdates": "Nach Updates suchen",
     "skippedHint": "Du hast diese Version ausgelassen. Ein Klick zeigt, was neu ist; unter Updates bietet „Doch wieder zeigen“ sie wieder an."
   },
@@ -3929,12 +3930,13 @@
       "loading": "Wird geladen … {{percent}} %",
       "loadingNoSize": "Wird geladen …",
       "keepDictating": "Du kannst das schließen und weiter diktieren. Neu gestartet wird erst, wenn alles geladen ist.",
+      "keepDictatingAtQuit": "Du kannst das schließen und weiter diktieren. Sobald alles geladen ist, wird {{version}} installiert, wenn du DanyWhere beendest.",
       "waits": "Geladen. Ein Diktat läuft gerade: DanyWhere startet neu, sobald sein Text eingefügt ist.",
-      "atNextStart": "Erst beim nächsten Start",
+      "atNextStart": "Erst beim nächsten Start installieren",
+      "choices": "„{{atNextStart}}“ lädt {{version}} jetzt und installiert sie, wenn du DanyWhere beendest. Mit „{{later}}“ wird nichts geladen.",
       "atQuit": "Version {{version}} ist geladen und wird installiert, wenn du DanyWhere beendest.",
       "failed": "Nicht installiert.",
       "keepsRunning": "Deine Version {{installed}} läuft weiter wie bisher.",
-      "tryAgain": "Noch einmal versuchen",
       "password": "Dein System fragt beim Installieren nach deinem Passwort, denn das Paket wird für alle Benutzer dieses Computers installiert.",
       "homebrew": "Mit Homebrew installiert? Du kannst auch im Terminal aktualisieren:",
       "copyCommand": "Befehl kopieren",
@@ -3944,7 +3946,8 @@
       "packageManager": "Diese Kopie hält dein System aktuell, nicht DanyWhere selbst. Sobald deine Paketverwaltung {{version}} anbietet, kommt sie mit dem nächsten Update deines Systems.",
       "gotIt": "Verstanden",
       "openReleases": "GitHub Releases öffnen",
-      "installing": "Version {{version}} wird installiert … DanyWhere startet gleich neu."
+      "installing": "Version {{version}} wird installiert … DanyWhere startet gleich neu.",
+      "installingAtQuit": "Version {{version}} wird installiert … Danach beendet sich DanyWhere."
     },
     "settings": {
       "checks": {
