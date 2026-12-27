@@ -5,23 +5,19 @@ import React from "react";
 import { CaptionsOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PreviewHint } from "@/bindings";
-import { areaLabelKey, pageLabelKey } from "@/lib/navigation";
-import { PROFILE_FIELDS, pageOfValue } from "@/lib/profileFields";
+import { settingPathInDefaults } from "@/lib/settingPath";
 
-/** The switch whose button downloads the model. */
-const SWITCH = "live_preview_beside_model";
-
-/** Nothing to press: it lies in a window that takes no focus. It names the
- * page and the switch as the settings do, without the button and the tab in
- * between (`settingPathInDefaults`): in 13 languages the whole way is a
- * line too long for the overlay's window. */
+/** Nothing to press: it lies in a window that takes no focus. It names
+ * every click up to the tab with the preview's switch, whose button downloads
+ * the model, by the way the app names everywhere (`settingPathInDefaults`),
+ * without the switch: with it the line is too long for the overlay's window
+ * in 13 languages. */
 export const PreviewHintLines: React.FC<{ hint: PreviewHint }> = ({ hint }) => {
   const { t } = useTranslation();
-  const place = [
-    t(areaLabelKey("defaults")),
-    t(pageLabelKey(pageOfValue(SWITCH))),
-    t(PROFILE_FIELDS[SWITCH].label),
-  ].join(" › ");
+  const place = settingPathInDefaults("live_preview_beside_model", t)
+    .split(" › ")
+    .slice(0, -1)
+    .join(" › ");
   return (
     <div className="slock spreview" role="status">
       <CaptionsOff className="slock-glyph" aria-hidden="true" />
