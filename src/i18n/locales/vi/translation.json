@@ -2953,6 +2953,11 @@
         "no_library": "Triển khai bàn phím được đặt là Không có: DanyWhere không đăng ký phím nào, nên các phím trong sơ đồ không làm gì ở đây; các lệnh từ bên ngoài bắt đầu ghi âm văn bản và hoàn tất nó.",
         "desktop": "Trên Wayland, màn hình nền cấp phát phím tắt: các phím trong sơ đồ chỉ hoạt động khi bạn gán chúng trong cài đặt của màn hình nền."
       },
+      "withoutEnd": {
+        "here": "Từ đây không phím nào dẫn tới văn bản của bản ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
+        "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
+        "note": "Ở các vòng tròn có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
+      },
       "pieces": {
         "heading": "Cho cả quy trình, trừ khi một ô nói khác:",
         "text": "Mang theo các mẩu văn bản: {{along}} · Các mẩu văn bản sau đó: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Mở khóa {{name}} hoặc đóng cửa sổ của ứng dụng đó.",
       "lockScreen": "Khóa màn hình (⌃⌘Q) rồi mở khóa bằng mật khẩu."
     },
+    "noEnd": "Không phím nào kết thúc bản ghi âm này kèm văn bản. “{{insert}}” thì có.",
     "keyHint": {
       "tooShort": "Quá ngắn – hãy giữ để đọc chính tả",
       "elevated": "DanyWhere không nghe được phím của bạn ở đây: chương trình này chạy với quyền quản trị viên."

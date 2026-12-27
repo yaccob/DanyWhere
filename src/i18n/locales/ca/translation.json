@@ -2953,6 +2953,11 @@
         "no_library": "Implementació del teclat està en Cap: DanyWhere no registra cap tecla, de manera que les tecles del diagrama aquí no fan res; les ordres externes inicien un enregistrament del text i el completen.",
         "desktop": "A Wayland, l'escriptori reparteix les dreceres: les tecles del diagrama només funcionen quan les assignes a la configuració de l'escriptori."
       },
+      "withoutEnd": {
+        "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
+        "commands": "Des de fora també l'acaba: {{commands}}.",
+        "note": "Als cercles marcats amb un triangle d'avís cap tecla no acaba l'enregistrament amb el seu text. «{{insert}}», a la finestra superposada i al menú de la safata, sí."
+      },
       "pieces": {
         "heading": "Per a tot el flux de treball, tret que un requadre digui una altra cosa:",
         "text": "Portar peces de text: {{along}} · Peces de text després: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Desbloca {{name}} o tanca'n la finestra.",
       "lockScreen": "Bloca la pantalla (⌃⌘Q) i desbloca-la amb la contrasenya."
     },
+    "noEnd": "Cap tecla acaba aquest enregistrament amb el seu text. «{{insert}}» sí.",
     "keyHint": {
       "tooShort": "Massa curt: mantén premut per dictar",
       "elevated": "Aquí DanyWhere no sent les teves tecles: aquest programa s'executa com a administrador."

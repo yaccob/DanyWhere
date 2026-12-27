@@ -2953,6 +2953,11 @@
         "no_library": "Tastaturimplementering er sat til Ingen: DanyWhere registrerer ingen taster, så tasterne i diagrammet gør ingenting her; kommandoerne udefra starter en tekstoptagelse og afslutter den.",
         "desktop": "På Wayland deler skrivebordet genvejene ud: tasterne i diagrammet virker først, når du binder dem i skrivebordets indstillinger."
       },
+      "withoutEnd": {
+        "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
+        "commands": "Udefra afslutter dette den også: {{commands}}.",
+        "note": "I cirklerne med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
+      },
       "pieces": {
         "heading": "For hele arbejdsgangen, medmindre en boks siger andet:",
         "text": "Tag tekstbrikker med: {{along}} · Tekstbrikker bagefter: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Lås {{name}} op, eller luk vinduet.",
       "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
     },
+    "noEnd": "Ingen tast afslutter denne optagelse med dens tekst. Det gør “{{insert}}”.",
     "keyHint": {
       "tooShort": "For kort – hold nede for at diktere",
       "elevated": "DanyWhere kan ikke høre dine taster her: dette program kører som administrator."

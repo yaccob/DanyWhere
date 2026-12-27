@@ -2953,6 +2953,11 @@
         "no_library": "Implementasi Keyboard diatur ke Tidak Ada: DanyWhere tidak mendaftarkan tombol apa pun, jadi tombol di diagram tidak berfungsi di sini; perintah dari luar memulai rekaman teks dan menyelesaikannya.",
         "desktop": "Di Wayland, desktop yang membagikan pintasan: tombol di diagram baru berfungsi setelah kamu menetapkannya di pengaturan desktop."
       },
+      "withoutEnd": {
+        "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
+        "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
+        "note": "Di lingkaran bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
+      },
       "pieces": {
         "heading": "Untuk seluruh alur kerja, kecuali kotak menyatakan lain:",
         "text": "Bawa potongan teks: {{along}} · Potongan teks sesudahnya: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Buka kunci {{name}} atau tutup jendelanya.",
       "lockScreen": "Kunci layar (⌃⌘Q) dan buka dengan kata sandi Anda."
     },
+    "noEnd": "Tidak ada tombol yang mengakhiri rekaman ini beserta teksnya. “{{insert}}” bisa.",
     "keyHint": {
       "tooShort": "Terlalu singkat – tahan untuk mendikte",
       "elevated": "DanyWhere tak bisa mendengar tombol di sini: program ini berjalan sebagai administrator."

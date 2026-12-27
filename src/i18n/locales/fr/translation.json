@@ -2953,6 +2953,11 @@
         "no_library": "Gestion du clavier est réglée sur Aucune : DanyWhere n'enregistre aucune touche, donc les touches du schéma ne font rien ici ; les commandes venues de l'extérieur démarrent un enregistrement du texte et l'achèvent.",
         "desktop": "Sous Wayland, le bureau distribue les raccourcis : les touches du schéma ne fonctionnent qu'une fois liées dans les réglages du bureau."
       },
+      "withoutEnd": {
+        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
+        "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
+        "note": "Dans les cercles marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
+      },
       "pieces": {
         "heading": "Pour tout le flux de travail, sauf indication contraire d'une boîte :",
         "text": "Emporter les morceaux de texte : {{along}} · Morceaux de texte ensuite : {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Déverrouillez {{name}} ou fermez sa fenêtre.",
       "lockScreen": "Verrouillez l'écran (⌃⌘Q) et déverrouillez-le avec le mot de passe."
     },
+    "noEnd": "Aucune touche ne termine cet enregistrement avec son texte. « {{insert}} » le fait.",
     "keyHint": {
       "tooShort": "Trop court – maintenez pour dicter",
       "elevated": "Ici, DanyWhere n'entend pas vos touches : ce programme s'exécute en tant qu'administrateur."

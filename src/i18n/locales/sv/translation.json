@@ -2953,6 +2953,11 @@
         "no_library": "Tangentbordsimplementering är inställd på Ingen: DanyWhere registrerar inga tangenter, så tangenterna i diagrammet gör ingenting här; kommandona utifrån startar en textinspelning och slutför den.",
         "desktop": "På Wayland delar skrivbordet ut kortkommandona: tangenterna i diagrammet fungerar först när du binder dem i skrivbordets inställningar."
       },
+      "withoutEnd": {
+        "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
+        "commands": "Utifrån avslutar även detta den: {{commands}}.",
+        "note": "I cirklarna med en varningstriangel avslutar ingen tangent inspelningen med dess text. Det gör ”{{insert}}” i överlagringen och i menyn i systemfältet."
+      },
       "pieces": {
         "heading": "För hela arbetsflödet, om inte en ruta säger något annat:",
         "text": "Ta med textbitar: {{along}} · Textbitar efteråt: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Lås upp {{name}} eller stäng dess fönster.",
       "lockScreen": "Lås skärmen (⌃⌘Q) och lås upp den med lösenordet."
     },
+    "noEnd": "Ingen tangent avslutar den här inspelningen med dess text. Det gör ”{{insert}}”.",
     "keyHint": {
       "tooShort": "För kort – håll ned för att diktera",
       "elevated": "Här hör DanyWhere inte dina tangenter: programmet körs som administratör."

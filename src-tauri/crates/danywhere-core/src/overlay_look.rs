@@ -8,9 +8,13 @@
 //! recording ends in another profile's application) and kept until the
 //! overlay hides, so the notices after the dictation ("on the clipboard", a
 //! failed post-processing) appear where its pills were, although the
-//! dictation's profile ends before them. Everything else the overlay shows
+//! dictation's profile ends before them. With the overlay switched off it
+//! shows all the same, in its small form, as long as a recording needs its
+//! "Insert" ([`SessionLook::need`]): no key ends that recording with its text
+//! (`offered_recording`). Everything else the overlay shows
 //! (a switched profile or word list) follows the settings in use.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use crate::append_text::KeyPlatform;
@@ -72,21 +76,44 @@ pub fn enabled_in_effect(session: Option<OverlayLook>, in_use: bool) -> bool {
 /// The app's dictation state owns one (`dictation_state::DictationState`);
 /// tests make their own.
 #[derive(Default)]
-pub struct SessionLook(Mutex<Option<OverlayLook>>);
+pub struct SessionLook {
+    look: Mutex<Option<OverlayLook>>,
+    /// The overlay shows whatever the look says.
+    needed: AtomicBool,
+}
 
 impl SessionLook {
     fn look(&self) -> Option<OverlayLook> {
         *self
-            .0
+            .look
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn set(&self, look: Option<OverlayLook>) {
         *self
-            .0
+            .look
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = look;
+    }
+
+    /// Whether the overlay is needed from now on, also where it is switched
+    /// off: for the one way to a recording's text (`offered_recording`).
+    pub fn need(&self, needed: bool) {
+        self.needed.store(needed, Ordering::SeqCst);
+    }
+
+    fn is_needed(&self) -> bool {
+        self.needed.load(Ordering::SeqCst)
+    }
+
+    /// Runs `hide`, which ends the look ([`Self::end`]), and keeps the
+    /// dictation's look all the same: the overlay hides while its dictation
+    /// goes on.
+    pub fn keeping(&self, hide: impl FnOnce()) {
+        let look = self.look();
+        hide();
+        self.set(look);
     }
 
     /// The dictation the overlay shows now has the values of `settings` (its
@@ -104,13 +131,26 @@ impl SessionLook {
     /// The look in effect now; `settings` reads the settings in use, only
     /// when no dictation has named its profile's look.
     pub fn current(&self, settings: impl FnOnce() -> AppSettings) -> OverlayLook {
-        look_in_effect(self.look(), || OverlayLook::of(&settings()))
+        let look = look_in_effect(self.look(), || OverlayLook::of(&settings()));
+        if self.is_needed() && look.style == OverlayStyle::None {
+            return OverlayLook {
+                style: OverlayStyle::Minimal,
+                ..look
+            };
+        }
+        look
+    }
+
+    /// Whether the overlay is switched on, needed or not; `in_use` as for
+    /// [`Self::enabled`].
+    pub fn switched_on(&self, in_use: bool) -> bool {
+        enabled_in_effect(self.look(), in_use)
     }
 
     /// Whether the overlay shows now; `in_use` is the overlay's cached flag
     /// for the settings in use.
     pub fn enabled(&self, in_use: bool) -> bool {
-        enabled_in_effect(self.look(), in_use)
+        self.is_needed() || self.switched_on(in_use)
     }
 }
 
@@ -180,6 +220,44 @@ mod tests {
             OverlayLook::of(&settings),
             look(OverlayPosition::Top, OverlayStyle::Minimal)
         );
+    }
+
+    /// Switched off, it shows in its small form while it is needed, where the
+    /// settings place it, and follows the dictation's own look again after.
+    #[test]
+    fn a_needed_overlay_shows_though_it_is_switched_off() {
+        let off = AppSettings {
+            overlay_position: OverlayPosition::Top,
+            overlay_style: OverlayStyle::None,
+            ..Default::default()
+        };
+        let session = SessionLook::default();
+        for begun in [false, true] {
+            if begun {
+                session.begin(&off);
+            }
+            session.need(true);
+            assert!(session.enabled(false) && !session.switched_on(false));
+            assert_eq!(
+                session.current(|| off.clone()),
+                look(OverlayPosition::Top, OverlayStyle::Minimal)
+            );
+            session.need(false);
+            assert!(!session.enabled(false));
+            assert_eq!(session.current(|| off.clone()), OverlayLook::of(&off));
+        }
+        // Hidden while its dictation goes on: the profile in use, whose
+        // overlay is on, doesn't show it.
+        session.keeping(|| session.end());
+        assert!(!session.enabled(true));
+        // One that is on keeps its form.
+        let live = AppSettings {
+            overlay_style: OverlayStyle::Live,
+            ..off
+        };
+        session.begin(&live);
+        session.need(true);
+        assert_eq!(session.current(|| live.clone()).style, OverlayStyle::Live);
     }
 
     #[test]

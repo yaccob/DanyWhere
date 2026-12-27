@@ -520,6 +520,14 @@ pub struct InsertNowOffered {
     pub turn: u32,
 }
 
+/// DanyWhere: whether the overlay offers "Insert" while a recording runs that
+/// no key ends with its text where it is (`danywhere_core::offered_recording`):
+/// the number of the offer, which a click names; none: no more.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct RecordingInsertOffered {
+    pub turn: Option<u32>,
+}
+
 /// DanyWhere: what the overlay says for a moment of a press that came to
 /// nothing (`danywhere_core::key_hints`), sent before it shows.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]

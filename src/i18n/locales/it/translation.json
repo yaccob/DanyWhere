@@ -2953,6 +2953,11 @@
         "no_library": "Implementazione tastiera è impostata su Nessuna: DanyWhere non registra alcun tasto, quindi i tasti del diagramma qui non fanno nulla; i comandi dall'esterno avviano una registrazione del testo e la completano.",
         "desktop": "Su Wayland è il desktop a distribuire le scorciatoie: i tasti del diagramma funzionano solo dopo averli assegnati nelle impostazioni del desktop."
       },
+      "withoutEnd": {
+        "here": "Da qui nessun tasto porta al testo della registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
+        "commands": "Dall'esterno la termina anche: {{commands}}.",
+        "note": "Nei cerchi contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
+      },
       "pieces": {
         "heading": "Per l'intero flusso di lavoro, salvo diversa indicazione di un riquadro:",
         "text": "Porta con te i pezzi di testo: {{along}} · Pezzi di testo dopo: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Sblocca {{name}} o chiudi la sua finestra.",
       "lockScreen": "Blocca lo schermo (⌃⌘Q) e sbloccalo con la password."
     },
+    "noEnd": "Nessun tasto termina questa registrazione con il suo testo. «{{insert}}» sì.",
     "keyHint": {
       "tooShort": "Troppo breve – tieni premuto per dettare",
       "elevated": "Qui DanyWhere non sente i tuoi tasti: questo programma è in esecuzione come amministratore."

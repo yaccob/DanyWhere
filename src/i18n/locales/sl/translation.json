@@ -2953,6 +2953,11 @@
         "no_library": "Implementacija tipkovnice je nastavljena na Brez: DanyWhere ne registrira nobenih tipk, zato tipke v diagramu tu ne naredijo ničesar; zunanji ukazi začnejo snemanje besedila in ga dokončajo.",
         "desktop": "V Waylandu bližnjice razdeli namizje: tipke v diagramu delujejo šele, ko jih določiš v nastavitvah namizja."
       },
+      "withoutEnd": {
+        "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
+        "commands": "Od zunaj ga konča tudi: {{commands}}.",
+        "note": "V krogih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
+      },
       "pieces": {
         "heading": "Za ves potek dela, razen če okvir pravi drugače:",
         "text": "Vzemi koščke besedila s seboj: {{along}} · Koščki besedila potem: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Odklenite {{name}} ali zaprite njegovo okno.",
       "lockScreen": "Zaklenite zaslon (⌃⌘Q) in ga odklenite z geslom."
     },
+    "noEnd": "Nobena tipka ne konča tega snemanja z besedilom. To naredi „{{insert}}“.",
     "keyHint": {
       "tooShort": "Prekratko – za narekovanje držite",
       "elevated": "Tukaj DanyWhere ne sliši vaših tipk: ta program teče kot skrbnik."

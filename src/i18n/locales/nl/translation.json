@@ -2953,6 +2953,11 @@
         "no_library": "Toetsenbord-implementatie staat op Geen: DanyWhere registreert geen toetsen, dus de toetsen in het diagram doen hier niets; de opdrachten van buitenaf starten een tekstopname en ronden die af.",
         "desktop": "Onder Wayland deelt de desktop de sneltoetsen uit: de toetsen in het diagram werken pas als je ze in de instellingen van de desktop koppelt."
       },
+      "withoutEnd": {
+        "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
+        "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
+        "note": "In de cirkels met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
+      },
       "pieces": {
         "heading": "Voor de hele workflow, tenzij een vak iets anders zegt:",
         "text": "Tekststukjes meenemen: {{along}} · Tekststukjes daarna: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Ontgrendel {{name}} of sluit het venster ervan.",
       "lockScreen": "Vergrendel het scherm (⌃⌘Q) en ontgrendel het met je wachtwoord."
     },
+    "noEnd": "Geen toets beëindigt deze opname met de tekst. “{{insert}}” wel.",
     "keyHint": {
       "tooShort": "Te kort – ingedrukt houden om te dicteren",
       "elevated": "Hier hoort DanyWhere je toetsen niet: dit programma draait als administrator."

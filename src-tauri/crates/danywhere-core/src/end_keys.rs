@@ -595,6 +595,13 @@ pub enum EndChoice {
     /// (`workflow::stored::end_steps`); in one the lists make the profile's
     /// mode decides whether it is post-processed.
     InsertOnly,
+    /// Inserting the text as it was spoken and nothing after it, whatever the
+    /// profile and its workflow say (user, 2026-12-27): "Insert" while a
+    /// recording runs in a circle no key leads out of with its text
+    /// (`workflow::without_end`). No drawn end says that a language model is
+    /// asked, so none is: neither to post-process nor to check the names. It
+    /// is saved as every dictation, so History can post-process it.
+    AsSpoken,
     /// With the values of the instruction shortcut of this id: it was held
     /// and released (in History `instruction:<id>`), after the recording
     /// went on to a spoken instruction (`instruction_keys`).
@@ -646,6 +653,17 @@ impl EndChoice {
 
 /// The id the end of [`EndChoice::InsertOnly`] takes in History.
 pub const INSERT_ONLY_ID: &str = "insert_only";
+
+/// The id the end of [`EndChoice::AsSpoken`] takes in History.
+pub const AS_SPOKEN_ID: &str = "as_spoken";
+
+/// The end that inserts the text as it was spoken.
+fn as_spoken() -> EndKey {
+    EndKey {
+        id: AS_SPOKEN_ID.to_string(),
+        ..Default::default()
+    }
+}
 
 /// The end that only inserts, in `values`: the collected context stays
 /// behind where the profile's first end shortcut leaves it.
@@ -750,6 +768,7 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
         }),
         EndChoice::Start(id) => as_start(values, id),
         EndChoice::InsertOnly => insert_only(values),
+        EndChoice::AsSpoken => as_spoken(),
         EndChoice::Instruction(id) => crate::instruction_keys::instruction_end(values, id)
             .unwrap_or_else(|| {
                 log::warn!(
@@ -765,7 +784,7 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
 
 /// The end of id `id` in `values`: an end shortcut, a hold shortcut's end
 /// by its History id (`hold:<id>`), a held instruction shortcut's
-/// (`instruction:<id>`), or the end that only inserts; one of before hold shortcuts (`held:transcribe`,
+/// (`instruction:<id>`), or an end that only inserts; one of before hold shortcuts (`held:transcribe`,
 /// `held:transcribe_with_post_process`) is the first, or the second, hold
 /// shortcut, where the start shortcuts' hold ends went
 /// (`start_keys::from_old`). For redoing a dictation for another profile
@@ -773,6 +792,9 @@ pub fn resolve(values: &ProfileValues, choice: &EndChoice, recording_binding: &s
 pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
     if id == INSERT_ONLY_ID {
         return Some(insert_only(values));
+    }
+    if id == AS_SPOKEN_ID {
+        return Some(as_spoken());
     }
     if let Some(hold) = id.strip_prefix(crate::start_keys::HOLD_END_PREFIX) {
         return hold_end(values, hold);
@@ -798,6 +820,9 @@ pub fn find_end(values: &ProfileValues, id: &str) -> Option<EndKey> {
 pub fn choice_of_id(values: &ProfileValues, id: &str) -> EndChoice {
     if id == INSERT_ONLY_ID {
         return EndChoice::InsertOnly;
+    }
+    if id == AS_SPOKEN_ID {
+        return EndChoice::AsSpoken;
     }
     if let Some(hold) = id.strip_prefix(crate::start_keys::HOLD_END_PREFIX) {
         return EndChoice::Held(hold.to_string());

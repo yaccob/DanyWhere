@@ -20,6 +20,14 @@
 //! shortcut's end: its release takes the exit drawn for it, whatever that
 //! ends as, and it holds under its own binding ([`records_while_held`]).
 //!
+//! A box may be gone that a key's entry of the lists has: a hold shortcut
+//! whose release after the hold time a person took away starts all the
+//! same, and its recording runs on once the key is let go of
+//! ([`outlives_its_hold`]). So every key whose press starts a recording is
+//! a start or a hold shortcut here, under its own binding where no entry
+//! says it, and one whose release does something in any circle its
+//! recording comes to while it is down holds it.
+//!
 //! A combination that cuts to an instruction has no end of its own in a
 //! recording: the coordinator takes the cut first, and during the
 //! instruction such a press means nothing, so its end is never asked.
@@ -27,11 +35,12 @@
 //! A workflow with an error never runs ([`Kept::runs`]): then the lists
 //! say it (`start_keys::roles_in`), as before there were workflows.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::from_lists::{Made, Origin};
 use super::kept::Kept;
-use super::model::{Action, On, REST};
+use super::keys::same_key;
+use super::model::{Action, On, Workflow, REST};
 use super::run::{step, Event, Position};
 use crate::end_keys::EndChoice;
 use crate::settings::AppSettings;
@@ -68,14 +77,12 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
     // A tap that leads back to a circle without a recording, rest or
     // another, leaves none running.
     let idle = super::without_recording(workflow);
-    let start = (!idle.contains(&pressed.position.circle)
-        && !idle.contains(&tapped.position.circle))
-    .then(|| {
+    let records = !idle.contains(&pressed.position.circle);
+    let start = (records && !idle.contains(&tapped.position.circle)).then(|| {
         crate::start_keys::start_id_of(binding_id)
-            .map(str::to_string)
-            .or_else(|| own.then(|| binding_id.to_string()))
-    })
-    .flatten();
+            .unwrap_or(binding_id)
+            .to_string()
+    });
     // A hold: let go of long after the hold time, it ends as a hold
     // shortcut's release.
     let held = step(
@@ -94,6 +101,24 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
         .or_else(|| {
             (own && records_while_held(&pressed.taken, &tapped.taken, &held.taken))
                 .then(|| binding_id.to_string())
+        })
+        .or_else(|| {
+            if !records {
+                return None;
+            }
+            let releases = releases_while_down(workflow, &idle, pressed.position.circle, &combo);
+            // Its release means nothing to the recording: a start alone.
+            if start.is_some() && releases.is_empty() {
+                return None;
+            }
+            let of_an_entry = releases
+                .iter()
+                .find_map(|exit| match made.origins.get(&exit.id) {
+                    Some(Origin::Ends(EndChoice::Held(id))) => Some(id.as_str()),
+                    _ => None,
+                })
+                .or_else(|| crate::start_keys::hold_id_of(binding_id));
+            Some(of_an_entry.unwrap_or(binding_id).to_string())
         });
     let in_a_recording = |exit: &&super::Exit| {
         !idle.contains(&exit.from)
@@ -127,6 +152,59 @@ pub fn roles_of(made: &Made, binding_id: &str) -> Roles {
         instruction,
         way_out: false,
     }
+}
+
+/// The exits a release of `combo` takes in the circles of a recording that
+/// are come to from `circle` while it stays down.
+fn releases_while_down<'w>(
+    workflow: &'w Workflow,
+    idle: &HashSet<u32>,
+    circle: u32,
+    combo: &str,
+) -> Vec<&'w super::Exit> {
+    let (mut seen, mut open) = (HashSet::from([circle]), vec![circle]);
+    let mut releases = Vec::new();
+    while let Some(nr) = open.pop() {
+        for exit in workflow.exits_from(nr) {
+            let named = exit.keys.as_deref();
+            let of_it = named.is_some_and(|keys| same_key(keys, combo));
+            if of_it && exit.on == On::Release {
+                releases.push(exit);
+            // While it is down no other combination of its main key goes down.
+            } else if !(of_it && exit.on == On::Press)
+                && !idle.contains(&exit.to)
+                && seen.insert(exit.to)
+            {
+                open.push(exit.to);
+            }
+        }
+    }
+    releases
+}
+
+/// Whether the recording a press of `binding_id` at rest starts in `made`
+/// runs on once its key is let go of after the hold time, although the key
+/// counts as one that holds it ([`Roles::hold`]): the box for that release is
+/// gone. The run decides it itself where it is in step; this is for a press
+/// remembered while the dictation before it was at work.
+pub fn outlives_its_hold(made: &Made, roles: &Roles, binding_id: &str) -> bool {
+    let workflow = &made.workflow;
+    let starts = Origin::Starts {
+        binding_id: binding_id.to_string(),
+    };
+    let Some(combo) = workflow
+        .exits_from(REST)
+        .filter(|exit| exit.on == On::Press && made.origins.get(&exit.id) == Some(&starts))
+        .find_map(|exit| exit.keys.as_deref())
+        .filter(|_| roles.hold.is_some())
+    else {
+        return false;
+    };
+    let idle = super::without_recording(workflow);
+    let pressed = step(workflow, &Position::rest(), Event::Press(combo), 0);
+    let release = Event::Release(combo);
+    let held = step(workflow, &pressed.position, release, LONG_AFTER);
+    !idle.contains(&pressed.position.circle) && !idle.contains(&held.position.circle)
 }
 
 /// How the recording of `binding_id`, a key added at rest that records while

@@ -69,15 +69,7 @@ impl ContextKeyHost for AppSide {
     }
 
     fn overlay_takes_the_keyboard(&self) -> bool {
-        #[cfg(target_os = "linux")]
-        let wayland = danywhere_platform::utils::is_wayland();
-        #[cfg(not(target_os = "linux"))]
-        let wayland = false;
-        danywhere_core::overlay_look::takes_the_keyboard(
-            KeyPlatform::current(),
-            wayland,
-            crate::overlay::layer_shell_active(),
-        )
+        overlay_takes_the_keyboard()
     }
 
     fn now_ms(&self) -> i64 {
@@ -270,4 +262,18 @@ pub fn actions() -> Vec<(String, Arc<dyn ShortcutAction>)> {
         )
     })
     .collect()
+}
+
+/// Whether the overlay takes the keyboard from the application in front here
+/// (`danywhere_core::overlay_look::takes_the_keyboard`).
+pub(crate) fn overlay_takes_the_keyboard() -> bool {
+    #[cfg(target_os = "linux")]
+    let wayland = danywhere_platform::utils::is_wayland();
+    #[cfg(not(target_os = "linux"))]
+    let wayland = false;
+    danywhere_core::overlay_look::takes_the_keyboard(
+        KeyPlatform::current(),
+        wayland,
+        crate::overlay::layer_shell_active(),
+    )
 }

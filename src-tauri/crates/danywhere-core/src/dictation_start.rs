@@ -310,6 +310,16 @@ impl TappedPlan {
             context: self.sends_collected,
         }
     }
+
+    /// The same where the text goes to no language model.
+    pub fn to_nobody(self) -> Self {
+        Self {
+            post_process: false,
+            sends_context: false,
+            sends_collected: false,
+            ..self
+        }
+    }
 }
 
 /// What a recording started with `binding_id` expects once it counts as

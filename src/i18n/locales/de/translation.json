@@ -2953,6 +2953,11 @@
         "no_library": "Als Tastatur-Implementierung ist „Keine“ gewählt: DanyWhere meldet keine Tasten an, die Tasten im Diagramm bewirken hier also nichts; die Befehle von außen starten eine Textaufnahme und schließen sie ab.",
         "desktop": "Unter Wayland vergibt der Desktop die Tastenkürzel: Die Tasten im Diagramm wirken erst, wenn du sie in den Einstellungen des Desktops belegst."
       },
+      "withoutEnd": {
+        "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
+        "commands": "Von außen beendet sie auch: {{commands}}.",
+        "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
+      },
       "pieces": {
         "heading": "Für den ganzen Workflow, wo ein Kasten nichts anderes sagt:",
         "text": "Textbausteine mitnehmen: {{along}} · Textbausteine danach: {{after}}",
@@ -3863,6 +3868,7 @@
       "passwordManager": "Entsperr {{name}} oder schließ sein Fenster.",
       "lockScreen": "Sperr den Bildschirm (⌃⌘Q) und entsperr ihn mit dem Passwort."
     },
+    "noEnd": "Keine Taste beendet diese Aufnahme mit Text, nur „{{insert}}“.",
     "keyHint": {
       "tooShort": "Zu kurz – zum Diktieren gedrückt halten",
       "elevated": "Hier hört DanyWhere deine Tasten nicht: Dieses Programm läuft als Administrator."
