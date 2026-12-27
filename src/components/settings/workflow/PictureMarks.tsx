@@ -9,8 +9,8 @@ import { atOf, type Chosen } from "./followPicture";
 const CHOSEN = { out: 3, width: 3 };
 const CHANGED = { out: 3, width: 2.5, dash: "7 4" };
 const PICKABLE = { out: 3, width: 2 };
-/** Where the keyboard stands: thicker than the chosen one, and filled with its
- * ways by `LitParts`, so it differs from it and from a circle to choose. */
+/** Where the keyboard stands: thicker than the chosen one and than the frame of
+ * a circle to choose, so it differs from both. */
 const STANDS = { out: 4, width: 4 };
 
 /** A frame around `at`: a box's rectangle or a circle, `out` further out. */
@@ -86,11 +86,11 @@ const Warning: React.FC<{ at: DrawnAt; id: number }> = ({ at, id }) => {
 
 /**
  * DanyWhere: what lies over the diagram and never in it: the places one can
- * click, lit as the pointer comes over them, a solid frame around the
- * chosen box or circle, a dashed one around each other box the last change
- * changed, a warning triangle at each circle no key leads out of with the
- * text, and where the keyboard stands lit as under the pointer, in a
- * frame of its own. The picture below stays the drawer's, byte for byte.
+ * click, which are never seen, a solid frame around the chosen box or circle,
+ * a dashed one around each other box the last change changed, a warning
+ * triangle at each circle no key leads out of with the text, and a frame
+ * around the part where the keyboard stands. What the pointer is on gets
+ * none: it stays as it is while the rest recedes (`restAside.ts`).
  */
 export const PictureMarks: React.FC<Props> = React.memo(
   ({ drawn, scale, takes, chosen, changed, stand = null, warned = NONE }) => {
@@ -99,9 +99,8 @@ export const PictureMarks: React.FC<Props> = React.memo(
       strokeWidth: width,
       vectorEffect: "non-scaling-stroke" as const,
     });
-    // Filled by `LitParts` where its ways stand out, and not twice.
     const hit =
-      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-not-data-by-keys:group-not-data-ways:hover:fill-logo-primary/15 group-not-data-by-keys:hover:stroke-logo-primary group-active:cursor-grabbing";
+      "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-active:cursor-grabbing";
     const all = [
       ...drawn.boxes.map((box) => ({
         round: false,

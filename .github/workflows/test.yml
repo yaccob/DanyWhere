@@ -19,6 +19,8 @@ on:
       - "licenses/**"
       - ".github/workflows/build.yml"
       - ".github/workflows/test.yml"
+      # Cargo's settings for the test runs
+      - "scripts/ci/full-tests.toml"
       # The primary selection's tests against a real X server and Wayland
       - "scripts/ci/primary-selection-tests.sh"
       # wtype's keys in a GTK 3 window
@@ -47,6 +49,8 @@ on:
       - "licenses/**"
       - ".github/workflows/build.yml"
       - ".github/workflows/test.yml"
+      # Cargo's settings for the test runs
+      - "scripts/ci/full-tests.toml"
       # The primary selection's tests against a real X server and Wayland
       - "scripts/ci/primary-selection-tests.sh"
       # wtype's keys in a GTK 3 window
@@ -124,6 +128,8 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
           cache-on-failure: true
+          # What cargo gets with --config is not in the action's own key.
+          key: ${{ hashFiles('scripts/ci/full-tests.toml') }}
 
       # The core and the adapter crates stay in their layers (AGENTS.md,
       # "Architecture"): no Tauri below the app, no OS binding in the core.
@@ -137,11 +143,26 @@ jobs:
         if: runner.os == 'Linux'
         run: bun run check:layers
 
+      # src-tauri/build.rs makes these folders where they are missing, and
+      # Cargo then takes the app for changed and builds it again in the next
+      # step with tests.
+      - name: Make the helpers' folders (Linux)
+        if: runner.os == 'Linux'
+        run: mkdir -p src-tauri/llm-host src-tauri/live-host src-tauri/server
+
       # Every crate's tests, even after one crate failed (--no-fail-fast),
-      # so a run shows every failing test at once.
+      # so a run shows every failing test at once. full-tests.toml has the
+      # core optimized, or its tests take most of the job; the two steps
+      # below get it too, or they build everything again.
       - name: Run Rust tests
         working-directory: src-tauri
-        run: cargo test --workspace --locked --no-fail-fast
+        # The runner's folder: on Windows it lies on the faster of its two
+        # drives, and the tests of History and the settings files wait for
+        # the disk.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: cargo test --config ../scripts/ci/full-tests.toml --workspace --locked --no-fail-fast
 
       # The primary selection's tests that need a display, `ignore`d above:
       # against an X server of their own (Xvfb, xclip) and a headless
@@ -150,14 +171,14 @@ jobs:
       - name: Run the primary selection's tests on X11 and Wayland (Linux)
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         timeout-minutes: 20
-        run: bash scripts/ci/primary-selection-tests.sh --locked
+        run: bash scripts/ci/primary-selection-tests.sh --locked --config ../scripts/ci/full-tests.toml
 
       # The tests that paste through the real wtype into a GTK 3 window,
       # `ignore`d above, in a sway of their own. After failed tests too.
       - name: Run wtype's tests in a GTK 3 window (Linux)
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         timeout-minutes: 20
-        run: bash scripts/ci/wtype-gtk3-tests.sh --locked
+        run: bash scripts/ci/wtype-gtk3-tests.sh --locked --config ../scripts/ci/full-tests.toml
 
       # Clippy runs after failed tests too, for the same reason. A lint
       # denied in one crate would leave the crates built on it unchecked, so

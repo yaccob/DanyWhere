@@ -28,6 +28,7 @@ import {
   useRowText,
   type Values,
 } from "./WorkflowDefaults";
+import { PREVIEW_FIELD, PreviewModelDownload } from "./PreviewModelDownload";
 import { ownOf, POST_PROCESS, type Step } from "./stepsOfExit";
 
 const B = "settings.workflow.box";
@@ -232,6 +233,11 @@ export const StepDetails: React.FC<Props> = ({
                 onWrite={(next) => withValues({ ...own, [field]: next })}
               />
             )}
+            {field === PREVIEW_FIELD &&
+              value === true &&
+              (own.overlay_style ?? values.overlay_style) === "live" && (
+                <PreviewModelDownload values={values} />
+              )}
           </div>
         );
       })}

@@ -326,6 +326,8 @@ impl EffectRunner for AppEffects {
         }
         // DanyWhere: a window that takes every key is told while it records.
         crate::app_ports::key_lock::on_phase(&self.app, phase);
+        // DanyWhere: why it shows no words is said while it records.
+        crate::app_ports::preview_hint::on_phase(&self.app, phase);
         emit_recording_phase(&self.app, phase);
     }
 

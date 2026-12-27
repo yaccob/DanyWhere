@@ -41,6 +41,7 @@ struct Rest {
     start_sound_voice: Option<usize>,
     answer: (&'static str, &'static str),
     change: fn(&mut AppSettings),
+    end: EndChoice,
     /// A DanyWhere server that is to post-process with its own model.
     server: Option<danywhere_core::post_process_place::testing::FakeServer>,
 }
@@ -54,6 +55,7 @@ impl Default for Rest {
             start_sound_voice: None,
             answer: ("200 OK", POLISHED),
             change: |_| {},
+            end: EndChoice::Key(PLAIN.to_string()),
             server: None,
         }
     }
@@ -88,11 +90,7 @@ fn run(rest: Rest) -> (FakePorts, Arc<ContextCollection>, Option<String>) {
         },
     );
     (rest.change)(&mut settings);
-    let snapshot = taking(
-        settings,
-        EndChoice::Key(PLAIN.to_string()),
-        collection.as_ref(),
-    );
+    let snapshot = taking(settings, rest.end, collection.as_ref());
     let slot = slot();
     assert!(begin_from_rest(
         &ports,
@@ -294,6 +292,32 @@ fn in_a_profile_that_never_post_processes_it_is_an_ordinary_dictation() {
     let entry = &ports.entries()[0];
     assert_eq!(entry.transcription_text, INVENTED);
     assert_eq!(entry.spoken_instruction, None);
+}
+
+/// "Insert" where no key ends it (`transcription_coordinator::insert_offer`):
+/// what was said goes in as it was spoken, in every mode, and nobody is asked.
+#[test]
+fn insert_makes_it_an_ordinary_dictation_whatever_the_mode() {
+    use danywhere_core::settings::PostProcessMode::{Always, WithInstructionKey};
+    let changes: [fn(&mut AppSettings); 2] = [
+        |settings| settings.post_process_mode = WithInstructionKey,
+        |settings| settings.post_process_mode = Always,
+    ];
+    for change in changes {
+        let (ports, _, request) = run(Rest {
+            change,
+            end: EndChoice::AsSpoken,
+            ..Rest::default()
+        });
+        assert!(request.is_none(), "{request:?}");
+        let events = ports.take_events();
+        assert_eq!(pasted(&events), [INVENTED]);
+        assert!(raised(&events).is_empty(), "{events:?}");
+        let entries = ports.entries();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].transcription_text, INVENTED);
+        assert_eq!(entries[0].post_processed_text, None);
+    }
 }
 
 /// Inserts nothing, keeps the pieces enabled, raises a notice; the

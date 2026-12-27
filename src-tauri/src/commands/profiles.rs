@@ -76,7 +76,9 @@ pub fn restore_profile(
     mut deleted: DeletedProfile,
 ) -> Result<RestoredProfile, String> {
     deleted.taken = crate::settings_store::taken_from_window(&app, deleted.taken);
-    profiles::restore_stored(&AppSide::of(&app), &deleted)
+    let restored = profiles::restore_stored(&AppSide::of(&app), &deleted)?;
+    crate::server_model_choice::choose_where_due(&app);
+    Ok(restored)
 }
 
 #[tauri::command]
@@ -182,6 +184,7 @@ pub async fn import_profile(
             now,
         )?;
         if let Some(profile) = &result.profile {
+            crate::server_model_choice::choose_where_due(&app);
             log::info!(
                 "Imported profile {} from the file the person chose (key: {:?})",
                 profile.id,
