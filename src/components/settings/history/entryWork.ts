@@ -6,6 +6,7 @@
 // here until its entry shows again. The page left, it is gone.
 import type { StepName } from "@/bindings";
 import { type DraftHolder, draftsChanged } from "@/lib/heldDrafts";
+import { UNDO_MS } from "./historyClear";
 import type { TextMatcher } from "./historySearch";
 
 export interface EntryWork {
@@ -42,10 +43,16 @@ export const NO_WORK: EntryWork = {
   sent: "",
 };
 
+/** How long a deleted entry's work waits: longer than the ten seconds of an
+ * "Undo", whose notice shows a moment after the entry went. */
+const WAITS_MS = UNDO_MS + 1000;
+
 /** The work of every entry of the page. An entry hears of its own only
  * (`useSyncExternalStore`), so a key pressed in one draws no other. */
 export class EntryWorks implements DraftHolder {
   private readonly works = new Map<number, EntryWork>();
+  /** The deleted entries whose work still waits, each with its timer. */
+  private readonly leaving = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly told = new Map<number, Set<() => void>>();
 
   of(id: number): EntryWork {
@@ -58,8 +65,27 @@ export class EntryWorks implements DraftHolder {
     draftsChanged();
   }
 
-  /** The entry was deleted. */
+  /** The entry was deleted, and an "Undo" may bring it back: its work goes
+   * once none can, counted from the last time it was deleted. */
+  forgetLater(id: number): void {
+    if (!this.works.has(id)) return;
+    this.keep(id);
+    this.leaving.set(
+      id,
+      setTimeout(() => this.forget(id), WAITS_MS),
+    );
+  }
+
+  /** The entry came back: what was to go with it stays. */
+  keep(id: number): void {
+    clearTimeout(this.leaving.get(id));
+    this.leaving.delete(id);
+  }
+
+  /** The entry's work goes now: nothing brings it back, or what does holds
+   * the work itself (`entryDeletion.ts`). */
   forget(id: number): void {
+    this.keep(id);
     if (!this.works.delete(id)) return;
     this.tell(id);
     draftsChanged();
