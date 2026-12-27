@@ -20,7 +20,12 @@ import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { eventsHere, keysDownAt } from "./possibleHere";
-import { filled, impossible, NOTHING_CHOSEN } from "./stateExit";
+import {
+  effectsOfCommand,
+  filled,
+  impossible,
+  NOTHING_CHOSEN,
+} from "./stateExit";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
@@ -560,6 +565,23 @@ describe("the end of a recording begun in the form", () => {
     );
   });
 
+  test("it is an end of its own, also where another one does the same: a change there changes nothing here", async () => {
+    await starts(
+      made(
+        [
+          ...TAPPED,
+          [0, "press", "f9", 4, [STARTS]],
+          [4, "release", "f9", 0, INSERTS],
+        ],
+        DICTATE,
+      ),
+    );
+    await add();
+    const ends = stored.exits.filter(({ end }) => end !== null);
+    expect(ends.length).toBe(2);
+    expect(new Set(ends.map(({ end }) => end)).size).toBe(2);
+  });
+
   test("a spoken instruction is post-processed as well, without being asked about", async () => {
     await show(made(TAPPED, DICTATE));
     await openAt("Dictate");
@@ -597,6 +619,12 @@ test("what a key does stands there once and in words, never as a command", async
     steps: steps(...INSERTS),
     like: null,
   }) as Pretended;
+  // A command ends it only as an end there is does.
+  const own = effectsOfCommand(editingOf(command), [5]).filter(({ steps }) =>
+    steps.some((step) => step.do === "stop_recording"),
+  );
+  expect(own.length).toBe(1);
+  expect(own[0].like === null).toBe(false);
   await show(command);
   await openAt("Recording");
   const does = await optionsOf("Does");

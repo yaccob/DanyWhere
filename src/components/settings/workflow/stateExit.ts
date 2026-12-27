@@ -127,13 +127,8 @@ export const effect = (
 };
 
 /** `one` with earlier dictations along or not, as chosen (`"on"`, `"off"`);
- * done otherwise than the exit it was like, it is an end of its own, or that
- * of another exit of `there`. */
-const withEarlier = (
-  one: Effect,
-  chosen: string,
-  there: readonly Effect[],
-): Effect => {
+ * done otherwise than the exit it was like, it is an end of its own. */
+const withEarlier = (one: Effect, chosen: string): Effect => {
   const earlier = chosen === "on";
   if (!chosen || one.earlier === null || one.earlier === earlier) return one;
   const steps = one.steps.map((step) =>
@@ -141,10 +136,7 @@ const withEarlier = (
       ? { ...step, earlier_dictations: earlier }
       : step,
   );
-  const same = there.find(
-    (other) => other.id === one.id && other.earlier === earlier,
-  );
-  return same ?? { ...one, steps, like: null, earlier };
+  return { ...one, steps, like: null, earlier };
 };
 
 const only = (...actions: string[]): Step[] =>
@@ -175,10 +167,6 @@ export const once = (effects: Effect[]): Effect[] =>
     ({ id }, at) => effects.findIndex((one) => one.id === id) === at,
   );
 
-/** The ends of the workflow out of a recording in `phase`. */
-const endsThere = (editing: WorkflowEditing, phase: CirclePhase): Effect[] =>
-  endsOf(editing, phase).map((exit) => like(editing, exit));
-
 /** What `exit` does, to do as it does. */
 export const like = (editing: WorkflowEditing, exit: EditableExit): Effect =>
   effect(
@@ -188,19 +176,19 @@ export const like = (editing: WorkflowEditing, exit: EditableExit): Effect =>
     exit.pieces,
   );
 
-/** How a recording in `phase` can end: the ordinary ends, then what else the
- * ends of the workflow do. One that the workflow has is that same end. */
+/** How a recording in `phase` can end: the ordinary ends, each an end of its
+ * own, so that changing another one later changes nothing here; then what
+ * else the ends of the workflow do, each as that end. */
 export const endingsOf = (
   editing: WorkflowEditing,
   phase: CirclePhase,
-): Effect[] => {
-  const there = endsThere(editing, phase);
-  const ordinary = (ORDINARY[phase] ?? []).map((steps) => {
-    const own = effect(steps, editing.defaults.earlier_dictations);
-    return there.find(({ id }) => id === own.id) ?? own;
-  });
-  return once([...ordinary, ...there]);
-};
+): Effect[] =>
+  once([
+    ...(ORDINARY[phase] ?? []).map((steps) =>
+      effect(steps, editing.defaults.earlier_dictations),
+    ),
+    ...endsOf(editing, phase).map((exit) => like(editing, exit)),
+  ]);
 
 /** What a key can do out of the states `from`: only lead on, start a
  * recording where none runs, end the one that does, and what the keys of
@@ -238,6 +226,24 @@ export const effectsOf = (
     ...others,
   ]);
 };
+
+/** What a command from outside can do there: as `effectsOf`, but it ends a
+ * recording only as an end of the workflow does, since only a key's box has
+ * an end of its own. */
+export const effectsOfCommand = (
+  editing: WorkflowEditing,
+  from: readonly number[],
+): Effect[] =>
+  once([
+    ...endsOf(editing, phaseOfCircle(editing, from[0] ?? 0)).map((exit) =>
+      like(editing, exit),
+    ),
+    ...effectsOf(editing, from),
+  ]).filter(
+    (one) =>
+      one.like !== null ||
+      !one.steps.some(({ do: does }) => does === "stop_recording"),
+  );
 
 /** The form with what the page proposes in the place of what isn't chosen,
  * or doesn't fit what is. */
@@ -333,7 +339,6 @@ export const filled = (
     effects.find((one) => one.id === form.does) ??
       (on === "time" ? effects.find((one) => one.id === SWITCH)! : effects[0]),
     form.earlier,
-    endsThere(editing, runs),
   );
   const phase = phaseThrough(does.steps, runs);
   const left = downAfter(surely, on, keys);
@@ -357,9 +362,7 @@ export const filled = (
     to,
     back: {
       keys: form.backKeys || keys,
-      does: end
-        ? withEarlier(end, form.backEarlier, endsThere(editing, phase))
-        : null,
+      does: end ? withEarlier(end, form.backEarlier) : null,
       to: backs.includes(form.backTo)
         ? form.backTo
         : backs.includes(here)

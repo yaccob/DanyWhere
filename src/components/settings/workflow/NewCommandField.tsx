@@ -15,7 +15,7 @@ import { FormRow } from "./FormRow";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { NewStatePart } from "./NewStatePart";
 import {
-  effectsOf,
+  effectsOfCommand,
   endingsOf,
   like,
   NEW,
@@ -87,7 +87,10 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   const model =
     commands[0] ?? there.find((exit) => exit.end !== null && exit.to === 0);
   const as = model && stepsOf(model).length ? like(editing, model) : undefined;
-  const effects = once([...(as ? [as] : []), ...effectsOf(editing, from)]);
+  const effects = once([
+    ...(as ? [as] : []),
+    ...effectsOfCommand(editing, from),
+  ]);
   const fresh: NewCommand = {
     command:
       COMMANDS.find((name) => !commands.some((exit) => exit.keys === name)) ??
