@@ -19,6 +19,9 @@ export const undoClearing = (
   return undo;
 };
 
+/** Whether an "Undo" is under way. */
+export const undoUnderWay = (): boolean => underWay.size > 0;
+
 /** Comes back once every "Undo" asked for until now is over, also one that
  * failed. */
 export const undosOver = async (): Promise<void> => {

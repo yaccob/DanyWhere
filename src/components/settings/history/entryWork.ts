@@ -6,8 +6,10 @@
 // here until its entry shows again. The page left, it is gone.
 import type { StepName } from "@/bindings";
 import { type DraftHolder, draftsChanged } from "@/lib/heldDrafts";
+import { useHistoryClearStore } from "@/stores/historyClearStore";
 import { UNDO_MS } from "./historyClear";
 import type { TextMatcher } from "./historySearch";
+import { undosOver, undoUnderWay } from "./undoClearing";
 
 export interface EntryWork {
   /** The version the user chose on the track (null: the top), and the
@@ -43,15 +45,27 @@ export const NO_WORK: EntryWork = {
   sent: "",
 };
 
-/** How long a deleted entry's work waits: longer than the ten seconds of an
- * "Undo", whose notice shows a moment after the entry went. */
+/** How long a deleted entry's work waits at least: longer than the ten
+ * seconds of an "Undo", whose notice shows a moment after the entry went. */
 const WAITS_MS = UNDO_MS + 1000;
+/** And from then on, for as long as an entry may still come back. */
+const LOOK_AGAIN_MS = 1000;
+
+/** Whether a clearing's "Undo" is offered or under way: the notice of a long
+ * clearing shows seconds after its first entry went, and an "Undo" pressed in
+ * time may take longer than the notice. The page left, nobody hides the
+ * notice; its time counts. */
+const mayComeBack = (): boolean =>
+  undoUnderWay() ||
+  Date.now() < (useHistoryClearStore.getState().notice?.expiresAt ?? 0);
 
 /** The work of every entry of the page. An entry hears of its own only
  * (`useSyncExternalStore`), so a key pressed in one draws no other. */
 export class EntryWorks implements DraftHolder {
   private readonly works = new Map<number, EntryWork>();
-  /** The deleted entries whose work still waits, each with its timer. */
+  /** The deleted entries: work begun in one before its row left goes too. */
+  private readonly gone = new Set<number>();
+  /** Those whose work still waits, each with its timer. */
   private readonly leaving = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly told = new Map<number, Set<() => void>>();
 
@@ -61,6 +75,7 @@ export class EntryWorks implements DraftHolder {
 
   change(id: number, change: Partial<EntryWork>): void {
     this.works.set(id, { ...this.of(id), ...change });
+    if (this.gone.has(id) && !this.leaving.has(id)) this.wait(id, WAITS_MS);
     this.tell(id);
     draftsChanged();
   }
@@ -68,16 +83,33 @@ export class EntryWorks implements DraftHolder {
   /** The entry was deleted, and an "Undo" may bring it back: its work goes
    * once none can, counted from the last time it was deleted. */
   forgetLater(id: number): void {
-    if (!this.works.has(id)) return;
-    this.keep(id);
-    this.leaving.set(
-      id,
-      setTimeout(() => this.forget(id), WAITS_MS),
-    );
+    this.gone.add(id);
+    if (this.works.has(id)) this.wait(id, WAITS_MS);
   }
 
   /** The entry came back: what was to go with it stays. */
   keep(id: number): void {
+    this.gone.delete(id);
+    this.stopWaiting(id);
+  }
+
+  private wait(id: number, ms: number): void {
+    this.stopWaiting(id);
+    const timer = setTimeout(() => {
+      if (!mayComeBack()) {
+        this.forget(id);
+        return;
+      }
+      // Once an "Undo" is over, the news of its entries may still be on the
+      // way.
+      void undosOver().then(() => {
+        if (this.leaving.get(id) === timer) this.wait(id, LOOK_AGAIN_MS);
+      });
+    }, ms);
+    this.leaving.set(id, timer);
+  }
+
+  private stopWaiting(id: number): void {
     clearTimeout(this.leaving.get(id));
     this.leaving.delete(id);
   }
@@ -85,7 +117,7 @@ export class EntryWorks implements DraftHolder {
   /** The entry's work goes now: nothing brings it back, or what does holds
    * the work itself (`entryDeletion.ts`). */
   forget(id: number): void {
-    this.keep(id);
+    this.stopWaiting(id);
     if (!this.works.delete(id)) return;
     this.tell(id);
     draftsChanged();
