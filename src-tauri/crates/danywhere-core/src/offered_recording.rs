@@ -101,6 +101,11 @@ impl RecordingOffer {
         (stand.forced, does)
     }
 
+    /// The recording shows by itself from now on, whatever it showed for.
+    pub fn shows_by_itself(&self) {
+        self.stand().showed = false;
+    }
+
     /// The microphone of recording session `session` delivers.
     pub fn is_ready(&self, session: u64) {
         self.stand().ready = Some(session);
@@ -115,6 +120,8 @@ impl RecordingOffer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::overlay_look::SessionLook;
+    use crate::settings::{AppSettings, OverlayStyle};
 
     const ON: Overlay = Overlay {
         on: true,
@@ -278,6 +285,147 @@ mod tests {
             offer.told(None, true, ON, not_asked),
             (false, OverlayDoes::Hide)
         );
+    }
+
+    /// An offer as the app carries it out (`app_ports::offered_recording`,
+    /// `overlay::needed`), with the overlay switched as in the profile in use
+    /// and in the one a start chooses.
+    struct Desk {
+        offer: RecordingOffer,
+        look: SessionLook,
+        in_use: bool,
+        chosen: bool,
+        takes_the_keyboard: bool,
+        tray: bool,
+        shows: bool,
+    }
+
+    impl Desk {
+        fn told(&mut self, turn: Option<u32>, before: bool) {
+            let overlay = Overlay {
+                on: self.look.switched_on(self.in_use),
+                has_the_recording: self.shows,
+                takes_the_keyboard: self.takes_the_keyboard,
+            };
+            let (needed, does) = self.offer.told(turn, before, overlay, || self.tray);
+            self.look.need(needed);
+            match does {
+                OverlayDoes::Show => self.begin(),
+                OverlayDoes::Hide => {
+                    self.look.keeping(|| self.look.end());
+                    self.shows = false;
+                }
+                OverlayDoes::Nothing => {}
+            }
+        }
+
+        /// The dictation shows, with the profile the start chose.
+        fn begin(&mut self) {
+            let overlay_style = if self.chosen {
+                OverlayStyle::Minimal
+            } else {
+                OverlayStyle::None
+            };
+            self.look.begin(&AppSettings {
+                overlay_style,
+                ..Default::default()
+            });
+            self.shows = self.look.enabled(self.in_use);
+        }
+
+        fn starts(&mut self, turn: Option<u32>) {
+            if turn.is_some() {
+                self.told(turn, true);
+            }
+            self.begin();
+            let on = self.look.switched_on(self.in_use);
+            if turn.is_some() && self.takes_the_keyboard && !on {
+                self.told(turn, false);
+            }
+        }
+
+        /// The recording ends; its work shows, and then nothing.
+        fn ends(&mut self, name: &str) {
+            if self.offer.stands().is_some() {
+                self.told(None, true);
+            }
+            self.begin();
+            assert_eq!(self.shows, self.chosen, "{name}: at work");
+            self.look.end();
+            self.shows = false;
+        }
+
+        /// What a person has while the recording runs: a way to its text where
+        /// no key is one, and the overlay as they switched it otherwise.
+        fn is_as_wanted(&self, name: &str) {
+            if self.offer.stands().is_none() {
+                assert_eq!(self.shows, self.chosen, "{name}: a key ends it");
+                return;
+            }
+            assert!(self.shows || self.tray, "{name}: no way to the text");
+            let kept_off = self.takes_the_keyboard && self.tray && !self.chosen;
+            assert_eq!(self.shows, !kept_off, "{name}: offered");
+        }
+    }
+
+    /// Whatever comes and goes in two recordings in a row, on every desktop.
+    #[test]
+    fn a_way_to_the_text_is_always_there_and_the_overlay_else_as_it_is_switched() {
+        for desktop in 0..16_u32 {
+            let is = |bit: u32| desktop >> bit & 1 == 1;
+            // Each bit: whether an offer stands after that moment.
+            for moments in 0..64_u32 {
+                let mut desk = Desk {
+                    offer: RecordingOffer::default(),
+                    look: SessionLook::default(),
+                    in_use: is(0),
+                    chosen: is(1),
+                    takes_the_keyboard: is(2),
+                    tray: is(3),
+                    shows: false,
+                };
+                let mut turn = 0;
+                for recording in 0..2 {
+                    let name = format!(
+                        "on: {}, on in the profile: {}, takes the keyboard: {}, tray: {}, \
+                         {moments:06b}, recording {recording}",
+                        desk.in_use, desk.chosen, desk.takes_the_keyboard, desk.tray
+                    );
+                    for moment in 0..3 {
+                        let offered = moments >> (recording * 3 + moment) & 1 == 1;
+                        let stands = desk.offer.stands();
+                        turn += u32::from(offered && stands.is_none());
+                        let now = offered.then_some(turn);
+                        if moment == 0 {
+                            desk.starts(now);
+                        } else if now != stands {
+                            desk.told(now, false);
+                        }
+                        desk.is_as_wanted(&name);
+                    }
+                    desk.ends(&name);
+                }
+            }
+        }
+    }
+
+    /// Let go of, a secret recording that runs on shows by itself: the offer
+    /// goes and the overlay stays, unless it is switched off.
+    #[test]
+    fn a_recording_revealed_during_its_offer_keeps_the_overlay() {
+        for (on, does) in [(true, OverlayDoes::Nothing), (false, OverlayDoes::Hide)] {
+            let hidden = Overlay {
+                on,
+                has_the_recording: false,
+                ..ON
+            };
+            let offer = RecordingOffer::default();
+            let told = offer.told(Some(1), false, hidden, not_asked);
+            assert_eq!(told, (true, OverlayDoes::Show));
+            offer.shows_by_itself();
+            let shown = Overlay { on, ..ON };
+            assert_eq!(offer.told(None, false, shown, not_asked), (false, does));
+        }
     }
 
     #[test]
