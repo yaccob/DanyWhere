@@ -160,22 +160,16 @@ export const WorkflowList: React.FC<{
               )}
             </tr>
           ))}
-          {ends.map(({ state, says }) => (
-            <tr key={`end ${state.id}`} className="border-t border-line">
-              <th
-                scope="row"
-                colSpan={onChoose ? 5 : 4}
-                className="text-start font-normal"
-              >
-                {drawnName(state.number, drawn, t)}
-                <span className="block text-ink-2">
-                  <WarningSign /> {says}
-                </span>
-              </th>
-            </tr>
-          ))}
         </tbody>
       </table>
+      {ends.map(({ state, says }) => (
+        <p key={state.id} className="mt-1 border-t border-line">
+          {drawnName(state.number, drawn, t)}
+          <span className="block text-ink-2">
+            <WarningSign /> {says}
+          </span>
+        </p>
+      ))}
     </details>
   );
 };

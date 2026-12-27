@@ -7,14 +7,15 @@
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
-use super::changed_workflow::{changed, factory_keys, in_mode, without_end_boxes};
+use super::changed_workflow::{changed, factory_keys, in_mode};
 use super::collected_context_flow::collection_in;
 use super::*;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::end_keys::AS_SPOKEN_ID;
 use danywhere_core::settings::PostProcessMode;
 use danywhere_core::transcription_coordinator::{Cancelling, DictationPhase};
-use danywhere_core::workflow::Kept;
+use danywhere_core::workflow::edit::Edit;
+use danywhere_core::workflow::{Exit, Kept, On};
 
 const SOON: Duration = Duration::from_secs(10);
 
@@ -58,6 +59,29 @@ impl EffectRunner for Offering {
     }
 }
 
+/// No box of a key ends a recording any more; the commands from outside stay.
+fn without_an_end(exit: &Exit) -> Option<Edit> {
+    matches!(exit.on, On::Press | On::Release).then(|| Edit::RemoveExit {
+        exit: exit.id.clone(),
+    })
+}
+
+/// Taps the start shortcut.
+fn tap(coordinator: &TranscriptionCoordinator) {
+    // Longer than the coordinator's debounce, so each press counts, and than
+    // a release's grace, so each is one of its own.
+    std::thread::sleep(Duration::from_millis(100));
+    toggle_press(coordinator);
+    coordinator.send_input(
+        START,
+        "ctrl+space",
+        false,
+        Duration::from_millis(400),
+        Instant::now(),
+    );
+    std::thread::sleep(Duration::from_millis(100));
+}
+
 struct Run {
     ports: FakePorts,
     coordinator: TranscriptionCoordinator,
@@ -71,7 +95,7 @@ struct Run {
 /// `settings` gives for the test's language model.
 fn run(script: Script, settings: impl Fn(&str) -> AppSettings) -> Run {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
-    let mut settings = changed(settings(&url), without_end_boxes);
+    let mut settings = changed(settings(&url), without_an_end);
     ensure_profiles(&mut settings);
     let kept = danywhere_core::workflow::make(
         &ProfileValues::from_settings(&settings),
@@ -108,9 +132,7 @@ impl Run {
     /// Taps the start shortcut and lets go of it; the offer of the recording
     /// that runs then.
     fn starts(&self) -> u32 {
-        // Longer than the coordinator's debounce, so each press counts.
-        std::thread::sleep(Duration::from_millis(60));
-        toggle_press(&self.coordinator);
+        tap(&self.coordinator);
         self.offered()
     }
 
@@ -217,8 +239,7 @@ fn a_second_dictation_during_the_work_on_the_first_has_its_own_offer() {
     );
     let first = run.starts();
     run.coordinator.insert_recording(first);
-    std::thread::sleep(Duration::from_millis(60));
-    toggle_press(&run.coordinator);
+    tap(&run.coordinator);
     // A late click, while the first one is worked on.
     run.coordinator.insert_recording(first);
     gate.open();

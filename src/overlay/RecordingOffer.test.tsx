@@ -11,7 +11,6 @@ import { callsOf, emitEvent } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, settle } from "@/test/render";
 import { rawTextIn } from "@/test/visible";
-import { expectSame } from "@/test/same";
 
 const tell = async (emit: () => void) => {
   await act(async () => emit());
@@ -74,7 +73,7 @@ describe("Insert while no key ends the recording", () => {
     await overlay();
     await offer(7);
     await press(buttons()[0]);
-    expect(callsOf("insertRecording").at(-1)).toEqual([7]);
+    expect(callsOf("insertRecording").slice(-1)).toEqual([[7]]);
     expect(callsOf("endRecordingInsertingOnly")).toHaveLength(0);
   });
 
@@ -110,6 +109,6 @@ describe("Insert while no key ends the recording", () => {
     expect(lines()).toEqual([
       "Keine Taste beendet diese Aufnahme mit Text, nur „Einfügen“.",
     ]);
-    expectSame(buttons("Einfügen").length, 1);
+    expect(buttons("Einfügen")).toHaveLength(1);
   });
 });
