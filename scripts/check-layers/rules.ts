@@ -108,6 +108,7 @@ export const CORE_DEPENDENCIES: Record<DepKind, Record<string, string>> = {
     serde_json: "build.rs reads the tray's texts from the locales",
   },
   dev: {
+    mimalloc: "the allocator of the core's test program",
     tempfile: "temporary folders in tests",
     tokio: "the async tests' runtime",
   },
