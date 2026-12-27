@@ -172,7 +172,8 @@ fn taken_back(case: Case) -> Option<Vec<String>> {
     };
     let shown = mode_in(&settings, layer);
     // The template's choice is the profile's own: the defaults' is none there.
-    let own = changed == Changed::PreviousState && layer != chosen_in;
+    // One turned down leaves the choice in force.
+    let own = done.is_ok() && changed == Changed::PreviousState && layer != chosen_in;
     let stays = if own { "with_instruction_key" } else { since };
     let against = against_the_choice(&settings, layer);
     let right = as_ruled && shown == stays && against.is_empty();

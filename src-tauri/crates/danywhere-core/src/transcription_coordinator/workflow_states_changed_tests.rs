@@ -93,7 +93,8 @@ impl Played {
             0 => {
                 let template = Template::ALL[numbers.below(3)];
                 let mut next = self.settings.clone();
-                let done = page::apply_template(&mut next, &scope_of(layer), template, self.platform);
+                let done =
+                    page::apply_template(&mut next, &scope_of(layer), template, self.platform);
                 if let Ok(undo) = done {
                     self.undos.push(Undo::Template(undo));
                     self.store(next, format!("{template:?} in {layer}"));

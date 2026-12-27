@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 
 use super::sequences::Random;
 use super::undone_in_defaults::{
-    any_change, difference, held, made, scope_of, three_profiles, undone, AllHeld, Held, OTHER,
-    THIRD,
+    any_change, difference, held, made, scope_of, three_profiles, turned_down, undone,
+    would_take_from, AllHeld, Held, OTHER, THIRD,
 };
 use super::*;
 use crate::fake_app::FakeApp;
@@ -99,10 +99,10 @@ fn apart(all: &AllHeld, from: &str, twin: &str) -> Vec<String> {
 }
 
 /// One sequence; the imports and the changes undone after one.
-fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> (usize, usize) {
+fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> [usize; 3] {
     let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-    let memory = three_profiles();
-    let (mut imports, mut undos) = (0, 0);
+    let mut memory = three_profiles();
+    let (mut imports, mut undos, mut refused) = (0, 0, 0);
     let mut log = Vec::new();
     for nr in 0..steps {
         let settings = crate::settings::load(&memory);
@@ -134,6 +134,25 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> (usize, usize) 
                 for one in difference(&with_it, &held(&memory)) {
                     found.push(format!("undo of {what} after the import: {one}\n{log:#?}"));
                 }
+            }
+            // The import came since: an undo that would take its changed
+            // workflow is turned down, and goes in once the import is gone.
+            if would_take_from(&memory, &undo, &twin) {
+                let without = copy_of(&memory);
+                crate::settings::update(&without, |settings| {
+                    settings.profiles.retain(|profile| profile.id != twin);
+                    Ok(())
+                })
+                .unwrap();
+                turned_down(&memory, &undo, &what);
+                refused += 1;
+                undone(&without, &Scope::Defaults, &undo)
+                    .unwrap_or_else(|code| panic!("{what}: {code}"));
+                for one in difference(&before, &held(&without)) {
+                    found.push(format!("undo of {what}, no import: {one}\n{log:#?}"));
+                }
+                memory = without;
+                continue;
             }
             undone(&memory, &Scope::Defaults, &undo)
                 .unwrap_or_else(|code| panic!("{what}: {code}"));
@@ -173,16 +192,16 @@ fn sequence(seed: u64, steps: usize, found: &mut Vec<String>) -> (usize, usize) 
             log.pop();
         }
     }
-    (imports, undos)
+    [imports, undos, refused]
 }
 
 #[test]
 fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_original_did() {
     let mut found = Vec::new();
-    let mut done = (0, 0);
+    let mut done = [0; 3];
     for seed in 1..=25 {
-        let (imports, undos) = sequence(seed, 8, &mut found);
-        done = (done.0 + imports, done.1 + undos);
+        let more = sequence(seed, 8, &mut found);
+        (0..3).for_each(|nr| done[nr] += more[nr]);
     }
     found.sort_by_key(String::len);
     let shown = &found[..found.len().min(6)];
@@ -191,5 +210,6 @@ fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_origin
         "{} found of {done:?}: {shown:#?}",
         found.len()
     );
-    assert!(done.0 > 100 && done.1 > 150, "{done:?}");
+    let [imports, undos, refused] = done;
+    assert!(imports > 100 && undos > 150 && refused > 0, "{done:?}");
 }
