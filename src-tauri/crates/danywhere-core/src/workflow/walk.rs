@@ -16,8 +16,8 @@
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::keys::{release_of_keys, Keys, Up};
-use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
-use super::rules::{rules, KeyIs};
+use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::rules::{event_id, rules, KeyIs, Leads, Recording};
 
 /// At most this many combinations down at once while the walk follows
 /// the ways, and at most this many states: a person has ten fingers, and
@@ -119,9 +119,8 @@ impl Walk {
 
     /// The walk through `workflow` whose states name `keys` wherever they
     /// are down, with whether their hold time passed, also where nothing
-    /// waits for either. A box of their press that does nothing puts them
-    /// down only where something ahead waits for it: elsewhere the state
-    /// ignores the key.
+    /// waits for either; by the rules alone, which know a key a state
+    /// ignores and one handed on, as the run doesn't.
     pub fn of_key(workflow: &Workflow, keys: &str) -> Self {
         let mut ways = Ways::of(workflow, &[]);
         if let Some(asked) = Keys::of(keys) {
@@ -306,10 +305,11 @@ struct Ways<'w> {
     asked: Option<Asked>,
 }
 
-/// A key asked for, and the circles nothing waits for it in or ahead of.
+/// A key asked for, and the circles its press or hold time began a secret
+/// recording into.
 struct Asked {
     keys: Keys,
-    ignored_in: HashSet<u32>,
+    holds_a_secret_in: HashSet<u32>,
 }
 
 impl<'w> Ways<'w> {
@@ -366,34 +366,30 @@ impl<'w> Ways<'w> {
 
     /// Every state names `asked` where it is down.
     fn name_everywhere(&mut self, asked: Keys) {
-        let mut ignored_in = HashSet::new();
-        for (circle, awaited) in &mut self.awaited {
-            let timed = self.timed.get_mut(circle).expect("the same circles");
-            let mut waited_for = false;
-            for (at, key) in self.pressed.iter().enumerate() {
-                if asked.same_key(key) {
-                    waited_for |= std::mem::replace(&mut awaited[at], true);
-                    timed[at] = true;
-                }
-            }
-            if !waited_for {
-                ignored_in.insert(*circle);
+        for awaited in self.awaited.values_mut().chain(self.timed.values_mut()) {
+            for (awaited, key) in awaited.iter_mut().zip(&self.pressed) {
+                *awaited |= asked.same_key(key);
             }
         }
+        let begins = |way: &&Way| {
+            let mut steps = way.exit.steps.iter();
+            steps.any(|step| step.action == Action::StartSecret)
+                && way.keys.as_ref().is_some_and(|keys| keys.same_key(&asked))
+        };
+        let holds_a_secret_in = self.out.values().flatten().filter(begins);
         self.asked = Some(Asked {
+            holds_a_secret_in: holds_a_secret_in.map(|way| way.exit.to).collect(),
             keys: asked,
-            ignored_in,
         });
     }
 
-    /// Whether `exit`, a press of `keys`, says that its state ignores them.
-    fn ignores(&self, exit: &Exit, keys: &Keys) -> bool {
-        self.asked.as_ref().is_some_and(|asked| {
-            exit.to == exit.from
-                && exit.steps.is_empty()
-                && asked.keys.same_key(keys)
-                && asked.ignored_in.contains(&exit.from)
-        })
+    /// What a press by `exit` makes of the key: by the run's walk always
+    /// down; the rules know a press that says its state ignores the key.
+    fn pressed_by(&self, exit: &Exit) -> KeyIs {
+        match &self.asked {
+            Some(_) => rules().pressed(exit),
+            None => KeyIs::Down,
+        }
     }
 
     fn out_of(&self, circle: u32) -> &[Way<'w>] {
@@ -544,12 +540,15 @@ impl<'w> Ways<'w> {
             let up = || (exit.keys.as_deref().unwrap_or_default().trim(), KeyIs::Up);
             let (name, is) = self.found(state, keys).unwrap_or_else(up);
             let can = match exit.on {
-                On::Press => state.held.len() < MOST_HELD && !self.ignores(exit, keys),
+                On::Press => state.held.len() < MOST_HELD,
                 // The checks take a time at rest for wrong whatever is down.
                 On::Time => state.circle != REST || self.asked.is_some(),
                 _ => true,
             };
             match rules().after(&exit.on, is).filter(|_| can) {
+                Some(_) if exit.on == On::Press => {
+                    take(exit, state.held_with(name, self.pressed_by(exit)), told);
+                }
                 Some(after) => {
                     if exit.on == On::Release {
                         told.released(exit);
@@ -574,8 +573,11 @@ impl<'w> Ways<'w> {
                     && way.keys.as_ref().is_some_and(|waits| waits.same_key(keys))
             });
             let is = if *held { KeyIs::Held } else { KeyIs::Down };
-            let after = rules().after_unanswered(&On::Release, is);
-            if let Some(after) = after.filter(|_| !waited_for) {
+            if waited_for || self.drops_the_recording(state.circle, keys) {
+                continue;
+            }
+            let row = rules().unanswered(event_id(&On::Release), Recording::None, false);
+            if let Some(after) = row.map(|row| row.key().unwrap_or(is)) {
                 next.push(WalkState {
                     circle: state.circle,
                     held: state.held_with(name, after),
@@ -583,6 +585,19 @@ impl<'w> Ways<'w> {
             }
         }
         next
+    }
+
+    /// Whether `keys` going up, for which `circle` has no exit, drops the
+    /// secret recording they began and so leads back to where it came from.
+    fn drops_the_recording(&self, circle: u32, keys: &Keys) -> bool {
+        let Some(asked) = &self.asked else {
+            return false;
+        };
+        let release = event_id(&On::Release);
+        let row = rules().unanswered(release, Recording::Secret, true);
+        asked.keys.same_key(keys)
+            && asked.holds_a_secret_in.contains(&circle)
+            && row.is_some_and(|row| row.to != Leads::Same)
     }
 
     /// `state`, come to by `exit`, once its steps moved the key asked for

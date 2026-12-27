@@ -60,6 +60,8 @@ src/components/settings/workflow/testdata/views.json
 src/components/settings/workflow/testdata/byHand.json
 src/components/settings/workflow/testdata/keysAt.json
 src/components/settings/workflow/testdata/states.json
+# Which keys are down in each state, as the core says it
+src/components/settings/workflow/testdata/keysAt.json
 # The approved drawing of the workflow with its model, held byte for byte by a test
 src/lib/workflowDiagram/testdata/users-keys.svg
 src/lib/workflowDiagram/testdata/users-keys-model.json
