@@ -8,20 +8,58 @@
 use std::collections::BTreeMap;
 
 use super::super::by_rules::beside::Beside;
+use super::super::by_rules::control::Control;
 use super::workflow_states::{
-    doing, edited, ending, everywhere, exit, exits, factory, known, staying, Desk, REST_, THREE,
-    TWO, WORK,
+    doing, edited, ending, everywhere, exit, exits, factory, known, staying, Desk, Shared, REST_,
+    THREE, TWO, WORK,
 };
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::edit::Edit;
+use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE};
+
+impl Desk {
+    /// The same desk, still at rest, where the run by the rules decides.
+    pub(super) fn by_rules(mut self) -> Self {
+        let app = self.shared.app().clone();
+        let runner = Shared::of(app);
+        let board = PhaseBoard::default();
+        self.control = Some(Box::new(Control::new(runner, board)));
+        // As the app tells it at its start (`profile_sync::tell_the_rules`).
+        self.command(Command::WorkflowChanged);
+        self
+    }
+
+    /// A release's grace runs out, unless the hands are fast.
+    pub(super) fn settles(&mut self) {
+        if !self.fast {
+            self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
+        }
+    }
+
+    pub(super) fn phase(&self) -> DictationPhase {
+        match &self.control {
+            Some(control) => control.phase(),
+            None => self.state.phase(),
+        }
+    }
+
+    pub(super) fn next_deadline(&self) -> Option<(Instant, Step)> {
+        match &self.control {
+            Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
+            None => self.state.next_deadline(),
+        }
+    }
+}
 
 /// One thing a hand does.
 #[derive(Debug, Clone, PartialEq)]
 enum Does {
+    /// So many ms pass, where hands are fast.
+    Gap(u64),
     Press(String),
     Release(String),
     /// Nothing, past every hold time.
@@ -59,6 +97,14 @@ struct Compared {
 }
 
 impl Compared {
+    fn differs(&mut self, what: String, done: &[Does]) {
+        let entry = self.differ.entry(what).or_insert((0, done.to_vec()));
+        entry.0 += 1;
+        if done.len() < entry.1.len() {
+            entry.1 = done.to_vec();
+        }
+    }
+
     fn total(&self) -> usize {
         self.differ.values().map(|(times, _)| times).sum()
     }
@@ -100,6 +146,39 @@ impl Both {
     fn each(&mut self, does: impl Fn(&mut Desk)) {
         does(&mut self.old);
         does(&mut self.new);
+    }
+
+    fn does(&mut self, does: &Does) {
+        match does {
+            Does::Gap(ms) => self.each(|desk| desk.until(desk.now + ms)),
+            Does::Press(keys) => self.each(|desk| desk.press(keys)),
+            Does::Release(keys) => self.each(|desk| desk.release(keys)),
+            Does::Wait => self.each(|desk| desk.until(desk.now + 400)),
+            Does::Escape => self.each(Desk::escape),
+            Does::Cancel => self.each(|desk| {
+                desk.until(desk.now + 60);
+                desk.command(Command::Cancel);
+            }),
+            Does::Field => self.each(|desk| {
+                desk.until(desk.now + 90);
+                desk.toggled(TOGGLE);
+            }),
+            Does::Command(name) => self.each(|desk| {
+                desk.until(desk.now + 90);
+                desk.commanded(name);
+            }),
+            Does::Switch => self.each(|desk| {
+                desk.until(desk.now + 60);
+                let layer = desk.shared.app().layer.clone();
+                desk.profile(layer.is_none().then_some(WORK));
+            }),
+            Does::Worked => self.each(|desk| {
+                desk.until(desk.now + if desk.fast { 0 } else { 90 });
+                if matches!(desk.phase(), DictationPhase::Processing { .. }) {
+                    desk.finish();
+                }
+            }),
+        }
     }
 
     /// How the two went apart, once whatever waits came to its end.
@@ -161,11 +240,7 @@ fn go(
     if !done.is_empty() {
         found.sequences += 1;
         if let Some(what) = desk.differ() {
-            let entry = found.differ.entry(what).or_insert((0, done.clone()));
-            entry.0 += 1;
-            if done.len() < entry.1.len() {
-                entry.1 = done.clone();
-            }
+            found.differs(what, done);
             return;
         }
         found.alike = found.alike.max(desk.old.reported.beside.alike);
@@ -174,7 +249,6 @@ fn go(
         return;
     }
     let mut next: Vec<Does> = Vec::new();
-    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
     if down.len() < 2 {
         let free = |key: &&String| !down.iter().any(|down| main(down) == main(key));
         next.extend(keys.iter().filter(free).cloned().map(Does::Press));
@@ -202,44 +276,137 @@ fn go(
     for does in next {
         let mut desk = desk.clone();
         let before = down.clone();
+        desk.does(&does);
         match &does {
-            Does::Press(keys) => {
-                desk.each(|desk| desk.press(keys));
-                down.push(keys.clone());
-            }
-            Does::Release(keys) => {
-                desk.each(|desk| desk.release(keys));
-                down.retain(|down| down != keys);
-            }
-            Does::Wait => desk.each(|desk| desk.until(desk.now + 400)),
-            Does::Escape => desk.each(Desk::escape),
-            Does::Cancel => desk.each(|desk| {
-                desk.until(desk.now + 60);
-                desk.command(Command::Cancel);
-            }),
-            Does::Field => desk.each(|desk| {
-                desk.until(desk.now + 90);
-                desk.toggled(TOGGLE);
-            }),
-            Does::Command(name) => desk.each(|desk| {
-                desk.until(desk.now + 90);
-                desk.commanded(name);
-            }),
-            Does::Switch => desk.each(|desk| {
-                desk.until(desk.now + 60);
-                let layer = desk.shared.app().layer.clone();
-                desk.profile(layer.is_none().then_some(WORK));
-            }),
-            Does::Worked => desk.each(|desk| {
-                desk.until(desk.now + 90);
-                desk.finish();
-            }),
+            Does::Press(keys) => down.push(keys.clone()),
+            Does::Release(keys) => down.retain(|down| down != keys),
+            _ => {}
         }
         done.push(does);
         go(&desk, keys, longest, with, done, down, found);
         done.pop();
         *down = before;
     }
+}
+
+/// The times between two things a fast hand does.
+const GAPS: [u64; 6] = [5, 20, 40, 60, 100, 300];
+
+/// `count` sequences by chance from `seed` of three to seven things over
+/// `keys`, with any of [`GAPS`] between two, up to three keys down at once;
+/// and every one of two keys with every gap.
+fn fast(desk: &Desk, keys: &[String], with: With, seed: u64, count: usize, found: &mut Compared) {
+    let mut start = Both::at(desk, with);
+    start.each(|desk| desk.fast = true);
+    let mut plays = |sequence: &[(u64, Does)]| {
+        let mut both = start.clone();
+        for (gap, does) in sequence {
+            both.each(|desk| desk.until(desk.now + gap));
+            both.does(does);
+        }
+        found.sequences += 1;
+        if let Some(what) = both.differ() {
+            let done: Vec<Does> = sequence
+                .iter()
+                .flat_map(|(gap, does)| [Does::Gap(*gap), does.clone()])
+                .collect();
+            found.differs(what, &done);
+        }
+    };
+    for (a, b) in keys.iter().flat_map(|a| keys.iter().map(move |b| (a, b))) {
+        for gaps in 0..GAPS.len().pow(3) {
+            let gap = |at: u32| GAPS[gaps / GAPS.len().pow(at) % GAPS.len()];
+            let (down, up) = (
+                |keys: &String| Does::Press(keys.clone()),
+                |keys: &String| Does::Release(keys.clone()),
+            );
+            let mut orders = vec![[down(a), up(a), down(b), up(b)]];
+            if main(a) != main(b) {
+                orders.push([down(a), down(b), up(a), up(b)]);
+                orders.push([down(a), down(b), up(b), up(a)]);
+            }
+            for order in orders {
+                let mut sequence: Vec<(u64, Does)> = Vec::new();
+                for (at, does) in order.into_iter().enumerate() {
+                    let gap = if at == 0 { 50 } else { gap(at as u32 - 1) };
+                    sequence.push((gap, does));
+                }
+                plays(&sequence);
+            }
+        }
+    }
+    let mut numbers = Numbers(seed);
+    for _ in 0..count {
+        let mut down: Vec<String> = Vec::new();
+        let mut sequence = Vec::new();
+        for _ in 0..3 + numbers.below(5) {
+            let gap = GAPS[numbers.below(GAPS.len())];
+            let mut next: Vec<Does> = down.iter().cloned().map(Does::Release).collect();
+            if down.len() < 3 {
+                let free = |key: &&String| !down.iter().any(|down| main(down) == main(key));
+                next.extend(keys.iter().filter(free).cloned().map(Does::Press));
+            }
+            if with.escape {
+                next.push(Does::Escape);
+            }
+            if with.busy {
+                next.push(Does::Worked);
+            }
+            let does = next.swap_remove(numbers.below(next.len()));
+            match &does {
+                Does::Press(keys) => down.push(keys.clone()),
+                Does::Release(keys) => down.retain(|down| down != keys),
+                _ => {}
+            }
+            sequence.push((gap, does));
+        }
+        plays(&sequence);
+    }
+}
+
+fn main(keys: &str) -> &str {
+    keys.rsplit('+').next().unwrap_or(keys)
+}
+
+/// Step 4: fast hands. What they do beyond this is not played: more than two
+/// keys with every gap, and the sequences by chance are a choice.
+fn compare_fast(with: With, made: impl Fn(AppSettings, KeyPlatform) -> AppSettings) -> usize {
+    const SEED: u64 = 0x0799_2027_1227;
+    let (mut played, mut differ) = (0, 0);
+    for (name, desk) in desks(made) {
+        let mut found = Compared::default();
+        fast(&desk, &keys_of(&desk), with, SEED, 1_500, &mut found);
+        println!("fast, {name}: {}", found.told());
+        played += found.sequences;
+        differ += found.total();
+    }
+    println!("fast, by seed {SEED:#x}: {played} sequences played, {differ} apart");
+    differ
+}
+
+#[test]
+fn fast_hands_on_the_factory_s_keys() {
+    assert_eq!(compare_fast(KEYS_ALONE, |settings, _| settings), 0);
+}
+
+#[test]
+fn fast_hands_on_the_user_s_keys() {
+    assert_eq!(compare_fast(KEYS_ALONE, the_user_s), 0);
+}
+
+#[test]
+fn fast_hands_on_the_user_s_example() {
+    assert_eq!(compare_fast(KEYS_ALONE, on_the_defaults(the_example)), 0);
+}
+
+#[test]
+fn fast_hands_while_a_dictation_is_worked_on() {
+    let with = With {
+        escape: true,
+        busy: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare_fast(with, |settings, _| settings), 0);
 }
 
 /// The combinations the workflow of `desk` presses, and one it doesn't know.
@@ -258,6 +425,17 @@ fn keys_of(desk: &Desk) -> Vec<String> {
     keys
 }
 
+/// The desk of each system with each library, whose settings `made` makes.
+fn desks(made: impl Fn(AppSettings, KeyPlatform) -> AppSettings) -> Vec<(String, Desk)> {
+    let desks = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let settings = made(factory(platform, library), platform);
+        let desk = Desk::new(&settings, platform, library);
+        desks.borrow_mut().push((name.to_string(), desk));
+    });
+    desks.into_inner()
+}
+
 /// Every sequence on the desk of each system with each library, whose
 /// settings `made` makes; how many went apart.
 fn compare(
@@ -267,14 +445,8 @@ fn compare(
 ) -> usize {
     let more = std::env::var("DANYWHERE_LONGER").ok();
     let longest = longest + more.and_then(|more| more.parse().ok()).unwrap_or(0);
-    let desks = std::cell::RefCell::new(Vec::new());
-    everywhere(|platform, library, name| {
-        let settings = made(factory(platform, library), platform);
-        let desk = Desk::new(&settings, platform, library);
-        desks.borrow_mut().push((name.to_string(), desk));
-    });
     let (mut played, mut differ) = (0, 0);
-    for (name, desk) in desks.into_inner() {
+    for (name, desk) in desks(made) {
         let mut found = Compared::default();
         every(&desk, &keys_of(&desk), longest, with, &mut found);
         println!("{name}: {}", found.told());
@@ -345,15 +517,57 @@ fn with_values(values: ProfileValues, settings: AppSettings, platform: KeyPlatfo
     settings
 }
 
+fn the_user_s(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    let mut values = crate::workflow::tests::users_keys::users_keys();
+    values.workflow = None;
+    with_values(values, settings, platform)
+}
+
 /// Step 3: the user's keys.
 #[test]
 fn step_3_the_user_s_keys() {
-    let users = |settings, platform| {
-        let mut values = crate::workflow::tests::users_keys::users_keys();
-        values.workflow = None;
-        with_values(values, settings, platform)
+    assert_eq!(compare(3, KEYS_ALONE, the_user_s), 0);
+}
+
+/// Step 4: the user's keys, cancelling and a command from outside.
+#[test]
+fn step_4_the_user_s_keys_and_cancelling() {
+    let with = With {
+        escape: true,
+        command: true,
+        ..KEYS_ALONE
     };
-    assert_eq!(compare(3, KEYS_ALONE, users), 0);
+    assert_eq!(compare(3, with, the_user_s), 0);
+}
+
+/// Step 4: the user's keys while the last dictation is worked on.
+#[test]
+fn step_4_the_user_s_keys_while_a_dictation_is_worked_on() {
+    let with = With {
+        escape: true,
+        busy: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare(3, with, the_user_s), 0);
+}
+
+/// Step 4: the user's keys, and the other profile has the factory's.
+#[test]
+fn step_4_the_user_s_keys_and_another_profile() {
+    let with = With {
+        switch: true,
+        ..KEYS_ALONE
+    };
+    let with_the_factory_s = |settings: AppSettings, platform: KeyPlatform| {
+        let values = ProfileValues::from_settings(&settings);
+        let mut settings = the_user_s(settings, platform);
+        let other = |values_of: &mut ProfileValues| *values_of = values.clone();
+        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", other);
+        settings.profiles.push(work);
+        stored::settle(&mut settings, platform, None);
+        settings
+    };
+    assert_eq!(compare(3, with, with_the_factory_s), 0);
 }
 
 const TAPPED: &str = "alt+space";
@@ -362,21 +576,22 @@ const TAPPED: &str = "alt+space";
 /// alone dictates.
 #[test]
 fn step_2_the_user_s_example() {
-    let example = on_the_defaults(|settings, platform| {
-        let known = known(settings, platform);
-        let mut edits = without_key(settings, platform, TAPPED);
-        edits.extend(vec![
-            exit(REST_, On::Press, TAPPED, TWO),
-            exit(TWO, On::Press, TAPPED, REST_),
-            doing(
-                exit(TWO, On::Press, "space", THREE),
-                &[Action::StartRecording],
-            ),
-            ending(THREE, "space", TWO, &known.end),
-        ]);
-        edits
-    });
-    assert_eq!(compare(4, KEYS_ALONE, example), 0);
+    assert_eq!(compare(4, KEYS_ALONE, on_the_defaults(the_example)), 0);
+}
+
+fn the_example(settings: &AppSettings, platform: KeyPlatform) -> Vec<Edit> {
+    let known = known(settings, platform);
+    let mut edits = without_key(settings, platform, TAPPED);
+    edits.extend(vec![
+        exit(REST_, On::Press, TAPPED, TWO),
+        exit(TWO, On::Press, TAPPED, REST_),
+        doing(
+            exit(TWO, On::Press, "space", THREE),
+            &[Action::StartRecording],
+        ),
+        ending(THREE, "space", TWO, &known.end),
+    ]);
+    edits
 }
 
 /// The same key as a start that shows, ended by its next press.

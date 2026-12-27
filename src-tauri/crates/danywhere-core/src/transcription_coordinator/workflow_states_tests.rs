@@ -25,8 +25,8 @@ use crate::workflow::{
 };
 
 #[path = "workflow_states_app_tests.rs"]
-mod app;
-use app::App;
+pub(super) mod app;
+pub(super) use app::App;
 
 pub(super) const WORK: &str = "profile_1795300000001";
 
@@ -37,6 +37,9 @@ const REFUSED: &str = "didn't open";
 pub(super) struct Shared(Arc<Mutex<App>>);
 
 impl Shared {
+    pub(super) fn of(app: App) -> Self {
+        Self(Arc::new(Mutex::new(app)))
+    }
     pub(super) fn app(&self) -> std::sync::MutexGuard<'_, App> {
         self.0.lock().unwrap()
     }
@@ -134,6 +137,9 @@ struct Down {
     binding: Option<ShortcutBinding>,
     /// The hold time of a key the library holds back from the app in front.
     held_back_for: Option<u64>,
+    /// Held back, and handed to the app in front as another key went down: the
+    /// library is done with it.
+    handed_on: bool,
     /// The profile it was pressed in, where its workflow has no circles
     /// between recordings: its release means nothing in another one.
     only_in: Option<String>,
@@ -158,6 +164,9 @@ pub(super) struct Desk {
     pub reached: Vec<String>,
     /// A key down may be taken off: its release isn't reported then.
     pub may_be_taken_off: bool,
+    /// Keys follow each other as they are told, no time between that isn't
+    /// said (`by_rules/tests.rs`).
+    pub fast: bool,
 }
 
 impl Desk {
@@ -168,8 +177,7 @@ impl Desk {
     ) -> Self {
         let mut app = App::new(settings, platform, library);
         assert!(app.kept().runs, "the workflow runs");
-        app.sync();
-        let shared = Shared(Arc::new(Mutex::new(app)));
+        let shared = Shared::of(app);
         let desk = Self {
             shared,
             state: CoordinatorState::new(),
@@ -183,21 +191,13 @@ impl Desk {
             busy: false,
             reached: Vec::new(),
             may_be_taken_off: false,
+            fast: false,
         };
         // Every test at a desk, with the run by the rules deciding.
         match std::env::var_os("DANYWHERE_DESK_BY_RULES") {
             Some(_) => desk.by_rules(),
             None => desk,
         }
-    }
-
-    /// The same desk, still at rest, where the run by the rules decides.
-    pub(super) fn by_rules(mut self) -> Self {
-        let runner = Shared(self.shared.0.clone());
-        let board = PhaseBoard::default();
-        let control = super::super::by_rules::control::Control::new(runner, board);
-        self.control = Some(Box::new(control));
-        self
     }
 
     /// [`Self::new`] on macOS while another app holds the keys.
@@ -233,20 +233,6 @@ impl Desk {
         }
         if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
             self.finish();
-        }
-    }
-
-    pub(super) fn phase(&self) -> DictationPhase {
-        match &self.control {
-            Some(control) => control.phase(),
-            None => self.state.phase(),
-        }
-    }
-
-    fn next_deadline(&self) -> Option<(Instant, Step)> {
-        match &self.control {
-            Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
-            None => self.state.next_deadline(),
         }
     }
 
@@ -350,7 +336,7 @@ impl Desk {
     }
 
     pub(super) fn press(&mut self, combo: &str) {
-        self.press_after(40, combo);
+        self.press_after(if self.fast { 0 } else { 40 }, combo);
     }
 
     pub(super) fn press_after(&mut self, ms: u64, combo: &str) {
@@ -358,6 +344,10 @@ impl Desk {
         // Another key hands a held-back press to the app in front.
         if let Some(back) = self.held_back.take() {
             self.tap_through(&back, TapThroughPhase::Tapped);
+            let mut down = self.down.iter_mut();
+            if let Some(down) = down.find(|down| down.combo == back) {
+                down.handed_on = true;
+            }
         }
         let only_in = {
             let mut app = self.shared.app();
@@ -376,6 +366,7 @@ impl Desk {
         let held_back_for = held_back_for.and_then(|one| self.shared.app().holds_back(one));
         self.down.push(Down {
             held_back_for,
+            handed_on: false,
             combo: combo.to_string(),
             since: self.now,
             binding: binding.clone(),
@@ -394,8 +385,8 @@ impl Desk {
     }
 
     pub(super) fn release(&mut self, combo: &str) {
-        self.release_after(5, combo);
-        self.until(self.now + RELEASE_GRACE.as_millis() as u64 + 1);
+        self.release_after(if self.fast { 0 } else { 5 }, combo);
+        self.settles();
     }
 
     /// `combo` goes up; what waits for its release's grace is still to come.
@@ -421,10 +412,13 @@ impl Desk {
             // An end shortcut's press takes it off with the recording, as
             // ever where no key means anything between recordings.
             let ended = elsewhere || !has_states && !self.records();
-            let fine = there || ended || self.may_be_taken_off;
+            let done = self.down[at].handed_on;
+            let fine = there || ended || done || self.may_be_taken_off;
             assert!(fine, "{combo} was taken off while down");
             if !there {
                 self.down.remove(at);
+                // Nor does it judge a press of one that is gone any more.
+                self.held_back.take_if(|back| back == combo);
                 return;
             }
             let down = &self.down[at];
@@ -507,7 +501,8 @@ impl Desk {
     /// Whether every key that is down and was heard is registered still.
     pub(super) fn hears_every_release(&self) -> bool {
         let app = self.shared.app();
-        let mut heard = self.down.iter().filter_map(|down| down.binding.as_ref());
+        let down = self.down.iter().filter(|down| !down.handed_on);
+        let mut heard = down.filter_map(|down| down.binding.as_ref());
         heard.all(|was| {
             let now = app.registered.get(&was.id);
             now.is_some_and(|now| now.current_binding == was.current_binding)
@@ -686,10 +681,12 @@ pub(super) fn staying(known: &Factory, start: &str, end: &str) -> Vec<Edit> {
 }
 
 /// Runs `check` on every system this one can change workflows of, with
-/// every library.
+/// every library; on Linux on all three with `DANYWHERE_EVERY_SYSTEM` set.
 pub(super) fn everywhere(check: impl Fn(KeyPlatform, KeyboardImplementation, &str)) {
     let systems = match crate::settings::system_platform() {
-        KeyPlatform::Linux => vec![KeyPlatform::Linux],
+        KeyPlatform::Linux if std::env::var_os("DANYWHERE_EVERY_SYSTEM").is_none() => {
+            vec![KeyPlatform::Linux]
+        }
         _ => SYSTEMS.to_vec(),
     };
     for platform in systems {
@@ -875,7 +872,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
 
 /// A press that ends a recording of a spoken instruction in the factory's
 /// workflow.
-fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
+pub(super) fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
     let library = settings.keyboard_implementation;
     let kept = KeptWorkflows::default().of(settings, platform, library);
     let phases = crate::workflow::phases_of(&kept.made.workflow);

@@ -41,12 +41,13 @@ pub struct App {
 }
 
 impl App {
+    /// At rest, the defaults' keys registered.
     pub fn new(
         settings: &AppSettings,
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        Self {
+        let mut app = Self {
             settings: settings.clone(),
             layer: None,
             platform,
@@ -63,7 +64,9 @@ impl App {
             opens: true,
             did: Vec::new(),
             passes: Vec::new(),
-        }
+        };
+        app.sync();
+        app
     }
 
     pub fn keys(&self) -> AppSettings {

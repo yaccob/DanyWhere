@@ -158,9 +158,12 @@ fn by_rules(
 ) -> [Desk; 2] {
     [true, false].map(|by_lists| {
         let mut desk = Desk::new(settings, platform, library).by_rules();
-        desk.shared.app().by_lists = by_lists;
         desk.may_be_taken_off = by_lists;
-        desk.command(Command::WorkflowChanged);
+        if by_lists {
+            let mut app = desk.shared.app();
+            app.by_lists = true;
+            app.sync();
+        }
         desk
     })
 }
@@ -210,7 +213,8 @@ fn types_at_rest(desk: &mut Desk, gap: u64, keys: &str) -> Result<(), String> {
     desk.until(desk.now + 400);
     let (did, app) = heard(desk);
     // Held back, the key's recording is secret and gone with its tap.
-    let shows = did.iter().any(|did| did != "start_secret");
+    let secret = ["start_secret", "discard_recording"];
+    let shows = did.iter().any(|did| !secret.contains(&did.as_str()));
     match shows || app != [keys] || desk.records() {
         true => Err(format!("{keys} at rest: did {did:?}, the app got {app:?}")),
         false => Ok(()),
@@ -262,6 +266,137 @@ fn a_start_that_shows_begins_at_once_and_types_nothing() {
         types_at_rest(desk, 100, "space")
     });
     assert_eq!(rules, Vec::<String>::new());
+}
+
+// ---- Fast hands --------------------------------------------------------------
+
+const FAST: [u64; 8] = [0, 5, 20, 40, 49, 51, 60, 100];
+
+/// What two keys can do, each down once: whether it is the second's turn, and
+/// whether it goes down.
+const TWO_KEYS: [[(bool, bool); 4]; 6] = [
+    [(false, true), (true, true), (true, false), (false, false)],
+    [(false, true), (true, true), (false, false), (true, false)],
+    [(false, true), (false, false), (true, true), (true, false)],
+    [(true, true), (false, true), (true, false), (false, false)],
+    [(true, true), (false, true), (false, false), (true, false)],
+    [(true, true), (true, false), (false, true), (false, false)],
+];
+
+/// What comes while the last release may still wait.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Then {
+    Nothing,
+    Escape,
+    Cross,
+}
+
+/// `settings`, where Linux's second key, on the same main key as the first
+/// out of the box, is one of its own.
+fn two_main_keys(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    if platform != KeyPlatform::Linux {
+        return settings;
+    }
+    with_values(settings, platform, |values| {
+        let ends = [
+            &mut values.hold_keys,
+            &mut values.end_keys,
+            &mut values.instruction_keys,
+        ];
+        let ends = ends.into_iter().flatten().map(|key| &mut key.shortcut);
+        let starts = values.start_keys.iter_mut().map(|key| &mut key.shortcut);
+        for keys in ends.chain(starts) {
+            if keys == "ctrl+alt+shift+space" {
+                *keys = "ctrl+alt+f7".to_string();
+            }
+        }
+    })
+}
+
+/// The first key of rest that starts a dictation, and the one that goes on
+/// from there to the instruction, on another main key.
+fn start_and_cut(settings: &AppSettings, platform: KeyPlatform) -> Option<[String; 2]> {
+    let start = known(settings, platform).key;
+    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    let mut exits = exits(settings, platform).into_iter();
+    let cut = exits.find_map(|exit| {
+        let cuts = |step: &crate::workflow::Step| step.action == Action::StartInstruction;
+        let keys = exit
+            .keys
+            .filter(|_| exit.on == On::Press && exit.from != REST)?;
+        (exit.steps.iter().any(cuts) && main(&keys) != main(&start)).then_some(keys)
+    })?;
+    Some([start, cut])
+}
+
+/// Two keys, in every order and as fast as hands get, come to the same as
+/// today; the microphone is never left open where today it isn't.
+#[test]
+fn two_fast_keys_do_what_they_do_today() {
+    let (mut played, mut wrong) = (0, Vec::new());
+    let desks = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let settings = two_main_keys(factory(platform, library), platform);
+        let keys = start_and_cut(&settings, platform).expect("two keys");
+        let [_, new] = by_rules(&settings, platform, library);
+        let mut old = Desk::new(&settings, platform, library);
+        old.may_be_taken_off = true;
+        desks.borrow_mut().push((name.to_string(), keys, old, new));
+    });
+    for (name, keys, old, new) in desks.into_inner() {
+        for order in TWO_KEYS {
+            for held in [40, 400] {
+                for (g, then) in FAST
+                    .into_iter()
+                    .flat_map(|g| [Then::Nothing, Then::Escape, Then::Cross].map(|then| (g, then)))
+                {
+                    for h in FAST {
+                        let gaps = [100, held, g, h];
+                        let run = |desk: &Desk| two_keys(desk.clone(), &keys, order, gaps, then);
+                        let (is, was) = (run(&new), run(&old));
+                        played += 1;
+                        if is != was {
+                            let told = format!("{name}, {order:?}, {gaps:?}, {then:?}");
+                            wrong.push(format!("{told}: today {was:?}, by the rules {is:?}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    println!(
+        "{played} sequences of two fast keys, {} differ",
+        wrong.len()
+    );
+    for line in wrong.iter().take(60) {
+        println!("{line}");
+    }
+    assert!(wrong.is_empty());
+}
+
+/// What `keys` in `order` do, and whether something records once all is over.
+fn two_keys(
+    mut desk: Desk,
+    keys: &[String; 2],
+    order: [(bool, bool); 4],
+    gaps: [u64; 4],
+    then: Then,
+) -> (Vec<String>, bool) {
+    for ((second, goes_down), gap) in order.into_iter().zip(gaps) {
+        let key = &keys[usize::from(second)];
+        match goes_down {
+            true => desk.press_after(gap, key),
+            false => desk.release_after(gap, key),
+        }
+    }
+    desk.until(desk.now + 5);
+    match then {
+        Then::Nothing => {}
+        Then::Escape => desk.escape(),
+        Then::Cross => desk.command(Command::Cancel),
+    }
+    desk.until(desk.now + 5_000);
+    (heard(&mut desk).0, desk.records())
 }
 
 // ---- What a state needs and nothing else -------------------------------------
@@ -367,7 +502,11 @@ fn a_key_that_only_leads_on_is_heard_for_what_follows() {
                     *at = on.clone();
                 }
                 let free = Target::Circle(known.free);
-                vec![exit(free, On::Press, "ctrl+alt+f7", TWO), end]
+                let mut edits = vec![exit(free, On::Press, "ctrl+alt+f7", TWO), end];
+                if on == On::Time {
+                    edits.push(exit(TWO, On::Release, "ctrl+alt+f7", free));
+                }
+                edits
             })
         };
         let wrong = on_each(made, |desk, platform, library| {
@@ -428,13 +567,7 @@ fn a_secret_start_in_another_state_is_heard() {
         desk.press(KEY);
         is("the press", heard(desk), &[start], &[])?;
         desk.release(KEY);
-        // A secret one goes without a trace.
-        let dropped: &[&str] = if held_back {
-            &[]
-        } else {
-            &["discard_recording"]
-        };
-        is("the tap", heard(desk), dropped, tapped)?;
+        is("the tap", heard(desk), &["discard_recording"], tapped)?;
         desk.press(KEY);
         is("the next press", heard(desk), &[start], &[])?;
         desk.until(desk.now + 400);

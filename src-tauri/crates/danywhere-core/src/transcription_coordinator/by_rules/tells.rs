@@ -77,7 +77,11 @@ impl ByRules {
         let all = own.chain(self.homes.all());
         let circles = all.filter_map(|(ready, place)| {
             let idle = ready.idle.contains(&place.state);
-            let state = if idle { place.state } else { place.origin };
+            let came_from = self.came_from.as_ref().map(|from| from.state);
+            let state = match idle {
+                true => place.state,
+                false => came_from.unwrap_or(place.origin),
+            };
             // One made to complete the workflow only waits for releases, on
             // the way to rest, and nobody registers keys for it.
             let drawn = ready.kept.made.workflow.circle_numbers().contains(&state);
@@ -98,15 +102,14 @@ impl ByRules {
         if self.own.is_some() {
             let ends = |keys: &&str| {
                 let (mut run, mut effects) = (self.clone(), Vec::new());
-                run.press_in_own(&Happening::Press(keys.to_string()), &mut effects);
+                let press = Happening::Press(keys.to_string());
+                run.key_in_own(&press, self.now_ms, &mut effects);
                 !effects.is_empty()
             };
             let names = evaluator.press_names().into_iter().filter(ends);
             return KeysNow::ending(names.map(str::to_string), held);
         }
-        let left_out = |exit: &Exit| {
-            self.orders.meets(&self.actions(exit, exit.steps.clone())) == Meets::LeftOut
-        };
+        let left_out = |exit: &Exit| self.orders.meets(&self.actions(exit)) == Meets::LeftOut;
         let made_with = ready.kept.made_with;
         let platform =
             made_with.map_or_else(crate::append_text::KeyPlatform::current, |with| with.1);
@@ -150,23 +153,15 @@ impl ByRules {
                 continue;
             }
             seen.push(here);
-            for exit in evaluator
-                .possible(&place)
-                .into_iter()
-                .filter(|exit| heard(exit))
-            {
-                let stops = |step: &crate::workflow::Step| step.action == Action::StopRecording;
-                if ready.idle.contains(&exit.to) && exit.steps.iter().any(stops) {
+            let stops = |step: &crate::workflow::Step| step.action == Action::StopRecording;
+            for event in ready.events_at(&place, heard) {
+                let at_ms = place.down.iter().map(|down| down.since_ms).min();
+                let answer = evaluator.step(&place, &event, at_ms.unwrap_or_default());
+                let ends = answer.acts.iter().any(|act| stops(&act.step));
+                if ends && ready.idle.contains(&answer.place.state) {
                     return true;
                 }
-                if let Some(event) = event_of(exit) {
-                    let at_ms = place.down.iter().map(|down| down.since_ms).min();
-                    open.push(
-                        evaluator
-                            .step(&place, &event, at_ms.unwrap_or_default())
-                            .place,
-                    );
-                }
+                open.push(answer.place);
             }
         }
         false
@@ -206,14 +201,25 @@ impl ByRules {
     }
 }
 
-/// The event `exit` waits for.
-pub(super) fn event_of(exit: &Exit) -> Option<Happening> {
-    let keys = exit.keys.clone().unwrap_or_default();
-    Some(match exit.on {
-        On::Press => Happening::Press(keys),
-        On::Release => Happening::Release(keys),
-        On::Time => Happening::Hold(keys),
-        On::Command => Happening::Command(keys),
-        On::Unknown(_) => return None,
-    })
+impl Ready {
+    /// What can happen at `place`: the exits there that `comes` takes, and
+    /// each key that is down goes up, also where nothing is drawn for it.
+    pub(super) fn events_at(&self, place: &Place, comes: impl Fn(&Exit) -> bool) -> Vec<Happening> {
+        let exits = self.evaluator.possible(place).into_iter();
+        let mut events: Vec<Happening> = exits
+            .filter(|exit| comes(exit))
+            .filter_map(|exit| {
+                let keys = exit.keys.clone().unwrap_or_default();
+                Some(match exit.on {
+                    On::Press => Happening::Press(keys),
+                    On::Time => Happening::Hold(keys),
+                    On::Command => Happening::Command(keys),
+                    On::Release | On::Unknown(_) => return None,
+                })
+            })
+            .collect();
+        let down = place.down.iter();
+        events.extend(down.map(|down| Happening::Release(down.keys.clone())));
+        events
+    }
 }

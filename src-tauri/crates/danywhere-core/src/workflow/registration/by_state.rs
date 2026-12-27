@@ -119,7 +119,7 @@ impl KeysNow {
             false => place.modifiers,
         };
         for (name, extra) in names.iter().flat_map(|name| {
-            let own = Keys::of(name).filter(Keys::has_main);
+            let own = Keys::of(name);
             let free = own.map_or(0, |own| modifiers & !own.modifiers());
             subsets(free).map(move |extra| (name, extra))
         }) {

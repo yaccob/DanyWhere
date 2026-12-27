@@ -1515,6 +1515,12 @@ pub trait EffectRunner: Send + 'static {
     /// a start, a reveal or an end is carried out, else after the step.
     fn insert_offered(&mut self, _offer: Option<u32>, _binding_id: &str, _before: bool) {}
 
+    /// DanyWhere: whether the recorder records now, or closes the microphone;
+    /// `None`: not said.
+    fn records(&mut self) -> Option<bool> {
+        None
+    }
+
     /// DanyWhere: whether any key comes to DanyWhere on this computer; where
     /// none does, the commands from outside are how it is used
     /// (`workflow::without_end`).

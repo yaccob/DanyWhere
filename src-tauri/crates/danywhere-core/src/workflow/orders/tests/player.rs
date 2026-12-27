@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::super::*;
 use crate::workflow::{Exit, REST};
 
-const CASES: &str = include_str!("../../tests/rules_cases.json");
+pub(super) const CASES: &str = include_str!("../../tests/rules_cases.json");
 pub(crate) const FACTORY: &str = include_str!("../../factory-macos.json");
 
 fn exits_of(workflow: &Value) -> Vec<Exit> {

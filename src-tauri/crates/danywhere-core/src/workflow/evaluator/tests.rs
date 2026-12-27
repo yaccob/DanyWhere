@@ -132,7 +132,7 @@ fn every_way_the_rules_were_written_with_goes_as_it_says() {
         }
         counts.push(ways.len());
     }
-    assert_eq!(counts, [7, 38, 40, 10]);
+    assert_eq!(counts, [7, 38, 40, 10, 2, 3]);
 }
 
 /// The ways of the reports of the keys, by what the workflow hears of them.
@@ -246,6 +246,46 @@ fn a_release_after_the_hold_time_is_a_long_one() {
     }
 }
 
+/// No exit names what becomes of a secret recording when its key goes up or
+/// another one is pressed: it goes, the key held back is the app's in front,
+/// and the other key counts where the workflow is then.
+#[test]
+fn a_secret_recording_no_exit_ends_is_dropped_and_its_key_handed_on() {
+    let secret = || vec![Step::of(Action::StartSecret)];
+    let workflow = workflow_of(vec![
+        exit("start", 0, On::Press, Some("alt+space"), 1, secret()),
+        exit("f9", 0, On::Press, Some("f9"), 2, vec![]),
+        exit("f9 up", 2, On::Release, Some("f9"), 0, vec![]),
+    ]);
+    let handed_on = |answer: &Answer| {
+        assert_eq!(acts(answer), ["discard_recording", "pass_key"]);
+        assert!(answer.acts.iter().all(|act| act.exit.is_none()));
+        assert_eq!(answer.acts[1].step.key.as_deref(), Some("alt+space"));
+    };
+    let mut run = Run::of(&workflow);
+    run.press("alt+space");
+    let up = run.release("alt+space");
+    handed_on(&up);
+    assert!(run.evaluator.is_rest(&run.place));
+
+    for (keys, taken, state) in [("a", vec![], 0), ("f9", vec!["f9"], 2)] {
+        run = Run::of(&workflow);
+        run.press("alt+space");
+        let other = run.press(keys);
+        handed_on(&other);
+        assert_eq!(other.taken, taken);
+        assert_eq!(other.to_app, taken.is_empty(), "{keys}");
+        assert_eq!(run.place.state, state);
+        assert!(run.release("alt+space").acts.is_empty());
+    }
+    // A key that didn't begin it drops nothing by going up.
+    let mut run = Run::of(&workflow);
+    run.press("f9");
+    run.place.state = 1;
+    assert!(run.release("f9").acts.is_empty());
+    assert_eq!(run.place.state, 1);
+}
+
 /// The library that holds a key back says itself whether it was a tap.
 #[test]
 fn no_clock_counts_for_a_key_that_is_held_back() {
@@ -292,6 +332,52 @@ fn a_post_processing_before_a_spoken_instruction_is_no_action() {
         ["stop_recording", "recognize", "start_instruction"]
     );
     assert_eq!(run.evaluator.records(2), StatePhase::Instruction);
+}
+
+/// A hold time whose exit counts as not drawn hasn't passed: once the exit
+/// counts it does, if the key is still down.
+#[test]
+fn a_hold_time_left_out_passes_once_its_exit_counts() {
+    let workflow = space();
+    let evaluator = Evaluator::of(&workflow);
+    let place = evaluator.step(&Place::rest(), &Happening::Press("space".into()), 0);
+    let left_out = |exit: &Exit| exit.id == "held";
+    let time = Happening::TimePassed;
+    let waits = evaluator.step_without(&place.place, &time, 1_000, left_out);
+    assert!(waits.taken.is_empty());
+    assert_eq!(waits.next_hold, None);
+    assert_eq!(waits.place.state, 1);
+    let next = evaluator.next_hold(&waits.place).unwrap();
+    assert_eq!(next.at_ms, 300);
+    assert_eq!(evaluator.step(&waits.place, &time, 1_000).taken, ["held"]);
+}
+
+/// A cancel leads where letting go of the keys leads, from the last state
+/// without a recording: into the state a key is still down in, and to rest
+/// where that key only leaves one.
+#[test]
+fn a_cancelled_recording_leads_where_letting_go_of_the_keys_leads() {
+    let record = || vec![Step::of(Action::StartRecording)];
+    let workflow = workflow_of(vec![
+        exit("in", 0, On::Press, Some("ctrl+f9"), 1, vec![]),
+        exit("in up", 1, On::Release, Some("ctrl+f9"), 2, vec![]),
+        exit("f8 early", 1, On::Press, Some("f8"), 3, record()),
+        exit("out", 2, On::Press, Some("ctrl+f9"), 4, vec![]),
+        exit("out up", 4, On::Release, Some("ctrl+f9"), 0, vec![]),
+        exit("space", 0, On::Press, Some("ctrl+space"), 5, record()),
+    ]);
+    let mut run = Run::of(&workflow);
+    run.press("ctrl+f9");
+    run.press("f8");
+    run.does(Happening::Cancel);
+    assert_eq!(run.place.state, 2, "⌃F9 was on its way there");
+    let mut run = Run::of(&workflow);
+    run.press("ctrl+f9");
+    run.release("ctrl+f9");
+    run.press("ctrl+f9");
+    assert_eq!(run.press("ctrl+space").taken, ["out up", "space"]);
+    run.does(Happening::Cancel);
+    assert_eq!(run.place.state, 0);
 }
 
 #[test]
@@ -381,6 +467,14 @@ fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers()
         assert_eq!(run.press(keys).taken, [taken], "{keys}");
         run.release(keys);
     }
+    // A modifier that is a key of its own is one beside others too.
+    let own = workflow_of(vec![
+        exit("hold", 0, On::Press, Some("option_right"), 1, vec![]),
+        exit("fn", 1, On::Press, Some("fn"), 2, vec![]),
+    ]);
+    let mut run = Run::of(&own);
+    run.press("option_right");
+    assert_eq!(run.press("option_right+fn").taken, ["fn"]);
     let mut run = Run::of(&workflow);
     run.press("ctrl+shift+space");
     assert!(run.press("alt").to_app, "a modifier alone is no other key");
