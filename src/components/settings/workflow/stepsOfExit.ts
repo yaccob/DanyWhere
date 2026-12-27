@@ -88,6 +88,27 @@ export const addable = (steps: Step[]): { action: string; grey: boolean }[] => {
   return [...offered, ...DELIVERING.map((action) => ({ action, grey: false }))];
 };
 
+/** Where each step of `before` stands in `after`, the same end's steps once
+ * they are others; `null` for one that is gone. A step that only holds
+ * something else now is the one at its place. */
+export const stepsNow = (before: Step[], after: Step[]): (number | null)[] => {
+  const left = new Set(after.keys());
+  const now: (number | null)[] = before.map(() => null);
+  const pair = (is: (step: Step, at: number, to: number) => boolean) =>
+    before.forEach((step, at) => {
+      if (now[at] !== null) return;
+      const to = [...left].find((to) => is(step, at, to));
+      if (to === undefined) return;
+      now[at] = to;
+      left.delete(to);
+    });
+  const says = after.map((step) => JSON.stringify(step));
+  pair((step, at, to) => at === to && JSON.stringify(step) === says[to]);
+  pair((step, _at, to) => JSON.stringify(step) === says[to]);
+  pair((step, at, to) => at === to && step.do === after[to].do);
+  return now;
+};
+
 const text = (value: unknown) => (typeof value === "string" ? value : null);
 
 /** A step as the picture reads it (`linesOfSteps`). */
