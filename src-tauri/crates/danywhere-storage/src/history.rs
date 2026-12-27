@@ -1584,7 +1584,10 @@ impl HistoryManager {
         debug!("Toggled saved status for entry {}: {}", id, new_saved);
 
         // Emit history updated event
-        self.announce(HistoryChange::Toggled { id });
+        self.announce(HistoryChange::Toggled {
+            id,
+            saved: new_saved,
+        });
 
         Ok(())
     }

@@ -244,8 +244,16 @@ export const emitEvent = <K extends EventName>(
   }
 };
 
+let registered: Promise<void> | null = null;
+/** Until `until` a listener is on its way to the backend, as in the app, and
+ * hears nothing. */
+export const delayListening = (until: Promise<void>): void => {
+  registered = until;
+};
+
 const eventObject = (name: string) => ({
   listen: async (callback: Listener) => {
+    if (registered) await registered;
     listenersOf(name).add(callback);
     return () => {
       listenersOf(name).delete(callback);
@@ -285,4 +293,5 @@ export const resetBindingsMock = (): void => {
   taken = null;
   recorded.length = 0;
   listeners.clear();
+  registered = null;
 };

@@ -140,7 +140,7 @@ pub fn deliver(event: CoreEvent, bus: &impl Bus) {
             HistoryChange::Added { entry } => HistoryUpdatePayload::Added { entry: *entry },
             HistoryChange::Updated { entry } => HistoryUpdatePayload::Updated { entry: *entry },
             HistoryChange::Deleted { id } => HistoryUpdatePayload::Deleted { id },
-            HistoryChange::Toggled { id } => HistoryUpdatePayload::Toggled { id },
+            HistoryChange::Toggled { id, saved } => HistoryUpdatePayload::Toggled { id, saved },
         }),
         CoreEvent::TranscriptionJob { entry_id, status } => {
             bus.put(TranscriptionJob { entry_id, status })
@@ -398,7 +398,11 @@ pub enum HistoryUpdatePayload {
     #[serde(rename = "deleted")]
     Deleted { id: i64 },
     #[serde(rename = "toggled")]
-    Toggled { id: i64 },
+    Toggled {
+        id: i64,
+        /// Whether the entry has its star now.
+        saved: bool,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
@@ -981,8 +985,12 @@ mod tests {
             json!({ "action": "deleted", "id": 9 })
         );
         assert_eq!(
-            wire(CoreEvent::History(HistoryChange::Toggled { id: 10 })).1,
-            json!({ "action": "toggled", "id": 10 })
+            wire(CoreEvent::History(HistoryChange::Toggled {
+                id: 10,
+                saved: true
+            }))
+            .1,
+            json!({ "action": "toggled", "id": 10, "saved": true })
         );
     }
 
