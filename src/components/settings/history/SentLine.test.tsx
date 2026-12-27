@@ -698,7 +698,7 @@ describe("a post-processing a DanyWhere server had to do with", () => {
       "Sent to the server trooper-frankfurt and through it to “Anthropic” (claude-fable-5-2): dictation and prompt",
     );
     // One row says both, and no row of the provider's own follows it (the
-    // row under it is the profile's API key's, see below).
+    // row under it is the API key's, see below).
     expect(text).not.toContain("Sent to “Anthropic”");
     expect(
       Array.from(document.querySelectorAll("li")).filter((row) =>
@@ -817,8 +817,8 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     );
     expect(rows).toEqual([
       "Version 2: Sent to the server trooper-frankfurt and through it to “Anthropic” (claude-fable-5-2): dictation and prompt",
-      // The profile's API key went along (see the tests below).
-      "Version 2: The profile's API key for “Anthropic” went to the server with it.",
+      // The API key went along (see the tests below).
+      "Version 2: Your API key for “Anthropic” went to the server with it.",
       "Version 3: Sent to the server trooper-frankfurt: dictation and prompt",
       "Version 3: Sent to “Anthropic” (claude-fable-5-2): dictation and prompt",
     ]);
@@ -944,14 +944,13 @@ const shows = (text: string): boolean =>
   visibleText(document.body).includes(text);
 
 // Gap 1 (the user's "84: a": a sentence of its own under the row): a
-// request the server handed on carried the profile's API key for the
+// request the server handed on carried the person's API key for the
 // provider to the server. A model of the server's own is asked without a
 // key. A step the server got and didn't get done says what kind of job the
 // server got only since that is kept (the tests on the way back below); one
 // from before says nothing of a key.
-describe("the profile's API key at a DanyWhere server", () => {
-  const KEY =
-    "The profile's API key for “Anthropic” went to the server with it.";
+describe("the API key at a DanyWhere server", () => {
+  const KEY = "Your API key for “Anthropic” went to the server with it.";
   const VIA =
     "Sent to the server trooper-frankfurt and through it to “Anthropic” (claude-fable-5-2): dictation and prompt";
   const TO_PROVIDER =
@@ -982,7 +981,7 @@ describe("the profile's API key at a DanyWhere server", () => {
       ),
     );
     expect(rowTexts()[1]).toBe(
-      "The profile's API key for “OpenRouter” went to the server with it.",
+      "Your API key for “OpenRouter” went to the server with it.",
     );
   });
 
@@ -1037,24 +1036,23 @@ describe("the profile's API key at a DanyWhere server", () => {
     line(dictation(1887, providerStep(SERVER_RAN)));
     expect(rowTexts()).toEqual([
       "Gesendet an den Server trooper-frankfurt und über ihn an „Anthropic“ (claude-fable-5-2): Diktat und Prompt",
-      "Der API-Schlüssel des Profils für „Anthropic“ ging mit an den Server.",
+      "Dein API-Schlüssel für „Anthropic“ ging mit an den Server.",
     ]);
     expect(rawTextIn(document.body)).toEqual([]);
   });
 });
 
 // DanyWhere (user, 2026-12-08, "102: a"): a step keeps whether the job the
-// server got carried the profile's API key (`StepServer.with_key`). So the
+// server got carried the person's API key (`StepServer.with_key`). So the
 // key's row stands on the way back too, where the server got a job to hand
 // on and didn't get it done: directly under the server's row, before the
 // row of the provider this computer asked then. An entry from before that
 // was kept stays without the row.
-describe("the profile's API key on the way back", () => {
+describe("the API key on the way back", () => {
   const WITH_KEY: ServerOfStep = { ...SERVER_FAILED, with_key: true };
   const TO_SERVER =
     "Sent to the server trooper-frankfurt: dictation and prompt";
-  const KEY =
-    "The profile's API key for “Anthropic” went to the server with it.";
+  const KEY = "Your API key for “Anthropic” went to the server with it.";
   const TO_PROVIDER =
     "Sent to “Anthropic” (claude-fable-5-2): dictation and prompt";
   const VIA =
@@ -1103,7 +1101,7 @@ describe("the profile's API key on the way back", () => {
     );
     expect(rowTexts()).toEqual([
       TO_SERVER,
-      "The profile's API key for “OpenRouter” went to the server with it.",
+      "Your API key for “OpenRouter” went to the server with it.",
       "Sent to “OpenRouter” (baidu/ernie-5.5-flash): dictation and prompt",
     ]);
   });
@@ -1224,7 +1222,7 @@ describe("the profile's API key on the way back", () => {
     line(dictation(1908, providerStep(WITH_KEY)));
     expect(rowTexts()).toEqual([
       "Gesendet an den Server trooper-frankfurt: Diktat und Prompt",
-      "Der API-Schlüssel des Profils für „Anthropic“ ging mit an den Server.",
+      "Dein API-Schlüssel für „Anthropic“ ging mit an den Server.",
       "Gesendet an „Anthropic“ (claude-fable-5-2): Diktat und Prompt",
     ]);
     expect(rawTextIn(document.body)).toEqual([]);

@@ -28,7 +28,6 @@ const PAIRS: [string, string][] = [
     "settings.postProcessing.prompts.along.commandOnly",
     "settings.postProcessing.prompts.library.noActive",
     "settings.advanced.wordLists.description",
-    "settings.advanced.wordLists.llmCheckDescriptionServerForward",
   ].map((key): [string, string] => [key, `${key}InDefaults`]),
   [
     "settings.workflow.hints.instruction-as-dictation",
@@ -45,6 +44,23 @@ const NEUTRAL = [
   "settings.postProcessing.prompts.library.deleteActiveIn",
   // History runs it with what is in use, a profile or the defaults.
   "settings.history.instructionField.hint",
+  // Where text and API key go: true with a profile and with the defaults.
+  "settings.advanced.serverPostProcessing.description",
+  "settings.advanced.serverPostProcessing.who.off",
+  "settings.advanced.serverPostProcessing.who.forward",
+  "settings.advanced.serverPostProcessing.who.forwardNotOffered",
+  "settings.advanced.serverPostProcessing.forwardNote",
+  "settings.advanced.serverPostProcessing.forwardHeldBack",
+  "settings.advanced.serverPostProcessing.forwardsTo",
+  "settings.advanced.serverPostProcessing.fallback.profileProvider",
+  "settings.advanced.wordLists.llmCheckDescriptionServerForward",
+  "settings.history.versions.step.providerUnreachable",
+  "settings.history.versions.step.providerFailed",
+  "settings.history.versions.step.providerNotOffered",
+  "settings.history.sent.keyToServer",
+  "settings.history.sent.keyMaybeToServer",
+  "errors.serverDidNotPostProcess",
+  "overlay.textSign.fallback",
 ];
 
 /** The word for a profile, in all the forms the sentences take. */
