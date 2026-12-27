@@ -171,6 +171,11 @@ impl ByRules {
             true => LostRelease::StillHeld,
             false => LostRelease::ReleaseFirst,
         });
+        if let Some(ready) = &self.ready {
+            let down = self.place.down.iter().map(|down| down.keys.as_str());
+            let ends = |keys: &&str| ready.evaluator.release_ends(&self.place, keys);
+            self.reports.set_ending(down.filter(ends));
+        }
     }
 
     /// The recording goes on in the workflow of `kept`, or stays.

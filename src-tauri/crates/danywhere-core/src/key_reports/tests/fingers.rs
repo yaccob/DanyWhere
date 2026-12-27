@@ -8,7 +8,8 @@ use super::*;
 /// How a system reports a key that is held.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Repeats {
-    /// Releases and presses in pairs, up to 49 ms apart (X11).
+    /// Releases and presses in pairs, up to 49 ms apart, 14 where a modifier
+    /// changed (X11).
     Pairs,
     /// Presses, unmarked (Windows, macOS).
     Presses,
@@ -86,11 +87,17 @@ fn repeat_until(
 ) {
     let mut at = from + 31;
     while at + GRACE_MS < to {
+        let pressed = keys.0;
         let keys = [keys.0, keys.1][numbers.below(2) as usize];
         match repeats {
             Repeats::Pairs => {
                 given.push(up(at, keys));
-                at += [0, 1, 4, 45, 49][numbers.below(5) as usize];
+                // One that comes as another combination comes at once.
+                let gaps = match keys == pressed || !keys.contains('+') {
+                    true => [0, 1, 4, 45, 49],
+                    false => [0, 1, 4, 9, 14],
+                };
+                at += gaps[numbers.below(5) as usize];
                 given.push(down(at, keys));
             }
             Repeats::Presses => given.push(down(at, keys)),

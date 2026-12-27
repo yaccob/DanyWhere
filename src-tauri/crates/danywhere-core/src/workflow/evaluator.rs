@@ -170,6 +170,21 @@ pub struct Answer {
     pub next_hold: Option<NextHold>,
 }
 
+impl Answer {
+    fn nothing_at(place: &Place) -> Self {
+        Self {
+            place: place.clone(),
+            taken: Vec::new(),
+            acts: Vec::new(),
+            to_app: false,
+            let_go: Vec::new(),
+            refused: None,
+            drops_the_work: false,
+            next_hold: None,
+        }
+    }
+}
+
 /// An exit with its keys read.
 #[derive(Debug, Clone)]
 struct Way {
@@ -233,16 +248,7 @@ impl Evaluator {
         at_ms: u64,
         left_out: impl Fn(&Exit) -> bool,
     ) -> Answer {
-        let mut answer = Answer {
-            place: place.clone(),
-            taken: Vec::new(),
-            acts: Vec::new(),
-            to_app: false,
-            let_go: Vec::new(),
-            refused: None,
-            drops_the_work: false,
-            next_hold: None,
-        };
+        let mut answer = Answer::nothing_at(place);
         // The hold times that passed by now, the earliest first.
         while let Some((way, at, due_ms)) = self.due(&answer.place) {
             if due_ms > at_ms {
@@ -430,16 +436,90 @@ impl Evaluator {
         self.take(answer, exit);
     }
 
+    /// The combinations a press names, each once.
+    pub fn press_names(&self) -> Vec<&str> {
+        let ways = self.ways.values().flatten();
+        let presses = ways.filter(|way| way.exit.on == On::Press && way.keys.is_some());
+        let mut names: Vec<&str> = presses
+            .filter_map(|way| way.exit.keys.as_deref().map(str::trim))
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        names
+    }
+
+    /// The exit a press of `keys` would take at `place`, one for that very
+    /// key and none for any other: what [`Self::step_without`] makes of it,
+    /// for whoever registers the keys. None where it goes to the app in
+    /// front, and for a key that is down.
+    pub fn pressed_exit(
+        &self,
+        place: &Place,
+        keys: &str,
+        left_out: impl Fn(&Exit) -> bool,
+    ) -> Option<&Exit> {
+        if self.is_down(place, keys) {
+            return None;
+        }
+        let exit = self.press_takes(&mut Answer::nothing_at(place), keys, &left_out);
+        exit.filter(|exit| !is_other(exit))
+    }
+
+    /// Where the release of `keys`, one of those down, leads from `place`.
+    pub fn let_go(&self, place: &Place, keys: &str) -> Place {
+        let mut answer = Answer::nothing_at(place);
+        self.release(&mut answer, keys);
+        answer.place
+    }
+
+    /// Whether letting go of `keys` at `place` ends, drops or cuts the
+    /// recording.
+    pub fn release_ends(&self, place: &Place, keys: &str) -> bool {
+        let mut answer = Answer::nothing_at(place);
+        self.release(&mut answer, keys);
+        let ends = |action: &Action| {
+            use Action::{DiscardRecording, StartInstruction, StopRecording};
+            matches!(action, StopRecording | DiscardRecording | StartInstruction)
+        };
+        self.recording(place.state) != Recording::None
+            && answer.acts.iter().any(|act| ends(&act.step.action))
+    }
+
+    /// The hold time of the key whose press takes `exit`, where that leads.
+    pub fn hold_ms_after(&self, exit: &Exit) -> u64 {
+        let keys = exit.keys.as_deref().unwrap_or_default();
+        let mut ways = self.ways_from(exit.to).iter();
+        let time = ways.find(|way| {
+            let named = way.exit.keys.as_deref();
+            way.exit.on == On::Time && named.is_some_and(|named| self.same(named, keys))
+        });
+        time.and_then(|way| way.exit.ms).unwrap_or(self.hold_ms)
+    }
+
+    fn is_down(&self, place: &Place, keys: &str) -> bool {
+        place.down.iter().any(|down| self.same(&down.keys, keys))
+    }
+
+    /// The exit a press of `keys`, which are up, takes at the place of
+    /// `answer`, or at the one the releases it waits for lead to.
+    fn press_takes(
+        &self,
+        answer: &mut Answer,
+        keys: &str,
+        left_out: &dyn Fn(&Exit) -> bool,
+    ) -> Option<&Exit> {
+        // The report names every modifier that is down.
+        answer.place.modifiers &= self.read(keys).map_or(0, |keys| keys.modifiers());
+        let find = |place: &Place| self.pressed(place, keys, left_out);
+        self.find_or_defer(answer, &On::Press, find)
+    }
+
     fn press(&self, answer: &mut Answer, keys: &str, at_ms: u64, left_out: &dyn Fn(&Exit) -> bool) {
-        let place = &mut answer.place;
-        if place.down.iter().any(|down| self.same(&down.keys, keys)) {
+        if self.is_down(&answer.place, keys) {
             return;
         }
-        // The report names every modifier that is down.
         let reported = self.read(keys).map_or(0, |keys| keys.modifiers());
-        place.modifiers &= reported;
-        let find = |place: &Place| self.pressed(place, keys, left_out);
-        let Some(exit) = self.find_or_defer(answer, &On::Press, find) else {
+        let Some(exit) = self.press_takes(answer, keys, left_out) else {
             answer.to_app = true;
             return;
         };
