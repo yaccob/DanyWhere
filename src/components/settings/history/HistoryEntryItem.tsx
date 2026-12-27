@@ -989,7 +989,11 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
                 requests when it is deleted; the tooltip says so. */}
             <span ref={binRef} className="flex">
               <IconButton
-                onClick={handleDeleteEntry}
+                onClick={(event) => {
+                  // The second click of a double click would delete the next
+                  // entry, which has moved up under the mouse.
+                  if (event.detail <= 1) void handleDeleteEntry();
+                }}
                 title={
                   wentOutAsContext(sent)
                     ? `${t("settings.history.delete")}\n${t(
