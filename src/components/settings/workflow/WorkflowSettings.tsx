@@ -57,6 +57,7 @@ import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { usePictureKeys } from "./usePictureKeys";
+import { leaveField } from "@/lib/fieldSaves";
 import { useWorkflowChanges } from "./useWorkflowChanges";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
@@ -316,6 +317,8 @@ export const WorkflowSettings: React.FC = () => {
    * pressed at the circle, which stays under the pointer. From a box the
    * keyboard stays at that one, as it does for every key. */
   const openToAdd = (circle: Chosen, inSight: boolean) => {
+    // The "+" takes no focus: a name being typed is stored all the same.
+    leaveField();
     if (inSight) setStand({ at: circle, came: [] });
     open(circle, byMouse.current ? null : picture.current);
     setClicked(inSight);
