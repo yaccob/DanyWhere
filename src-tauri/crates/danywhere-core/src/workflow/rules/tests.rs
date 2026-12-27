@@ -200,12 +200,21 @@ fn the_rows_the_rules_were_written_with_are_allowed_as_they_say() {
         recording: Recording,
         allowed: bool,
         then: Option<Recording>,
+        #[serde(default)]
+        left_out: Vec<String>,
     }
     let cases: Value = serde_json::from_str(include_str!("../tests/rules_cases.json")).unwrap();
     let rows: Vec<Row> = serde_json::from_value(cases["steps"].clone()).unwrap();
     assert_eq!(rows.len(), 24);
     for row in rows {
         let then = by_the_file(&row.steps, row.recording);
+        let steps: Vec<Step> = row.steps.iter().cloned().map(Step::of).collect();
+        let left_out = |at: usize| rules().left_out(&steps[at], &steps[at..]);
+        let left_out: Vec<&str> = (0..steps.len())
+            .filter(|at| row.allowed && left_out(*at))
+            .map(|at| steps[at].action.name())
+            .collect();
+        assert_eq!(left_out, row.left_out);
         assert_eq!(then.is_some(), row.allowed, "{:?}", row.steps);
         assert!(
             !row.allowed || row.then.is_none() || then == row.then,

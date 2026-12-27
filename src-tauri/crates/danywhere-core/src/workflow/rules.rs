@@ -222,6 +222,9 @@ struct EffectRule {
     #[cfg(test)]
     #[serde(default)]
     never_with: Vec<String>,
+    /// The step is no action where one of these follows it in its exit.
+    #[serde(default)]
+    left_out_before: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -231,6 +234,31 @@ struct Case {
     /// The name the files of workflows have for the step in this case,
     /// where it isn't the rule's.
     stored_as: Option<String>,
+}
+
+/// A rule of the keys; only the one of a lost release says more than words.
+#[derive(Deserialize)]
+struct KeyRule {
+    lost_release: Option<LostRelease>,
+}
+
+/// What a press of a key that is down means where whoever reports the keys
+/// knows that it is no repeat.
+#[derive(Deserialize)]
+struct LostRelease {
+    #[serde(rename = "where")]
+    within: Needs,
+    then: Lost,
+    otherwise: Lost,
+}
+
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Lost {
+    /// The key counts as still held, and the press is no event.
+    StillHeld,
+    /// The release comes first, then the press.
+    ReleaseFirst,
 }
 
 /// What an exit may end with: one of `any`.
@@ -259,6 +287,7 @@ pub(super) struct Rules {
     #[cfg(test)]
     exit_ends: Vec<ExitEnd>,
     rest: Rest,
+    keys: Vec<KeyRule>,
     deferred: Deferred,
 }
 
@@ -372,6 +401,32 @@ impl Rules {
             self.step(&step.action, &now).unwrap_or(now)
         });
         after.recording
+    }
+
+    /// Whether `step` is no action, as the steps after it, `rest`, say.
+    pub fn left_out(&self, step: &Step, rest: &[Step]) -> bool {
+        let mut rules = self.effects.iter();
+        let rule = rules.find(|rule| rule.id == step.action.name());
+        rule.is_some_and(|rule| {
+            let mut before = rule.left_out_before.iter();
+            before.any(|before| rest.iter().any(|step| step.action.name() == before))
+        })
+    }
+
+    /// What a key whose release was lost counts as at its next press, where
+    /// `recording` runs.
+    pub fn lost_release(&self, recording: Recording) -> Lost {
+        let mut rules = self
+            .keys
+            .iter()
+            .filter_map(|rule| rule.lost_release.as_ref());
+        rules.next().map_or(Lost::ReleaseFirst, |rule| {
+            if rule.within.met(&Now::with(recording)) {
+                rule.then
+            } else {
+                rule.otherwise
+            }
+        })
     }
 
     /// What `action` makes of the key it names, where it moves one.

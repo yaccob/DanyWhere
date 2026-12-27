@@ -7,49 +7,37 @@
 //! the system registers, and Escape.
 //!
 //! A sequence both come to the same with counts as alike; one they differ in
-//! is meant to, by one of the reasons of [`MEANT`], or fails the test.
+//! is meant to, by one of the reasons of [`Meant`], or fails the test.
 
 use super::super::runner::did_of;
 use super::*;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
 use crate::workflow::keys_at::StatePhase;
-use crate::workflow::{Made, On, OTHER_KEY};
+use crate::workflow::{Action, Exit, Made, On, OTHER_KEY};
 
-/// What a dictation does otherwise once the evaluator runs it, each with how
-/// to tell it from the keys.
-const MEANT: [(&str, fn(&Seen) -> bool); 1] = [(
-    "a modifier pressed for the new combination makes it another one",
-    fresh_modifier,
-)];
-
-/// The run takes a key that goes on to the instruction with the modifiers of
-/// any key that holds a recording, whether a finger is still on them or not.
-/// The rules take it so only with modifiers down since an earlier
-/// combination: ⌃⇥ pressed anew is the app's in front.
-fn fresh_modifier(seen: &Seen) -> bool {
-    let modifiers = |combo: &'static str| -> Vec<&'static str> {
-        let mut parts: Vec<&str> = combo.split('+').collect();
-        parts.pop();
-        parts
-    };
-    let mut down: Vec<&str> = Vec::new();
-    seen.keys.iter().any(|key| {
-        let Key::Down(_, combo) = key else {
-            return false;
-        };
-        let now = modifiers(combo);
-        let fresh = now.iter().any(|one| !down.contains(one));
-        down = now;
-        fresh
-    })
+/// What a dictation does otherwise once the evaluator runs it. Each is left
+/// out of the evaluator on request, so that a sequence counts as meant to
+/// differ only where leaving it out makes both alike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Meant {
+    /// The run takes a key that goes on to the instruction with the
+    /// modifiers of any key that holds a recording, whether a finger is
+    /// still on them or not. By the rules only modifiers down since an
+    /// earlier combination are left out of it: ⌃⇥ pressed anew is the app's
+    /// in front, unless an exit names it.
+    FreshModifier,
+    /// Other keys the run takes with the modifiers of an earlier combination
+    /// still down for other combinations, by the rules they are the same: ↩
+    /// pressed while ⇧Space is down is ↩, whatever its exit does.
+    EveryKeyWithHeldModifiers,
 }
 
-/// A sequence with what both came to.
-struct Seen<'k> {
-    keys: &'k [Key],
-    run: Vec<Did>,
-    rules: Vec<Did>,
-}
+/// What can explain a difference: one of them, or both at once.
+const MEANT: [&[Meant]; 3] = [
+    &[Meant::FreshModifier],
+    &[Meant::EveryKeyWithHeldModifiers],
+    &[Meant::FreshModifier, Meant::EveryKeyWithHeldModifiers],
+];
 
 /// The evaluator with the system's registration around it, as [`Runner`] has
 /// the run; cloned, it goes on from where it is.
@@ -61,11 +49,28 @@ struct ByRules<'w> {
     library: KeyboardImplementation,
     place: Place,
     did: Vec<Did>,
+    without: &'static [Meant],
 }
 
 impl ByRules<'_> {
     fn happens(&mut self, event: Happening, ms: u64) {
-        let answer = self.evaluator.step(&self.place, &event, ms);
+        if self.without.contains(&Meant::FreshModifier) {
+            self.place.modifiers = u8::MAX;
+        }
+        let only_an_instruction = |exit: &Exit| {
+            let named = exit.keys.as_deref().unwrap_or_default();
+            let Happening::Press(combo) = &event else {
+                return false;
+            };
+            let mut steps = exit.steps.iter();
+            self.without.contains(&Meant::EveryKeyWithHeldModifiers)
+                && named != OTHER_KEY
+                && !crate::key_sides::same_press(named, combo)
+                && !steps.any(|step| step.action == Action::StartInstruction)
+        };
+        let place = &self.place;
+        let evaluator = self.evaluator;
+        let answer = evaluator.step_without(place, &event, ms, only_an_instruction);
         assert_eq!(answer.refused, None);
         for id in &answer.taken {
             let mut exits = self.made.workflow.exits.iter();
@@ -128,8 +133,13 @@ impl ByRules<'_> {
     }
 }
 
+/// At most this many sequences per case, as [`ALWAYS`]; that many with
+/// `DANYWHERE_RULES_SEQUENCES` set, which takes minutes.
+const USUALLY: [usize; 2] = [2_000, 200];
+
 #[test]
 fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
+    let long = std::env::var_os("DANYWHERE_RULES_SEQUENCES").is_some();
     let mut sequences = 0;
     let mut meant = [0usize; MEANT.len()];
     let mut differ: Vec<String> = Vec::new();
@@ -138,7 +148,8 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
         let workflows = workflows_of(values, case.platform, case.library);
         let made = &workflows[0];
         let combos = combinations(&case.values, case.platform);
-        let length = length_within(&combos, ALWAYS[usize::from(!case.main)]);
+        let most = if long { ALWAYS } else { USUALLY };
+        let length = length_within(&combos, most[usize::from(!case.main)]);
         let evaluator = Evaluator::of(&made.workflow);
         // How far both are after each key of the sequence made just now.
         let mut runs = vec![(
@@ -150,6 +161,7 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
                 library: case.library,
                 place: Place::rest(),
                 did: Vec::new(),
+                without: &[],
             },
         )];
         each_sequence(&combos, length, &mut |keys| {
@@ -158,36 +170,41 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
             let (mut run, mut rules) = runs.last().unwrap().clone();
             run.feed(*keys.last().unwrap());
             rules.feed(*keys.last().unwrap());
-            let seen = Seen {
-                keys,
-                run: run.finished(),
-                rules: rules.finished(),
-            };
+            let (by_run, by_rules) = (run.finished(), rules.finished());
             runs.push((run, rules));
-            if seen.run == seen.rules {
+            if by_run == by_rules {
                 return;
             }
-            if let Some(why) = MEANT.iter().position(|(_, is)| is(&seen)) {
+            let without = |meant: &&'static [Meant]| {
+                let mut rules = ByRules {
+                    without: meant,
+                    ..runs[0].1.clone()
+                };
+                keys.iter().for_each(|key| rules.feed(*key));
+                rules.finished() == by_run
+            };
+            if let Some(why) = MEANT.iter().position(without) {
                 meant[why] += 1;
-            } else {
-                let text = |did: &[Did]| did.iter().map(did_text).collect::<Vec<_>>().join(", ");
-                let keys: Vec<String> = seen.keys.iter().map(key_text).collect();
-                differ.push(format!(
-                    "{}: {}\n    run:   {}\n    rules: {}",
-                    case.name,
-                    keys.join(", "),
-                    text(&seen.run),
-                    text(&seen.rules)
-                ));
+                return;
             }
+            let text = |did: &[Did]| did.iter().map(did_text).collect::<Vec<_>>().join(", ");
+            let keys: Vec<String> = keys.iter().map(key_text).collect();
+            differ.push(format!(
+                "{}: {}\n    run:   {}\n    rules: {}",
+                case.name,
+                keys.join(", "),
+                text(&by_run),
+                text(&by_rules)
+            ));
         });
     }
     eprintln!("{sequences} sequences, {} differ unmeant", differ.len());
-    for ((name, _), count) in MEANT.iter().zip(meant) {
-        eprintln!("meant: {name}: {count}");
-    }
+    eprintln!(
+        "meant to differ: {:?}",
+        MEANT.iter().zip(meant).collect::<Vec<_>>()
+    );
     differ.sort_by_key(String::len);
     let shown = &differ[..differ.len().min(40)];
     assert!(differ.is_empty(), "{}", shown.join("\n"));
-    assert!(meant.iter().all(|count| *count > 0), "{meant:?}");
+    assert!(meant[0] > 0 && meant[1] > 0, "{meant:?}");
 }

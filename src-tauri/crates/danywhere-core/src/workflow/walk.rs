@@ -119,9 +119,8 @@ impl Walk {
 
     /// The walk through `workflow` whose states name `keys` wherever they
     /// are down, with whether their hold time passed, also where nothing
-    /// waits for either. A box of their press that does nothing puts them
-    /// down only where something ahead waits for it: elsewhere the state
-    /// ignores the key.
+    /// waits for either; by the rules alone, which know a key a state
+    /// ignores and one handed on, as the run doesn't.
     pub fn of_key(workflow: &Workflow, keys: &str) -> Self {
         let mut ways = Ways::of(workflow, &[]);
         if let Some(asked) = Keys::of(keys) {
@@ -303,13 +302,7 @@ struct Ways<'w> {
     /// The keys whose hold time can still matter there.
     timed: Awaited,
     /// The key every state names ([`Walk::of_key`]).
-    asked: Option<Asked>,
-}
-
-/// A key asked for, and the circles nothing waits for it in or ahead of.
-struct Asked {
-    keys: Keys,
-    ignored_in: HashSet<u32>,
+    asked: Option<Keys>,
 }
 
 impl<'w> Ways<'w> {
@@ -366,34 +359,21 @@ impl<'w> Ways<'w> {
 
     /// Every state names `asked` where it is down.
     fn name_everywhere(&mut self, asked: Keys) {
-        let mut ignored_in = HashSet::new();
-        for (circle, awaited) in &mut self.awaited {
-            let timed = self.timed.get_mut(circle).expect("the same circles");
-            let mut waited_for = false;
-            for (at, key) in self.pressed.iter().enumerate() {
-                if asked.same_key(key) {
-                    waited_for |= std::mem::replace(&mut awaited[at], true);
-                    timed[at] = true;
-                }
-            }
-            if !waited_for {
-                ignored_in.insert(*circle);
+        for awaited in self.awaited.values_mut().chain(self.timed.values_mut()) {
+            for (awaited, key) in awaited.iter_mut().zip(&self.pressed) {
+                *awaited |= asked.same_key(key);
             }
         }
-        self.asked = Some(Asked {
-            keys: asked,
-            ignored_in,
-        });
+        self.asked = Some(asked);
     }
 
-    /// Whether `exit`, a press of `keys`, says that its state ignores them.
-    fn ignores(&self, exit: &Exit, keys: &Keys) -> bool {
-        self.asked.as_ref().is_some_and(|asked| {
-            exit.to == exit.from
-                && exit.steps.is_empty()
-                && asked.keys.same_key(keys)
-                && asked.ignored_in.contains(&exit.from)
-        })
+    /// What a press by `exit` makes of the key: by the run's walk always
+    /// down; the rules know a press that says its state ignores the key.
+    fn pressed_by(&self, exit: &Exit) -> KeyIs {
+        match &self.asked {
+            Some(_) => rules().pressed(exit),
+            None => KeyIs::Down,
+        }
     }
 
     fn out_of(&self, circle: u32) -> &[Way<'w>] {
@@ -544,12 +524,15 @@ impl<'w> Ways<'w> {
             let up = || (exit.keys.as_deref().unwrap_or_default().trim(), KeyIs::Up);
             let (name, is) = self.found(state, keys).unwrap_or_else(up);
             let can = match exit.on {
-                On::Press => state.held.len() < MOST_HELD && !self.ignores(exit, keys),
+                On::Press => state.held.len() < MOST_HELD,
                 // The checks take a time at rest for wrong whatever is down.
                 On::Time => state.circle != REST || self.asked.is_some(),
                 _ => true,
             };
             match rules().after(&exit.on, is).filter(|_| can) {
+                Some(_) if exit.on == On::Press => {
+                    take(exit, state.held_with(name, self.pressed_by(exit)), told);
+                }
                 Some(after) => {
                     if exit.on == On::Release {
                         told.released(exit);
@@ -594,10 +577,10 @@ impl<'w> Ways<'w> {
         };
         for step in &exit.steps {
             let named = step.key.as_deref().and_then(Keys::of);
-            if !named.is_some_and(|named| named.same_key(&asked.keys)) {
+            if !named.is_some_and(|named| named.same_key(asked)) {
                 continue;
             }
-            let found = self.found(&state, &asked.keys);
+            let found = self.found(&state, asked);
             let name = found.map(|(name, _)| name.to_string());
             if let (Some(name), Some(now)) = (name, rules().moves_its_key(&step.action)) {
                 state.held = state.held_with(&name, now);
