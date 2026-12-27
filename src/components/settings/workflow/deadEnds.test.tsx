@@ -16,7 +16,7 @@ import { drawView } from "@/lib/workflowDiagram/drawView";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import i18n from "i18next";
-import { emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -208,6 +208,72 @@ test("how one gets out is said only while DanyWhere is in such a state of the wo
     );
     expect(says()).toBe(expected);
   }
+});
+
+test("while the workflow is in such a state its field has the tray's way back to rest, grey during a recording", async () => {
+  const { view } = tapped();
+  const [down, up] = view.no_way_to_rest.map(
+    ({ state }) => view.diagram.states[state].circle,
+  );
+  const at = (circle: number, layer = "default") => ({
+    layer,
+    circle,
+    name: null,
+  });
+  const goes = async (now: ReturnType<typeof at>) => {
+    await act(async () =>
+      emitEvent("workflowCircleChanged", { now, why: "switched" }),
+    );
+    await settle();
+  };
+  const way = () =>
+    screen.queryByRole<HTMLButtonElement>("button", { name: "Back to Rest" });
+  mockCommand("getWorkflowCircleNow", async () => at(0));
+  mockCommand("isRecording", async () => false);
+  mockCommand("bringWorkflowToRest", async () => true);
+  await show(tapped());
+  // The line leads to the state where the key is up.
+  await press(line());
+  expect(way() === null).toBe(true);
+  await goes(at(down));
+  expect(way() === null).toBe(true);
+  await goes(at(up, "profile_1795300000001"));
+  expect(way() === null).toBe(true);
+  await goes(at(up));
+  expect(way()!.disabled).toBe(false);
+  for (const [phase, grey] of [
+    ["started", true],
+    ["locked", true],
+    ["stopped", false],
+  ] as const) {
+    await act(async () => emitEvent("recordingStateEvent", { phase }));
+    expect(way()!.disabled).toBe(grey);
+  }
+  way()!.focus();
+  await press(way()!);
+  expect(callsOf("bringWorkflowToRest")).toHaveLength(1);
+  await goes(at(0));
+  expect(way() === null).toBe(true);
+  // The keys go on in the field.
+  expect(document.activeElement === screen.getByTestId("workflow-field")).toBe(
+    true,
+  );
+});
+
+test("a state with a way back has no such button, also while the workflow is in it", async () => {
+  mockCommand("getWorkflowCircleNow", async () => ({
+    layer: "default",
+    circle: 9,
+    name: null,
+  }));
+  await show(STATES[1]);
+  await click(
+    screen.getByTestId("workflow-marks").querySelectorAll("[data-state]")[3],
+  );
+  expect(screen.queryByTestId("workflow-circle") === null).toBe(false);
+  expect(screen.queryByRole("button", { name: "Back to Rest" }) === null).toBe(
+    true,
+  );
 });
 
 test("the check's own word for it isn't said beside it", async () => {
