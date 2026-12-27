@@ -124,7 +124,7 @@ const OF_TODAY: &[Played] = &[
 /// The rules of today's flow nothing can be played of here, each with why.
 const OF_TODAY_NOT_PLAYED: &[(&str, &str)] = &[
     ("transcription_coordinator.rs, on_finish_as and on_start_locked: the services that end or begin a dictation", "the bench has no such event"),
-    ("transcription_coordinator.rs, let_held_back_go: what a hold key records goes to a server once it is held", "nothing of it is to be seen"),
+    ("transcription_coordinator.rs, let_held_back_go: what a hold key records goes to a server once it is held", "nothing of it is to be seen; short_hold_tests.rs"),
     ("transcription_coordinator.rs, on_inserted: a cancel while the text goes in", "the bench knows no text that goes in after its dictation is worked through"),
 ];
 

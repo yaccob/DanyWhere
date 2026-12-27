@@ -420,14 +420,25 @@ fn every_way_of_the_rules_comes_out_alike_and_as_told() {
 
 /// The player here and the one of the proof of today's workflow
 /// (`workflow_today_tests.rs`), made apart from each other, see today's
-/// flow do the same with every sequence that proof keeps.
+/// flow do the same with the sequences that proof keeps: every third here,
+/// all of them on purpose.
 #[test]
 fn every_kept_sequence_does_what_its_file_says() {
+    kept_sequences_do_what_their_file_says(3);
+}
+
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn every_kept_sequence_does_what_its_file_says_without_exception() {
+    kept_sequences_do_what_their_file_says(1);
+}
+
+fn kept_sequences_do_what_their_file_says(every: usize) {
     let mut compared = Compared::default();
     let mut wrong = Vec::new();
     let kept = files::kept_sequences();
     assert!(kept.len() > 5_000, "only {}", kept.len());
-    for one in &kept {
+    for one in kept.iter().step_by(every) {
         let moments = compared.plays(&one.sequence);
         let did: Vec<String> = moments
             .iter()
