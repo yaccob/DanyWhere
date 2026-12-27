@@ -64,8 +64,8 @@
     "says": "The state always changes at once. Only these steps wait, until the last dictation is worked through, start_instruction from a state without a recording too; every other one runs at once, pass_key and discard_recording too. A recording that is ended or dropped before it began never was: no text, nothing in History. A secret start that is held while it waits waits as an open one.",
     "cut_says": "An exit with both steps of cut is one cut: the microphone stays open, the instruction records from that moment on, and the text before it is recognized beside it. Where the microphone can't be cut, the exit is taken back (cut_fails_to): the workflow is in the state before it again, the text is recorded on, and the key of the exit is let go of; its next press may cut.",
     "cut_fails_to": "state_before_the_exit",
-    "emptied_by": ["switch"],
-    "emptied_says": "A start that waits belongs to the workflow it was asked for in. When another workflow's keys come to apply, it is taken back: this workflow goes where a cancelled recording leads, the dictation still worked on goes on, and the other workflow is where it was last.",
+    "emptied_by": [],
+    "emptied_says": "Nothing but what heard_while_waiting names takes a waiting start back. When another app comes to the front meanwhile, the start stays (measured): the key or command that asked for it keeps its workflow until it is up, and what it does then counts there.",
     "left_out_says": "While a start waits, an exit with one of these steps is left out, as if it weren't drawn: its key goes to the app in front, and at a hold time the state stays. The hold time then counts as not passed: once the recording has begun and the key is still down, it passes at once. Only a release can't be left out; it leads where a recording that breaks off leads.",
     "differs": "1, measured: A start at a release is lost while a dictation is worked on, and no key is registered any more after it. 14, measured: The key of an instruction pressed at rest meanwhile does nothing where the workflow has no states between its recordings."
   },
