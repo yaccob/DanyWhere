@@ -708,31 +708,42 @@ fn random_rows_of_renamed_keys_go_back_step_by_step() {
 
 /// The new name of an end is an instruction shortcut already, one of the
 /// profile's own, or one that doesn't count under "Never": the workflow has
-/// it, the lists refuse it.
+/// it, the lists refuse it. On Linux an end and an instruction shortcut need
+/// a key that does something at rest too, so there only a profile's own is
+/// left of it, beside its own hold shortcut.
 #[test]
 fn lists_that_can_t_name_a_renamed_key_stay_as_they_were() {
+    let in_recordings: [Lists; 2] = [&["end_keys"], &["instruction_keys"]];
+    let at_rest: [Lists; 2] = [
+        &["end_keys", "start_keys"],
+        &["hold_keys", "instruction_keys"],
+    ];
+    let linux = platform() == KeyPlatform::Linux;
     let mut rows = Rows::one_in(1);
     let mut tried = 0;
-    for (holds, id, mode) in [
-        (PROFILE, DEFAULT_PROFILE_ID, "always"),
-        (DEFAULT_PROFILE_ID, DEFAULT_PROFILE_ID, "never"),
-        (DEFAULT_PROFILE_ID, PROFILE, "never"),
+    for ([renamed, theirs], holds, id, mode) in [
+        (in_recordings, PROFILE, DEFAULT_PROFILE_ID, "always"),
+        (in_recordings, DEFAULT_PROFILE_ID, DEFAULT_PROFILE_ID, "never"),
+        (in_recordings, DEFAULT_PROFILE_ID, PROFILE, "never"),
+        (at_rest, PROFILE, DEFAULT_PROFILE_ID, "always"),
+        (at_rest, PROFILE, DEFAULT_PROFILE_ID, "never"),
     ] {
-        let memory = rows.start(DEFAULT_PROFILE_ID, &["end_keys"], 2);
-        let Some(memory) =
-            memory.filter(|one| on_a_key(one, holds, &["instruction_keys"], 9, "f10"))
-        else {
+        let what = format!("{holds} has it in {theirs:?}, {id}, {mode}");
+        let memory = rows.start(DEFAULT_PROFILE_ID, renamed, 2).unwrap();
+        if !on_a_key(&memory, holds, theirs, 9, "f10") {
+            assert!(linux && theirs == in_recordings[1], "{what}: refused");
             continue;
-        };
+        }
         choose(&memory, mode);
         let mut row = vec![rename(id, "f6", "f10")];
         // The profile's lists would follow the defaults' second new name.
-        if holds == id || mode == "never" {
+        if (holds, id) != (PROFILE, DEFAULT_PROFILE_ID) {
             row.push(rename(id, "f10", "f1"));
         }
-        rows.there_and_back(&memory, &row, &format!("{holds} has it, {id}, {mode}"));
+        rows.there_and_back(&memory, &row, &what);
         tried += 1;
     }
+    assert_eq!(tried, if linux { 2 } else { 5 });
     assert_eq!(rows.behind, tried, "the second name can be said again");
     rows.done();
 }
