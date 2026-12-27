@@ -142,7 +142,7 @@ the cross while the key is down, and another app, factory on macos with handy-ke
   1000 release ctrl+space        => nothing
 
 
-# A. a recording begun at a release that is cancelled, or doesn't open
+# 19. a recording begun at a release that is cancelled, or doesn't open
 # today: back in the state that waits for that release: no key does anything any more
 # then:  back in the last state in which nothing was recorded and no key was down
 
@@ -165,7 +165,7 @@ a key that starts once it goes up, and the cross, starts-at-release on macos wit
   wrong at 2060: no key does anything
 
 
-# B. something in the flow breaks while a dictation is worked on
+# 20. something in the flow breaks while a dictation is worked on
 # today: the end of that dictation ends the next recording for the coordinator alone
 # then:  each end carries its dictation's number; another's counts for nothing
 
@@ -197,20 +197,25 @@ it breaks while one is worked on, and the next is begun before that one's end, f
 held on, and let go of, tap-undrawn on macos with handy-keys
   from part 4
      0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
-  1000 release ctrl+x            => nothing
+  1000 release ctrl+x            => the recording shows; [records]; keys: ctrl+space ctrl+x escape
   5000 press v                   => the app gets v
   5060 release v                 => nothing
-  6000 press ctrl+space          => nothing
+  6000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
   6060 release ctrl+space        => nothing
-  7000 finished                  => nothing
-  wrong at 1000: records on unseen, and no key is down
-  wrong at 1000: records on unseen, and no key is down
-  wrong at 5060: records on unseen, and no key is down
-  wrong at 5060: records on unseen, and no key is down
-  wrong at 6060: records on unseen, and no key is down
-  wrong at 6060: records on unseen, and no key is down
-  wrong at 7000: records on unseen, and no key is down
-  wrong at 7000: records on unseen, and no key is down
+  7000 finished                  => [nothing]
+
+
+# 18. the same key again within 50 ms of its release
+# today: the second press is taken for a bounce and lost
+# then:  from 15 ms on it is a press, unless the release ends a recording
+
+a tap, and another 20 ms after it, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    30 release ctrl+space        => nothing
+    50 press ctrl+space          => nothing
+    80 release ctrl+space        => [records]
+  1000 cancel                    => cancels the recording; [nothing]; keys: ctrl+space
 
 
 # 17. a box at the hold time that goes on to the instruction
@@ -226,7 +231,7 @@ held past its hold time, instructs-once-held on macos with handy-keys
   2000 finished                  => [nothing]
 
 
-# D. the release of the instruction's key ends the dictation
+# 12. the release of the instruction's key ends the dictation
 # today: at once
 # then:  after the 50 ms every release waits that ends one
 
@@ -241,7 +246,7 @@ the instruction's key let go of, and another key within 50 ms, factory on macos 
   1500 finished                  => [nothing]
 
 
-# E. a recording that begins at a release
+# 13. a recording that begins at a release
 # today: at once
 # then:  after the wait of a release
 

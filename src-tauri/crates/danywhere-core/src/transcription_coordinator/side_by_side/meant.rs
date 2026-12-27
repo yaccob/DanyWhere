@@ -7,9 +7,9 @@
 //! The numbers are those of the list the user was told; 2 (the hold time
 //! counting anew at a change of the app) and 6 (a workflow with an error) were
 //! struck off it when today's flow, played, turned out to do the same, and so
-//! was 9 (a start that shows, on a key the system holds back). A, B and 16 are
-//! mistakes of today's flow this comparison found; D and E follow from how
-//! long a release waits.
+//! was 9 (a start that shows, on a key the system holds back). 14 is alike in
+//! both now. 16, 19 and 20 are mistakes of today's flow
+//! this comparison found.
 //!
 //! What today does in each of them is held in `side_by_side/meant.txt`.
 //!
@@ -36,7 +36,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 15] = [
+pub(super) const MEANT: [Meant; 16] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -92,13 +92,13 @@ pub(super) const MEANT: [Meant; 15] = [
         then: "it stays taken until it goes up, so that its release is heard",
     },
     Meant {
-        nr: "A",
+        nr: "19",
         name: "a recording begun at a release that is cancelled, or doesn't open",
         today: "back in the state that waits for that release: no key does anything any more",
         then: "back in the last state in which nothing was recorded and no key was down",
     },
     Meant {
-        nr: "B",
+        nr: "20",
         name: "something in the flow breaks while a dictation is worked on",
         today: "the end of that dictation ends the next recording for the coordinator alone",
         then: "each end carries its dictation's number; another's counts for nothing",
@@ -110,19 +110,25 @@ pub(super) const MEANT: [Meant; 15] = [
         then: "it is dropped when its key goes up, and the app in front gets the key",
     },
     Meant {
+        nr: "18",
+        name: "the same key again within 50 ms of its release",
+        today: "the second press is taken for a bounce and lost",
+        then: "from 15 ms on it is a press, unless the release ends a recording",
+    },
+    Meant {
         nr: "17",
         name: "a box at the hold time that goes on to the instruction",
         today: "it does nothing",
         then: "it is done once the hold time passed, counted from when the recording began",
     },
     Meant {
-        nr: "D",
+        nr: "12",
         name: "the release of the instruction's key ends the dictation",
         today: "at once",
         then: "after the 50 ms every release waits that ends one",
     },
     Meant {
-        nr: "E",
+        nr: "13",
         name: "a recording that begins at a release",
         today: "at once",
         then: "after the wait of a release",
@@ -252,6 +258,11 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if events[..nr].iter().rev().take(4).any(|one| close(&one)) {
                     add("7", None, nr..end);
                 }
+                let just_up = |event: &Event| matches!(&event.what, What::Release(up) if main_key(up) == main_key(keys));
+                let last = events[..nr].iter().rfind(|one| just_up(one));
+                if last.is_some_and(|last| event.at - last.at < WAITS_MS) {
+                    add("18", None, nr.saturating_sub(1)..end);
+                }
                 // Its release was lost, as a report of the rules has it.
                 let again = down.iter().any(|(one, _)| one == keys);
                 if again && recorded.is_none() {
@@ -277,8 +288,8 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                     add("7", None, nr..nr + 2);
                     let mut seen = of_event(nr).flat_map(|moment| &moment.seen);
                     match seen.find(|one| matches!(one, Seen::Ends(_) | Seen::Begins(_))) {
-                        Some(Seen::Ends(_)) => add("D", None, nr..end),
-                        Some(_) => add("E", None, nr..end),
+                        Some(Seen::Ends(_)) => add("12", None, nr..end),
+                        Some(_) => add("13", None, nr..end),
                         None => {}
                     }
                 }
@@ -331,7 +342,7 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 }
             }
             What::Escape | What::Cancel if at_a_release && recorded.is_some() => {
-                add("A", None, nr..end);
+                add("19", None, nr..end);
             }
             What::Escape | What::Cancel if !down.is_empty() => {
                 let up = events[nr..].iter().rposition(|event| {
@@ -343,14 +354,14 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                     nr..up.map_or(end, |after| nr + after + 1),
                 );
             }
-            What::Breaks => add("B", None, nr..end),
+            What::Breaks => add("20", None, nr..end),
             What::Finished | What::Failed => at_work = at_work.saturating_sub(1),
             _ => {}
         }
         if matches!(event.what, What::Release(_)) {
             let mut seen = of_event(nr).flat_map(|moment| &moment.seen);
             if seen.any(|one| matches!(one, Seen::NotOpened)) {
-                add("A", None, nr..end);
+                add("19", None, nr..end);
             }
         }
         if of_event(nr).any(|moment| moment.seen.iter().any(|one| matches!(one, Seen::Begins(_)))) {
