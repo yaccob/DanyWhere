@@ -379,6 +379,24 @@ fn step_2_the_user_s_example() {
     assert_eq!(compare(4, KEYS_ALONE, example), 0);
 }
 
+/// The same key as a start that shows, ended by its next press.
+#[test]
+fn step_2_the_user_s_example_as_a_start() {
+    let example = on_the_defaults(|settings, platform| {
+        let known = known(settings, platform);
+        let mut edits = without_key(settings, platform, TAPPED);
+        edits.extend(vec![
+            doing(
+                exit(REST_, On::Press, TAPPED, TWO),
+                &[Action::StartRecording],
+            ),
+            ending(TWO, TAPPED, REST_, &known.end),
+        ]);
+        edits
+    });
+    assert_eq!(compare(4, KEYS_ALONE, example), 0);
+}
+
 /// The edits that take every exit at rest away that `keys` presses.
 fn without_key(settings: &AppSettings, platform: KeyPlatform, keys: &str) -> Vec<Edit> {
     let of_it = |exit: &Exit| {
