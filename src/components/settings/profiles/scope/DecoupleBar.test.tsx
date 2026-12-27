@@ -194,7 +194,9 @@ describe("a change of a coupled value on a profile's page", () => {
       await changed(WORK);
       await press(screen.getByRole("button", { name: "Undo" }));
 
-      expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+      expect(callsOf("resetProfileValues")).toEqual([
+        [WORK, ["done_sound"], []],
+      ]);
     });
 
     test("Undo leaves the workflow of another profile's change alone", async () => {
@@ -202,7 +204,9 @@ describe("a change of a coupled value on a profile's page", () => {
       await press(screen.getByRole("button", { name: "Undo" }));
 
       expect(callsOf("undoWorkflowTemplate")).toEqual([]);
-      expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+      expect(callsOf("resetProfileValues")).toEqual([
+        [WORK, ["done_sound"], []],
+      ]);
     });
   });
 

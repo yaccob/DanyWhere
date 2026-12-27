@@ -114,7 +114,9 @@ pub fn takes_from_others(
     let noted = |undo: &TemplateUndo, layer: &str| {
         let profile = now.profiles.iter().find(|profile| profile.id == layer);
         let noted = undo.noted.get(layer);
-        noted.zip(profile).is_some_and(|(noted, is)| noted.is_left(is))
+        noted
+            .zip(profile)
+            .is_some_and(|(noted, is)| noted.is_left(is))
     };
     let part_of = |layer: &str| {
         let mut undone = undone.iter();
