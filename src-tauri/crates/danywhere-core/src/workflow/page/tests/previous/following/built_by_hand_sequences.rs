@@ -9,6 +9,8 @@ use super::sequences::Random;
 use super::*;
 use crate::workflow::templates::Template;
 
+mod wider;
+
 const OTHER: &str = "profile_1795300000009";
 const PROFILES: [&str; 2] = [PROFILE, OTHER];
 const KEYS: [&str; 5] = ["f4", "f6", "f8", "f9", "f10"];
