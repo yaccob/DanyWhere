@@ -7,7 +7,8 @@ use super::*;
 /// recording (`ends`) or not.
 fn events_where(ends: bool, given: &[Report]) -> Vec<String> {
     let mut reports = KeyReports::new(LostRelease::StillHeld);
-    reports.set_ending(["space", "f9"].into_iter().filter(|_| ends));
+    let waits = if ends { Waits::Long } else { Waits::Short };
+    reports.set_waits(["space", "f9"].map(|keys| (keys, waits)));
     for report in given {
         reports.report(report.clone());
     }
@@ -109,4 +110,34 @@ fn a_bounce_is_no_second_press_whatever_the_release_does() {
             }
         }
     }
+}
+
+/// ⌃Space, whose release ends the recording, and ⇥ as fast hands move them.
+#[test]
+fn a_release_that_ends_a_recording_waits_whatever_another_key_does() {
+    let mut reports = KeyReports::new(LostRelease::StillHeld);
+    reports.set_waits([("ctrl+space", Waits::Long), ("tab", Waits::No)]);
+    for report in [
+        down(0, "ctrl+space"),
+        up(400, "ctrl+space"),
+        down(405, "tab"),
+        up(420, "tab"),
+        // The instruction key bounces as it goes up.
+        down(425, "tab"),
+        up(430, "tab"),
+    ] {
+        reports.report(report);
+    }
+    let events: Vec<String> = std::iter::from_fn(|| reports.next(1_000, |_| None))
+        .map(|event| line(&event))
+        .collect();
+    assert_eq!(
+        events,
+        [
+            "0 press ctrl+space",
+            "405 press tab",
+            "420 release tab",
+            "400 release ctrl+space",
+        ]
+    );
 }

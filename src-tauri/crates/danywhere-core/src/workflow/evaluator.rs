@@ -16,6 +16,8 @@ use std::collections::{HashMap, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
+use crate::key_reports::Waits;
+
 use super::keys::Keys;
 use super::keys_at::StatePhase;
 use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
@@ -498,17 +500,50 @@ impl Evaluator {
         answer.place
     }
 
-    /// Whether letting go of `keys` at `place` ends, drops or cuts the
-    /// recording.
-    pub fn release_ends(&self, place: &Place, keys: &str) -> bool {
-        let mut answer = Answer::nothing_at(place);
-        self.release(&mut answer, keys);
-        let ends = |action: &Action| {
-            use Action::{DiscardRecording, StartInstruction, StopRecording};
-            matches!(action, StopRecording | DiscardRecording | StartInstruction)
+    /// What the release of each key down at `place` waits for (`bounce`): long
+    /// where it ends, drops or cuts the recording, or, of the key that began
+    /// it, would once the others are up, and not at all of the key that began
+    /// the instruction.
+    pub fn release_waits(&self, place: &Place) -> Vec<(String, Waits)> {
+        let changes = |place: &Place, keys: &str| {
+            let mut answer = Answer::nothing_at(place);
+            self.release(&mut answer, keys);
+            let ends = |act: &Act| {
+                use Action::{DiscardRecording, StartInstruction, StopRecording};
+                let action = &act.step.action;
+                matches!(action, StopRecording | DiscardRecording | StartInstruction)
+            };
+            self.recording(place.state) != Recording::None && answer.acts.iter().any(ends)
         };
-        self.recording(place.state) != Recording::None
-            && answer.acts.iter().any(|act| ends(&act.step.action))
+        let alone = |keys: &str| {
+            let others = place.down.iter().rev().filter(|down| down.keys != keys);
+            others.fold(place.clone(), |place, down| self.let_go(&place, &down.keys))
+        };
+        let of = |down: &Down| {
+            let instructs = !down.began
+                && self.recording(place.state) == Recording::Instruction
+                && self.begins_instruction(&down.keys);
+            match changes(place, &down.keys) {
+                _ if instructs => Waits::No,
+                true => Waits::Long,
+                false if down.began && changes(&alone(&down.keys), &down.keys) => Waits::Long,
+                false => Waits::Short,
+            }
+        };
+        let down = place.down.iter();
+        down.map(|down| (down.keys.clone(), of(down))).collect()
+    }
+
+    /// Whether some press of `keys` begins the spoken instruction.
+    fn begins_instruction(&self, keys: &str) -> bool {
+        let mut ways = self.ways.values().flatten();
+        ways.any(|way| {
+            let named = way.exit.keys.as_deref();
+            let mut steps = way.exit.steps.iter();
+            way.exit.on == On::Press
+                && named.is_some_and(|named| self.same(named, keys))
+                && steps.any(|step| step.action == Action::StartInstruction)
+        })
     }
 
     /// The hold time of the key whose press takes `exit`, where that leads.

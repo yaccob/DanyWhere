@@ -22,16 +22,18 @@
 //!   held on. A combination of modifiers only is a key of its own.
 //! - **A release waits** (`bounce`): a press of the same key within that time
 //!   takes it back, so a key that bounces, and a system that repeats a held
-//!   key as releases and presses, make one press. It is [`GRACE_MS`] where the
-//!   release ends or cuts a recording, which a key that slips for a moment
-//!   must not do, else [`SHORT_GRACE_MS`], so that a key pressed twice quickly
-//!   counts twice; which of them it is depends on the state and is the
-//!   caller's to say ([`KeyReports::set_ending`]). Another combination on the
-//!   main key, pressed after the short time, is a press of its own in either
-//!   case: a held key doesn't change its combination by going up. The event
-//!   carries the moment the key really went up. Another key's press settles it
-//!   at once, so nothing overtakes it. A key held back is reported by the
-//!   library that judged it: its release doesn't wait.
+//!   key as releases and presses, make one press. How long depends on what the
+//!   release does in the state there is, which is the caller's to say
+//!   ([`Waits`], [`KeyReports::set_waits`]). One that ends or cuts a recording
+//!   waits [`GRACE_MS`], since a key that slips for a moment must not end a
+//!   dictation, whatever other keys do meanwhile, and counts in the state
+//!   there is then; every other one [`SHORT_GRACE_MS`], so that a key pressed
+//!   twice quickly counts twice, and another key's press settles it at once,
+//!   so nothing overtakes it. Another combination on the main key, pressed
+//!   after the short time, is a press of its own in either case: a held key
+//!   doesn't change its combination by going up. The event carries the moment
+//!   the key really went up. A key held back is reported by the library that
+//!   judged it: its release doesn't wait.
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows.
@@ -137,6 +139,18 @@ pub enum LostRelease {
     ReleaseFirst,
 }
 
+/// What the release of a key that is down waits for (`bounce`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Waits {
+    /// For nothing: the key began the instruction that is recorded. A press
+    /// right after it is a bounce all the same.
+    No,
+    /// For a bounce, or the press of another key.
+    Short,
+    /// [`GRACE_MS`], whatever other keys do: it ends or cuts a recording.
+    Long,
+}
+
 /// What the workflow hears.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyEvent {
@@ -164,14 +178,16 @@ pub enum KeyOn {
 #[derive(Debug, Clone)]
 pub struct KeyReports {
     lost_release: LostRelease,
-    /// The keys whose release ends or cuts a recording in the state the
-    /// workflow is in; every key's until somebody says it.
-    ending: Option<Vec<Keys>>,
+    /// What the releases of the keys down wait for in the state the workflow
+    /// is in. Until somebody says it, each waits [`GRACE_MS`] or for the press
+    /// of another key.
+    waits: Option<Vec<(Keys, Waits)>>,
     /// Handed in and not looked at yet.
     waiting: VecDeque<(Report, Keys)>,
     /// The keys that are down, in the order of their presses.
     down: Vec<DownKey>,
-    /// The presses of the last [`BOUNCE_MS`] of keys that went up since.
+    /// The keys that went up lately, each with the moment until which a press
+    /// of it is a bounce.
     lately: Vec<(Keys, u64)>,
     /// When it was asked last.
     asked_ms: u64,
@@ -253,7 +269,7 @@ impl KeyReports {
     pub fn new(lost_release: LostRelease) -> Self {
         Self {
             lost_release,
-            ending: None,
+            waits: None,
             waiting: VecDeque::new(),
             down: Vec::new(),
             lately: Vec::new(),
@@ -271,21 +287,40 @@ impl KeyReports {
         self.lost_release = lost_release;
     }
 
-    /// The combinations down whose release ends or cuts a recording from now
-    /// on; like [`Self::set_lost_release`] said again after each event that led
-    /// to another state.
-    pub fn set_ending<'k>(&mut self, combos: impl IntoIterator<Item = &'k str>) {
-        self.ending = Some(combos.into_iter().filter_map(Keys::of).collect());
+    /// What the releases of the keys down wait for from now on; like
+    /// [`Self::set_lost_release`] said again after each event that led to
+    /// another state.
+    pub fn set_waits<'k>(&mut self, waits: impl IntoIterator<Item = (&'k str, Waits)>) {
+        let read = |(combo, waits)| Some((Keys::of(combo)?, waits));
+        self.waits = Some(waits.into_iter().filter_map(read).collect());
     }
 
-    /// How long the release of `key` waits.
+    /// What the release of `key` waits for; none where nobody said it.
+    fn waits(&self, key: &DownKey) -> Option<Waits> {
+        let mut said = self.waits.as_ref()?.iter();
+        let of_it = said.find(|(keys, _)| keys.same_key(&key.keys));
+        // One let go of ends nothing any more.
+        let waits = of_it.filter(|_| !key.silent).map(|(_, waits)| *waits);
+        Some(waits.unwrap_or(Waits::Short))
+    }
+
     fn grace_ms(&self, key: &DownKey) -> u64 {
-        let ending = self.ending.as_ref();
-        let ends = |ending: &Vec<Keys>| ending.iter().any(|keys| keys.same_key(&key.keys));
-        match ending.is_none_or(ends) {
-            true => GRACE_MS,
-            false => SHORT_GRACE_MS,
+        match self.waits(key) {
+            Some(Waits::No) => 0,
+            Some(Waits::Short) => SHORT_GRACE_MS,
+            Some(Waits::Long) | None => GRACE_MS,
         }
+    }
+
+    /// `key` is up: a press of it is a bounce for a while.
+    fn went_up(&mut self, key: DownKey) {
+        let at_once = self.waits(&key) == Some(Waits::No);
+        let quiet = key
+            .up
+            .filter(|_| at_once)
+            .map(|up| up.at_ms + SHORT_GRACE_MS);
+        let until = (key.since_ms + BOUNCE_MS).max(quiet.unwrap_or_default());
+        self.lately.push((key.keys, until));
     }
 
     /// Takes in what was reported. Hand in every report there is before
@@ -313,17 +348,16 @@ impl KeyReports {
             let until = self.waiting.front().map_or(now_ms, |(next, _)| next.at_ms);
             self.forget_silently_up(until);
             match self.due(&hold_ms) {
-                Some(Due::Hold(index, at)) if at <= until => {
+                Some((Due::Hold(index, at), ready)) if ready <= until => {
                     self.down[index].hold = Hold::Passed;
                     let name = self.down[index].name.clone();
                     return Some(self.tell(KeyOn::Hold, name, at));
                 }
-                Some(Due::Release(index, up))
-                    if up.is_over(until, self.grace_ms(&self.down[index])) =>
-                {
+                Some((Due::Release(index, up), ready)) if ready <= until => {
                     let key = self.down.remove(index);
-                    self.lately.push((key.keys, key.since_ms));
-                    return Some(self.tell(KeyOn::Release, key.name, up.at_ms));
+                    let name = key.name.clone();
+                    self.went_up(key);
+                    return Some(self.tell(KeyOn::Release, name, up.at_ms));
                 }
                 _ => {}
             }
@@ -344,10 +378,7 @@ impl KeyReports {
         if let Some((next, _)) = self.waiting.front() {
             return Some(next.at_ms);
         }
-        let event = self.due(&hold_ms).map(|due| match due {
-            Due::Hold(_, at) => at,
-            Due::Release(index, up) => up.at_ms + self.grace_ms(&self.down[index]),
-        });
+        let event = self.due(&hold_ms).map(|(_, ready)| ready);
         let read = (self.down.iter().any(|key| key.unheard)).then(|| self.asked_ms + READ_EVERY_MS);
         // A key let go of brings no event, but it is down until it is up.
         let silent = self.down.iter().filter(|key| key.silent);
@@ -415,7 +446,7 @@ impl KeyReports {
         while let Some(key) = self.down.get(index) {
             if key.is_silently_up(now_ms, self.grace_ms(key)) {
                 let key = self.down.remove(index);
-                self.lately.push((key.keys, key.since_ms));
+                self.went_up(key);
             } else {
                 index += 1;
             }
@@ -444,23 +475,45 @@ impl KeyReports {
         }
     }
 
-    /// The earliest hold time and release of the keys that are down, by the
-    /// moment it passes or went up: a release that may still be taken back
-    /// holds up the hold times after it.
-    fn due(&self, hold_ms: &impl Fn(&str) -> Option<u64>) -> Option<Due> {
+    /// What time brings next to the keys that are down, and from when on it
+    /// counts. The hold times and releases come by the moment they passed or
+    /// went up: a release that may still be taken back holds up the hold times
+    /// after it. Only one that waits whatever other keys do holds up nothing.
+    fn due(&self, hold_ms: &impl Fn(&str) -> Option<u64>) -> Option<(Due, u64)> {
         let keys = self.down.iter().enumerate().filter(|(_, key)| !key.silent);
         let holds = keys.clone().filter_map(|(index, key)| {
             let clock = (key.hold == Hold::Clock).then(|| hold_ms(&key.name));
             let at = key.since_ms + clock.flatten()?;
-            Some(Due::Hold(index, at))
+            let is_up = key.up.is_some_and(|up| up.at_ms < at);
+            (!is_up).then_some((Due::Hold(index, at), at))
         });
-        let releases = keys.filter_map(|(index, key)| Some(Due::Release(index, key.up?)));
+        let releases = keys.filter_map(|(index, key)| {
+            let up = key.up?;
+            let waits = if up.settled { 0 } else { self.grace_ms(key) };
+            Some((Due::Release(index, up), up.at_ms + waits))
+        });
+        let alone = |due: &Due| match due {
+            Due::Release(index, up) => !up.settled && self.waits_alone(&self.down[*index]),
+            Due::Hold(..) => false,
+        };
+        let (alone, others): (Vec<_>, Vec<_>) =
+            holds.chain(releases).partition(|(due, _)| alone(due));
         // Of the same moment the hold times first, the older press's first,
         // and the releases as they were reported.
-        holds.chain(releases).min_by_key(|due| match due {
+        let first = others.into_iter().min_by_key(|(due, _)| match due {
             Due::Hold(index, at) => (*at, 0, *index as u64),
             Due::Release(_, up) => (up.at_ms, 1, up.order),
-        })
+        });
+        let waiting = alone.into_iter().min_by_key(|(_, ready)| *ready);
+        first
+            .into_iter()
+            .chain(waiting)
+            .min_by_key(|(_, ready)| *ready)
+    }
+
+    /// Whether the release of `key` waits whatever other keys do.
+    fn waits_alone(&self, key: &DownKey) -> bool {
+        self.waits(key) == Some(Waits::Long)
     }
 
     /// Whether the next report brings an event of its own, or may once the
@@ -480,28 +533,34 @@ impl KeyReports {
             What::Up => key.is_some_and(|key| key.held_back && !key.silent && key.up.is_none()),
             What::Unheard => false,
         };
-        let mut settled = false;
-        if brings_one {
-            for key in self.down.iter_mut().filter(|key| !key.silent) {
-                if let Some(up) = key.up.as_mut().filter(|up| !up.settled) {
-                    up.settled = true;
-                    settled = true;
-                }
+        if !brings_one {
+            return false;
+        }
+        let own = self.index_of(keys);
+        let settles = |(index, key): &(usize, &DownKey)| {
+            let waits = key.up.is_some_and(|up| !up.settled);
+            waits && !key.silent && (own == Some(*index) || !self.waits_alone(key))
+        };
+        let keys = self.down.iter().enumerate();
+        let settling: Vec<usize> = keys.filter(settles).map(|(index, _)| index).collect();
+        for index in &settling {
+            if let Some(up) = self.down[*index].up.as_mut() {
+                up.settled = true;
             }
         }
-        settled
+        !settling.is_empty()
     }
 
     /// What a press of `keys` at `at_ms` is.
     fn press(&self, down: Down, keys: &Keys, at_ms: u64) -> Press {
-        let bounces = |pressed_ms: u64| !down.held_back && at_ms < pressed_ms + BOUNCE_MS;
+        let bounces = |until_ms: u64| !down.held_back && at_ms < until_ms;
         let Some(index) = self.index_of(keys) else {
             if down.repeat == Repeat::Yes {
                 return Press::Nothing;
             }
             let mut lately = self.lately.iter();
             let bounced = lately.find(|(key, at)| key.same_key(keys) && bounces(*at));
-            return bounced.map_or(Press::New, |(_, at)| Press::Bounce(*at));
+            return bounced.map_or(Press::New, |(_, until)| Press::Bounce(until - BOUNCE_MS));
         };
         let key = &self.down[index];
         if let Some(up) = key.up {
@@ -512,7 +571,7 @@ impl KeyReports {
             };
         }
         // Read and found down before this press was handed in: held on.
-        if down.repeat != Repeat::No || key.unheard || bounces(key.since_ms) {
+        if down.repeat != Repeat::No || key.unheard || bounces(key.since_ms + BOUNCE_MS) {
             return Press::Nothing;
         }
         // A key let go of has nothing to hold on to.
@@ -594,8 +653,7 @@ impl KeyReports {
 
     fn press_down(&mut self, report: Report, down: Down, keys: Keys) -> KeyEvent {
         let (name, at_ms) = (report.keys.clone(), report.at_ms);
-        self.lately
-            .retain(|(_, pressed_ms)| at_ms < pressed_ms + BOUNCE_MS);
+        self.lately.retain(|(_, until_ms)| at_ms < *until_ms);
         self.down.push(DownKey::of(report, down, keys));
         self.tell(KeyOn::Press, name, at_ms)
     }

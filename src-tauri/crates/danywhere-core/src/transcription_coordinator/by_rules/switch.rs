@@ -205,9 +205,9 @@ impl ByRules {
             false => LostRelease::ReleaseFirst,
         });
         if let Some(ready) = &self.ready {
-            let down = self.place.down.iter().map(|down| down.keys.as_str());
-            let ends = |keys: &&str| ready.evaluator.release_ends(&self.place, keys);
-            self.reports.set_ending(down.filter(ends));
+            let waits = ready.evaluator.release_waits(&self.place);
+            let waits = waits.iter().map(|(keys, waits)| (keys.as_str(), *waits));
+            self.reports.set_waits(waits);
         }
     }
 
