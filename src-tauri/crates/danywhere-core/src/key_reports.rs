@@ -66,7 +66,7 @@ pub struct Report {
     /// The combination as stored ("ctrl+space").
     pub keys: String,
     /// When it happened. One earlier than the report before it counts at
-    /// that one's moment.
+    /// that one's moment, one later than the moment it is asked for at that.
     pub at_ms: u64,
     pub what: What,
     /// DanyWhere sent the key itself: it is no event, neither its press nor
@@ -135,7 +135,8 @@ pub struct KeyEvent {
     pub keys: String,
     /// When it happened: for a release the moment the key went up, for a hold
     /// time the moment it passed, or, where the state that waits for it came
-    /// later, the moment of the event before. Never earlier than that.
+    /// later, the moment of the event before. Never earlier than that, unless
+    /// the clock itself went back.
     pub at_ms: u64,
     /// A release nobody heard, made up for at the next press.
     pub lost: bool,
@@ -272,7 +273,7 @@ impl KeyReports {
     /// workflow waits for in the state it is in now; `None` where it waits
     /// for none.
     pub fn next(&mut self, now_ms: u64, hold_ms: impl Fn(&str) -> Option<u64>) -> Option<KeyEvent> {
-        self.asked_ms = self.asked_ms.max(now_ms);
+        self.keep_to(now_ms);
         loop {
             // What time brings before the next report comes before it.
             let until = self.waiting.front().map_or(now_ms, |(next, _)| next.at_ms);
@@ -346,6 +347,29 @@ impl KeyReports {
         if let Some(index) = Keys::of(keys).and_then(|keys| self.index_of(&keys)) {
             self.down[index].silent = true;
         }
+    }
+
+    /// Nothing happened after `now_ms`: a report stamped later counts now, and
+    /// where the clock itself went back since it was asked last, everything
+    /// goes back with it, so that what is under way keeps its length.
+    fn keep_to(&mut self, now_ms: u64) {
+        let back = self.asked_ms.saturating_sub(now_ms);
+        self.asked_ms = now_ms;
+        if back > 0 {
+            let ups = self.down.iter_mut().filter_map(|key| key.up.as_mut());
+            for at_ms in ups.map(|up| &mut up.at_ms) {
+                *at_ms = at_ms.saturating_sub(back);
+            }
+            let presses = self.down.iter_mut().map(|key| &mut key.since_ms);
+            let lately = self.lately.iter_mut().map(|(_, at_ms)| at_ms);
+            for at_ms in presses.chain(lately).chain([&mut self.told_ms]) {
+                *at_ms = at_ms.saturating_sub(back);
+            }
+        }
+        for (report, _) in &mut self.waiting {
+            report.at_ms = report.at_ms.min(now_ms);
+        }
+        self.last_ms = self.last_ms.min(now_ms);
     }
 
     /// Those let go of that are really up by `now_ms`; like any key that went

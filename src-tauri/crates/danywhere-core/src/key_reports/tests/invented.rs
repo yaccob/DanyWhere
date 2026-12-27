@@ -167,3 +167,45 @@ fn a_key_let_go_of_that_goes_up_is_not_down_for_ever() {
     assert_eq!(reports.down(), Vec::<&str>::new());
     assert_eq!(reports.next_due(|_| Some(HOLD)), None);
 }
+
+/// One report stamped an hour ahead must not keep the next ones waiting for
+/// that hour.
+#[test]
+fn a_report_from_the_future_counts_now() {
+    const HOUR: u64 = 3_600_000;
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
+    reports.report(down(0, "f9"));
+    take(&mut reports, 0, None);
+    reports.report(up(HOUR, "f9"));
+    assert_eq!(take(&mut reports, 100, None), NOTHING);
+    assert_eq!(reports.next_due(|_| None), Some(150));
+    assert_eq!(take(&mut reports, 150, None), ["100 release f9"]);
+    reports.report(down(200, "f9"));
+    reports.report(up(260, "f9"));
+    assert_eq!(
+        take(&mut reports, 310, None),
+        ["200 press f9", "260 release f9"]
+    );
+}
+
+/// The clock itself goes back an hour: what is under way keeps its length.
+#[test]
+fn a_clock_that_goes_back_keeps_no_key_down() {
+    const HOUR: u64 = 3_600_000;
+    let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
+    reports.report(down(HOUR, "f9"));
+    assert_eq!(take(&mut reports, HOUR + 100, Some(HOLD)).len(), 1);
+    // 100 ms of its hold time were over by then.
+    assert_eq!(take(&mut reports, 1000, Some(HOLD)), NOTHING);
+    assert_eq!(reports.next_due(|_| Some(HOLD)), Some(1200));
+    assert_eq!(take(&mut reports, 1200, Some(HOLD)), ["1200 hold f9"]);
+    reports.report(up(1500, "f9"));
+    assert_eq!(take(&mut reports, 1500, Some(HOLD)), NOTHING);
+    assert_eq!(take(&mut reports, 1550, Some(HOLD)), ["1500 release f9"]);
+    // Nor does the quiet after a press last for that hour.
+    reports.report(down(HOUR, "f9"));
+    reports.report(up(HOUR + 10, "f9"));
+    assert_eq!(take(&mut reports, HOUR + 60, None).len(), 2);
+    reports.report(down(3000, "f9"));
+    assert_eq!(take(&mut reports, 3000, None), ["3000 press f9"]);
+}
