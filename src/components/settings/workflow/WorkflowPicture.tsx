@@ -12,14 +12,15 @@ import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
 import { OneOf } from "./OneOf";
+import { LitParts } from "./LitParts";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
   dimmedAt,
-  linesOf,
   meantNow,
   partAt,
   samePart,
+  waysOf,
   type Meant,
 } from "./belongingLines";
 import { StrongLines } from "./StrongLines";
@@ -584,7 +585,12 @@ export const WorkflowPicture: React.FC<Props> = ({
     stand: keyed ? stand : null,
     listed: focused,
   });
-  const strong = useMemo(() => linesOf(drawn, meant), [drawn, meant]);
+  const ways = useMemo(() => waysOf(drawn, meant), [drawn, meant]);
+  /** The part the keyboard is at, in the picture or in the list: a frame
+   * tells it from all the others lit with it. */
+  const inList = pointed || focused?.kind === "line" ? null : focused;
+  const inPicture = seeks || !pointed ? stand : null;
+  const framed = keyed ? inPicture : inList;
 
   /** Where `at` of the picture lies in the frame now. */
   const inFrame = (at: DrawnAt): Rect => {
@@ -1239,6 +1245,9 @@ export const WorkflowPicture: React.FC<Props> = ({
             sentence ? `${saysId}stand ${saysId}keys` : undefined
           }
           data-by-keys={byKeys ? "" : undefined}
+          data-ways={
+            ways.boxes.length + ways.circles.length > 0 ? "" : undefined
+          }
           // The diagram reads from left to right in every language.
           dir="ltr"
           aria-label={label}
@@ -1329,7 +1338,7 @@ export const WorkflowPicture: React.FC<Props> = ({
           >
             <div
               data-testid="workflow-svg"
-              data-dimmed={strong.length > 0 ? "" : undefined}
+              data-dimmed={ways.lines.length > 0 ? "" : undefined}
               style={{ "--dimmed": dimmedAt(scale) } as React.CSSProperties}
               // Dimmed are the lines and their heads alone, with the short one
               // and its ball that lead back to rest (the only ones in a box
@@ -1343,14 +1352,15 @@ export const WorkflowPicture: React.FC<Props> = ({
               className="absolute"
               style={{ left: room.left, top: room.top }}
             >
-              <StrongLines drawn={drawn} scale={scale} lines={strong} />
+              <StrongLines drawn={drawn} scale={scale} lines={ways.lines} />
+              <LitParts drawn={drawn} scale={scale} ways={ways} />
               <PictureMarks
                 drawn={drawn}
                 scale={scale}
                 takes={takes}
                 chosen={chosen}
                 changed={changed}
-                stand={keyed && (seeks || !pointed) ? stand : null}
+                stand={framed}
               />
             </div>
           </div>
