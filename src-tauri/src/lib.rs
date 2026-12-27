@@ -157,7 +157,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         // DanyWhere: once the server lets the person in, after a start and
         // whenever its list changes, the app chooses the server's model for
         // the person's languages where none can run (`server_model_choice`).
-        server_model_choice::follow(app_handle, &sharplight);
+        server_model_choice::follow(app_handle, &sharplight, &model_manager);
         // DanyWhere (253 a): and the model the server post-processes with,
         // where the person never chose (`server_post_process_choice`).
         server_post_process_choice::follow(app_handle, &sharplight);
