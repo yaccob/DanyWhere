@@ -43,10 +43,14 @@ fn does_more(own: &Value, theirs: &Value) -> bool {
 /// with, which goes where it has exactly the same keys. `before` is the list
 /// the profile had: where the defaults' stood there on these keys and came
 /// first (a file from before this rule), it keeps the press if the own one
-/// would send more, so that reading a file sends nothing new.
+/// would send more, so that reading a file sends nothing new, and if the
+/// two overlap in part, so that the presses only it has aren't lost.
+/// `drawn`: the profile runs a workflow a person changed, noted beside its
+/// lists; what stood there stays then, or it would be made anew from them.
 pub(super) fn own_first(
     mut merged: Vec<(String, Value, bool)>,
     before: &[(String, Value)],
+    drawn: bool,
 ) -> Vec<(String, Value, bool)> {
     let at_before = |id: &str| before.iter().position(|(other, _)| other == id);
     let own: Vec<String> = merged.iter().filter(|e| e.2).map(|e| e.0.clone()).collect();
@@ -60,11 +64,12 @@ pub(super) fn own_first(
             let (their_id, theirs, is_own) = &merged[index];
             let stood = find(before, their_id).is_some_and(|was| keys(was) == keys(theirs))
                 && at_before(their_id) < at_before(&id);
-            if *is_own || !meet(theirs, &entry) || (stood && does_more(&entry, theirs)) {
+            let same = identical_press(keys(theirs), keys(&entry));
+            let stays = stood && (drawn || !same || does_more(&entry, theirs));
+            if *is_own || !meet(theirs, &entry) || stays {
                 index += 1;
                 continue;
             }
-            let same = identical_press(keys(theirs), keys(&entry));
             if index < at {
                 let own = merged.remove(at);
                 merged.insert(index, own);

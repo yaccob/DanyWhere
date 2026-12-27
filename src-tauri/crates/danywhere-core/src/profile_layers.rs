@@ -390,6 +390,9 @@ fn effective_fields(
 ) -> Fields {
     let mut effective = profile.clone();
     let coupled = OwnEntries::default();
+    let workflow = profile.get(WORKFLOW_FIELD).filter(|w| !w.is_null());
+    let drawn = own.contains(WORKFLOW_FIELD)
+        && workflow.is_some_and(|w| !crate::workflow::stored::lossless(w));
     for (field, default) in defaults.iter().filter(|f| f.0 != WORKFLOW_FIELD) {
         let value = match list_key(lists, field) {
             Some(key) => {
@@ -402,7 +405,8 @@ fn effective_fields(
                     let is_own = |(id, entry)| (own.own.contains(&id), id, entry);
                     let merged = entries(key, Some(&merged)).into_iter().map(is_own);
                     let merged = merged.map(|(is_own, id, entry)| (id, entry, is_own));
-                    let settled = own_keys::own_first(merged.collect(), &entries(key, Some(mine)));
+                    let before = entries(key, Some(mine));
+                    let settled = own_keys::own_first(merged.collect(), &before, drawn);
                     assemble(key, settled.into_iter().map(|e| (e.0, e.1)).collect())
                 }
             }

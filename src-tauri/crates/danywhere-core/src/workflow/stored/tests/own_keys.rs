@@ -6,12 +6,13 @@
 use super::*;
 use crate::end_keys::EndKey;
 use crate::profile_layers::{set_default_values, set_profile_values, Scope};
-use crate::settings::PostProcessMode;
+use crate::settings::{LLMPrompt, PostProcessMode};
 use crate::start_keys::StartKey;
 use crate::workflow::edit::Edit;
 use crate::workflow::{On, Origin};
 
 mod at_random;
+mod kept;
 
 pub(super) const WORK: &str = "profile_1795300000001";
 /// Follows the defaults in everything.
@@ -748,7 +749,22 @@ fn an_own_start_shortcut_takes_the_place_of_the_defaults_first_one() {
 
 /// The profile of `rig`, exported and imported in `into`; its id there.
 fn imported(rig: &Rig, into: &mut Rig) -> String {
-    let text = crate::profile_transfer::export_text(&rig.settings, WORK, None).unwrap();
+    // The prompts of [`WAYS`] exist on both sides: a file brings none that
+    // its library doesn't hold.
+    let with_prompts = |settings: &mut AppSettings| {
+        for id in ["their_prompt", "own_prompt"] {
+            settings.post_process_prompts.retain(|p| p.id != id);
+            settings.post_process_prompts.push(LLMPrompt {
+                id: id.to_string(),
+                name: id.to_string(),
+                prompt: format!("{id}: ${{output}}"),
+            });
+        }
+    };
+    let mut there = rig.settings.clone();
+    with_prompts(&mut there);
+    with_prompts(&mut into.settings);
+    let text = crate::profile_transfer::export_text(&there, WORK, None).unwrap();
     let mut id = None;
     into.store(|settings| {
         let (mut profile, key) =
