@@ -47,7 +47,7 @@ export const CircleNameField: React.FC<{
   };
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id}>{t("settings.workflow.edit.circleName")}</label>
+      <label htmlFor={id}>{t("settings.workflow.possible.nameHere")}</label>
       <Input
         id={id}
         variant="compact"

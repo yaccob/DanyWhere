@@ -1,0 +1,50 @@
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { combinationNamer } from "@/lib/keyLock";
+import type { OSType } from "@/lib/utils/keyboard";
+import { Button } from "../../ui/Button";
+import { NEW, type Impossible, type StateExit } from "./stateExit";
+
+const P = "settings.workflow.possible";
+
+/**
+ * DanyWhere: said in the form of an exit, at once and where it was chosen,
+ * why what is chosen can't be, with what can be instead, a press away. What
+ * `HeldInstead` says of a state that takes a key for held isn't said here.
+ */
+export const ImpossibleHere: React.FC<{
+  why: Impossible | null;
+  os: OSType;
+  onInstead: (part: Partial<StateExit>) => void;
+}> = ({ why, os, onInstead }) => {
+  const { t, i18n } = useTranslation();
+  if (!why || why.kind === "needsHeld") return null;
+  const named = combinationNamer(os, t, i18n.language);
+  const keys = Array.isArray(why.keys)
+    ? new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
+        why.keys.map(named),
+      )
+    : named(why.keys);
+  const instead: Partial<StateExit> | null =
+    why.kind === "stillDown"
+      ? { on: "release", keys: why.keys, does: "", to: "" }
+      : why.kind === "restPress"
+        ? { on: "tap" }
+        : why.kind === "restKeys"
+          ? { to: NEW }
+          : null;
+  return (
+    <div role="status" className="space-y-1" data-testid="workflow-impossible">
+      <p className="text-error">{t(`${P}.${why.kind}`, { keys })}</p>
+      {instead && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onInstead(instead)}
+        >
+          {t(`${P}.${why.kind}Instead`)}
+        </Button>
+      )}
+    </div>
+  );
+};

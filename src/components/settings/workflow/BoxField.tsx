@@ -21,6 +21,7 @@ import { ExitPieces } from "./ExitPieces";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
+import { downAfter, keysDownAt } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
 import { TakesFromTyping } from "./TakesFromTyping";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
@@ -223,8 +224,11 @@ export const BoxField: React.FC<
           drawn={drawn}
           os={os}
           circle={turnedDown}
-          from={first.from}
-          keys={first.keys}
+          down={downAfter(
+            keysDownAt(editing, [first.from]),
+            first.on,
+            first.keys,
+          )}
           onInstead={(free) => void lead(free)}
         />
       )}

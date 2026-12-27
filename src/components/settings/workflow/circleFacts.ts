@@ -1,27 +1,31 @@
 /**
  * DanyWhere: what the page "Workflow" knows of a circle beside its number:
- * its name, whether a recording runs in it and which, which keys it takes
- * for granted as down, how a recording in it can end and whether a command
- * from outside ends it. Read from the
+ * its name, whether a recording runs in it and which, how a recording in it
+ * can end and whether a command from outside ends it; which keys are down
+ * there says `possibleHere.ts`. Read from the
  * stored workflow (`get_workflow_editing`), never from the picture.
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { hasTypingGuard } from "@/lib/keyRegistration";
-import { identicalPress } from "@/lib/keyPress";
+import { keysAt, keysDownAt } from "./possibleHere";
 import { stepsOf } from "./stepsOfExit";
 
 /** What runs in a circle, as `EditableExit.phase` names it. */
 export type CirclePhase = "idle" | "secret" | "text" | "instruction";
 
-/** The phase of `circle`: every one has a way out, which names it. */
+/** The phase of `circle`, as the program says it (`keys_at`), else as a way
+ * out of it names it. */
 export const phaseOfCircle = (
   editing: Pick<WorkflowEditing, "exits">,
   circle: number,
 ): CirclePhase =>
   circle === 0
     ? "idle"
-    : ((editing.exits.find((exit) => exit.from === circle)
-        ?.phase as CirclePhase) ?? "idle");
+    : (keysAt(editing, circle)?.phase ??
+      (editing.exits.find((exit) => exit.from === circle)?.phase as
+        | CirclePhase
+        | undefined) ??
+      "idle");
 
 /** The circles in `phase`, in the workflow's order. */
 export const circlesIn = (
@@ -47,27 +51,9 @@ export const noCommandEnds = (
       ),
   );
 
-/** The keys `circle` waits for the release or the hold time of: whoever is
- * in it holds them. */
-export const heldIn = (
-  editing: Pick<WorkflowEditing, "exits">,
-  circle: number,
-): string[] => {
-  const keys: string[] = [];
-  for (const exit of editing.exits)
-    if (
-      exit.from === circle &&
-      (exit.on === "release" || exit.on === "time") &&
-      exit.keys !== null &&
-      !keys.some((other) => identicalPress(other, exit.keys!))
-    )
-      keys.push(exit.keys);
-  return keys;
-};
-
 /** The circle a recording goes on in with no key held, in the place of
  * `circle`: where letting go of its key leads without ending it, else the
- * first of the same phase that waits for no key. */
+ * first of the same phase in which no key is down. */
 export const freeInstead = (
   editing: Pick<WorkflowEditing, "exits" | "circles">,
   circle: number,
@@ -76,48 +62,29 @@ export const freeInstead = (
   const free = (other: number) =>
     other !== circle &&
     phaseOfCircle(editing, other) === phase &&
-    heldIn(editing, other).length === 0;
+    keysDownAt(editing, [other]).length === 0;
   const tapped = editing.exits.find(
     (exit) => exit.from === circle && exit.on === "release" && free(exit.to),
   );
   return tapped?.to ?? editing.circles.find(free) ?? null;
 };
 
-/** The key `circle` takes for granted that isn't down on the way there from
- * `from` by the press of `keys`; null where the way is good. */
-export const missingKey = (
-  editing: Pick<WorkflowEditing, "exits">,
-  circle: number,
-  from: number,
-  keys: string,
-): string | null => {
-  const down = [keys, ...heldIn(editing, from)];
-  return (
-    heldIn(editing, circle).find(
-      (held) => !down.some((other) => identicalPress(other, held)),
-    ) ?? null
-  );
-};
-
 /** The ends a recording in `phase` has in the workflow, one exit for each
- * end the dictation reads alike: first those pressed with no key held. */
+ * end the dictation reads alike. */
 export const endsOf = (
   editing: Pick<WorkflowEditing, "exits">,
   phase: CirclePhase,
 ): EditableExit[] => {
-  const first = (exit: EditableExit) =>
-    exit.on === "press" && heldIn(editing, exit.from).length === 0 ? 0 : 1;
   const ends: EditableExit[] = [];
-  for (const exit of editing.exits
-    .filter(
-      (exit) =>
-        exit.end !== null &&
-        exit.phase === phase &&
-        (exit.on === "press" || exit.on === "release") &&
-        stepsOf(exit).some((step) => step.do === "stop_recording"),
+  for (const exit of editing.exits)
+    if (
+      exit.end !== null &&
+      exit.phase === phase &&
+      (exit.on === "press" || exit.on === "release") &&
+      stepsOf(exit).some((step) => step.do === "stop_recording") &&
+      !ends.some((other) => other.end === exit.end)
     )
-    .sort((a, b) => first(a) - first(b)))
-    if (!ends.some((other) => other.end === exit.end)) ends.push(exit);
+      ends.push(exit);
   return ends;
 };
 

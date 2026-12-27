@@ -1,0 +1,336 @@
+// The program's side of the page "Workflow" as far as the form of a new exit
+// needs it: a workflow made of the changes the page hands over, which keys
+// are down in each of its states (`keys_at`), and its diagram. It refuses
+// what the program refuses of a key that is down. For tests and pictures of
+// the page only; what the program really does its own tests hold.
+import type {
+  CircleName,
+  EditableExit,
+  JsonValue,
+  WorkflowEditing,
+  WorkflowMoves,
+  WorkflowTransition,
+  WorkflowView,
+} from "@/bindings";
+import { mainKeyOf } from "@/lib/keyPress";
+import type { CirclePhase } from "../circleFacts";
+import type { KeyDownAt, KeysAt } from "../possibleHere";
+import { phaseThrough } from "../stateExit";
+import { asDrawn, stepsOf } from "../stepsOfExit";
+import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
+
+interface Down {
+  keys: string;
+  held: boolean;
+}
+/** A state with the keys that are down in it. */
+interface Place {
+  circle: number;
+  down: Down[];
+}
+
+const mainName = (keys: string) => {
+  const main = mainKeyOf(keys);
+  return main.startsWith("modifiers ") ? keys : main;
+};
+const same = (a: string, b: string) => mainKeyOf(a) === mainKeyOf(b);
+const nameOf = ({ circle, down }: Place) =>
+  JSON.stringify([
+    circle,
+    down.map(({ keys, held }) => `${mainKeyOf(keys)} ${held}`).sort(),
+  ]);
+
+/** Where `exit` leads from `place`; null where its key can't do that. */
+const stepTo = (exit: EditableExit, { down }: Place): Place | null => {
+  const keys = exit.keys ?? "";
+  const others = down.filter((one) => !same(one.keys, keys));
+  const own = down.find((one) => same(one.keys, keys));
+  switch (exit.on) {
+    case "command":
+      return { circle: exit.to, down };
+    case "press":
+      return own
+        ? null
+        : { circle: exit.to, down: [...others, { keys, held: false }] };
+    case "release":
+      return own ? { circle: exit.to, down: others } : null;
+    default:
+      return own && !own.held
+        ? { circle: exit.to, down: [...others, { ...own, held: true }] }
+        : null;
+  }
+};
+
+/** Every state with the keys that can be down in it, from rest on. */
+const placesOf = (exits: EditableExit[]): Place[] => {
+  const places: Place[] = [{ circle: 0, down: [] }];
+  const seen = new Set(places.map(nameOf));
+  for (const place of places)
+    for (const exit of exits) {
+      if (exit.from !== place.circle) continue;
+      const next = stepTo(exit, place);
+      // Rest is without keys, also where a workflow of before leads there
+      // with one down.
+      const there = next && next.circle === 0 ? { ...next, down: [] } : next;
+      if (!there || seen.has(nameOf(there))) continue;
+      seen.add(nameOf(there));
+      places.push(there);
+    }
+  return places;
+};
+
+/** Which keys are down in each state, as the program says it. */
+export const keysAtOf = (
+  editing: Pick<WorkflowEditing, "exits" | "circles">,
+): KeysAt[] => {
+  const places = placesOf(editing.exits);
+  const phases = new Map<number, CirclePhase>([[0, "idle"]]);
+  for (const { circle } of places)
+    for (const exit of editing.exits)
+      if (exit.from === circle && !phases.has(exit.to))
+        phases.set(
+          exit.to,
+          phaseThrough(stepsOf(exit), phases.get(circle) ?? "idle"),
+        );
+  const toRest = new Set([0]);
+  for (let more = true; more; ) {
+    more = false;
+    for (const { from, to } of editing.exits)
+      if (toRest.has(to) && !toRest.has(from)) {
+        toRest.add(from);
+        more = true;
+      }
+  }
+  return editing.circles.map((circle) => {
+    const ways = places.filter((place) => place.circle === circle);
+    const all = ways.flatMap(({ down }) => down);
+    const down: KeyDownAt[] = [];
+    for (const { keys } of all) {
+      if (down.some((one) => same(one.keys, keys))) continue;
+      const own = all.filter((one) => same(one.keys, keys));
+      const always = own.length === ways.length;
+      down.push({
+        keys,
+        main_key: mainName(keys),
+        always,
+        held: own.every((one) => one.held),
+        pressable: !always,
+      });
+    }
+    return {
+      circle,
+      phase: phases.get(circle) ?? "idle",
+      down,
+      leads_to_rest: toRest.has(circle),
+    };
+  });
+};
+
+/** `editing` with what the program says of its keys, where it doesn't yet. */
+export const withKeysAt = <E extends WorkflowEditing>(editing: E): E =>
+  "keys_at" in editing ? editing : { ...editing, keys_at: keysAtOf(editing) };
+
+const PIECES: WorkflowView["pieces"] = {
+  text: { along: true, after: "disabled" },
+  context: { along: true, after: "kept" },
+};
+
+export interface Pretended {
+  exits: EditableExit[];
+  names: CircleName[];
+}
+
+/** Rest, and nothing else. */
+export const NOTHING_YET: Pretended = { exits: [], names: [] };
+
+/** What the page reads of `workflow` to change it. */
+export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
+  const circles = [
+    ...new Set([0, ...exits.flatMap(({ from, to }) => [from, to])]),
+  ].sort((a, b) => a - b);
+  const defaults = { earlier_dictations: false, pieces: PIECES };
+  const editing = {
+    editable: true,
+    runs: true,
+    changed: true,
+    hold_ms: 300,
+    own_entries: 0,
+    circles,
+    circle_names: names,
+    exits,
+    defaults,
+    factory: defaults,
+    parameters: [],
+  } as WorkflowEditing;
+  const keys_at = keysAtOf(editing);
+  const phase = new Map(keys_at.map((one) => [one.circle, one.phase]));
+  return {
+    ...editing,
+    exits: exits.map((exit) => ({ ...exit, phase: phase.get(exit.from)! })),
+    keys_at,
+  } as WorkflowEditing;
+};
+
+/** What the page reads of `workflow` to draw it. */
+export const viewOf = ({ exits }: Pretended): WorkflowView => {
+  // The hold time alone tells no two states of a circle apart.
+  const places = placesOf(exits).map(({ circle, down }) => ({
+    circle,
+    down: down.map(({ keys }) => ({ keys, held: false })),
+  }));
+  const drawn = places.filter(
+    (place, at) =>
+      places.findIndex((one) => nameOf(one) === nameOf(place)) === at,
+  );
+  const indexOf = (place: Place) => {
+    const down = place.down.map(({ keys }) => ({ keys, held: false }));
+    return drawn.findIndex((one) => nameOf(one) === nameOf({ ...place, down }));
+  };
+  const transitions: WorkflowTransition[] = drawn.flatMap((place, from) =>
+    exits.flatMap((exit) => {
+      const next =
+        exit.from === place.circle && exit.on !== "command"
+          ? stepTo(exit, place)
+          : null;
+      if (!next) return [];
+      const keys = exit.keys ?? "";
+      return [
+        {
+          from,
+          on: exit.on as WorkflowMoves,
+          keys,
+          main_key: mainName(keys),
+          modifiers:
+            exit.on === "press"
+              ? keys
+                  .split("+")
+                  .slice(0, -1)
+                  .map((part) => (part === "alt" ? "option" : part))
+              : [],
+          to: next.circle === 0 ? null : indexOf(next),
+          exit: exit.id,
+          steps: stepsOf(exit).map(asDrawn),
+        },
+      ];
+    }),
+  );
+  return {
+    follows_defaults: false,
+    hold_ms: 300,
+    pieces: PIECES,
+    diagram: {
+      states: drawn.map(({ circle, down }) => ({
+        circle,
+        held: down.map(({ keys }) => keys),
+        main_keys: down.map(({ keys }) => mainName(keys)),
+      })),
+      transitions,
+    },
+    exit_pieces: [],
+    hints: [],
+    prompts: [],
+    unregistered: [],
+    unreached_states: [],
+    unreached_transitions: [],
+    left_out: [],
+    cancel_keys: "escape",
+    keys_unheard: null,
+    without_end: [],
+  } as unknown as WorkflowView;
+};
+
+/** `workflow` after `edit`, or the code it is refused with. */
+export const editedBy = (
+  workflow: Pretended,
+  edit: WorkflowEdit,
+): Pretended | string => {
+  let { exits, names } = structuredClone(workflow);
+  const news = new Map<number, number>();
+  const circle = (target: WorkflowTarget): number => {
+    if ("circle" in target) return target.circle;
+    const known = news.get(target.new);
+    if (known !== undefined) return known;
+    const next =
+      Math.max(0, ...news.values(), ...exits.flatMap((e) => [e.from, e.to])) +
+      1;
+    news.set(target.new, next);
+    return next;
+  };
+  const make = (one: WorkflowEdit): void => {
+    switch (one.op) {
+      case "several":
+        return one.edits.forEach(make);
+      case "add_exit": {
+        const from = circle(one.from);
+        const to = circle(one.to);
+        let n = 1;
+        while (exits.some(({ id }) => id === `w${n}`)) n += 1;
+        const ends = (one.steps as { do: string }[]).some(
+          (step) => step.do === "stop_recording",
+        );
+        exits.push({
+          id: `w${n}`,
+          from,
+          on: one.on,
+          keys: one.keys,
+          ms: null,
+          to,
+          steps: one.steps as JsonValue,
+          pieces: null,
+          end: ends
+            ? (exits.find(({ id }) => id === one.like)?.end ?? `own w${n}`)
+            : null,
+          phase: "idle",
+          entry: null,
+        });
+        return;
+      }
+      case "set_circle_name": {
+        const named = circle(one.circle);
+        names = names.filter((name) => name.circle !== named);
+        if (one.name) names.push({ circle: named, name: one.name });
+        return;
+      }
+      case "remove_exit":
+        exits = exits.filter(({ id }) => id !== one.exit);
+        return;
+      case "set_event":
+        exits = exits.map((exit) =>
+          exit.id === one.exit ? { ...exit, on: one.on, keys: one.keys } : exit,
+        );
+        return;
+      case "set_target": {
+        const to = circle(one.to);
+        exits = exits.map((exit) =>
+          exit.id === one.exit ? { ...exit, to } : exit,
+        );
+        return;
+      }
+      default:
+        throw new Error(`The pretended program knows no ${one.op}`);
+    }
+  };
+  make(edit);
+  const places = placesOf(exits);
+  exits = exits.filter(({ from }) =>
+    places.some((place) => place.circle === from),
+  );
+  for (const exit of exits) {
+    const ways = places.filter(({ circle: at }) => at === exit.from);
+    const next = ways.map((place) => stepTo(exit, place));
+    if (next.every((one) => one === null))
+      return exit.on === "press"
+        ? `key-still-down:${exit.keys}`
+        : exit.on === "time"
+          ? `key-already-held:${exit.keys}`
+          : "breaks:release-without-press";
+    const left = next.find((one) => one?.circle === 0 && one.down.length);
+    if (left) return `rest-with-key-down:${left.down[0].keys}`;
+  }
+  return {
+    exits: editingOf({ exits, names }).exits,
+    names: names.filter((name) =>
+      places.some((place) => place.circle === name.circle),
+    ),
+  };
+};

@@ -3516,7 +3516,40 @@
         "count_many": "{{count}} Hinweise",
         "count_other": "{{count}} Hinweise"
       },
-      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts."
+      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
+      "possible": {
+        "events": {
+          "tap": "antippen",
+          "press": "niederdrücken",
+          "time": "festhalten",
+          "release": "loslassen"
+        },
+        "eventIs": {
+          "tap": "Drücken und gleich wieder loslassen.",
+          "press": "Nur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
+          "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist.",
+          "release": "Die Taste geht wieder nach oben."
+        },
+        "whichKey": "Taste",
+        "stillDown": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
+        "stillDownInstead": "„loslassen“ nehmen",
+        "taken": "{{keys}} hat in diesem Zustand dafür schon einen Kasten. Nimm eine andere Taste oder ändere diesen Kasten.",
+        "restPress": "Die Ruhe beginnt erst, wenn {{keys}} wieder oben ist. Bei „antippen“ gehört das Loslassen dazu.",
+        "restPressInstead": "„antippen“ nehmen",
+        "restKeys": "Die Ruhe beginnt erst, wenn auch {{keys}} losgelassen ist. Führe zuerst zu einem neuen Zustand und füge dort das Loslassen hinzu.",
+        "restKeysInstead": "Zu einem neuen Zustand führen",
+        "tapped": "Drücken und Loslassen von {{keys}} werden zusammen angelegt.",
+        "newAfterTap": "Er gilt, sobald {{keys}} gedrückt und wieder losgelassen ist. Beides wird mit angelegt, ebenso der Weg zurück.",
+        "newState": "Der Weg zurück wird mit angelegt. Weitere Ausgänge fügst du danach am Kreis des neuen Zustands hinzu.",
+        "needsRelease": "Er gilt, solange {{keys}} unten ist. Er braucht noch ein „loslassen“: Das schlägt sein Formular als Nächstes vor.",
+        "leftBy": "Diesen Zustand verlässt: {{keys}} antippen",
+        "endedBy": "Beenden mit: {{keys}} antippen",
+        "thenText": "Danach",
+        "backTo": "Zurück zu",
+        "textOnlyHistory": "nur in den Verlauf",
+        "asThere": "Wie bei „{{exit}}“ in {{circle}}",
+        "nameHere": "Name dieses Zustands"
+      }
     }
   },
   "footer": {

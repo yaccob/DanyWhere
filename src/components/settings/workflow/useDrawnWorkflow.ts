@@ -248,7 +248,10 @@ export const useDrawnWorkflow = (
               state.circles.some((circle) => added.from.includes(circle)),
           ),
       );
-      if (box) next = addedAt = { kind: "box", k: box.k };
+      const state =
+        added.thenState && drawn.states.find((one) => one.number === box?.to);
+      if (state) next = addedAt = { kind: "circle", id: state.id };
+      else if (box) next = addedAt = { kind: "box", k: box.k };
     }
     setShown({
       ...read,

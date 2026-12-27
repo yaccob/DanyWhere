@@ -1,0 +1,79 @@
+/**
+ * DanyWhere: what an exit can do, in the diagram's words, for the lists of the
+ * form that adds one: never a command as one types it, and where two say the
+ * same, with where each of them stands in the workflow.
+ */
+import type { WorkflowEditing } from "@/bindings";
+import type { Drawn } from "@/lib/workflowDiagram/draw";
+import { linesOfSteps, type T } from "@/lib/workflowDiagram/fromView";
+import type { OSType } from "@/lib/utils/keyboard";
+import { circleName, exitName } from "./circleNames";
+import type { CirclePhase } from "./circleFacts";
+import { SWITCH, type Effect } from "./stateExit";
+import { asDrawn } from "./stepsOfExit";
+
+interface Told {
+  editing: WorkflowEditing;
+  drawn: Drawn;
+  os: OSType;
+  t: T;
+  prompts: { id: string; name: string }[];
+}
+
+/** What `effect` does where `phase` runs. `end`: what becomes of the text,
+ * without that the recording is finished, which every end does. */
+const wordsOf = (
+  { id, steps, like }: Effect,
+  phase: CirclePhase,
+  end: boolean,
+  { drawn, os, t, prompts }: Told,
+): string => {
+  if (id === SWITCH) return t("settings.workflow.edit.onlySwitches");
+  const box = like && drawn.boxes.find((one) => one.exits.includes(like));
+  const lines = [
+    ...new Set(
+      box
+        ? box.steps
+        : linesOfSteps(
+            steps.map(asDrawn),
+            phase === "secret" ? "ahead" : phase === "idle" ? "rest" : phase,
+            { prompts },
+            os,
+            t,
+          ).flat(),
+    ),
+  ];
+  const finishes = ["finishText", "finishInstruction"].map((name) =>
+    t(`settings.workflow.steps.${name}`),
+  );
+  const does = lines.filter((line) => !end || !finishes.includes(line));
+  return does.length
+    ? does.join(t("settings.workflow.steps.separator"))
+    : t("settings.workflow.possible.textOnlyHistory");
+};
+
+/** `effects` as the options of a list. */
+export const effectOptions = (
+  effects: Effect[],
+  phase: CirclePhase,
+  end: boolean,
+  told: Told,
+): { value: string; label: string; description?: string }[] => {
+  const { editing, drawn, os, t } = told;
+  const labels = effects.map((one) => wordsOf(one, phase, end, told));
+  return effects.map(({ id, like }, at) => {
+    const twice = labels.filter((label) => label === labels[at]).length > 1;
+    const exit = editing.exits.find((one) => one.id === like);
+    return {
+      value: id,
+      label: labels[at],
+      description:
+        twice && exit
+          ? t("settings.workflow.possible.asThere", {
+              exit: exitName({ ...exit, steps: [] }, null, os, t),
+              circle: circleName(exit.from, drawn, t, "in"),
+            })
+          : undefined,
+    };
+  });
+};

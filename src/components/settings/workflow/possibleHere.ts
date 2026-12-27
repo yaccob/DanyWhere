@@ -1,0 +1,124 @@
+/**
+ * DanyWhere: what a key can do in a state of the workflow, as the form of an
+ * exit offers it: a key that is up may be tapped or pressed down, one that is
+ * down may be let go of, and held while its hold time still runs. Which keys
+ * are down in a state the program says (`WorkflowEditing.keys_at`); this file
+ * is the one place in the window that reads it.
+ */
+import type { WorkflowEditing } from "@/bindings";
+import { mainKeyOf } from "@/lib/keyPress";
+import type { CirclePhase } from "./circleFacts";
+
+/** A key that is down in a state (`KeyDownAt` of the program). */
+export interface KeyDownAt {
+  /** As the exit that pressed it writes it, `alt+space`. */
+  keys: string;
+  main_key: string;
+  /** On every way to the state, else only on some. */
+  always: boolean;
+  /** On every way there its hold time is over. */
+  held: boolean;
+  /** `false`: nobody can press this main key there. */
+  pressable: boolean;
+}
+
+/** What the program says of a state (`KeysAt`), rest among them. */
+export interface KeysAt {
+  circle: number;
+  phase: CirclePhase;
+  down: KeyDownAt[];
+  leads_to_rest: boolean;
+}
+
+/** The events of an exit as the form offers them. `tap` is the form's alone:
+ * it is stored as a press, a state in which the key is down, and its
+ * release. */
+export type FormEvent = "tap" | "press" | "time" | "release";
+
+/** Where a tapped key does what it does: at the press, so that a recording
+ * begins at once. */
+export const TAP_ACTS_ON: "press" | "release" = "press";
+
+/** What the program says of `circle`; undefined where it says nothing. */
+export const keysAt = (
+  editing: Pick<WorkflowEditing, "exits">,
+  circle: number,
+): KeysAt | undefined =>
+  (editing as { keys_at?: KeysAt[] }).keys_at?.find(
+    (one) => one.circle === circle,
+  );
+
+/** Whether `key` is the one that goes down with `keys`. */
+const sameKey = (key: KeyDownAt, keys: string): boolean =>
+  mainKeyOf(key.main_key) === mainKeyOf(keys);
+
+/** The keys down in the states `circles`, which one circle of the picture
+ * stands for. */
+export const keysDownAt = (
+  editing: Pick<WorkflowEditing, "exits">,
+  circles: readonly number[],
+): KeyDownAt[] => {
+  const all = circles.map((circle) => keysAt(editing, circle)?.down ?? []);
+  const down: KeyDownAt[] = [];
+  for (const one of all.flat()) {
+    const same = (other: KeyDownAt) => sameKey(other, one.main_key);
+    if (down.some(same)) continue;
+    const there = all.map((keys) => keys.find(same));
+    down.push({
+      ...one,
+      always: there.every((key) => key?.always),
+      held: there.every((key) => !key || key.held),
+      pressable: there.some((key) => !key || key.pressable),
+    });
+  }
+  return down;
+};
+
+/** The keys of which `on` may be said where `down` are down; for a key that
+ * is up, tapped or pressed, the person names one. */
+export const keysFor = (on: string, down: readonly KeyDownAt[]): KeyDownAt[] =>
+  on === "release"
+    ? [...down]
+    : on === "time"
+      ? down.filter((key) => !key.held)
+      : [];
+
+/** What can happen where `down` are down. */
+export const eventsHere = (down: readonly KeyDownAt[]): FormEvent[] => [
+  "tap",
+  "press",
+  ...(["time", "release"] as const).filter((on) => keysFor(on, down).length),
+];
+
+/** The key that is down there and so can't be pressed as `keys`. */
+export const stillDown = (
+  down: readonly KeyDownAt[],
+  keys: string,
+): KeyDownAt | undefined =>
+  down.find((key) => !key.pressable && sameKey(key, keys));
+
+/** The first key every way into `circle` finds down and that isn't among
+ * `keys`, those down as an exit leads there; undefined where the way is
+ * good. */
+export const missingAt = (
+  editing: Pick<WorkflowEditing, "exits">,
+  circle: number,
+  keys: readonly string[],
+): KeyDownAt | undefined =>
+  keysDownAt(editing, [circle]).find(
+    (key) => key.always && !keys.some((one) => sameKey(key, one)),
+  );
+
+/** The keys that are down after `on` of `keys`, as they are written. */
+export const downAfter = (
+  down: readonly KeyDownAt[],
+  on: string,
+  keys: string,
+): string[] => {
+  const others = down
+    .filter((key) => !sameKey(key, keys))
+    .map((key) => key.keys);
+  if (on === "press") return [...others, keys];
+  if (on === "time") return down.map((key) => key.keys);
+  return others;
+};
