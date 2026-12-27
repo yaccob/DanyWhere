@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} opomb",
         "count_other": "{{count}} opomb"
       },
-      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar."
+      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
+      "withoutEnd": {
+        "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
+        "commands": "Od zunaj ga konča tudi: {{commands}}.",
+        "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Besedilo s tem narekom: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Nobena tipka ne konča tega snemanja z besedilom. To naredi „{{insert}}“."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",

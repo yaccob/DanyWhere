@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} 条提示",
         "count_other": "{{count}} 条提示"
       },
-      "greyBox": "目前没有任何按键通向这里。这个方框不起作用。"
+      "greyBox": "目前没有任何按键通向这里。这个方框不起作用。",
+      "withoutEnd": {
+        "here": "从这里没有按键能得到录音的文本。悬浮窗和托盘菜单中的“{{insert}}”会结束录音，并在不使用语言模型的情况下插入文本。",
+        "commands": "来自外部的 {{commands}} 也能结束录音。",
+        "note": "在标有警告三角的状态中，没有按键能结束录音并保留文本。悬浮窗和托盘菜单中的“{{insert}}”可以。"
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "随本次听写插入的文本：{{pieces}}，{{chars}}",
-    "contextPiecesSign": "上下文：{{what}}"
+    "contextPiecesSign": "上下文：{{what}}",
+    "noEnd": "没有按键能结束本次录音并保留文本。“{{insert}}”可以。"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",

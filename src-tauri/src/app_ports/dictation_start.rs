@@ -263,7 +263,10 @@ impl StartReport for AppReport {
         match overlay {
             StartOverlay::Streaming => crate::overlay::show_streaming_overlay(&self.app),
             StartOverlay::Recording => crate::overlay::show_recording_overlay(&self.app),
-            StartOverlay::Hidden => {} // show_overlay_state no-ops on None anyway
+            // DanyWhere: switched off, it shows only while no key ends the
+            // recording (`offered_recording`); else `show_overlay_state`
+            // does nothing.
+            StartOverlay::Hidden => crate::overlay::show_recording_overlay(&self.app),
         }
     }
 

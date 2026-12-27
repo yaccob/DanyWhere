@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} anmärkningar",
         "count_other": "{{count}} anmärkningar"
       },
-      "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting."
+      "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting.",
+      "withoutEnd": {
+        "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
+        "commands": "Utifrån avslutar även detta den: {{commands}}.",
+        "note": "I tillstånden med en varningstriangel avslutar ingen tangent inspelningen med dess text. Det gör ”{{insert}}” i överlagringen och i menyn i systemfältet."
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text med den här dikteringen: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontext: {{what}}"
+    "contextPiecesSign": "Kontext: {{what}}",
+    "noEnd": "Ingen tangent avslutar den här inspelningen med dess text. Det gör ”{{insert}}”."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

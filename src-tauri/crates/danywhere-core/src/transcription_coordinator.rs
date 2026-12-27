@@ -133,6 +133,9 @@ struct PendingPress {
     hold_threshold: Duration,
     /// DanyWhere: the command from outside it was, no key.
     command: Option<&'static str>,
+    /// DanyWhere: when its key went up again, held past its hold time, where
+    /// the recording runs on after that ([`Follow::outlives_its_hold`]).
+    released_at: Option<Instant>,
 }
 
 impl PendingPress {
@@ -179,6 +182,9 @@ struct Hold {
     /// recording it began runs outside the workflow
     /// ([`PendingPress::hold_threshold`]).
     own_threshold: Option<Duration>,
+    /// DanyWhere: a secret recording whose key is held past its hold time,
+    /// though no box shows it then ([`insert_offer`]).
+    held_unseen: bool,
 }
 
 /// Pipeline lifecycle.
@@ -333,6 +339,10 @@ enum Command {
     Finish {
         end: Option<EndChoice>,
     },
+    /// DanyWhere: "Insert" of the offer `turn` ([`insert_offer`]).
+    InsertRecording {
+        turn: u32,
+    },
     /// DanyWhere: start a locked recording if nothing records (an "end
     /// dictation" service called while idle).
     StartLocked {
@@ -421,6 +431,9 @@ struct CoordinatorState {
     secret_held: Option<String>,
     /// DanyWhere: the run of the workflow beside it ([`follow`]).
     follow: follow::Follow,
+    /// DanyWhere: "Insert", where no key ends the recording
+    /// ([`insert_offer`]).
+    offering: insert_offer::Offering,
 }
 
 impl CoordinatorState {
@@ -439,6 +452,7 @@ impl CoordinatorState {
             inserting_cancelled: false,
             secret_held: None,
             follow: follow::Follow::default(),
+            offering: insert_offer::Offering::default(),
         }
     }
 
@@ -699,6 +713,7 @@ impl CoordinatorState {
                         held: false,
                         hold_threshold,
                         command,
+                        released_at: None,
                     });
                 }
                 (BusyAction::Forget, _) => {
@@ -910,11 +925,16 @@ impl CoordinatorState {
         };
         // Only in a workflow with circles between recordings, and only
         // there, where neither of the others waits.
-        next.or_else(|| {
+        let next = next.or_else(|| {
             self.follow
                 .hold_time_due(self.stage == Stage::Processing)
                 .map(|at| (at, Step::TimePassed))
-        })
+        });
+        match (next, self.offering.look_again) {
+            (Some(next), Some(look)) if next.0 <= look => Some(next),
+            (_, Some(look)) => Some((look, Step::LookAtOffer)),
+            (next, None) => next,
+        }
     }
 
     /// DanyWhere: whether the recording's audio may go to a server now,
@@ -992,7 +1012,11 @@ impl CoordinatorState {
     /// start, and neither has a hold shortcut's short press, which would be
     /// discarded; an "Auto" tap queues a locked session so the drain starts
     /// it — the same rule as [`CoordinatorState::finish_hold`].
+    ///
+    /// DanyWhere: a completed hold whose recording runs on after it starts
+    /// that recording, locked.
     fn finish_pending_hold(&mut self, release: &PendingRelease) {
+        let outlives = self.follow.outlives_its_hold(&release.binding_id);
         let Some(pending) = self
             .pending_press
             .as_mut()
@@ -1015,6 +1039,10 @@ impl CoordinatorState {
                 release.binding_id
             );
             pending.locked = true;
+        } else if outlives && held >= release.hold_threshold {
+            pending.locked = true;
+            pending.held = true;
+            pending.released_at = Some(release.released_at);
         } else {
             debug!(
                 "Forgetting remembered press for '{}': released after {held:?} while busy",
@@ -1213,6 +1241,7 @@ impl CoordinatorState {
         // A command goes through the run in every workflow: no key says how
         // its recording ends, only the circle it leads to does.
         if self.follow.has_states()
+            || self.follow.outlives_its_hold(&pending.binding_id)
             || (pending.command.is_some() && self.follow.workflow().is_some())
         {
             return self.start_remembered(pending);
@@ -1298,6 +1327,7 @@ impl CoordinatorState {
             keys: hotkey_string.clone(),
             tap_through: false,
             own_threshold: None,
+            held_unseen: false,
         });
         Effect::Start {
             binding_id,
@@ -1478,6 +1508,19 @@ pub trait EffectRunner: Send + 'static {
     /// DanyWhere: the workflow the recording follows, with its layer, told
     /// where it changed; `None` at rest. Its shortcuts and end go by it.
     fn workflow_followed(&mut self, _followed: Option<crate::workflow::Followed>) {}
+
+    /// DanyWhere: "Insert" is offered for the recording of `binding_id` as
+    /// the number `offer`, since no key ends it with its text where it is
+    /// ([`insert_offer`]); `None`: no more. Told where it changed; `before`
+    /// a start, a reveal or an end is carried out, else after the step.
+    fn insert_offered(&mut self, _offer: Option<u32>, _binding_id: &str, _before: bool) {}
+
+    /// DanyWhere: whether any key comes to DanyWhere on this computer; where
+    /// none does, the commands from outside are how it is used
+    /// (`workflow::without_end`).
+    fn keys_are_heard(&self) -> bool {
+        true
+    }
 }
 
 /// DanyWhere: what the coordinator thread waited for. One exists at a
@@ -1493,6 +1536,9 @@ enum Step {
     /// DanyWhere: a hold time passed a circle without a recording waits for
     /// ([`follow::Follow::hold_time_due`]).
     TimePassed,
+    /// DanyWhere: a hold time passed in the recording's circle, which may
+    /// change what is offered there ([`insert_offer`]).
+    LookAtOffer,
 }
 
 /// DanyWhere: one step of the coordinator thread.
@@ -1534,6 +1580,16 @@ fn handle_step(
     if matches!(&step, Step::Command(Command::WorkflowChanged))
         && (state.recording_binding().is_some() || !state.follow.knows_states())
     {
+        if state.recording_binding().is_some() {
+            let workflow = runner.workflow();
+            let layer = runner.workflow_layer();
+            state.applies_ahead(workflow, layer, Instant::now());
+            publish_offer(runner, state, reported, false);
+        }
+        return;
+    }
+    if matches!(&step, Step::LookAtOffer) {
+        publish_offer(runner, state, reported, false);
         return;
     }
     // DanyWhere: the run beside the coordinator follows the workflow of
@@ -1553,9 +1609,11 @@ fn handle_step(
         let workflow = runner.workflow();
         let layer = runner.workflow_layer();
         state.follow.offer_in(workflow, layer, Some(at));
+        state.follows_now();
     }
     let cmd = match step {
         Step::Command(cmd) => cmd,
+        Step::LookAtOffer => return,
         Step::HoldTimeReached => {
             let_held_back_go(runner, state, Some(Instant::now()));
             return;
@@ -1644,6 +1702,11 @@ fn handle_step(
         Command::Inserted => state.on_inserted(),
         Command::Finish { end } => {
             if let Some(effect) = state.on_finish_as(end) {
+                run_effect(runner, state, reported, effect);
+            }
+        }
+        Command::InsertRecording { turn } => {
+            if let Some(effect) = state.on_insert_recording(turn) {
                 run_effect(runner, state, reported, effect);
             }
         }
@@ -1758,8 +1821,10 @@ fn recover_after_panic(
     let recording = state.recording_binding().map(str::to_string);
     // DanyWhere: a paste thread that runs still tells its end.
     let inserting = state.inserting;
+    let offering = std::mem::take(&mut state.offering);
     *state = CoordinatorState::new();
     state.inserting = inserting;
+    state.offering = offering.after();
     let cleaned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if let Some(binding_id) = &recording {
             runner.discard(binding_id);
@@ -1785,6 +1850,7 @@ fn run_effect(
     // What is registered follows the keys down, so they are told before a
     // start or an end changes what is wanted.
     publish_standing(runner, state, reported);
+    publish_offer(runner, state, reported, true);
     match effect {
         Effect::Start {
             binding_id,
@@ -1900,6 +1966,8 @@ mod handle;
 pub use handle::TranscriptionCoordinator;
 mod if_let_go;
 pub use if_let_go::KeysNow;
+mod insert_offer;
+use insert_offer::publish_offer;
 mod instruction;
 use instruction::InstructionPress;
 mod phase;

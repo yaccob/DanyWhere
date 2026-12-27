@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} not",
         "count_other": "{{count}} not"
       },
-      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz."
+      "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
+      "withoutEnd": {
+        "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
+        "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
+        "note": "Uyarı üçgeniyle işaretli durumlarda hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Bu dikteyle birlikte metin: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Bağlam: {{what}}"
+    "contextPiecesSign": "Bağlam: {{what}}",
+    "noEnd": "Hiçbir tuş bu kaydı metniyle bitirmiyor. “{{insert}}” bitirir."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

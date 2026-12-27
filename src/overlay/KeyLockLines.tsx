@@ -1,7 +1,8 @@
 // DanyWhere: what a recording's overlay says under its row while another app
 // holds the keys (`danywhere_core::key_lock`; user, 2026-12-15, questions 388
 // to 391): first what is certain and how to end the recording, then what
-// probably lets go of the keys.
+// probably lets go of the keys. And what it says, in the same place, while no
+// key ends the recording where its workflow is.
 import React from "react";
 import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -58,6 +59,20 @@ export const KeyLockLines: React.FC<{ hint: KeyLockHint }> = ({ hint }) => {
         <p className="slock-line slock-what">{first}</p>
         <p className="slock-line">{second}</p>
       </div>
+    </div>
+  );
+};
+
+/** What the overlay says while no key ends the recording with its text where
+ * it is (`danywhere_core::offered_recording`), above the button that does. */
+export const NoEndLine: React.FC = () => {
+  const { t } = useTranslation();
+  return (
+    <div className="slock" role="status">
+      <TriangleAlert className="slock-glyph" aria-hidden="true" />
+      <p className="slock-line slock-what">
+        {t("overlay.noEnd", { insert: t("overlay.keyLock.insert") })}
+      </p>
     </div>
   );
 };

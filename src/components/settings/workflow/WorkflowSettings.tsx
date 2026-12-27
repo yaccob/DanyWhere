@@ -64,6 +64,11 @@ import { WorkflowPanel } from "./WorkflowPanel";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
+import {
+  circlesWithoutEnd,
+  withoutEndNote,
+  withoutEndSentence,
+} from "./withoutEnd";
 import { stepByTab } from "./tabOrder";
 
 /** The page "Workflow" of the scope `scopeKey` is, as the windows name it. */
@@ -327,6 +332,13 @@ export const WorkflowSettings: React.FC = () => {
   // Where no key is heard the picture is the workflow the page changes too,
   // so its boxes and circles open there as well.
   const inPicture = shown?.scopeKey === scopeKey ? shown : null;
+  const warned = useMemo(
+    () =>
+      drawn && inPicture?.view
+        ? circlesWithoutEnd(drawn, inPicture.view)
+        : undefined,
+    [drawn, inPicture?.view],
+  );
   const clickable = !!drawn && !!inPicture?.editing?.editable;
   // With the field goes what was begun in it, and the choice of a target:
   // closed, opened at another part, its part gone, the page turned to another
@@ -512,6 +524,7 @@ export const WorkflowSettings: React.FC = () => {
         <CircleField
           {...fieldProps()}
           circle={circle!}
+          warning={withoutEndSentence(inPicture!.view!, circle!, t)}
           asksPicture={!byList}
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
@@ -546,6 +559,7 @@ export const WorkflowSettings: React.FC = () => {
         view.unreached_transitions.length > 0
           ? [t("settings.workflow.grey")]
           : []),
+        ...withoutEndNote(view, t),
         ...view.left_out.map((entry) => leftOutSentence(entry, os, t)),
         // One that each of several boxes says stands here once.
         ...new Set(
@@ -662,6 +676,7 @@ export const WorkflowSettings: React.FC = () => {
               onPick={onPick}
               chosen={openAt}
               changed={changed}
+              warned={warned}
               focused={focused}
               stand={stand?.at ?? null}
               found={found}
@@ -680,6 +695,11 @@ export const WorkflowSettings: React.FC = () => {
           {drawn && (
             <WorkflowList
               drawn={drawn}
+              warning={(circle) =>
+                inPicture?.view
+                  ? withoutEndSentence(inPicture.view, circle, t)
+                  : null
+              }
               onChoose={clickable ? open : undefined}
               onFocused={setFocused}
             />

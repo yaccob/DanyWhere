@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} upozornění",
         "count_other": "{{count}} upozornění"
       },
-      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá."
+      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá.",
+      "withoutEnd": {
+        "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
+        "commands": "Zvenčí ho ukončí i: {{commands}}.",
+        "note": "Ve stavech označených výstražným trojúhelníkem žádná klávesa neukončí nahrávání s textem. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti ano."
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text s tímto diktátem: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontext: {{what}}"
+    "contextPiecesSign": "Kontext: {{what}}",
+    "noEnd": "Žádná klávesa neukončí toto nahrávání s textem. „{{insert}}“ ano."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

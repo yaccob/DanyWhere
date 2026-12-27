@@ -3521,7 +3521,12 @@
         "count_many": "{{count}} avisos",
         "count_other": "{{count}} avisos"
       },
-      "greyBox": "Ahora mismo ninguna tecla lleva aquí: este recuadro no hace nada."
+      "greyBox": "Ahora mismo ninguna tecla lleva aquí: este recuadro no hace nada.",
+      "withoutEnd": {
+        "here": "Desde aquí ninguna tecla lleva al texto de la grabación. «{{insert}}», en la superposición y en el menú de la bandeja, termina la grabación e inserta el texto sin un modelo de lenguaje.",
+        "commands": "Desde fuera también la termina: {{commands}}.",
+        "note": "En los estados marcados con un triángulo de advertencia ninguna tecla termina la grabación con su texto. «{{insert}}», en la superposición y en el menú de la bandeja, sí."
+      }
     }
   },
   "footer": {
@@ -3901,7 +3906,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Texto con este dictado: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contexto: {{what}}"
+    "contextPiecesSign": "Contexto: {{what}}",
+    "noEnd": "Ninguna tecla termina esta grabación con su texto. «{{insert}}» sí."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",

@@ -147,6 +147,7 @@ pub mod named_helper;
 pub mod not_set_up_notice;
 pub mod notice_board;
 pub mod notices;
+pub mod offered_recording;
 pub mod own_app;
 pub mod own_keys;
 pub mod package_fit;
