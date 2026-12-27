@@ -6,20 +6,22 @@
 //! So a change that only takes away, or that brings an earlier state back, is
 //! never refused for a way it leaves missing. Everything else keeps the old
 //! rule ([`refused_by_the_checks`]): what is added or led elsewhere leaves
-//! every state a way to rest.
+//! every state a way to rest, unless it takes that way along itself or only
+//! begins a new state with a key down ([`is_to_be_continued`]).
 //!
-//! What can never happen any more once a box is gone (the release of a key
-//! that is down nowhere there now) goes with it ([`never_again`]), as what
-//! only a removed box reached always has, and is told with it: left in the
-//! file it would stand in no picture, and come back unasked with a later
-//! change. For the same reason one that stood in no picture before (the press
+//! What can never happen any more once a box is gone or changed (the release
+//! of a key that is down nowhere there now, the press of one that is down on
+//! every way there) goes with it ([`never_again`]), as what only a removed
+//! box reached always has, and is told with it: left in the file it would
+//! stand in no picture, and come back unasked with a later change. For the same reason one that stood in no picture before (the press
 //! of a key that was down there) goes where it would come to stand in one.
 
 use std::collections::HashSet;
 
 use super::{check, prune, CheckContext, Edit, Problem, Refused};
-use crate::workflow::diagram::diagram;
-use crate::workflow::model::{On, Workflow};
+use crate::workflow::impossible::{impossible, REST_WITH_KEY};
+use crate::workflow::keys_at::{keys_at, KeysAt};
+use crate::workflow::model::{Workflow, REST};
 
 /// Whether `edit` only takes boxes away.
 pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
@@ -33,21 +35,20 @@ pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
 /// Whether `problem` is only what is missing without being wrong: the
 /// workflow runs with it, but nothing added or changed may bring it.
 fn is_missing(problem: &Problem) -> bool {
-    matches!(
-        problem,
-        Problem::NoWayToRest { .. } | Problem::TimeNotAlways { .. }
-    )
+    matches!(problem, Problem::NoWayToRest { .. })
 }
 
-/// Refuses `edit`, which made `changed` of `workflow`, where it brings a
-/// problem the checks find.
+/// Refuses `edit`, which made `changed` of `workflow` and took `along` what
+/// can't happen any more, where it brings a problem the checks find. A way
+/// that is missing since it went along is told, not refused.
 pub(super) fn refused_by_the_checks(
     workflow: &Workflow,
     changed: &Workflow,
     edit: &Edit,
+    along: bool,
     context: &CheckContext,
 ) -> Result<(), Refused> {
-    let lenient = only_removes(edit) || matches!(edit, Edit::Replace { .. });
+    let lenient = along || only_removes(edit) || matches!(edit, Edit::Replace { .. });
     let counts = |problem: &Problem| problem.is_error() || (!lenient && is_missing(problem));
     let had: Vec<Problem> = check(workflow, context)
         .into_iter()
@@ -56,7 +57,7 @@ pub(super) fn refused_by_the_checks(
     let mut codes: Vec<&str> = check(changed, context)
         .iter()
         .filter(|problem| counts(problem) && !had.contains(problem))
-        .filter(|problem| !leads_where_none_was(workflow, changed, &had, problem))
+        .filter(|problem| !is_to_be_continued(workflow, changed, &had, problem))
         .map(Problem::code)
         .collect();
     codes.dedup();
@@ -66,10 +67,12 @@ pub(super) fn refused_by_the_checks(
     Err(Refused::new(format!("breaks:{}", codes.join(","))))
 }
 
-/// Whether `problem` is of a state `changed` has and `workflow` hadn't, from
-/// which one is reached that had no way to rest before: the way is missing
-/// there, and once it is added the new state has it too.
-fn leads_where_none_was(
+/// Whether `problem` is of a state `changed` has and `workflow` hadn't, which
+/// is to be continued: from it a new state is reached without any exit so
+/// far in which a key is down, which is let go of or held next (user,
+/// 2026-12-27), or one that had no way to rest before. The way is missing
+/// there, and once it is added this state has it too.
+fn is_to_be_continued(
     workflow: &Workflow,
     changed: &Workflow,
     had: &[Problem],
@@ -78,12 +81,24 @@ fn leads_where_none_was(
     let Problem::NoWayToRest { circle } = problem else {
         return false;
     };
-    if workflow.circle_numbers().contains(circle) {
+    let known = workflow.circle_numbers();
+    if known.contains(circle) {
         return false;
     }
+    // Without the exits to rest, which may be left there with a key down that
+    // has nothing to do with this branch.
+    let mut on_the_way = changed.clone();
+    on_the_way.exits.retain(|exit| exit.to != REST);
+    let states = keys_at(&on_the_way);
+    let is_begun = |circle: u32| {
+        let a_key_down = |state: &KeysAt| state.circle == circle && !state.down.is_empty();
+        !known.contains(&circle)
+            && changed.exits_from(circle).next().is_none()
+            && states.iter().any(a_key_down)
+    };
     let (mut seen, mut open) = (HashSet::from([*circle]), vec![*circle]);
     while let Some(from) = open.pop() {
-        if had.contains(&Problem::NoWayToRest { circle: from }) {
+        if is_begun(from) || had.contains(&Problem::NoWayToRest { circle: from }) {
             return true;
         }
         let further = changed.exits_from(from).map(|exit| exit.to);
@@ -93,8 +108,10 @@ fn leads_where_none_was(
 }
 
 /// Takes out of `changed`, which `edit` made of `workflow`, every exit that
-/// can't happen any more now that others are gone, or only now could, and what
-/// only it reached; their ids. Nothing where `edit` does more than take away.
+/// can't happen any more now, or only now could, and what only it reached;
+/// their ids. What can't happen the checks say, and [`impossible`]. The
+/// exits the change itself added or changed stay: one that can't happen is
+/// refused. An undo takes nothing along.
 pub(super) fn never_again(
     workflow: &Workflow,
     changed: &mut Workflow,
@@ -102,30 +119,33 @@ pub(super) fn never_again(
     context: &CheckContext,
 ) -> Vec<String> {
     let mut gone = Vec::new();
-    if !only_removes(edit) {
+    if matches!(edit, Edit::Replace { .. }) || workflow.exits == changed.exits {
         return gone;
     }
+    let left_alone: HashSet<String> = changed
+        .exits
+        .iter()
+        .filter(|exit| workflow.exits.contains(exit))
+        .map(|exit| exit.id.clone())
+        .collect();
     let had = check(workflow, context);
-    let shown_before = shown(workflow);
+    let never_before = never(workflow);
     loop {
-        let shown_now = shown(changed);
+        let never_now = never(changed);
         let new: Vec<Problem> = check(changed, context)
             .into_iter()
             .filter(|problem| !had.contains(problem))
             .collect();
         let before = changed.exits.len();
         changed.exits.retain(|exit| {
-            let unseen = exit.on != On::Command
-                && shown_before.contains(&exit.id)
-                && !shown_now.contains(&exit.id);
-            let never = new.iter().any(|problem| match problem {
+            let lost = new.iter().any(|problem| match problem {
                 Problem::ReleaseWithoutPress { exit: id }
                 | Problem::TimeWhereNoneRuns { exit: id } => *id == exit.id,
                 Problem::Unreachable { circle } => exit.from == *circle || exit.to == *circle,
                 _ => false,
             });
-            let appears = !shown_before.contains(&exit.id) && shown_now.contains(&exit.id);
-            let goes = unseen || never || appears;
+            let turned = never_before.contains(&exit.id) != never_now.contains(&exit.id);
+            let goes = left_alone.contains(&exit.id) && (lost || turned);
             if goes {
                 gone.push(exit.id.clone());
             }
@@ -138,8 +158,12 @@ pub(super) fn never_again(
     }
 }
 
-/// The exits the picture of `workflow` shows.
-fn shown(workflow: &Workflow) -> HashSet<String> {
-    let ways = diagram(workflow).transitions.into_iter();
-    ways.filter_map(|way| way.exit).collect()
+/// The exits of `workflow` whose key can't go down there, or can't be held
+/// there once more: rest with a key down is another matter.
+fn never(workflow: &Workflow) -> HashSet<String> {
+    let found = impossible(workflow).into_iter();
+    found
+        .filter(|one| one.code != REST_WITH_KEY)
+        .map(|one| one.exit)
+        .collect()
 }

@@ -132,7 +132,7 @@ fn a_stored_workflow_with_an_error_or_an_exit_that_stands_for_nothing_doesnt_run
     let sha = from_lists_of(defaults.workflow.as_ref().unwrap())
         .unwrap()
         .sha256;
-    // An exit added by hand that ends and stands for no entry.
+    // An exit added by hand that ends like one that isn't there.
     let mut added = workflow
         .exits
         .iter()
@@ -141,6 +141,10 @@ fn a_stored_workflow_with_an_error_or_an_exit_that_stands_for_nothing_doesnt_run
         .clone();
     added.id = "w9".to_string();
     added.keys = Some("f9".to_string());
+    let nowhere = json!("nowhere");
+    added
+        .extra
+        .insert(crate::workflow::edit::LIKE.to_string(), nowhere);
     workflow.exits.push(added);
     defaults.workflow = Some(stored_form(&workflow, &sha, false));
     assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);

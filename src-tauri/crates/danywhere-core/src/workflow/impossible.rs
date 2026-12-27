@@ -18,7 +18,7 @@ const STILL_DOWN: &str = "key-still-down";
 /// is down.
 const ALREADY_HELD: &str = "key-already-held";
 /// The exit leads to rest with the key down on some way.
-const REST_WITH_KEY: &str = "rest-with-key-down";
+pub(super) const REST_WITH_KEY: &str = "rest-with-key-down";
 
 /// One exit that can't be as it is, and the key that keeps it from that.
 #[derive(Debug, Clone, PartialEq, Eq)]

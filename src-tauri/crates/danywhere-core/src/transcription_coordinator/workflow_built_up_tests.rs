@@ -1368,7 +1368,10 @@ fn the_page_refuses_what_the_app_can_t_carry_out() {
             ("breaks:recording-left-running", end(&[], None)),
             (
                 "breaks:no-way-to-rest",
-                adds(HOME, On::Press, SWITCH, Target::New(1), None),
+                together(vec![
+                    adds(HOME, On::Press, SWITCH, Target::New(1), None),
+                    adds(Target::New(1), On::Release, SWITCH, Target::New(2), None),
+                ]),
             ),
             (
                 "breaks:key-twice",

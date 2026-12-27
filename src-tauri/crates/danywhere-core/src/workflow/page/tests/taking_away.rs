@@ -92,12 +92,30 @@ impl Page {
     }
 
     /// [`Self::hidden`] in the picture that shows `drawn`.
+    /// Not those of a state a command from outside leads to, which the picture
+    /// leaves out where no key does and which work all the same.
     fn hidden_in(&self, drawn: &BTreeSet<String>) -> BTreeSet<String> {
-        self.reads()
-            .exits
+        let exits = self.reads().exits;
+        let commands = exits.iter().filter(|exit| exit.on == "command");
+        let mut by_command: BTreeSet<u32> = commands.map(|exit| exit.to).collect();
+        by_command.remove(&0);
+        loop {
+            let further: Vec<u32> = exits
+                .iter()
+                .filter(|exit| by_command.contains(&exit.from))
+                .map(|exit| exit.to)
+                .filter(|to| *to != 0 && !by_command.contains(to))
+                .collect();
+            if further.is_empty() {
+                break;
+            }
+            by_command.extend(further);
+        }
+        exits
             .into_iter()
-            .filter(|exit| exit.on != "command" && !drawn.contains(&exit.id))
+            .filter(|exit| exit.on != "command" && !by_command.contains(&exit.from))
             .map(|exit| exit.id)
+            .filter(|id| !drawn.contains(id))
             .collect()
     }
 
@@ -192,7 +210,8 @@ fn a_branch_with_its_releases_goes_from_its_end() {
             adds(new(3), "press", BRANCH, rest.clone(), json!([]), json!(null)),
         ] }));
         let down = page.press(0, BRANCH).to;
-        page.made(json!({ "op": "several", "edits": [
+        let unseen = page.press(down, BRANCH);
+        let done = page.made(json!({ "op": "several", "edits": [
             adds(json!({ "circle": down }), "release", BRANCH, new(7), json!([]), json!(null)),
             adds(new(7), "press", BRANCH, rest.clone(), json!([]), json!(null)),
             adds(new(7), "press", "space", new(8), json!([{ "do": "start_recording" }]),
@@ -200,6 +219,21 @@ fn a_branch_with_its_releases_goes_from_its_end() {
             adds(new(8), "release", "space", new(9), json!([]), json!(null)),
             adds(new(9), "press", "space", rest, end.steps.clone(), json!(end.id)),
         ] }));
+        // With its release the key can't go down there any more.
+        let told = Told::RemovedWith {
+            circles: vec![],
+            exits: vec![unseen.id.clone()],
+        };
+        assert_eq!(done.told, told);
+        // An older version stored it all the same.
+        let id = "w99".to_string();
+        let values = page.settings.default_values.as_mut().unwrap();
+        let exits = values.workflow.as_mut().unwrap()["exits"].as_array_mut();
+        exits.unwrap().push(
+            json!({ "id": id, "from": down, "on": "press", "keys": BRANCH,
+                                    "to": 0, "steps": [] }),
+        );
+        crate::profile_layers::propagate(&mut page.settings);
         let release = |page: &Page, from: u32| {
             let mut exits = page.reads().exits.into_iter();
             let found = exits.find(|exit| exit.from == from && exit.on == "release");
@@ -209,8 +243,8 @@ fn a_branch_with_its_releases_goes_from_its_end() {
         let records = page.press(up.to, "space");
         let runs_on = release(&page, records.to);
         let stop = page.press(runs_on.to, "space");
-        let unseen = page.press(down, BRANCH);
-        assert!(page.hidden().contains(&unseen.id));
+        assert!(page.reads().runs);
+        assert!(page.hidden().contains(&id));
         let built = page.holds();
         let mut undo = Vec::new();
         for exit in [&stop, &runs_on, &records, &page.press(up.to, BRANCH)] {
@@ -224,10 +258,10 @@ fn a_branch_with_its_releases_goes_from_its_end() {
         let done = page.remove(&up.id).unwrap();
         let told = Told::RemovedWith {
             circles: vec![],
-            exits: vec![unseen.id.clone()],
+            exits: vec![id.clone()],
         };
         assert_eq!(done.told, told);
-        assert!(!page.drawn().contains(&unseen.id));
+        assert!(!page.drawn().contains(&id));
         undo.push(done.undo.unwrap());
         for back in undo.into_iter().rev() {
             page.made(back);
@@ -243,20 +277,113 @@ fn a_branch_with_its_releases_goes_from_its_end() {
     });
 }
 
-/// Taking away stays allowed for a state that has none, and what is added or
-/// changed still has to lead back to rest, but for a new state that leads
-/// where there was no way on before.
+/// A change takes along what it makes impossible: the release of a key that
+/// another one led in place of. It is told, and undone with the change.
 #[test]
-fn only_taking_away_leaves_a_state_without_a_way_to_rest() {
+fn a_change_takes_along_what_can_t_happen_any_more() {
     each(|mut page| {
-        let adds = |from: Value, keys: &str, to: Value| {
-            json!({ "op": "add_exit", "from": from, "on": "press", "keys": keys,
+        const KEY: &str = "ctrl+f9";
+        let adds = |from: Value, on: &str, keys: &str| {
+            json!({ "op": "add_exit", "from": from, "on": on, "keys": keys,
+                    "to": { "circle": 0 }, "steps": [], "like": null })
+        };
+        let mut into = adds(json!({ "circle": 0 }), "press", KEY);
+        into["to"] = json!({ "new": 1 });
+        page.made(json!({ "op": "several", "edits": [
+            into,
+            adds(json!({ "new": 1 }), "release", KEY),
+            adds(json!({ "new": 1 }), "press", "ctrl+f8"),
+        ] }));
+        let built = page.holds();
+        let into = page.press(0, KEY);
+        let mut exits = page.reads().exits.into_iter();
+        let release = exits
+            .find(|exit| exit.from == into.to && exit.on == "release")
+            .unwrap();
+        let other = json!({ "op": "set_event", "exit": into.id, "on": "press", "keys": "ctrl+f7" });
+        let done = page.made(other.clone());
+        let told = Told::RemovedWith {
+            circles: vec![],
+            exits: vec![release.id.clone()],
+        };
+        assert_eq!(done.told, told);
+        assert!(page.reads().runs);
+        page.made(done.undo.unwrap());
+        assert_eq!(page.holds(), built);
+        // Also where what goes along was the last way to rest.
+        page.remove(&page.press(into.to, "ctrl+f8").id).unwrap();
+        assert_eq!(page.made(other).told, told);
+        let says = ("no-way-to-rest".to_string(), false);
+        assert!(page.hints().contains(&says));
+        // What the change itself makes impossible is refused, not dropped.
+        let never = adds(json!({ "circle": into.to }), "release", KEY);
+        let refused = page.make(&never).unwrap_err();
+        assert!(refused.contains("release-without-press"), "{refused}");
+    });
+}
+
+/// What is added or changed still has to lead back to rest, but for a new
+/// state with a key down, which is let go of next, and one that leads where
+/// there was no way on before.
+#[test]
+fn what_is_added_or_led_elsewhere_leads_back_to_rest() {
+    each(|mut page| {
+        let on = |on: &str, from: Value, keys: &str, to: Value| {
+            json!({ "op": "add_exit", "from": from, "on": on, "keys": keys,
                     "to": to, "steps": [], "like": null })
         };
+        let adds = |from: Value, keys: &str, to: Value| on("press", from, keys, to);
         let refused = Err("breaks:no-way-to-rest".to_string());
         let code = |done: Result<WorkflowEdited, String>| done.map(|_| ());
         let alone = adds(json!({ "circle": 0 }), "ctrl+f6", json!({ "new": 0 }));
-        assert_eq!(code(page.make(&alone)), refused);
+        let begun = page.made(alone);
+        let state = page.press(0, "ctrl+f6").to;
+        assert!(page.reads().runs);
+        assert!(page
+            .hints()
+            .contains(&("no-way-to-rest".to_string(), false)));
+        let let_go = on(
+            "release",
+            json!({ "circle": state }),
+            "ctrl+f6",
+            json!({ "new": 0 }),
+        );
+        assert_eq!(code(page.make(&let_go)), refused);
+        // Held on, or with one of two keys let go of, a key is down still.
+        for changes in [
+            vec![on(
+                "time",
+                json!({ "circle": state }),
+                "ctrl+f6",
+                json!({ "new": 0 }),
+            )],
+            vec![
+                on(
+                    "press",
+                    json!({ "circle": state }),
+                    "ctrl+f5",
+                    json!({ "new": 1 }),
+                ),
+                on(
+                    "release",
+                    json!({ "new": 1 }),
+                    "ctrl+f5",
+                    json!({ "new": 0 }),
+                ),
+            ],
+        ] {
+            let more = page.made(json!({ "op": "several", "edits": changes }));
+            assert!(page.reads().runs);
+            page.made(more.undo.unwrap());
+        }
+        page.made(on(
+            "release",
+            json!({ "circle": state }),
+            "ctrl+f6",
+            json!({ "circle": 0 }),
+        ));
+        page.remove(&page.press(0, "ctrl+f6").id).unwrap();
+        assert!(begun.undo.is_some());
         page.add_state(0, "ctrl+f6", "ctrl+f7");
         page.add_state(0, "ctrl+f8", "ctrl+f9");
         let dead = page.press(0, "ctrl+f6").to;
@@ -267,9 +394,7 @@ fn only_taking_away_leaves_a_state_without_a_way_to_rest() {
         let led = json!({ "op": "set_target", "exit": page.press(other, "ctrl+f9").id,
                           "to": { "circle": dead } });
         assert_eq!(code(page.make(&led)), refused);
-        // A new state alone has none of its own.
         let further = adds(json!({ "circle": dead }), "ctrl+f10", json!({ "new": 0 }));
-        assert_eq!(code(page.make(&further)), refused);
         // One that leads back where it came from loses none.
         page.made(json!({ "op": "several", "edits": [
             further, adds(json!({ "new": 0 }), "ctrl+f11", json!({ "circle": dead })),
