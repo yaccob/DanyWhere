@@ -571,21 +571,20 @@ bothWays("factory: every box goes and comes back", async (way) => {
   for (let i = 0; i < changes; i++) await changing(() => way.undo());
 });
 
-/** Adds a box at the circle `from` that leads to `to`: its key, and what
- * else the field is told. */
+const EVENT = "Event of the new exit";
+/** Adds a key's tap, or its press alone, at the circle `from`: the key, and
+ * what else the form is told. */
 const addAt = async (
   way: Way,
-  { from, codes, to }: { from: number; codes: string[]; to: number },
-  tell: () => Promise<void> = async () => {},
+  { from, codes }: { from: number; codes: string[] },
+  tell: () => Promise<void>,
+  event: "tap" | "press down" = "tap",
 ) => {
   await way.open({ kind: "circle", id: stateId(from) });
+  if (event !== "tap") await way.choose(EVENT, new RegExp(`^${event}`));
   await way.button("Choose Key");
   await pressKeys(...codes);
-  // At rest what the key does comes first: it says which circles there are
-  // to lead to.
-  if (from !== 0) await way.target(to);
   await tell();
-  if (from === 0) await way.target(to);
   await changing(() => way.button("Add"));
   await way.close();
 };
@@ -604,54 +603,39 @@ const undoAll = async (way: Way, n: number) => {
   for (let i = 0; i < n; i++) await changing(() => way.undo());
 };
 
-const STARTING = /^(press .*: )?start text recording$/;
-const ENDS =
-  "finish text recording, post-process, with earlier dictations, insert, space";
-/** The box may name of the key only what isn't down already. */
-const ENDING = new RegExp(`^press .*: ${ENDS}$`);
+const STARTING = "start text recording";
+/** The end there is, as the form says it. */
+const ENDING = "post-process, insert, space";
 
-bothWays("small: built up from one key and taken down again", async (way) => {
-  expect(rows().length).toBe(3);
-  // A second key that starts.
-  await addAt(way, { from: 0, codes: ["ControlLeft", "KeyG"], to: 1 }, () =>
-    way.choose("Does", STARTING),
-  );
-  // Where the recording runs on with no key down: a second key that ends it,
-  // and one that leads into a circle of its own, with a way back.
-  const runsOn = () => theRow({ event: "press ⌃ Space", to: 0 }).from;
-  await addAt(
-    way,
-    { from: runsOn(), codes: ["ControlLeft", "KeyJ"], to: 0 },
-    () => way.choose("Does", ENDING),
-  );
-  await addAt(
-    way,
-    { from: runsOn(), codes: ["ControlLeft", "KeyK"], to: 0 },
-    async () => {
-      await way.choose("Where the new exit leads", "a new state");
-      await way.button("Choose Key");
-      await pressKeys("ControlLeft", "KeyL");
-      await way.choose("On the way back it does", ENDING);
-    },
-  );
-  expect(rows().length > 20).toBe(true);
-  // Its key, its steps and where it leads are changed.
-  await changeAt(way, { from: runsOn(), event: "press ⌃J" }, async () => {
-    await way.button("Change Key: ⌃J");
-    await pressKeys("ControlLeft", "KeyM");
-  });
-  await changeAt(way, { from: runsOn(), event: "press ⌃M" }, () =>
-    way.button("Remove “space”"),
-  );
-  await changeAt(way, { from: runsOn(), event: "press ⌃K" }, () =>
-    way.target(runsOn()),
-  );
-  // Down again to the last box, and all of it back.
-  await takeDown(way);
-  expect(rows().length < 3).toBe(true);
-  const kept = steps().slice(0, made);
-  await undoAll(way, kept.filter(({ refused }) => !refused).length);
-});
+bothWays(
+  "small: the user's tapped keys built up on the page and taken down again",
+  async (way) => {
+    expect(rows().length).toBe(3);
+    // ⌥ Space tapped leads to a state, and tapped there back to rest.
+    await addAt(way, { from: 0, codes: ["AltLeft", "Space"] }, async () => {});
+    const state = () => {
+      const pressed = theRow({ from: 0, event: "press ⌥ Space" }).to;
+      return theRow({ from: pressed, event: "release ⌥ Space" }).to;
+    };
+    expect(rows().length).toBe(7);
+    // The space bar dictates there alone, and comes back.
+    await addAt(way, { from: state(), codes: ["Space"] }, async () => {
+      await way.choose("Does", STARTING);
+      await way.choose("Then", ENDING);
+    });
+    expect(rows().length).toBe(11);
+    // Its key is changed at one of its boxes, for all four.
+    await changeAt(way, { from: state(), event: "press Space" }, async () => {
+      await way.button("Change Key: Space");
+      await pressKeys("ControlLeft", "KeyM");
+    });
+    expect(rows().filter(({ event }) => event.includes("⌃M")).length).toBe(4);
+    // Down again to the last box, and all of it back.
+    await takeDown(way);
+    const kept = steps().slice(0, made);
+    await undoAll(way, kept.filter(({ refused }) => !refused).length);
+  },
+);
 
 bothWays("large: its boxes changed, taken away and added", async (way) => {
   expect(rows().length > 150).toBe(true);
@@ -663,8 +647,9 @@ bothWays("large: its boxes changed, taken away and added", async (way) => {
   await changing(() =>
     way.remove(theRow({ from: 0, event: "press ⇧ Space" }).k),
   );
-  await addAt(way, { from: 0, codes: ["ControlLeft", "KeyG"], to: 6 }, () =>
-    way.choose("Does", STARTING),
-  );
+  await addAt(way, { from: 0, codes: ["ControlLeft", "KeyG"] }, async () => {
+    await way.choose("Does", STARTING);
+    await way.choose("Then", /^post-process/);
+  });
   await undoAll(way, 5);
 });
