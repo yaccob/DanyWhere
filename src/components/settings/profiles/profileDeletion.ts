@@ -21,6 +21,7 @@ import {
 } from "@/stores/profileUndoStore";
 import { draftsOf, putDraftsBack } from "@/stores/scopedDraftStore";
 import { runCoupling } from "./scope/profileWriter";
+import { oneByOne } from "./scope/valueUndo";
 
 const { show, hide, setUndoing } = useProfileUndoStore.getState();
 
@@ -39,14 +40,21 @@ export const deleteProfile = async (
   return result;
 };
 
-/** Puts the profile of `notice` back; whether it worked. Where it didn't, it
+/** Puts the profile of the notice back; whether it worked. Where it didn't, it
  * is offered again until its time is over: nothing else holds it. */
-export const restoreProfile = async (
-  notice: ProfileNotice,
-): Promise<boolean> => {
+export const restoreProfile = ({ id }: ProfileNotice): Promise<boolean> => {
+  setUndoing(id, true);
+  // A value on its way back tells the profile first, and the other way round.
+  return oneByOne(async () => {
+    const { notices } = useProfileUndoStore.getState();
+    const notice = notices.find((one) => one.id === id);
+    return notice ? putBack(notice) : false;
+  });
+};
+
+const putBack = async (notice: ProfileNotice): Promise<boolean> => {
   const { id: noticeId, deleted, drafts } = notice;
   const { id, name } = deleted.profile;
-  setUndoing(noticeId, true);
   let restored: RestoredProfile | undefined;
   const back = await saving(
     runCoupling(async () => {
@@ -60,7 +68,7 @@ export const restoreProfile = async (
     return false;
   }
   hide(noticeId);
-  profileCameBack(deleted);
+  if (restored) profileCameBack(notice, restored);
   putDraftsBack(id, drafts);
   // It brings its own model; the model pages read it from here.
   if (deleted.in_use) await useModelStore.getState().loadCurrentModel();

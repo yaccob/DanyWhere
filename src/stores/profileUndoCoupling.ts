@@ -8,11 +8,17 @@
 // Here also ends the claim to be put in use again: another profile was chosen
 // since. The backend sees only which one is in use as it comes back, and that
 // may be the defaults again.
-import type { DeletedProfile, PromptOrderEntry, TakenValues } from "@/bindings";
+import type {
+  DeletedProfile,
+  PromptOrderEntry,
+  RestoredProfile,
+  TakenValues,
+} from "@/bindings";
 import { DEFAULT_PROFILE_ID } from "@/lib/utils/profiles";
-import { useProfileUndoStore } from "./profileUndoStore";
+import { useProfileUndoStore, type ProfileNotice } from "./profileUndoStore";
 import { usePromptUndoStore } from "./promptUndoStore";
 import { useSettingsStore } from "./settingsStore";
+import { useValueUndoStore } from "./valueUndoStore";
 import { useWordListUndoStore } from "./wordListUndoStore";
 
 const ORDER = "post_process_prompt_order";
@@ -77,8 +83,13 @@ const withEarlier = (
 };
 
 /** The profile of `deleted` is back: the prompts and lists deleted while it
- * was gone learn what it had of them. */
-export const profileCameBack = ({ profile, prompts }: DeletedProfile): void => {
+ * was gone learn what it had of them, and the defaults changed around it what
+ * it holds beside them for now (`held`), which it followed them in, and how
+ * its lists stood (`moved`). */
+export const profileCameBack = (
+  { id, deleted: { profile, prompts } }: Pick<ProfileNotice, "id" | "deleted">,
+  { held, moved }: Pick<RestoredProfile, "held" | "moved">,
+): void => {
   const own = profile.own?.includes(ORDER)
     ? withEarlier(profile.values.post_process_prompt_order ?? [], prompts ?? [])
     : null;
@@ -103,15 +114,28 @@ export const profileCameBack = ({ profile, prompts }: DeletedProfile): void => {
         : notice;
     }),
   }));
+  if (held.length + moved.length === 0) return;
+  useValueUndoStore.setState(({ notices }) => ({
+    notices: notices.map((notice) => ({
+      ...notice,
+      taken: notice.taken.map((one) => ({
+        ...one,
+        held: [...(one.held ?? []), ...held],
+        // One made before the deleting knows an earlier order.
+        moved: [...(one.moved ?? []), ...(notice.id > id ? moved : [])],
+      })),
+    })),
+  }));
 };
 
 /** `taken` was taken back: a deleted profile gets its part once it is back,
- * such as its own value the defaults had got from it. */
+ * such as its own value the defaults had got from it, and hears which of the
+ * defaults it followed are the earlier ones again. */
 export const valuesCameBack = (taken: TakenValues[]): void => {
   const of = (id: string) =>
     taken.filter(({ items, workflows }) =>
       [...items, ...workflows].some(
-        ({ scope }) => scope.kind === "profile" && scope.id === id,
+        ({ scope }) => scope.kind === "defaults" || scope.id === id,
       ),
     );
   useProfileUndoStore.setState(({ notices }) => ({

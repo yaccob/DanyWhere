@@ -4739,8 +4739,8 @@ kept: JsonValue | null;
 prompts?: PromptOrderEntry[]; 
 /**
  * The changes of its values and the defaults' that were taken back while
- * it was gone, in that order: its part of them comes back with it. The
- * window adds them.
+ * it was gone, in that order: its part of them comes back with it, and
+ * what it followed is what the defaults have again. The window adds them.
  */
 taken?: TakenValues[] }
 /**
@@ -8425,7 +8425,18 @@ export type RestoredProfile = {
 /**
  * The profile was in use, and isn't again: a dictation runs.
  */
-waits_for_dictation: boolean }
+waits_for_dictation: boolean; 
+/**
+ * The values beside its changed workflow it followed the defaults in and
+ * holds as its own now, since they are others by now: `before` that it
+ * followed them, `after` what it holds.
+ */
+held: TakenItem[]; 
+/**
+ * Its lists as they stood, where the defaults' entries stand in another
+ * order by now.
+ */
+moved: ListOrder[] }
 /**
  * A retired ONNX model found on disk.
  */
@@ -9638,7 +9649,26 @@ export type TakenValues = { items: TakenItem[]; orders: ListOrder[]; workflows: 
  * ([`NotedOwn`]): a workflow stored as one a person changed, or one a
  * profile that followed got. It goes with the change.
  */
-noted?: JsonValue | null }
+noted?: JsonValue | null; 
+/**
+ * What a profile that came back since holds as its own beside this
+ * change ([`RestoredProfile::held`](crate::profiles::RestoredProfile)):
+ * it follows the defaults there again once they are what it holds. The
+ * window adds them.
+ */
+held?: TakenItem[]; 
+/**
+ * The orders of profiles' lists that came back since, which another
+ * order of the defaults' entries stands in the way of while this change
+ * does. The window adds them, the oldest last.
+ */
+moved?: ListOrder[]; 
+/**
+ * With a change of the defaults' switch of the names' check: the
+ * profiles that held a workflow of their own before it, and so hold it
+ * after it too.
+ */
+holding?: string[] }
 /**
  * A workflow of its own a layer lost by a change, or has another way since.
  */

@@ -698,3 +698,87 @@ describe("a word removed before its list was taken", () => {
     });
   }
 });
+
+test("a word removed from a list the default took since: its Undo comes first, and joins none from before", async () => {
+  await start();
+  mockCommand("canTakeBackProfileValues", async (all) => all.map(() => true));
+  await remove(DEFAULTS_SCOPE, CUSTOM, "Sayuri");
+  const taken: TakenValues = {
+    items: [
+      {
+        scope: DEFAULTS_SCOPE,
+        field: "custom_words",
+        entry: null,
+        before: { kind: "value", value: ["Sayuri", "Jakob"] },
+        after: { kind: "value", value: ["Jakob", "Ana"] },
+        checked: true,
+      },
+    ],
+    orders: [],
+    workflows: [],
+  };
+  await act(async () =>
+    useValueUndoStore
+      .getState()
+      .show(
+        { kind: "default", profileId: WORK, fields: ["custom_words"] },
+        [taken],
+        new Map(),
+        new Map(),
+      ),
+  );
+  await settle();
+  const offered = () =>
+    screen
+      .queryAllByRole("status")
+      .filter((one) => within(one).queryByRole("button", { name: "Undo" }))
+      .map((one) => (one.textContent ?? "").split(/ |:/)[0]);
+  expect(offered()).toEqual(["Default"]);
+  await remove(DEFAULTS_SCOPE, CUSTOM, "Jakob");
+  await settle();
+  // Taken back now, the default would find its list changed once more.
+  expect(callsOf("removeWord")[1][3]).toBeNull();
+  expect(offered()).toEqual(["Removed"]);
+  await press(undoOf("Jakob"));
+  await settle();
+  expect(offered()).toEqual(["Default"]);
+});
+
+test("a word removed from the defaults while a profile followed them for a while doesn't come to its own list", async () => {
+  await start();
+  const inWork: TakenValues = {
+    items: [
+      {
+        scope: work,
+        field: "custom_words",
+        entry: null,
+        before: { kind: "value", value: ["Own"] },
+        after: { kind: "nothing" },
+        checked: true,
+      },
+    ],
+    orders: [],
+    workflows: [],
+  };
+  let removed: RemovedWords | undefined;
+  await act(async () => {
+    useValueUndoStore
+      .getState()
+      .show(
+        { kind: "value", profileId: WORK, fields: ["custom_words"] },
+        [inWork],
+        new Map(),
+        new Map(),
+      );
+    useRemovedWordsStore.getState().show({
+      scope: DEFAULTS_SCOPE,
+      of: CUSTOM,
+      words: [{ word: "Jakob", order: ["Jakob"], followers: [WORK, HOME] }],
+      followed: null,
+    });
+    const [value] = useValueUndoStore.getState().notices;
+    useValueUndoStore.getState().takenBack(value);
+    [{ removed }] = useRemovedWordsStore.getState().notices;
+  });
+  expect(removed?.words[0].followers).toEqual([HOME]);
+});

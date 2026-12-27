@@ -30,13 +30,14 @@ use crate::prompt_library::{normalize_orders, PromptOrderEntry};
 use crate::settings::secrets::WindowMarks;
 use crate::settings::AppSettings;
 use crate::workflow::stored::{
-    brought_beside, keep_changed, lossless, same_lists, same_workflow, settle_after_change,
-    NotedOwn,
+    brought_beside, copies_theirs, follow_with_their_switch, holds_own, keep_changed, lossless,
+    same_lists, same_workflow, settle_after_change, NotedOwn,
 };
 
 const ORDER: &str = "post_process_prompt_order";
 const API_KEYS: &str = "post_process_api_keys";
 const ACTIVE_LIST: &str = "active_word_list_id";
+const CHECK_SWITCH: &str = "word_list_llm_check";
 
 /// The values a workflow is made from.
 const BESIDE: [&str; 6] = [
@@ -45,7 +46,7 @@ const BESIDE: [&str; 6] = [
     "end_keys",
     "instruction_keys",
     "post_process_mode",
-    "word_list_llm_check",
+    CHECK_SWITCH,
 ];
 
 /// What a layer holds of a value or of an entry of a list.
@@ -105,6 +106,22 @@ pub struct TakenValues {
     /// profile that followed got. It goes with the change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noted: Option<Value>,
+    /// What a profile that came back since holds as its own beside this
+    /// change ([`RestoredProfile::held`](crate::profiles::RestoredProfile)):
+    /// it follows the defaults there again once they are what it holds. The
+    /// window adds them.
+    #[serde(default)]
+    pub held: Vec<TakenItem>,
+    /// The orders of profiles' lists that came back since, which another
+    /// order of the defaults' entries stands in the way of while this change
+    /// does. The window adds them, the oldest last.
+    #[serde(default)]
+    pub moved: Vec<ListOrder>,
+    /// With a change of the defaults' switch of the names' check: the
+    /// profiles that held a workflow of their own before it, and so hold it
+    /// after it too.
+    #[serde(default)]
+    pub holding: Vec<String>,
 }
 
 /// The values may be a key or a person's words: only how many there are.
@@ -131,14 +148,17 @@ fn layers(settings: &AppSettings) -> Vec<Layer<'_>> {
         fields: defaults_fields(settings),
         profile: None,
     };
-    let of_profile = |profile| Layer {
-        scope: scope_of(profile),
-        fields: to_fields(&profile.values),
-        profile: Some(profile),
-    };
     std::iter::once(defaults)
         .chain(settings.profiles.iter().map(of_profile))
         .collect()
+}
+
+fn of_profile(profile: &Profile) -> Layer<'_> {
+    Layer {
+        scope: scope_of(profile),
+        fields: to_fields(&profile.values),
+        profile: Some(profile),
+    }
 }
 
 fn scope_of(profile: &Profile) -> Scope {
@@ -168,6 +188,16 @@ impl Layer<'_> {
             Some(held) if held.off.contains(id) => Held::Off,
             _ => Held::Nothing,
         }
+    }
+
+    /// The value the layer has, its own or not.
+    fn has(&self, field: &str, entry: Option<&str>) -> Held {
+        let all = Layer {
+            scope: self.scope.clone(),
+            fields: self.fields.clone(),
+            profile: None,
+        };
+        all.held(field, entry)
     }
 
     /// The ids of the entries of `field` the layer has or switched off.
@@ -210,6 +240,12 @@ impl TakenValues {
                 taken.note(before, &was, is, earlier);
             }
         }
+        let switched =
+            |item: &TakenItem| item.is_in(&Scope::Defaults) && item.field == CHECK_SWITCH;
+        if taken.items.iter().any(switched) {
+            let ids = before.profiles.iter().map(|profile| &profile.id);
+            taken.holding = ids.filter(|id| holds_own(before, id)).cloned().collect();
+        }
         if !taken.is_empty() && !noted.is_empty() {
             taken.noted = serde_json::to_value(noted).ok();
         }
@@ -239,7 +275,13 @@ impl TakenValues {
             return;
         };
         let left = is.workflow();
-        if left.is_some_and(|left| same_workflow(stored, left)) {
+        // One that stayed beside other lists may not fit beside those of
+        // before once they are back, so it is noted there too.
+        let beside_the_same = || {
+            let mut lists = BESIDE.iter().filter(|field| **field != CHECK_SWITCH);
+            lossless(stored) || lists.all(|field| was.fields.get(*field) == is.fields.get(*field))
+        };
+        if left.is_some_and(|left| same_workflow(stored, left)) && beside_the_same() {
             return;
         }
         let mut beside = was.fields.clone();
@@ -285,6 +327,8 @@ impl TakenValues {
         part.items.retain(|item| its(&item.scope));
         part.orders.retain(|order| its(&order.scope));
         part.workflows.retain(|workflow| its(&workflow.scope));
+        part.held.retain(|item| its(&item.scope));
+        part.moved.retain(|order| its(&order.scope));
         let noted = self.noted.as_ref().and_then(|noted| noted.get(id));
         part.noted = noted.map(|noted| serde_json::json!({ id: noted }));
         part
@@ -486,15 +530,34 @@ fn has_place(settings: &AppSettings, taken: &TakenWorkflow) -> bool {
         Some(now) if !lossless(now) => {
             let left = taken.after.as_ref();
             left.is_some_and(|left| same_workflow(left, now))
+                || layer.profile.is_some_and(|p| copies_theirs(settings, p))
         }
         _ => true,
     }
 }
 
+/// Whether all the change took was that profiles had entries switched off
+/// which the defaults don't have by now: without those their workflows still
+/// come back.
+fn only_what_is_gone(settings: &AppSettings, taken: &TakenValues) -> bool {
+    let layers = layers(settings);
+    let is_gone = |item: &TakenItem| {
+        let entry = item.entry.as_deref();
+        let layer = layers.iter().find(|layer| layer.scope == item.scope);
+        item.before == Held::Off
+            && layers[0].held(&item.field, entry) == Held::Nothing
+            && layer.is_some_and(|layer| layer.held(&item.field, entry) == Held::Nothing)
+    };
+    taken.items.iter().filter(|item| item.lost()).all(is_gone)
+}
+
 /// Whether "Undo" of `taken` would bring anything back now.
 pub fn can_take_back(settings: &AppSettings, taken: &TakenValues) -> bool {
     if taken.items.iter().any(TakenItem::lost) {
-        return !still_there(settings, taken).is_empty();
+        let back = !still_there(settings, taken).is_empty();
+        if back || !only_what_is_gone(settings, taken) {
+            return back;
+        }
     }
     let mut workflows = taken.workflows.iter();
     workflows.any(|workflow| has_place(settings, workflow))
@@ -506,7 +569,7 @@ pub fn can_take_back(settings: &AppSettings, taken: &TakenValues) -> bool {
 ///
 /// `owed`: the workflows of changes taken back before this one that didn't fit
 /// beside the lists while this one stood; each has its place beside exactly
-/// the lists it stood beside.
+/// the lists it stood beside, in whichever order.
 pub fn take_back(
     settings: &mut AppSettings,
     taken: &TakenValues,
@@ -543,7 +606,8 @@ pub fn take_back(
                 put(&mut fields, item, order(&scope, &item.field), false);
                 hold(profile, item);
             }
-            for order in taken.orders.iter().filter(|order| order.scope == scope) {
+            let orders = taken.orders.iter().chain(&taken.moved);
+            for order in orders.filter(|order| order.scope == scope) {
                 sort_as_before(&mut fields, order);
             }
             profile.values = from_fields(fields)?;
@@ -551,17 +615,27 @@ pub fn take_back(
         propagate(s);
         normalize_orders(s);
         for workflow in owed.iter().filter(|owed| !lossless(&owed.before)) {
+            let settings = s.clone();
             put_workflow(s, workflow, |then, now| {
-                same_lists(then, now).then(|| workflow.before.clone())
+                let same = same_lists(&in_one_order(then), &in_one_order(now));
+                same.then(|| brought_beside(&settings, &workflow.before, then, now, platform))
+                    .flatten()
             });
         }
         for workflow in &taken.workflows {
             let settings = s.clone();
             put_workflow(s, workflow, |then, now| {
-                brought_beside(&settings, &workflow.before, then, now, platform)
+                let before = &workflow.before;
+                // One the lists make is made of those of now, or a profile
+                // that followed the defaults' changed one since would hold a
+                // copy of that (`keep_changed`).
+                brought_beside(&settings, before, then, now, platform)
+                    .or_else(|| lossless(before).then(|| before.clone()))
             });
         }
+        follow_again(s, &taken.held);
         taken.take_noted_back(&left, s, platform);
+        follow_with_their_switch(&left, s, &taken.holding);
         for layer in layers(s) {
             let checked = |item: &&&TakenItem| item.checked && item.is_in(&layer.scope);
             for item in items.iter().filter(checked) {
@@ -570,6 +644,16 @@ pub fn take_back(
         }
         Ok(())
     })
+}
+
+/// `values` with each list a workflow is made from in the order of its ids.
+fn in_one_order(values: &ProfileValues) -> ProfileValues {
+    let mut values = values.clone();
+    values.start_keys.sort_by(|a, b| a.id.cmp(&b.id));
+    values.hold_keys.sort_by(|a, b| a.id.cmp(&b.id));
+    values.end_keys.sort_by(|a, b| a.id.cmp(&b.id));
+    values.instruction_keys.sort_by(|a, b| a.id.cmp(&b.id));
+    values
 }
 
 /// [`take_back`] of the change `taken` in profile `id`, which was deleted when
@@ -584,9 +668,158 @@ pub fn take_back_in_restored(
 ) -> Result<(), String> {
     let its = taken.of_profile(id);
     take_back(settings, &its, &[], platform)?;
+    follow_again(settings, &its.held);
     let now = settings.clone();
     its.take_noted_back(&now, settings, platform);
     Ok(())
+}
+
+/// The lists of `now` whose entries stand in another order than in `before`,
+/// the same profile, as they stood there, for [`TakenValues::moved`].
+pub fn moved_lists(before: &Profile, now: &Profile) -> Vec<ListOrder> {
+    let (was, is) = (of_profile(before), of_profile(now));
+    let lists = LIST_FIELDS.iter();
+    let lists = lists.filter(|list| matches!(list.key, EntryKey::Property(_)));
+    lists
+        .filter_map(|list| {
+            let (ids, now) = (was.ids(list.field, list.key), is.ids(list.field, list.key));
+            (common(&ids, &now) != common(&now, &ids)).then(|| ListOrder {
+                scope: is.scope.clone(),
+                field: list.field.to_string(),
+                ids,
+            })
+        })
+        .collect()
+}
+
+/// Couples what a profile that came back held as its own beside changed
+/// defaults (`held`) to them again, wherever they are what it holds by now.
+fn follow_again(settings: &mut AppSettings, held: &[TakenItem]) {
+    let defaults = Layer {
+        scope: Scope::Defaults,
+        fields: defaults_fields(settings),
+        profile: None,
+    };
+    for item in held {
+        let entry = item.entry.as_deref();
+        if !is_left(&item.field, &item.after, &defaults.held(&item.field, entry)) {
+            continue;
+        }
+        let mut profiles = settings.profiles.iter_mut();
+        let Some(profile) = profiles.find(|profile| item.is_in(&scope_of(profile))) else {
+            continue;
+        };
+        let now = of_profile(profile).held(&item.field, entry);
+        if is_left(&item.field, &item.after, &now) {
+            hold(profile, item);
+        }
+    }
+}
+
+/// `profile`, which was deleted and comes back with a workflow a person
+/// changed, as it was before the changes `taken`, taken back while it was gone
+/// in that order: the values it followed the defaults in, which went with
+/// them, and its own. Of a change beside which its workflow wouldn't stay what
+/// it is, it keeps the values.
+pub fn follow_back(
+    settings: &AppSettings,
+    profile: &mut Profile,
+    taken: &[TakenValues],
+    platform: KeyPlatform,
+) {
+    let scope = scope_of(profile);
+    for one in taken {
+        let Some(stored) = profile.values.workflow.as_ref().filter(|w| !lossless(w)) else {
+            return;
+        };
+        let layer = of_profile(profile);
+        let mut back = profile.clone();
+        let mut fields = to_fields(&profile.values);
+        let items = one.items.iter();
+        for item in items.filter(|item| BESIDE.contains(&item.field.as_str())) {
+            let (field, entry) = (item.field.as_str(), item.entry.as_deref());
+            let held = layer.held(field, entry);
+            let followed = item.is_in(&Scope::Defaults)
+                && held == Held::Nothing
+                && is_left(field, &item.after, &layer.has(field, entry));
+            // One it followed is the defaults' again by itself.
+            let its = item.is_in(&scope) && item.lost() && is_left(field, &item.after, &held);
+            if !followed && !its {
+                continue;
+            }
+            let of = |order: &&ListOrder| order.scope == item.scope && order.field == item.field;
+            let order = one.orders.iter().find(of);
+            put(&mut fields, item, order.map_or(&[], |o| &o.ids), false);
+            if its {
+                hold(&mut back, item);
+            }
+        }
+        for order in one.orders.iter().filter(|order| order.scope == scope) {
+            sort_as_before(&mut fields, order);
+        }
+        let Ok(mut values) = from_fields(fields) else {
+            continue;
+        };
+        values.workflow = brought_beside(settings, stored, &profile.values, &values, platform);
+        if values.workflow.is_some() {
+            back.values = values;
+            *profile = back;
+        }
+    }
+}
+
+/// The workflow a person changed in profile `id`, which came back holding the
+/// values `then` and whose lists may stand in another order by now, noted
+/// beside them as they are, as a change of them keeps it
+/// (`workflow::stored::keep_changed`).
+pub fn keep_beside(
+    settings: &mut AppSettings,
+    id: &str,
+    then: &ProfileValues,
+    platform: KeyPlatform,
+) {
+    let Some(stored) = then.workflow.as_ref().filter(|stored| !lossless(stored)) else {
+        return;
+    };
+    let mut profiles = settings.profiles.iter();
+    let Some(at) = profiles.position(|profile| profile.id == id) else {
+        return;
+    };
+    let now = &settings.profiles[at].values;
+    if let Some(kept) = brought_beside(settings, stored, then, now, platform) {
+        settings.profiles[at].values.workflow = Some(kept);
+    }
+}
+
+/// What `now` holds as its own that `before`, the same profile, followed the
+/// defaults in, for [`TakenValues::held`].
+pub fn newly_held(before: &Profile, now: &Profile) -> Vec<TakenItem> {
+    let (was, is) = (of_profile(before), of_profile(now));
+    let mut held = Vec::new();
+    for field in BESIDE {
+        let ids = match list_key(LIST_FIELDS, field) {
+            Some(key) => is.ids(field, key).into_iter().map(Some).collect(),
+            None => vec![None],
+        };
+        for entry in ids {
+            let after = is.held(field, entry.as_deref());
+            // One switched off follows by itself once the defaults don't
+            // have it any more.
+            if matches!(after, Held::Value { .. })
+                && was.held(field, entry.as_deref()) == Held::Nothing
+            {
+                held.push(TakenItem {
+                    scope: scope_of(now),
+                    field: field.to_string(),
+                    entry,
+                    before: Held::Nothing,
+                    after,
+                    checked: false,
+                });
+            }
+        }
+    }
+    held
 }
 
 /// [`take_back`] of several changes shown as one, made one after the other:

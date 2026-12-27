@@ -1943,6 +1943,7 @@ pub use beside_lists::{
     keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
 };
 pub use let_go::FollowsNow;
+pub(crate) use noted_own::{copies_theirs, follow_with_their_switch};
 pub use noted_own::{NotedInProfiles, NotedOwn};
 pub use previous::{
     note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous, StateBefore,

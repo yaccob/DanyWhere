@@ -149,7 +149,7 @@ fn every_profile_taken_back_is_as_if_it_had_never_been_deleted() {
 }
 
 /// Where `got` isn't `want`, a line each.
-fn differing(at: &str, got: &Value, want: &Value) -> Vec<String> {
+pub(super) fn differing(at: &str, got: &Value, want: &Value) -> Vec<String> {
     match (got, want) {
         (Value::Object(a), Value::Object(b)) if a.keys().eq(b.keys()) => a
             .iter()

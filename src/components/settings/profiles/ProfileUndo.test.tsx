@@ -8,7 +8,9 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import type {
   AppSettings,
   DeletedProfile,
+  ListOrder,
   Profile,
+  TakenItem,
   TakenValues,
 } from "@/bindings";
 import SettingsWindow from "@/SettingsWindow";
@@ -96,7 +98,7 @@ const start = async (active = "default") => {
       ),
       ...(in_use ? { active_profile_id: profile.id } : {}),
     });
-    return ok({ waits_for_dictation: false });
+    return ok({ waits_for_dictation: false, held: [], moved: [] });
   };
   mockCommand("restoreProfile", restore);
   /** Puts `id` in use, as the tray or the sidebar do. */
@@ -227,7 +229,7 @@ describe("a deleted profile", () => {
     await deleteShown();
     mockCommand("restoreProfile", async (deleted) => {
       await restore({ ...deleted, in_use: false });
-      return ok({ waits_for_dictation: true });
+      return ok({ waits_for_dictation: true, held: [], moved: [] });
     });
     await press(undoOf("Work")!);
     expect(raisedNotices()[0]).toBe(
@@ -399,5 +401,96 @@ describe("a deleted profile and a prompt or list deleted around it", () => {
     await press(undoOf("Profile “Work”")!);
     // The last change comes back first.
     expect(callsOf("restoreProfile")[0][0].taken).toEqual([second, first]);
+  });
+
+  /** The default of `field` replaced by Work's value: nothing of Home's. */
+  const replaced = (field: string): TakenValues => ({
+    items: [
+      {
+        scope: { kind: "defaults" },
+        field,
+        entry: null,
+        before: { kind: "value", value: false },
+        after: { kind: "value", value: true },
+        checked: true,
+      },
+    ],
+    orders: [],
+    workflows: [],
+  });
+  const offer = (taken: TakenValues[]) =>
+    act(async () =>
+      useValueUndoStore
+        .getState()
+        .show(
+          { kind: "default", profileId: WORK, fields: ["vad_enabled"] },
+          taken,
+          new Map(),
+          new Map(),
+        ),
+    );
+
+  test("a default it only followed, taken back while it was gone: it hears of it", async () => {
+    await start();
+    mockCommand("canTakeBackProfileValues", async (all) => all.map(() => true));
+    mockCommand("takeBackProfileValues", async () => ok(null));
+    const taken = replaced("vad_enabled");
+    await offer([taken]);
+    await show(pageOf(HOME));
+    await deleteShown();
+    await press(undoOf("Default of")!);
+    await press(undoOf("Profile “Home”")!);
+    expect(callsOf("restoreProfile")[0][0].taken).toEqual([taken]);
+  });
+
+  test("a default replaced while it was gone: its “Undo” hears what the profile holds beside it", async () => {
+    await start();
+    mockCommand("canTakeBackProfileValues", async (all) => all.map(() => true));
+    mockCommand("takeBackProfileValues", async () => ok(null));
+    const held: TakenItem = {
+      scope: { kind: "profile", id: HOME },
+      field: "vad_enabled",
+      entry: null,
+      before: { kind: "nothing" },
+      after: { kind: "value", value: false },
+      checked: true,
+    };
+    const order: ListOrder = {
+      scope: { kind: "profile", id: HOME },
+      field: "hold_keys",
+      ids: ["b", "a"],
+    };
+    mockCommand("restoreProfile", async () =>
+      ok({ waits_for_dictation: false, held: [held], moved: [order] }),
+    );
+    await show(pageOf(HOME));
+    await deleteShown();
+    const taken = [replaced("vad_enabled"), replaced("sound_theme")];
+    await offer(taken);
+    await press(undoOf("Profile “Home”")!);
+    await press(undoOf("Default of")!);
+    expect(callsOf("takeBackProfileValues")[0][0]).toEqual(
+      taken.map((one) => ({ ...one, held: [held], moved: [order] })),
+    );
+  });
+
+  test("an “Undo” pressed while a default is on its way back waits for it, and hears of it", async () => {
+    await start();
+    mockCommand("canTakeBackProfileValues", async (all) => all.map(() => true));
+    let answer = () => {};
+    mockCommand(
+      "takeBackProfileValues",
+      () => new Promise((done) => (answer = () => done(ok(null)))),
+    );
+    const taken = replaced("vad_enabled");
+    await offer([taken]);
+    await show(pageOf(HOME));
+    await deleteShown();
+    await press(undoOf("Default of")!);
+    await press(undoOf("Profile “Home”")!);
+    expect(callsOf("restoreProfile")).toEqual([]);
+    await act(async () => answer());
+    await settle();
+    expect(callsOf("restoreProfile")[0][0].taken).toEqual([taken]);
   });
 });

@@ -7,7 +7,10 @@
 //! "Undo" puts back the profile and its place, never the whole settings from
 //! before: whatever else was changed, added or deleted meanwhile stays as it
 //! is. What the profile holds as its own is what it was; what it followed
-//! follows the defaults as they are now. It is in use again where it was and
+//! follows the defaults as they are now. Only beside a workflow a person
+//! changed it keeps, as its own, what they have otherwise by now, unless that
+//! is a change of theirs that was taken back; one that is taken back later
+//! lets it follow them again ([`RestoredProfile::held`]). It is in use again where it was and
 //! nobody chose another one since (the window clears `in_use` when somebody
 //! did; the defaults in use again look the same from here). An application
 //! given to another profile meanwhile stays there, and a name another one
@@ -27,7 +30,10 @@ use super::{delete, switch_to, Profile, ProfilePorts, DEFAULT_PROFILE_ID};
 use crate::back_in_place::{place, with_earlier};
 use crate::profile_layers::{
     self,
-    taken_back::{take_back_in_restored, TakenValues},
+    taken_back::{
+        follow_back, keep_beside, moved_lists, newly_held, take_back_in_restored, ListOrder,
+        TakenItem, TakenValues,
+    },
 };
 use crate::profile_transfer::unique_name;
 use crate::prompt_library::{normalize_orders, PromptOrderEntry};
@@ -54,17 +60,24 @@ pub struct DeletedProfile {
     #[serde(default)]
     pub prompts: Vec<PromptOrderEntry>,
     /// The changes of its values and the defaults' that were taken back while
-    /// it was gone, in that order: its part of them comes back with it. The
-    /// window adds them.
+    /// it was gone, in that order: its part of them comes back with it, and
+    /// what it followed is what the defaults have again. The window adds them.
     #[serde(default)]
     pub taken: Vec<TakenValues>,
 }
 
 /// What came of an "Undo".
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, Type)]
 pub struct RestoredProfile {
     /// The profile was in use, and isn't again: a dictation runs.
     pub waits_for_dictation: bool,
+    /// The values beside its changed workflow it followed the defaults in and
+    /// holds as its own now, since they are others by now: `before` that it
+    /// followed them, `after` what it holds.
+    pub held: Vec<TakenItem>,
+    /// Its lists as they stood, where the defaults' entries stand in another
+    /// order by now.
+    pub moved: Vec<ListOrder>,
 }
 
 /// Deletes profile `id` ([`delete`]). `earlier` is the order the deleting
@@ -108,9 +121,7 @@ pub fn restore(
     let there = ids(settings);
     let id = &deleted.profile.id;
     if there.contains(id) || id == DEFAULT_PROFILE_ID {
-        return RestoredProfile {
-            waits_for_dictation: false,
-        };
+        return RestoredProfile::default();
     }
     profile_layers::route_flat(settings);
     let mut profile = deleted.profile.clone();
@@ -123,24 +134,36 @@ pub fn restore(
     let order = std::mem::take(&mut profile.values.post_process_prompt_order);
     profile.values.post_process_prompt_order =
         with_earlier(order, &deleted.prompts, |entry| &entry.id);
+    let platform = settings::system_platform();
+    follow_back(settings, &mut profile, &deleted.taken, platform);
+    let followed = profile.clone();
     hold_as_it_was(&mut profile, &super::default_values(settings));
+    let held = newly_held(&followed, &profile);
+
+    let then = profile.values.clone();
 
     let there: Vec<&str> = there.iter().map(String::as_str).collect();
     let order: Vec<&str> = deleted.order.iter().map(String::as_str).collect();
     settings.profiles.insert(place(&there, &order, id), profile);
     normalize_orders(settings);
     profile_layers::propagate(settings);
+    keep_beside(settings, id, &then, platform);
     for taken in &deleted.taken {
-        let platform = settings::system_platform();
         if let Err(e) = take_back_in_restored(settings, taken, id, platform) {
             log::warn!("A value profile {id} gave the defaults stays theirs: {e}");
         }
     }
 
+    let mut profiles = settings.profiles.iter();
+    let back = profiles.find(|profile| profile.id == *id);
+    let moved = back.map_or_else(Vec::new, |back| moved_lists(&deleted.profile, back));
+
     let was_in_use = deleted.in_use && settings.active_profile_id == DEFAULT_PROFILE_ID;
     let in_use = was_in_use && switch_to(settings, id, busy).is_ok();
     RestoredProfile {
         waits_for_dictation: was_in_use && !in_use,
+        held,
+        moved,
     }
 }
 

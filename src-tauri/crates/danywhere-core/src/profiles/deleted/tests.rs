@@ -11,7 +11,11 @@ use crate::settings::secrets::{self, WindowMarks, STORED_SECRET};
 use crate::settings_access::update;
 use crate::tray_state::TrayIconState;
 
+mod any_order;
 mod never_deleted;
+
+use any_order::held;
+use never_deleted::differing;
 
 const WORK: &str = "profile_1795300000001";
 const HOME: &str = "profile_1795300000002";
@@ -378,6 +382,163 @@ fn what_it_gave_the_defaults_is_its_own_again_whichever_comes_back_first() {
         }
         assert_eq!(all(&app).0, before.0, "{profile_first}");
     }
+}
+
+/// Work's own values of the switch of the names' check and of a hold
+/// shortcut of the defaults, beside Home, which follows them there with a
+/// workflow a person changed.
+fn beside_changed_workflow() -> FakeApp {
+    let app = app();
+    let key = |shortcut: &str| json!({ "id": "both", "name": "", "shortcut": shortcut });
+    change(&app, |s| {
+        set(s, DEFAULT_PROFILE_ID, "word_list_llm_check", json!(false));
+        set(s, WORK, "word_list_llm_check", json!(true));
+        set_entry(s, DEFAULT_PROFILE_ID, "hold_keys", "both", key("f14"));
+        set_entry(s, WORK, "hold_keys", "both", key("f15"));
+    });
+    change(&app, |s| {
+        let edit = json!({ "op": "set_hold_ms", "ms": 450 });
+        let platform = settings::system_platform();
+        crate::workflow::page::edit(s, &scope(HOME), &edit, platform).unwrap();
+    });
+    app
+}
+
+/// "Change the Default Instead" for Work's `field`, or its `entry` there.
+fn give_the_defaults(app: &FakeApp, field: &str, entry: Option<&str>) -> TakenValues {
+    let (was, is) = update(app, |s| match entry {
+        Some(entry) => taken_back::adopt_entry_as_default(s, WORK, field, entry),
+        None => profile_layers::adopt_as_default(s, WORK, field),
+    })
+    .unwrap();
+    TakenValues::between(&was, &is, &[], settings::system_platform())
+}
+
+fn take_back(app: &FakeApp, taken: &TakenValues) {
+    let platform = settings::system_platform();
+    change(app, |s| {
+        taken_back::take_back(s, taken, &[], platform).unwrap()
+    });
+}
+
+const GIVEN: [(&str, Option<&str>); 2] =
+    [("word_list_llm_check", None), ("hold_keys", Some("both"))];
+
+/// The defaults get Work's value, Home is deleted beside them, they get
+/// theirs back, and Home comes back last.
+#[test]
+fn it_follows_defaults_taken_back_while_it_was_gone_as_it_did_before() {
+    for (field, entry) in GIVEN {
+        let app = beside_changed_workflow();
+        let before = held(&app.settings());
+        let taken = give_the_defaults(&app, field, entry);
+        let mut deleted = delete(&app, HOME);
+        take_back(&app, &taken);
+        deleted.taken = vec![taken];
+        undo(&app, &deleted);
+        assert_eq!(
+            differing("", &held(&app.settings()), &before),
+            [""; 0],
+            "{field}"
+        );
+    }
+}
+
+/// Home is deleted, the defaults get Work's value, Home comes back beside
+/// them, and they get theirs back last.
+#[test]
+fn it_follows_defaults_taken_back_once_it_is_there_again_as_it_did_before() {
+    for (field, entry) in GIVEN {
+        let app = beside_changed_workflow();
+        let before = held(&app.settings());
+        let deleted = delete(&app, HOME);
+        let mut taken = give_the_defaults(&app, field, entry);
+        taken.held = undo(&app, &deleted).held;
+        take_back(&app, &taken);
+        assert_eq!(
+            differing("", &held(&app.settings()), &before),
+            [""; 0],
+            "{field}"
+        );
+    }
+}
+
+/// Its workflow was changed only beside the shortcut the defaults had got
+/// from Work: without that it would be another one, so Home keeps both.
+#[test]
+fn a_workflow_changed_beside_a_default_taken_back_since_is_not_lost() {
+    let app = app();
+    let taken = give_the_defaults(&app, "hold_keys", Some("mine"));
+    change(&app, |s| {
+        let edit = json!({ "op": "set_hold_ms", "ms": 450 });
+        let platform = settings::system_platform();
+        crate::workflow::page::edit(s, &scope(HOME), &edit, platform).unwrap();
+    });
+    let home = |app: &FakeApp| {
+        let profiles = app.settings().profiles;
+        profiles.into_iter().find(|p| p.id == HOME).unwrap()
+    };
+    let before = home(&app);
+    let mut deleted = delete(&app, HOME);
+    take_back(&app, &taken);
+    deleted.taken = vec![taken];
+    undo(&app, &deleted);
+    let now = home(&app);
+    assert_eq!(now.values.workflow, before.values.workflow);
+    assert!(now.own_entries["hold_keys"].own.contains("mine"));
+}
+
+/// The defaults got a shortcut meanwhile that Home has too, which now comes
+/// first in its list: its workflow does the same beside it, and stays.
+#[test]
+fn a_changed_workflow_comes_back_beside_its_shortcuts_in_another_order() {
+    let app = app();
+    let key = |id: &str, keys: &str| json!({ "id": id, "name": "", "shortcut": keys });
+    change(&app, |s| {
+        set_entry(s, HOME, "hold_keys", "first", key("first", "f14"));
+        set_entry(s, HOME, "hold_keys", "second", key("second", "f15"));
+    });
+    change(&app, |s| {
+        let edit = json!({ "op": "set_hold_ms", "ms": 450 });
+        let platform = settings::system_platform();
+        crate::workflow::page::edit(s, &scope(HOME), &edit, platform).unwrap();
+    });
+    let deleted = delete(&app, HOME);
+    change(&app, |s| {
+        set_entry(
+            s,
+            DEFAULT_PROFILE_ID,
+            "hold_keys",
+            "second",
+            key("second", "f16"),
+        )
+    });
+    let restored = undo(&app, &deleted);
+    let settings = app.settings();
+    let home = settings.profiles.iter().find(|p| p.id == HOME).unwrap();
+    assert_eq!(home.values.workflow.as_ref().unwrap()["hold_ms"], 450);
+    assert_eq!(restored.moved.len(), 1);
+}
+
+/// Beside other values it holds its own, and a value set in it since stays.
+#[test]
+fn it_follows_again_only_where_the_defaults_are_what_it_held() {
+    let app = beside_changed_workflow();
+    let deleted = delete(&app, HOME);
+    let mut taken = give_the_defaults(&app, "hold_keys", Some("both"));
+    taken.held = undo(&app, &deleted).held;
+    assert_eq!(taken.held.len(), 1);
+    let key = json!({ "id": "both", "name": "", "shortcut": "f16" });
+    change(&app, |s| {
+        set_entry(s, HOME, "hold_keys", "both", key.clone())
+    });
+    take_back(&app, &taken);
+    let settings = app.settings();
+    let home = settings.profiles.iter().find(|p| p.id == HOME).unwrap();
+    assert!(home.own_entries["hold_keys"].own.contains("both"));
+    let keys = serde_json::to_value(&home.values.hold_keys).unwrap();
+    let has = |one: &Value| one["id"] == "both" && one["shortcut"] == "f16";
+    assert!(keys.as_array().unwrap().iter().any(has));
 }
 
 fn gone_for_good(s: &mut AppSettings, id: &str) {

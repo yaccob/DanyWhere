@@ -23,8 +23,8 @@ use serde_json::Value;
 
 use super::beside_lists::once_stored;
 use super::{
-    check_names, couple, from_lists, holds_own, lists_own, lossless, same_workflow, stored_form,
-    switch_own, Making, FIELD,
+    check_names, couple, from_lists, holds_own, holds_the_lists, lists_own, lossless,
+    same_workflow, stored_form, switch_own, Making, FIELD,
 };
 use crate::append_text::KeyPlatform;
 use crate::profiles::Profile;
@@ -228,6 +228,56 @@ impl NotedOwn {
         }
         if let Some(in_use) = check_names::in_use(next) {
             next.word_list_llm_check = in_use;
+        }
+    }
+}
+
+/// Whether `profile` holds the defaults' changed workflow as its own, but for
+/// its switch of the names' check, as it does by another switch than theirs
+/// alone ([`check_names::as_own`]): nothing that would be lost with it.
+pub(crate) fn copies_theirs(settings: &AppSettings, profile: &Profile) -> bool {
+    let (Some(defaults), Some(stored)) = (&settings.default_values, own_of(profile)) else {
+        return false;
+    };
+    let Some(theirs) = &defaults.workflow else {
+        return false;
+    };
+    // The system is only in the note, which isn't compared.
+    let making = Making::of(settings, crate::settings::system_platform());
+    check_names::as_own(&making, &profile.values, theirs)
+        .is_some_and(|copy| same_workflow(stored, &copy))
+}
+
+/// Couples the workflow of each profile that held one in `now` by its switch
+/// of the names' check alone, its lists' or the defaults'
+/// ([`copies_theirs`]), where the defaults of `next`, which got back what
+/// they had ("Undo"), have the same switch: beside them it followed theirs,
+/// and [`super::keep_own`] would take it for one that is to stay.
+/// `holding`: the profiles that had one of their own before the change.
+pub(crate) fn follow_with_their_switch(
+    now: &AppSettings,
+    next: &mut AppSettings,
+    holding: &[String],
+) {
+    let Some(defaults) = &next.default_values else {
+        return;
+    };
+    let switch = defaults.word_list_llm_check;
+    for profile in &mut next.profiles {
+        if switch_own(profile, switch) || lists_own(profile) {
+            continue;
+        }
+        let was = now.profiles.iter().find(|was| was.id == profile.id);
+        // One it held before may be the same as theirs by its own.
+        let copied = !holding.contains(&profile.id)
+            && was.is_some_and(|was| {
+                let theirs = now.default_values.as_ref();
+                theirs.is_some_and(|theirs| switch_own(was, theirs.word_list_llm_check))
+                    && copies_theirs(now, was)
+                    && was.values.workflow == profile.values.workflow
+            });
+        if copied || holds_the_lists(profile) {
+            couple(profile);
         }
     }
 }

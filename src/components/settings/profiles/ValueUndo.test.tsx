@@ -281,6 +281,32 @@ test("a workflow that came back with one value is owed to the other notices", as
   expect(callsOf("takeBackProfileValues")[1]).toEqual([[END], [workflow]]);
 });
 
+test("the order a list stood in, back with one value, is told to those made after it", async () => {
+  await start();
+  const later = { ...PASTE, orders: [] };
+  mockCommand("canTakeBackProfileValues", async (all) => all.map(() => true));
+  const show = (values: TakenValues) =>
+    act(async () =>
+      useValueUndoStore
+        .getState()
+        .show(
+          { kind: "value", profileId: WORK, fields: [values.items[0].field] },
+          [values],
+          new Map(),
+          new Map(),
+        ),
+    );
+  const sound = taken(item(inWork, "sound_theme", { kind: "nothing" }));
+  await show(sound);
+  await show(END);
+  await show(later);
+  const [, end] = useValueUndoStore.getState().notices;
+  await act(async () => useValueUndoStore.getState().takenBack(end));
+  expect(
+    useValueUndoStore.getState().notices.map((notice) => notice.taken),
+  ).toEqual([[sound], [{ ...later, moved: END.orders }]]);
+});
+
 test("the default replaced by “Change the Default Instead” is offered back", async () => {
   await start(at("output"));
   const adopted = taken(

@@ -16,10 +16,10 @@ import { nameOf } from "./history/undoName";
 import type { UndoLine } from "./undoLine";
 import {
   allThere,
+  missingIn,
   noted,
   placeOfWords,
   restoreRemovedWords,
-  wordsIn,
 } from "./wordRemoval";
 
 const TEXT = "settings.advanced.customWords.removed";
@@ -77,13 +77,7 @@ export const useRemovedWordLines = (
   const lines = free.flatMap(({ id, removed, expiresAt, undoing }) => {
     if (undoing) return [];
     const { scope, of } = removed;
-    // A profile or a list that is gone has no place for them for now; a word
-    // that is there again, since the profile follows the defaults once more
-    // or somebody added it, needs no "Undo".
-    const now = wordsIn(settings, scope, of);
-    const missing = removed.words
-      .map(({ word }) => word)
-      .filter((word) => now && !now.includes(word));
+    const missing = missingIn(settings, removed);
     if (missing.length === 0) return [];
     // In the language's quotation marks, as any name in a sentence.
     const named = missing

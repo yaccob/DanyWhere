@@ -90,12 +90,47 @@ interface ValueUndoState {
     removedWords: RemovedWordsThen,
   ) => void;
   hide: (id: number) => void;
-  /** It was taken back: it goes, and the others are owed its workflows. */
+  /** It was taken back: it goes, the others are owed its workflows, and those
+   * made after it, which may keep its lists from standing as they did, hear
+   * their orders. */
   takenBack: (notice: ValueNotice) => void;
   /** Its "Undo" was pressed, or failed: then it is offered again for the
    * time it still has. */
   setUndoing: (id: number, undoing: boolean) => void;
 }
+
+/** `removed`, from the defaults, without the profiles that lost the words
+ * only because `back` had made them follow: they have their own list again.
+ * `then`: as it was before `back`, where the words were removed before it. */
+const withoutOwn = (
+  removed: RemovedWords,
+  { taken }: ValueNotice,
+  then: RemovedWords | undefined,
+): RemovedWords => {
+  if (removed.scope.kind !== "defaults") return removed;
+  const place = placeOfWords(removed);
+  const own = taken
+    .flatMap(({ items }) => items)
+    .filter(({ before }) => before.kind !== "nothing")
+    .flatMap(({ scope, field, entry }) =>
+      scope.kind === "profile" &&
+      placeOf({ scope: { kind: "defaults" }, field, entry }) === place
+        ? [scope.id]
+        : [],
+    );
+  const words = removed.words.map((one) => {
+    const did = then?.words.find(({ word }) => word === one.word)?.followers;
+    const followers = one.followers.filter(
+      (id) => !own.includes(id) || did?.includes(id),
+    );
+    return { ...one, followers };
+  });
+  return words.some(
+    (one, at) => one.followers.length < removed.words[at].followers.length,
+  )
+    ? { ...removed, words }
+    : removed;
+};
 
 /** The words `notice` found removed are removed where they were again: the
  * list it took is back. */
@@ -103,6 +138,8 @@ const wordsAsBefore = (notice: ValueNotice) => {
   const { notices, replace } = useRemovedWordsStore.getState();
   for (const { id, removed } of notices) {
     const then = notice.removedWords.get(id);
+    const others = withoutOwn(removed, notice, then);
+    if (others !== removed) replace(id, others);
     // One that names another word by now goes on as it is.
     if (then?.words.length !== removed.words.length) continue;
     if (wordsWaitFor({ id, removed: then }, [notice])) replace(id, then);
@@ -138,14 +175,25 @@ export const useValueUndoStore = create<ValueUndoState>((set) => ({
     const { id, taken, owed } = back;
     set(({ notices }) => {
       const more = [...owed, ...taken.flatMap(({ workflows }) => workflows)];
+      const orders = taken.flatMap((one) => [
+        ...one.orders,
+        ...(one.moved ?? []),
+      ]);
+      const withOrders = (one: TakenValues): TakenValues => ({
+        ...one,
+        moved: [...(one.moved ?? []), ...orders],
+      });
       return {
         notices: notices
           .filter((notice) => notice.id !== id)
-          .map((notice) =>
-            more.length > 0
-              ? { ...notice, owed: [...notice.owed, ...more] }
-              : notice,
-          ),
+          .map((notice) => ({
+            ...notice,
+            owed: [...notice.owed, ...more],
+            taken:
+              notice.id > id && orders.length > 0
+                ? notice.taken.map(withOrders)
+                : notice.taken,
+          })),
       };
     });
   },
@@ -208,18 +256,35 @@ export const listWaitsFor = (
 export const forgetTakenValues = (): void =>
   useValueUndoStore.setState({ notices: [] });
 
-/** Whether one of `later` took or replaced the list of the words `removed`
- * before: put back alone they would change it once more, and what was taken
- * couldn't come back any more. */
-export const wordsWaitFor = (
-  { id, removed: { scope, of } }: Pick<RemovedWordsNotice, "id" | "removed">,
-  later: readonly ValueNotice[],
-): boolean => {
-  const place = placeOf(
+const placeOfWords = ({ scope, of }: RemovedWords): string =>
+  placeOf(
     of.kind === "list"
       ? { scope, field: WORD_LISTS, entry: of.id }
       : { scope, field: of.kind, entry: null },
   );
+
+/** Whether words were removed since from a list `earlier` took or replaced:
+ * `later`, those that would come back now. Taken back before them, it would
+ * find the list changed once more and leave it so. */
+export const waitsForWords = (
+  earlier: ValueNotice,
+  later: readonly RemovedWordsNotice[],
+): boolean => {
+  const places = placesOf(earlier);
+  return later.some(
+    ({ id, removed }) =>
+      id > earlier.id && places.includes(placeOfWords(removed)),
+  );
+};
+
+/** Whether one of `later` took or replaced the list of the words `removed`
+ * before: put back alone they would change it once more, and what was taken
+ * couldn't come back any more. */
+export const wordsWaitFor = (
+  { id, removed }: Pick<RemovedWordsNotice, "id" | "removed">,
+  later: readonly ValueNotice[],
+): boolean => {
+  const place = placeOfWords(removed);
   return later.some(
     (notice) => notice.id > id && placesOf(notice).includes(place),
   );

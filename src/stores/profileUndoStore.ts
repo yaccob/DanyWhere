@@ -8,6 +8,7 @@ import { create } from "zustand";
 import type { DeletedProfile } from "@/bindings";
 import { UNDO_MS } from "@/components/settings/history/historyClear";
 import type { KeptDrafts } from "./scopedDraftStore";
+import { nextNoticeId } from "./wordListUndoStore";
 
 export interface ProfileNotice {
   id: number;
@@ -30,8 +31,6 @@ interface ProfileUndoState {
   setUndoing: (id: number, undoing: boolean) => void;
 }
 
-let lastId = 0;
-
 export const useProfileUndoStore = create<ProfileUndoState>((set) => ({
   notices: [],
   show: (deleted, drafts) =>
@@ -39,7 +38,7 @@ export const useProfileUndoStore = create<ProfileUndoState>((set) => ({
       notices: [
         ...notices,
         {
-          id: ++lastId,
+          id: nextNoticeId(),
           deleted,
           drafts,
           expiresAt: Date.now() + UNDO_MS,

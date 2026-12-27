@@ -6,14 +6,17 @@ import { commands, type JsonValue, type TakenItem } from "@/bindings";
 import { useProfiles } from "@/hooks/useProfiles";
 import { pageLabelKey } from "@/lib/navigation";
 import { ownRunIn } from "@/lib/bidi";
+import { useRemovedWordsStore } from "@/stores/removedWordsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import {
   useValueUndoStore,
   waitsFor,
+  waitsForWords,
   type TakenWhat,
   type ValueNotice,
 } from "@/stores/valueUndoStore";
 import { HiddenNotice } from "../history/UndoNotice";
+import { missingIn } from "../wordRemoval";
 import type { UndoLine } from "../undoLine";
 import { kindOf } from "./scope/fieldKinds";
 import { settingOf } from "./scope/settingOf";
@@ -95,6 +98,10 @@ export const useValueUndoLines = (): {
   const notices = useValueUndoStore((state) => state.notices);
   const hide = useValueUndoStore((state) => state.hide);
   const offered = useOffered(notices);
+  const settings = useSettingsStore((state) => state.settings);
+  const words = useRemovedWordsStore((state) => state.notices).filter(
+    ({ removed }) => missingIn(settings, removed).length > 0,
+  );
 
   // Once the page shows it again.
   const [back, setBack] = useState<TakenWhat | null>(null);
@@ -105,6 +112,7 @@ export const useValueUndoLines = (): {
   const waits = (notice: ValueNotice, index: number): boolean =>
     notice.undoing ||
     !offered.has(notice.id) ||
+    waitsForWords(notice, words) ||
     notices
       .slice(index + 1)
       .some((later) => offered.has(later.id) && waitsFor(notice, later));

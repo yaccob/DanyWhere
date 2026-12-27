@@ -30,9 +30,10 @@ type Take = (
   earlier: ListOrder[],
 ) => Promise<Result<TakenValues, string | ResetRefused>>;
 
-/** The changes that take values and those that bring them back go one after
- * the other: each builds on what the one before it left for "Undo". */
-const oneByOne = <T>(change: () => Promise<T>): Promise<T> =>
+/** The changes that take values and those that bring them back, or a deleted
+ * profile, go one after the other: each builds on what the one before it left
+ * for "Undo". */
+export const oneByOne = <T>(change: () => Promise<T>): Promise<T> =>
   inTurn("values taken", change);
 
 /** Makes `planned` with `command` and offers to take it back; a Quit waits

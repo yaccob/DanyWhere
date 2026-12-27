@@ -15,6 +15,7 @@ import {
 } from "@/lib/profileScope";
 import { useRemovedWordsStore } from "@/stores/removedWordsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useValueUndoStore, wordsWaitFor } from "@/stores/valueUndoStore";
 import {
   inTurnOf,
   runCoupling,
@@ -42,6 +43,19 @@ export const wordsIn = (
   const lists = (values.word_lists ?? []) as { id: string; words?: string[] }[];
   const list = lists.find(({ id }) => id === of.id);
   return list ? (list.words ?? []) : null;
+};
+
+/** The words of `removed` its "Undo" would bring back now: none where the
+ * profile or the list is gone, nor those that are there again, since the
+ * profile follows the defaults once more or somebody added them. */
+export const missingIn = (
+  settings: unknown,
+  { scope, of, words }: RemovedWords,
+): string[] => {
+  const now = wordsIn(settings, scope, of);
+  return words
+    .map(({ word }) => word)
+    .filter((word) => now && !now.includes(word));
 };
 
 /** `removed` with what `settings` tell of it since, or `null` where that is
@@ -133,14 +147,17 @@ export const removeStoredWord = (
   const [field, entry] = pathOf(of);
   return inTurnOf(scope, field, entry, async () => {
     if (!wordsNow(scope, of)?.includes(word)) return false;
-    // What was removed there shortly before comes back with it.
+    // What was removed there shortly before comes back with it, unless it
+    // waits for a value of the list taken in between, which waits for this.
+    const values = useValueUndoStore.getState().notices;
     const earlier = useRemovedWordsStore
       .getState()
       .notices.find(
-        ({ removed, expiresAt }) =>
-          expiresAt > Date.now() &&
-          sameScope(removed.scope, scope) &&
-          sameValue(removed.of, of),
+        (notice) =>
+          notice.expiresAt > Date.now() &&
+          sameScope(notice.removed.scope, scope) &&
+          sameValue(notice.removed.of, of) &&
+          !wordsWaitFor(notice, values),
       );
     let removed: RemovedWords | null = null;
     const stored = await writeWith(scope, field, entry, async () => {
