@@ -2084,10 +2084,11 @@ async endRecordingInsertingOnly() : Promise<void> {
 },
 /**
  * DanyWhere: the overlay's "Insert" while a language model's answer is
- * waited for: the text goes in as it was recognized, without the answer.
+ * waited for, offered as `turn` (`InsertNowOffered`): the text goes in as it
+ * was recognized, without the answer.
  */
-async insertWithoutWaiting() : Promise<void> {
-    await TAURI_INVOKE("insert_without_waiting");
+async insertWithoutWaiting(turn: number) : Promise<void> {
+    await TAURI_INVOKE("insert_without_waiting", { turn });
 },
 async isPortable() : Promise<boolean> {
     return await TAURI_INVOKE("is_portable");
@@ -6002,9 +6003,10 @@ added: boolean;
 connected: boolean }
 /**
  * DanyWhere: whether the overlay offers "Insert" while a dictation waits for
- * a language model's answer (`danywhere_core::insert_now`).
+ * a language model's answer (`danywhere_core::insert_now`). Two may arrive in
+ * the wrong order: the one with the higher `turn` holds, and a click names it.
  */
-export type InsertNowOffered = { offered: boolean }
+export type InsertNowOffered = { offered: boolean; turn: number }
 /**
  * Why loading or installing an update failed, in the reasons a person can
  * act on. The window says each in the words it has for a failed look

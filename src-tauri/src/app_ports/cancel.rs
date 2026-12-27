@@ -29,6 +29,14 @@ pub fn cancel_current_operation(app: &AppHandle) {
 /// Stops the recording and its transcription, and returns the app to
 /// idle. Runs on the coordinator's thread only.
 pub fn clean_up(app: &AppHandle, how: CleanUp) {
+    // DanyWhere: the waits for a language model of the dictations it meets
+    // end first, so that none of their texts goes in (`insert_now`).
+    if let CleanUp::Cancel(cancelling) = &how {
+        let state = app.state::<danywhere_core::dictation_state::DictationState>();
+        state
+            .insert_now()
+            .cancel(cancelling, state.sessions().current());
+    }
     let audio_manager = app.state::<Arc<AudioRecordingManager>>();
     audio_manager.cancel_recording();
 

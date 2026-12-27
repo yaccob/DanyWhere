@@ -323,6 +323,8 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
     // DanyWhere: the overlay's signs of this dictation stay while its flow
     // works on it, and while its paste thread does (`Inserting`).
     let _signs = SignHeld::new(ports.clone(), snapshot.session);
+    // DanyWhere: and it keeps "Insert" from older dictations (`insert_now`).
+    let _under_way = ports.insert_waiting().held();
     // Dropped before `_guard`, or handed to the paste thread.
     let input_source = DictationInputSource {
         input_method: ports.input_method(),
@@ -1135,11 +1137,13 @@ async fn finish_transcribed<P: DictationPorts>(
         // ends, however (the coordinator's `DictationPhase::Inserting`); a
         // thread that can't start drops its guard at once.
         let inserting = Inserting::begin(ports.clone(), delivery.snapshot.session);
+        let under_way = delivery.waiting.delivers();
         // Off the main thread: paste sleeps between steps, and a
         // paste into Handy's own windows needs the main thread free.
         if let Err(e) = ports.spawn_paste(Box::new(move || {
             let _delivering = delivering;
             let _inserting = inserting;
+            let _under_way = under_way;
             deliver_dictation(&paste_ports, delivery)
         })) {
             error!("Failed to start the paste thread: {:?}", e);
@@ -1681,6 +1685,12 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             None,
         ),
     };
+    // DanyWhere: cancelled while that redo ran: nothing of it goes in.
+    if ports.cancelled() {
+        debug!("Transcription operation cancelled during the redo before paste");
+        end_cancelled_handed_over(ports, &handed_over.saving);
+        return;
+    }
     // DanyWhere: the "Insert Last Dictation"
     // service may be waiting for this text.
     let text_for_service = final_text.clone();
