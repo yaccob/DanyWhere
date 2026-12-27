@@ -158,21 +158,20 @@ fn told_everywhere(
         .collect();
     for (nr, group) in of(computers[0].0, computers[0].1).iter().enumerate() {
         text.push_str(&format!("\n\n# {}\n", group.name));
-        for at in 0..group.sequences.len() {
+        for (at, sequence) in group.sequences.iter().enumerate() {
             // Each telling, with the computers it is of.
             let mut tellings: Vec<(String, Vec<String>)> = Vec::new();
             for (platform, library) in &computers {
-                let sequence = &of(*platform, *library)[nr].sequences[at];
-                let moments = compared.plays(sequence);
-                let from = part(&sequence.events, &moments);
-                let telling = told::paragraph("", from, &sequence.events, &moments);
+                let there = &of(*platform, *library)[nr].sequences[at];
+                let moments = compared.plays(there);
+                let from = part(&there.events, &moments);
+                let telling = told::paragraph("", from, &there.events, &moments);
                 let on = format!("{} with {}", system_name(*platform), library_name(*library));
                 match tellings.iter_mut().find(|(other, _)| *other == telling) {
                     Some((_, computers)) => computers.push(on),
                     None => tellings.push((telling, vec![on])),
                 }
             }
-            let sequence = &group.sequences[at];
             let workflow = sequence.setup.name.split(" on ").next().unwrap_or_default();
             for (telling, on) in tellings {
                 text.push_str(&format!(
@@ -560,6 +559,9 @@ impl<N: Flow> At<N> {
     }
 }
 
+/// Told of a sequence, and of what today's flow and the new one made of it.
+type Visit<'v> = &'v mut dyn FnMut(&[Event], &[Moment], &[Moment]);
+
 /// Both flows on every sequence of up to `longest` events, or the first
 /// `most` of them, shorter ones first, each handed to `visit` with what the
 /// two did.
@@ -568,7 +570,7 @@ fn every_short<N: Flow>(
     new: N,
     longest: usize,
     most: usize,
-    visit: &mut dyn FnMut(&[Event], &[Moment], &[Moment]),
+    visit: Visit,
 ) {
     /// The sequences `more` events longer than `one`: only one way from the
     /// beginning is kept at a time, since a flow with its settings is large.
@@ -577,7 +579,7 @@ fn every_short<N: Flow>(
         more: usize,
         keys: &[String],
         left: &mut usize,
-        visit: &mut dyn FnMut(&[Event], &[Moment], &[Moment]),
+        visit: Visit,
     ) {
         if *left == 0 {
             return;

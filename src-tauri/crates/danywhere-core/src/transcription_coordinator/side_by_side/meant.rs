@@ -296,7 +296,7 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if at_work > 0 && starts_at_release(&workflow(setup, layer), keys) {
                     add("1", None, nr..end);
                 }
-                let last = of_event(nr).last();
+                let last = of_event(nr).next_back();
                 if last.is_some_and(|moment| moment.stands.records == Some(Recorded::Secret)) {
                     add("16", None, nr..end);
                 }
@@ -327,7 +327,7 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if let Some(what) = recorded {
                     let over = (nr..end).find(|at| {
                         of_event(*at)
-                            .last()
+                            .next_back()
                             .is_some_and(|one| one.stands.records.is_none())
                     });
                     let other = workflow(setup, layer);
