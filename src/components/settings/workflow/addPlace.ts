@@ -52,6 +52,41 @@ const into = (x: number, y: number, r: number, at: DrawnAt): number => {
   return Math.max(0, r - Math.hypot(dx, dy));
 };
 
+/** Where the name of `state` stands, below its circle; undefined where it has
+ * none. */
+const nameAt = ({
+  name,
+  at,
+}: Pick<DrawnCircle, "name" | "at">): DrawnAt | undefined => {
+  if (!name) return undefined;
+  const written = nameLines(name);
+  const width =
+    Math.max(...written.map((line) => [...line].length)) * NAME.letter;
+  return {
+    x: at.x + at.width / 2 - width / 2,
+    y: at.y + at.height,
+    width,
+    height: NAME.gap + written.length * NAME.line,
+  };
+};
+
+/** The circle of `state` with its name: what a field opened there leaves
+ * free. */
+export const circleWithName = (
+  state: Pick<DrawnCircle, "name" | "at">,
+): DrawnAt => {
+  const name = nameAt(state);
+  const { at } = state;
+  if (!name) return at;
+  const x = Math.min(at.x, name.x);
+  return {
+    x,
+    y: at.y,
+    width: Math.max(at.x + at.width, name.x + name.width) - x,
+    height: name.y + name.height - at.y,
+  };
+};
+
 /** What the "+" of `circle` is not to cover, in the picture's own units. */
 const others = (drawn: Drawn, circle: DrawnCircle, reach: number) => {
   const lines: DrawnAt[] = allLines(drawn).flatMap(({ points }) =>
@@ -69,20 +104,7 @@ const others = (drawn: Drawn, circle: DrawnCircle, reach: number) => {
     ...at,
     width: at.width + (to === null ? 8 + 2 * BALL : 0),
   }));
-  const names = drawn.states.flatMap(({ name, at }) => {
-    if (!name) return [];
-    const written = nameLines(name);
-    const width =
-      Math.max(...written.map((line) => [...line].length)) * NAME.letter;
-    return [
-      {
-        x: at.x + at.width / 2 - width / 2,
-        y: at.y + at.height,
-        width,
-        height: written.length * NAME.line + NAME.gap,
-      },
-    ];
-  });
+  const names = drawn.states.flatMap((state) => nameAt(state) ?? []);
   const circles = drawn.states
     .filter(({ id }) => id !== circle.id)
     .map(({ at }) => at);

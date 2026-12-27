@@ -10,7 +10,8 @@ import React, {
 import { useTranslation } from "react-i18next";
 import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
-import { atOf, type Chosen } from "./followPicture";
+import { circleWithName } from "./addPlace";
+import { atOf, circleOf, type Chosen } from "./followPicture";
 import { AddExitMark } from "./AddExitMark";
 import { OneOf } from "./OneOf";
 import { LitParts } from "./LitParts";
@@ -678,7 +679,8 @@ export const WorkflowPicture: React.FC<Props> = ({
   const sizes = () => {
     const el = frame.current;
     const card = box.current;
-    const at = atOf(drawn, chosen);
+    const state = circleOf(drawn, chosen);
+    const at = state ? circleWithName(state) : atOf(drawn, chosen);
     if (!el || !card || !at) return null;
     // The scroll bar's room isn't the field's.
     if (el.clientWidth > 2 * EDGE)
