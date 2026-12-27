@@ -647,6 +647,16 @@ impl Follow {
         crate::workflow::roles::own_hold_end(&kept.made, binding_id)
     }
 
+    /// Whether the recording `binding_id` starts runs on after its key was
+    /// held and let go of ([`crate::workflow::roles::outlives_its_hold`]).
+    pub(super) fn outlives_its_hold(&self, binding_id: &str) -> bool {
+        self.kept.as_ref().is_some_and(|kept| {
+            kept.roles.get(binding_id).is_some_and(|roles| {
+                crate::workflow::roles::outlives_its_hold(&kept.made, roles, binding_id)
+            })
+        })
+    }
+
     /// What the run decided in this step of the coordinator, where it is
     /// the one to decide: a workflow that runs, followed in step, nothing
     /// decided outside it so far.
@@ -693,6 +703,13 @@ impl Follow {
                 _ => None,
             })
         })
+    }
+
+    /// Whether the hold time of a secret recording's key shows it: as the
+    /// run decided it, and where that doesn't rule, always.
+    pub(super) fn reveals(&self) -> bool {
+        self.ruling()
+            .is_none_or(|ruled| ruled.contains(&Done::Reveal))
     }
 
     /// The binding a press at rest starts under, secretly or not, as the

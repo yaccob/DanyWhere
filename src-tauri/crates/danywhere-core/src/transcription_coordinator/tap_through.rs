@@ -104,6 +104,10 @@ impl CoordinatorState {
                 match &self.stage {
                     Stage::Recording(id) if own(id) && self.is_secret() => {
                         self.follow.held(now);
+                        // Whether its hold time shows it is the run's.
+                        if !self.follow.reveals() {
+                            return None;
+                        }
                         if let Some(hold) = self.hold.as_mut() {
                             hold.secret = false;
                             // Whatever its release would do, it is drawn

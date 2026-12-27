@@ -133,6 +133,9 @@ struct PendingPress {
     hold_threshold: Duration,
     /// DanyWhere: the command from outside it was, no key.
     command: Option<&'static str>,
+    /// DanyWhere: when its key went up again, held past its hold time, where
+    /// the recording runs on after that ([`Follow::outlives_its_hold`]).
+    released_at: Option<Instant>,
 }
 
 impl PendingPress {
@@ -699,6 +702,7 @@ impl CoordinatorState {
                         held: false,
                         hold_threshold,
                         command,
+                        released_at: None,
                     });
                 }
                 (BusyAction::Forget, _) => {
@@ -992,7 +996,11 @@ impl CoordinatorState {
     /// start, and neither has a hold shortcut's short press, which would be
     /// discarded; an "Auto" tap queues a locked session so the drain starts
     /// it — the same rule as [`CoordinatorState::finish_hold`].
+    ///
+    /// DanyWhere: a completed hold whose recording runs on after it starts
+    /// that recording, locked.
     fn finish_pending_hold(&mut self, release: &PendingRelease) {
+        let outlives = self.follow.outlives_its_hold(&release.binding_id);
         let Some(pending) = self
             .pending_press
             .as_mut()
@@ -1015,6 +1023,10 @@ impl CoordinatorState {
                 release.binding_id
             );
             pending.locked = true;
+        } else if outlives && held >= release.hold_threshold {
+            pending.locked = true;
+            pending.held = true;
+            pending.released_at = Some(release.released_at);
         } else {
             debug!(
                 "Forgetting remembered press for '{}': released after {held:?} while busy",
@@ -1213,6 +1225,7 @@ impl CoordinatorState {
         // A command goes through the run in every workflow: no key says how
         // its recording ends, only the circle it leads to does.
         if self.follow.has_states()
+            || self.follow.outlives_its_hold(&pending.binding_id)
             || (pending.command.is_some() && self.follow.workflow().is_some())
         {
             return self.start_remembered(pending);
