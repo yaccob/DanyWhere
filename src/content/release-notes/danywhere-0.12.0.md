@@ -1,7 +1,7 @@
 ## Your workflow as a picture
 
 - **The page Workflow shows what your keys do:** the circles are the states DanyWhere can be in, the boxes say which key leads from one to the next and what happens on the way. Click a box or a circle to change it, add a key or remove one. Every change counts at once.
-- **Give each key an end of its own.** One key can insert what you said as it is, another can post-process it with a prompt you choose, a third can press Return afterwards to send the message.
+- **Your key says what happens to your text.** You can add a key of your own that uses another prompt, or that presses Return after the text to send the message; the manual has the recipe under **Start, hold, instruction and end shortcuts**. A new key shares its steps with the end you choose for it, and the box says with which keys. On a new installation, one key does both already: tap ⌃Space (Ctrl+Space on Windows) to start and to stop, and the text is post-processed once a language model is set up; hold it while you speak, and the text goes in as you said it.
 - **Keys can also switch without recording.** Press one, and your other keys mean something else until you switch back or let go of it. The overlay and the menu bar's menu show the state by its name.
 - **Nothing gets lost while you try things out:** **Undo** takes back your last change, **Previous State** brings back the workflow from before it, even after a restart, and **Start From a Template** begins anew. **Find** leads you to a box by a word or by pressing its key. The whole picture works with the keyboard too.
 
@@ -36,7 +36,7 @@
 
 ## Also new
 
-- **History:** choose the app, the window or the profile whose dictations you want to see. **Clear…** deletes all entries, old ones or only the recordings, and you have ten seconds to undo it; a deleted version comes back the same way. If a dictation is filed under the wrong app or window, you can move it to the right one. If DanyWhere ends in the middle of a recording, the recording is in History at the next start.
+- **History:** choose the app, the window or the profile whose dictations you want to see. **Clear…** deletes all entries, old ones or only the recordings, and you have ten seconds to undo it; a deleted version comes back the same way. If a dictation is filed under the wrong app or window, you can move it to the right one. If you quit DanyWhere in the middle of a recording, the recording is in History at the next start.
 - **Below each prompt, one sentence says what DanyWhere sends along with it.** Click a part to read the exact words.
 - **The text comes faster when a server fails.** If the connection breaks off during a dictation or the server is too busy, speech recognition on your computer takes over after about four seconds; until now, it could take a minute.
 - **The start sound and the noise of a room no longer turn into words** when you start with an instruction or say nothing.

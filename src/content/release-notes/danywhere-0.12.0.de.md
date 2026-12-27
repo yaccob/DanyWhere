@@ -1,7 +1,7 @@
 ## Dein Workflow als Bild
 
 - **Die Seite Workflow zeigt, was deine Tasten tun:** Die Kreise sind die Zustände, in denen DanyWhere sein kann, die Kästen sagen, welche Taste von einem zum nächsten führt und was dabei geschieht. Klick einen Kasten oder Kreis an, um ihn zu ändern, eine Taste hinzuzufügen oder eine zu entfernen. Jede Änderung gilt sofort.
-- **Gib jeder Taste ihr eigenes Ende.** Eine Taste kann das Gesagte so einfügen, wie es ist, eine zweite es mit einem Prompt deiner Wahl nachbearbeiten, eine dritte danach ↩ drücken und die Nachricht abschicken.
+- **Deine Taste bestimmt, was mit deinem Text geschieht.** Du kannst eine eigene Taste hinzufügen, die einen anderen Prompt benutzt oder nach dem Text ↩ drückt und die Nachricht abschickt; das Rezept steht im Handbuch unter **Start-, Halte-, Anweisungs- und Endtasten**. Eine neue Taste teilt ihre Schritte mit dem Ende, das du für sie wählst, und der Kasten sagt, mit welchen Tasten. Nach einer neuen Installation kann eine Taste schon beides: Tipp ⌃Leertaste (Strg+Leertaste unter Windows) zum Starten und zum Beenden an, und der Text wird nachbearbeitet, sobald ein Sprachmodell eingerichtet ist; halt sie, während du sprichst, und der Text kommt so an, wie du ihn gesagt hast.
 - **Tasten können auch umschalten, ohne aufzunehmen.** Nach dem Druck bedeuten deine anderen Tasten etwas anderes, bis du zurückschaltest oder die Taste loslässt. Das Overlay und das Menü in der Menüleiste zeigen den Zustand mit seinem Namen.
 - **Beim Ausprobieren geht nichts verloren:** **Rückgängig** nimmt deine letzte Änderung zurück, **Voriger Stand** holt den Workflow von davor zurück, auch nach einem Neustart, und **Mit einer Vorlage beginnen** fängt neu an. Die Suche über dem Bild führt dich zu einem Kasten, über ein Wort oder über einen Druck auf seine Taste. Das ganze Bild lässt sich auch mit der Tastatur bedienen.
 
@@ -36,7 +36,7 @@
 
 ## Außerdem neu
 
-- **Verlauf:** Wähl die App, das Fenster oder das Profil, deren Diktate du sehen willst. **Leeren …** löscht alle Einträge, alte oder nur die Aufnahmen, und du kannst es zehn Sekunden lang zurücknehmen; eine gelöschte Fassung kommt genauso zurück. Steht ein Diktat bei der falschen App oder dem falschen Fenster, ordnest du es der richtigen zu. Endet DanyWhere mitten in einer Aufnahme, steht sie beim nächsten Start im Verlauf.
+- **Verlauf:** Wähl die App, das Fenster oder das Profil, deren Diktate du sehen willst. **Leeren …** löscht alle Einträge, alte oder nur die Aufnahmen, und du kannst es zehn Sekunden lang zurücknehmen; eine gelöschte Fassung kommt genauso zurück. Steht ein Diktat bei der falschen App oder dem falschen Fenster, ordnest du es der richtigen zu. Beendest du DanyWhere mitten in einer Aufnahme, steht sie beim nächsten Start im Verlauf.
 - **Unter jedem Prompt sagt ein Satz, was DanyWhere außer ihm mitschickt.** Klick auf einen Teil, um den genauen Wortlaut zu lesen.
 - **Fällt ein Server aus, kommt der Text schneller.** Bricht die Verbindung während eines Diktats ab oder ist der Server überlastet, übernimmt nach rund vier Sekunden die Spracherkennung auf deinem Computer; bisher konnte es eine Minute dauern.
 - **Der Startton und das Geräusch eines Raums werden nicht mehr zu Wörtern,** wenn du mit einer Anweisung beginnst oder nichts sagst.
