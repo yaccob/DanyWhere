@@ -106,13 +106,6 @@ pub fn choose_where_due(app: &AppHandle) {
     });
 }
 
-/// Chooses the server's speech model now where the core's rule names one,
-/// for the other layers too while the switch is due, and loads it as a
-/// choice in the settings would: `Ok(Some(id))` with the model chosen for
-/// what is in use, `Ok(None)` where the rule leaves the choice as it is (no
-/// Sharplight server in use, its link not open, a choice of his that can
-/// run, no model the server writes the languages with). Blocks while the
-/// model loads.
 /// An older version's choices get the place they run in today, once
 /// (`danywhere_core::server_model_choice::places_from_before`): at the start,
 /// where no dictation goes to a server; else once the server's offer is
@@ -165,6 +158,13 @@ fn note_places(app: &AppHandle, note: impl Fn(&mut AppSettings) -> bool) {
     }
 }
 
+/// Chooses the server's speech model now where the core's rule names one,
+/// for the other layers too while the switch is due, and loads it as a
+/// choice in the settings would: `Ok(Some(id))` with the model chosen for
+/// what is in use, `Ok(None)` where the rule leaves the choice as it is (no
+/// Sharplight server in use, its link not open, a choice of his that can
+/// run, no model the server writes the languages with). Blocks while the
+/// model loads.
 pub fn choose_now(app: &AppHandle) -> Result<Option<String>, String> {
     let (Some(sharplight), Some(models)) = (
         app.try_state::<SharplightClient>(),
