@@ -20,6 +20,7 @@ import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
+import { drawnAlone } from "@/test/workflowWays";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
 
@@ -258,7 +259,7 @@ describe("begun on the page Workflow and not added", () => {
     await show(WITHOUT_NAME);
     next = ONE_CIRCLE_FOR_TWO;
     const state = () => svg().querySelector('[data-state="9"]')!;
-    const drawnBefore = svg().outerHTML;
+    const drawnBefore = drawnAlone();
     await clickCircle(state());
     await chooseKey();
     await press(
@@ -276,7 +277,7 @@ describe("begun on the page Workflow and not added", () => {
     await clickCircle(rest());
     await chooseKey();
     await press(button("Add"));
-    await until(() => svg().outerHTML !== drawnBefore);
+    await until(() => drawnAlone() !== drawnBefore);
     expect(told()).toEqual(HELD);
     const bothThere = async () => {
       await clickCircle(state());
@@ -289,7 +290,7 @@ describe("begun on the page Workflow and not added", () => {
     };
     await bothThere();
     await press(screen.getByRole("button", { name: "Undo" }));
-    await until(() => svg().outerHTML === drawnBefore);
+    await until(() => drawnAlone() === drawnBefore);
     expect(told()).toEqual(HELD);
     await bothThere();
     await press(within(command()!).getByRole("button", { name: "Cancel" }));

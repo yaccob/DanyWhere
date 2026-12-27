@@ -38,9 +38,6 @@ export const usePointedPart = ({
   /** Where in the window it was last, over the picture or not. */
   const last = useRef<(Place & { rests: boolean }) | null>(null);
   const [pointed, setPointed] = useState<Meant | null>(null);
-  /** The last thing pressed was a key for the picture: what lies under the
-   * pointer isn't lit until it moves. */
-  const [byKeys, setByKeys] = useState(false);
 
   /** Finds the part under the pointer again: the pointer moved, or the
    * picture did under it. */
@@ -88,7 +85,6 @@ export const usePointedPart = ({
 
   return {
     pointed,
-    byKeys,
     point,
     /** The pointer moved over the picture, or a part of it came under one
      * that rests: a page that scrolled moves it too. */
@@ -100,7 +96,6 @@ export const usePointedPart = ({
       if (was?.clientX !== clientX || was.clientY !== clientY) {
         const rests = last.current?.rests ?? false;
         pointer.current = { clientX, clientY, rests };
-        if (!rests) setByKeys(false);
       }
       point();
     },
@@ -109,13 +104,11 @@ export const usePointedPart = ({
     },
     pointerLeaves: () => {
       pointer.current = null;
-      if (!last.current?.rests) setByKeys(false);
       point();
     },
     /** A key was pressed for the picture. */
     keysTakeOver: () => {
       rest();
-      setByKeys(true);
       setPointed(null);
     },
   };

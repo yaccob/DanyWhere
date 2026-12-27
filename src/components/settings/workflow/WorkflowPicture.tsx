@@ -12,18 +12,18 @@ import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { atOf, type Chosen } from "./followPicture";
 import { OneOf } from "./OneOf";
-import { LitParts } from "./LitParts";
+import { AsideHeads } from "./AsideHeads";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
-  dimmedAt,
+  asideAt,
   meantNow,
   partAt,
   samePart,
   waysOf,
   type Meant,
 } from "./belongingLines";
-import { StrongLines } from "./StrongLines";
+import { setRestAside } from "./restAside";
 import { usePointedPart } from "./usePointedPart";
 import {
   EDGE,
@@ -136,11 +136,11 @@ interface Props {
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
-  /** The part of the picture the keyboard is at in the list below: its lines
-   * stand out while the pointer is on none. */
+  /** The part of the picture the keyboard is at in the list below: its ways
+   * stay while the rest recedes, unless the pointer is on another. */
   focused?: Meant | null;
   /** Where the keyboard stands in the picture. While the frame has the
-   * focus it is marked, its lines stand out as under the pointer, and it is
+   * focus it is marked, the rest recedes as under the pointer, and it is
    * wholly in sight. */
   stand?: Chosen | null;
   /** Counts how often "Find" led to the part the keyboard stands on: its
@@ -233,8 +233,9 @@ interface Left {
  * the picture grows with the page, past its frame, from the size at which it
  * was fitted, and shows in its middle what it showed there before; made
  * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
- * size, and it is never touched: what one can click, what is chosen and
- * what changed lies over it (`PictureMarks`).
+ * size, and it is never drawn otherwise: what one can click, what is chosen
+ * and what changed lies over it (`PictureMarks`), and what isn't on the ways of
+ * the part one is on recedes by a mark (`restAside.ts`).
  *
  * The field of the chosen box or circle lies over the picture beside it
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
@@ -282,6 +283,8 @@ export const WorkflowPicture: React.FC<Props> = ({
    * it as long as the keyboard is in the picture. */
   const says = useRef<HTMLParagraphElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  /** What holds the drawer's picture. */
+  const drawing = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({
     scale: 1,
     x: 0,
@@ -559,7 +562,6 @@ export const WorkflowPicture: React.FC<Props> = ({
   };
   const {
     pointed,
-    byKeys,
     point,
     pointAt,
     pointerPresses,
@@ -584,10 +586,21 @@ export const WorkflowPicture: React.FC<Props> = ({
     pointed,
     stand: keyed ? stand : null,
     listed: focused,
+    // Not while a target is chosen: every circle may be the one.
+    chosen: open && takes !== "circles" ? chosen : null,
   });
   const ways = useMemo(() => waysOf(drawn, meant), [drawn, meant]);
+  const headId = useId();
+  const headIds = useMemo(
+    () => ({ line: `${headId}line`, dead: `${headId}dead` }),
+    [headId],
+  );
+  useLayoutEffect(() => {
+    const svg = drawing.current?.firstElementChild;
+    if (svg) setRestAside(svg, drawn, ways, headIds);
+  }, [drawn, ways, headIds]);
   /** The part the keyboard is at, in the picture or in the list: a frame
-   * tells it from all the others lit with it. */
+   * tells it from all the others that stay with it. */
   const inList = pointed || focused?.kind === "line" ? null : focused;
   const inPicture = seeks || !pointed ? stand : null;
   const framed = keyed ? inPicture : inList;
@@ -1100,7 +1113,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;
     if (!el || event.metaKey || event.ctrlKey || event.altKey) return;
-    // After a press beside every part, and while the pointer lights another
+    // After a press beside every part, and while the pointer is on another
     // one, the part one stands on has no mark.
     const marked =
       (keyed && !pointed) ||
@@ -1244,16 +1257,16 @@ export const WorkflowPicture: React.FC<Props> = ({
           aria-describedby={
             sentence ? `${saysId}stand ${saysId}keys` : undefined
           }
-          data-by-keys={byKeys ? "" : undefined}
-          data-ways={
-            ways.boxes.length + ways.circles.length > 0 ? "" : undefined
-          }
           // The diagram reads from left to right in every language.
           dir="ltr"
           aria-label={label}
           data-testid="workflow-picture"
           style={
-            maxHeight === null ? undefined : { maxHeight, minHeight: maxHeight }
+            {
+              // Beside the picture lie the heads of what recedes.
+              "--aside": asideAt(scale),
+              ...(maxHeight !== null && { maxHeight, minHeight: maxHeight }),
+            } as React.CSSProperties
           }
           className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none not-data-pressed:focus-visible:ring-2 focus-visible:ring-logo-primary"
           onKeyDown={onKeyDown}
@@ -1338,13 +1351,8 @@ export const WorkflowPicture: React.FC<Props> = ({
           >
             <div
               data-testid="workflow-svg"
-              data-dimmed={ways.lines.length > 0 ? "" : undefined}
-              style={{ "--dimmed": dimmedAt(scale) } as React.CSSProperties}
-              // Dimmed are the lines and their heads alone, with the short one
-              // and its ball that lead back to rest (the only ones in a box
-              // 1.2 thick). By their paint, not by `opacity`, for which a
-              // browser puts each of hundreds of lines on a layer of its own.
-              className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block data-dimmed:[&>svg>path]:[stroke-opacity:var(--dimmed)] data-dimmed:[&>svg>defs>marker>path]:[fill-opacity:var(--dimmed)] data-dimmed:[&>svg>g>line[stroke-width='1.2']]:[stroke-opacity:var(--dimmed)] data-dimmed:[&>svg>g>line[stroke-width='1.2']+circle]:[fill-opacity:var(--dimmed)]"
+              ref={drawing}
+              className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
               // The drawer escapes every text it writes (`draw.ts`, `esc`).
               dangerouslySetInnerHTML={{ __html: svg }}
             />
@@ -1352,8 +1360,7 @@ export const WorkflowPicture: React.FC<Props> = ({
               className="absolute"
               style={{ left: room.left, top: room.top }}
             >
-              <StrongLines drawn={drawn} scale={scale} lines={ways.lines} />
-              <LitParts drawn={drawn} scale={scale} ways={ways} />
+              <AsideHeads drawn={drawn} ids={headIds} />
               <PictureMarks
                 drawn={drawn}
                 scale={scale}
