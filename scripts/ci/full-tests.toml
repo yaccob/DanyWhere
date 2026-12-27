@@ -9,17 +9,21 @@
 # compiler's work on these crates changes. It costs compile time each time the
 # core changes, so it is not in src-tauri/Cargo.toml: a run of a few tests
 # while working is faster without it.
+#
+# Nothing here is set for every crate: a change of the whole profile runs all
+# build scripts again for the Clippy step after the tests, C code included.
 
-# A panic's backtrace still names the file and the line.
-[profile.dev]
+# opt-level 2, not 1: up to 1 the compiler takes generic code (maps, vectors,
+# strings) from the unoptimized crates below where they have it already.
+# Line tables: a panic's backtrace still names the file and the line.
+[profile.dev.package.danywhere-core]
+opt-level = 2
 debug = "line-tables-only"
 
-[profile.dev.package.danywhere-core]
-opt-level = 1
+[profile.dev.package.danywhere]
+debug = "line-tables-only"
 
-# Compiled once and kept in the cache: what the settings go through (JSON,
-# numbers, checksums), the patterns, and SQLite (its C code takes the level
-# of its crate).
+# What the settings go through: JSON, numbers, checksums, patterns.
 [profile.dev.package.serde_json]
 opt-level = 3
 
@@ -49,6 +53,3 @@ opt-level = 3
 
 [profile.dev.package.aho-corasick]
 opt-level = 3
-
-[profile.dev.package.libsqlite3-sys]
-opt-level = 2
