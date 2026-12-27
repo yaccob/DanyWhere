@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { GripVertical, Pencil } from "lucide-react";
 import type { LLMPrompt, PromptOrderEntry } from "@/bindings";
 import { Textarea } from "@/components/ui";
+import { useSettingsScope } from "@/components/settings/profiles/scope/SettingsScope";
 import { useScopedDraft } from "@/hooks/useScopedDraft";
 import { NO_PLACE } from "@/stores/scopedDraftStore";
 import type { PromptDraft } from "@/stores/promptUndoStore";
@@ -127,6 +128,7 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
   onDelete,
 }) => {
   const { t } = useTranslation();
+  const inDefaults = useSettingsScope()?.kind === "defaults";
   // Which editor is open, and what is begun in it, are the library's as the
   // prompts are: every profile's page shows them, and they stay while
   // another prompt's editor or another page does.
@@ -375,7 +377,9 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
       )}
       {prompts.length > 0 && !anyActive && (
         <Alert variant="warning">
-          {t("settings.postProcessing.prompts.library.noActive")}
+          {inDefaults
+            ? t("settings.postProcessing.prompts.library.noActiveInDefaults")
+            : t("settings.postProcessing.prompts.library.noActive")}
         </Alert>
       )}
       <p role="status" className="sr-only">

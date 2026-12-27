@@ -13,6 +13,7 @@ import type {
   PromptOrderEntry,
 } from "@/bindings";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
+import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { expectSame } from "@/test/same";
@@ -68,7 +69,7 @@ const EVERYTHING: Along = along([
 const openEditor = async (
   name: string,
   answer: Along,
-  scope: typeof PROFILE | null = PROFILE,
+  scope: Scope | null = PROFILE,
 ) => {
   mockCommand("getPromptAlong", async () => ok(answer));
   await renderPage(
@@ -279,6 +280,32 @@ describe("what goes along with a prompt", () => {
           "No shortcut of this profile post-processes a dictation, only a command from another program does. DanyWhere sends along:",
         ),
     ).toBe(true);
+  });
+
+  test("under the defaults a prompt that isn't sent speaks of the defaults, not of a profile", async () => {
+    await openEditor(
+      "Dictation",
+      along([], { post_processes: false }),
+      DEFAULTS_SCOPE,
+    );
+    expect(visibleText()).toContain(
+      "Post-processing is off in the defaults, so this prompt isn't sent.",
+    );
+    expect(/this profile/i.test(visibleText())).toBe(false);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("under the defaults, so does the sentence of a command alone", async () => {
+    await openEditor(
+      "Dictation",
+      { ...EVERYTHING, command_only: true },
+      DEFAULTS_SCOPE,
+    );
+    expect(visibleText().replace(/\s+/g, " ")).toContain(
+      "No shortcut of the defaults post-processes a dictation, only a command from another program does. DanyWhere sends along:",
+    );
+    expect(/this profile/i.test(visibleText())).toBe(false);
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("a piece collected or removed meanwhile asks again", async () => {

@@ -3,9 +3,9 @@
 // stored in the order it was entered, and a failed one touches nothing that
 // is being typed.
 import { describe, expect, test } from "bun:test";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import type { AppSettings, Result, WordList } from "@/bindings";
-import type { Scope } from "@/lib/profileScope";
+import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith, wordList } from "@/test/fixtures";
 import {
@@ -265,4 +265,16 @@ test("applications by their ids: the field takes text while one is being stored,
   await add();
   while (backend.waiting() > 0) await backend.answer();
   expect(backend.apps()).toEqual(["com.example.one", "com.example.two"]);
+});
+
+test("the named lists are the defaults' on the defaults' page and the profile's on a profile's", async () => {
+  const { settings } = slowBackend();
+  await renderPage(<WordLists />, { settings, scope: DEFAULTS_SCOPE });
+  expect(document.body.textContent).toContain(
+    "Named lists of the defaults to switch on in addition, e.g. one per topic. One at a time.",
+  );
+  expect(document.body.textContent).not.toContain("this profile");
+  cleanup();
+  await renderPage(<WordLists />, { settings, scope: work });
+  expect(document.body.textContent).toContain("Named lists of this profile");
 });

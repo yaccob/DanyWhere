@@ -465,6 +465,22 @@ describe("what is about one box alone", () => {
       "names a prompt that's no longer there",
     );
   });
+
+  test("in its box's field too, a hint names the defaults on their page", async () => {
+    view.hints = [
+      {
+        code: "instruction-as-dictation",
+        error: false,
+        exit: view.diagram.transitions[0].exit!,
+        keys: "ctrl+space",
+        command: null,
+      },
+    ];
+    await show();
+    const box = await openBox(/^Change “press ⌃ Space” in Rest/);
+    expect(box).toContain("but post-processing is off in the defaults");
+    expect(box).not.toContain("this profile");
+  });
 });
 
 test("in German, with no raw keys", async () => {

@@ -57,10 +57,22 @@ export const leftOutSentence = (
   }
 };
 
+/** Hints that speak of the profile, and of the defaults on their page. */
+const HINTS_OF_DEFAULTS: Record<string, string> = {
+  "instruction-as-dictation": "instruction-as-dictation-in-defaults",
+};
+
 /** A hint of the checks, in a sentence: a command's names the command as it
- * is typed, since the diagram doesn't draw it. */
-export const hintSentence = (hint: WorkflowHint, os: OSType, t: T): string =>
-  t(`settings.workflow.hints.${hint.code}`, {
+ * is typed, since the diagram doesn't draw it. `inDefaults`: the workflow is
+ * the defaults', so no sentence speaks of a profile. */
+export const hintSentence = (
+  hint: WorkflowHint,
+  os: OSType,
+  t: T,
+  inDefaults: boolean,
+): string => {
+  const name = (inDefaults && HINTS_OF_DEFAULTS[hint.code]) || hint.code;
+  return t(`settings.workflow.hints.${name}`, {
     keys: hint.keys
       ? keysOf(hint.keys, os, t)
       : hint.command
@@ -68,3 +80,4 @@ export const hintSentence = (hint: WorkflowHint, os: OSType, t: T): string =>
         : "",
     defaultValue: t("settings.workflow.hints.other", { code: hint.code }),
   });
+};
