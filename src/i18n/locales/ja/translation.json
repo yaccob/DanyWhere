@@ -3854,6 +3854,10 @@
       "passwordManager": "{{name}} のロックを解除するか、ウィンドウを閉じてください。",
       "lockScreen": "画面をロックし（⌃⌘Q）、パスワードで解除してください。"
     },
+    "previewHint": {
+      "missing": "ライブプレビューなし：{{model}} がダウンロードされていません。",
+      "download": "ダウンロード：{{place}}"
+    },
     "keyHint": {
       "tooShort": "短すぎます – 押し続けて音声入力",
       "elevated": "ここでは DanyWhere はキーを受け取れません：このプログラムは管理者として実行されています。"

@@ -3854,6 +3854,10 @@
       "passwordManager": "Odklenite {{name}} ali zaprite njegovo okno.",
       "lockScreen": "Zaklenite zaslon (⌃⌘Q) in ga odklenite z geslom."
     },
+    "previewHint": {
+      "missing": "Ni predogleda v živo: model {{model}} ni prenesen.",
+      "download": "Prenesi: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Prekratko – za narekovanje držite",
       "elevated": "Tukaj DanyWhere ne sliši vaših tipk: ta program teče kot skrbnik."

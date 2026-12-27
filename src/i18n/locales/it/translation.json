@@ -3854,6 +3854,10 @@
       "passwordManager": "Sblocca {{name}} o chiudi la sua finestra.",
       "lockScreen": "Blocca lo schermo (⌃⌘Q) e sbloccalo con la password."
     },
+    "previewHint": {
+      "missing": "Nessuna anteprima in tempo reale: {{model}} non è scaricato.",
+      "download": "Scarica: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Troppo breve – tieni premuto per dettare",
       "elevated": "Qui DanyWhere non sente i tuoi tasti: questo programma è in esecuzione come amministratore."

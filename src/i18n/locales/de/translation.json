@@ -3854,6 +3854,10 @@
       "passwordManager": "Entsperr {{name}} oder schließ sein Fenster.",
       "lockScreen": "Sperr den Bildschirm (⌃⌘Q) und entsperr ihn mit dem Passwort."
     },
+    "previewHint": {
+      "missing": "Keine Live-Vorschau: {{model}} ist nicht geladen.",
+      "download": "Herunterladen: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Zu kurz – zum Diktieren gedrückt halten",
       "elevated": "Hier hört DanyWhere deine Tasten nicht: Dieses Programm läuft als Administrator."

@@ -3480,6 +3480,7 @@ overlayReady: OverlayReady,
 ownSelectionAsked: OwnSelectionAsked,
 placeAsked: PlaceAsked,
 postProcessSignInFinished: PostProcessSignInFinished,
+previewHintChanged: PreviewHintChanged,
 quitAsked: QuitAsked,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
@@ -3539,6 +3540,7 @@ overlayReady: "overlay-ready",
 ownSelectionAsked: "own-selection-asked",
 placeAsked: "place-asked",
 postProcessSignInFinished: "post-process-sign-in-finished",
+previewHintChanged: "preview-hint-changed",
 quitAsked: "quit-asked",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
@@ -6235,6 +6237,8 @@ export type KeyLockHint =
  * (`danywhere_core::key_lock`); none: nothing any more.
  */
 export type KeyLockHintChanged = { hint: KeyLockHint | null }
+export type PreviewHint = { model: string }
+export type PreviewHintChanged = { hint: PreviewHint | null }
 /**
  * What most likely lets go of the keys.
  */

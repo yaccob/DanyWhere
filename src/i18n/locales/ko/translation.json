@@ -3854,6 +3854,10 @@
       "passwordManager": "{{name}}의 잠금을 해제하거나 창을 닫으세요.",
       "lockScreen": "화면을 잠그고(⌃⌘Q) 암호로 잠금을 해제하세요."
     },
+    "previewHint": {
+      "missing": "실시간 미리보기 없음: {{model}} 모델이 다운로드되지 않았습니다.",
+      "download": "다운로드: {{place}}"
+    },
     "keyHint": {
       "tooShort": "너무 짧음 – 받아쓰려면 길게 누르세요",
       "elevated": "여기서는 DanyWhere가 키를 들을 수 없습니다: 이 프로그램은 관리자 권한으로 실행 중입니다."

@@ -3854,6 +3854,10 @@
       "passwordManager": "Desbloqueie {{name}} ou feche a janela dele.",
       "lockScreen": "Bloqueie a tela (⌃⌘Q) e desbloqueie-a com a senha."
     },
+    "previewHint": {
+      "missing": "Sem prévia ao vivo: {{model}} não foi baixado.",
+      "download": "Baixar: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Curto demais – mantenha pressionado para ditar",
       "elevated": "Aqui o DanyWhere não ouve suas teclas: este programa roda como administrador."

@@ -3854,6 +3854,10 @@
       "passwordManager": "Oldja fel a zárolását, vagy zárja be az ablakát: {{name}}.",
       "lockScreen": "Zárolja a képernyőt (⌃⌘Q), és oldja fel a jelszavával."
     },
+    "previewHint": {
+      "missing": "Nincs élő előnézet: a(z) {{model}} nincs letöltve.",
+      "download": "Letöltés: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Túl rövid – diktáláshoz tartsa lenyomva",
       "elevated": "Itt a DanyWhere nem hallja a billentyűit: ez a program rendszergazdaként fut."

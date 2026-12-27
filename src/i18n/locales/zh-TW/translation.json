@@ -3854,6 +3854,10 @@
       "passwordManager": "請解鎖 {{name}} 或關閉其視窗。",
       "lockScreen": "鎖定螢幕（⌃⌘Q），再用密碼解鎖。"
     },
+    "previewHint": {
+      "missing": "沒有即時預覽：尚未下載 {{model}}。",
+      "download": "下載：{{place}}"
+    },
     "keyHint": {
       "tooShort": "太短了 – 按住才能聽寫",
       "elevated": "DanyWhere 在這裡聽不到你的按鍵：此程式以系統管理員身分執行。"

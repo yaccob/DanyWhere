@@ -3854,6 +3854,10 @@
       "passwordManager": "Desbloca {{name}} o tanca'n la finestra.",
       "lockScreen": "Bloca la pantalla (⌃⌘Q) i desbloca-la amb la contrasenya."
     },
+    "previewHint": {
+      "missing": "Sense vista prèvia en directe: {{model}} no està baixat.",
+      "download": "Baixa: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Massa curt: mantén premut per dictar",
       "elevated": "Aquí DanyWhere no sent les teves tecles: aquest programa s'executa com a administrador."

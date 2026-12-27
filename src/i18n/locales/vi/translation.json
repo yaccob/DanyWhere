@@ -3854,6 +3854,10 @@
       "passwordManager": "Mở khóa {{name}} hoặc đóng cửa sổ của ứng dụng đó.",
       "lockScreen": "Khóa màn hình (⌃⌘Q) rồi mở khóa bằng mật khẩu."
     },
+    "previewHint": {
+      "missing": "Không có xem trước trực tiếp: chưa tải {{model}}.",
+      "download": "Tải xuống: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Quá ngắn – hãy giữ để đọc chính tả",
       "elevated": "DanyWhere không nghe được phím của bạn ở đây: chương trình này chạy với quyền quản trị viên."

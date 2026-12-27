@@ -3854,6 +3854,10 @@
       "passwordManager": "Ontgrendel {{name}} of sluit het venster ervan.",
       "lockScreen": "Vergrendel het scherm (⌃⌘Q) en ontgrendel het met je wachtwoord."
     },
+    "previewHint": {
+      "missing": "Geen live voorvertoning: {{model}} is niet gedownload.",
+      "download": "Downloaden: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Te kort – ingedrukt houden om te dicteren",
       "elevated": "Hier hoort DanyWhere je toetsen niet: dit programma draait als administrator."

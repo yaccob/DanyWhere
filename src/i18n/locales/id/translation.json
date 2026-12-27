@@ -3854,6 +3854,10 @@
       "passwordManager": "Buka kunci {{name}} atau tutup jendelanya.",
       "lockScreen": "Kunci layar (⌃⌘Q) dan buka dengan kata sandi Anda."
     },
+    "previewHint": {
+      "missing": "Tidak ada pratinjau langsung: {{model}} belum diunduh.",
+      "download": "Unduh: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Terlalu singkat – tahan untuk mendikte",
       "elevated": "DanyWhere tak bisa mendengar tombol di sini: program ini berjalan sebagai administrator."

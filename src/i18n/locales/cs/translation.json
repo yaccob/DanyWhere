@@ -3851,6 +3851,10 @@
       "passwordManager": "Odemkněte {{name}} nebo zavřete jeho okno.",
       "lockScreen": "Zamkněte obrazovku (⌃⌘Q) a odemkněte ji heslem."
     },
+    "previewHint": {
+      "missing": "Bez živého náhledu: model {{model}} není stažený.",
+      "download": "Stáhnout: {{place}}"
+    },
     "serverPartlySent": "Část tohoto diktátu šla na server {{server}}; tento počítač ho přepisuje",
     "danywhereServerPartlySent": "Část tohoto diktátu šla na server DanyWhere; tento počítač ho přepisuje",
     "partAlreadySent": "Část už šla na server",

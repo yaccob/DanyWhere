@@ -3854,6 +3854,10 @@
       "passwordManager": "Unlock {{name}} or close its window.",
       "lockScreen": "Lock the screen (⌃⌘Q) and unlock it with your password."
     },
+    "previewHint": {
+      "missing": "No live preview: {{model}} isn’t downloaded.",
+      "download": "Download: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Too short – hold to dictate",
       "elevated": "DanyWhere can't hear your keys here: this program runs as administrator."
