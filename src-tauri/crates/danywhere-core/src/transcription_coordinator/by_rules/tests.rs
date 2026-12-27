@@ -8,13 +8,16 @@
 use std::collections::BTreeMap;
 
 use super::super::by_rules::beside::Beside;
-use super::workflow_states::{edited, everywhere, exit, factory, known, staying, Desk, REST_, TWO, WORK};
+use super::workflow_states::{
+    doing, edited, ending, everywhere, exit, exits, factory, known, staying, Desk, REST_, THREE,
+    TWO, WORK,
+};
 use super::*;
 use crate::append_text::KeyPlatform;
-use crate::profiles::DEFAULT_PROFILE_ID;
+use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::edit::Edit;
-use crate::workflow::{On, OTHER_KEY, TOGGLE};
+use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE};
 
 /// One thing a hand does.
 #[derive(Debug, Clone, PartialEq)]
@@ -24,7 +27,11 @@ enum Does {
     /// Nothing, past every hold time.
     Wait,
     Escape,
+    /// The cross on the overlay.
+    Cancel,
     Command(&'static str),
+    /// The button of a field of DanyWhere's that dictates into itself.
+    Field,
     /// The dictation at work is worked through.
     Worked,
     /// The application in front changes to one of the other profile, or back.
@@ -36,6 +43,7 @@ enum Does {
 struct With {
     escape: bool,
     command: bool,
+    field: bool,
     /// Every dictation is worked on until it is said to be done.
     busy: bool,
     switch: bool,
@@ -166,6 +174,10 @@ fn go(
     }
     if with.escape {
         next.push(Does::Escape);
+        next.push(Does::Cancel);
+    }
+    if with.field {
+        next.push(Does::Field);
     }
     if with.command {
         next.push(Does::Command(TOGGLE));
@@ -190,6 +202,14 @@ fn go(
             }
             Does::Wait => desk.each(|desk| desk.until(desk.now + 400)),
             Does::Escape => desk.each(Desk::escape),
+            Does::Cancel => desk.each(|desk| {
+                desk.until(desk.now + 60);
+                desk.command(Command::Cancel);
+            }),
+            Does::Field => desk.each(|desk| {
+                desk.until(desk.now + 90);
+                desk.toggled(TOGGLE);
+            }),
             Does::Command(name) => desk.each(|desk| {
                 desk.until(desk.now + 90);
                 desk.commanded(name);
@@ -266,6 +286,7 @@ fn on_the_defaults(
 const KEYS_ALONE: With = With {
     escape: false,
     command: false,
+    field: false,
     busy: false,
     switch: false,
 };
@@ -297,6 +318,71 @@ fn step_2_a_dictation_out_of_another_state() {
 #[test]
 fn step_3_the_factory_s_workflow() {
     assert_eq!(compare(4, KEYS_ALONE, |settings, _| settings), 0);
+}
+
+/// The settings with `values` as the defaults.
+fn with_values(values: ProfileValues, settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    let mut settings = AppSettings {
+        default_values: None,
+        profiles: Vec::new(),
+        ..settings
+    };
+    values.apply_to(&mut settings);
+    settings.default_values = Some(ProfileValues::from_settings(&settings));
+    crate::profiles::ensure_profiles(&mut settings);
+    stored::settle(&mut settings, platform, None);
+    settings
+}
+
+/// Step 3: the user's keys.
+#[test]
+fn step_3_the_user_s_keys() {
+    let users = |settings, platform| {
+        let mut values = crate::workflow::tests::users_keys::users_keys();
+        values.workflow = None;
+        with_values(values, settings, platform)
+    };
+    assert_eq!(compare(3, KEYS_ALONE, users), 0);
+}
+
+const TAPPED: &str = "alt+space";
+
+/// Step 1 and 2: the user's example, ⌥Space tapped and back, and there Space
+/// alone dictates.
+#[test]
+fn step_2_the_user_s_example() {
+    let example = on_the_defaults(|settings, platform| {
+        let known = known(settings, platform);
+        let mut edits = without_key(settings, platform, TAPPED);
+        edits.extend(vec![
+            exit(REST_, On::Press, TAPPED, TWO),
+            exit(TWO, On::Press, TAPPED, REST_),
+            doing(exit(TWO, On::Press, "space", THREE), &[Action::StartRecording]),
+            ending(THREE, "space", TWO, &known.end),
+        ]);
+        edits
+    });
+    assert_eq!(compare(4, KEYS_ALONE, example), 0);
+}
+
+/// The edits that take every exit at rest away that `keys` presses.
+fn without_key(settings: &AppSettings, platform: KeyPlatform, keys: &str) -> Vec<Edit> {
+    let of_it = |exit: &Exit| {
+        let named = exit.keys.as_deref();
+        exit.from == REST && named.is_some_and(|named| crate::key_sides::same_press(named, keys))
+    };
+    let exits = exits(settings, platform).into_iter();
+    exits.filter(of_it).map(|exit| Edit::RemoveExit { exit: exit.id }).collect()
+}
+
+/// Step 4: the button of a field of DanyWhere's own.
+#[test]
+fn step_4_the_field_that_dictates_into_itself() {
+    let with = With {
+        field: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare(3, with, |settings, _| settings), 0);
 }
 
 /// Step 4: Escape and a command from outside.

@@ -203,8 +203,8 @@ impl Ready {
 struct Runs {
     nr: DictationNr,
     binding_id: String,
-    /// The key or the command that asked for it.
-    keys: String,
+    /// The key that asked for it, as long as it hasn't gone up since.
+    held_by: Option<String>,
     /// Nothing shows yet.
     hidden: bool,
     /// The workflow it began in: an end is said in its ids, since the
@@ -364,8 +364,8 @@ impl ByRules {
     /// Whether the recording outlives the key that began it, whatever another
     /// one does (an instruction key that holds it on).
     fn is_locked(&self) -> bool {
-        let began = self.runs.as_ref().filter(|runs| runs.by_key);
-        !began.is_some_and(|runs| self.is_down(&runs.keys)) || !self.is_held()
+        let began = self.runs.as_ref().and_then(|runs| runs.held_by.as_ref());
+        began.is_none() || !self.is_held()
     }
 
     /// Whether a key holds the recording: letting go of the keys down, now
@@ -525,6 +525,11 @@ impl ByRules {
         };
         self.stands_after(answer);
         self.homes.moved();
+        if let Some(began) = self.runs.as_ref().and_then(|runs| runs.held_by.clone()) {
+            if !self.is_down(&began) {
+                self.runs.iter_mut().for_each(|runs| runs.held_by = None);
+            }
+        }
         self.carry_out(orders, effects);
         self.hold_together(effects);
     }
@@ -598,7 +603,7 @@ impl ByRules {
                 self.runs = Some(Runs {
                     nr,
                     binding_id: binding_id.clone(),
-                    keys: hotkey_string.clone(),
+                    held_by: self.is_down(&hotkey_string).then(|| hotkey_string.clone()),
                     hidden,
                     began: ready.clone(),
                     by_key: from.on != On::Command,

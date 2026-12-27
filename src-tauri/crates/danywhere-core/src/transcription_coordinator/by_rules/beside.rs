@@ -73,6 +73,9 @@ pub(in super::super) struct Beside {
     rules: ByRules,
     /// What the step under way is about, and when.
     heard: Option<(Heard, Instant)>,
+    /// The dictation the coordinator ended was worked through before the
+    /// rules came to that end: said to them after it.
+    worked_early: bool,
     /// The keys that came as a shortcut of a recording alone, which is
     /// unregistered with it: nobody reports their release then.
     only_in_a_recording: Vec<String>,
@@ -206,7 +209,17 @@ impl Beside {
     }
 
     fn tells(&mut self, heard: Heard, at: Instant) {
-        let effects = self.rules.hears(heard, at);
+        let ended = |(told, _): &(Told, Instant)| matches!(told, Told::Stop(_));
+        if matches!(heard, Heard::Worked) && self.old.iter().any(ended) {
+            self.worked_early = true;
+            return;
+        }
+        let mut effects = self.rules.hears(heard, at);
+        let stops = |effect: &Effect| matches!(effect, Effect::Stop { .. });
+        if self.worked_early && effects.iter().any(stops) {
+            self.worked_early = false;
+            effects.extend(self.rules.hears(Heard::Worked, at));
+        }
         if !self.apart {
             let told = effects.iter().filter_map(Told::of);
             self.new.extend(told.map(|told| (told, at)));
@@ -292,6 +305,7 @@ impl Beside {
     fn begin_anew(&mut self) {
         self.rules = self.rules.anew();
         self.apart = false;
+        self.worked_early = false;
         self.maybe_typed = false;
     }
 }
