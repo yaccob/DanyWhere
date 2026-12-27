@@ -22,6 +22,10 @@ export type LayOut = (work: LayoutWork) => Promise<ElkNode>;
  * megabyte and a half of ELK first. */
 const STARTS_WITHIN = 10_000;
 
+/** How long a worker that runs has for one layout, in milliseconds: a picture
+ * of forty start keys takes it a few seconds. */
+const ANSWERS_WITHIN = 60_000;
+
 export const layOutHere: LayOut = async (work) =>
   (await import("./layoutWork")).layOut(work);
 
@@ -37,50 +41,77 @@ interface Waiting {
 }
 
 /** Lays out in the worker `start` starts, once a first layout is asked for;
- * where it doesn't run, or breaks, with `here`, from then on. */
+ * where it doesn't run, or breaks, with `here`, from then on. A layout it
+ * doesn't answer fails, so that nobody waits for good; `here` would hold the
+ * window up as long. */
 export function layOutInWorker(
   start: () => LayoutWorker = startWorker,
   here: LayOut = layOutHere,
   startsWithin = STARTS_WITHIN,
+  answersWithin = ANSWERS_WITHIN,
 ): LayOut {
   let worker: LayoutWorker | null = null;
   let broken = false;
   let asked = 0;
+  /** In the order asked, which is the one it answers in. */
   const waiting = new Map<number, Waiting>();
+  let late: ReturnType<typeof setTimeout> | undefined;
+  let runs = false;
+
+  /** Its time begins anew: for its word that it runs, then for each layout. */
+  const watch = () => {
+    clearTimeout(late);
+    if (!runs)
+      late = setTimeout(
+        () => giveUp("their worker didn't start"),
+        startsWithin,
+      );
+    else if (waiting.size) late = setTimeout(startAnew, answersWithin);
+  };
+
+  const end = (): Waiting[] => {
+    clearTimeout(late);
+    worker?.terminate();
+    worker = null;
+    runs = false;
+    const left = [...waiting.values()];
+    waiting.clear();
+    return left;
+  };
 
   const giveUp = (why: unknown) => {
     if (broken) return;
     broken = true;
     console.warn("Workflow pictures are laid out in the window:", why);
-    worker?.terminate();
-    worker = null;
-    const left = [...waiting.values()];
-    waiting.clear();
-    for (const { work, resolve } of left) resolve(here(work));
+    for (const { work, resolve } of end()) resolve(here(work));
+  };
+
+  /** The layout it is at has no end: what waits behind it gets another. */
+  const startAnew = () => {
+    const [hung, ...behind] = end();
+    hung.reject(new Error(`no layout within ${answersWithin} ms`));
+    for (const { work, resolve } of behind) resolve(layOut(work));
   };
 
   const started = (): LayoutWorker => {
     const made = start();
-    const timer = setTimeout(
-      () => giveUp("their worker didn't start"),
-      startsWithin,
-    );
     made.onmessage = ({ data }) => {
-      clearTimeout(timer);
+      if (made !== worker) return;
+      runs = true;
+      const one = "runs" in data ? undefined : waiting.get(data.id);
+      if (!("runs" in data)) waiting.delete(data.id);
+      watch();
       if ("runs" in data) return;
-      const one = waiting.get(data.id);
-      waiting.delete(data.id);
       if ("laidOut" in data) one?.resolve(data.laidOut);
       else one?.reject(new Error(data.failed));
     };
     made.onerror = (event) => {
-      clearTimeout(timer);
-      giveUp(event.message || "their worker failed");
+      if (made === worker) giveUp(event.message || "their worker failed");
     };
     return made;
   };
 
-  return (work) => {
+  const layOut: LayOut = (work) => {
     if (!broken && !worker) {
       try {
         worker = started();
@@ -93,9 +124,11 @@ export function layOutInWorker(
     return new Promise((resolve, reject) => {
       const id = asked++;
       waiting.set(id, { work, resolve, reject });
+      if (waiting.size === 1) watch();
       to.postMessage({ id, work });
     });
   };
+  return layOut;
 }
 
 /** A script has no window to keep free, and the component tests' has no

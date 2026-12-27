@@ -17,7 +17,8 @@
 // are elkjs's own.
 
 /** Java's cast. It checked the class each time, a tenth of the whole layout;
- * nothing here catches what it threw. */
+ * only a comparison of Java's collections catches what it threw, for things
+ * of another class, which no layout compares. */
 function castTo(value) {
   return value;
 }
@@ -122,6 +123,7 @@ function dwSimplex(nodes, edges, iterationLimit) {
         tightest = e;
       }
     }
+    if (tightest < 0) throw new Error("the graph isn't connected");
     const by = treeNode[target[tightest]] ? -least : least;
     for (let i = 0; i < n; i++) if (treeNode[i]) layer[i] += by;
     visited.fill(0);
@@ -237,6 +239,7 @@ function dwSimplex(nodes, edges, iterationLimit) {
   for (let i = 0; leave >= 0 && i < iterationLimit; i++) {
     const head = headOf(leave);
     const enter = enterEdge(head);
+    if (enter < 0) throw new Error("no edge takes the place of the one left");
     treeEdge[leave] = 0;
     treeEdges.delete(leave);
     treeEdge[enter] = 1;

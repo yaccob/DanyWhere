@@ -121,6 +121,46 @@ const begin = () => {
   assert.deepEqual(inWindow, []);
 }
 
+// One that runs and then never answers: the picture it was asked for fails, so
+// that no page waits for good, and what waits behind it gets another worker.
+// The window doesn't make it: it would stand still as long.
+{
+  begin();
+  const layOut = layOutInWorker(() => new Stand(), here, 1000, 20);
+  const outcome = (one: Promise<ElkNode>) =>
+    Promise.race([
+      one.then(
+        ({ id }) => id,
+        () => "failed",
+      ),
+      new Promise((done) => setTimeout(done, 500, "waits for good")),
+    ]);
+  const [hung, behind] = ["a", "b"].map((id) =>
+    outcome(layOut({ graph: graph(id) })),
+  );
+  Stand.made[0].says({ runs: true });
+  assert.equal(await hung, "failed");
+  assert.ok(Stand.made[0].ended);
+  assert.equal(Stand.made.length, 2);
+  const [, next] = Stand.made;
+  // What the ended one still says counts for nothing.
+  Stand.made[0].says({ id: 1, laidOut: graph("late") });
+  next.says({ runs: true });
+  assert.deepEqual(
+    next.asked.map(({ work }) => work.graph.id),
+    ["b"],
+  );
+  next.says({ id: next.asked[0].id, laidOut: graph("b laid out") });
+  assert.equal(await behind, "b laid out");
+  assert.deepEqual(inWindow, []);
+  // Nothing asked, nothing late: it goes on with the same one.
+  await new Promise((done) => setTimeout(done, 60));
+  const last = layOut({ graph: graph("c") });
+  assert.equal(Stand.made.length, 2);
+  next.says({ id: next.asked[1].id, laidOut: graph("c laid out") });
+  assert.equal((await last).id, "c laid out");
+}
+
 // The last results: one under way is shared, one that failed is made again,
 // and the one asked for longest ago goes first.
 {
