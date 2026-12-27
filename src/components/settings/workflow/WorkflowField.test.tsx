@@ -36,6 +36,7 @@ import { withSizes } from "@/test/layout";
 import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { drawnAlone } from "@/test/workflowWays";
 import { fieldSaved } from "@/lib/fieldSaves";
 import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -222,7 +223,7 @@ const show = async (
 const frame = () => screen.getByTestId("workflow-picture");
 const inner = () => frame().firstElementChild as HTMLElement;
 /** The drawer's picture as the page holds it. */
-const drawing = () => inner().querySelector("svg")!.outerHTML;
+const drawing = drawnAlone;
 const scale = () =>
   parseFloat(inner().style.width) /
   Number(inner().querySelector("svg")!.getAttribute("viewBox")!.split(" ")[2]);
@@ -308,7 +309,7 @@ const drawnAgain = async (before: string) => {
 const changed = () => inner().querySelectorAll("[data-changed]").length;
 
 describe("what one can click", () => {
-  test("a box and a circle have the pointing hand and light up; beside them the hand grabs", async () => {
+  test("a box and a circle have the pointing hand and look no otherwise under the pointer; beside them the hand grabs", async () => {
     await show();
     const hits = [
       ...frame().querySelectorAll(
@@ -321,7 +322,7 @@ describe("what one can click", () => {
     );
     for (const hit of hits) {
       expect(hit.getAttribute("class")).toContain("cursor-pointer");
-      expect(hit.getAttribute("class")).toContain("hover:fill-");
+      expect(hit.getAttribute("class")).not.toContain("hover:");
     }
     expect(frame().className).toContain("cursor-grab");
   });
