@@ -121,7 +121,7 @@ pub(super) fn never_again(
     context: &CheckContext,
 ) -> Vec<String> {
     let mut gone = Vec::new();
-    if matches!(edit, Edit::Replace { .. }) || workflow.exits == changed.exits {
+    if matches!(edit, Edit::Replace { .. }) || moves_alike(workflow, changed) {
         return gone;
     }
     let left_alone: HashSet<String> = changed
@@ -132,10 +132,7 @@ pub(super) fn never_again(
         .collect();
     let had = check(workflow, context);
     let never_before = never(workflow);
-    let shown_before = shown(workflow);
     loop {
-        let shown_now = shown(changed);
-        let by_command = states_of_commands(changed);
         let never_now = never(changed);
         let new: Vec<Problem> = check(changed, context)
             .into_iter()
@@ -150,21 +147,28 @@ pub(super) fn never_again(
                 _ => false,
             });
             let turned = never_before.contains(&exit.id) != never_now.contains(&exit.id);
-            // The run itself says it, where the keys down are too many for
-            // the checks to tell apart.
-            let unseen = shown_before.contains(&exit.id)
-                && !shown_now.contains(&exit.id)
-                && !by_command.contains(&exit.from);
-            let goes = left_alone.contains(&exit.id) && (lost || turned || unseen);
+            let goes = left_alone.contains(&exit.id) && (lost || turned);
             if goes {
                 gone.push(exit.id.clone());
             }
             !goes
         });
-        gone.extend(prune(changed));
+        if changed.exits.len() == before {
+            // The run itself says it, where the keys down are too many for
+            // the checks to tell apart.
+            let unseen = no_longer_shown(workflow, changed);
+            changed.exits.retain(|exit| {
+                let goes = left_alone.contains(&exit.id) && unseen.contains(&exit.id);
+                if goes {
+                    gone.push(exit.id.clone());
+                }
+                !goes
+            });
+        }
         if changed.exits.len() == before {
             return gone;
         }
+        gone.extend(prune(changed));
     }
 }
 
@@ -176,6 +180,40 @@ fn never(workflow: &Workflow) -> HashSet<String> {
         .filter(|one| one.code != REST_WITH_KEY)
         .map(|one| one.exit)
         .collect()
+}
+
+/// Whether the two have the same exits by what moves them and where they
+/// lead, whatever they do and are called.
+fn moves_alike(a: &Workflow, b: &Workflow) -> bool {
+    let of = |workflow: &Workflow| -> Vec<_> {
+        let exits = workflow.exits.iter();
+        exits
+            .map(|exit| {
+                let moved = (exit.on.clone(), exit.keys.clone(), exit.ms);
+                (exit.id.clone(), exit.from, exit.to, moved)
+            })
+            .collect()
+    };
+    a.hold_ms == b.hold_ms && of(a) == of(b)
+}
+
+/// The exits the picture of `workflow` shows and that of `changed` doesn't,
+/// but for those of a state a command leads to.
+fn no_longer_shown(workflow: &Workflow, changed: &Workflow) -> HashSet<String> {
+    let now = shown(changed);
+    let by_command = states_of_commands(changed);
+    let mut missing: HashSet<String> = changed
+        .exits
+        .iter()
+        .filter(|exit| exit.on != On::Command && !by_command.contains(&exit.from))
+        .filter(|exit| !now.contains(&exit.id))
+        .map(|exit| exit.id.clone())
+        .collect();
+    if !missing.is_empty() {
+        let before = shown(workflow);
+        missing.retain(|id| before.contains(id));
+    }
+    missing
 }
 
 /// The exits the picture of `workflow` shows.

@@ -569,9 +569,11 @@ fn any_workflow(orders: usize) {
     assert!(along > 0, "some went along");
 }
 
-/// Keys at random, every third in a profile of its own.
-fn random_keys(cases: usize) {
+/// Keys at random, every third in a profile of its own; only workflows of
+/// `most` exits, since a large one takes minutes to go box by box.
+fn random_keys(cases: usize, most: usize) {
     let mut numbers = Numbers(0x5eed_0786);
+    let mut played = 0;
     for (case, &platform) in (0..cases).zip(SYSTEMS.iter().cycle()) {
         let library = LIBRARIES[numbers.below(2)];
         let mut page = Page::new(platform, library);
@@ -591,9 +593,14 @@ fn random_keys(cases: usize) {
             };
         }
         built_up(&mut page, &mut numbers);
+        if page.reads().exits.len() > most {
+            continue;
+        }
         let what = format!("case {case} on {platform:?} {library:?}");
         down_to_rest(&mut page, Order::Any, &mut numbers, &what);
+        played += 1;
     }
+    assert!(played > 2, "{played} played");
 }
 
 #[test]
@@ -603,12 +610,12 @@ fn any_workflow_goes_box_by_box_in_any_order_and_comes_back() {
 
 #[test]
 fn random_keys_and_a_profile_of_its_own_go_box_by_box_too() {
-    random_keys(6);
+    random_keys(12, 60);
 }
 
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn any_workflow_goes_box_by_box_at_length() {
     any_workflow(6);
-    random_keys(60);
+    random_keys(60, usize::MAX);
 }
