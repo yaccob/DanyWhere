@@ -39,8 +39,11 @@ mock.module("@/components/whats-new/releaseNotes", () => ({
 const { installTauriMocks } = await import("./tauri-mock");
 const { installManualPages } = await import("./manual-frame");
 const { putBack } = await import("./putBack");
+const { layOutWith } = await import("@/lib/workflowDiagram/layouter");
 
 installTauriMocks();
 installManualPages();
+// No worker: bun's would load the files without the stand-ins above.
+layOutWith();
 
 afterEach(putBack);

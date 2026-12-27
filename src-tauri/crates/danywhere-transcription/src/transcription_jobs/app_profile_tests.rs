@@ -124,6 +124,7 @@ impl JobPostProcessing for Recorder {
                 )
             }),
             post_process_failure: failure,
+            let_go: false,
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
             context_entry_ids: Vec::new(),

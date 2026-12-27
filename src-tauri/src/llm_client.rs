@@ -546,6 +546,37 @@ mod tests {
         assert!(body.get("messages").is_none(), "{body}");
     }
 
+    /// The plan takes no answer limit, so none is named for an hour of
+    /// dictation either, and its answer comes whole.
+    #[tokio::test]
+    async fn an_hour_of_dictation_comes_back_whole_from_the_plan() {
+        let plan = plan_session();
+        let text = "Wir treffen uns am Nachmittag. ".repeat(1780);
+        let delta = serde_json::json!({"type": "response.output_text.delta", "delta": text});
+        let stream = format!(
+            "data: {delta}\n\ndata: {{\"type\":\"response.completed\",\"response\":{{\"output\":[]}}}}\n\n"
+        );
+        let (base_url, seen) =
+            serve_plan(vec![("200 OK", SSE, Box::leak(stream.into_boxed_str()))]).await;
+        let reply = send_chat_completion(
+            Some(&plan),
+            &plan_provider(&base_url),
+            String::new(),
+            "gpt-6.2-sol",
+            text.clone(),
+            &ReasoningRequest {
+                answer_bytes: text.len(),
+                ..Default::default()
+            },
+        )
+        .await;
+        assert!(reply.is_ok_and(|reply| reply.content.is_some_and(|content| content == text)));
+        let body = &plan_requests(&seen)[0].body;
+        for field in ["max_tokens", "max_completion_tokens", "max_output_tokens"] {
+            assert!(body.get(field).is_none(), "{field}");
+        }
+    }
+
     #[tokio::test]
     async fn the_plan_gets_the_single_message_as_its_input() {
         let plan = plan_session();

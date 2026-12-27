@@ -14,6 +14,7 @@ import { useHistoryPlaceStore } from "@/stores/historyPlaceStore";
 import { useHistoryVersionStore } from "@/stores/historyVersionStore";
 import { notify } from "@/stores/noticeStore";
 import type { EntryWorks } from "./entryWork";
+import { undoClearing } from "./undoClearing";
 import { entryText } from "./versions";
 
 /** Deletes entry `id` and offers it back; throws where that failed. */
@@ -48,7 +49,7 @@ export const restoreEntry = async (
   hide(notice.batch);
   try {
     // A Quit waits for it.
-    const result = await saving(commands.undoHistoryClear(notice.batch));
+    const result = await saving(undoClearing(notice.batch));
     if (result.status !== "ok") throw new Error(result.error);
     if (result.data === 0) {
       notify({

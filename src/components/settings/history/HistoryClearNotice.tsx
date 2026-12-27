@@ -2,12 +2,12 @@
 // the ten seconds the backend holds the clearing back (`UndoNotice.tsx`).
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 import {
   useHistoryClearStore,
   type ClearNotice,
 } from "@/stores/historyClearStore";
+import { undoClearing } from "./undoClearing";
 import { UndoNotice } from "./UndoNotice";
 
 export const HistoryClearNotice: React.FC<{ notice: ClearNotice }> = ({
@@ -20,7 +20,7 @@ export const HistoryClearNotice: React.FC<{ notice: ClearNotice }> = ({
     const batch = notice.batch;
     hide();
     try {
-      const result = await commands.undoHistoryClear(batch);
+      const result = await undoClearing(batch);
       if (result.status === "ok" && result.data > 0) {
         notify({
           cause: "person",

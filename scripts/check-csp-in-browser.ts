@@ -11,7 +11,8 @@
 // It walks every page of the settings window's sidebar, the manual window with
 // the manual in its frame and the manual's search, the onboarding's first
 // screens and the recording overlay, and lists every violation the browser
-// reports. Exit code 1 when there is one.
+// reports. Exit code 1 when there is one, and when the worker that lays out
+// the workflow's picture doesn't run.
 //
 // What it doesn't prove: Playwright's WebKit stands near the one of macOS
 // and WebKitGTK on Linux, its Chromium near WebView2 on Windows, but
@@ -19,9 +20,21 @@
 // own injected scripts and its `ipc:` scheme don't exist here; and a page
 // the stand-in backend can't fill shows less than the app would.
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { chromium, webkit, type Frame, type Page } from "playwright";
 import { answersWith, installBackend, serveBuild } from "./built-window";
 import { headerOf, securityConfig, type Policy } from "./webview-policy";
+
+/** The factory's workflow as the program shows it. */
+const factoryView = JSON.parse(
+  readFileSync(
+    new URL(
+      "../src/components/settings/workflow/testdata/views.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+)["factory-linux"];
 
 // ---- the policy as Tauri sends it ----------------------------------------
 
@@ -153,6 +166,28 @@ const searchTheManual = async (page: Page, where: { now: string }) => {
   await page.context().close();
 }
 
+// A workflow's picture, laid out in its worker. Where that is refused the
+// window lays it out itself, which only a violation or the missing worker
+// tells.
+const problems: string[] = [];
+{
+  const { page, where } = await openPage("settings", {
+    ...answersWith(true, {
+      app: { start_page: "last_shown", last_shown_page: "defaults/workflow" },
+    }),
+    get_workflow_view: factoryView,
+  });
+  where.now = "settings › a workflow's picture";
+  await page.goto(`${ORIGIN}/`);
+  await page.waitForSelector('[data-testid="workflow-picture"] svg', {
+    timeout: 30000,
+  });
+  if (!page.workers().some((worker) => worker.url().includes("layout.worker")))
+    problems.push(`${where.now}: its worker doesn't run`);
+  visited.push(where.now);
+  await page.context().close();
+}
+
 // The manual window: the manual in its frame, and its search.
 {
   const { page, where } = await openPage("manual", answersWith(true));
@@ -217,6 +252,7 @@ if (violations.length > 0) {
   for (const { where, directive, blocked } of violations) {
     console.log(`  ${where}: ${directive} blocked ${blocked}`);
   }
-  process.exit(1);
 }
+for (const problem of problems) console.log(`\n${problem}`);
+if (violations.length > 0 || problems.length > 0) process.exit(1);
 console.log("\nNo violation.");

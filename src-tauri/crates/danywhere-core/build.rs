@@ -93,8 +93,8 @@ fn generate_factory_prompt_list() {
 /// The English "tray" section defines the struct fields, plus every
 /// `errors.*Title` for notice titles and the words of
 /// `settings.endKeys.factoryNames` for the factory end shortcuts' names
-/// (`factory_end_name_*`), the keys' names (`key_name_*`) and the words of
-/// macOS's menu bar (`menu_bar_*`).
+/// (`factory_end_name_*`), the keys' names (`key_name_*`), the overlay's
+/// "Insert" (`insert_now`) and the words of macOS's menu bar (`menu_bar_*`).
 fn generate_tray_translations() {
     use std::collections::BTreeMap;
     use std::fs;
@@ -141,6 +141,11 @@ fn generate_tray_translations() {
                 .flatten();
             for (key, word) in factory_names {
                 tray[prefixed("factoryEndName", key)] = word.clone();
+            }
+            // DanyWhere: "Insert" while a language model's answer is waited
+            // for (`insert_now`), in the word of the overlay's button.
+            if let Some(word) = parsed.pointer("/overlay/keyLock/insert") {
+                tray["insertNow"] = word.clone();
             }
             // The words among the keys' names (`key_combo::mac_names`), as
             // `key_name_*`.

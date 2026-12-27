@@ -14,6 +14,7 @@
 //! feature on through their dev-dependency.
 
 pub mod accessibility_choice;
+pub mod answer_limits;
 pub mod app_keys;
 pub mod app_paths;
 pub mod app_profiles;
@@ -86,6 +87,7 @@ pub mod history_clear;
 pub mod history_keep;
 pub mod history_versions;
 pub mod input_method_catch;
+pub mod insert_now;
 pub mod insertion;
 pub mod insertion_place;
 pub mod instruction_keys;

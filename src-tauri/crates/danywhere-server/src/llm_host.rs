@@ -200,6 +200,7 @@ impl OwnModel for LlmHost {
             model: &self.id,
             api_key: &endpoint.api_key,
             effort: job.effort.as_deref(),
+            answer_bytes: flow::answer_bytes(job),
             structured: provider.supports_structured_output,
             // As the app asks its local model: only an effort a job names.
             disable_reasoning: false,

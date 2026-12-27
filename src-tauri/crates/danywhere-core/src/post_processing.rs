@@ -22,7 +22,7 @@ pub struct ProcessedTranscription {
     /// `final_text` is the bare transcript because post-processing failed;
     /// DanyWhere: why, for the notice (`post_process_failure`).
     pub post_process_failure: Option<PostProcessFailure>,
-    /// DanyWhere: with a failure, whom its request was for and whether it
+    /// DanyWhere: with a failure or [`Self::let_go`], whom its request was for and whether it
     /// reached them (`failed_request`), for History's line "Sent".
     pub post_process_sent: Option<crate::failed_request::FailedRequest>,
     /// DanyWhere: with a failure, the step as History shows it: what was
@@ -30,6 +30,11 @@ pub struct ProcessedTranscription {
     /// profile is the caller's to add (`FailedStep::in_profile`). `None`
     /// where the post-processing gave a text or wasn't asked for.
     pub post_process_failed_step: Option<crate::failed_step::FailedStep>,
+    /// DanyWhere: the person asked for the text as it was recognized while
+    /// the answer was waited for (`insert_now`): `final_text` is what was to
+    /// be post-processed, no failure; `post_process_sent` says whom the
+    /// request was for, as for one.
+    pub let_go: bool,
     /// DanyWhere: the model that refused the profile's effort, so the text
     /// came at its default (`post_process_effort`).
     pub post_process_effort_refused_by: Option<String>,
@@ -55,12 +60,13 @@ pub struct ProcessedTranscription {
 
 impl ProcessedTranscription {
     /// DanyWhere: the request of a post-processing that gave no text: whom
-    /// it was for and how far it got (`failed_request`); `None` where it
-    /// gave a text or wasn't asked for.
+    /// it was for and how far it got (`failed_request`), the person's not
+    /// waiting for it included; `None` where it gave a text or wasn't asked
+    /// for.
     pub fn failed_request(&self) -> Option<&crate::failed_request::FailedRequest> {
-        self.post_process_failure
+        self.post_process_sent
             .as_ref()
-            .and(self.post_process_sent.as_ref())
+            .filter(|_| self.let_go || self.post_process_failure.is_some())
     }
 
     /// DanyWhere: the request of a post-processing whose result isn't kept,

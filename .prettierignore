@@ -57,3 +57,5 @@ src/components/settings/workflow/testdata/states.json
 src/lib/workflowDiagram/testdata/users-keys.svg
 src/lib/workflowDiagram/testdata/users-keys-model.json
 src/lib/workflowDiagram/widths.json
+# The same with many start keys, written by the core's test beside them
+src/lib/workflowDiagram/testdata/manyKeys.json

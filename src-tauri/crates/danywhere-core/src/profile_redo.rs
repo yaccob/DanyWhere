@@ -822,6 +822,14 @@ fn redo_for_insert(
         from => from,
     };
     let plan = plan(from, entry, target_post_processes);
+    // DanyWhere: its text was asked for (`insert_now`): it goes in as it is,
+    // with the target's values, and nothing is transcribed or asked again.
+    let plan = match plan {
+        RedoPlan::PostProcess(_) | RedoPlan::Transcribe if crate::insert_now::asked() => {
+            RedoPlan::Keep
+        }
+        plan => plan,
+    };
     // The settings the redo runs with: the target profile's values over the
     // stored ones. The overlay's sign asks about the very same run.
     let run_settings = crate::app_profiles::with_values(&settings, Some(&target_values));
@@ -1018,11 +1026,14 @@ fn run(
             // post-processing fails, what was spoken goes in alone.
             let text = ports.entry_text_pieces(entry.id).text_with(transcription);
             match post_process_again(ports, target, entry, &text, where_to) {
-                Ok(text) => {
+                Ok(Some(text)) => {
                     // Its transcript stays the one it had.
                     ports.remember(redone(target.misheard));
                     (Some(text), None)
                 }
+                // DanyWhere: the text was asked for before the answer came
+                // (`insert_now`): the one the dictation came to goes in.
+                Ok(None) => (None, None),
                 Err(failure) => {
                     warn!(
                         "Post-processing entry {} for profile {} failed: {:?}",
@@ -1085,13 +1096,15 @@ fn post_processing_after_transcribing_again(
 /// context, and with the end's prompt in a spoken instruction's place;
 /// stores the result as `where_to` says. Errors with the reason when no
 /// text came out; a result that can't be stored fails for no known reason.
+/// `None`: the dictation's text was asked for before the answer came
+/// (`insert_now`).
 fn post_process_again(
     ports: &dyn RedoPorts,
     target: &RedoTarget<'_>,
     entry: &HistoryEntry,
     transcription: &str,
     where_to: PostProcessTarget,
-) -> Result<String, PostProcessFailure> {
+) -> Result<Option<String>, PostProcessFailure> {
     let (settings, end, profile_id, sign) = (target.settings, target.end, target.id, target.sign);
     let with_context = end.send_context;
     // DanyWhere: the entry's collected context, and the selection an entry
@@ -1131,6 +1144,9 @@ fn post_process_again(
     // DanyWhere: whom a request that gave no text went to, for History's
     // line "Sent" (`failed_request`).
     keep_failed_request(ports, entry.id, &processed, Some(profile_id));
+    if processed.let_go {
+        return Ok(None);
+    }
     let Some(text) = processed.post_processed_text else {
         return Err(processed
             .post_process_failure
@@ -1177,7 +1193,7 @@ fn post_process_again(
             warn!("Failed to mark the entry's selection as sent: {e}");
         }
     }
-    Ok(text)
+    Ok(Some(text))
 }
 
 /// DanyWhere: keeps the request of `processed`, a post-processing of entry
@@ -1304,7 +1320,8 @@ fn transcribe_again(
         // The check shows as post-processing does, as in a dictation.
         show(Working::PostProcessing);
     }
-    // A redo can't be cancelled: it runs while the text is inserted.
+    // A redo can't be cancelled: it runs while the text is inserted. "Insert"
+    // ends its waits (`insert_now`).
     let mut check_sent = None;
     // DanyWhere: the names it confirms replaced in each part too.
     let checked = crate::word_list_check::settle_waiting_in_parts(
@@ -1340,6 +1357,9 @@ fn transcribe_again(
         takes_vocabulary,
         server,
     };
+    // DanyWhere: the text was asked for during the check (`insert_now`):
+    // the new transcript is the last finished one.
+    let post_process = post_process && !crate::insert_now::asked();
     if post_process {
         show(Working::PostProcessing);
     }
@@ -1406,7 +1426,7 @@ fn transcribe_again(
             model: transcription.model_id,
             server: transcription.server,
         },
-        post_process,
+        post_process && !processed.let_go,
         pieces_carried,
     )?;
     // DanyWhere: its pieces where they stand in the new transcript.

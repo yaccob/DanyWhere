@@ -34,7 +34,8 @@ fn post_processing_gives_up_at_the_time_limit_from_the_settings() {
 }
 
 // User, 2026-12-05: the local model's limit grows with the dictation,
-// with plenty to spare; other providers keep the settings' limit.
+// with plenty to spare; other providers keep the settings' limit for a
+// dictation as short as this.
 #[test]
 fn the_local_model_gets_a_longer_limit_for_a_longer_dictation() {
     let mut settings = post_process_settings("http://127.0.0.1:9");
@@ -62,7 +63,8 @@ fn the_local_model_gets_a_longer_limit_for_a_longer_dictation() {
 }
 
 // User, 2026-12-05 16:32 (option a): the local model's answer limit
-// grows with the dictation; other providers name none.
+// grows with the dictation; for other providers the client finds one where
+// it needs to (`answer_limits`).
 #[test]
 fn the_local_model_is_asked_for_an_answer_that_grows_with_the_dictation() {
     let local = danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;

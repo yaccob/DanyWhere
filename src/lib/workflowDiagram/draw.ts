@@ -15,11 +15,14 @@
  */
 
 import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
-import { SPACING, straighten } from "./straighten";
+import { SPACING, straighten, type JumpRoom } from "./straighten";
 
-/** The ELK instance's one method the drawer uses. */
+/** What the drawer uses of an ELK instance. */
 export interface Layouter {
   layout(graph: ElkNode): Promise<ElkNode>;
+  /** Lays `graph` out and straightens its lines (`straighten`), both away
+   * from this thread; where not given, the drawer does the second itself. */
+  layoutStraight?(graph: ElkNode, room: JumpRoom): Promise<ElkNode>;
 }
 
 /** The part of ELK's graph the drawer reads and writes. */
@@ -790,8 +793,9 @@ function elkGraph(
  * The start circles in one column, as in the approved picture: each node
  * gets the column of its longest way from rest, counted without the
  * takeovers (a box of a start circle that leads to another start circle),
- * and ELK lays the columns out in that order. Where the ways from rest run
- * in a circle all the same, the boxes in it that lead no farther from rest
+ * and ELK takes the columns from there. A line never stays in a column:
+ * circles have the even ones, boxes the odd. Where the ways from rest run in
+ * a circle all the same, the boxes in it that lead no farther from rest
  * don't count either.
  */
 function columns(graph: ElkNode) {
@@ -820,12 +824,30 @@ function columns(graph: ElkNode) {
     depths(graph, rest, succ, takeover) ??
     depths(graph, rest, succ, waysBack(graph, rest, succ));
   if (depth === null || graph.children!.some((n) => !depth.has(n.id))) return;
-  for (const n of graph.children!)
-    n.layoutOptions = {
-      ...n.layoutOptions,
-      "elk.partitioning.partition": String(depth.get(n.id)),
-    };
-  graph.layoutOptions!["elk.partitioning.activate"] = "true";
+  // Two ways to say it, with the same columns: neither has ELK work them out
+  // itself (its network simplex), which took most of a large picture's time.
+  if (graph.children!.some((n) => n.labels)) {
+    // By partitions, which tie each node of a column to each of the next: a
+    // third slower than the other. That one moves what has a label (a
+    // circle's name) by a rounding, a tenth of a pixel in a few pictures.
+    for (const n of graph.children!)
+      n.layoutOptions = {
+        ...n.layoutOptions,
+        "elk.partitioning.partition": String(depth.get(n.id)),
+      };
+    Object.assign(graph.layoutOptions!, {
+      "elk.partitioning.activate": "true",
+      "elk.layered.layering.strategy": "LONGEST_PATH_SOURCE",
+    });
+    return;
+  }
+  // By where the nodes lie, columns apart by more than the widest one.
+  const apart = 2 * Math.max(...graph.children!.map((n) => n.width!));
+  for (const n of graph.children!) n.x = depth.get(n.id)! * apart;
+  Object.assign(graph.layoutOptions!, {
+    "elk.layered.cycleBreaking.strategy": "INTERACTIVE",
+    "elk.layered.layering.strategy": "INTERACTIVE",
+  });
 }
 
 /** Each node's longest way from rest without the ways in `skip`; null
@@ -1074,33 +1096,37 @@ function render(
       path: "",
     });
   }
-  const segments = (LN: { pts: [number, number][] }) =>
-    LN.pts
-      .slice(0, -1)
-      .map((a, i): [[number, number], [number, number]] => [a, LN.pts[i + 1]])
-      .filter(([a, b]) => a[0] !== b[0] || a[1] !== b[1]);
+  // Every upright: whose it is, where it stands, and from where to where.
+  const uprights = lines.flatMap((B, j) =>
+    B.pts.slice(1).flatMap((d, i) => {
+      const c = B.pts[i];
+      return c[0] === d[0] && c[1] !== d[1]
+        ? [
+            {
+              j,
+              x: c[0],
+              top: Math.min(c[1], d[1]),
+              bottom: Math.max(c[1], d[1]),
+            },
+          ]
+        : [];
+    }),
+  );
   const jumps = new Map<string, number[]>();
   lines.forEach((A, i) => {
     for (let k = 0; k < A.pts.length - 1; k++) {
       const a = A.pts[k],
         b = A.pts[k + 1];
       if (a[1] !== b[1] || a[0] === b[0]) continue;
-      lines.forEach((B, j) => {
-        if (i === j) return;
-        for (const [cc, d] of segments(B)) {
-          if (
-            cc[0] === d[0] &&
-            Math.min(a[0], b[0]) < cc[0] &&
-            cc[0] < Math.max(a[0], b[0]) &&
-            Math.min(cc[1], d[1]) < a[1] &&
-            a[1] < Math.max(cc[1], d[1])
-          ) {
-            const kk = i + "," + k;
-            if (!jumps.has(kk)) jumps.set(kk, []);
-            jumps.get(kk)!.push(cc[0]);
-          }
-        }
-      });
+      const left = Math.min(a[0], b[0]),
+        right = Math.max(a[0], b[0]);
+      for (const { j, x, top, bottom } of uprights) {
+        if (x <= left || x >= right || top >= a[1] || a[1] >= bottom) continue;
+        if (i === j) continue;
+        const kk = i + "," + k;
+        if (!jumps.has(kk)) jumps.set(kk, []);
+        jumps.get(kk)!.push(x);
+      }
     }
   });
   const arcsOf = (
@@ -1289,8 +1315,23 @@ export interface DrawInput {
   asLaidOut?: boolean;
 }
 
-/** The picture of `graph`. */
-export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
+/** Pictures drawn before, by all they show: `make` runs only for one that
+ * isn't among them. */
+export type Drawings = (
+  shows: string,
+  make: () => Promise<Drawn>,
+) => Promise<Drawn>;
+
+/** The room a jump over another line takes on its line. */
+const JUMP_ROOM: JumpRoom = { corner: CLEAR + JUMP, head: CLEAR_ARROW + JUMP };
+
+/** The picture of `graph`; with `drawings` the one drawn before, where it
+ * shows the same. */
+export async function draw(
+  input: DrawInput,
+  elk: Layouter,
+  drawings?: Drawings,
+): Promise<Drawn> {
   const merged = mergedGraph(input.graph, input.names, input.words);
   const { graph, boxes } = elkGraph(
     merged,
@@ -1300,9 +1341,39 @@ export async function draw(input: DrawInput, elk: Layouter): Promise<Drawn> {
     input.names,
     input.words,
   );
-  const L = await elk.layout(graph);
-  if (!input.asLaidOut)
-    straighten(L, { corner: CLEAR + JUMP, head: CLEAR_ARROW + JUMP });
+  const make = () => drawLaidOut(input, merged, graph, boxes, elk);
+  if (!drawings) return make();
+  // All the rest reads: the graph and the boxes hold every word but these.
+  const { title, corner, footer } = input.words;
+  const { palette, ids, asLaidOut } = input;
+  return drawings(
+    JSON.stringify([
+      graph,
+      boxes,
+      merged.states,
+      [title, corner, footer],
+      palette,
+      [ids, asLaidOut],
+    ]),
+    make,
+  );
+}
+
+/** Lays the graph out and draws it. */
+async function drawLaidOut(
+  input: DrawInput,
+  merged: Merged,
+  graph: ElkNode,
+  boxes: Box[],
+  elk: Layouter,
+): Promise<Drawn> {
+  let L: ElkNode;
+  if (input.asLaidOut) L = await elk.layout(graph);
+  else if (elk.layoutStraight) L = await elk.layoutStraight(graph, JUMP_ROOM);
+  else {
+    L = await elk.layout(graph);
+    straighten(L, JUMP_ROOM);
+  }
   const given = new Map(
     merged.states.flatMap((s) =>
       s.number === undefined ? [] : [[s.id, s.number] as [number, number]],

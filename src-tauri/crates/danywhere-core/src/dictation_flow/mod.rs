@@ -30,6 +30,7 @@ use crate::dictation_context::{ContextQuery, EntryWindowContext};
 use crate::dictation_record::DeliveryWay;
 use crate::dictation_snapshot::DictationSnapshot;
 use crate::history_entry::{NewDictation, SpokenInstruction, TranscribedWith};
+use crate::insert_now::Waiting;
 use crate::insertion::{InputMethod, InsertError, InsertFailure, PasteOutcome};
 use crate::notices::{Notice, NoticeCode, NoticeOrigin, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
@@ -636,6 +637,12 @@ async fn finish_transcribed<P: DictationPorts>(
         },
     ));
 
+    // DanyWhere: from here on it may wait for a language model, and "Insert"
+    // gets its text without the answer (`insert_now`), where something was
+    // spoken: an instruction alone has no text to put in.
+    let waiting = ports.insert_waiting();
+    let insert_offered = waiting.section(!transcription.trim().is_empty());
+
     // DanyWhere: the check's request, which no step keeps.
     let mut word_check_sent = None;
     // DanyWhere: how the check failed, if it did and the person is to be
@@ -691,10 +698,13 @@ async fn finish_transcribed<P: DictationPorts>(
                 checked.as_ref().ok().cloned();
             checked
         };
-        let settled =
-            crate::word_list_check::settle(&snapshot.settings, &transcription, checked, || {
-                ports.cancelled()
-            })
+        let settled = waiting
+            .scope(crate::word_list_check::settle(
+                &snapshot.settings,
+                &transcription,
+                checked,
+                || ports.cancelled(),
+            ))
             .await;
         word_check_sent = names.request_kept(
             &snapshot.settings,
@@ -866,13 +876,13 @@ async fn finish_transcribed<P: DictationPorts>(
         );
     }
     let Some(mut processed) = complete_unless_cancelled(
-        ports.post_process(
+        waiting.scope(ports.post_process(
             &snapshot.settings,
             &dictation_text,
             request_instruction.as_deref(),
             snapshot.post_process,
             &context_query,
-        ),
+        )),
         || ports.cancelled(),
     )
     .await
@@ -881,6 +891,9 @@ async fn finish_transcribed<P: DictationPorts>(
         end_cancelled_discarding(ports, &file_name);
         return;
     };
+    // The answer is there, or the text was asked for: from here on an ask
+    // finds nothing to end.
+    drop(insert_offered);
 
     if ports.cancelled() {
         debug!("Transcription operation cancelled before paste");
@@ -958,7 +971,10 @@ async fn finish_transcribed<P: DictationPorts>(
         NewDictation {
             file_name,
             transcription_text: transcription,
-            post_process_requested: snapshot.post_process,
+            // DanyWhere: one asked for its text before the answer came
+            // (`insert_now`) is kept as one without post-processing; its
+            // record says whom the request was for.
+            post_process_requested: snapshot.post_process && !processed.let_go,
             post_processed,
             made_with: TranscribedWith {
                 language,
@@ -1096,6 +1112,7 @@ async fn finish_transcribed<P: DictationPorts>(
             post_process_failure: processed.post_process_failure.clone(),
             pieces_kept,
             pieces,
+            waiting,
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
             server_fell_back: processed.post_process_server_fallback,
             name_check_failure,
@@ -1321,12 +1338,15 @@ fn fail_transcription<P: DictationPorts>(
 /// `settings` are the dictation's (`dictation_snapshot`), with its paste
 /// method; `context` what else decides how its text is inserted
 /// (`delivery::insertion`): through DanyWhere's input method it goes into
-/// the application in front also without Accessibility.
+/// the application in front also without Accessibility. `waiting`: the
+/// dictation's wait for a language model; one asked for its text already
+/// asks no model any more (`insert_now::asked`).
 fn redo_for_app_in_front<P: DictationPorts>(
     ports: &P,
     settings: &AppSettings,
     context: InsertionContext,
     handed_over: &OnItsWay,
+    waiting: &Arc<Waiting>,
     show: &dyn Fn(Working),
 ) -> Option<ForInsert> {
     if handed_over.saving.failed()
@@ -1335,7 +1355,10 @@ fn redo_for_app_in_front<P: DictationPorts>(
     {
         return None;
     }
-    ports.redo_for_app_in_front(handed_over, show)
+    // DanyWhere: the redo waits for a language model too; its text there is
+    // the dictation's own (`insert_now`).
+    let _insert_offered = waiting.section(true);
+    waiting.scope_blocking(|| ports.redo_for_app_in_front(handed_over, show))
 }
 
 /// DanyWhere: the notice a pasted dictation gets: a failed post-processing,
@@ -1526,6 +1549,9 @@ struct Delivery {
     pieces_kept: bool,
     /// DanyWhere: the text pieces it reserved.
     pieces: Arc<PiecesHeld>,
+    /// DanyWhere: its wait for a language model, which "Insert" ends
+    /// (`insert_now`).
+    waiting: Arc<Waiting>,
     effort_refused_by: Option<String>,
     /// DanyWhere: a DanyWhere server was to post-process it and didn't, and
     /// the profile's provider did instead (`post_process_place`).
@@ -1554,6 +1580,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         post_process_failure,
         pieces_kept,
         pieces,
+        waiting,
         effort_refused_by,
         server_fell_back,
         name_check_failure,
@@ -1610,6 +1637,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         &snapshot.settings,
         context,
         &handed_over,
+        &waiting,
         &|working| {
             ports.overlay(Overlay::Working {
                 working,

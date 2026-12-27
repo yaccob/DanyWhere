@@ -36,6 +36,8 @@ mod command_echo;
 // beside it; the helpers stay here.
 // The time limit and the local model's answer limit.
 mod time_limits;
+// Dictations of up to an hour at providers that keep to an answer limit.
+mod long_dictations;
 // The word lists and the earlier dictations in the request.
 mod context_in_request;
 // The effort and the provider's limits.

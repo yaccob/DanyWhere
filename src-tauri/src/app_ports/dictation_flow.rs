@@ -71,6 +71,9 @@ pub struct AppPorts {
     /// stored ones: its sounds, notices and the warm-up follow them, also
     /// on the paste thread (step 1b of the backend rework).
     settings: AppSettings,
+    /// DanyWhere: its wait for a language model, which "Insert" ends
+    /// (`danywhere_core::insert_now`).
+    waiting: Arc<danywhere_core::insert_now::Waiting>,
 }
 
 impl AppPorts {
@@ -92,6 +95,7 @@ impl AppPorts {
             session: snapshot.session,
             cancel_generation: snapshot.cancel_generation,
             settings: snapshot.settings.clone(),
+            waiting: super::insert_now::waiting(app, snapshot.session),
         }
     }
 
@@ -102,14 +106,16 @@ impl AppPorts {
     /// newer dictation after the cut counts.
     pub fn for_recording(app: &AppHandle, settings: AppSettings) -> Self {
         let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
+        let session = crate::actions::current_recording_session(app);
         Self {
             app: app.clone(),
             cancel_generation: rm.cancel_generation(),
             rm,
             tm: Arc::clone(&app.state::<Arc<TranscriptionManager>>()),
             hm: Arc::clone(&app.state::<Arc<HistoryManager>>()),
-            session: crate::actions::current_recording_session(app),
+            session,
             settings,
+            waiting: super::insert_now::waiting(app, session),
         }
     }
 }
@@ -844,6 +850,10 @@ impl Session for AppPorts {
 
     fn work_step(&self, session: u64, limit: std::time::Duration) {
         danywhere_core::surface::Surface::work_step(&AppSide::of(&self.app), Some(session), limit);
+    }
+
+    fn insert_waiting(&self) -> Arc<danywhere_core::insert_now::Waiting> {
+        Arc::clone(&self.waiting)
     }
 
     fn inserting(&self) {

@@ -202,6 +202,12 @@ const RecordingOverlay: React.FC = () => {
   // the keys (`danywhere_core::key_lock`). The backend sends only changes and
   // takes it away when the recording ends, so a new one doesn't reset it.
   const [keyLock, setKeyLock] = useState<KeyLockHint | null>(null);
+  // DanyWhere: the dictation waits for a language model's answer so long
+  // that its text is offered without it (`danywhere_core::insert_now`). The
+  // backend takes the offer back when the wait ends, however it does.
+  const [insertOffered, setInsertOffered] = useState(false);
+  const [insertWordWidth, setInsertWordWidth] = useState(0);
+  const insertProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: the dictation's audio goes to a server
   // (`danywhere_core::server_sign`), from its start on and on every change;
   // null: this computer transcribes, no sign.
@@ -290,6 +296,10 @@ const RecordingOverlay: React.FC = () => {
 
       const unlistenKeyLock = await events.keyLockHintChanged.listen((event) =>
         setKeyLock(event.payload.hint),
+      );
+
+      const unlistenInsertNow = await events.insertNowOffered.listen((event) =>
+        setInsertOffered(event.payload.offered),
       );
 
       const unlistenServerSign = await events.serverSignChanged.listen(
@@ -444,6 +454,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenWaitingKeys();
         unlistenPieces();
         unlistenKeyLock();
+        unlistenInsertNow();
         unlistenServerSign();
         unlistenInsertKeys();
         unlistenShow();
@@ -563,6 +574,14 @@ const RecordingOverlay: React.FC = () => {
     waitingText !== "" ||
     serverSign !== null ||
     textSign.sent !== null;
+  // "Insert" beside the ✕, while post-processing is waited for.
+  const insertsNow =
+    insertOffered &&
+    (state === "processing" ||
+      (state === "streaming" &&
+        phase === "working" &&
+        workKind === "polishing"));
+  const insertWord = t("overlay.keyLock.insert");
   // The first receiver's name ➤ shows behind it and the other receivers'
   // count, measured for the pill's width.
   const { first: textName, more: textMore } = textNames(
@@ -582,6 +601,9 @@ const RecordingOverlay: React.FC = () => {
     const label = labelProbeRef.current;
     if (label)
       setWorkLabelWidth(Math.ceil(label.getBoundingClientRect().width));
+    const insertProbe = insertProbeRef.current;
+    if (insertProbe)
+      setInsertWordWidth(Math.ceil(insertProbe.getBoundingClientRect().width));
     const waiting = waitingProbeRef.current;
     if (waiting)
       setWaitingCountWidth(Math.ceil(waiting.getBoundingClientRect().width));
@@ -618,6 +640,8 @@ const RecordingOverlay: React.FC = () => {
     textLengthText,
     textName,
     textMore,
+    insertsNow,
+    insertWord,
     isVisible,
     state,
   ]);
@@ -683,6 +707,10 @@ const RecordingOverlay: React.FC = () => {
   const insertBtn = keyLockHint && keyLockHint.kind !== "for_a_moment" && (
     <InsertButton onInsert={() => commands.endRecordingInsertingOnly()} />
   );
+  // DanyWhere: the text as it was recognized, without the answer.
+  const insertNowBtn = insertsNow && (
+    <InsertButton onInsert={() => commands.insertWithoutWaiting()} />
+  );
   const keyLockLines = keyLockHint && <KeyLockLines hint={keyLockHint} />;
   const lockedClass = keyLockHint ? "locked" : "";
 
@@ -714,6 +742,7 @@ const RecordingOverlay: React.FC = () => {
     server: serverSign !== null,
     text: textSign.sent !== null ? textNameWidth : null,
     textMore: textSign.sent !== null && textMore ? textMoreWidth : null,
+    insert: insertsNow ? insertWordWidth : null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
   // the bubble while it sends context, then the collected text pieces' page
@@ -890,8 +919,15 @@ const RecordingOverlay: React.FC = () => {
     </span>
   );
   // The full name and working label, measured for the pill's width.
-  const profileProbes = (probedName !== undefined || segmentShown) && (
+  const profileProbes = (probedName !== undefined ||
+    segmentShown ||
+    insertsNow) && (
     <>
+      {insertsNow && (
+        <span ref={insertProbeRef} className="sprobe" aria-hidden="true">
+          {insertWord}
+        </span>
+      )}
       {probedName !== undefined && (
         <span ref={profileProbeRef} className="sprobe" aria-hidden="true">
           {probedName}
@@ -1059,7 +1095,7 @@ const RecordingOverlay: React.FC = () => {
     showCancel: boolean,
     layout: PillLayout,
   ) => (
-    <div className="sbase">
+    <div className={`sbase ${insertsNow ? "inserts" : ""}`}>
       <div className="sbase-l">
         <span className="sspinner" />
       </div>
@@ -1074,9 +1110,14 @@ const RecordingOverlay: React.FC = () => {
           {profileSegment(layout)}
         </div>
       ) : (
-        <span className="swork-label">{label}</span>
+        <span className="swork-label" style={labelCut(layout, workLabelWidth)}>
+          {label}
+        </span>
       )}
-      <div className="sbase-r">{showCancel && cancelBtn}</div>
+      <div className="sbase-r">
+        {insertNowBtn}
+        {showCancel && cancelBtn}
+      </div>
     </div>
   );
 
@@ -1144,7 +1185,9 @@ const RecordingOverlay: React.FC = () => {
     const liveStyle =
       liveNotice && !open
         ? { width: noticeWidth }
-        : (segmentShown || liveInstruction) && !liveNotice && !open
+        : (segmentShown || liveInstruction || insertsNow) &&
+            !liveNotice &&
+            !open
           ? { width: liveLayout.width }
           : undefined;
 
@@ -1370,7 +1413,7 @@ const RecordingOverlay: React.FC = () => {
         style={
           shownNotice
             ? { width: noticeWidth }
-            : (segmentShown || compactInstruction) && !keyLockHint
+            : (segmentShown || compactInstruction || insertsNow) && !keyLockHint
               ? { width: compactLayout.width }
               : undefined
         }

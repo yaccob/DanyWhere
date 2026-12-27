@@ -140,6 +140,9 @@ impl Asked {
     }
 }
 
+/// How a stub answers by what it was asked ([`Exchange::answer_by`]).
+type Rule = Arc<dyn Fn(&Asked) -> Reply + Send + Sync>;
+
 #[derive(Default)]
 struct Shared {
     /// A health path answers 503 this many times more, then 200.
@@ -148,6 +151,8 @@ struct Shared {
     ready_key: Mutex<Option<String>>,
     health_paths: Mutex<Vec<String>>,
     replies: Mutex<VecDeque<Reply>>,
+    /// Answers a request that no reply is scripted for.
+    rule: Mutex<Option<Rule>>,
     asked: Mutex<Vec<Asked>>,
     /// The requests whose asker went away before their answer.
     abandoned: AtomicUsize,
@@ -168,6 +173,13 @@ impl Exchange {
     /// without one gets a 500 that says so.
     pub fn reply(&self, reply: Reply) {
         lock(&self.0.replies).push_back(reply);
+    }
+
+    /// Has `rule` answer every request no reply is scripted for: a provider
+    /// whose answer depends on what the request says, such as its answer
+    /// limit.
+    pub fn answer_by(&self, rule: impl Fn(&Asked) -> Reply + Send + Sync + 'static) {
+        *lock(&self.0.rule) = Some(Arc::new(rule));
     }
 
     /// The requests asked so far, without those for a health path.
@@ -411,14 +423,17 @@ fn serve(stream: TcpStream, exchange: &Exchange, stopped: &AtomicBool) -> io::Re
             Reply::status(200, "{\"status\":\"ok\"}")
         }
     } else {
-        lock(&exchange.0.asked).push(Asked {
+        let asked = Asked {
             method,
             path,
             headers,
             body,
-        });
-        lock(&exchange.0.replies)
-            .pop_front()
+        };
+        lock(&exchange.0.asked).push(asked.clone());
+        let scripted = lock(&exchange.0.replies).pop_front();
+        let rule = lock(&exchange.0.rule).clone();
+        scripted
+            .or_else(|| rule.map(|rule| rule(&asked)))
             .unwrap_or_else(|| Reply::status(500, "the test scripted no answer for this request"))
     };
     // An answer that takes its time is given up when the stub goes, and

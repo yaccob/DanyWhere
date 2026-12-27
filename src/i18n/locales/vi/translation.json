@@ -1478,7 +1478,7 @@
       },
       "llmTimeouts": {
         "postProcessTitle": "Giới hạn thời gian xử lý sau",
-        "postProcessDescription": "Thời gian tối đa cho bước xử lý sau, kể cả lần thử thứ hai. Sau đó bản chép lời được dùng mà không qua xử lý sau. Thời gian khởi động mô hình trên máy tính này không được tính. Khi vẫn giữ cài đặt gốc, mô hình trên máy tính này được thêm thời gian cho các lần đọc chính tả dài hơn. Số giây nguyên từ {{min}} đến {{max}}.",
+        "postProcessDescription": "Thời gian tối đa cho bước xử lý sau, kể cả lần thử thứ hai. Sau đó bản chép lời được dùng mà không qua xử lý sau. Thời gian khởi động mô hình trên máy tính này không được tính. Khi vẫn giữ cài đặt gốc, các lần đọc chính tả dài hơn được thêm thời gian. Số giây nguyên từ {{min}} đến {{max}}.",
         "modelListTitle": "Giới hạn thời gian danh sách mô hình",
         "modelListDescription": "Thời gian chờ danh sách mô hình của nhà cung cấp trong mục Xử lý sau. Số giây nguyên từ {{min}} đến {{max}}.",
         "unit": "giây",

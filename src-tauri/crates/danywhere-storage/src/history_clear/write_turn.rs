@@ -48,6 +48,9 @@ struct Turns {
     writes: usize,
     /// The clearings' steps under way: one, unless one gave up waiting.
     steps: usize,
+    /// The clearings' steps that wait for their turn.
+    #[cfg(test)]
+    steps_waiting: usize,
 }
 
 /// The turns of History's writes and the clearings' steps.
@@ -74,6 +77,18 @@ impl WriteTurn {
     #[cfg(test)]
     pub(crate) fn step_runs(&self) -> bool {
         self.turns().steps > 0
+    }
+
+    /// Whether a clearing's step waits for its turn now.
+    #[cfg(test)]
+    pub(crate) fn step_waits(&self) -> bool {
+        self.turns().steps_waiting > 0
+    }
+
+    /// Whether a write waits for its turn or is under way now.
+    #[cfg(test)]
+    pub(crate) fn write_noted(&self) -> bool {
+        self.turns().writes > 0
     }
 
     /// Notes a write, or a job's reading (`job_history`), until the guard
@@ -116,12 +131,20 @@ impl WriteTurn {
     /// alone.
     fn begin_step_within(&self, limit: Duration) -> (Step<'_>, bool) {
         let started = Instant::now();
+        #[cfg_attr(not(test), allow(unused_mut))]
+        let mut turns = self.turns();
+        #[cfg(test)]
+        {
+            turns.steps_waiting += 1;
+        }
         let (mut turns, _) = self
             .changed
-            .wait_timeout_while(self.turns(), limit, |turns| {
-                turns.writes > 0 || turns.steps > 0
-            })
+            .wait_timeout_while(turns, limit, |turns| turns.writes > 0 || turns.steps > 0)
             .unwrap_or_else(PoisonError::into_inner);
+        #[cfg(test)]
+        {
+            turns.steps_waiting -= 1;
+        }
         let (writes, steps) = (turns.writes, turns.steps);
         turns.steps += 1;
         drop(turns);

@@ -3,7 +3,7 @@
 //! look, the hold on the input source, the spoken instruction, the
 //! instruction field's wait, the dictation whose text goes on the
 //! clipboard, the keys sent after a text, when the live overlay's text
-//! was complete, the run of audio the overlay's sign of a server is
+//! was complete, the wait for a language model that "Insert" ends, the run of audio the overlay's sign of a server is
 //! about and the overlay's following of the screen with the focus. The app owns one
 //! [`DictationState`] in its state and hands it (or one of its parts) to
 //! the code that needs it; tests make their own, so they no longer share
@@ -129,6 +129,7 @@ pub struct DictationState {
     delivery_turn: crate::end_run::DeliveryTurn,
     overlay_follow: crate::overlay_follow::OverlayFollow,
     name_check_told: crate::word_check_failure::Told,
+    insert_now: crate::insert_now::InsertNow,
 }
 
 impl DictationState {
@@ -182,6 +183,12 @@ impl DictationState {
     /// (`word_check_failure`).
     pub fn name_check_told(&self) -> &crate::word_check_failure::Told {
         &self.name_check_told
+    }
+
+    /// The dictation whose wait for a language model "Insert" ends now
+    /// (`insert_now`).
+    pub fn insert_now(&self) -> &crate::insert_now::InsertNow {
+        &self.insert_now
     }
 
     /// The hold the running recording took on the input source.

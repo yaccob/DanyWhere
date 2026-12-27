@@ -22,7 +22,7 @@ export const REASONS: Record<string, Record<string, string>> = {
   },
   "script-src": {
     "'self'":
-      "the app's own scripts; Tauri adds the hashes of the manual's inline scripts and a nonce for its own",
+      "the app's own scripts, and the worker that lays out the workflow pictures (no worker-src names it, so this one holds); Tauri adds the hashes of the manual's inline scripts and a nonce for its own",
     "'wasm-unsafe-eval'":
       "the manual's search (Pagefind) compiles its WebAssembly index",
   },

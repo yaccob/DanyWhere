@@ -261,7 +261,7 @@ impl PostProcessFailure {
     }
 
     /// A timeout after `limit`, with the provider and model `settings`
-    /// post-process with. DanyWhere: the local model's limit grows with the
+    /// post-process with. DanyWhere: the limit grows with a long
     /// dictation (`llm_timeouts::post_process_timeout_for`), so the notice
     /// names the one that ran out.
     pub fn timed_out(settings: &AppSettings, limit: std::time::Duration) -> Self {

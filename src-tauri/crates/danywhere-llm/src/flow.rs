@@ -276,8 +276,9 @@ pub fn non_blank_post_processed_text(text: String) -> Option<String> {
 /// for: one of DanyWhere's own models grows with the dictation (user,
 /// 2026-12-05 16:32, option a; `llm_timeouts::local_answer_limit`), the
 /// local model's helper and a Sharplight server's chat model alike
-/// (`post_process_place::asks_own_model`; user, 2026-12-12, 312 a); other
-/// providers name none.
+/// (`post_process_place::asks_own_model`; user, 2026-12-12, 312 a), the
+/// helper's within its context. Other providers get none from here: where
+/// one needs a limit named, the client finds it (`answer_limits`).
 pub fn answer_limit(
     provider_id: &str,
     transcription: &str,
@@ -285,11 +286,12 @@ pub fn answer_limit(
     context: Option<&ContextBlock>,
 ) -> Option<u64> {
     danywhere_core::post_process_place::asks_own_model(provider_id).then(|| {
-        llm_timeouts::local_answer_limit(RequestSize::of_dictation(
-            transcription,
-            spoken_instruction,
-            context,
-        ))
+        let size = RequestSize::of_dictation(transcription, spoken_instruction, context);
+        if provider_id == LOCAL_MODEL_PROVIDER_ID {
+            llm_timeouts::local_answer_limit(size)
+        } else {
+            llm_timeouts::server_answer_limit(size)
+        }
     })
 }
 
@@ -1166,6 +1168,22 @@ impl JobValues {
             time_limit: (job.time_limit_ms > 0).then(|| Duration::from_millis(job.time_limit_ms)),
         }
     }
+}
+
+/// The bytes of the text an answer to `job` has to hold
+/// (`RequestSize::answer_bytes`); 0 for a job that checks the word lists'
+/// names, whose answer is a short list.
+pub fn answer_bytes(job: &Job) -> usize {
+    if job.name_check.is_some() {
+        return 0;
+    }
+    let values = JobValues::of(job);
+    RequestSize::of_dictation(
+        &job.text,
+        job.instruction.as_deref(),
+        values.context.as_ref(),
+    )
+    .answer_bytes
 }
 
 /// Post-processes `job` with `model`: [`run`] of the job's values; a job

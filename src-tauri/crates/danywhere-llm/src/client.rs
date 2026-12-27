@@ -28,13 +28,16 @@ pub use transport::{
 use attempts::{anthropic_attempts, post_until_accepted, reasoning_attempts};
 use body::{
     response_format, AnthropicMessagesResponse, ChatCompletionRequest, ChatCompletionResponse,
-    ChatMessage, ANTHROPIC_MAX_TOKENS,
+    ChatMessage,
 };
 // DanyWhere: how the error of an error answer and of an answer cut off at
 // the output limit begin; defined next to their reader,
 // `post_process_failure::classify_llm_error`.
-use danywhere_core::post_process_effort::EffortMemory;
-use danywhere_core::post_process_failure::{STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX};
+use danywhere_core::answer_limits;
+use danywhere_core::post_process_effort::{endpoint_key, EffortMemory};
+use danywhere_core::post_process_failure::{
+    INCOMPLETE_PREFIX, STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX,
+};
 use danywhere_core::settings::{PostProcessApiFormat, PostProcessProvider};
 use log::debug;
 use serde_json::Value;
@@ -58,6 +61,11 @@ pub struct ReasoningRequest {
     /// to the endpoint. Set for the model on this computer, whose answer
     /// grows with the dictation (`llm_timeouts::local_answer_limit`).
     pub answer_limit: Option<u64>,
+    /// DanyWhere: the bytes of the text the answer has to hold, which the
+    /// answer limit follows where the endpoint wants one named or has a
+    /// default too small for a long dictation (`answer_limits`); 0 where it
+    /// isn't known.
+    pub answer_bytes: usize,
     /// DanyWhere: what the endpoints refused and their model lists said
     /// while the program runs (`post_process_effort::EffortMemory`): asked
     /// before a request and told what it refused. The app hands the one its
@@ -163,22 +171,35 @@ pub async fn send_chat_completion_with_schema(
 
     let extra = &reasoning.extra_fields;
     let answer_limit = reasoning.answer_limit;
-    let plan =
-        reasoning_attempts(provider, model, reasoning).map(|reasoning| ChatCompletionRequest {
+    let known_limit = reasoning.effort_memory.answer_limit(provider, model);
+    let (answer_bytes, with_effort) = (reasoning.answer_bytes, reasoning.effort.is_some());
+    let mut plan = reasoning_attempts(provider, model, reasoning).map(|reasoning| {
+        let grown = answer_limits::past_the_default(
+            provider,
+            answer_bytes,
+            with_effort,
+            reasoning.switches_thinking_off(),
+        )
+        .filter(|_| answer_limit.is_none())
+        .map(|limit| limit.within(known_limit));
+        ChatCompletionRequest {
             model: model.to_string(),
             messages: messages.clone(),
             stream: false,
             response_format: response_format.clone(),
             reasoning,
-            max_tokens: answer_limit,
+            max_tokens: answer_limit.or(grown.map(|limit| limit.tokens)),
+            grown,
             extra: extra.clone(),
-        });
+        }
+    });
 
     let (response, used) = post_until_accepted(
         &reasoning.effort_memory,
+        &endpoint_key(provider, model),
         &client,
         &url,
-        &plan,
+        &mut plan,
         "Chat completion",
     )
     .await?;
@@ -208,17 +229,44 @@ pub async fn send_chat_completion_with_schema(
     // A response cut off at the provider's output limit is incomplete; pasting
     // it would silently drop the end of the dictation (or, for structured
     // output, paste unparseable JSON).
-    if choice.finish_reason.as_deref() == Some("length") {
-        return Err(format!(
-            "{} at the provider's output token limit",
-            TRUNCATED_ERROR_PREFIX
-        ));
+    if let Some(error) = choice.finish_reason.as_deref().and_then(ended_early) {
+        return Err(error);
     }
 
     Ok(Completion {
         content: choice.message.content,
         effort_ignored,
     })
+}
+
+/// DanyWhere: the error of a chat completion whose `finish_reason` says that
+/// the answer ended before its text was whole; `None` for every other, also
+/// one no provider we know of names. Cut off at a limit: OpenAI and most
+/// others (`length`), Mistral (`model_length`), Z.ai
+/// (`model_context_window_exceeded`), endpoints that pass on the model's own
+/// word (`max_tokens`). Stopped by a filter or a failure: OpenAI, OpenRouter
+/// and Gemini (`content_filter`, at Gemini with the filter's name behind it),
+/// Z.ai (`sensitive`, `network_error`), OpenRouter and Mistral (`error`),
+/// DeepSeek (`insufficient_system_resource`, `aborted`).
+fn ended_early(finish_reason: &str) -> Option<String> {
+    let reason = finish_reason
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    match reason.as_str() {
+        "length" | "max_tokens" | "model_length" | "model_context_window_exceeded" => Some(
+            format!("{TRUNCATED_ERROR_PREFIX} at the provider's output token limit"),
+        ),
+        "content_filter"
+        | "sensitive"
+        | "error"
+        | "network_error"
+        | "insufficient_system_resource"
+        | "aborted" => Some(format!("{INCOMPLETE_PREFIX}{reason}")),
+        _ => None,
+    }
 }
 
 /// Send a single-prompt request to an Anthropic Messages API (`/messages`).
@@ -231,7 +279,9 @@ pub async fn send_chat_completion_with_schema(
 /// rarely on a short dictation), the 4.x models don't think. With an effort,
 /// `output_config.effort` goes along, adaptive thinking for the models that
 /// need it asked for, and a larger `max_tokens`, since thinking counts
-/// towards it; an endpoint that refuses them gets the plain request again.
+/// towards it. With or without, `max_tokens` grows with the text the answer
+/// holds (`answer_limits::for_anthropic`); an endpoint that refuses them gets
+/// the plain request again.
 async fn send_anthropic_message(
     provider: &PostProcessProvider,
     api_key: String,
@@ -248,15 +298,23 @@ async fn send_anthropic_message(
         sanitized_url_for_log(&url)
     );
 
-    let plan = anthropic_attempts(memory, provider, model, prompt, effort);
+    let answer_bytes = reasoning.answer_bytes;
+    let mut plan = anthropic_attempts(memory, provider, model, prompt, answer_bytes, effort);
     let client = create_client(provider, &api_key)?;
-    let (response, used) =
-        post_until_accepted(memory, &client, &url, &plan, "Anthropic Messages").await?;
+    let (response, used) = post_until_accepted(
+        memory,
+        &endpoint_key(provider, model),
+        &client,
+        &url,
+        &mut plan,
+        "Anthropic Messages",
+    )
+    .await?;
     let effort_ignored = plan.effort_ignored(used);
     let max_tokens = plan
         .attempts
         .get(used)
-        .map_or(ANTHROPIC_MAX_TOKENS, |(body, _)| body.max_tokens);
+        .map_or(0, |(body, _)| body.max_tokens);
     let status = response.status();
 
     if !status.is_success() {
@@ -274,11 +332,26 @@ async fn send_anthropic_message(
 
     // A response cut off at the token budget is incomplete; pasting it would
     // silently drop the end of the dictation.
-    if message.stop_reason.as_deref() == Some("max_tokens") {
-        return Err(format!(
-            "{} at the {} token limit",
-            TRUNCATED_ERROR_PREFIX, max_tokens
-        ));
+    match message.stop_reason.as_deref() {
+        Some("max_tokens") => {
+            return Err(format!(
+                "{} at the {} token limit",
+                TRUNCATED_ERROR_PREFIX, max_tokens
+            ));
+        }
+        // DanyWhere: the request and its answer filled the context window
+        // (platform.claude.com, "Handling stop reasons": "Treat the response
+        // as truncated").
+        Some("model_context_window_exceeded") => {
+            return Err(format!("{TRUNCATED_ERROR_PREFIX} at the context window"));
+        }
+        // DanyWhere: Claude's classifiers stopped the answer, or it paused, ran
+        // into the server's time limit or didn't keep to a schema (the same
+        // page); what is there of it is a piece.
+        Some(
+            reason @ ("refusal" | "pause_turn" | "schema_enforcement_failed" | "server_timeout"),
+        ) => return Err(format!("{INCOMPLETE_PREFIX}{reason}")),
+        _ => {}
     }
 
     Ok(Completion {
@@ -458,7 +531,6 @@ pub async fn send_warmup_with_schema(
 
 #[cfg(test)]
 mod tests {
-    use super::body::ANTHROPIC_MAX_TOKENS_WITH_EFFORT;
     use super::testing::{anthropic_format_provider, effort, provider, serve_one_response};
     use super::*;
     use danywhere_core::llm_test_server::{http_server, http_server_calling, Reply};
@@ -542,6 +614,102 @@ mod tests {
         )
         .await;
         assert!(result.unwrap_err().contains("truncated"));
+    }
+
+    /// What a provider says of an answer that ended before its text was
+    /// whole: Mistral (`model_length`, `error`), DeepSeek
+    /// (`insufficient_system_resource`, `aborted`), Z.ai (`sensitive`,
+    /// `model_context_window_exceeded`, `network_error`), OpenAI, OpenRouter
+    /// and Gemini (`content_filter`, `error`), Anthropic (`refusal`,
+    /// `pause_turn`, `schema_enforcement_failed`, `server_timeout`).
+    #[tokio::test]
+    async fn an_answer_that_ended_early_never_counts_as_the_text() {
+        let chat = |reason: &str| {
+            format!(
+                r#"{{"choices":[{{"message":{{"content":"Cut off"}},"finish_reason":"{reason}"}}]}}"#
+            )
+        };
+        let mut taken = Vec::new();
+        for reason in [
+            "length",
+            "max_tokens",
+            "MAX_TOKENS",
+            "model_length",
+            "model_context_window_exceeded",
+            "content_filter",
+            "content_filter: SAFETY",
+            "sensitive",
+            "error",
+            "network_error",
+            "insufficient_system_resource",
+            "aborted",
+        ] {
+            let base_url = serve_one_response("200 OK", &chat(reason)).await;
+            let reply = send_chat_completion(
+                &provider("custom", &base_url),
+                "key".to_string(),
+                "test-model",
+                "raw text".to_string(),
+                &ReasoningRequest::default(),
+            )
+            .await;
+            if reply.is_ok() {
+                taken.push(reason);
+            }
+        }
+        for reason in [
+            "refusal",
+            "pause_turn",
+            "schema_enforcement_failed",
+            "server_timeout",
+        ] {
+            let message = format!(
+                r#"{{"type":"message","stop_reason":"{reason}","content":[{{"type":"text","text":"Cut off"}}]}}"#
+            );
+            let base_url = serve_one_response("200 OK", &message).await;
+            let reply = send_chat_completion(
+                &anthropic_format_provider(&base_url),
+                "key".to_string(),
+                "claude-haiku",
+                "raw text".to_string(),
+                &ReasoningRequest::default(),
+            )
+            .await;
+            if reply.is_ok() {
+                taken.push(reason);
+            }
+        }
+        assert_eq!(taken, Vec::<&str>::new());
+    }
+
+    /// Whatever else a provider calls the end of a whole answer, the text
+    /// goes in.
+    #[tokio::test]
+    async fn a_whole_answer_counts_whatever_its_end_is_called() {
+        for reason in [
+            r#""stop""#,
+            r#""STOP""#,
+            r#""eos""#,
+            r#""end_turn""#,
+            r#""stop_sequence""#,
+            r#""""#,
+            "null",
+        ] {
+            let body = format!(
+                r#"{{"choices":[{{"message":{{"content":"Whole"}},"finish_reason":{reason}}}]}}"#
+            );
+            let base_url = serve_one_response("200 OK", &body).await;
+            let reply = send_chat_completion(
+                &provider("custom", &base_url),
+                "key".to_string(),
+                "test-model",
+                "raw text".to_string(),
+                &ReasoningRequest::default(),
+            )
+            .await;
+            let content = reply.ok().and_then(|reply| reply.content);
+            assert_eq!(content.as_deref(), Some("Whole"), "{reason}");
+        }
     }
 
     /// DanyWhere: what the post-processing notice makes of the error this
@@ -809,10 +977,166 @@ mod tests {
         );
         let bodies = bodies.lock().unwrap();
         assert_eq!(bodies[0]["output_config"]["effort"], "max");
-        assert_eq!(bodies[0]["max_tokens"], ANTHROPIC_MAX_TOKENS_WITH_EFFORT);
+        assert_eq!(bodies[0]["max_tokens"], 16_000);
         assert!(bodies[1].get("output_config").is_none(), "{}", bodies[1]);
         assert!(bodies[1].get("thinking").is_none(), "{}", bodies[1]);
-        assert_eq!(bodies[1]["max_tokens"], ANTHROPIC_MAX_TOKENS);
+        assert_eq!(bodies[1]["max_tokens"], 4096);
+    }
+
+    const LIMIT_REFUSED: &str = r#"{"type":"error","error":{"type":"invalid_request_error","message":"max_tokens: 46500 > 20000, which is the maximum allowed number of output tokens for this model"}}"#;
+
+    /// A long text's answer limit that the endpoint refuses goes out once
+    /// more with the endpoint's own; the effort wasn't what it refused, so
+    /// it stays and isn't remembered as refused.
+    #[tokio::test]
+    async fn a_refused_answer_limit_is_asked_again_once_with_the_endpoint_s_own() {
+        let (base_url, bodies) = serve_in_turn(vec![
+            ("400 Bad Request", LIMIT_REFUSED),
+            ("200 OK", MESSAGES_OK),
+        ])
+        .await;
+        let own = anthropic_format_provider(&base_url);
+        let asked = ReasoningRequest {
+            answer_bytes: 55_200,
+            ..effort("high")
+        };
+        let reply =
+            send_chat_completion(&own, String::new(), "house", "raw".to_string(), &asked).await;
+        assert_eq!(
+            reply,
+            Ok(Completion {
+                content: Some("Cleaned".to_string()),
+                effort_ignored: false,
+            })
+        );
+        let bodies = bodies.lock().unwrap();
+        assert_eq!(bodies.len(), 2);
+        assert_eq!(bodies[0]["max_tokens"], 46_500);
+        assert_eq!(bodies[1]["max_tokens"], 20_000);
+        assert_eq!(bodies[1]["output_config"]["effort"], "high");
+        assert!(rejected_efforts(&asked.effort_memory, &own, "house").is_empty());
+    }
+
+    /// Refused again, it ends there with the endpoint's answer; and an
+    /// effort refused after the limit goes with the lowered limit.
+    #[tokio::test]
+    async fn an_answer_limit_is_lowered_once_only_and_for_the_plain_request_too() {
+        let (base_url, bodies) = serve_in_turn(vec![
+            ("400 Bad Request", LIMIT_REFUSED),
+            ("400 Bad Request", REFUSED),
+            ("400 Bad Request", LIMIT_REFUSED),
+        ])
+        .await;
+        let asked = ReasoningRequest {
+            answer_bytes: 55_200,
+            ..effort("high")
+        };
+        let error = send_chat_completion(
+            &anthropic_format_provider(&base_url),
+            String::new(),
+            "house",
+            "raw".to_string(),
+            &asked,
+        )
+        .await
+        .unwrap_err();
+        assert!(error.starts_with(STATUS_ERROR_PREFIX), "{error}");
+        let limits: Vec<_> = bodies
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|body| body["max_tokens"].as_u64())
+            .collect();
+        assert_eq!(limits, [Some(46_500), Some(20_000), Some(20_000)]);
+    }
+
+    /// What a run of dictations of ten minutes asks an endpoint that names
+    /// its limit when it refuses more: only the first is refused, and a
+    /// short one is asked for as ever.
+    #[tokio::test]
+    async fn an_endpoint_s_own_answer_limit_is_remembered() {
+        let refused =
+            r#"{"message":"The maximum tokens you requested exceeds the model limit of 8192."}"#;
+        let (base_url, bodies) = serve_in_turn(vec![
+            ("400 Bad Request", refused),
+            ("200 OK", MESSAGES_OK),
+            ("200 OK", MESSAGES_OK),
+            ("200 OK", MESSAGES_OK),
+        ])
+        .await;
+        let own = anthropic_format_provider(&base_url);
+        let memory = EffortMemory::new();
+        for bytes in [9_200, 9_200, 900] {
+            let asked = ReasoningRequest {
+                answer_bytes: bytes,
+                effort_memory: memory.clone(),
+                ..Default::default()
+            };
+            let reply =
+                send_chat_completion(&own, String::new(), "house", "raw".to_string(), &asked).await;
+            assert!(reply.is_ok(), "{reply:?}");
+        }
+        let limits: Vec<_> = bodies
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|body| body["max_tokens"].as_u64().unwrap())
+            .collect();
+        assert_eq!(limits, [8_822, 8_192, 8_192, 4_096]);
+    }
+
+    /// What the question left of the context is this request's alone.
+    #[tokio::test]
+    async fn what_a_context_left_is_not_remembered() {
+        let refused = "input length and `max_tokens` exceed context limit: 26500 + 8822 > 32768";
+        let (base_url, bodies) = serve_in_turn(vec![
+            ("400 Bad Request", refused),
+            ("200 OK", MESSAGES_OK),
+            ("200 OK", MESSAGES_OK),
+        ])
+        .await;
+        let own = anthropic_format_provider(&base_url);
+        let asked = ReasoningRequest {
+            answer_bytes: 9_200,
+            ..Default::default()
+        };
+        for _ in 0..2 {
+            let reply =
+                send_chat_completion(&own, String::new(), "house", "raw".to_string(), &asked).await;
+            assert!(reply.is_ok(), "{reply:?}");
+        }
+        let limits: Vec<_> = bodies
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|body| body["max_tokens"].as_u64().unwrap())
+            .collect();
+        assert_eq!(limits, [8_822, 6_268, 8_822]);
+    }
+
+    /// A refusal of a long text's request for another reason is told as it
+    /// came, after one request.
+    #[tokio::test]
+    async fn another_refusal_of_a_long_text_keeps_its_answer() {
+        let (base_url, bodies) = serve_in_turn(vec![("400 Bad Request", REFUSED)]).await;
+        let asked = ReasoningRequest {
+            answer_bytes: 55_200,
+            ..Default::default()
+        };
+        let error = send_chat_completion(
+            &anthropic_format_provider(&base_url),
+            String::new(),
+            "house",
+            "raw".to_string(),
+            &asked,
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(
+            error,
+            format!("{STATUS_ERROR_PREFIX}400 Bad Request: {REFUSED}")
+        );
+        assert_eq!(bodies.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]

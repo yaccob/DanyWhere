@@ -59,6 +59,14 @@ pub fn end_recording_inserting_only(app: AppHandle) {
     }
 }
 
+/// DanyWhere: the overlay's "Insert" while a language model's answer is
+/// waited for: the text goes in as it was recognized, without the answer.
+#[tauri::command]
+#[specta::specta]
+pub fn insert_without_waiting(app: AppHandle) {
+    crate::app_ports::insert_now::asked_on_overlay(&app);
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn is_portable() -> bool {

@@ -35,6 +35,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+PARTS FROM ELKJS
+
+DanyWhere draws its workflow pictures with elkjs
+(https://github.com/kieler/elkjs), Copyright (c) 2010, 2021 Kiel University and
+others, under the Eclipse Public License 2.0
+(https://www.eclipse.org/legal/epl-2.0). The build puts parts that DanyWhere has
+written anew for speed in the place of elkjs's own; they stay under that license.
+Their source is scripts/faster-elk-parts.js in
+https://github.com/yaccob/DanyWhere, and scripts/faster-elk.ts says where they
+go. The license's text is among the third-party notices the app comes with.
+
+
 VERSIONS PUBLISHED UNDER THE MIT LICENSE
 
 Every version of DanyWhere published with the MIT License in its file LICENSE

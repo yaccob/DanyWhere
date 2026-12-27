@@ -2082,6 +2082,13 @@ async cancelOperation() : Promise<void> {
 async endRecordingInsertingOnly() : Promise<void> {
     await TAURI_INVOKE("end_recording_inserting_only");
 },
+/**
+ * DanyWhere: the overlay's "Insert" while a language model's answer is
+ * waited for: the text goes in as it was recognized, without the answer.
+ */
+async insertWithoutWaiting() : Promise<void> {
+    await TAURI_INVOKE("insert_without_waiting");
+},
 async isPortable() : Promise<boolean> {
     return await TAURI_INVOKE("is_portable");
 },
@@ -3446,6 +3453,7 @@ fieldDictation: FieldDictation,
 handyKeysEvent: HandyKeysEvent,
 hideOverlay: HideOverlay,
 historyUpdatePayload: HistoryUpdatePayload,
+insertNowOffered: InsertNowOffered,
 keyHintShown: KeyHintShown,
 keyLabelsChanged: KeyLabelsChanged,
 keyLockHintChanged: KeyLockHintChanged,
@@ -3504,6 +3512,7 @@ fieldDictation: "field-dictation",
 handyKeysEvent: "handy-keys-event",
 hideOverlay: "hide-overlay",
 historyUpdatePayload: "history-update-payload",
+insertNowOffered: "insert-now-offered",
 keyHintShown: "key-hint-shown",
 keyLabelsChanged: "key-labels-changed",
 keyLockHintChanged: "key-lock-hint-changed",
@@ -5991,6 +6000,11 @@ added: boolean;
  * The input method is running and linked to DanyWhere.
  */
 connected: boolean }
+/**
+ * DanyWhere: whether the overlay offers "Insert" while a dictation waits for
+ * a language model's answer (`danywhere_core::insert_now`).
+ */
+export type InsertNowOffered = { offered: boolean }
 /**
  * Why loading or installing an update failed, in the reasons a person can
  * act on. The window says each in the words it has for a failed look

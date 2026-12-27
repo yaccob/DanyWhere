@@ -90,18 +90,30 @@ fn is_so(probe: &Connection, is_so: &str) -> bool {
 /// go on.
 fn hold_the_clearing(
     history: &HistoryManager,
-    holds: fn(&Connection) -> bool,
+    holds: impl Fn(&Connection) -> bool + Send + Sync + 'static,
+) -> (Receiver<()>, Sender<()>) {
+    hold_the_clearing_looking_every(1, history, holds)
+}
+
+/// [`hold_the_clearing`], looking at every `steps`th step SQLite makes of a
+/// statement: a clearing of many entries makes hundreds of thousands, and a
+/// look at each takes a busy machine minutes.
+fn hold_the_clearing_looking_every(
+    steps: std::os::raw::c_int,
+    history: &HistoryManager,
+    holds: impl Fn(&Connection) -> bool + Send + Sync + 'static,
 ) -> (Receiver<()>, Sender<()>) {
     let (holding, held) = channel();
     let (go_on, may_go_on) = channel::<()>();
     let probe = probe(history.db_path());
+    let holds = Arc::new(holds);
     let hold = Arc::new(Mutex::new(Some((holding, may_go_on, probe))));
     let on_connect = move |conn: &mut Connection| {
         conn.busy_timeout(SQLITE_WAITS).unwrap();
         if std::thread::current().name() != Some(CLEARING) {
             return;
         }
-        let hold = hold.clone();
+        let (hold, holds) = (hold.clone(), holds.clone());
         let handler = move || {
             let mut hold = hold.lock().unwrap();
             if hold.as_ref().is_some_and(|(_, _, probe)| holds(probe)) {
@@ -111,7 +123,7 @@ fn hold_the_clearing(
             }
             false
         };
-        conn.progress_handler(1, Some(handler)).unwrap();
+        conn.progress_handler(steps, Some(handler)).unwrap();
     };
     assert!(history.on_connect.set(Box::new(on_connect)).is_ok());
     (held, go_on)
@@ -397,6 +409,7 @@ fn a_dictation_is_saved_after_a_step_beside_which_nothing_can_be_read() {
     assert_eq!(files(&history), ["handy-new.opus"]);
 }
 
+mod orders;
 mod other_writes;
 mod read_back;
 mod version_back;

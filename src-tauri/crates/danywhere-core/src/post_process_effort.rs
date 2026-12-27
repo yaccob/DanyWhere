@@ -173,7 +173,8 @@ pub fn from_listing(entry: &Value) -> Option<ModelEfforts> {
 /// (`base_url|model`, [`endpoint_key`]) that refused the reasoning-disable
 /// fields with a 4xx, so every dictation after the first skips the doomed
 /// attempt and goes straight to a plain request; the efforts an endpoint
-/// refused ([`effort_rejection_key`]); and what the model lists say about
+/// refused ([`effort_rejection_key`]); the longest answer an endpoint said
+/// it allows; and what the model lists say about
 /// each model's effort. A clone shares what is remembered: the app makes
 /// one at its start and every settings value it loads carries it
 /// (`AppSettings::effort_memory`, `SettingsFile::effort_memory`), a request
@@ -188,6 +189,9 @@ struct Remembered {
     rejected: HashSet<String>,
     /// Model list entries per endpoint and model ([`endpoint_key`]).
     listed: HashMap<String, ModelEfforts>,
+    /// The longest answer an endpoint said it allows, in tokens, per
+    /// endpoint and model ([`endpoint_key`]).
+    answer_limits: HashMap<String, u64>,
 }
 
 impl EffortMemory {
@@ -198,6 +202,23 @@ impl EffortMemory {
 
     fn remembered(&self) -> Option<std::sync::MutexGuard<'_, Remembered>> {
         self.0.lock().ok()
+    }
+
+    /// The longest answer the endpoint said it allows `model`, in tokens
+    /// (`answer_limits`); `None` where it never refused one.
+    pub fn answer_limit(&self, provider: &PostProcessProvider, model: &str) -> Option<u64> {
+        self.remembered()?
+            .answer_limits
+            .get(&endpoint_key(provider, model))
+            .copied()
+    }
+
+    /// Remembers that the endpoint `key` ([`endpoint_key`]) allows an answer
+    /// of `tokens` at most, so the next long dictation asks for no more.
+    pub fn remember_answer_limit(&self, key: String, tokens: u64) {
+        if let Some(mut known) = self.remembered() {
+            known.answer_limits.insert(key, tokens);
+        }
     }
 }
 

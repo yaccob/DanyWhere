@@ -103,6 +103,10 @@ enum PostProcessOutcome {
     /// transcript goes out as it is. DanyWhere: with the reason, for the
     /// notice (`post_process_failure`).
     Failed(PostProcessFailure),
+    /// DanyWhere: the person asked for the text before the answer came
+    /// (`danywhere_core::insert_now`): it goes out as it is, and nothing
+    /// failed.
+    LetGo,
 }
 
 /// DanyWhere: a post-processing outcome, and the model that refused the
@@ -172,7 +176,8 @@ async fn post_process_within_time_limit(
 /// DanyWhere: [`post_process_within_time_limit`] with the DanyWhere server
 /// that may post-process instead (`server`; `None`: none). The server's
 /// attempt and the way back to the profile's provider share the one limit,
-/// so a server that fails fast leaves time for the way back. A timeout
+/// so a server that fails fast leaves time for the way back. The person's
+/// asking for the text ends both (`danywhere_core::insert_now`). A timeout
 /// names what it was with: the server's model, or the profile's provider.
 /// `at_server` is where its tries are told, which its caller reads too.
 async fn post_process_within_time_limit_through(
@@ -191,12 +196,21 @@ async fn post_process_within_time_limit_through(
         context,
         limit,
     };
-    match danywhere_core::llm_timeouts::within_limit_once_ready(
+    let answer = danywhere_core::llm_timeouts::within_limit_once_ready(
         limit,
         post_process_dictation_through(server, plan, settings, &dictation, at_server),
-    )
-    .await
-    {
+    );
+    let answered = match danywhere_core::insert_now::unless_asked(answer).await {
+        Ok(answered) => answered,
+        // DanyWhere: a request still under way may have reached them.
+        Err(danywhere_core::insert_now::AskedFor) => {
+            return PostProcessReport {
+                request: Some(at_server.failed_request(crate::server_signin::unix_now())),
+                ..PostProcessOutcome::LetGo.into()
+            };
+        }
+    };
+    match answered {
         Ok(report) => PostProcessReport {
             request: Some(at_server.failed_request(crate::server_signin::unix_now())),
             ..report
@@ -340,6 +354,9 @@ struct ProfileModel<'a> {
     api_key: String,
     /// The effort chosen for the profile, if any (`post_process_effort`).
     effort: Option<String>,
+    /// The bytes of the text the answer has to hold
+    /// (`RequestSize::answer_bytes`).
+    answer_bytes: usize,
     /// What OpenRouter's sign-in says the request needs.
     extra_fields: serde_json::Map<String, serde_json::Value>,
     /// DanyWhere: the client's error of the last request that failed, for
@@ -353,6 +370,7 @@ impl<'a> ProfileModel<'a> {
         plan: Option<&'a PlanSession>,
         provider: &'a danywhere_core::settings::PostProcessProvider,
         model: &'a str,
+        answer_bytes: usize,
     ) -> Self {
         let api_key = settings
             .post_process_api_keys
@@ -370,6 +388,7 @@ impl<'a> ProfileModel<'a> {
             model,
             api_key,
             effort,
+            answer_bytes,
             // DanyWhere: what OpenRouter's sign-in says the request needs.
             extra_fields: crate::post_process_signin::openrouter_account::openrouter_request_fields(
                 settings,
@@ -412,6 +431,7 @@ impl<'a> ProfileModel<'a> {
             effort: self.effort.clone(),
             extra_fields: self.extra_fields.clone(),
             answer_limit,
+            answer_bytes: self.answer_bytes,
             effort_memory: self.settings.effort_memory.clone(),
         }
     }
@@ -435,17 +455,35 @@ impl<'a> ProfileModel<'a> {
         .await
     }
 
-    /// Handle Apple Intelligence separately since it uses native Swift APIs
-    fn ask_apple_intelligence(&self, system: &str, user: &str) -> Result<Answer, AskError> {
+    /// Handle Apple Intelligence separately since it uses native Swift APIs.
+    /// DanyWhere: its call holds its thread until the answer is there, so it
+    /// runs on one of its own: the task goes on looking whether it was
+    /// cancelled, its time is up or its text was asked for (`insert_now`).
+    async fn ask_apple_intelligence(
+        &self,
+        system: String,
+        user: String,
+    ) -> Result<Answer, AskError> {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         {
-            if !apple_intelligence::check_apple_intelligence_availability() {
-                debug!("Apple Intelligence selected but not currently available on this device");
-                return Err(AskError::Final(FailureReason::Unavailable));
-            }
-
             let token_limit = self.model.trim().parse::<i32>().unwrap_or(0);
-            match apple_intelligence::process_text_with_system_prompt(system, user, token_limit) {
+            let asked = danywhere_core::runtime::spawn_blocking(move || {
+                apple_intelligence::check_apple_intelligence_availability().then(|| {
+                    apple_intelligence::process_text_with_system_prompt(&system, &user, token_limit)
+                })
+            })
+            .await;
+            let answered = match asked {
+                Ok(Some(answered)) => answered,
+                Ok(None) => {
+                    debug!(
+                        "Apple Intelligence selected but not currently available on this device"
+                    );
+                    return Err(AskError::Final(FailureReason::Unavailable));
+                }
+                Err(e) => Err(e.to_string()),
+            };
+            match answered {
                 Ok(result) if result.trim().is_empty() => {
                     debug!("Apple Intelligence returned an empty response");
                     Err(AskError::Final(FailureReason::EmptyReply))
@@ -493,7 +531,7 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
         answer_limit: Option<u64>,
     ) -> Result<Answer, AskError> {
         if self.provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
-            return self.ask_apple_intelligence(&system, &user);
+            return self.ask_apple_intelligence(system, user).await;
         }
         match crate::llm_client::send_chat_completion_with_schema(
             self.plan,
@@ -701,7 +739,12 @@ async fn post_process_outcome(
         "Starting LLM post-processing with provider '{}' (model: {})",
         provider.id, model
     );
-    let profile_model = ProfileModel::new(settings, plan, &provider, &model);
+    let size = danywhere_core::llm_timeouts::RequestSize::of_dictation(
+        transcription,
+        spoken_instruction,
+        context,
+    );
+    let profile_model = ProfileModel::new(settings, plan, &provider, &model, size.answer_bytes);
 
     // DanyWhere: once this request is over, however it ends, OpenRouter's
     // tier is asked again in the background when the key is on the free
@@ -1006,6 +1049,7 @@ pub(crate) async fn process_transcription_through(
     let mut post_process_failed_step: Option<danywhere_core::failed_step::FailedStep> = None;
     let mut post_process_effort_refused_by: Option<String> = None;
     let mut post_process_server_fallback = false;
+    let mut let_go = false;
     let mut context_entry_ids: Vec<i64> = Vec::new();
     let mut pieces_sent = Vec::new();
 
@@ -1132,6 +1176,10 @@ pub(crate) async fn process_transcription_through(
             .map(|kept| kept.used);
         match outcome {
             PostProcessOutcome::Skipped => {}
+            PostProcessOutcome::LetGo => {
+                let_go = true;
+                post_process_sent = request_sent;
+            }
             PostProcessOutcome::Failed(failure) => {
                 // DanyWhere: the step as History shows it beside the steps
                 // that worked: what was sent, to whom, the error and how
@@ -1226,6 +1274,7 @@ pub(crate) async fn process_transcription_through(
         post_process_failure,
         post_process_sent,
         post_process_failed_step,
+        let_go,
         post_process_effort_refused_by,
         post_process_server_fallback,
         context_entry_ids,

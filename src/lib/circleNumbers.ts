@@ -5,8 +5,8 @@
  * laid out, so a window draws it, as the page "Workflow" does, and tells the
  * numbers: the main window, which is there from the start on, open or not.
  *
- * Laying one out takes this window up to a second, so a picture is drawn
- * once: again only where the workflow, the names of its circles or the
+ * Laying one out takes up to a few seconds of a worker's time, so a picture
+ * is drawn once: again only where the workflow, the names of its circles or the
  * language changed, and not at all where the page has just drawn it
  * (`noteDrawn`), whose numbers count.
  */
