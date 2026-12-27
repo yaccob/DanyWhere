@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::check_names::{before_anew, set_switch, CHECK_SWITCH};
+use super::check_names::{before_anew, brought_back, set_switch, CHECK_SWITCH};
 use super::{keep_own, layer_values, put_layer, Making, Refused, FIELD, LISTS};
 
 use crate::append_text::KeyPlatform;
@@ -232,7 +232,10 @@ pub fn undo_template(settings: &mut AppSettings, undo: &TemplateUndo) -> Result<
 /// [`undo_template`] of a state kept for longer ([`super::previous`]): with
 /// `as_it_was`, a profile with a workflow of its own then keeps, as its
 /// own, whatever of its lists the defaults have otherwise by now, so that
-/// it comes back as it stood.
+/// it comes back as it stood; the switch of the names' check stays as it is
+/// now, a profile's own or the defaults', and the workflow's ends follow it:
+/// the check asks a language model, and what the page says of the state
+/// doesn't name it.
 pub(super) fn put_state(
     settings: &mut AppSettings,
     undo: &TemplateUndo,
@@ -242,7 +245,11 @@ pub(super) fn put_state(
     let refused = |reason: String| Refused::new(format!("template-undo:{reason}"));
     let id = undo.layer.as_str();
     let mut next = settings.clone();
-    if let Some(switch) = undo.names_check {
+    let mut workflow = undo.workflow.clone();
+    if as_it_was {
+        let switch = layer_values(&next, id)?.word_list_llm_check;
+        workflow = workflow.map(|stored| brought_back(stored, switch));
+    } else if let Some(switch) = undo.names_check {
         set_switch(&mut next, id, switch);
     }
     if id == DEFAULT_PROFILE_ID {
@@ -260,7 +267,7 @@ pub(super) fn put_state(
         }
         crate::profile_layers::set_default_values(&mut next, &changes).map_err(refused)?;
         if let Some(defaults) = next.default_values.as_mut() {
-            defaults.workflow = undo.workflow.clone();
+            defaults.workflow = workflow;
         }
     } else {
         let profile = next
@@ -279,8 +286,9 @@ pub(super) fn put_state(
         super::couple(profile);
         let coupled = profile.values.workflow.take();
         profile.values = serde_json::from_value(fields).map_err(|e| refused(e.to_string()))?;
-        profile.values.workflow = undo.workflow.clone().or(coupled);
-        for field in SET.iter().copied().chain([FIELD, CHECK_SWITCH]) {
+        profile.values.workflow = workflow.or(coupled);
+        let switch = (!as_it_was).then_some(CHECK_SWITCH);
+        for field in SET.iter().copied().chain([FIELD]).chain(switch) {
             if undo.own.contains(field) {
                 profile.own.insert(field.to_string());
             } else {
@@ -300,7 +308,7 @@ pub(super) fn put_state(
         if as_it_was && undo.workflow.is_some() {
             let defaults = crate::profiles::default_values(&next);
             if let Some(profile) = next.profiles.iter_mut().find(|profile| profile.id == id) {
-                for field in SET.iter().copied().chain([CHECK_SWITCH]) {
+                for field in SET {
                     crate::profile_layers::own_where_different(profile, &defaults, field);
                 }
             }

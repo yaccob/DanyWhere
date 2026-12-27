@@ -55,11 +55,11 @@ type Undo =
  * (`danywhere_core::workflow::templates::INSTRUCTION_FROM_REST`). */
 const INSTRUCTION_FROM_REST = "ctrl+shift+i";
 
-/** What the program turns an undo down with once another choice of when to
- * post-process is in force than when it came to be
- * (`danywhere_core::workflow::stored::chosen::CHOSEN_SINCE`): the choice may
- * be newer than what this window has read. */
-const CHOSEN_SINCE = "chosen-since";
+/** What the program turns an undo down with once anything it writes over,
+ * in any of its layers, is otherwise than the change left it
+ * (`danywhere_core::workflow::stored::since::CHANGED_SINCE`): that may be
+ * newer than what this window has read, or be in a layer it doesn't show. */
+const CHANGED_SINCE = "changed-since";
 
 /** Where the page's changes wait for each other (`inTurn`). */
 const TURN = "workflow-page";
@@ -190,12 +190,12 @@ export const useWorkflowChanges = ({
     });
   }, [scopeKey, setUndos]);
 
-  /** An undo was turned down with `code`: true where another choice is why,
-   * and then neither it nor one before it is left, as after a choice this
-   * window has read. */
+  /** An undo was turned down with `code`: true where something changed
+   * since is why, and then neither it nor one before it is left, as after a
+   * choice this window has read. */
   const overtaken = useCallback(
     (code: string): boolean => {
-      if (code !== CHOSEN_SINCE) return false;
+      if (code !== CHANGED_SINCE) return false;
       if (layer.current === scopeKey) {
         setUndos(() => []);
         setMessage(null);

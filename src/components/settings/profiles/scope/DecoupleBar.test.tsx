@@ -2,14 +2,15 @@
 // (qa 2026-11-22_0107 B2, B9 and error 2): it names the setting, and an
 // entry by its name, never by its id, also one the profile switched off;
 // "Undo" couples it again, "Change the Default Instead" moves the value.
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import { DoneSound } from "@/test/doneSoundSwitch";
 import { ProfileScopedPage } from "../ProfileScopedPage";
 import { DecoupleBar } from "./DecoupleBar";
 import { ScopedSetting } from "./ScopedSetting";
 import { useDecoupleBar } from "./decoupleBarStore";
-import { callsOf } from "@/test/bindings-mock";
+import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import {
   defaultValues,
   endKey,
@@ -162,6 +163,49 @@ describe("a change of a coupled value on a profile's page", () => {
 
     expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
     expectSame(screen.queryByRole("status"), null);
+  });
+
+  describe("after a change that replaced a changed workflow", () => {
+    const replaced = [{ layer: WORK }];
+    const changed = async (scopeId: string) => {
+      await renderWorkPage();
+      await press(screen.getByRole("checkbox", { name: "Sound When Done" }));
+      const scope = { kind: "profile" as const, id: scopeId };
+      const field = "done_sound";
+      useWorkflowGuard.setState({
+        replaced: {
+          planned: [{ kind: "set_value", scope, field, value: false }],
+          undo: replaced,
+        },
+      });
+    };
+    afterEach(() => useWorkflowGuard.setState({ replaced: null }));
+
+    test("Undo brings the workflow back with the value", async () => {
+      mockCommand("undoWorkflowTemplate", async () => ok(null));
+      await changed(WORK);
+      await press(screen.getByRole("button", { name: "Undo" }));
+
+      expect(callsOf("undoWorkflowTemplate")).toEqual([[replaced]]);
+      expect(callsOf("resetProfileValues")).toEqual([]);
+      expectSame(screen.queryByRole("status"), null);
+    });
+
+    test("Undo couples the value alone where something changed since", async () => {
+      mockCommand("undoWorkflowTemplate", async () => err("changed-since"));
+      await changed(WORK);
+      await press(screen.getByRole("button", { name: "Undo" }));
+
+      expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+    });
+
+    test("Undo leaves the workflow of another profile's change alone", async () => {
+      await changed("another");
+      await press(screen.getByRole("button", { name: "Undo" }));
+
+      expect(callsOf("undoWorkflowTemplate")).toEqual([]);
+      expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"]]]);
+    });
   });
 
   test("Change the Default Instead gives the default the profile's value", async () => {

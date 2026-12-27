@@ -373,7 +373,7 @@ describe("an Undo the program turns down for another choice", () => {
     expect(undoable()).toBe(false);
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("Undone.");
-    expect(text).not.toContain("chosen-since");
+    expect(text).not.toContain("changed-since");
     expect(text).not.toContain(en.settings.workflow.edit.failed);
   };
 
@@ -381,7 +381,7 @@ describe("an Undo the program turns down for another choice", () => {
     await show(DEFAULTS_SCOPE, "always");
     await changeKey("KeyE");
     await changeKey("KeyJ");
-    mockCommand("editWorkflow", async () => err("chosen-since"));
+    mockCommand("editWorkflow", async () => err("changed-since"));
     await turnedDown();
     expect(edits().length).toBe(3);
   });
@@ -390,7 +390,7 @@ describe("an Undo the program turns down for another choice", () => {
     await show(DEFAULTS_SCOPE, "with_instruction_key");
     await changeKey("KeyE");
     await bringBack();
-    mockCommand("undoWorkflowTemplate", async () => err("chosen-since"));
+    mockCommand("undoWorkflowTemplate", async () => err("changed-since"));
     await turnedDown();
     expect(edits().length).toBe(1);
   });
@@ -434,7 +434,7 @@ describe("an Undo of a profile that has the defaults' choice", () => {
     await changeKey("KeyE");
     mockCommand("editWorkflow", async () => {
       store("with_instruction_key", DEFAULTS_SCOPE);
-      return err("chosen-since");
+      return err("changed-since");
     });
     await press(undoButton());
     await settle();

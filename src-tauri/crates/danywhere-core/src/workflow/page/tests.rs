@@ -46,13 +46,14 @@ fn edit_anywhere(
     match edit(settings, scope, change, platform()) {
         Err(code) if code.starts_with(crate::workflow::view::END_NOT_ON_LINUX) => {
             let edit = serde_json::from_value(change.clone()).unwrap();
+            let before = settings.clone();
             let done = stored::edit_layer(settings, layer_id(scope), &edit, platform());
             let done = done.map_err(|refused| refused.code)?;
             Ok(WorkflowEdited {
                 told: done.told,
                 undo: done.undo.map(|undo| {
                     let undo = serde_json::to_value(undo).unwrap();
-                    chosen::noted(undo, settings, layer_id(scope))
+                    since::noted_once_stored(undo, &before, settings, layer_id(scope), platform())
                 }),
             })
         }

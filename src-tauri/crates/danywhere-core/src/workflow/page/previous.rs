@@ -146,10 +146,13 @@ pub fn restore(
     state: &str,
     platform: KeyPlatform,
 ) -> Result<Value, String> {
+    let before = settings.clone();
     let undo = stored::restore(settings, kept, layer_id(scope), state, platform)
         .map_err(|refused| refused.code)?;
     serde_json::to_value(undo)
-        .map(|undo| stored::chosen::noted(undo, settings, layer_id(scope)))
+        .map(|undo| {
+            stored::since::noted_once_stored(undo, &before, settings, layer_id(scope), platform)
+        })
         .map_err(|error| error.to_string())
 }
 

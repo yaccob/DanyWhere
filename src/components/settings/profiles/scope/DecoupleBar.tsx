@@ -5,9 +5,11 @@
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Info } from "lucide-react";
-import { commands, type JsonValue } from "@/bindings";
+import { commands, type JsonValue, type PlannedChange } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { useProfiles } from "@/hooks/useProfiles";
+import { saving } from "@/lib/fieldSaves";
 import { entriesOf } from "@/lib/profileScope";
 import { Button } from "@/components/ui/Button";
 import { DECOUPLE_BAR_MS, useDecoupleBar } from "./decoupleBarStore";
@@ -108,10 +110,36 @@ export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
     ]);
   };
 
-  /** Couples the value again: back to the default it had before. */
-  const undo = () => {
+  /** What brings back the workflow this value's change replaced after the
+   * question, with the value, as the page Workflow's own undo has it. */
+  const replacedWorkflow = () => {
+    const last = useWorkflowGuard.getState().replaced;
+    const isThis = (change: PlannedChange) =>
+      "scope" in change &&
+      change.scope.kind === "profile" &&
+      change.scope.id === profileId &&
+      "field" in change &&
+      change.field === bar.field &&
+      ("entry_id" in change ? change.entry_id : undefined) === bar.entry;
+    return last?.planned.some(isThis) ? last.undo : null;
+  };
+
+  /** Couples the value again: back to the default it had before. A workflow
+   * its change replaced comes back with it; where something changed since,
+   * the program refuses that, and the value goes back alone. */
+  const undo = async () => {
     hide();
     const entry = bar.entry;
+    const workflow = replacedWorkflow();
+    if (workflow !== null) {
+      const back = await saving(commands.undoWorkflowTemplate(workflow)).catch(
+        () => null,
+      );
+      if (back?.status === "ok") {
+        await useSettingsStore.getState().refreshSettings();
+        return;
+      }
+    }
     void runCoupling(
       () =>
         entry === undefined
@@ -137,7 +165,7 @@ export const DecoupleBar: React.FC<{ profileId: string }> = ({ profileId }) => {
       <Button variant="secondary" size="sm" onClick={changeDefault}>
         {t("settings.profileView.bar.changeDefault")}
       </Button>
-      <Button variant="ghost" size="sm" onClick={undo}>
+      <Button variant="ghost" size="sm" onClick={() => void undo()}>
         {t("settings.profileView.bar.undo")}
       </Button>
     </div>

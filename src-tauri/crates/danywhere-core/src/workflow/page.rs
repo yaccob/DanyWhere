@@ -13,7 +13,7 @@ use super::checks::Phase;
 use super::edit::{Edit, Told};
 use super::from_lists::Origin;
 use super::model::{On, Stored, Workflow};
-use super::stored::{self, chosen, Source};
+use super::stored::{self, since, Source};
 use super::view::PiecesView;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
@@ -305,8 +305,8 @@ pub fn editing(
 /// (`Edit` in its JSON form); refused with the refusal's code, nothing
 /// changed: `edit::apply`'s, or `end-not-on-linux:<keys>` where it would
 /// bring an end that never ends a recording on `platform`
-/// ([`brings_an_unheard_end`]), or `chosen::CHOSEN_SINCE` for an undo of
-/// before another choice of when to post-process. Called under
+/// ([`brings_an_unheard_end`]), or `since::CHANGED_SINCE` for an undo that
+/// would write over what changed since. Called under
 /// `update_settings`' lock.
 pub fn edit(
     settings: &mut AppSettings,
@@ -318,7 +318,7 @@ pub fn edit(
     let edit: Edit =
         serde_json::from_value(handed.clone()).map_err(|error| format!("unreadable:{error}"))?;
     if puts_back(&edit) {
-        chosen::holds(handed, settings, layer_id(scope))?;
+        since::holds(handed, settings, layer_id(scope))?;
     }
     let mut next = settings.clone();
     let done = stored::edit_layer(&mut next, layer_id(scope), &edit, platform)
@@ -326,13 +326,14 @@ pub fn edit(
     if let Some(keys) = brings_an_unheard_end(settings, &next, scope, &edit, platform) {
         return Err(format!("{}:{keys}", super::view::END_NOT_ON_LINUX));
     }
+    let undo = done.undo.map(|undo| {
+        let undo = serde_json::to_value(undo).unwrap_or(Value::Null);
+        since::noted_once_stored(undo, settings, &next, layer_id(scope), platform)
+    });
     *settings = next;
     Ok(WorkflowEdited {
         told: done.told,
-        undo: done.undo.map(|undo| {
-            let undo = serde_json::to_value(undo).unwrap_or(Value::Null);
-            chosen::noted(undo, settings, layer_id(scope))
-        }),
+        undo,
     })
 }
 
@@ -422,30 +423,38 @@ pub fn apply_template(
     template: super::templates::Template,
     platform: KeyPlatform,
 ) -> Result<Value, String> {
+    let before = settings.clone();
     let undo = stored::apply_template(settings, layer_id(scope), template, platform)
         .map_err(|refused| refused.code)?;
     serde_json::to_value(undo)
-        .map(|undo| chosen::noted(undo, settings, layer_id(scope)))
+        .map(|undo| since::noted_once_stored(undo, &before, settings, layer_id(scope), platform))
         .map_err(|error| error.to_string())
 }
 
 /// Takes a template back as [`apply_template`] handed it out
 /// (`stored::undo_template`), or brings back what a change replaced
 /// (`stored::ReplacedWorkflows::undo`, a list of the same, all of it or
-/// nothing); refused with `chosen::CHOSEN_SINCE` where another choice of
-/// when to post-process is in force than then. Called under
-/// `update_settings`' lock.
+/// nothing); refused with `since::CHANGED_SINCE` where anything it writes
+/// over changed since then in one of its layers, or where another layer
+/// would lose a workflow a person changed. Called under `update_settings`'
+/// lock.
 pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), String> {
     let each = match undo {
         Value::Array(each) => each.as_slice(),
         one => std::slice::from_ref(one),
     };
     let mut next = settings.clone();
+    let mut layers = Vec::new();
     for handed in each {
         let undo: stored::TemplateUndo = serde_json::from_value(handed.clone())
             .map_err(|error| format!("unreadable:{error}"))?;
-        chosen::holds(handed, settings, &undo.layer)?;
+        since::holds(handed, settings, &undo.layer)?;
         stored::undo_template(&mut next, &undo).map_err(|refused| refused.code)?;
+        layers.push(undo.layer);
+    }
+    let platform = crate::settings::system_platform();
+    if since::takes_from_others(settings, &next, &layers, platform) {
+        return Err(since::CHANGED_SINCE.to_string());
     }
     *settings = next;
     Ok(())

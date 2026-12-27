@@ -239,9 +239,10 @@ fn replaced_something(undo: &Value) -> bool {
 }
 
 /// The button shows the same choice throughout: the profile's own first,
-/// then the defaults', which the undo leaves the profile with.
+/// then the defaults'. What the undo brings back is the profile's own, which
+/// was given to the defaults since: it is turned down.
 #[test]
-fn an_undo_after_the_profile_s_choice_became_the_defaults_sends_nothing_against_it() {
+fn an_undo_after_the_profile_s_choice_became_the_defaults_is_turned_down() {
     let (mut sent, mut played) = (Vec::new(), 0);
     for (then, since) in pairs() {
         for (by_template, changed) in [true, false]
@@ -262,10 +263,12 @@ fn an_undo_after_the_profile_s_choice_became_the_defaults_sends_nothing_against_
             as_default(&memory);
             assert_eq!(mode_in(&memory, PROFILE), since);
             played += 1;
+            let before = workflows(&memory);
             let done = undone(&memory, PROFILE, &undo);
             let shown = mode_in(&memory, PROFILE);
             let against = sent_against_the_choice(&memory);
-            if !against.is_empty() || shown != since || done.is_err() {
+            let stays = workflows(&memory) == before;
+            if !against.is_empty() || shown != since || done.is_ok() || !stays {
                 let by = if by_template { "template" } else { "choice" };
                 sent.push(format!(
                     "{changed:?}, {then} -> {since} by {by}, undo {done:?}, shows {shown}: {against:?}"
@@ -303,7 +306,7 @@ fn an_undo_goes_through_as_long_as_the_choice_is_the_same() {
             let kept = crate::settings::kept_workflows(&memory);
             let settings = crate::settings::load(&memory);
             for stored in [json!(settings), json!(kept)] {
-                assert!(!stored.to_string().contains("\"chosen\""));
+                assert!(!stored.to_string().contains("\"left\""));
             }
             if matches!(changed, Changed::Key | Changed::Template) {
                 assert_eq!(mode_in(&memory, layer), mode);
@@ -356,7 +359,7 @@ fn an_undo_that_does_not_say_its_choice_is_turned_down() {
         match undo {
             Value::Array(each) => each.iter_mut().for_each(without_the_choice),
             one => {
-                one.as_object_mut().unwrap().remove("chosen");
+                one.as_object_mut().unwrap().remove("left");
             }
         }
     }
@@ -374,3 +377,5 @@ fn an_undo_that_does_not_say_its_choice_is_turned_down() {
         }
     }
 }
+
+mod since;

@@ -1,0 +1,115 @@
+//! What the page's "Undo" of a change would write over, as the change left
+//! it, noted in what that hands back: an undo puts whole workflows back,
+//! with their lists and the choice when a dictation is post-processed, so it
+//! goes in only as long as all of that still stands in every layer it writes
+//! to ([`holds`]), and while no other layer loses a workflow a person
+//! changed by it ([`takes_from_others`]). The window may ask for one before
+//! it has read that something changed.
+
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+use super::beside_lists::{once_stored, replaced};
+use super::template::TemplateUndo;
+use super::{bare, canonical, check_names, layer_values, FIELD, FROM_LISTS};
+use crate::append_text::KeyPlatform;
+use crate::settings::AppSettings;
+use crate::workflow::model::Stored;
+
+/// The field it is noted in, beside those of `Edit::Replace` and
+/// `TemplateUndo`, which don't read it.
+const LEFT: &str = "left";
+
+/// The code of an undo turned down because something it writes over changed
+/// since; the window drops it (`useWorkflowChanges.ts`, `CHANGED_SINCE`).
+pub const CHANGED_SINCE: &str = "changed-since";
+
+/// The SHA-256, in hex, of what `undo` writes over in layer `id` of
+/// `settings`, which are settled: the workflow in force, however its exits
+/// are numbered, the choice in force and the switch of the names' check; for
+/// one that puts the lists back ([`TemplateUndo`]) those too, with what a
+/// profile holds as its own. `None` for a layer that isn't there.
+fn stands(undo: &Value, settings: &AppSettings, id: &str) -> Option<String> {
+    let values = layer_values(settings, id).ok()?;
+    let stored = check_names::moved_in(values.workflow?, values.word_list_llm_check);
+    let workflow = match Stored::read(&stored) {
+        Stored::Known(workflow) => {
+            let workflow = bare(&workflow);
+            let defaults = &workflow.defaults;
+            format!("{:?}", (workflow.hold_ms, defaults, canonical(&workflow)))
+        }
+        _ => {
+            let mut stored = stored;
+            stored.as_object_mut()?.remove(FROM_LISTS);
+            stored.to_string()
+        }
+    };
+    let mut told = json!([
+        workflow,
+        values.post_process_mode,
+        values.word_list_llm_check
+    ]);
+    if let Ok(undo) = serde_json::from_value::<TemplateUndo>(undo.clone()) {
+        let mut now = TemplateUndo::of(settings, id).ok()?;
+        now.own.remove(FIELD);
+        now.own_entries.retain(|_, held| !held.is_empty());
+        // Of what the profiles switched off, only what the undo does again.
+        let mut off = undo.switched_off;
+        for (profile, lists) in &mut off {
+            let now = now.switched_off.get(profile);
+            for (list, ids) in lists {
+                let now = now.and_then(|lists| lists.get(list));
+                ids.retain(|id| now.is_some_and(|now| now.contains(id)));
+            }
+        }
+        told = json!([told, now.lists, now.own, now.own_entries, off]);
+    }
+    let digest = Sha256::digest(told.to_string().as_bytes());
+    Some(digest.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// `undo` of a change in layer `id` that left `after`, which is settled.
+pub(super) fn noted(mut undo: Value, after: &AppSettings, id: &str) -> Value {
+    let left = stands(&undo, after, id);
+    if let (Value::Object(fields), Some(left)) = (&mut undo, left) {
+        fields.insert(LEFT.to_string(), Value::String(left));
+    }
+    undo
+}
+
+/// [`noted`] of a change of layer `id` of `before` that made `made`, which
+/// isn't stored yet.
+pub fn noted_once_stored(
+    undo: Value,
+    before: &AppSettings,
+    made: &AppSettings,
+    id: &str,
+    platform: KeyPlatform,
+) -> Value {
+    noted(undo, &once_stored(before, made, platform), id)
+}
+
+/// Whether what `undo` writes over in layer `id` still stands as the change
+/// left it; one that notes nothing is turned down, and one of a layer that
+/// is gone.
+pub fn holds(undo: &Value, now: &AppSettings, id: &str) -> Result<(), String> {
+    let left = undo.get(LEFT).and_then(Value::as_str);
+    match stands(undo, now, id) {
+        Some(stands) if left == Some(stands.as_str()) => Ok(()),
+        _ => Err(CHANGED_SINCE.to_string()),
+    }
+}
+
+/// Whether `made`, `now` with an undo of `layers` in it, takes a workflow a
+/// person changed from another layer, whose lists follow the defaults': it
+/// was no part of the change, so nobody was asked about it.
+pub fn takes_from_others(
+    now: &AppSettings,
+    made: &AppSettings,
+    layers: &[String],
+    platform: KeyPlatform,
+) -> bool {
+    let after = once_stored(now, made, platform);
+    let replaced = replaced(now, &after);
+    replaced.iter().any(|layer| !layers.contains(layer))
+}

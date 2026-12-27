@@ -532,7 +532,7 @@ pub fn with_previous(
     ) {
         return Err(Refused::new(why));
     }
-    let then = check_names::moved_in(then.clone(), values.word_list_llm_check);
+    let then = check_names::brought_back(then.clone(), values.word_list_llm_check);
     match &values.workflow {
         Some(came) if same_workflow(&then, came) => Ok(next),
         _ => Err(Refused::new("previous-comes-back-otherwise")),
@@ -690,7 +690,9 @@ fn with_workflow(
     let values = layer_values(&settings, id)?;
     let sha256 = making.changed_checksum(&values);
     let made = from_lists(&values, making.hold_ms, platform, making.library);
-    let stored = check_names::moved_in(earlier.clone(), values.word_list_llm_check);
+    // The switch stays as it is, and its ends follow it (`put_state`).
+    let switch = values.word_list_llm_check;
+    let stored = check_names::brought_back(earlier.clone(), switch);
     let workflow = match Workflow::from_json(&stored) {
         Ok(workflow) => workflow,
         Err(_) => return Err(Refused::new("previous-of-a-newer-version")),
