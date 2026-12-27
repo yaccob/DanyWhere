@@ -161,7 +161,10 @@ impl Beside {
         if self.on {
             let at = self.heard.as_ref().map(|(_, at)| *at);
             let at = at.unwrap_or_else(|| self.now());
-            self.guarded(|beside| beside.rules.follows(kept, layer, at));
+            self.guarded(|beside| {
+                let effects = beside.rules.follows(kept, layer, at);
+                beside.carries_out(effects, at);
+            });
         }
     }
 
@@ -232,6 +235,10 @@ impl Beside {
             self.worked_early = false;
             effects.extend(self.rules.hears(Heard::Worked(None), at));
         }
+        self.carries_out(effects, at);
+    }
+
+    fn carries_out(&mut self, effects: Vec<Effect>, at: Instant) {
         if !self.apart {
             let told = effects.iter().filter_map(Told::of);
             self.new.extend(told.map(|told| (told, at)));
