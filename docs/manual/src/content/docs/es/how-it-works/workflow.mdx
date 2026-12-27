@@ -17,18 +17,18 @@ La página está en **Configuración básica › Flujo de trabajo**, y para cada
 
 Cada **círculo** es un estado: el círculo **0** es el reposo, donde no corre ninguna grabación, y cada otro círculo tiene su propio número. Cada **recuadro** en una línea entre dos círculos es una tecla que se mueve y, debajo, lo que sigue. La línea lleva al estado en el que estás después.
 
-Un recuadro nombra su tecla y lo que hace: **pulsar**, **soltar**, **mantener pulsado** durante el tiempo de pulsación, o **pulsar otra tecla**. Debajo vienen los pasos, uno por línea, como **iniciar la grabación del texto**, **completar la grabación del texto**, **postprocesar** e **insertar**. Un recuadro sin pasos solo lleva al círculo siguiente.
+Un recuadro nombra su tecla y lo que hace: **pulsar**, **soltar**, **mantener pulsado** durante el tiempo de pulsación, o **pulsar otra tecla**. Debajo vienen los pasos, uno por línea, como **iniciar la grabación del texto**, **completar la grabación del texto**, **postprocesar** e **insertar**. Un recuadro sin pasos solo lleva al estado siguiente.
 
 Aquí tienes algunos recuadros de un Mac con los atajos de una instalación nueva, tal como los muestra la lista bajo el diagrama:
 
-| Círculo    | Tecla                      | Qué ocurre                                                                                         | Lleva a             |
-| ---------- | -------------------------- | -------------------------------------------------------------------------------------------------- | ------------------- |
-| Reposo (0) | pulsar ⌃ Espacio           | iniciar la grabación del texto                                                                     | círculo 1           |
-| círculo 1  | soltar ⌃ Espacio           | la grabación del texto continúa                                                                    | círculo 4           |
-| círculo 4  | pulsar ⌃ Espacio           | completar la grabación del texto, postprocesar, con dictados anteriores, insertar, espacio         | de vuelta al reposo |
-| círculo 1  | mantener pulsado ⌃ Espacio | nada                                                                                               | círculo 3           |
-| círculo 3  | soltar ⌃ Espacio           | completar la grabación del texto, insertar, espacio                                                | de vuelta al reposo |
-| círculo 1  | pulsar ⇥                   | completar la grabación del texto, iniciar la grabación de la instrucción                           | círculo 2           |
+| Estado     | Tecla                      | Qué ocurre                                                                                 | Adónde lleva        |
+| ---------- | -------------------------- | ------------------------------------------------------------------------------------------ | ------------------- |
+| Reposo (0) | pulsar ⌃ Espacio           | iniciar la grabación del texto                                                             | al estado 1         |
+| estado 1   | soltar ⌃ Espacio           | la grabación del texto continúa                                                            | al estado 4         |
+| estado 4   | pulsar ⌃ Espacio           | completar la grabación del texto, postprocesar, con dictados anteriores, insertar, espacio | de vuelta al reposo |
+| estado 1   | mantener pulsado ⌃ Espacio | nada                                                                                       | al estado 3         |
+| estado 3   | soltar ⌃ Espacio           | completar la grabación del texto, insertar, espacio                                        | de vuelta al reposo |
+| estado 1   | pulsar ⇥                   | completar la grabación del texto, iniciar la grabación de la instrucción                   | al estado 2         |
 
 Léelo desde el reposo: toca <kbd>⌃ Espacio</kbd> y la grabación sigue hasta que lo vuelvas a tocar, lo que postprocesa e inserta. Si en cambio lo mantienes más que el tiempo de pulsación, al soltarlo se inserta enseguida. <kbd>⇥</kbd> durante la grabación inicia la [instrucción hablada](../spoken-instruction/). En Windows la tecla es <kbd>Ctrl+Espacio</kbd>. En Linux el diagrama empieza con dos teclas, <kbd>Ctrl+Alt+Espacio</kbd> y <kbd>Ctrl+Alt+Mayús+Espacio</kbd>.
 
@@ -42,11 +42,11 @@ Con **Más pequeño**, **Más grande** y **Ajustar al ancho**, sobre el diagrama
 
 **Los recuadros grises y discontinuos** son teclas que este equipo no registra con los ajustes actuales. Aquí no hacen nada. El campo de un recuadro así lo dice, y la lista los marca con **(aquí no funciona)**.
 
-**Un triángulo de advertencia** en un círculo dice que ahí hay una grabación en curso y que, desde ahí, ninguna tecla la termina con su texto. Aun así no se pierde: mientras está en un círculo así, **Insertar** aparece en el overlay y en el menú de la bandeja. Termina la grabación e inserta el texto tal como lo dijiste, sin un modelo de lenguaje; después puedes posprocesarlo en el historial. Si has desactivado el overlay, se muestra justo mientras hace falta **Insertar**. En un escritorio de Linux donde le quitaría el teclado a la aplicación que está delante, sigue oculto mientras el icono de la bandeja esté ahí. También lo dicen el campo del círculo, la lista y la frase sobre el diagrama, y nombran el comando externo que termina ahí la grabación, si lo hay.
+**Un triángulo de advertencia** en un estado dice que ahí hay una grabación en curso y que, desde ahí, ninguna tecla la termina con su texto. Aun así no se pierde: mientras está en un estado así, **Insertar** aparece en el overlay y en el menú de la bandeja. Termina la grabación e inserta el texto tal como lo dijiste, sin un modelo de lenguaje; después puedes posprocesarlo en el historial. Si has desactivado el overlay, se muestra justo mientras hace falta **Insertar**. En un escritorio de Linux donde le quitaría el teclado a la aplicación que está delante, sigue oculto mientras el icono de la bandeja esté ahí. También lo dicen el campo del estado, la lista y la frase sobre el diagrama, y nombran el comando externo que termina ahí la grabación, si lo hay.
 
 **Entre los botones y el diagrama**, la página nombra lo que dejó fuera: una entrada que está dos veces en una lista, una tecla que no se puede leer y los problemas que encontró en el flujo de trabajo. Si hay varios, dice cuántos, por ejemplo **3 avisos**; un clic los muestra. También está ahí qué fue de tu último cambio.
 
-**Bajo el diagrama** hay una fila plegada, **Como lista**. Contiene lo mismo que el diagrama, una fila por recuadro: el círculo del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla: **Cambiar** abre el mismo campo en el recuadro.
+**Bajo el diagrama** hay una fila plegada, **Como lista**. Contiene lo mismo que el diagrama, una fila por recuadro: el estado del que sale, su tecla, qué ocurre y adónde lleva. También está para un lector de pantalla: **Cambiar** abre el mismo campo en el recuadro.
 
 ## El flujo de trabajo de la configuración básica y el propio de un perfil
 
@@ -87,8 +87,8 @@ Un recuadro o un círculo se cambia allí donde está: haz clic en él y al lado
    - **La tecla:** haz clic en su botón, arriba, y pulsa las teclas nuevas.
    - **El tiempo de pulsación,** en un recuadro con **mantener pulsado**: cuánto tiene que estar pulsada la tecla. **para todos** lo cambia en todos esos recuadros, **solo aquí** le da a este recuadro un tiempo propio.
    - **Los pasos:** están en el campo como en el recuadro, uno por línea. **×** quita un paso, las flechas lo mueven y **Añadir un paso** añade uno. Haz clic en un paso para ver qué hace y qué puedes ajustar en él.
-   - **Adónde lleva:** elige otro círculo en **Lleva a**, o haz clic en **Elegir en el diagrama** y luego en el círculo. Mientras eliges, el campo es una sola línea, para no tapar ningún círculo.
-   - **El recuadro mismo:** **Quitar salida** lo quita. Puedes quitar cualquier recuadro, también el último que termina una grabación. Sin el recuadro **soltar** de una tecla que mantienes pulsada, la grabación sigue después de soltarla, hasta que otra tecla la termina. Donde ya no lo hace ninguna tecla, el círculo recibe un triángulo de advertencia, e **Insertar**, en el overlay y en el menú de la bandeja, termina la grabación con su texto.
+   - **Adónde lleva:** elige otro estado en **Adónde lleva**, o haz clic en **Elegir en el diagrama** y luego en su círculo. Mientras eliges, el campo es una sola línea, para no tapar ningún círculo.
+   - **El recuadro mismo:** **Quitar salida** lo quita. Puedes quitar cualquier recuadro, también el último que termina una grabación. Sin el recuadro **soltar** de una tecla que mantienes pulsada, la grabación sigue después de soltarla, hasta que otra tecla la termina. Donde ya no lo hace ninguna tecla, el estado recibe un triángulo de advertencia, e **Insertar**, en el overlay y en el menú de la bandeja, termina la grabación con su texto.
    - En **Más** está lo que necesitas menos a menudo: el **Evento**, el nombre, los pasos que no están en ningún recuadro y las piezas.
 3. Cierra el campo con su cruz, con <kbd>Esc</kbd> o con un clic junto a los recuadros. Lo que hayas escrito en él se guarda.
 
@@ -96,16 +96,18 @@ Un recuadro o un círculo se cambia allí donde está: haz clic en él y al lado
 
 El diagrama se queda donde está mientras trabajas: un cambio no mueve el recuadro en el que estás ni cambia el tamaño. Detrás de una salida hay a menudo varios recuadros; por eso, tras un cambio, cada otro recuadro que cambió con él tiene un marco discontinuo, hasta el cambio siguiente. Si el campo tapa algo que quieres ver, arrástralo por su título. Una flecha en su borde dice que allí sigue: desplázate dentro de él.
 
-Para añadir un camino desde un círculo, haz clic en el círculo, o en **Añadir una salida** a su lado en la lista. Elige la tecla, qué hace y adónde lleva; con **Elegir en el diagrama** haces clic en el destino en el diagrama. **Añadir** guarda la salida. Lo que ofrece **Hace** depende del círculo:
+Apunta a un círculo y aparece un «+». Añade una salida a ese estado: una tecla y lo que hace. Lo mismo hacen el botón **Añadir una salida desde el estado …** en el campo de un recuadro y la tecla <kbd>N</kbd> en el diagrama.
+
+Para añadir un camino desde un estado, haz clic en su círculo, o en **Añadir una salida** junto al estado en la lista. Elige la tecla, qué hace y adónde lleva; con **Elegir en el diagrama** haces clic en el destino en el diagrama. **Añadir** guarda la salida. Lo que ofrece **Hace** depende del estado:
 
 - **Mientras no se graba nada**, en reposo o en un estado al que una tecla solo cambia, la tecla cambia a otro estado o inicia una grabación de texto o de instrucción. Más en [Cambiar de estado con una tecla](#cambiar-de-estado-con-una-tecla).
-- **Durante una grabación** la salida no hace nada o hace lo que hace otra salida de ese círculo. Si allí eliges **un círculo nuevo** en **Lleva a**, necesita también una tecla de vuelta al reposo. Una tecla que corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda. Desde entonces las dos comparten sus pasos: un paso o un prompt que cambies en una vale también para la otra.
+- **Durante una grabación** la salida no hace nada o hace lo que hace otra salida de ese estado. Si allí eliges **a un estado nuevo** en **Adónde lleva**, una parte propia debajo pide el camino del estado nuevo de vuelta al reposo; sin una tecla para ello, la página no guarda la salida. Una tecla que corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda. Desde entonces las dos comparten sus pasos: un paso o un prompt que cambies en una vale también para la otra.
 
 **Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, como **Umbral de pulsación** en **Valores predeterminados…**, en la pestaña **Tiempo**.
 
-Con los **comandos desde fuera**, otro programa o un script controla DanyWhere sin ninguna tecla, por ejemplo un atajo de tu escritorio o un botón de otro dispositivo. Inicia DanyWhere con `--toggle-transcription` o `--toggle-post-process`; en reposo eso inicia una grabación del texto, y en un círculo donde se vea una grabación, la completa. Solo ocurre en los círculos que tienen el comando. Un círculo que añadas no tiene ninguno al principio: allí el comando no hace nada y la grabación continúa, hasta que añadas el comando o pulses una tecla que la complete. Su campo dice entonces «Un comando desde fuera no termina la grabación aquí.» El diagrama no los dibuja. Haz clic en un círculo y abre **Comandos desde fuera** al final de su campo: allí eliges el comando y adónde lleva, lo quitas o añades otro con **Añadir un comando**. Los comandos en círculos que el diagrama no muestra están en el campo del círculo 0, en una fila propia.
+Con los **comandos desde fuera**, otro programa o un script controla DanyWhere sin ninguna tecla, por ejemplo un atajo de tu escritorio o un botón de otro dispositivo. Inicia DanyWhere con `--toggle-transcription` o `--toggle-post-process`; en reposo eso inicia una grabación del texto, y en un estado donde se vea una grabación, la completa. Solo ocurre en los estados que tienen el comando. Un estado que añadas no tiene ninguno al principio: allí el comando no hace nada y la grabación continúa, hasta que añadas el comando o pulses una tecla que la complete. Su campo dice entonces «Un comando desde fuera no termina la grabación aquí.» El diagrama no los dibuja. Haz clic en un círculo y abre **Comandos desde fuera** al final de su campo: allí eliges el comando y adónde lleva, lo quitas o añades otro con **Añadir un comando**. Los comandos en estados que el diagrama no muestra están en el campo del estado 0, en una fila propia.
 
-Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual ni una tecla ni un comando externo lleva de vuelta al reposo, o una tecla haría dos cosas en un mismo círculo. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
+Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual ni una tecla ni un comando externo lleva de vuelta al reposo, o una tecla haría dos cosas en un mismo estado. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
 
 **Deshacer**, encima del diagrama, o <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) revierte tus cambios uno a uno, mientras sigas en la página. En cuanto eliges otra opción en **Post procesamiento**, Deshacer ya no revierte lo que cambiaste antes. **Imagen inicial**, en **Plantilla…**, vuelve al principio:
 
@@ -131,32 +133,32 @@ Para añadir un estado:
 <Steps>
 
 1. Haz clic en el círculo **0** del diagrama, que es el reposo.
-2. Haz clic en **Elegir tecla** y pulsa la tecla que debe cambiar de estado, por ejemplo <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> en Windows y Linux). **Hace** ya dice **solo cambiar a otro estado**, y **Lleva a** dice **un círculo nuevo**.
-3. Ponle un nombre al estado en **Nombre** si quieres, por ejemplo «Instrucciones».
-4. Haz clic en **Añadir**. La misma tecla lleva también de vuelta; con **Elegir tecla de vuelta** eliges antes otra.
+2. Haz clic en **Elegir tecla** y pulsa la tecla que debe cambiar de estado, por ejemplo <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> en Windows y Linux). **Hace** ya dice **solo cambiar a otro estado**, y **Adónde lleva** dice **a un estado nuevo**.
+3. Ponle un nombre al estado en **Nombre del estado nuevo** si quieres, por ejemplo «Instrucciones».
+4. Haz clic en **Añadir**. Así se crean dos caminos: uno de ida y otro del estado nuevo de vuelta al reposo, con la misma tecla. Con **Elegir otra tecla** eliges antes otra para la vuelta.
 
 </Steps>
 
-Después dices qué hacen allí tus teclas: haz clic en el círculo nuevo y añade una salida. Elige la tecla y, en **Hace**, **iniciar la grabación del texto** o **iniciar la grabación de la instrucción**. Adónde lleva la grabación decide qué rige después:
+Después dices qué hacen allí tus teclas: haz clic en el círculo del estado nuevo y añade una salida. Elige la tecla y, en **Hace**, **iniciar la grabación del texto** o **iniciar la grabación de la instrucción**. Adónde lleva la grabación decide qué rige después:
 
-- **un círculo nuevo**: la grabación termina con la misma tecla, y vuelves a tu estado. Así se mantiene durante varios dictados. **Termina como** dice qué pasa con el texto. Una rama así aún no puede tener un final propio: termina exactamente como uno de los que hay, y si cambias los pasos de ese final, cambian en los dos sitios.
-- **un círculo existente**: la grabación sigue como cualquier otra que lleva allí y termina como ella, casi siempre en reposo. Si el círculo supone una tecla mantenida, el campo lo dice y propone el círculo donde la grabación sigue sin ella.
+- **a un estado nuevo**: la grabación termina con la misma tecla, y vuelves a tu estado. Así se mantiene durante varios dictados. **Termina como** dice qué pasa con el texto. Una rama así aún no puede tener un final propio: termina exactamente como uno de los que hay, y si cambias los pasos de ese final, cambian en los dos sitios.
+- a un estado existente: la grabación sigue como cualquier otra que lleva allí y termina como ella, casi siempre en reposo. Si ese estado supone una tecla mantenida, el campo lo dice y propone el estado donde la grabación sigue sin ella.
 
 **Como prefijo** usas un estado cuando cada una de sus teclas lleva fuera de él: primero <kbd>⌃F9</kbd>, luego <kbd>T</kbd>, y empieza una grabación de texto que termina en reposo. En un estado, una tecla puede ser también una sola letra; en reposo, en Windows y Linux, no. Mientras rige el estado no puedes escribir esa letra; el campo te dice cuál.
 
-**Solo mientras mantienes una tecla** rige el estado si soltarla lleva fuera: haz clic en el recuadro de la tecla de vuelta, luego en **Más**, y pon **Evento** en **soltar**. Usa para eso una tecla sin <kbd>⌃</kbd>, <kbd>⌥</kbd>, <kbd>⇧</kbd> ni <kbd>⌘</kbd>, por ejemplo <kbd>F9</kbd>: una que sigues manteniendo cuenta con cualquier otra tecla, así que <kbd>T</kbd> sería <kbd>⌃T</kbd>.
+**Solo mientras mantienes una tecla** rige el estado si soltarla lleva fuera: haz clic en el recuadro de la tecla que lleva de vuelta, luego en **Más**, y pon **Evento** en **soltar**. Usa para eso una tecla sin <kbd>⌃</kbd>, <kbd>⌥</kbd>, <kbd>⇧</kbd> ni <kbd>⌘</kbd>, por ejemplo <kbd>F9</kbd>: una que sigues manteniendo cuenta con cualquier otra tecla, así que <kbd>T</kbd> sería <kbd>⌃T</kbd>.
 
 **Para volver,** usa la tecla que lleva fuera o **Volver al reposo** en el menú de la bandeja. Si cancelas una grabación, vuelves al estado del que salió. Tras iniciar DanyWhere siempre rige el reposo, igual que tras un cambio en el flujo de trabajo. Cuando cambia el perfil, cada flujo de trabajo recuerda su estado.
 
-**Dónde lo ves:** al cambiar, la superposición muestra un momento el nombre del estado, y la bandeja lo nombra mientras rige. Si en ese momento muestra un dictado, el nombre aparece después. Con la superposición desactivada y sin icono en la bandeja, lo dice una notificación. En el diagrama el nombre está debajo del círculo. Lo cambias o lo borras en el campo del círculo; sin nombre ves el número. Un círculo en el que se graba también puede tener un nombre; ese solo aparece en el diagrama.
+**Dónde lo ves:** al cambiar, la superposición muestra un momento el nombre del estado, y la bandeja lo nombra mientras rige. Si en ese momento muestra un dictado, el nombre aparece después. Con la superposición desactivada y sin icono en la bandeja, lo dice una notificación. En el diagrama el nombre está debajo del círculo. Lo cambias o lo borras en el campo del estado; sin nombre ves el número. Un estado en el que se graba también puede tener un nombre; ese solo aparece en el diagrama.
 
-**Para quitar** un estado, usa el recuadro que lleva a él: **Quitar salida**. Si nada más lleva allí, el círculo desaparece con todo lo que solo él alcanzaba. **Deshacer** lo recupera todo, también el nombre.
+**Para quitar** un estado, usa el recuadro que lleva a él: **Quitar salida**. Si nada más lleva allí, el estado desaparece con todo lo que solo él alcanzaba. **Deshacer** lo recupera todo, también el nombre.
 
 ## Encontrar un recuadro
 
 En un diagrama grande, **Buscar** te lleva a un recuadro o a un círculo. Haz clic en el botón encima del diagrama, o pulsa <kbd>F</kbd> en el diagrama.
 
-1. Escribe lo que buscas: una tecla, algo que hace un recuadro (**insertar**), el nombre de un prompt o un número (**círculo 12**). La lista se acorta mientras escribes.
+1. Escribe lo que buscas: una tecla, algo que hace un recuadro (**insertar**), el nombre de un prompt o un número (**estado 12**). La lista se acorta mientras escribes.
 2. Recorre la lista con <kbd>↑</kbd> y <kbd>↓</kbd> y pulsa <kbd>Intro</kbd>, o haz clic en la entrada.
 
 La ventana se cierra, y el recuadro queda a la vista con el marco grueso. Cámbialo con <kbd>Intro</kbd> o con un clic.
@@ -165,16 +167,16 @@ O haz clic en **Pulsar una tecla** y pulsa la tecla que buscas: la lista muestra
 
 ## Usar el diagrama con el teclado
 
-En el diagrama todo funciona también sin ratón. Pulsa <kbd>Tab</kbd> hasta que el diagrama tenga un marco; es una sola parada, y <kbd>Tab</kbd> sigue después de él. Dentro estás siempre en un recuadro o un círculo, que tiene un marco grueso. La frase encima del diagrama dice dónde estás: la tecla, lo que ocurre, adónde lleva y qué recuadro de qué círculo es. Un lector de pantalla lee la misma frase.
+En el diagrama todo funciona también sin ratón. Pulsa <kbd>Tab</kbd> hasta que el diagrama tenga un marco; es una sola parada, y <kbd>Tab</kbd> sigue después de él. Dentro estás siempre en un recuadro o un círculo, que tiene un marco grueso. La frase encima del diagrama dice dónde estás: la tecla, lo que ocurre, adónde lleva y qué recuadro de qué estado es. Un lector de pantalla lee la misma frase.
 
 | Tecla | Qué hace |
 | --- | --- |
 | <kbd>→</kbd> | sigue la línea: del círculo a su primer recuadro, del recuadro al círculo al que lleva |
 | <kbd>←</kbd> | vuelve por donde viniste |
-| <kbd>↑</kbd> <kbd>↓</kbd> | van al recuadro siguiente del mismo círculo, o de círculo en círculo por su número |
-| <kbd>Inicio</kbd> (<kbd>fn ←</kbd> en un Mac) | va al círculo 0, el reposo |
+| <kbd>↑</kbd> <kbd>↓</kbd> | van al recuadro siguiente del mismo estado, o de estado en estado por su número |
+| <kbd>Inicio</kbd> (<kbd>fn ←</kbd> en un Mac) | va al estado 0, el reposo |
 | <kbd>Intro</kbd> | abre el campo del recuadro; en un círculo, el campo para un recuadro nuevo |
-| <kbd>N</kbd> | abre el campo para un recuadro nuevo del mismo círculo |
+| <kbd>N</kbd> | abre el campo para un recuadro nuevo del mismo estado |
 | <kbd>⌫</kbd> o <kbd>Supr</kbd> | quita el recuadro, sin preguntar |
 | <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) | deshace el último cambio |
 | <kbd>F</kbd> | abre [Buscar](#encontrar-un-recuadro); con <kbd>⌘</kbd> o <kbd>Ctrl</kbd> sigue siendo la búsqueda del historial |

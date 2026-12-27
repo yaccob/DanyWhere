@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplicativo",
-        "output": "Saída",
         "transcription": "Transcrição",
         "history": "Histórico",
         "experimental": "Experimental"
@@ -1305,6 +1304,7 @@
           "title": "Prévia ao vivo com qualquer modelo",
           "description": "Mostra suas palavras na sobreposição 'Ao vivo' enquanto você fala, seja qual for o modelo escolhido. Um segundo modelo, Nemotron Streaming 3.5, escuta apenas para a prévia; o texto inserido continua vindo do seu modelo. Para ditados em qualquer um dos 28 idiomas que o Nemotron Streaming 3.5 conhece. Usa cerca de 1 GB de memória enquanto você dita.",
           "needsModel": "Requer o modelo Nemotron Streaming 3.5. Baixá-lo aqui não altera o seu modelo.",
+          "needsModelHere": "Quando este computador transcreve, a prévia requer o modelo Nemotron Streaming 3.5. Baixá-lo aqui não altera o seu modelo.",
           "download": "Baixar ({{size}})",
           "preparing": "O DanyWhere está preparando a prévia para este computador. Até lá, a sobreposição não mostra palavras.",
           "unavailable": "Não é possível neste computador.",
@@ -1556,7 +1556,7 @@
             "provider": "Os seus ditados vão para {{recipient}} para pós-processamento.",
             "providerWithCountry": "Os seus ditados vão para {{name}}, {{country}}, para pós-processamento.",
             "withCountry": "{{name}} ({{country}})",
-            "passesOn": "{{provider}} repassa-os a outros fornecedores.",
+            "passesOn": "{{provider}} repassa-os a outros provedores.",
             "ownAddress": "Os seus ditados vão para o servidor {{host}} para pós-processamento.",
             "localNetwork": "Os seus ditados vão para o servidor {{host}} na sua rede local para pós-processamento.",
             "stays": "Os seus ditados ficam neste computador para pós-processamento.",
@@ -2355,7 +2355,7 @@
         "recordingUnknown": "O app terminou antes de a entrada ser criada. Não se sabe se um servidor recebeu a gravação.",
         "recordingServersUnreadable": "Não se sabe que servidores receberam a gravação: esta parte da entrada foi escrita por uma versão mais recente do DanyWhere.",
         "wordCheckTo": "Enviado para {{provider}} para verificar os nomes das listas de palavras: {{items}}",
-        "wordCheckToUnknown": "Enviado ao fornecedor de pós-processamento para verificar os nomes das listas de palavras: {{items}}",
+        "wordCheckToUnknown": "Enviado ao provedor de pós-processamento para verificar os nomes das listas de palavras: {{items}}",
         "wordCheckToServer": "Enviado para o servidor {{server}} para verificar os nomes das listas de palavras: {{items}}",
         "wordCheckToServerUnnamed": "Enviado para o servidor para verificar os nomes das listas de palavras: {{items}}",
         "forVersion": "Versão {{number}}: {{sent}}",
@@ -2462,7 +2462,7 @@
         "withAppProfile": "Com o perfil “{{profile}}” (para {{app}})",
         "withAppProfileHint": "Pós-processa esta versão como um ditado em {{app}} seria pós-processado hoje. O resultado é adicionado como nova versão.",
         "appProfileOff": "Este perfil nunca pós-processa.",
-        "appProfileNoProvider": "Este perfil não tem fornecedor para o pós-processamento.",
+        "appProfileNoProvider": "Este perfil não tem provedor para o pós-processamento.",
         "appProfileNoModel": "Este perfil não tem modelo para o pós-processamento.",
         "appProfileNoPrompt": "Este perfil não tem nenhum prompt ativo."
       },
@@ -2622,7 +2622,17 @@
         "description": "Quando todas as gravações juntas ocupam mais espaço do que isto, as mais antigas são excluídas. As transcrições permanecem no histórico. Gravações mantidas permanentemente (★) e arquivos transcritos nunca são excluídos automaticamente.",
         "unlimited": "Ilimitado",
         "usage": "As gravações ocupam {{size}}",
-        "protectedOverLimit": "Gravações mantidas permanentemente e arquivos transcritos ocupam sozinhos {{size}}, mais do que este limite. Das demais gravações, só a mais recente é mantida."
+        "protectedOverLimit": "Gravações mantidas permanentemente e arquivos transcritos ocupam sozinhos {{size}}, mais do que este limite. Das demais gravações, só a mais recente é mantida.",
+        "deletes": "Isso exclui agora {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} gravações",
+        "recordingsCount_one": "{{count, number}} gravação",
+        "recordingsCount_two": "{{count, number}} gravações",
+        "recordingsCount_few": "{{count, number}} gravações",
+        "recordingsCount_many": "{{count, number}} gravações",
+        "recordingsCount_other": "{{count, number}} gravações",
+        "oldest": "A mais antiga é de {{date}}.",
+        "textsStay": "Os textos ficam no histórico.",
+        "cantUndo": "Isso não pode ser desfeito."
       },
       "alwaysOnMicrophone": {
         "label": "Microfone Sempre Ativo",
@@ -2953,11 +2963,6 @@
         "no_library": "Implementação do Teclado está definida como Nenhuma: o DanyWhere não regista nenhuma tecla, por isso as teclas do diagrama não fazem nada aqui; os comandos externos iniciam uma gravação do texto e concluem-na.",
         "desktop": "No Wayland, o ambiente de trabalho distribui os atalhos: as teclas do diagrama só funcionam depois de as associares nas configurações do ambiente de trabalho."
       },
-      "withoutEnd": {
-        "here": "Daqui nenhuma tecla leva ao texto da gravação. “{{insert}}”, na sobreposição e no menu da bandeja, termina a gravação e insere o texto sem um modelo de linguagem.",
-        "commands": "De fora, isto também a termina: {{commands}}.",
-        "note": "Nos círculos marcados com um triângulo de aviso, nenhuma tecla termina a gravação com o texto. “{{insert}}”, na sobreposição e no menu da bandeja, termina."
-      },
       "pieces": {
         "heading": "Para todo o fluxo de trabalho, a não ser que uma caixa diga outra coisa:",
         "text": "Levar peças de texto: {{along}} · Peças de texto depois: {{after}}",
@@ -3033,13 +3038,13 @@
       },
       "list": {
         "title": "Como lista",
-        "caption": "Cada caixa do diagrama: o círculo de onde sai, a sua tecla, o que acontece e para onde leva.",
-        "circle": "Círculo",
+        "caption": "Cada caixa do diagrama: o estado de onde sai, a sua tecla, o que acontece e para onde leva.",
+        "circle": "Estado",
         "key": "Tecla",
         "does": "O que acontece",
-        "to": "Leva a",
+        "to": "Para onde leva",
         "rest": "Repouso (0)",
-        "circleNumber": "círculo {{n}}",
+        "circleNumber": "estado {{n}}",
         "toRest": "de volta ao repouso",
         "nothing": "nada",
         "notHere": "(não funciona aqui)"
@@ -3047,9 +3052,9 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Caixa {{n}} de {{all}} em {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Caixa {{n}} de {{all}} {{circle}}.",
         "doing": "{{event}}: {{does}}.",
-        "leadsTo": "Leva a {{circle}}",
+        "leadsTo": "Leva {{circle}}",
         "leadsToRest": "Leva de volta ao repouso",
         "held": "pressionado: {{keys}}",
         "phase": {
@@ -3066,12 +3071,12 @@
         "boxes_other": "{{count}} caixas",
         "keys": {
           "along": "Setas: ao longo das linhas",
-          "over": "Setas: de círculo em círculo",
+          "over": "Setas: de estado em estado",
           "change": "{{key}}: alterar",
           "add": "{{key}}: nova caixa",
           "remove": "{{key}}: excluir",
           "rest": "{{key}}: ao repouso",
-          "take": "{{key}}: escolher este círculo",
+          "take": "{{key}}: escolher este estado",
           "pan": "{{key}} e setas: mover o diagrama",
           "find": "{{key}}: buscar"
         }
@@ -3090,13 +3095,13 @@
       },
       "hints": {
         "other": "O fluxo de trabalho tem um problema que esta versão não sabe nomear ({{code}}).",
-        "key-twice": "Duas caixas do mesmo círculo reagem a {{keys}}.",
+        "key-twice": "Duas caixas do mesmo estado reagem a {{keys}}.",
         "release-without-press": "Uma caixa solta {{keys}}, que ali não está pressionada.",
         "time-where-none-runs": "Uma caixa espera pelo tempo de {{keys}}, que ali não corre.",
-        "no-way-to-rest": "De um círculo nenhum caminho volta ao repouso.",
-        "unreachable": "Um círculo não pode ser alcançado a partir do repouso.",
+        "no-way-to-rest": "De um estado nenhum caminho volta ao repouso.",
+        "unreachable": "Um estado não pode ser alcançado a partir do repouso.",
         "step-needs": "A um passo de {{keys}} falta o que ele precisa.",
-        "phase-conflict": "Dois caminhos para o mesmo círculo deixam a gravação em estados diferentes.",
+        "phase-conflict": "Dois caminhos para o mesmo estado não deixam a mesma gravação em curso.",
         "recording-left-running": "Uma caixa de {{keys}} volta ao repouso enquanto a gravação ainda decorre.",
         "exit-twice": "Duas caixas têm o mesmo nome.",
         "missing-key": "Uma caixa não indica nenhuma tecla.",
@@ -3129,18 +3134,19 @@
         "close": "Fechar",
         "holdMs": "Tempo de segurar (ms)",
         "change": "Alterar",
-        "changeBox": "Alterar “{{event}}” em {{circle}}",
-        "boxIn": "“{{event}}” em {{circle}}",
+        "changeBox": "Alterar “{{event}}” {{circle}}",
+        "boxIn": "“{{event}}” {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Esta caixa é uma tecla sendo solta onde nada a espera; ela não é uma saída própria. Em vez disso, adicione uma saída a partir do círculo dela.",
+        "notAnExit": "Esta caixa é uma tecla sendo solta onde nada a espera; ela não é uma saída própria. Em vez disso, adicione uma saída a partir do estado dela.",
         "key": "Tecla: {{keys}}",
         "changeKey": "Alterar tecla",
         "chooseKey": "Escolher tecla",
-        "chooseBackKey": "Escolher tecla de volta",
+        "chooseOtherKey": "Escolher outra tecla",
         "pressKeys": "Pressione as teclas …",
         "noKeyYet": "Ainda nenhuma tecla escolhida",
-        "noBackKeyYet": "Tecla de volta ao repouso: nenhuma escolhida ainda",
-        "backKey": "Tecla de volta ao repouso: {{keys}}",
+        "noBackKeyYet": "Do novo estado de volta ao repouso: nenhuma tecla escolhida ainda",
+        "backKey": "Do novo estado de volta ao repouso: com {{keys}}",
+        "backKeyTo": "Do novo estado de volta {{circle}}: com {{keys}}",
         "backDoes": "Na volta, faz",
         "event": "Evento",
         "newEvent": "Evento da nova saída",
@@ -3149,23 +3155,32 @@
           "release": "soltar",
           "time": "segurar pelo tempo de segurar"
         },
-        "target": "Leva a",
+        "target": "Para onde leva",
         "newTarget": "Para onde leva a nova saída",
         "rest": "repouso",
-        "circleNotDrawn": "círculo {{n}} do fluxo de trabalho (não está no diagrama)",
-        "newCircle": "um novo círculo",
+        "stateTo": "ao estado {{n}}",
+        "stateFrom": "do estado {{n}}",
+        "stateIn": "no estado {{n}}",
+        "restTo": "ao repouso",
+        "restFrom": "do repouso",
+        "restIn": "no repouso",
+        "circleNotDrawn": "{{circle}} do fluxo de trabalho (não está no diagrama)",
+        "newCircle": "a um novo estado",
+        "newStatePart": "O novo estado",
+        "newStateWhy": "Todo estado precisa de um caminho de volta ao repouso. As outras saídas você adiciona depois no diagrama, no círculo do novo estado.",
+        "newStateName": "Nome do novo estado",
         "pickTarget": "Escolher no diagrama",
         "picking": "Clique no círculo para onde ela deve levar; o círculo 0 é o repouso.",
         "remove": "Remover saída",
         "add": "Adicionar uma saída",
-        "addFrom": "Adicionar uma saída: {{circle}}",
+        "addFrom": "Adicionar uma saída {{circle}}",
         "addConfirm": "Adicionar",
-        "from": "De",
+        "from": "De onde",
         "does": "Faz",
         "doesNothing": "nada",
         "command": "Comando",
-        "commandOf": "Comando em {{circle}}",
-        "commandIn": "{{command}} em {{circle}}",
+        "commandOf": "Comando {{circle}}",
+        "commandIn": "{{command}} {{circle}}",
         "removeCommand": "Remover {{command}}",
         "notEditable": "Este fluxo de trabalho foi escrito por um DanyWhere mais recente ou não pode ser lido, por isso não pode ser alterado aqui.",
         "notRunning": "Este fluxo de trabalho alterado não funciona aqui (tem um erro ou foi feito com outras configurações); os atalhos das listas funcionam até que ele funcione.",
@@ -3180,7 +3195,7 @@
           "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",
           "broughtBack": "O estado anterior voltou; “Desfazer” reverte isso."
         },
-        "newCircleWaits": "O novo círculo só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla de volta.",
+        "newCircleWaits": "O novo estado só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla para isso.",
         "commandsCount": "Comandos de fora ({{n}})",
         "holdForAll": "para todos",
         "holdForAllMs": "para todos ({{ms}} ms)",
@@ -3188,34 +3203,33 @@
         "commandsWhy": "Outro programa ou um script também pode controlar o DanyWhere aqui, sem tecla.",
         "commandsDontEnd": "Um comando de fora não termina a gravação aqui.",
         "commandsHow": "Ele inicia o DanyWhere com um destes comandos:",
-        "noCommandsHere": "Este círculo não aceita comandos de fora.",
-        "commandsElsewhere": "Comandos em círculos que o diagrama não mostra ({{n}})",
+        "noCommandsHere": "Este estado não aceita comandos de fora.",
+        "commandsElsewhere": "Comandos em estados que o diagrama não mostra ({{n}})",
         "addCommand": "Adicionar um comando",
         "onlySwitches": "apenas mudar para outro estado",
         "circleName": "Nome",
         "circleNameShown": "Aparece junto ao círculo no diagrama e, enquanto este estado vale, na sobreposição e no ícone do DanyWhere. Sem nome, é o número.",
         "circleNameInPicture": "Aparece junto ao círculo no diagrama.",
-        "keyBack": "Tecla de volta: {{keys}}",
         "endKey": "Tecla que a termina: {{keys}}",
         "chooseEndKey": "Escolher tecla de fim",
         "endsLike": "Termina como",
         "noOwnEnd": "Um novo ramo ainda não pode ter um fim próprio: termina exatamente como um dos que existem. Se você mudar as etapas desse fim, elas mudam aqui também.",
-        "thenBackTo": "Depois, de volta a",
+        "thenBackTo": "Depois, de volta",
         "takesFromTyping": "Enquanto este estado vale, você não pode digitar “{{keys}}”.",
-        "needsHeld": "No {{circle}} a gravação pressupõe que {{keys}} esteja pressionada.",
-        "runsOnFree": "No {{circle}} ela continua sem tecla pressionada.",
-        "leadToFree": "Levar ao {{circle}}"
+        "needsHeld": "A gravação {{circle}} pressupõe que {{keys}} esteja pressionada.",
+        "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
+        "leadToFree": "Levar {{circle}}"
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
         "breaks": {
-          "keyTwice": "Não salvo: essa tecla faria então duas coisas em um círculo.",
+          "keyTwice": "Não salvo: essa tecla faria então duas coisas em um estado.",
           "releaseWithoutPress": "Não salvo: uma tecla seria solta onde não pode estar pressionada.",
           "timeWhereNoneRuns": "Não salvo: nenhuma tecla está pressionada ali, então nenhum tempo de segurar pode correr.",
-          "noWayToRest": "Não salvo: de um círculo nenhum caminho voltaria ao repouso.",
+          "noWayToRest": "Não salvo: de um estado nenhum caminho voltaria ao repouso.",
           "recordingLeftRunning": "Não salvo: uma gravação ficaria rodando sem forma de terminar.",
           "stepNeeds": "Não salvo: um passo rodaria onde falta o que ele precisa.",
-          "phaseConflict": "Não salvo: dois caminhos para o mesmo círculo deixariam a gravação em estados diferentes, por exemplo em curso e parada.",
+          "phaseConflict": "Não salvo: dois caminhos para o mesmo estado não deixariam a mesma gravação em curso, por exemplo um deixaria uma e o outro nenhuma.",
           "missingKey": "Não salvo: a saída precisa de uma tecla.",
           "unreadableKey": "Não salvo: o DanyWhere não consegue ler essa tecla.",
           "checkNamesPlace": "Não salvo: os nomes são verificados uma vez, logo após o reconhecimento do texto.",
@@ -3236,7 +3250,7 @@
         "postProcessNever": "Este perfil nunca faz pós-processamento. Ative primeiro o pós-processamento para ele.",
         "postProcessNeverInDefaults": "O pós-processamento está desativado nas configurações básicas. Ative-o primeiro.",
         "deliveryNotCarriedOut": "Com estes passos o texto não pode chegar: uma tecla precisa do texto inserido, e o texto vai para um só lugar.",
-        "endStepsDiffer": "Este fim também sai de outros círculos, e o fim da gravação executa os mesmos passos para todos. Altere-os da mesma forma."
+        "endStepsDiffer": "Este fim também sai de outros estados, e o fim da gravação executa os mesmos passos para todos. Altere-os da mesma forma."
       },
       "keyOfWorkflow": "Uma tecla do fluxo de trabalho já usa este atalho",
       "keyOfWorkflowIn": "Uma tecla do fluxo de trabalho de “{{profile}}” já usa este atalho",
@@ -3491,13 +3505,13 @@
         "find": "Buscar"
       },
       "find": {
-        "search": "Tecla, etapa, prompt ou círculo",
+        "search": "Tecla, etapa, prompt ou estado",
         "press": "Pressionar uma tecla",
         "boxesOf": "Caixas com {{keys}}",
         "noBox": "Nenhuma caixa tem {{keys}}.",
         "all": "Mostrar tudo",
         "appKey": "{{keys}} é “{{name}}”, um atalho de todo o app.",
-        "cancelKey": "{{keys}} cancela a gravação, em todos os círculos."
+        "cancelKey": "{{keys}} cancela a gravação, em todos os estados."
       },
       "notes": {
         "count_zero": "{{count}} avisos",
@@ -3507,7 +3521,15 @@
         "count_many": "{{count}} avisos",
         "count_other": "{{count}} avisos"
       },
-      "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada."
+      "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada.",
+      "withoutEnd": {
+        "here": "Daqui nenhuma tecla leva ao texto da gravação. “{{insert}}”, na sobreposição e no menu da bandeja, termina a gravação e insere o texto sem um modelo de linguagem.",
+        "commands": "De fora, isto também a termina: {{commands}}.",
+        "note": "Nos estados marcados com um triângulo de aviso, nenhuma tecla termina a gravação com o texto. “{{insert}}”, na sobreposição e no menu da bandeja, termina."
+      },
+      "addHere": {
+        "hint": "Aponte para um círculo e aparece um “+”: ele adiciona ali uma saída, ou seja, uma tecla e o que ela faz."
+      }
     }
   },
   "footer": {
@@ -3691,7 +3713,7 @@
         "changeSetup": "Alterar configuração",
         "signInAgain": "Entrar de novo"
       },
-      "profileGone": "Entretanto, o perfil da aplicação da entrada foi eliminado; nada foi enviado.",
+      "profileGone": "Enquanto isso, o perfil do app da entrada foi excluído; nada foi enviado.",
       "inProfile": "Perfil: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Copiado – reinicie o app",
@@ -3859,7 +3881,10 @@
       "passwordManager": "Desbloqueie {{name}} ou feche a janela dele.",
       "lockScreen": "Bloqueie a tela (⌃⌘Q) e desbloqueie-a com a senha."
     },
-    "noEnd": "Nenhuma tecla termina esta gravação com o texto. “{{insert}}” termina.",
+    "previewHint": {
+      "missing": "Sem prévia ao vivo: {{model}} não foi baixado.",
+      "download": "Baixar: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Curto demais – mantenha pressionado para ditar",
       "elevated": "Aqui o DanyWhere não ouve suas teclas: este programa roda como administrador."
@@ -3872,7 +3897,7 @@
       "mayCheckNamesService": "O texto pode ir para o servidor do DanyWhere ({{country}}) para verificar os nomes das suas listas de palavras.",
       "via": "Passa por {{server}}.",
       "viaService": "Passa pelo servidor do DanyWhere ({{country}}).",
-      "fallback": "O servidor não fez o pós-processamento, por isso este computador pergunta ao fornecedor configurado.",
+      "fallback": "O servidor não fez o pós-processamento, por isso este computador pergunta ao provedor configurado.",
       "withAudio": {
         "postProcessing": "O texto também vai para lá, para o pós-processamento.",
         "mayCheckNames": "O texto também pode ir para lá, para verificar os nomes das suas listas de palavras."
@@ -3884,7 +3909,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Texto com este ditado: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contexto: {{what}}"
+    "contextPiecesSign": "Contexto: {{what}}",
+    "noEnd": "Nenhuma tecla termina esta gravação com o texto. “{{insert}}” termina."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

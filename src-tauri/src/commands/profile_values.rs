@@ -194,6 +194,7 @@ pub fn take_back_profile_values(
         taken_back::take_all_back(settings, &taken, &owed, system_platform())
     })?;
     danywhere_core::profile_effects::apply(&AppSide::of(&app), &before, &after);
+    crate::server_model_choice::choose_where_due(&app);
     Ok(())
 }
 

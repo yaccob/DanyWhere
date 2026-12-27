@@ -252,6 +252,8 @@ export const useWorkflowChanges = ({
           );
           return false;
         }
+        // What was begun since is taken back too.
+        if (from === "undo") forgetDrafts(of, "workflow", NEW_EXIT_DRAFTS);
         readAgain();
         if (layer.current !== scopeKey) return true;
         const { told, undo } = answer.data;

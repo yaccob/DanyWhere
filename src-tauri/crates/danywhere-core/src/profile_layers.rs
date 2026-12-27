@@ -1031,6 +1031,8 @@ pub fn hold_value(settings: &mut AppSettings, id: &str, field: &str) -> Result<(
                 );
             }
         }
+        let scope = Scope::Profile { id: id.to_string() };
+        crate::server_model_choice::kept_by_person(s, &scope, field);
         Ok(())
     })
 }
@@ -1051,6 +1053,7 @@ pub fn adopt_as_default(settings: &mut AppSettings, id: &str, field: &str) -> Re
         let profile = &mut s.profiles[index];
         profile.own.remove(field);
         profile.own_entries.remove(field);
+        crate::server_model_choice::kept_by_person(s, &Scope::Defaults, field);
         Ok(())
     })
 }
