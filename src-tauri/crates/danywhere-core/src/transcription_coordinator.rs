@@ -1968,6 +1968,7 @@ fn run_effect(
 
 mod between;
 mod by_rules;
+pub use by_rules::decided_by::DecidedBy;
 mod cancel;
 pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};
 mod classify;

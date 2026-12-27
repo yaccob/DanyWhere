@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 use log::{debug, info};
 
 use super::*;
-use crate::key_reports::{AfterLost, Down, KeyEvent, KeyOn, KeyReports, Repeat, Report, What, GRACE_MS};
+use crate::key_reports::{Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS};
 use crate::workflow::complete::complete;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
 use crate::workflow::evaluator::{Answer, Evaluator, Happening, NextHold, Place};
@@ -35,6 +35,7 @@ use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, O
 
 pub(super) mod beside;
 pub(super) mod control;
+pub(super) mod decided_by;
 mod outside;
 use outside::Own;
 mod stand_in;
@@ -237,6 +238,8 @@ pub(super) struct ByRules {
     /// The keys down that the keyboard library holds back from the app in
     /// front, and measures itself.
     held_back: Vec<String>,
+    /// The library reported the hold of a key whose recording is secret still.
+    held_unseen: bool,
     next_hold: Option<NextHold>,
     t0: Option<Instant>,
     now_ms: u64,
@@ -254,12 +257,13 @@ impl Default for ByRules {
             asked_in: None,
             own: None,
             way_out: false,
-            reports: KeyReports::new(AfterLost::Presses),
+            reports: KeyReports::new(LostRelease::ReleaseFirst),
             orders: Orders::default(),
             runs: None,
             at_work: None,
             inserting: Vec::new(),
             held_back: Vec::new(),
+            held_unseen: false,
             next_hold: None,
             t0: None,
             now_ms: 0,
@@ -283,12 +287,8 @@ impl ByRules {
                         self.held_back.push(keys.clone());
                     }
                 }
-                // A key that holds a recording is held on where its release was
-                // lost: nothing spoken since is lost with it.
-                self.reports.set_after_lost(match self.release_ends(&keys) {
-                    true => AfterLost::HoldsOn,
-                    false => AfterLost::Presses,
-                });
+                self.held_unseen = what == What::Held
+                    || (self.held_unseen && !matches!(what, What::Down(_)));
                 self.reports.report(Report {
                     keys,
                     at_ms: self.now_ms,
@@ -516,18 +516,6 @@ impl ByRules {
         self.homes.moved();
         self.carry_out(orders, effects);
         self.hold_together(effects);
-    }
-
-    /// Whether letting go of `keys` now ends a recording with its text.
-    fn release_ends(&self, keys: &str) -> bool {
-        let release = Happening::Release(keys.to_string());
-        let answer = self.ready.as_ref().map(|ready| {
-            Evaluator::of(&ready.whole.workflow).step(&self.place, &release, self.now_ms)
-        });
-        answer.is_some_and(|answer| {
-            let mut acts = answer.acts.iter();
-            acts.any(|act| act.step.action == Action::StopRecording)
-        })
     }
 
     /// The moment `event` counts at. Where the keyboard library measures the

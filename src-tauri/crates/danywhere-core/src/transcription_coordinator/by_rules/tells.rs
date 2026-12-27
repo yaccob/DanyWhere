@@ -87,6 +87,16 @@ impl ByRules {
         (circles.collect(), held)
     }
 
+    /// Whether a person knows of the recording that runs: it shows, or its
+    /// key is held past its hold time, though no exit shows it then.
+    pub(super) fn is_on_purpose(&self) -> bool {
+        match self.phase() {
+            DictationPhase::Recording { shown: true, .. } => true,
+            DictationPhase::Recording { shown: false, .. } => self.held_unseen,
+            _ => false,
+        }
+    }
+
     /// Whether a key ends the recording with its text from where it is,
     /// whatever comes before it; where no key is heard on this computer, a
     /// command from outside.

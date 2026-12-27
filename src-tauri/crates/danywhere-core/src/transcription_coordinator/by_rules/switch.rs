@@ -161,6 +161,11 @@ impl ByRules {
             other.to_app
         });
         self.place = place;
+        // A press after a lost release holds on while something is recorded.
+        self.reports.set_lost_release(match self.records() {
+            true => LostRelease::StillHeld,
+            false => LostRelease::ReleaseFirst,
+        });
         self.next_hold = self.ready.as_ref().and_then(|ready| {
             let evaluator = Evaluator::of(&ready.whole.workflow);
             let asked = evaluator.step(&self.place, &Happening::TimePassed, 0);

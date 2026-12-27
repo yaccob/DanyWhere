@@ -1,6 +1,9 @@
-//! The run by the rules beside the coordinator, on the app's whole way
+//! The coordinator and the run by the rules on the app's whole way
 //! ([`Desk`]): every short sequence of what a hand can do, on every system
-//! with every keyboard library, through both.
+//! with every keyboard library, twice: with the run by the rules reckoning
+//! beside the coordinator, and with each of the two deciding at a desk of its
+//! own, held against each other by what is carried out, what reaches the app
+//! in front and the circle the workflow is in.
 
 use std::collections::BTreeMap;
 
@@ -63,18 +66,68 @@ impl Compared {
     }
 }
 
+/// The same keyboard at two desks.
+#[derive(Clone)]
+struct Both {
+    /// The coordinator decides, the rules reckon along.
+    old: Desk,
+    /// The rules decide.
+    new: Desk,
+}
+
+impl Both {
+    fn at(desk: &Desk, with: With) -> Self {
+        let mut old = desk.clone();
+        old.busy = with.busy;
+        old.may_be_taken_off = true;
+        old.reported.beside = Beside::new(true);
+        let new = old.clone().by_rules();
+        Self { old, new }
+    }
+
+    fn each(&mut self, does: impl Fn(&mut Desk)) {
+        does(&mut self.old);
+        does(&mut self.new);
+    }
+
+    /// How the two went apart, once whatever waits came to its end.
+    fn differ(&self) -> Option<String> {
+        let mut last = self.clone();
+        last.each(|desk| desk.until(desk.now + 5_000));
+        let mut old = last.old;
+        old.command(Command::FlowStep(FlowStep::Transcribing));
+        old.now += 1_000;
+        old.command(Command::FlowStep(FlowStep::Transcribing));
+        let beside = &old.reported.beside;
+        if beside.differed > 0 {
+            return beside.last.clone().map(|last| format!("beside: {last}"));
+        }
+        let mut new = last.new;
+        assert_eq!(new.control.as_ref().unwrap().rules.torn, 0);
+        let (circles, did) = ((old.circle(), new.circle()), (old.did(), new.did()));
+        if did.0 != did.1 {
+            return Some(format!("did: the coordinator {:?}, the rules {:?}", did.0, did.1));
+        }
+        let reached = (old.reached(), new.reached());
+        if reached.0 != reached.1 {
+            return Some(format!(
+                "reached the app: the coordinator {:?}, the rules {:?}",
+                reached.0, reached.1
+            ));
+        }
+        (circles.0 != circles.1).then(|| format!("circles {circles:?}"))
+    }
+}
+
 /// Every sequence of up to `longest` things over `keys`, from where `desk` is.
 fn every(desk: &Desk, keys: &[String], longest: usize, with: With, found: &mut Compared) {
+    let start = Both::at(desk, with);
     let mut done = Vec::new();
-    let mut start = desk.clone();
-    start.busy = with.busy;
-    start.may_be_taken_off = true;
-    start.reported.beside = Beside::new(true);
     go(&start, keys, longest, with, &mut done, &mut Vec::new(), found);
 }
 
 fn go(
-    desk: &Desk,
+    desk: &Both,
     keys: &[String],
     longest: usize,
     with: With,
@@ -84,15 +137,7 @@ fn go(
 ) {
     if !done.is_empty() {
         found.sequences += 1;
-        // Whatever still waits comes to an end.
-        let mut last = desk.clone();
-        last.until(last.now + 5_000);
-        last.command(Command::FlowStep(FlowStep::Transcribing));
-        last.now += 1_000;
-        last.command(Command::FlowStep(FlowStep::Transcribing));
-        let beside = &last.reported.beside;
-        if beside.differed > 0 {
-            let what = beside.last.clone().unwrap_or_default();
+        if let Some(what) = desk.differ() {
             let entry = found.differ.entry(what).or_insert((0, done.clone()));
             entry.0 += 1;
             if done.len() < entry.1.len() {
@@ -100,7 +145,7 @@ fn go(
             }
             return;
         }
-        found.alike = found.alike.max(beside.alike);
+        found.alike = found.alike.max(desk.old.reported.beside.alike);
     }
     if done.len() == longest {
         return;
@@ -121,7 +166,7 @@ fn go(
     if with.command {
         next.push(Does::Command(TOGGLE));
     }
-    if desk.state.stage == Stage::Processing {
+    if matches!(desk.old.phase(), DictationPhase::Processing { .. }) {
         next.push(Does::Worked);
     }
     for does in next {
@@ -129,23 +174,23 @@ fn go(
         let before = down.clone();
         match &does {
             Does::Press(keys) => {
-                desk.press(keys);
+                desk.each(|desk| desk.press(keys));
                 down.push(keys.clone());
             }
             Does::Release(keys) => {
-                desk.release(keys);
+                desk.each(|desk| desk.release(keys));
                 down.retain(|down| down != keys);
             }
-            Does::Wait => desk.until(desk.now + 400),
-            Does::Escape => desk.escape(),
-            Does::Command(name) => {
+            Does::Wait => desk.each(|desk| desk.until(desk.now + 400)),
+            Does::Escape => desk.each(Desk::escape),
+            Does::Command(name) => desk.each(|desk| {
                 desk.until(desk.now + 90);
                 desk.commanded(name);
-            }
-            Does::Worked => {
+            }),
+            Does::Worked => desk.each(|desk| {
                 desk.until(desk.now + 90);
                 desk.finish();
-            }
+            }),
         }
         done.push(does);
         go(&desk, keys, longest, with, done, down, found);

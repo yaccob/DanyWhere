@@ -13,9 +13,10 @@ use super::*;
 use crate::workflow::{CircleChange, Followed};
 
 /// What the thread knows beside the run.
-struct Control<R> {
-    runner: R,
-    rules: ByRules,
+#[derive(Clone)]
+pub(in super::super) struct Control<R> {
+    pub(in super::super) runner: R,
+    pub(in super::super) rules: ByRules,
     reported: Reported,
     /// How far the dictation at work is, and whether it was cancelled.
     step: FlowStep,
@@ -63,7 +64,7 @@ pub(in super::super) fn run(runner: impl EffectRunner, commands: Receiver<Comman
 }
 
 impl<R: EffectRunner> Control<R> {
-    fn new(runner: R, board: PhaseBoard) -> Self {
+    pub(in super::super) fn new(runner: R, board: PhaseBoard) -> Self {
         Self {
             runner,
             rules: ByRules::default(),
@@ -83,7 +84,7 @@ impl<R: EffectRunner> Control<R> {
     }
 
     /// One step: `command`, or only that time passed until `now`.
-    fn take(&mut self, command: Option<Command>, now: Instant) {
+    pub(in super::super) fn take(&mut self, command: Option<Command>, now: Instant) {
         crate::tapped_key_log::write_out_if_older(now);
         let Some(command) = command else {
             self.hears(Heard::Nothing, now, None);
@@ -329,7 +330,7 @@ impl<R: EffectRunner> Control<R> {
         self.publish_offer(false);
     }
 
-    fn phase(&self) -> DictationPhase {
+    pub(in super::super) fn phase(&self) -> DictationPhase {
         match self.rules.phase() {
             DictationPhase::Processing { .. } => DictationPhase::Processing {
                 step: self.step,
@@ -359,8 +360,7 @@ impl<R: EffectRunner> Control<R> {
 
     /// "Insert" is offered while no key ends the recording with its text.
     fn publish_offer(&mut self, before: bool) {
-        let shows = self.rules.phase().records_shown();
-        let offers = shows && !self.rules.ends_by_a_key(self.runner.keys_are_heard());
+        let offers = self.rules.is_on_purpose() && !self.rules.ends_by_a_key(self.runner.keys_are_heard());
         if offers == self.offer.is_some() {
             return;
         }

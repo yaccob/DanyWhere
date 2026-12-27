@@ -17,7 +17,7 @@ use danywhere_core::end_keys::EndChoice;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
-    Cancelling, DictationPhase, EffectRunner, KeysNow, PhaseChange, RecordingPhase,
+    Cancelling, DecidedBy, DictationPhase, EffectRunner, KeysNow, PhaseChange, RecordingPhase,
     TranscriptionCoordinator,
 };
 use danywhere_core::workflow::Kept;
@@ -27,12 +27,21 @@ use danywhere_transcription::transcription::TranscriptionManager;
 /// associated `TranscriptionCoordinator::new`: once the coordinator lives in
 /// the core crate, the app can't add inherent methods to it (E0116).
 pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
-    TranscriptionCoordinator::with_runner(AppEffects {
+    // DanyWhere: a test build may let the workflow's rules alone decide
+    // (`transcription_coordinator::DecidedBy`); the coordinator does else.
+    let who = DecidedBy::choose(
+        &app.config().identifier,
+        cfg!(debug_assertions),
+        danywhere_core::env_vars::env_var_os(DecidedBy::VARIABLE).as_deref(),
+    );
+    log::info!("What a key does to a dictation is decided by: {who:?}");
+    let effects = AppEffects {
         app,
         secret: None,
         keys_now: None,
         layer_now: None,
-    })
+    };
+    TranscriptionCoordinator::decided_by(who, effects)
 }
 
 fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {

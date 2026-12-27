@@ -303,6 +303,8 @@ pub(super) struct Desk {
     pub shared: Shared,
     pub state: CoordinatorState,
     pub reported: Reported,
+    /// The run by the rules, where it decides instead of the coordinator.
+    pub control: Option<Box<super::super::by_rules::control::Control<Shared>>>,
     t0: Instant,
     pub now: u64,
     down: Vec<Down>,
@@ -339,10 +341,12 @@ impl Desk {
         };
         assert!(app.kept().runs, "the workflow runs");
         app.sync();
-        Self {
-            shared: Shared(Arc::new(Mutex::new(app))),
+        let shared = Shared(Arc::new(Mutex::new(app)));
+        let desk = Self {
+            shared,
             state: CoordinatorState::new(),
             reported: Reported::default(),
+            control: None,
             // Behind the real clock, which some steps still read.
             t0: Instant::now() - Duration::from_secs(1800),
             now: 0,
@@ -351,7 +355,21 @@ impl Desk {
             busy: false,
             reached: Vec::new(),
             may_be_taken_off: false,
+        };
+        // Every test at a desk, with the run by the rules deciding.
+        match std::env::var_os("DANYWHERE_DESK_BY_RULES") {
+            Some(_) => desk.by_rules(),
+            None => desk,
         }
+    }
+
+    /// The same desk, still at rest, where the run by the rules decides.
+    pub(super) fn by_rules(mut self) -> Self {
+        let runner = Shared(self.shared.0.clone());
+        let board = PhaseBoard::default();
+        let control = super::super::by_rules::control::Control::new(runner, board);
+        self.control = Some(Box::new(control));
+        self
     }
 
     /// [`Self::new`] on macOS while another app holds the keys.
@@ -373,10 +391,34 @@ impl Desk {
 
     fn take(&mut self, step: Step) {
         let mut runner = Shared(self.shared.0.clone());
-        self.reported.beside.clock = Some(self.at());
-        handle_step(&mut runner, &mut self.state, &mut self.reported, step);
-        if !self.busy && self.state.stage == Stage::Processing {
+        let at = self.at();
+        if let Some(control) = &mut self.control {
+            control.runner = runner;
+            let command = match step {
+                Step::Command(command) => Some(command),
+                _ => None,
+            };
+            control.take(command, at);
+        } else {
+            self.reported.beside.clock = Some(at);
+            handle_step(&mut runner, &mut self.state, &mut self.reported, step);
+        }
+        if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
             self.finish();
+        }
+    }
+
+    pub(super) fn phase(&self) -> DictationPhase {
+        match &self.control {
+            Some(control) => control.phase(),
+            None => self.state.phase(),
+        }
+    }
+
+    fn next_deadline(&self) -> Option<(Instant, Step)> {
+        match &self.control {
+            Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
+            None => self.state.next_deadline(),
         }
     }
 
@@ -399,7 +441,7 @@ impl Desk {
                 let down = self.down.iter().find(|down| down.combo == *combo);
                 down.expect("held back is down").since + HOLD_MS
             });
-            let due = self.state.next_deadline().map(|(at, step)| {
+            let due = self.next_deadline().map(|(at, step)| {
                 let at = at.saturating_duration_since(self.t0).as_millis() as u64;
                 (at.max(self.now), step)
             });
@@ -509,7 +551,7 @@ impl Desk {
         };
         let (platform, library) = self.shared.app().machine();
         let how = key_registration(&binding.id, &binding.current_binding, platform, library);
-        if how == KeyRegistration::TapThrough && !self.state.phase().records_shown() {
+        if how == KeyRegistration::TapThrough && !self.phase().records_shown() {
             self.held_back = Some(combo.to_string());
             self.tap_through(combo, TapThroughPhase::Pressed);
         } else {
@@ -571,7 +613,7 @@ impl Desk {
     /// Escape, which the app takes only during a recording.
     pub(super) fn escape(&mut self) {
         self.until(self.now + 40);
-        if self.state.phase().records_shown() {
+        if self.phase().records_shown() {
             self.command(Command::Cancel);
         } else {
             self.reached.push("escape".to_string());
@@ -619,7 +661,10 @@ impl Desk {
     }
 
     pub(super) fn records(&self) -> bool {
-        self.state.recording_binding().is_some()
+        matches!(
+            self.phase(),
+            DictationPhase::Recording { .. } | DictationPhase::Starting
+        )
     }
 
     /// The combinations registered now.

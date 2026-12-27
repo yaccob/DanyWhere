@@ -4,6 +4,7 @@
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
+use super::by_rules::beside::Beside;
 use super::*;
 
 /// Serialises all transcription lifecycle events through a single thread
@@ -21,15 +22,24 @@ impl TranscriptionCoordinator {
     /// DanyWhere: the coordinator thread with `runner` as its executor: the
     /// app's is `coordinator_effects::AppEffects` (with `new`), a test's
     /// records what it was asked to do.
-    pub fn with_runner(mut runner: impl EffectRunner) -> Self {
+    pub fn with_runner(runner: impl EffectRunner) -> Self {
+        Self::decided_by(DecidedBy::Coordinator, runner)
+    }
+
+    /// DanyWhere: [`Self::with_runner`], with `who` deciding.
+    pub fn decided_by(who: DecidedBy, mut runner: impl EffectRunner) -> Self {
         let (tx, rx) = mpsc::channel();
         let board = PhaseBoard::default();
         let thread_board = board.clone();
 
         thread::spawn(move || {
+            if who == DecidedBy::Rules {
+                return super::by_rules::control::run(runner, rx, thread_board);
+            }
             let mut state = CoordinatorState::new();
             // DanyWhere: the phase as last published.
             let mut reported = Reported::on(thread_board);
+            reported.beside = Beside::new(who == DecidedBy::CoordinatorBesideRules);
 
             loop {
                 let step = if let Some((deadline, due)) = state.next_deadline() {
