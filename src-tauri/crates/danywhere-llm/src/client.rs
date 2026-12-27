@@ -247,7 +247,7 @@ pub async fn send_chat_completion_with_schema(
 /// word (`max_tokens`). Stopped by a filter or a failure: OpenAI, OpenRouter
 /// and Gemini (`content_filter`, at Gemini with the filter's name behind it),
 /// Z.ai (`sensitive`, `network_error`), OpenRouter and Mistral (`error`),
-/// DeepSeek (`insufficient_system_resource`).
+/// DeepSeek (`insufficient_system_resource`, `aborted`).
 fn ended_early(finish_reason: &str) -> Option<String> {
     let reason = finish_reason
         .split(':')
@@ -263,7 +263,8 @@ fn ended_early(finish_reason: &str) -> Option<String> {
         | "sensitive"
         | "error"
         | "network_error"
-        | "insufficient_system_resource" => Some(format!("{INCOMPLETE_PREFIX}{reason}")),
+        | "insufficient_system_resource"
+        | "aborted" => Some(format!("{INCOMPLETE_PREFIX}{reason}")),
         _ => None,
     }
 }
@@ -344,9 +345,12 @@ async fn send_anthropic_message(
         Some("model_context_window_exceeded") => {
             return Err(format!("{TRUNCATED_ERROR_PREFIX} at the context window"));
         }
-        // DanyWhere: Claude's classifiers stopped the answer; what is there
-        // of it is a piece.
-        Some(reason @ "refusal") => return Err(format!("{INCOMPLETE_PREFIX}{reason}")),
+        // DanyWhere: Claude's classifiers stopped the answer, or it paused, ran
+        // into the server's time limit or didn't keep to a schema (the same
+        // page); what is there of it is a piece.
+        Some(
+            reason @ ("refusal" | "pause_turn" | "schema_enforcement_failed" | "server_timeout"),
+        ) => return Err(format!("{INCOMPLETE_PREFIX}{reason}")),
         _ => {}
     }
 
@@ -614,9 +618,10 @@ mod tests {
 
     /// What a provider says of an answer that ended before its text was
     /// whole: Mistral (`model_length`, `error`), DeepSeek
-    /// (`insufficient_system_resource`), Z.ai (`sensitive`,
+    /// (`insufficient_system_resource`, `aborted`), Z.ai (`sensitive`,
     /// `model_context_window_exceeded`, `network_error`), OpenAI, OpenRouter
-    /// and Gemini (`content_filter`, `error`), Anthropic (`refusal`).
+    /// and Gemini (`content_filter`, `error`), Anthropic (`refusal`,
+    /// `pause_turn`, `schema_enforcement_failed`, `server_timeout`).
     #[tokio::test]
     async fn an_answer_that_ended_early_never_counts_as_the_text() {
         let chat = |reason: &str| {
@@ -637,6 +642,7 @@ mod tests {
             "error",
             "network_error",
             "insufficient_system_resource",
+            "aborted",
         ] {
             let base_url = serve_one_response("200 OK", &chat(reason)).await;
             let reply = send_chat_completion(
@@ -651,18 +657,27 @@ mod tests {
                 taken.push(reason);
             }
         }
-        let messages = r#"{"type":"message","stop_reason":"refusal","content":[{"type":"text","text":"Cut off"}]}"#;
-        let base_url = serve_one_response("200 OK", messages).await;
-        let reply = send_chat_completion(
-            &anthropic_format_provider(&base_url),
-            "key".to_string(),
-            "claude-haiku",
-            "raw text".to_string(),
-            &ReasoningRequest::default(),
-        )
-        .await;
-        if reply.is_ok() {
-            taken.push("refusal");
+        for reason in [
+            "refusal",
+            "pause_turn",
+            "schema_enforcement_failed",
+            "server_timeout",
+        ] {
+            let message = format!(
+                r#"{{"type":"message","stop_reason":"{reason}","content":[{{"type":"text","text":"Cut off"}}]}}"#
+            );
+            let base_url = serve_one_response("200 OK", &message).await;
+            let reply = send_chat_completion(
+                &anthropic_format_provider(&base_url),
+                "key".to_string(),
+                "claude-haiku",
+                "raw text".to_string(),
+                &ReasoningRequest::default(),
+            )
+            .await;
+            if reply.is_ok() {
+                taken.push(reason);
+            }
         }
         assert_eq!(taken, Vec::<&str>::new());
     }
