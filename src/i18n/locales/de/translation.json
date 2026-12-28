@@ -8,6 +8,8 @@
     "openHistory": "Verlauf öffnen",
     "unloadModel": "Modell entladen",
     "model": "Modell",
+    "modelOnServer": "{{model}} (auf dem Server)",
+    "modelHere": "{{model}} (auf diesem Computer)",
     "quit": "Beenden",
     "cancel": "Abbrechen",
     "secureInputWarning": "⚠ Tastenkürzel durch Secure Input blockiert",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}: Diktat auf diesem Computer (Modell {{model}})",
     "waitsInHistory": "⚠ {{reason}}: Diktate warten im Verlauf",
     "reasonNoServer": "Kein Server eingerichtet",
+    "reasonNotHere": "Sprachmodell nicht auf diesem Computer",
     "reasonNotSignedIn": "Vom Server abgemeldet",
     "reasonSignInExpired": "Anmeldung am Server abgelaufen",
     "reasonSignInMisconfigured": "Anmeldung am Server falsch eingerichtet",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}. Welche Modelle er anbietet, steht hier, sobald er wieder antwortet.",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "Auch auf diesem Computer. Antwortet der Server nicht, transkribiert es dieser Computer.",
+      "staysHere": "Deine Stimme bleibt auf diesem Computer.",
       "downloadAlso": "{{name}} auch auf diesen Computer herunterladen",
       "serverOnlyHere": "Die Sprachmodelle, die schon auf diesem Computer sind, laufen hier nicht mehr. Du kannst sie löschen.",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil keine Verbindung zum Server besteht.",
           "notOffered": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil der Server dieses Modell nicht anbietet.",
           "notAsked": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil es eine eigene Modelldatei ist, die kein Server kennt.",
+          "chosenHere": "{{model}} ({{chosenBy}}): Dieser Computer transkribiert, weil das Modell für diesen Computer gewählt ist.",
           "profile": "Profil „{{name}}“"
         },
         "lastTitle": "Letztes Diktat",
@@ -2996,12 +3001,9 @@
         "finishText": "Textaufnahme abschließen",
         "startInstruction": "Anweisungsaufnahme starten",
         "finishInstruction": "Anweisungsaufnahme abschließen",
-        "textRuns": "Textaufnahme läuft weiter",
-        "instructionRuns": "Anweisungsaufnahme läuft weiter",
         "postProcess": "nachbearbeiten",
-        "postProcessWith": "nachbearbeiten mit „{{prompt}}“",
-        "postProcessInstruction": "mit der Anweisung nachbearbeiten",
-        "postProcessInstructionWith": "mit der Anweisung und „{{prompt}}“ nachbearbeiten",
+        "withInstruction": "mit Anweisung",
+        "withPrompt": "mit „{{prompt}}“",
         "withEarlier": "mit früheren Diktaten",
         "withoutEarlier": "ohne frühere Diktate",
         "insert": "einfügen",
@@ -3034,7 +3036,7 @@
         "larger": "Größer",
         "fit": "Auf Breite",
         "percent": "{{percent}} %",
-        "help": "Ziehen oder scrollen verschiebt; Strg und das Mausrad, Zusammenziehen auf dem Trackpad, + und − ändern die Größe; 0 passt es in die Breite."
+        "help": "Ziehen oder scrollen verschiebt; {{ctrl}} und Mausrad, Zusammenziehen auf dem Trackpad, + und − ändern die Größe; 0 passt es in die Breite."
       },
       "list": {
         "title": "Als Liste",
@@ -3146,7 +3148,6 @@
         "noKeyYet": "Noch keine Taste gewählt",
         "noBackKeyYet": "Vom neuen Zustand zurück in die Ruhe: noch keine Taste gewählt",
         "backKey": "Vom neuen Zustand zurück in die Ruhe: mit {{keys}}",
-        "backKeyTo": "Vom neuen Zustand zurück zu {{circle}}: mit {{keys}}",
         "backDoes": "Auf dem Rückweg geschieht",
         "event": "Ereignis",
         "newEvent": "Ereignis des neuen Ausgangs",
@@ -3177,7 +3178,6 @@
         "addConfirm": "Hinzufügen",
         "from": "Von",
         "does": "Bewirkt",
-        "doesNothing": "nichts",
         "command": "Befehl",
         "commandOf": "Befehl in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
@@ -3210,11 +3210,6 @@
         "circleName": "Name",
         "circleNameShown": "Steht im Diagramm am Kreis, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
         "circleNameInPicture": "Steht im Diagramm am Kreis.",
-        "endKey": "Taste zum Beenden: {{keys}}",
-        "chooseEndKey": "Endtaste wählen",
-        "endsLike": "Endet wie",
-        "noOwnEnd": "Ein neuer Zweig kann noch kein eigenes Ende haben: Er endet genau wie eines der vorhandenen. Änderst du dessen Schritte, ändern sie sich auch hier.",
-        "thenBackTo": "Danach zurück zu",
         "takesFromTyping": "Solange dieser Zustand gilt, kannst du „{{keys}}“ nicht tippen.",
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
         "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
@@ -3445,6 +3440,13 @@
         "ask": "Diese Änderung ersetzt einen Workflow, den du selbst geändert hast, und deine Änderungen daran gehen verloren. Betroffen:",
         "yes": "Ersetzen"
       },
+      "stays": {
+        "title": "Ändere das im Workflow",
+        "detail": "Diese Änderung passt nicht in einen Workflow, den du selbst geändert hast. Deshalb wurde nichts geändert. Ändere es dort, in dem Kasten, um den es geht. Betroffen: {{layers}}.",
+        "never": "„Nie“ geht hier nicht: Der Workflow, den du geändert hast, geht zu einer gesprochenen Anweisung weiter, und die gibt es bei „Nie“ nicht. Nimm zuerst diese Kästen im Workflow weg.",
+        "modes": "Nicht möglich mit dem Workflow, den du geändert hast: {{modes}}. Stell es stattdessen im Workflow ein, mit dem Schritt „nachbearbeiten“ in den Kästen deiner Tasten.",
+        "holds": "Unverändert, weil die Änderung nicht in den eigenen Workflow passt: {{profiles}}. Die Tasten und die Wahl, wann nachbearbeitet wird, bleiben dort, wie sie waren."
+      },
       "followsNow": {
         "title": "Dem Workflow der Grundeinstellungen folgen?",
         "ask": "Diese Änderung nimmt dem Profil „{{profile}}“ das Letzte, wodurch es einen eigenen Workflow hat. Danach folgt es dem Workflow der Grundeinstellungen, und von dort kommt dann:",
@@ -3522,10 +3524,70 @@
         "count_other": "{{count}} Hinweise"
       },
       "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
+      "deadEnd": {
+        "here": "Von hier führt keine Taste zurück in die Ruhe.",
+        "fix": "Füg einen Ausgang hinzu, der dorthin führt.",
+        "missing": "Es fehlt ein Ausgang aus {{state}}.",
+        "from": "Aus {{state}} führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_zero": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_one": "Aus {{count}} Zustand führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_two": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_few": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_many": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_other": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "inside": "DanyWhere ist gerade hier: {{state}}. „{{toRest}}“ im Tray-Menü bringt dich heraus."
+      },
       "withoutEnd": {
         "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
         "commands": "Von außen beendet sie auch: {{commands}}.",
         "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
+      },
+      "possible": {
+        "events": {
+          "tap": "antippen",
+          "press": "niederdrücken",
+          "time": "festhalten",
+          "release": "loslassen"
+        },
+        "eventIs": {
+          "tap": "Drücken und gleich wieder loslassen.",
+          "press": "Nur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
+          "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist.",
+          "release": "Die Taste geht wieder nach oben."
+        },
+        "whichKey": "Taste",
+        "stillDown": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
+        "stillDownInstead": "„loslassen“ nehmen",
+        "stillDownTaken": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. „loslassen“ hat hier auch schon einen Kasten.",
+        "openBox": "Diesen Kasten öffnen",
+        "taken": "{{keys}} hat in diesem Zustand dafür schon einen Kasten. Nimm eine andere Taste oder ändere diesen Kasten.",
+        "restPress": "Die Ruhe beginnt erst, wenn {{keys}} wieder oben ist. Bei „antippen“ gehört das Loslassen dazu.",
+        "restPressInstead": "„antippen“ nehmen",
+        "restKeys": "Die Ruhe beginnt erst, wenn auch {{keys}} losgelassen ist. Führe zuerst zu einem neuen Zustand und füge dort das Loslassen hinzu.",
+        "restKeysInstead": "Zu einem neuen Zustand führen",
+        "tapped": "Drücken und Loslassen von {{keys}} werden zusammen angelegt.",
+        "newAfterTap": "Er gilt, sobald {{keys}} gedrückt und wieder losgelassen ist. Beides wird mit angelegt, ebenso der Weg zurück.",
+        "newState": "Der Weg zurück wird mit angelegt. Weitere Ausgänge fügst du danach am Kreis des neuen Zustands hinzu.",
+        "needsRelease": "Er gilt, solange {{keys}} unten ist. Was beim Loslassen geschieht, legst du gleich danach fest.",
+        "leftBy": "Verlassen mit: {{keys}} antippen",
+        "endedBy": "Beenden mit: {{keys}} antippen",
+        "thenText": "Danach",
+        "backTo": "Zurück zu",
+        "textOnlyHistory": "nur in den Verlauf",
+        "earlier": "mit früheren Diktaten",
+        "asThere": "Wie bei „{{exit}}“ in {{circle}}",
+        "nameHere": "Name dieses Zustands",
+        "severalNumbers": "Das Diagramm zeigt diesen Zustand mehrmals: je nachdem, welche Tasten dort unten sind.",
+        "nameWaits": "Noch nicht gespeichert: Verlass das Feld oder drück die Eingabetaste.",
+        "nameStored": "Name gespeichert.",
+        "rest": "Ruhe",
+        "quoted": "„{{text}}“",
+        "removedWith": "Gespeichert. Mit verschwunden, weil es nicht mehr vorkommen kann: {{exits}}. „Rückgängig“ bringt es zurück.",
+        "refused": {
+          "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
+          "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
+          "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird."
+        }
       },
       "addHere": {
         "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
@@ -3647,12 +3709,14 @@
     "serverNeededForDictationTitle": "Server zum Diktieren nötig",
     "serverNeededForDictation": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
     "serverNeededForDictationServerOnly": "DanyWheres Sprachmodelle laufen auf diesem Computer nicht, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert.",
+    "recordingKeptModelNotHere": "Die Aufnahme bleibt im Verlauf: Transkribiere sie dort danach erneut.",
     "serverNeededForDictationSignIn": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Öffne die Server-Einstellungen und melde dich an; die Aufnahme bleibt im Verlauf, dort kannst du sie danach neu transkribieren.",
     "serverNeededSignIn": "Anmelden",
     "modelNoLongerSupportedTitle": "Sprachmodell nicht mehr unterstützt",
     "modelNoLongerSupported": "Dein gewähltes Sprachmodell {{models}} führt DanyWhere nicht mehr aus: Manche Modellfamilien und Whisper-Dateien im alten .bin-Format werden nicht mehr unterstützt. Prüfe deine Wahl unter Modelle.",
     "serverNeededReason": {
       "noServer": "Es ist kein Server eingerichtet.",
+      "notHere": "Das Sprachmodell, das du für diesen Computer gewählt hast, ist nicht darauf: Lade es unter Modelle herunter oder wähle dort ein anderes.",
       "notSignedIn": "Du bist beim Server nicht angemeldet: Melde dich neu an.",
       "notUnlocked": "Der Server lässt dieses Konto nicht herein: Melde dich mit dem Konto an, das eingeladen wurde, oder bitte die Person, die dich eingeladen hat, um eine Einladung.",
       "signInExpired": "Deine Anmeldung beim Server ist abgelaufen: Melde dich neu an.",
@@ -3666,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "Vom Server abgemeldet",
+      "notHere": "Sprachmodell nicht auf diesem Computer",
       "signInExpired": "Anmeldung am Server abgelaufen",
       "notUnlocked": "Am Server nicht freigeschaltet",
       "signInMisconfigured": "Server-Anmeldung fehlerhaft",

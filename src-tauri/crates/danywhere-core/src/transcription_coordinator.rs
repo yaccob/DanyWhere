@@ -254,7 +254,7 @@ impl InputEvent {
 /// A side effect decided by [`CoordinatorState`]; the coordinator thread is
 /// the only executor. Keeping decisions pure lets tests drive the exact
 /// production transitions without a Tauri `AppHandle` or real timers.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Effect {
     Start {
         binding_id: String,
@@ -326,6 +326,8 @@ enum Command {
     /// coordinator's [`Effect::Cancel`] cleans up after it.
     Cancel,
     ProcessingFinished,
+    /// The same, of the recording session it names.
+    ProcessingFinishedOf(u64),
     /// DanyWhere: the dictation flow went on to this step.
     FlowStep(FlowStep),
     /// DanyWhere: the flow handed a text to its paste thread
@@ -687,7 +689,7 @@ impl CoordinatorState {
                 press,
             ) {
                 (BusyAction::Remember, Some(mut press)) => {
-                    if let Some(mode) = self.follow.drives_instruction(&input.hotkey_string) {
+                    if let Some(mode) = self.follow.drives_by_its_box(&input.hotkey_string) {
                         press.mode = mode;
                     }
                     debug!(
@@ -1515,6 +1517,19 @@ pub trait EffectRunner: Send + 'static {
     /// a start, a reveal or an end is carried out, else after the step.
     fn insert_offered(&mut self, _offer: Option<u32>, _binding_id: &str, _before: bool) {}
 
+    /// DanyWhere: the recording session of the last [`EffectRunner::stop`],
+    /// which its end names ([`TranscriptionCoordinator::finished`]); `None`:
+    /// not said, and every end is the last one's.
+    fn stopped_session(&mut self) -> Option<u64> {
+        None
+    }
+
+    /// DanyWhere: whether the recorder records now, or closes the microphone;
+    /// `None`: not said.
+    fn records(&mut self) -> Option<bool> {
+        None
+    }
+
     /// DanyWhere: whether any key comes to DanyWhere on this computer; where
     /// none does, the commands from outside are how it is used
     /// (`workflow::without_end`).
@@ -1523,33 +1538,15 @@ pub trait EffectRunner: Send + 'static {
     }
 }
 
-/// DanyWhere: what the coordinator thread waited for. One exists at a
-/// time, moved straight into [`handle_step`], so its size doesn't matter.
-#[allow(clippy::large_enum_variant)]
-enum Step {
-    Command(Command),
-    /// A hold's grace window passed without a command.
-    GraceExpired,
-    /// DanyWhere: the hold time of a press that holds back its audio
-    /// passed without a command.
-    HoldTimeReached,
-    /// DanyWhere: a hold time passed a circle without a recording waits for
-    /// ([`follow::Follow::hold_time_due`]).
-    TimePassed,
-    /// DanyWhere: a hold time passed in the recording's circle, which may
-    /// change what is offered there ([`insert_offer`]).
-    LookAtOffer,
-}
-
-/// DanyWhere: one step of the coordinator thread.
-fn handle_step(
+/// DanyWhere: one step of the coordinator thread ([`handle_step`]).
+fn take_step(
     runner: &mut impl EffectRunner,
     state: &mut CoordinatorState,
     reported: &mut Reported,
     step: Step,
 ) {
     // DanyWhere: a press held longer than any press lasts lost its end.
-    crate::tapped_key_log::write_out_if_older(Instant::now());
+    crate::tapped_key_log::write_out_if_older(reported.beside.now());
     // DanyWhere: a press that may be a key typed as such logs nothing from
     // here on, what the run beside says of it included, until it is a hold
     // (`tapped_key_log`).
@@ -1583,7 +1580,7 @@ fn handle_step(
         if state.recording_binding().is_some() {
             let workflow = runner.workflow();
             let layer = runner.workflow_layer();
-            state.applies_ahead(workflow, layer, Instant::now());
+            state.applies_ahead(workflow, layer, reported.beside.now());
             publish_offer(runner, state, reported, false);
         }
         return;
@@ -1602,12 +1599,13 @@ fn handle_step(
         Step::Command(
             Command::InstructionKey { received_at, .. } | Command::EndKey { received_at, .. },
         ) => Some(*received_at),
-        Step::Command(Command::ToRest | Command::WorkflowChanged) => Some(Instant::now()),
+        Step::Command(Command::ToRest | Command::WorkflowChanged) => Some(reported.beside.now()),
         _ => None,
     };
     if let Some(at) = edge_at {
         let workflow = runner.workflow();
         let layer = runner.workflow_layer();
+        reported.beside.offered(workflow.as_ref(), layer.as_deref());
         state.follow.offer_in(workflow, layer, Some(at));
         state.follows_now();
     }
@@ -1615,7 +1613,7 @@ fn handle_step(
         Step::Command(cmd) => cmd,
         Step::LookAtOffer => return,
         Step::HoldTimeReached => {
-            let_held_back_go(runner, state, Some(Instant::now()));
+            let_held_back_go(runner, state, Some(reported.beside.now()));
             return;
         }
         Step::TimePassed => {
@@ -1642,8 +1640,11 @@ fn handle_step(
         }
     };
     let was_locked = state.is_recording_locked();
-    let may_come_to_rest =
-        state.recording_binding().is_some() || matches!(&cmd, Command::ProcessingFinished);
+    let may_come_to_rest = state.recording_binding().is_some()
+        || matches!(
+            &cmd,
+            Command::ProcessingFinished | Command::ProcessingFinishedOf(_)
+        );
     let instruction_key_held = state.instruction_key_holding().is_some();
     let mut tapped = false;
     match cmd {
@@ -1657,6 +1658,7 @@ fn handle_step(
             // the profile that applies now.
             if input.is_pressed && input.external.is_none() {
                 input.roles = runner.roles(&input.binding_id);
+                reported.beside.may_leave(input.roles.way_out);
             }
             if let Some(effect) = state.on_input(input, now) {
                 run_effect(runner, state, reported, effect);
@@ -1689,7 +1691,7 @@ fn handle_step(
             let effect = state.on_cancel();
             run_effect(runner, state, reported, effect);
         }
-        Command::ProcessingFinished => {
+        Command::ProcessingFinished | Command::ProcessingFinishedOf(_) => {
             if state.pending_press.is_some() {
                 let workflow = runner.workflow();
                 state.follow.dictates_in(workflow.clone());
@@ -1714,7 +1716,7 @@ fn handle_step(
             }
         }
         Command::StartLocked { binding_id } => {
-            match state.on_start_locked(binding_id, Instant::now()) {
+            match state.on_start_locked(binding_id, reported.beside.now()) {
                 Some(effect) => run_effect(runner, state, reported, effect),
                 None => debug!("Not starting a recording: one runs already"),
             }
@@ -1771,7 +1773,9 @@ fn handle_step(
     if may_come_to_rest && !records && state.follow.knows_states() {
         let workflow = runner.workflow();
         let layer = runner.workflow_layer();
-        state.follow.offer_in(workflow, layer, Some(Instant::now()));
+        state
+            .follow
+            .offer_in(workflow, layer, Some(reported.beside.now()));
         state.settle_follow();
     }
     publish_phase(runner, state, reported);
@@ -1850,6 +1854,7 @@ fn run_effect(
     effect: Effect,
 ) {
     state.follow.saw(&effect);
+    reported.beside.saw(&effect);
     // What is registered follows the keys down, so they are told before a
     // start or an end changes what is wanted.
     publish_standing(runner, state, reported);
@@ -1956,9 +1961,13 @@ fn run_effect(
 }
 
 mod between;
+mod by_rules;
+use by_rules::beside::handle_step;
+pub use by_rules::decided_by::DecidedBy;
 mod cancel;
 pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};
 mod classify;
+mod clock;
 use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
 mod end_key;
 mod external;
@@ -1966,6 +1975,7 @@ use external::External;
 mod follow;
 mod from_rest;
 mod handle;
+use handle::Step;
 pub use handle::TranscriptionCoordinator;
 mod if_let_go;
 pub use if_let_go::KeysNow;

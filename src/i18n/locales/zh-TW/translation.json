@@ -8,6 +8,8 @@
     "openHistory": "開啟歷史紀錄",
     "unloadModel": "卸載模型",
     "model": "模型",
+    "modelOnServer": "{{model}}（在伺服器上）",
+    "modelHere": "{{model}}（在這台電腦上）",
     "quit": "結束",
     "cancel": "取消",
     "secureInputWarning": "⚠ 快捷鍵被 Secure Input 阻擋",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}：在這台電腦上聽寫（模型 {{model}}）",
     "waitsInHistory": "⚠ {{reason}}：聽寫在歷史紀錄中等待",
     "reasonNoServer": "未設定伺服器",
+    "reasonNotHere": "語音模型不在這台電腦上",
     "reasonNotSignedIn": "已登出伺服器",
     "reasonSignInExpired": "伺服器登入已過期",
     "reasonSignInMisconfigured": "伺服器登入設定不正確",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}。它提供哪些模型，會在它再次回應後顯示在這裡。",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "這台電腦上也有。伺服器沒有回應時，由這台電腦轉錄。",
+      "staysHere": "您的聲音留在這台電腦上。",
       "downloadAlso": "也將 {{name}} 下載到這台電腦",
       "serverOnlyHere": "這台電腦上已有的語音模型不再能在此執行。您可以刪除它們。",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為沒有與伺服器的連線。",
           "notOffered": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為伺服器不提供這個模型。",
           "notAsked": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為這是您自己的模型檔案，沒有伺服器認得它。",
+          "chosenHere": "{{model}}（{{chosenBy}}）：由這台電腦轉錄，因為此模型是為這台電腦選擇的。",
           "profile": "設定檔「{{name}}」"
         },
         "lastTitle": "上次聽寫",
@@ -2996,12 +3001,9 @@
         "finishText": "完成文字錄音",
         "startInstruction": "開始指令錄音",
         "finishInstruction": "完成指令錄音",
-        "textRuns": "文字錄音繼續",
-        "instructionRuns": "指令錄音繼續",
         "postProcess": "後處理",
-        "postProcessWith": "使用「{{prompt}}」後處理",
-        "postProcessInstruction": "依指令後處理",
-        "postProcessInstructionWith": "依指令和「{{prompt}}」後處理",
+        "withInstruction": "附帶指令",
+        "withPrompt": "使用「{{prompt}}」",
         "withEarlier": "帶上之前的聽寫",
         "withoutEarlier": "不帶之前的聽寫",
         "insert": "插入",
@@ -3034,7 +3036,7 @@
         "larger": "放大",
         "fit": "符合寬度",
         "percent": "{{percent}}%",
-        "help": "拖曳或捲動以移動；Ctrl 加滾輪、雙指縮放、+ 和 − 可調整大小；0 符合寬度。"
+        "help": "拖曳或捲動以移動；{{ctrl}} 加滾輪、雙指縮放、+ 和 − 可調整大小；0 符合寬度。"
       },
       "list": {
         "title": "清單形式",
@@ -3146,7 +3148,6 @@
         "noKeyYet": "尚未選擇按鍵",
         "noBackKeyYet": "從新狀態回到閒置：尚未選擇按鍵",
         "backKey": "從新狀態回到閒置：用 {{keys}}",
-        "backKeyTo": "從新狀態回到{{circle}}：用 {{keys}}",
         "backDoes": "返回途中會執行",
         "event": "事件",
         "newEvent": "新出口的事件",
@@ -3177,7 +3178,6 @@
         "addConfirm": "新增",
         "from": "從",
         "does": "執行",
-        "doesNothing": "無",
         "command": "指令",
         "commandOf": "{{circle}} 中的指令",
         "commandIn": "{{circle}} 中的 {{command}}",
@@ -3210,11 +3210,6 @@
         "circleName": "名稱",
         "circleNameShown": "顯示在圖中的圓旁；此狀態生效期間，也顯示在懸浮窗和 DanyWhere 圖示處。沒有名稱時顯示編號。",
         "circleNameInPicture": "顯示在圖中的圓旁。",
-        "endKey": "結束按鍵：{{keys}}",
-        "chooseEndKey": "選擇結束按鍵",
-        "endsLike": "結束方式同",
-        "noOwnEnd": "新分支目前還不能有自己的結束方式：它的結束方式與現有的某一個完全相同。更改那個結束的步驟，這裡也會隨之更改。",
-        "thenBackTo": "之後返回",
         "takesFromTyping": "此狀態生效期間，你無法輸入「{{keys}}」。",
         "needsHeld": "在{{circle}}中，錄音以按住 {{keys}} 為前提。",
         "runsOnFree": "在{{circle}}中，不必按住按鍵，錄音也會繼續。",
@@ -3445,6 +3440,13 @@
         "ask": "此變更會取代你自己變更過的工作流程，你在其中所做的變更將會遺失。受影響的有：",
         "yes": "取代"
       },
+      "stays": {
+        "title": "請在工作流程中變更",
+        "detail": "此變更不適合你自己變更過的工作流程，因此未做任何變更。請在那裡相應的方框中變更。受影響的有：{{layers}}。",
+        "never": "無法選擇「從不」：你變更過的工作流程會繼續到一則口述指令，而「從不」下沒有口述指令。請先從工作流程中移除那些方框。",
+        "modes": "在你變更過的工作流程中無法使用：{{modes}}。請改為在工作流程中選擇，在你的按鍵的方框中使用「後處理」步驟。",
+        "holds": "未變更，因為此變更不適合自有的工作流程：{{profiles}}。那裡的快速鍵和何時進行後處理的選擇保持原樣。"
+      },
       "followsNow": {
         "title": "要遵循基本設定的工作流程嗎？",
         "ask": "此變更會移除讓設定檔「{{profile}}」擁有自己工作流程的最後一項。之後它將遵循基本設定的工作流程，以下內容將來自那裡：",
@@ -3522,10 +3524,70 @@
         "count_other": "{{count}} 則提示"
       },
       "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。",
+      "deadEnd": {
+        "here": "從這裡沒有按鍵能回到閒置。",
+        "fix": "新增一個通往閒置的出口。",
+        "missing": "{{state}}缺少一個出口。",
+        "from": "從{{state}}沒有按鍵能回到閒置。",
+        "fromSeveral_zero": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_one": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_two": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_few": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_many": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_other": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "inside": "DanyWhere 目前在這裡：{{state}}。系統匣選單中的「{{toRest}}」可帶你離開。"
+      },
       "withoutEnd": {
         "here": "從這裡沒有按鍵能得到錄音的文字。懸浮窗和系統匣選單中的「{{insert}}」會結束錄音，並在不使用語言模型的情況下插入文字。",
         "commands": "來自外部的 {{commands}} 也能結束錄音。",
         "note": "在標有警告三角的狀態中，沒有按鍵能結束錄音並保留文字。懸浮窗和系統匣選單中的「{{insert}}」可以。"
+      },
+      "possible": {
+        "events": {
+          "tap": "輕按",
+          "press": "按下",
+          "time": "按住",
+          "release": "放開"
+        },
+        "eventIs": {
+          "tap": "按下按鍵後立即放開。",
+          "press": "僅指按下的動作，適用於按住和放開需要執行不同操作的情況。",
+          "time": "按鍵保持按下，直到達到按住時間。",
+          "release": "按鍵重新彈起。"
+        },
+        "whichKey": "按鍵",
+        "stillDown": "{{keys}} 在此狀態中已經按下，無法再按一次。必須先放開它。",
+        "stillDownInstead": "改用「放開」",
+        "stillDownTaken": "{{keys}} 在此狀態中已經按下，無法再按一次。這裡的「放開」也已經有方框了。",
+        "openBox": "開啟該方框",
+        "taken": "{{keys}} 在此狀態中已有對應的方框。請選擇其他按鍵，或變更那個方框。",
+        "restPress": "放開 {{keys}} 之後才會進入閒置。「輕按」已包含放開。",
+        "restPressInstead": "改用「輕按」",
+        "restKeys": "{{keys}} 也放開之後才會進入閒置。請先讓出口通往一個新狀態，再在那裡新增放開。",
+        "restKeysInstead": "通往新狀態",
+        "tapped": "按下和放開 {{keys}} 會一起新增。",
+        "newAfterTap": "按下並放開 {{keys}} 後，此狀態生效。這兩個動作會隨之新增，返回的路徑也一樣。",
+        "newState": "返回的路徑會隨之新增。之後可在新狀態的圓上新增其他出口。",
+        "needsRelease": "按著 {{keys}} 期間，此狀態生效。放開時會發生什麼事，接下來就可以設定。",
+        "leftBy": "離開方式：輕按 {{keys}}",
+        "endedBy": "結束方式：輕按 {{keys}}",
+        "thenText": "之後",
+        "backTo": "返回",
+        "textOnlyHistory": "僅存入歷史紀錄",
+        "earlier": "帶上之前的聽寫",
+        "asThere": "與{{circle}} 中的「{{exit}}」相同",
+        "nameHere": "此狀態的名稱",
+        "severalNumbers": "依當時按下的按鍵不同，圖表會多次顯示此狀態。",
+        "nameWaits": "尚未儲存：請離開輸入欄位或按 Enter。",
+        "nameStored": "名稱已儲存。",
+        "rest": "閒置",
+        "quoted": "「{{text}}」",
+        "removedWith": "已儲存。不可能再發生的部分也一併移除：{{exits}}。「復原」可以還原。",
+        "refused": {
+          "keyStillDown": "未儲存：{{keys}} 在那個狀態中已經按下，無法在那裡再按一次。必須先放開它。",
+          "keyAlreadyHeld": "未儲存：在那個狀態中，{{keys}} 的按住時間已過。在那裡只能放開它。",
+          "restWithKeyDown": "未儲存：放開 {{keys}} 之後才會進入閒置。請先讓出口通往一個會放開它的狀態。"
+        }
       },
       "addHere": {
         "hint": "指向一個圓，就會出現「+」：它會在那裡新增一個出口，也就是一個按鍵及其作用。"
@@ -3647,12 +3709,14 @@
     "serverNeededForDictationTitle": "聽寫需要伺服器",
     "serverNeededForDictation": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。錄音保存在歷史紀錄中：伺服器恢復運作後可在那裡重新轉錄，或在模型中下載語音模型。",
     "serverNeededForDictationServerOnly": "DanyWhere 的語音模型無法在這台電腦上執行，因此這次聽寫現在無法轉錄。錄音保存在歷史紀錄中：伺服器恢復運作後，可在那裡重新轉錄。",
+    "recordingKeptModelNotHere": "錄音保留在歷史紀錄中。之後請在那裡重新轉錄。",
     "serverNeededForDictationSignIn": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。請開啟伺服器設定並登入；錄音會保留在歷史紀錄中，之後可在那裡重新轉錄。",
     "serverNeededSignIn": "登入",
     "modelNoLongerSupportedTitle": "語音模型不再受支援",
     "modelNoLongerSupported": "DanyWhere 不再執行你選擇的 {{models}}：部分模型系列和舊 .bin 格式的 Whisper 檔案已不再受支援。請在「模型」中檢查你的選擇。",
     "serverNeededReason": {
       "noServer": "尚未設定伺服器。",
+      "notHere": "為這台電腦選擇的語音模型不在這台電腦上。請在「模型」中下載它，或選擇其他模型。",
       "notSignedIn": "您尚未登入伺服器：請重新登入。",
       "notUnlocked": "伺服器不允許此帳號進入：請使用受邀的帳號登入，或向邀請您的人索取邀請。",
       "signInExpired": "您在伺服器上的登入已過期：請重新登入。",
@@ -3666,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "已登出伺服器",
+      "notHere": "語音模型不在這台電腦上",
       "signInExpired": "伺服器登入已過期",
       "notUnlocked": "伺服器未允許進入",
       "signInMisconfigured": "伺服器登入設定不正確",

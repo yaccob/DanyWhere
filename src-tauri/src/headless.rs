@@ -5,6 +5,7 @@
 
 use crate::cli::CliArgs;
 use crate::settings_store::get_settings;
+use danywhere_core::model_choice::model_of;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use std::sync::Arc;
@@ -161,7 +162,7 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
     // Cold load (timed).
     let load_start = Instant::now();
     if let Err(e) = tm.load_model(&model_id) {
-        eprintln!("error: load_model('{}') failed: {}", model_id, e);
+        eprintln!("error: load_model('{}') failed: {}", model_of(&model_id), e);
         return 1;
     }
     let load_ms = load_start.elapsed().as_millis() as u64;
@@ -223,7 +224,7 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
         println!(
             "{}",
             serde_json::json!({
-                "model": model_id,
+                "model": model_of(&model_id),
                 "bound_backend": bound_backend,
                 // "sharplight": who held the model in the end.
                 "engine": engine,
@@ -242,7 +243,7 @@ pub(crate) fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32
     } else {
         println!(
             "model={} backend={} engine={} audio={:.2}s load={}ms best={}ms rtf={:.2}x",
-            model_id,
+            model_of(&model_id),
             bound_backend.as_deref().unwrap_or("?"),
             match engine {
                 Some(danywhere_core::recognition::Engine::Sharplight) => "sharplight",
@@ -267,6 +268,10 @@ fn run_settings(app: &AppHandle, args: &CliArgs) -> danywhere_core::settings::Ap
     let mut settings = get_settings(app);
     if let Some(language) = &args.language {
         settings.selected_language = language.clone();
+    }
+    // The run's model with its place, whatever the settings choose.
+    if let Some(model) = &args.model {
+        settings.selected_model = model.clone();
     }
     settings
 }
@@ -333,7 +338,7 @@ fn stream_runs(
         println!(
             "{}",
             serde_json::json!({
-                "model": loaded.model_id,
+                "model": model_of(loaded.model_id),
                 "language": settings.selected_language,
                 // Who held the model in the end.
                 "engine": engine,
@@ -354,7 +359,7 @@ fn stream_runs(
         println!(
             "model={} engine={:?} streamed_by={:?} audio={:.2}s load={}ms best_after_last_frame={}ms \
              first_text_after_audio_s={:?}",
-            loaded.model_id,
+            model_of(loaded.model_id),
             engine,
             streamed_by,
             audio_secs,

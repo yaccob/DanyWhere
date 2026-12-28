@@ -18,6 +18,7 @@ use std::sync::{Arc, OnceLock};
 
 use super::today::HOLD_MS;
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES, SYSTEMS};
+use super::workflow_states::app::{worked_out, workflow_for};
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -31,7 +32,7 @@ use crate::workflow::edit::Edit;
 use crate::workflow::registration::{library_takes, registered_now};
 use crate::workflow::templates::Template;
 use crate::workflow::view::{view, WorkflowView};
-use crate::workflow::{stored, Kept, KeptWorkflows, On, OTHER_KEY, REST};
+use crate::workflow::{stored, Kept, KeptWorkflows, On, Workflow, OTHER_KEY, REST};
 
 /// A key no list names.
 pub(super) const ANOTHER_KEY: &str = "f20";
@@ -122,11 +123,12 @@ impl Keyboard {
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let kept = workflow_for(false, settings, platform, library);
         Self::with(settings, kept, platform, library)
     }
 
-    /// [`Self::new`] with the workflow of `settings`, worked out before.
+    /// [`Self::new`] with the workflow of `settings`, worked out before as
+    /// this app has it.
     pub(super) fn with(
         settings: &AppSettings,
         kept: Arc<Kept>,
@@ -134,6 +136,11 @@ impl Keyboard {
         library: KeyboardImplementation,
     ) -> Self {
         assert!(kept.runs, "the workflow runs");
+        // One that was worked out where the rules decide is not this app's.
+        let kept = match crate::workflow::complete::is_marked(&kept.made.workflow) {
+            true => workflow_for(false, settings, platform, library),
+            false => kept,
+        };
         let on = |recording| Rc::new(registered(settings, &kept, platform, library, recording));
         Self {
             at_rest: on(false),
@@ -596,7 +603,9 @@ impl Shown {
 
     /// What the page shows beside the keyboard `start`.
     pub(super) fn by(start: Keyboard) -> Self {
-        let view = view(&start.settings, &Scope::Defaults, start.platform, false);
+        let view = worked_out(false, || {
+            view(&start.settings, &Scope::Defaults, start.platform, false)
+        });
         Self {
             view: view.expect("the page shows it"),
             start,
@@ -757,8 +766,12 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
             }
         }
     }
-    // What no key leads to is grey, circles and boxes, and nothing else.
-    for index in 0..diagram.states.len() as u32 {
+    // What no key leads to is grey, circles and boxes, and nothing else. Not a
+    // state that waits for a release before rest and that a command from
+    // outside leads to while the key is down: none of the keys played gives one.
+    let by_command = waiting_after_commands(&start.kept.made.workflow, diagram);
+    let unsure = |state: &u32| by_command.contains(state) && !reached.contains_key(state);
+    for index in (0..diagram.states.len() as u32).filter(|index| !unsure(index)) {
         if reached.contains_key(&index) == unreached_states.contains(&index) {
             let state = &diagram.states[index as usize];
             out.wrong.push(format!(
@@ -780,7 +793,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
     }
     for (transition, index) in diagram.transitions.iter().zip(0u32..) {
         let works = reached.contains_key(&transition.from) && !grey(transition);
-        if works == unreached_transitions.contains(&index) {
+        if !unsure(&transition.from) && works == unreached_transitions.contains(&index) {
             out.wrong.push(format!(
                 "{} {}, but {} grey",
                 named(diagram, transition),
@@ -791,6 +804,28 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         out.out_of_reach += usize::from(!reached.contains_key(&transition.from));
     }
     out
+}
+
+/// The states of `diagram` that only wait for keys to go up before rest and
+/// that a command from outside leads to, or one of these.
+fn waiting_after_commands(workflow: &Workflow, diagram: &WorkflowDiagram) -> BTreeSet<u32> {
+    let waits = crate::workflow::complete::changing::waits(workflow);
+    let commands = workflow.exits.iter().filter(|exit| exit.on == On::Command);
+    let led: BTreeSet<u32> = commands.map(|exit| exit.to).collect();
+    let states = (0u32..).zip(&diagram.states);
+    let waiting = states.filter(|(_, state)| waits.contains(&state.circle));
+    let found = waiting.filter(|(_, state)| led.contains(&state.circle));
+    let mut found: BTreeSet<u32> = found.map(|(index, _)| index).collect();
+    loop {
+        let ways = diagram.transitions.iter();
+        let on = ways.filter(|way| found.contains(&way.from));
+        let further: Vec<u32> = on.filter_map(|way| way.to).collect();
+        let before = found.len();
+        found.extend(further);
+        if found.len() == before {
+            return found;
+        }
+    }
 }
 
 pub(super) fn end(id: &str, shortcut: &str) -> EndKey {
@@ -873,8 +908,7 @@ pub(super) fn boxes_at_rest(
     platform: KeyPlatform,
 ) -> Vec<(String, String)> {
     let library = settings.keyboard_implementation;
-    KeptWorkflows::default()
-        .of(settings, platform, library)
+    workflow_for(false, settings, platform, library)
         .made
         .workflow
         .exits_from(REST)
@@ -902,7 +936,7 @@ pub(super) fn without_box(
 /// Every key the lists of `settings` name.
 fn keys_of_the_lists(settings: &AppSettings, platform: KeyPlatform) -> BTreeSet<String> {
     let library = settings.keyboard_implementation;
-    let kept = KeptWorkflows::default().of(settings, platform, library);
+    let kept = workflow_for(false, settings, platform, library);
     kept.made
         .workflow
         .exits
@@ -1018,16 +1052,17 @@ fn a_box_taken_down_at_rest_lets_go_of_its_key() {
     steps_down(|name, gone, settings, _, platform| {
         steps += 1;
         let library = settings.keyboard_implementation;
-        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let kept = workflow_for(false, settings, platform, library);
         let registered: BTreeSet<String> = registered(settings, &kept, platform, library, false)
             .into_iter()
             .map(|binding| binding.current_binding.to_lowercase())
             .collect();
-        let unheard: BTreeSet<String> = view(settings, &Scope::Defaults, platform, false)
-            .unwrap()
-            .unregistered
-            .into_iter()
-            .collect();
+        let unheard: BTreeSet<String> =
+            worked_out(false, || view(settings, &Scope::Defaults, platform, false))
+                .unwrap()
+                .unregistered
+                .into_iter()
+                .collect();
         let boxes: BTreeSet<String> = boxes_at_rest(settings, platform)
             .into_iter()
             .filter(|(exit, _)| !unheard.contains(exit))
@@ -1108,10 +1143,10 @@ fn the_picture_and_the_registration_say_the_same() {
     steps_down(|name, gone, settings, _, platform| {
         steps += 1;
         let library = settings.keyboard_implementation;
-        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let kept = workflow_for(false, settings, platform, library);
         let on = |recording| registered(settings, &kept, platform, library, recording);
         let (at_rest, recording) = (on(false), on(true));
-        let unheard = view(settings, &Scope::Defaults, platform, false)
+        let unheard = worked_out(false, || view(settings, &Scope::Defaults, platform, false))
             .unwrap()
             .unregistered;
         let phases = crate::workflow::phases_of(&kept.made.workflow);
@@ -1209,7 +1244,7 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
                 let mut settings = stored.clone();
                 random_values(&mut numbers, &base).apply_to(&mut settings);
                 let settings = settled(settings, platform);
-                let kept = KeptWorkflows::default().of(&settings, platform, library);
+                let kept = workflow_for(false, &settings, platform, library);
                 let what = format!("{platform:?} {library:?}, lists {round}");
                 let starting = crate::start_keys::bindings_to_register(
                     &settings.start_keys,
