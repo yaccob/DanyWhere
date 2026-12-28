@@ -8,7 +8,7 @@ use std::sync::Arc;
 use chrono::Utc;
 use danywhere_core::history_clear::{ClearRequest, ClearScope};
 use danywhere_core::history_keep::HistoryKeepFor;
-use danywhere_core::settings::{self, RecordingStorageLimit, SettingsFile};
+use danywhere_core::settings::{self, RecordingStorageLimit};
 use serde_json::{json, Map, Value};
 
 use super::unreadable_tests::{
@@ -19,7 +19,7 @@ use crate::settings_disk::{Opened, SettingsDisk};
 
 /// Each released version's settings file (`settings-files/`), by its name.
 /// All of them hold "1 GB".
-fn released_files() -> Vec<(String, Value)> {
+pub(super) fn released_files() -> Vec<(String, Value)> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("settings-files");
     let mut files: Vec<(String, Value)> = std::fs::read_dir(dir)
         .unwrap()
@@ -37,7 +37,7 @@ fn released_files() -> Vec<(String, Value)> {
 
 /// An [`earlier_run`]'s folder over 1 GB, with `contents` as the settings
 /// file and no backup.
-fn folder_with(contents: &[u8]) -> tempfile::TempDir {
+pub(super) fn folder_with(contents: &[u8]) -> tempfile::TempDir {
     let dir = earlier_run();
     for recording in std::fs::read_dir(dir.path().join("recordings")).unwrap() {
         let file = std::fs::File::options()
@@ -52,7 +52,7 @@ fn folder_with(contents: &[u8]) -> tempfile::TempDir {
 }
 
 /// `file` with `change` made to its settings.
-fn changed(file: &Value, change: impl FnOnce(&mut Map<String, Value>)) -> Vec<u8> {
+pub(super) fn changed(file: &Value, change: impl FnOnce(&mut Map<String, Value>)) -> Vec<u8> {
     let mut file = file.clone();
     change(file["settings"].as_object_mut().unwrap());
     file.to_string().into_bytes()
@@ -360,6 +360,7 @@ fn reads_and_changes_at_once_leave_the_limits_unlimited() {
 #[cfg(unix)]
 #[test]
 fn a_file_or_folder_of_another_user_deletes_nothing() {
+    use danywhere_core::settings::SettingsFile;
     use std::os::unix::fs::PermissionsExt;
     let mode = |path: &Path, mode: u32| {
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
@@ -375,7 +376,7 @@ fn a_file_or_folder_of_another_user_deletes_nothing() {
     mode(folder.path(), 0o500);
     let blocked = SettingsDisk::open(folder.path().join(FILE_NAME));
     assert!(matches!(blocked.opened(), Opened::Blocked { .. }));
-    assert!(blocked.was_unreadable());
+    assert!(blocked.earlier_run());
     assert_eq!(
         settings::load(&blocked).recording_storage_limit,
         RecordingStorageLimit::Unlimited

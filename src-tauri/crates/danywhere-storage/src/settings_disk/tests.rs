@@ -815,25 +815,37 @@ fn the_outcome_is_told_after_the_writer_let_go_of_the_file() {
     main_thread.join().unwrap();
 }
 
-/// Only a file that is new tells of a new installation.
+/// Only where nothing of an earlier run is there, a missing file tells of a
+/// new installation; the backup an open makes itself is no trace of one.
 #[test]
-fn a_file_that_was_there_unread_is_told_from_a_new_one() {
+fn an_earlier_run_is_told_from_a_new_installation() {
+    let brought = Folder::new();
+    let contents = json!({ "settings": settings("model-a") });
+    std::fs::write(brought.file(), contents.to_string()).unwrap();
+    let disk = brought.open();
+    assert_eq!(disk.backups().len(), 1);
+    assert!(!disk.earlier_run(), "a file and nothing beside it");
+    assert!(!disk.new_installation());
+
     let folder = Folder::new();
     let new = folder.open();
-    assert!(!new.was_unreadable());
+    assert!(!new.earlier_run() && new.new_installation());
     new.write(settings("model-a"));
     new.finish().unwrap();
-    assert!(!folder.open().was_unreadable(), "a readable file");
+    assert!(
+        folder.open().earlier_run(),
+        "a readable file and its backup"
+    );
 
     std::fs::write(folder.file(), b"{").unwrap();
-    assert!(folder.open_passive().was_unreadable(), "a passive run");
-    assert!(folder.open().was_unreadable(), "from the backup");
+    assert!(folder.open_passive().earlier_run(), "a passive run");
+    assert!(folder.open().earlier_run(), "from the backup");
 
     std::fs::remove_dir_all(folder.dir.path().join(BACKUP_FOLDER)).unwrap();
     std::fs::write(folder.file(), b"{").unwrap();
-    assert!(folder.open().was_unreadable(), "without a backup");
+    assert!(folder.open().earlier_run(), "without a backup");
     assert!(!folder.file().exists());
     let next = folder.open();
     assert_eq!(next.opened(), &Opened::Fresh);
-    assert!(next.was_unreadable(), "set aside and not written anew");
+    assert!(next.earlier_run(), "set aside and not written anew");
 }

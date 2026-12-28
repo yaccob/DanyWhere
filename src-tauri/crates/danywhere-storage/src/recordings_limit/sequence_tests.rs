@@ -127,12 +127,15 @@ fn damage(n: &mut Numbers, dir: &Path, told: &mut Told) -> &'static str {
             return "the time";
         }
         2 => {
+            let beside_damage = n.below(2) == 0;
             edit(dir, |settings| {
                 settings.remove("recording_storage_limit");
-                settings.insert("bindings".into(), json!(7));
+                if beside_damage {
+                    settings.insert("bindings".into(), json!(7));
+                }
             });
             told.megabytes = None;
-            return "a missing limit beside damage";
+            return "a missing limit";
         }
         3 => {
             // The version before knows no time.

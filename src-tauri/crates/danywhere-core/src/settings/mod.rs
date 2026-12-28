@@ -619,10 +619,11 @@ pub trait SettingsFile {
     /// The stored settings; `None` while nothing is stored.
     fn read(&self) -> Option<serde_json::Value>;
     fn write(&self, value: serde_json::Value);
-    /// Whether settings were there that couldn't be read, or are missing
-    /// though this is no new installation. Where [`read`](Self::read) then gives
-    /// `None`, [`load`] takes limits that delete nothing (`unread_limits`).
-    fn was_unreadable(&self) -> bool {
+    /// Whether DanyWhere was here before this run: something an earlier one
+    /// leaves lies beside the file, or the file itself couldn't be read.
+    /// Then each limit of History that [`read`](Self::read) doesn't name
+    /// deletes nothing ([`load`], `unread_limits`).
+    fn earlier_run(&self) -> bool {
         false
     }
     /// The marks the window got for this file's secrets

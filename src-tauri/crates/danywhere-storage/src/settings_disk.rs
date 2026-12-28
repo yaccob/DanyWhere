@@ -148,8 +148,8 @@ struct Shared {
 pub struct SettingsDisk {
     shared: Arc<Shared>,
     opened: Opened,
-    /// [`SettingsFile::was_unreadable`].
-    was_unreadable: bool,
+    /// [`SettingsFile::earlier_run`].
+    earlier_run: bool,
 }
 
 impl SettingsDisk {
@@ -169,6 +169,12 @@ impl SettingsDisk {
         let mut contents = BTreeMap::new();
         let mut blocked = None;
         let mut unsaved = false;
+        // Asked before this run makes a backup, and before History makes its
+        // database.
+        let traces = {
+            let dir = folder_of(&path);
+            dir.join("history.db").exists() || crate::earlier_run::left_something(dir)
+        };
         let opened = match read_file(&path) {
             FileRead::Missing => Opened::Fresh,
             FileRead::Settings {
@@ -232,15 +238,10 @@ impl SettingsDisk {
             },
         };
         let failing = blocked.is_some();
-        let was_unreadable = match &opened {
-            Opened::Read => false,
-            // The file went missing, or a run that set it aside ended before
-            // it wrote a new one. Asked here, before History makes its
-            // database.
-            Opened::Fresh => {
-                let dir = folder_of(&path);
-                dir.join("history.db").exists() || crate::earlier_run::left_something(dir)
-            }
+        let earlier_run = match &opened {
+            // Without a file: it went missing, or a run that set it aside
+            // ended before it wrote a new one.
+            Opened::Read | Opened::Fresh => traces,
             Opened::Restored { .. } | Opened::Reset { .. } | Opened::Blocked { .. } => true,
         };
         Self {
@@ -262,7 +263,7 @@ impl SettingsDisk {
                 report: Mutex::new(None),
             }),
             opened,
-            was_unreadable,
+            earlier_run,
         }
     }
 
@@ -273,7 +274,7 @@ impl SettingsDisk {
 
     /// Whether there was no file, and nothing beside it of an earlier run.
     pub fn new_installation(&self) -> bool {
-        self.opened == Opened::Fresh && !self.was_unreadable
+        self.opened == Opened::Fresh && !self.earlier_run
     }
 
     /// The file's path.
@@ -348,8 +349,8 @@ impl SettingsFile for SettingsDisk {
         }
     }
 
-    fn was_unreadable(&self) -> bool {
-        self.was_unreadable
+    fn earlier_run(&self) -> bool {
+        self.earlier_run
     }
 }
 

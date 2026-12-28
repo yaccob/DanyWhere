@@ -278,14 +278,14 @@ fn a_file_set_aside_and_not_written_anew_deletes_nothing() {
     nothing_lost(losses("set aside", dir.path()));
 }
 
-/// The limits still delete where the file says so, or says nothing: a
-/// missing entry stays the default, 500 MB.
+/// The limits still delete where the file says so, and only there: a
+/// missing entry deletes nothing (`missing_tests`).
 #[test]
-fn a_readable_and_a_missing_limit_delete_as_before() {
+fn only_a_limit_the_file_names_deletes() {
     for (storage, keep, left) in [
         (Some("unlimited"), "forever", (4, 4)),
         (Some("mb_500"), "forever", (4, 2)),
-        (None, "forever", (4, 2)),
+        (None, "forever", (4, 4)),
         (Some("unlimited"), "days_90", (3, 3)),
     ] {
         let dir = earlier_run();

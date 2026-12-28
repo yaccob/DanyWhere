@@ -193,8 +193,8 @@ impl SettingsFile for AppSettingsFile<'_> {
         disk(self.0).write(value);
     }
 
-    fn was_unreadable(&self) -> bool {
-        disk(self.0).was_unreadable()
+    fn earlier_run(&self) -> bool {
+        disk(self.0).earlier_run()
     }
 
     fn window_marks(&self) -> Option<&WindowMarks> {
