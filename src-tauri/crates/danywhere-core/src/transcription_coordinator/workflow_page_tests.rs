@@ -17,7 +17,7 @@ use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::page::{edit, editing, EditableExit, WorkflowEditing};
 use crate::workflow::view::{view, WorkflowView};
-use crate::workflow::{stored, REST};
+use crate::workflow::{stored, Workflow, REST};
 
 const EDITS: &str =
     include_str!("../../../../../src/components/settings/workflow/testdata/state-edits.json");
@@ -1086,23 +1086,33 @@ fn the_page_reads_which_states_lack_a_way_back_and_where_it_is_missing() {
         let read = serde_json::json!({ "view": page.shows(), "editing": page.reads() });
         written.insert(name.to_string(), read);
     };
+    // The states the changes add, after those there are, whichever wait for a
+    // release among them.
+    let known = stored[0].default_values.as_ref().unwrap().workflow.clone();
+    let known = Workflow::from_json(&known.unwrap()).unwrap();
+    let known = crate::workflow::complete::whole(&known).circle_numbers();
+    let first = known.into_iter().max().unwrap() + 1;
+    let second = first + 1;
     // An exit can be added in the state itself, for one that only leads
     // there where it leads.
     for (n, gone, expected) in [
-        (1, "w2", vec![((9, 0), Some((9, 0)))]),
+        (1, "w2", vec![((first, 0), Some((first, 0)))]),
         (
             4,
             "w2",
             vec![
-                ((9, 0), Some((9, 0))),
-                ((10, 1), Some((10, 1))),
-                ((10, 0), Some((10, 0))),
+                ((first, 0), Some((first, 0))),
+                ((second, 1), Some((second, 1))),
+                ((second, 0), Some((second, 0))),
             ],
         ),
         (
             4,
             "w4",
-            vec![((10, 1), Some((10, 1))), ((10, 0), Some((10, 0)))],
+            vec![
+                ((second, 1), Some((second, 1))),
+                ((second, 0), Some((second, 0))),
+            ],
         ),
     ] {
         page.settings = stored[n].clone();

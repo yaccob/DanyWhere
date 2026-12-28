@@ -8,7 +8,9 @@ use crate::append_text::KeyPlatform::{self, Linux, Macos, Windows};
 use crate::settings::KeyboardImplementation;
 use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::complete::tests::{example, factory, older};
-use crate::workflow::complete::{complete, is_marked, made, whole, COMPLETE};
+use crate::workflow::complete::{
+    complete, complete as complete_anew, is_marked, made, whole, COMPLETE,
+};
 use crate::workflow::edit::{apply, Edit, EditContext, Edited, Refused, Target, Told};
 use crate::workflow::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
 use crate::workflow::tests::random_lists::Numbers;
@@ -340,6 +342,24 @@ fn numbers_in(old: &Workflow, new: &Workflow) -> BTreeMap<u32, u32> {
         }
     }
     numbers
+}
+
+/// What the older run plays: the same as before the workflow was completed.
+#[test]
+fn the_older_form_of_a_complete_workflow_is_the_one_it_was_made_of() {
+    for (name, old, _) in every_workflow() {
+        let complete = complete(&old);
+        let back = super::older(&complete);
+        assert_eq!(made(&back), Vec::<u32>::new(), "{name}");
+        assert_eq!(shape(&complete_anew(&back)), shape(&complete), "{name}");
+        // A release at rest that did nothing is all that may be missing, and
+        // one that did something has moved to the end.
+        let (was, is) = (shape(&old), shape(&back));
+        let missing: Vec<_> = was.iter().filter(|exit| !is.contains(exit)).collect();
+        let nothing = |exit: &&String| exit.starts_with("0 Release") && exit.contains("-> 0: []");
+        assert!(missing.iter().all(nothing), "{name}: {missing:?}");
+        assert!(is.iter().all(|exit| was.contains(exit)), "{name}");
+    }
 }
 
 /// Rows of changes, one upon the other: the numbers of the states differ by

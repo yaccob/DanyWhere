@@ -51,7 +51,9 @@ impl Older {
         if !switched_on() || puts_back(edit) {
             return None;
         }
-        let circles = those_that_wait(workflow, edit);
+        let mut drawn = BTreeSet::new();
+        drawn_at(workflow, edit, &mut drawn);
+        let circles = those_that_wait(workflow, drawn);
         let down = Down::of(workflow);
         let waits = circles.iter().map(|&circle| {
             let held = down.in_circle.get(&circle);
@@ -222,6 +224,13 @@ impl Older {
     }
 }
 
+/// `workflow` as an older file has it: without the circles that still only
+/// wait. [`super::complete`] makes the same of it again.
+pub fn older(workflow: &Workflow) -> Workflow {
+    let circles = those_that_wait(workflow, BTreeSet::new());
+    without(workflow, &circles)
+}
+
 fn puts_back(edit: &Edit) -> bool {
     match edit {
         Edit::Replace { .. } => true,
@@ -254,16 +263,14 @@ fn key_of(exit: &Exit) -> String {
     normalized(exit.keys.as_deref().unwrap_or_default())
 }
 
-/// The circles made in `workflow` that still only wait once `edit` is made:
-/// without those a person draws at with it, and those that lead there.
-fn those_that_wait(workflow: &Workflow, edit: &Edit) -> Vec<u32> {
+/// The circles made in `workflow` that still only wait: without those a person
+/// draws at with a change (`drawn`), and those that lead there.
+fn those_that_wait(workflow: &Workflow, mut drawn: BTreeSet<u32>) -> Vec<u32> {
     let mut circles = made(workflow);
     circles.retain(|&circle| {
         let mut out = workflow.exits_from(circle).peekable();
         circle != REST && out.peek().is_some() && out.all(|exit| exit.on == On::Release)
     });
-    let mut drawn = BTreeSet::new();
-    drawn_at(workflow, edit, &mut drawn);
     drawn.retain(|circle| circles.contains(circle));
     loop {
         let before = circles.len();
