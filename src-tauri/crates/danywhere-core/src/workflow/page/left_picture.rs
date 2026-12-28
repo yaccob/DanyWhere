@@ -5,7 +5,8 @@
 //! The workflow alone tells less: a circle a command from outside leads to
 //! stays in it, with its name, though the picture leaves it out once no key
 //! leads there ([`ByCommand`]); and a circle that only waits for a release goes
-//! with the end before it, as part of that one's box.
+//! with the end before it. Where that release is of the key the changed box
+//! itself presses, it belongs to the box and isn't told ([`of_its_own_key`]).
 
 use std::collections::BTreeSet;
 
@@ -14,9 +15,10 @@ use serde_json::Value;
 use super::{puts_back, values_of};
 use crate::profile_layers::Scope;
 use crate::settings::AppSettings;
-use crate::workflow::complete::whole;
+use crate::workflow::complete::{changing::waits, whole};
 use crate::workflow::diagram::diagram;
 use crate::workflow::edit::{ByCommand, Edit, Told};
+use crate::workflow::keys::same_key;
 use crate::workflow::model::{Stored, Workflow, REST};
 
 /// A workflow with what its picture shows of it.
@@ -71,19 +73,24 @@ pub(super) fn told(
         Told::RemovedWith { circles, exits, .. } => (circles.clone(), exits.clone()),
         _ => Default::default(),
     };
+    let mut meant = BTreeSet::new();
+    touched(&edit, &mut meant);
+    let own = of_its_own_key(&was.workflow, &meant);
     let mut by_command = ByCommand::default();
     let there: BTreeSet<u32> = is.workflow.circle_numbers().into_iter().collect();
     for circle in was.circles.difference(&is.circles) {
+        if own.contains(circle) {
+            continue;
+        }
         if there.contains(circle) {
             by_command.circles.push(*circle);
         } else if !circles.contains(circle) {
             circles.push(*circle);
         }
     }
-    let mut meant = BTreeSet::new();
-    taken_by(&edit, &mut meant);
     for id in was.exits.difference(&is.exits) {
-        if meant.contains(id.as_str()) || exits.contains(id) {
+        let of_own = was.exit(id).is_some_and(|exit| own.contains(&exit.from));
+        if of_own || meant.contains(id.as_str()) || exits.contains(id) {
             continue;
         }
         match is.exit(id) {
@@ -105,15 +112,37 @@ pub(super) fn told(
     }
 }
 
-/// The exits `edit` takes away by name.
-fn taken_by<'a>(edit: &'a Edit, exits: &mut BTreeSet<&'a str>) {
+/// The circles of `workflow` that only wait for the release of a key one of the
+/// exits `meant` names: they are part of that exit's box.
+fn of_its_own_key(workflow: &Workflow, meant: &BTreeSet<&str>) -> BTreeSet<u32> {
+    let exits = workflow.exits.iter();
+    let changed = exits.filter(|exit| meant.contains(exit.id.as_str()));
+    let own: Vec<&str> = changed.filter_map(|exit| exit.keys.as_deref()).collect();
+    let is_own = |keys: &str| own.iter().any(|own| same_key(own, keys));
+    let mut circles: BTreeSet<u32> = waits(workflow).into_iter().collect();
+    circles.retain(|circle| {
+        let mut out = workflow.exits_from(*circle);
+        out.all(|exit| exit.keys.as_deref().is_some_and(is_own))
+    });
+    circles
+}
+
+/// The exits `edit` changes or takes away by name.
+fn touched<'a>(edit: &'a Edit, exits: &mut BTreeSet<&'a str>) {
     match edit {
-        Edit::RemoveExit { exit } => {
+        Edit::SetEvent { exit, .. }
+        | Edit::SetSteps { exit, .. }
+        | Edit::SetPieces { exit, .. }
+        | Edit::SetTarget { exit, .. }
+        | Edit::SetExitMs { exit, .. }
+        | Edit::SetStepsOfEnd { exit, .. }
+        | Edit::SetPiecesOfEnd { exit, .. }
+        | Edit::RemoveExit { exit } => {
             exits.insert(exit);
         }
         Edit::Several { edits } => {
             for edit in edits {
-                taken_by(edit, exits);
+                touched(edit, exits);
             }
         }
         _ => {}

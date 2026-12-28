@@ -232,6 +232,27 @@ fn seen(mut place: Place) -> Place {
     place
 }
 
+/// Whether `event` presses a key a box of `removed` did something with, and no
+/// box of `after` does any more.
+fn is_free_now(
+    before: &Workflow,
+    after: &Workflow,
+    removed: &HashSet<String>,
+    event: &Happening,
+) -> bool {
+    let Happening::Press(keys) = event else {
+        return false;
+    };
+    let takes = |exit: &&Exit| {
+        let own = exit.keys.as_deref();
+        let named = own.is_some_and(|own| crate::key_sides::identical_press(own, keys));
+        let does_nothing = exit.to == exit.from && exit.steps.is_empty();
+        exit.on == On::Press && named && !does_nothing
+    };
+    let mut taken = before.exits.iter().filter(takes);
+    taken.any(|exit| removed.contains(&exit.id)) && !after.exits.iter().any(|exit| takes(&exit))
+}
+
 /// What `event` takes and does, for a comparison: all but the next hold time.
 fn told(answer: &crate::workflow::evaluator::Answer) -> impl PartialEq + std::fmt::Debug {
     (
@@ -281,13 +302,18 @@ fn first_difference(
                 Happening::TimePassed => hold.unwrap_or(now).max(now),
                 _ => now + 1,
             };
-            let did = one.step(&place, &event, at);
+            let mut did = one.step(&place, &event, at);
             if did.taken.iter().any(|exit| removed.contains(exit)) {
                 continue;
             }
             let does = other.step(&there, &event, at);
             let mut row = row.clone();
             row.push(format!("{event:?}"));
+            // A key whose last box that does something is gone is the app's in
+            // front again, also during a recording (`ignore` in the rules).
+            if does.to_app && is_free_now(before, after_it, removed, &event) {
+                did.to_app = true;
+            }
             let does_as_much = steps_of(&did) == steps_of(&does)
                 && did.to_app == does.to_app
                 && did.drops_the_work == does.drops_the_work
