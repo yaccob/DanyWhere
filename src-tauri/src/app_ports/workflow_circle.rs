@@ -51,10 +51,7 @@ fn of(app: &AppHandle, keys: &AppSettings, layer: &str) -> (WorkflowCircleNow, S
     );
     let standing = workflows.standing();
     let circle = standing.circle_of(&kept);
-    (
-        WorkflowCircleNow::of(layer, &kept.made.workflow, circle),
-        standing,
-    )
+    (WorkflowCircleNow::of(layer, &kept, circle), standing)
 }
 
 /// Tells the windows and the tray where another circle applies than told

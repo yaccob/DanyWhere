@@ -644,8 +644,9 @@ pub fn switch_to(
     }
     crate::profile_layers::route_flat(settings);
     let target = values_of(settings, id).unwrap_or_else(|| default_values(settings));
-    // The flat copy is the workflow that applies (`workflow::stored`).
-    let target = crate::workflow::stored::followed(settings, target);
+    // The flat copy is the workflow that applies, as its layer has it
+    // (`workflow::stored`).
+    let target = crate::workflow::stored::followed_as_stored(settings, target);
     settings.active_profile_id = id.to_string();
     let changes = SwitchChanges {
         model_changed: target.selected_model != settings.selected_model,

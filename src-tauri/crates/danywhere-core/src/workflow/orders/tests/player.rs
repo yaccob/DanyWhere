@@ -117,11 +117,17 @@ impl Player {
             return;
         };
         let starts = |step: &Step| STARTS.iter().any(|(start, _)| *start == step.action);
-        // Every workflow here has one start at rest, which its key and the
-        // command both ask for.
-        let asks = self.exits.iter().any(|start| {
-            let same = main_key(&named(start)) == main_key(&named(&exit)) && start.on == exit.on;
-            same && start.from == REST && start.steps.iter().any(starts)
+        // The first start at rest is the one a command asks for too.
+        let at_rest = |start: &&Exit| start.from == REST && start.steps.iter().any(starts);
+        let mut asked = self.exits.iter().filter(at_rest);
+        let asked = asked.find(|start| {
+            main_key(&named(start)) == main_key(&named(&exit)) && start.on == exit.on
+        });
+        let mut keys = self.exits.iter().filter(at_rest);
+        let first = keys.find(|start| start.on == On::Press).map(named);
+        let start = asked.map(|start| match (&start.on, first) {
+            (On::Press, Some(first)) if main_key(&first) != main_key(&named(start)) => named(start),
+            _ => "start".to_string(),
         });
         let before = self.state;
         let actions = Actions {
@@ -130,7 +136,7 @@ impl Player {
                 exit: exit.id,
                 on: exit.on,
                 keys: exit.keys,
-                start: asks.then(|| "start".to_string()),
+                start,
             },
             steps: exit.steps,
         };

@@ -14,8 +14,8 @@ use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 #[derive(Debug, Clone)]
 pub(super) struct Own {
     binding_id: String,
-    /// Else it waits for the dictation at work.
-    began: bool,
+    /// Its dictation, once it began; else it waits for the one at work.
+    began: Option<DictationNr>,
     /// It records the spoken instruction.
     instructs: bool,
     /// The key that cut it to its instruction, as long as it is down and no
@@ -26,7 +26,26 @@ pub(super) struct Own {
 impl Own {
     /// Its binding, once it runs.
     pub(super) fn binding_id(&self) -> Option<String> {
-        self.began.then(|| self.binding_id.clone())
+        self.began.map(|_| self.binding_id.clone())
+    }
+
+    /// The key that cut it, as long as it is down and no tap, and since when.
+    pub(super) fn cut_since(&self) -> Option<(&str, u64)> {
+        let (_, keys, since_ms) = self.cut_by.as_ref()?;
+        Some((keys, *since_ms))
+    }
+
+    pub(super) fn cut_since_mut(&mut self) -> Option<(&str, &mut u64)> {
+        let (_, keys, since_ms) = self.cut_by.as_mut()?;
+        Some((keys, since_ms))
+    }
+
+    /// The microphone couldn't be cut: it records the text on, and its key
+    /// may cut it again.
+    pub(super) fn not_cut(&mut self) -> Option<DictationNr> {
+        self.instructs = false;
+        self.cut_by = None;
+        self.began
     }
 }
 
@@ -67,7 +86,7 @@ impl ByRules {
         ends: Option<EndChoice>,
         effects: &mut Vec<Effect>,
     ) {
-        let waits = self.own.as_ref().is_some_and(|own| !own.began);
+        let waits = self.own.as_ref().is_some_and(|own| own.began.is_none());
         let records = self.own.is_some() || self.orders.recorder() != Recorder::Nothing;
         let command = self.as_command(&binding_id, ends.as_ref());
         if let Some(name) = command.filter(|_| !records) {
@@ -77,14 +96,14 @@ impl ByRules {
         }
         match (ends, records) {
             (Some(_), true) if waits => self.own = None,
-            (Some(end), true) => self.end_from_outside(end, effects),
+            (Some(end), true) => self.end_from_outside(self.end_as_begun(end), effects),
             (None, true) => {}
             // Only what a person asks for again is waited for.
             (None, false) if self.orders.at_work() => {}
             (_, false) => {
                 self.own = Some(Own {
                     binding_id,
-                    began: false,
+                    began: None,
                     instructs: false,
                     cut_by: None,
                 });
@@ -95,11 +114,11 @@ impl ByRules {
 
     /// The recording of one's own that waits begins, once nothing is at work.
     pub(super) fn begin_own(&mut self, effects: &mut Vec<Effect>) {
-        let Some(own) = self.own.as_mut().filter(|own| !own.began) else {
+        let Some(own) = self.own.as_mut().filter(|own| own.began.is_none()) else {
             return;
         };
-        if self.orders.begins_outside().is_some() {
-            own.began = true;
+        if let Some(nr) = self.orders.begins_outside() {
+            own.began = Some(nr);
             effects.push(Effect::Start {
                 binding_id: own.binding_id.clone(),
                 hotkey_string: String::new(),
@@ -133,7 +152,7 @@ impl ByRules {
             }
         }
         // The workflow rests meanwhile, but knows what goes up.
-        let Some(keys) = pressed(event).filter(|_| own.began) else {
+        let Some(keys) = pressed(event).filter(|_| own.began.is_some()) else {
             return pressed(event).is_some();
         };
         let presses = |exit: &&Exit| {
@@ -194,6 +213,7 @@ impl ByRules {
     /// The microphone and the run are apart: the recording of `binding_id`
     /// ends with what it holds, also one the run knows nothing of.
     pub(super) fn ends_by_itself(&mut self, binding_id: String, effects: &mut Vec<Effect>) {
+        self.past = None;
         self.end_from_outside(EndChoice::InsertOnly, effects);
         if effects.is_empty() {
             self.at_work = Some(self.orders.at_work_from_outside());

@@ -89,7 +89,7 @@ impl Page {
     }
 
     /// The exits a key takes that the picture doesn't show.
-    fn hidden(&self) -> BTreeSet<String> {
+    pub(super) fn hidden(&self) -> BTreeSet<String> {
         self.hidden_in(&self.drawn())
     }
 

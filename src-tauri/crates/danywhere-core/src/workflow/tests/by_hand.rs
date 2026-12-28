@@ -14,6 +14,7 @@ use super::view::settings_on;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::complete::testing::as_in_the_files;
 use crate::workflow::view::view;
 use crate::workflow::{page, stored};
 
@@ -154,6 +155,10 @@ pub(crate) fn settings_after_each_change() -> Vec<(String, AppSettings)> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../src/components/settings/workflow/testdata/byHand.json");
     let hands: Hands = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    as_in_the_files(|| after_each_change(&hands))
+}
+
+fn after_each_change(hands: &Hands) -> Vec<(String, AppSettings)> {
     let mut known = std::collections::BTreeSet::new();
     let mut all = Vec::new();
     for (name, hand) in &hands.hands {
@@ -191,7 +196,7 @@ fn what_the_component_tests_change_by_hand_is_what_this_program_makes_of_it() {
         Some("added") => &kept,
         _ => &nothing,
     };
-    let now = played(&kept, known);
+    let now = as_in_the_files(|| played(&kept, known));
     if writing.is_some() {
         std::fs::write(&path, serde_json::to_string(&now).unwrap() + "\n").unwrap();
         return;

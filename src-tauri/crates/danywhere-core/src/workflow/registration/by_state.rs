@@ -5,9 +5,11 @@
 //!
 //! No rule stands here. [`KeysNow::at`] asks the evaluator of each key the
 //! workflow names what its press would do in this very place
-//! ([`Evaluator::pressed_exit`]), so a state that only waits for releases, a
-//! start that waits for the last dictation, and a key pressed with a modifier
-//! that is still down come out as the run takes them. What a system or a
+//! ([`Evaluator::pressed_exit`]), so a state that only waits for releases and
+//! a key pressed with a modifier that is still down come out as the run takes
+//! them. While a start waits for the last dictation nothing is recorded yet,
+//! and the place is the one it was asked for in: its keys stay registered,
+//! whatever has asked, and none of them reaches the app in front. What a system or a
 //! keyboard library can't do is asked where it is known
 //! (`key_combo::registration`, [`library_takes`]):
 //! - a key is held back from the app in front only where its exit begins a
@@ -17,10 +19,11 @@
 //!   back;
 //! - on Linux a recording registers only what it could without this list.
 //!
-//! Two keys are registered beyond the exits of the state:
+//! Beyond the exits of the state are registered:
 //! - the combinations on a main key that is down, by what they do once it is
 //!   up: whoever types the same key again quickly may be faster than the
 //!   release, which waits for a bounce (`key_reports`);
+//! - during a recording one that brings back the state it leads back to;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
 //!   (`key_lock`).
@@ -30,7 +33,7 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::key_sides::{recorded_string, same_press};
 use crate::workflow::evaluator::{Evaluator, Place};
-use crate::workflow::keys::{normalized, of_kinds, Keys};
+use crate::workflow::keys::{normalized, of_kinds};
 use crate::workflow::keys_at::StatePhase;
 
 /// How a combination is registered with the keyboard library.
@@ -59,8 +62,8 @@ pub struct KeyNow {
     pub ends: bool,
     /// Its press goes on to the spoken instruction.
     pub cuts: bool,
-    /// Its exit is one of rest, where a key types as long as nothing says
-    /// otherwise.
+    /// It is one of rest, where a key types as long as nothing says otherwise,
+    /// also in a state that only ignores it.
     types: bool,
 }
 
@@ -72,21 +75,13 @@ pub struct KeysNow {
     phase: StatePhase,
 }
 
-/// The kinds of modifiers as `keys::kinds` numbers them, as subsets of
-/// `among`: every one but none.
-fn subsets(among: u8) -> impl Iterator<Item = u8> {
-    (1..=among).filter(move |some| some & !among == 0)
-}
-
 impl KeysNow {
-    /// What `place` needs, where the exits `left_out` names count as not
-    /// drawn ([`Evaluator::step_without`]) and `held` are the combinations
-    /// down as they were reported. `platform` says how modifiers are written.
+    /// What `place` needs, where `held` are the combinations down as they were
+    /// reported. `platform` says how modifiers are written.
     pub fn at(
         evaluator: &Evaluator,
         place: &Place,
         held: &[String],
-        left_out: impl Fn(&Exit) -> bool,
         platform: KeyPlatform,
     ) -> Self {
         let mut found = Self {
@@ -94,42 +89,35 @@ impl KeysNow {
             phase: evaluator.records(place.state),
         };
         for keys in held {
-            found.put(KeyNow {
-                combo: keys.clone(),
-                exit: None,
-                secret_ms: None,
-                ends: false,
-                cuts: false,
-                types: false,
-            });
+            found.put(KeyNow::only_down(keys));
+        }
+        // Down again, they bring back the state that lasts while they are.
+        for keys in evaluator.keys_of_the_origin(place) {
+            found.put(KeyNow::only_down(keys));
         }
         let names = evaluator.press_names();
         let mut add = |place: &Place, combo: &str| {
-            if let Some(exit) = evaluator.pressed_exit(place, combo, &left_out) {
+            if let Some(exit) = evaluator.pressed_exit(place, combo, |_| false) {
                 found.put(KeyNow::of(evaluator, exit, combo));
             }
         };
         for name in &names {
             add(place, name);
         }
-        let modifiers = evaluator.modifiers_from_before(place);
-        for (name, extra) in names.iter().flat_map(|name| {
-            let own = Keys::of(name);
-            let free = own.map_or(0, |own| modifiers & !own.modifiers());
-            subsets(free).map(move |extra| (name, extra))
-        }) {
-            if let Ok(hotkey) = name.trim().parse::<Hotkey>() {
-                let modifiers = hotkey.modifiers | of_kinds(extra);
-                add(
-                    place,
-                    &recorded_string(
-                        Hotkey {
-                            modifiers,
-                            ..hotkey
-                        },
-                        platform,
-                    ),
-                );
+        for name in &names {
+            let Some(exit) = evaluator.pressed_exit(place, name, |_| false) else {
+                continue;
+            };
+            let Ok(hotkey) = name.trim().parse::<Hotkey>() else {
+                continue;
+            };
+            for more in evaluator.modifiers_more(place, exit) {
+                let modifiers = hotkey.modifiers | of_kinds(more);
+                let with_them = Hotkey {
+                    modifiers,
+                    ..hotkey
+                };
+                add(place, &recorded_string(with_them, platform));
             }
         }
         for down in &place.down {
@@ -219,7 +207,20 @@ impl KeyNow {
             secret_ms: does(Action::StartSecret).then(|| evaluator.hold_ms_after(exit)),
             ends: does(Action::StopRecording) && !cuts,
             cuts,
-            types: exit.from == REST,
+            types: exit.from == REST
+                || (evaluator.ignores(exit) && evaluator.is_pressed_at_rest(combo)),
+        }
+    }
+
+    /// One whose press does nothing by itself.
+    fn only_down(combo: &str) -> Self {
+        Self {
+            combo: combo.to_string(),
+            exit: None,
+            secret_ms: None,
+            ends: false,
+            cuts: false,
+            types: false,
         }
     }
 
@@ -424,7 +425,7 @@ pub fn heard(
             state,
             ..Place::rest()
         };
-        let now = KeysNow::at(&evaluator, &place, &[], |_| false, platform);
+        let now = KeysNow::at(&evaluator, &place, &[], platform);
         heard.extend(
             now.on(platform, library, today)
                 .filter_map(|key| key.exit.clone()),

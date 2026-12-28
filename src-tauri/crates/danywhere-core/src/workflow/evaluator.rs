@@ -22,7 +22,7 @@ use super::keys::Keys;
 use super::keys_at::StatePhase;
 use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
 use super::rules::{
-    event_id, rules, KeyIs, Leads, Lost, Recording, Then, Unanswered, Unless, Whose,
+    event_id, rules, CutWith, KeyIs, Leads, Lost, Recording, Then, Unanswered, Unless, Whose,
 };
 
 /// Where a workflow is: a state and the keys down.
@@ -49,6 +49,16 @@ pub struct Origin {
     pub state: u32,
     /// The keys, as they were reported ([`Down::reported`]).
     pub down: Vec<String>,
+    /// The state without what the keys did that went up since.
+    #[serde(default, skip_serializing_if = "is_rest_state")]
+    pub stood: u32,
+    /// Those keys, in the order they went up.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gone: Vec<Down>,
+}
+
+fn is_rest_state(state: &u32) -> bool {
+    *state == REST
 }
 
 /// A key of the workflow's that is down.
@@ -191,6 +201,12 @@ pub struct Answer {
 }
 
 impl Answer {
+    /// Whether the event did nothing at `before`, where it happened: no exit
+    /// took it, or one that says that the state ignores it.
+    pub fn does_nothing_at(&self, before: &Place) -> bool {
+        self.acts.is_empty() && self.place.state == before.state
+    }
+
     fn nothing_at(place: &Place) -> Self {
         Self {
             place: place.clone(),
@@ -232,6 +248,10 @@ pub struct Evaluator {
     names: HashMap<String, Option<Keys>>,
     /// The exits whose key goes on to the app in front.
     hands_on: HashSet<String>,
+    /// With which modifiers more the key counts that cuts a recording.
+    cut_with: CutWith,
+    /// The modifiers, by kind, of each key that holds a recording.
+    holding: Vec<u8>,
 }
 
 /// What `event` at `at_ms` does in `workflow` at `place`.
@@ -263,7 +283,19 @@ impl Evaluator {
             recorded,
             names,
             hands_on,
+            cut_with: rules().cut_with(),
+            holding: super::registration::holding_modifiers(workflow)
+                .into_iter()
+                .map(super::keys::kinds)
+                .collect(),
         }
+    }
+
+    /// The same by another value of `which_exit`.
+    #[cfg(test)]
+    pub(super) fn cutting_with(mut self, cut_with: CutWith) -> Self {
+        self.cut_with = cut_with;
+        self
     }
 
     /// What `event` at `at_ms` does at `place`.
@@ -349,6 +381,8 @@ impl Evaluator {
         place.origin = Origin {
             state: place.state,
             down: down.collect(),
+            stood: place.state,
+            gone: Vec::new(),
         };
         if place.down.is_empty() {
             place.quiet = place.state;
@@ -363,11 +397,56 @@ impl Evaluator {
             return;
         };
         origin.down.remove(at);
-        let mut ways = self.ways_from(origin.state).iter();
-        let way = ways.find(|way| self.waits(way, &On::Release, down));
-        if let Some(way) = way.filter(|way| self.recording(way.exit.to) == Recording::None) {
-            origin.state = way.exit.to;
+        // Only which key it is matters from here on.
+        origin.gone.push(Down {
+            since_ms: 0,
+            held: false,
+            held_back: false,
+            began: false,
+            ..down.clone()
+        });
+        origin.state = self.led_on(origin.stood, &origin.gone);
+    }
+
+    /// Where the releases of `gone` lead from `state`, by exits that only lead
+    /// from one state without a recording to another.
+    fn led_on(&self, state: u32, gone: &[Down]) -> u32 {
+        gone.iter().fold(state, |state, down| {
+            let mut ways = self.ways_from(state).iter();
+            let way = ways.find(|way| self.waits(way, &On::Release, down));
+            let only_leads = |way: &&Way| {
+                way.exit.steps.is_empty() && self.recording(way.exit.to) == Recording::None
+            };
+            way.filter(only_leads).map_or(state, |way| way.exit.to)
+        })
+    }
+
+    /// Where a recording at `place` came from with `keys` down there again,
+    /// and that key, where its release led on from there: a state that lasts
+    /// while a key is down is back with it (`origin_again`).
+    fn origin_again(&self, place: &Place, keys: &str) -> Option<(Origin, Down)> {
+        if matches!(
+            self.recording(place.state),
+            Recording::None | Recording::Secret
+        ) {
+            return None;
         }
+        let mut origin = place.origin.clone();
+        let is_it = |down: &Down| crate::key_sides::identical_press(&down.reported, keys);
+        let at = origin.gone.iter().rposition(is_it)?;
+        let down = origin.gone.remove(at);
+        let before = origin.state;
+        origin.state = self.led_on(origin.stood, &origin.gone);
+        origin.down.push(down.reported.clone());
+        (origin.state != before).then_some((origin, down))
+    }
+
+    /// The keys that went up during the recording at `place` and that, down
+    /// again, change where it leads back to: whoever registers the keys has to
+    /// hear them, though they do nothing else.
+    pub fn keys_of_the_origin<'p>(&'p self, place: &'p Place) -> impl Iterator<Item = &'p str> {
+        let gone = place.origin.gone.iter().map(|down| down.reported.as_str());
+        gone.filter(|keys| self.origin_again(place, keys).is_some())
     }
 
     /// When the next hold time an exit waits for passes at `place`.
@@ -516,6 +595,20 @@ impl Evaluator {
         names
     }
 
+    /// Whether `exit` says that its state ignores the key.
+    pub fn ignores(&self, exit: &Exit) -> bool {
+        rules().ignores(exit)
+    }
+
+    /// Whether rest has an exit for a press of that very combination.
+    pub fn is_pressed_at_rest(&self, keys: &str) -> bool {
+        self.ways_from(REST).iter().any(|way| {
+            let named = way.exit.keys.as_deref();
+            way.exit.on == On::Press
+                && named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
+        })
+    }
+
     /// The exit a press of `keys` would take at `place`, one for that very
     /// key and none for any other: what [`Self::step_without`] makes of it,
     /// for whoever registers the keys. None where it goes to the app in
@@ -599,19 +692,38 @@ impl Evaluator {
         time.and_then(|way| way.exit.ms).unwrap_or(self.hold_ms)
     }
 
+    /// The sets of modifiers, by kind, with any of which more than it names the
+    /// press `exit` counts at `place` (`which_exit`).
+    pub fn modifiers_more(&self, place: &Place, exit: &Exit) -> Vec<u8> {
+        let named = exit.keys.as_deref().and_then(|keys| self.read(keys));
+        let own = named.map_or(0, |keys| keys.modifiers());
+        if self.cuts_with_a_holding_key_s(place, exit) {
+            let more = self.holding.iter().map(|held| held & !own);
+            return more.filter(|more| *more != 0).collect();
+        }
+        let free = self.modifiers_from_before(place) & !own;
+        (1..=free).filter(|some| some & !free == 0).collect()
+    }
+
+    fn cuts_with_a_holding_key_s(&self, place: &Place, exit: &Exit) -> bool {
+        let cuts = |step: &Step| step.action == Action::StartInstruction;
+        self.cut_with == CutWith::ModifiersOfAHoldingKey
+            && matches!(self.recording(place.state), Recording::Text)
+            && exit.steps.iter().any(cuts)
+    }
+
     /// The modifiers, by kind, that count at `place` as down from an earlier
-    /// combination (`which_exit`): those of the combinations still down, and
-    /// while a recording shows also those a finger may have left there, for
-    /// the key that goes on to the instruction. The key of a secret recording
-    /// was only typed where another one follows, and its modifiers with it.
-    pub fn modifiers_from_before(&self, place: &Place) -> u8 {
+    /// combination (`which_exit`): while a recording shows those a finger may
+    /// have left there, else only one that is itself a key that is down.
+    fn modifiers_from_before(&self, place: &Place) -> u8 {
         let recording = self.recording(place.state);
         if !matches!(recording, Recording::None | Recording::Secret) {
             return place.modifiers;
         }
         let down = place.down.iter().filter(|down| !down.began);
-        let theirs = down.filter_map(|down| self.read(&down.reported));
-        place.modifiers & theirs.fold(0, |all, keys| all | keys.modifiers())
+        let alone =
+            down.filter_map(|down| self.read(&down.reported).filter(|keys| !keys.has_main()));
+        place.modifiers & alone.fold(0, |all, keys| all | keys.modifiers())
     }
 
     /// The exit a press of `keys`, which are up, takes at the place of
@@ -650,7 +762,21 @@ impl Evaluator {
             return;
         }
         let modifiers = self.read(keys).map_or(0, |keys| keys.modifiers());
-        let Some(exit) = self.press_takes(answer, keys, left_out) else {
+        let again = self.origin_again(&answer.place, keys);
+        let exit = self.press_takes(answer, keys, left_out);
+        if let Some((origin, down)) = again {
+            answer.place.origin = origin;
+            if exit.is_none_or(|exit| rules().ignores(exit)) {
+                // Down for its release there; its hold time is no event.
+                answer.place.down.push(Down {
+                    since_ms: at_ms,
+                    held: true,
+                    ..down
+                });
+                return;
+            }
+        }
+        let Some(exit) = exit else {
             answer.to_app = true;
             return;
         };
@@ -703,7 +829,12 @@ impl Evaluator {
                 return None;
             }
             let last = place.down.last()?.reported.clone();
+            let before = ahead.acts.len();
             self.release(&mut ahead, &last);
+            if ahead.acts.len() != before {
+                // More than leading on, which only the release itself does.
+                return None;
+            }
             ahead.let_go.push(last);
             if ahead.refused.is_some() {
                 return None;
@@ -753,10 +884,10 @@ impl Evaluator {
             return Some(&way.exit);
         }
         let pressed = self.read(keys)?;
-        let before = self.modifiers_from_before(place);
         let without = presses().filter_map(|way| {
             let own = way.keys.as_ref()?;
-            own.is_with(&pressed, before)
+            let mut more = self.modifiers_more(place, &way.exit).into_iter();
+            more.any(|more| own.is_with_all(&pressed, more))
                 .then(|| (own.modifiers().count_ones(), way))
         });
         // The first of the closest ones, in the order of the exits.
@@ -782,7 +913,8 @@ impl Evaluator {
                 // The state it left has the key down, which it isn't any more.
                 answer.place.origin = Origin {
                     state: answer.place.quiet,
-                    down: Vec::new(),
+                    stood: answer.place.quiet,
+                    ..Origin::default()
                 };
             }
             return;
@@ -897,6 +1029,19 @@ impl Evaluator {
             }
         }
         let after = self.recording(answer.place.state);
+        if before != Recording::None && after == Recording::None {
+            // Back in the state it began in, or another, a key that went up
+            // meanwhile is as if it went up there.
+            let place = &mut answer.place;
+            let mut gone = place.origin.gone.clone();
+            gone.retain(|gone| {
+                !place
+                    .down
+                    .iter()
+                    .any(|down| self.same(&down.keys, &gone.keys))
+            });
+            place.state = self.led_on(place.state, &gone);
+        }
         let begins = before == Recording::None && after != Recording::None;
         if begins {
             answer
@@ -927,22 +1072,21 @@ fn let_go_but(answer: &mut Answer, now: Option<KeyIs>, but: &[String]) {
 /// (`ignore` in the rules).
 fn hands_on(workflow: &Workflow, recorded: &HashMap<u32, Recording>) -> HashSet<String> {
     let presses = || workflow.exits.iter().filter(|exit| exit.on == On::Press);
-    let does_something = |keys: &str| {
-        let mut others = presses().filter(|exit| !rules().ignores(exit));
-        others.any(|other| {
+    let is_idle = |exit: &Exit| {
+        let records = recorded.get(&exit.from).copied();
+        records.is_none_or(|records| records == Recording::None)
+    };
+    let is_taken = |keys: &str| {
+        let mut takes = presses().filter(|exit| !rules().ignores(exit) || is_idle(exit));
+        takes.any(|other| {
             let named = other.keys.as_deref();
             named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
         })
     };
     let hands_on = |exit: &&Exit| {
         rules().hands_on(exit, |case| match case {
-            Unless::NamedStateWithoutRecording => {
-                let records = recorded.get(&exit.from).copied();
-                exit.from != REST && records.is_none_or(|records| records == Recording::None)
-            }
-            Unless::DoesSomethingInAnotherState => {
-                exit.from != REST && exit.keys.as_deref().is_some_and(does_something)
-            }
+            Unless::StateWithoutRecording => is_idle(exit),
+            Unless::TakenInAnotherState => exit.keys.as_deref().is_some_and(is_taken),
         })
     };
     let found = presses().filter(hands_on);

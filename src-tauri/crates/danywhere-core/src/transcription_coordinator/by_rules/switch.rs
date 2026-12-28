@@ -48,6 +48,12 @@ impl Homes {
         self.before = None;
     }
 
+    /// Where each of them is.
+    pub(super) fn places(&mut self) -> impl Iterator<Item = &mut Place> {
+        let before = self.before.iter_mut().map(|(_, _, place)| place);
+        self.homes.iter_mut().map(|(_, place)| place).chain(before)
+    }
+
     pub(super) fn all(&self) -> impl Iterator<Item = (&Arc<Ready>, &Place)> {
         self.homes.iter().map(|(ready, place)| (ready, place))
     }
@@ -75,7 +81,7 @@ fn leads_on(ready: &Ready, place: &mut Place, event: &Happening, at_ms: u64) {
 
 /// Where a recording cancelled at `place` leads: the state it began in, with
 /// the keys down in it that still are.
-fn at_the_origin(place: &Place) -> Place {
+pub(super) fn at_the_origin(place: &Place) -> Place {
     let is_there = |down: &&Down| place.origin.down.contains(&down.reported);
     let down = place.down.iter().filter(is_there);
     let down = down.map(|down| Down {
@@ -93,7 +99,7 @@ impl ByRules {
     /// The keys of `kept`, the workflow of `layer`, apply from `at` on. What
     /// happened by then happened in the workflow before: what that carries
     /// out.
-    pub(in super::super) fn follows(
+    pub(super) fn follow(
         &mut self,
         kept: Option<&Arc<Kept>>,
         layer: Option<&str>,
@@ -109,6 +115,21 @@ impl ByRules {
         }
         self.applies(Some((kept.clone(), layer.map(str::to_string))));
         effects
+    }
+
+    /// `end`, which the app read in the profile whose keys apply, in the ids
+    /// of the one the recording began in, where the dictation's end looks it
+    /// up.
+    pub(super) fn end_as_begun(&self, end: EndChoice) -> EndChoice {
+        let applies = self.homes.applies.as_ref().map(|(kept, _)| kept);
+        let here = applies.or(self.ready.as_ref().map(|ready| &ready.kept));
+        let began = self.runs.as_ref().map(|runs| &runs.began.kept);
+        match (began, here) {
+            (Some(began), Some(here)) if !Arc::ptr_eq(began, here) => {
+                crate::end_keys::as_begun(&began.values, &here.values, &end).unwrap_or(end)
+            }
+            _ => end,
+        }
     }
 
     /// A run at rest, in the workflow whose keys apply.
@@ -139,7 +160,9 @@ impl ByRules {
         // A start that waits belongs to the workflow it was asked for in, and
         // its key's release means what it means there.
         let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
-        if self.records() && (waits || !anew) {
+        let held = self.place.down.iter().any(|down| down.began);
+        self.held_since_it_waited &= held;
+        if self.records() && (waits || self.held_since_it_waited || !anew) {
             return;
         }
         let same_layer = self.layer == layer;
@@ -171,6 +194,26 @@ impl ByRules {
         if let Some((ready, place)) = known {
             self.ready = Some(ready);
             self.stands_at(place);
+        }
+    }
+
+    /// The key of a start that waits goes up while another profile's keys apply:
+    /// if it starts one there as well, what its release means there counts.
+    pub(super) fn waits_no_more_for(&mut self, event: &Happening) {
+        let Happening::Release(keys) = event else {
+            return;
+        };
+        let is_it = |down: &Down| down.began && crate::workflow::keys::same_key(&down.keys, keys);
+        let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
+        if !waits || !self.place.down.iter().any(is_it) {
+            return;
+        }
+        let Some((kept, layer)) = self.homes.applies.clone() else {
+            return;
+        };
+        let here = self.ready.as_ref();
+        if here.is_some_and(|ready| !same_workflow(&ready.kept, &kept)) {
+            self.goes_on_in(&kept, layer);
         }
     }
 

@@ -153,10 +153,11 @@ struct EventRule {
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Unless {
-    /// In a named state in which nothing is recorded.
-    NamedStateWithoutRecording,
-    /// Where that very combination does something in another state.
-    DoesSomethingInAnotherState,
+    /// In a state in which nothing is recorded.
+    StateWithoutRecording,
+    /// Where that very combination does something in another state, or one
+    /// without a recording ignores it, which takes it from the app too.
+    TakenInAnotherState,
 }
 
 /// Where an event leads for which a state has no exit.
@@ -275,10 +276,22 @@ struct Case {
     stored_as: Option<String>,
 }
 
-/// A rule of the keys; only the one of a lost release says more than words.
+/// A rule of the keys; most say it in words alone.
 #[derive(Deserialize)]
 struct KeyRule {
     lost_release: Option<LostRelease>,
+    cut_with: Option<CutWith>,
+}
+
+/// With which modifiers more than its exit names the key counts that goes on
+/// from a recording that shows to its instruction.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum CutWith {
+    /// Those of any key that holds a recording, down before or pressed anew.
+    ModifiersOfAHoldingKey,
+    /// Those still down from an earlier combination, as for any other key.
+    ModifiersStillDown,
 }
 
 /// What a press of a key that is down means where whoever reports the keys
@@ -365,6 +378,12 @@ impl Rules {
     pub fn pressed(&self, exit: &Exit) -> KeyIs {
         let rule = self.press_by(exit);
         rule.and_then(|rule| rule.changes.key).unwrap_or(KeyIs::Up)
+    }
+
+    /// With which modifiers more the key counts that cuts a recording.
+    pub fn cut_with(&self) -> CutWith {
+        let found = self.keys.iter().find_map(|rule| rule.cut_with);
+        found.unwrap_or(CutWith::ModifiersStillDown)
     }
 
     /// Whether `exit` says that its state ignores the key.

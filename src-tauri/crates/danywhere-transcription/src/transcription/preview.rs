@@ -30,7 +30,12 @@ impl TranscriptionManager {
     /// `settings`, whose model `holder` holds, so that it gets the audio
     /// anyway: the answer the overlay's cloud gives
     /// (`danywhere_core::server_sign`).
+    /// Not one that is to stay here while it is spoken
+    /// (`danywhere_core::step_models::stays_while_spoken`).
     fn server_transcribes(&self, settings: &AppSettings, holder: &Holder) -> bool {
+        if danywhere_core::step_models::stays_while_spoken(settings) {
+            return false;
+        }
         self.host.server.as_deref().is_some_and(|server| {
             audio_goes_to_server(
                 settings,
@@ -198,7 +203,7 @@ impl TranscriptionManager {
                 "Live preview: the preview's model shows this dictation's words \
                  (language '{}') beside model '{}'",
                 language.unwrap_or("left to it"),
-                settings.selected_model
+                danywhere_core::model_choice::for_log(&settings.selected_model)
             );
             self.stream_active.store(true, Ordering::Release);
         } else {

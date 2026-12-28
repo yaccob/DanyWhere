@@ -39,10 +39,12 @@ use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, O
 pub(super) mod beside;
 pub(super) mod control;
 pub(super) mod decided_by;
+mod late;
+use late::Past;
 mod outside;
 use outside::Own;
 mod switch;
-use switch::Homes;
+use switch::{at_the_origin, Homes};
 mod tells;
 
 /// Before the first moment it counts from, so that a key's stamp a little
@@ -246,6 +248,9 @@ pub(super) struct ByRules {
     homes: Homes,
     /// The workflow the start that waits was asked for in.
     asked_in: Option<Arc<Ready>>,
+    /// The recording waited, and its key is down since: the workflow it was
+    /// asked for in decides until that is up.
+    held_since_it_waited: bool,
     /// The recording that belongs to no workflow.
     own: Option<Own>,
     /// What this press may do where it has no exit: end a recording whose
@@ -272,6 +277,8 @@ pub(super) struct ByRules {
     now_ms: u64,
     /// How often the net caught something ([`outside`]).
     pub(super) torn: u32,
+    /// What was heard since a key that is down went down ([`late`]).
+    past: Option<Arc<Past>>,
 }
 
 impl Default for ByRules {
@@ -282,6 +289,7 @@ impl Default for ByRules {
             place: Place::rest(),
             homes: Homes::default(),
             asked_in: None,
+            held_since_it_waited: false,
             own: None,
             way_out: false,
             reports: KeyReports::new(LostRelease::ReleaseFirst),
@@ -296,20 +304,26 @@ impl Default for ByRules {
             t0: None,
             now_ms: 0,
             torn: 0,
+            past: None,
         }
     }
 }
 
 impl ByRules {
-    /// What is carried out for `heard` at `at`, and for what waited until
-    /// then.
-    pub(super) fn hears(&mut self, heard: Heard, at: Instant) -> Vec<Effect> {
+    /// [`Self::hears`] of what came in time.
+    fn hear(&mut self, heard: Heard, at: Instant) -> Vec<Effect> {
         self.now_ms = self.ms(at).max(self.now_ms);
+        // A cut that fails says so at once.
+        if !matches!(heard, Heard::NotCut) {
+            self.before_cut = None;
+        }
         let mut effects = Vec::new();
         match heard {
             Heard::Key { keys, what } => {
                 if let What::Down(down) = what {
-                    let is_it = |held: &String| crate::key_sides::same_press(held, &keys);
+                    // Also as part of another combination, which the library
+                    // may not hold back.
+                    let is_it = |held: &String| crate::workflow::keys::same_key(held, &keys);
                     self.held_back.retain(|held| !is_it(held));
                     if down.hold_reported {
                         self.held_back.push(keys.clone());
@@ -386,7 +400,7 @@ impl ByRules {
     fn is_locked(&self) -> bool {
         let held = self.runs.as_ref().is_some_and(|runs| runs.held);
         let is_down = self.place.down.iter().any(|down| down.began);
-        !(held && is_down && self.is_held())
+        !(held && is_down)
     }
 
     /// Whether a key holds the recording: letting go of the keys down, now
@@ -502,6 +516,7 @@ impl ByRules {
                 self.session = None;
                 if let Some(nr) = self.at_work.take() {
                     let orders = self.orders.worked(nr);
+                    self.held_since_it_waited = !orders.is_empty();
                     self.carry_out(orders, effects);
                 }
                 self.begin_own(effects);
@@ -514,6 +529,10 @@ impl ByRules {
                     self.orders.broke_off(runs.nr);
                     self.happens(&Happening::Fail, now, effects);
                 }
+            }
+            Heard::NotCut if self.own.is_some() => {
+                let nr = self.own.as_mut().and_then(Own::not_cut);
+                nr.into_iter().for_each(|nr| self.orders.not_cut(nr));
             }
             Heard::NotCut => {
                 if let Some(runs) = &self.runs {
@@ -540,6 +559,7 @@ impl ByRules {
 
     /// `event` happens in the workflow at `at_ms`.
     fn happens(&mut self, event: &Happening, at_ms: u64, effects: &mut Vec<Effect>) {
+        self.waits_no_more_for(event);
         let Some(ready) = self.ready.clone() else {
             // Whoever cancels is heard before any key was, too.
             if *event == Happening::Cancel {
@@ -556,14 +576,24 @@ impl ByRules {
             let exit = ready.exit(id);
             exit.is_some_and(|exit| self.orders.meets(&self.actions(exit)) == Meets::BreaksOff)
         };
-        if answer.taken.iter().any(breaks_off) {
+        if answer.taken.iter().any(breaks_off)
+            || (answer.acts.is_empty()
+                && answer.place.state == self.place.state
+                && pressed(event).is_some_and(|keys| self.takes_back(&ready, keys)))
+        {
+            self.orders.give_up_waiting();
+            answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
+        } else if answer.does_nothing_at(&self.place)
+            && pressed(event).is_some_and(|keys| self.takes_back(&ready, keys))
+        {
             self.orders.give_up_waiting();
             answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
         }
         if let Some(refused) = &answer.refused {
             info!("The workflow's exit {refused} has a step unknown here");
         }
-        if pressed(event).is_some() && answer.to_app && self.leaves_by_way_out() {
+        let nothing = answer.does_nothing_at(&self.place);
+        if pressed(event).is_some() && (nothing || answer.to_app) && self.leaves_by_way_out() {
             self.end_from_outside(EndChoice::InsertOnly, effects);
             return;
         }
@@ -573,7 +603,9 @@ impl ByRules {
             _ => self.orders_for(&ready, event, &answer.acts),
         };
         let cuts = |order: &Order| matches!(order, Order::Cut { .. });
-        self.before_cut = orders.iter().any(cuts).then(|| self.place.clone());
+        if orders.iter().any(cuts) {
+            self.before_cut = Some(self.place.clone());
+        }
         self.stands_after(answer);
         self.homes.moved();
         let at = effects.len();
@@ -616,6 +648,20 @@ impl ByRules {
                 }
         };
         exits.find(same).and_then(|exit| ready.starts(exit))
+    }
+
+    /// Whether a press of `keys`, which does nothing where the run is, takes
+    /// the start back that waits: where that was asked for, the press asks for
+    /// the same one (`heard_while_waiting`).
+    fn takes_back(&self, ready: &Ready, keys: &str) -> bool {
+        if !matches!(self.orders.recorder(), Recorder::Waits(_)) {
+            return false;
+        }
+        let there = at_the_origin(&self.place);
+        let exit = ready.evaluator.pressed_exit(&there, keys, |_| false);
+        exit.is_some_and(|exit| {
+            ready.starts(exit).is_some() && self.orders.meets(&self.actions(exit)) == Meets::Taken
+        })
     }
 
     /// `exit` with its steps, as the queue takes it.

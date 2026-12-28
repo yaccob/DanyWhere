@@ -122,7 +122,8 @@ impl Beside {
         }
     }
 
-    fn now(&self) -> Instant {
+    /// The moment it is.
+    pub(in super::super) fn now(&self) -> Instant {
         #[cfg(test)]
         if let Some(clock) = self.clock {
             return clock;
@@ -165,6 +166,13 @@ impl Beside {
                 let effects = beside.rules.follows(kept, layer, at);
                 beside.carries_out(effects, at);
             });
+        }
+    }
+
+    /// This press may be the way out of the recording (`key_lock`).
+    pub(in super::super) fn may_leave(&mut self, may: bool) {
+        if self.on {
+            self.rules.may_leave(may);
         }
     }
 
