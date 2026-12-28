@@ -3,7 +3,8 @@
 //! recording though no key moves, a hold time that passes by itself, clicks
 //! that come twice or late, a cancel at the same moment, a press remembered
 //! while the text before is worked on, there also with another profile, a
-//! spoken instruction, and a start that breaks or fails.
+//! spoken instruction, and a start that breaks or fails. Each with either run
+//! deciding ([`WHO`]).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -104,7 +105,7 @@ const APART: Duration = Duration::from_millis(100);
 const PLAIN: KeyboardImplementation = KeyboardImplementation::Tauri;
 
 fn applying(settings: &AppSettings, platform: KeyPlatform, layer: &str) -> Applies {
-    let kept = KeptWorkflows::default().of(settings, platform, PLAIN);
+    let kept = WHO.while_it_decides(|| KeptWorkflows::default().of(settings, platform, PLAIN));
     (settings.clone(), kept, layer.to_string())
 }
 
@@ -113,12 +114,13 @@ impl Running {
         let applies = Arc::new(Mutex::new(applies));
         let (tell, told) = channel();
         let [breaks, fails] = [(); 2].map(|()| Arc::<AtomicBool>::default());
-        let coordinator = TranscriptionCoordinator::with_runner(App {
+        let app = App {
             applies: Arc::clone(&applies),
             told: tell,
             breaks: Arc::clone(&breaks),
             fails: Arc::clone(&fails),
-        });
+        };
+        let coordinator = TranscriptionCoordinator::decided_by(WHO, app);
         Self {
             coordinator,
             applies,
@@ -159,6 +161,7 @@ impl Running {
     }
 
     /// A first recording of ⌃X was inserted, and its text is worked on.
+    #[track_caller]
     fn at_work_after_x(&self) {
         self.x(true);
         assert_eq!(self.next(), Told::Offer(Some(1), true));
@@ -170,6 +173,7 @@ impl Running {
     }
 
     /// A click on "Insert" of the offer `turn`, which ends its recording.
+    #[track_caller]
     fn inserts(&self, turn: u32, name: &str) {
         self.coordinator.insert_recording(turn);
         assert_eq!(self.next(), Told::Offer(None, true), "{name}");
@@ -182,11 +186,13 @@ impl Running {
         self.coordinator.workflow_changed();
     }
 
+    #[track_caller]
     fn next(&self) -> Told {
         self.told.recv_timeout(SOON).expect("told")
     }
 
     /// Nothing more is told once what was sent is done with.
+    #[track_caller]
     fn nothing_more(&self) {
         let quiet = self.told.recv_timeout(Duration::from_millis(200));
         assert!(quiet.is_err(), "{quiet:?}");

@@ -34,7 +34,11 @@
 //!   whole, up to the nine minutes the helper takes in one frame
 //!   (`PieceLimits::SHARPLIGHT_WHISPER`), here as on a server: in DanyWhere's
 //!   pieces of 30 s it left out a passage.
-//! - **A server set in the settings comes first.** One that offers the model
+//! - **A model chosen for this computer never goes to a server**
+//!   (`danywhere_core::model_choice`): no server is asked to take it, a run
+//!   with it goes to the helper alone (`RunOptions::only_here`), and where it
+//!   can't run here it fails as it would without a server.
+//! - **A server set in the settings comes first otherwise.** One that offers the model
 //!   holds it (`danywhere_core::speech_server`), and this computer loads
 //!   nothing. A server that doesn't answer when the model is loaded, or fails
 //!   a run, hands the model to this computer, which loads it and runs the
@@ -327,6 +331,25 @@ impl TranscriptionManager {
             .unwrap_or_else(PoisonError::into_inner) = Some(model_id.to_string());
     }
 
+    /// DanyWhere: `model` is chosen for this computer and the helper holds
+    /// that very model already, loaded as the server's line because the
+    /// server wasn't there: it is this computer's from now on, and no
+    /// dictation waits for a load of the same file.
+    pub(super) fn take_as_here(&self, model: &str) {
+        let plain = danywhere_core::model_choice::model_of(model);
+        if plain == model || lock(&self.sharplight.server).is_some() {
+            return;
+        }
+        if let Some(held) = lock(&self.sharplight.held)
+            .as_mut()
+            .filter(|held| held.model_id == plain)
+        {
+            held.model_id = model.to_string();
+            *lock(&self.sharplight.kept_here) = Some(KeptHere::not_asked());
+            self.name_loaded(model);
+        }
+    }
+
     /// Loads `spec`, the file of the model `model_id`: in a DanyWhere server
     /// that is set and offers it, else in this computer's speech helper; says
     /// which. DanyWhere: where the model doesn't run here (`runs_here`: its
@@ -367,8 +390,9 @@ impl TranscriptionManager {
                 return Ok((info, Engine::Sharplight));
             }
         }
+        let named = danywhere_core::model_choice::for_log(model_id);
         warn!(
-            "The server didn't take the model '{model_id}', which doesn't run on this computer; \
+            "The server didn't take the model '{named}', which doesn't run on this computer; \
              nothing loads it here"
         );
         // An older model of this computer's goes too: nothing reads as
@@ -391,7 +415,9 @@ impl TranscriptionManager {
     ) -> Result<Decoded, EngineError> {
         // DanyWhere: whether a server got this audio and didn't run it.
         let mut sent = false;
-        if let Some(server) = &self.host.server {
+        // DanyWhere: a run that is to stay here never goes there, whoever
+        // holds a model by now.
+        if let Some(server) = self.host.server.as_ref().filter(|_| !run.only_here) {
             if lock(&self.sharplight.server).is_some() {
                 match self.run_in_server(server, mark, &pcm, ahead, run) {
                     ServerRun::Done(result) => return *result,

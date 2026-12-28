@@ -79,3 +79,17 @@ fn a_file_of_the_persons_own_says_that_this_computer_runs_no_speech_models() {
     assert!(with.remote.loads().is_empty(), "no server knows it");
     assert!(with.test.runs.loads().is_empty());
 }
+
+/// So does a model of the catalog chosen for this computer.
+#[test]
+fn a_model_chosen_here_says_that_this_computer_runs_no_speech_models() {
+    let with = server_only();
+    with.server_is_there();
+    let here = danywhere_core::model_choice::on_this_computer(&id(ULTRA));
+    let failed = with.test.manager.load_model(&here);
+    assert_eq!(
+        speech_failure(&failed),
+        Some(SpeechFailure::NotThisComputer)
+    );
+    assert!(with.remote.loads().is_empty(), "no server is asked");
+}

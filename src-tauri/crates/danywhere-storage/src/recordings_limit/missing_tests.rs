@@ -142,11 +142,11 @@ fn a_change_an_import_a_reset_and_its_way_back_delete_nothing() {
         .unwrap();
     };
     let reset: Step = |disk, backup| {
-        reset::reset_all(disk, backup, 1_797_900_000_000).unwrap();
+        reset::reset_all(disk, backup, 1_797_900_000_000, &|_| false).unwrap();
     };
     let reset_and_back: Step = |disk, backup| {
-        reset::reset_all(disk, backup, 1_797_900_000_000).unwrap();
-        reset::restore(disk, backup).unwrap();
+        reset::reset_all(disk, backup, 1_797_900_000_000, &|_| false).unwrap();
+        reset::restore(disk, backup, &|_| false).unwrap();
     };
     let steps = [
         ("a change", change),

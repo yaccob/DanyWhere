@@ -7,6 +7,7 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { useModelSize } from "@/hooks/useModelSize";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
+import { modelOf } from "@/lib/modelChoice";
 import { useModelsLocked } from "@/stores/transcriptionJobsStore";
 import { deleteSpeechModel, useDeleteQuestion } from "../models/deleteQuestion";
 
@@ -42,7 +43,7 @@ const SpeechModelRow: React.FC<RowProps> = ({ model, downloading }) => {
   const { t } = useTranslation();
   const modelSize = useModelSize();
   const lockedNow = useModelsLocked();
-  const inUse = useModelStore((s) => s.currentModel === model.id);
+  const inUse = useModelStore((s) => modelOf(s.currentModel) === model.id);
   // While History transcribes, the model in use can't go (as on the Models
   // page, and as the backend's `ensure_unlocked` refuses it).
   const locked = lockedNow && inUse;
