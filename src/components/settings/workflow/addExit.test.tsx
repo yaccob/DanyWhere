@@ -364,3 +364,64 @@ test("a name typed in the field is stored when the “+” is pressed from there
   expect(JSON.stringify(edits())).toContain('"name":"Quiet"');
   onForm();
 });
+
+// macOS lays a scroll bar over the picture while it scrolls and for a while
+// after, and then gives every press on it to the frame. The picture shows its
+// parts there as everywhere, so a press is on them.
+/** A press at a place of the picture that the browser gives to the frame. */
+const pressFrame = async (x: number, y: number) => {
+  const at = { button: 0, clientX: x * scale(), clientY: y * scale() };
+  await act(async () => {
+    fireEvent.pointerDown(frame(), at);
+    fireEvent.pointerUp(frame(), at);
+  });
+  await settle();
+};
+const middle = (part: Element): [number, number] => {
+  const n = (of: Element, name: string) => Number(of.getAttribute(name));
+  const rect = part.querySelector("rect");
+  if (rect)
+    return [
+      n(rect, "x") + n(rect, "width") / 2,
+      n(rect, "y") + n(rect, "height") / 2,
+    ];
+  const round = part.querySelector("circle")!;
+  return [n(round, "cx"), n(round, "cy")];
+};
+
+test("a press where a scroll bar lies over the picture opens the box or circle there at once, also from another field", async () => {
+  await showUsers();
+  const titles: unknown[] = [];
+  const parts = () => [box("press"), circle(1), box("press", 1), circle(0)];
+  for (const part of parts()) {
+    await click(part);
+    titles.push(title());
+  }
+  expect(new Set(titles).size).toBe(4);
+  await showUsers();
+  const pressed: unknown[] = [];
+  for (const part of parts()) {
+    await pressFrame(...middle(part));
+    pressed.push(title());
+  }
+  expect(pressed).toEqual(titles);
+  await pressFrame(1, 1);
+  expectSame(field(), null);
+});
+
+test("there the “+” adds an exit, and a circle can be chosen as the target", async () => {
+  await showUsers();
+  await pointAt(circle(1));
+  const [x, y] = middle(circle(1)).map((n) => n * scale());
+  plus().getBoundingClientRect = () => new DOMRect(x - 6, y - 6, 12, 12);
+  await pressFrame(...middle(circle(1)));
+  onForm();
+
+  await showUsers();
+  await click(box("press ⌥ Space"));
+  await press(
+    within(field()!).getByRole("button", { name: "Choose in the Picture" }),
+  );
+  await pressFrame(...middle(circle(1)));
+  expect(edits().length).toBe(1);
+});
