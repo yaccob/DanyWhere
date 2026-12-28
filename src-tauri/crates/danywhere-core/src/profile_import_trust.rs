@@ -975,6 +975,69 @@ mod tests {
         assert!(noted > 0);
     }
 
+    /// A file may name a key as an older version did, and still does once it
+    /// is imported: the next read of the settings gives it the name of today.
+    /// Each state of the profile's workflow is called what it was, whether
+    /// its lists make that or a person changed it.
+    #[test]
+    fn an_imported_key_by_an_older_name_moves_no_number() {
+        use crate::settings::KeyboardImplementation;
+        use crate::workflow::numbers_of_the_picture;
+        let system = crate::settings::system_platform();
+        let mut here = AppSettings::default();
+        ensure_profiles(&mut here);
+        here.keyboard_implementation = KeyboardImplementation::Tauri;
+        let work = profiles::profile_for_test(&here, "work", "Work", |values| {
+            for (nr, keys) in ["ctrl+k", "ctrl+delete", "ctrl+f9", "ctrl+mediastop"]
+                .into_iter()
+                .enumerate()
+            {
+                let mut key = values.hold_keys[0].clone();
+                key.id = format!("more_{nr}");
+                key.shortcut = keys.to_string();
+                values.hold_keys.push(key.clone());
+                values.end_keys.push(key);
+            }
+        });
+        here.profiles.push(work);
+        let _ = stored::settle(&mut here, system, None);
+        let scope = crate::profile_layers::Scope::Profile {
+            id: "work".to_string(),
+        };
+        let mut changed = here.clone();
+        let hold = serde_json::json!({ "op": "set_hold_ms", "ms": 450 });
+        crate::workflow::page::edit(&mut changed, &scope, &hold, system).expect("changed");
+        for here in [here, changed] {
+            let yaml = profile_transfer::build_export(&here, "work", "Standard", None).unwrap();
+            assert!(yaml.contains("mediastop"));
+            let asked = profile_transfer::preview(&yaml, &here)
+                .unwrap()
+                .needs_consent;
+            let app = FakeApp::with(&here);
+            let choice = KeyConflictChoice::Keep;
+            let result = profile_transfer::import_stored(
+                &app,
+                &yaml,
+                None,
+                choice,
+                &asked,
+                1_795_300_000_001,
+            );
+            let id = result.expect("imported").profile.expect("a profile").id;
+            let workflow = |settings: &AppSettings, id: &str| {
+                let profile = settings.profiles.iter().find(|p| p.id == id).unwrap();
+                profile.values.workflow.clone().unwrap()
+            };
+            let file = workflow(&here, "work");
+            let read = crate::settings::load(&app.file);
+            let now = workflow(&read, &id);
+            assert!(!now.to_string().contains("mediastop"), "renamed");
+            let (was, is) = (numbers_of_the_picture(&file), numbers_of_the_picture(&now));
+            assert!(was.len() > 5, "{was:?}");
+            assert!(was.is_subset(&is), "{was:?} is {is:?}");
+        }
+    }
+
     fn imports_as_it_was(mut here: AppSettings, system: KeyPlatform) {
         let mut work = profiles::profile_for_test(&here, "work", "Work", |values| {
             values.selected_language = "fr".to_string();

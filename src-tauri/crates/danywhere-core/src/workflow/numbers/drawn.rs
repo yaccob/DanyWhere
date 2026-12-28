@@ -219,6 +219,24 @@ pub(crate) mod testing {
         called
     }
 
+    /// The number of each state in the picture of the stored `workflow`, by its
+    /// circle and how many keys are down in it. Where the lists make the
+    /// workflow, without those that wait for a release: with a key by a name
+    /// nobody could read they waited for other keys.
+    pub(crate) fn numbers_of_the_picture(
+        workflow: &serde_json::Value,
+    ) -> BTreeSet<(u32, usize, u32)> {
+        let workflow = Workflow::from_json(workflow).unwrap();
+        let waits = match workflow.extra["from_lists"]["lossless"] == serde_json::json!(true) {
+            true => crate::workflow::complete::changing::waits(&workflow),
+            false => Vec::new(),
+        };
+        let states = diagram(&workflow).states.into_iter();
+        let states = states.filter(|state| !waits.contains(&state.circle));
+        let called = states.map(|state| (state.circle, state.held.len(), number_of(&state)));
+        called.collect()
+    }
+
     /// The states `now` calls otherwise than `was` did.
     pub(crate) fn moved(was: &Workflow, now: &Workflow) -> Vec<String> {
         let (was, now) = (called(was), called(now));
