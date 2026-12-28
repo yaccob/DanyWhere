@@ -715,6 +715,25 @@ fn the_thread_records_the_text_on_when_the_recording_was_not_cut() {
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
 }
 
+/// The same with a hold time that passes before the key goes up.
+#[test]
+fn the_thread_records_the_text_on_when_a_held_key_did_not_cut_it() {
+    let run = running_cutting(&[], &[], false);
+    let threshold = Duration::from_millis(100);
+    run.hold_time(threshold);
+    run.toggle_press();
+    assert_eq!(run.next(4), locked_start());
+    run.coordinator
+        .send_instruction_key("tab", "tab", true, threshold, Instant::now());
+    assert_eq!(run.next(1), vec![began_instruction()]);
+    std::thread::sleep(threshold);
+    run.coordinator
+        .send_instruction_key("tab", "tab", false, threshold, Instant::now());
+    assert_eq!(run.next(0), vec![]);
+    run.end_key("send");
+    assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
+}
+
 #[test]
 fn the_thread_ignores_an_instruction_key_without_a_recording() {
     let run = running(&[], &[]);
