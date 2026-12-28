@@ -462,7 +462,7 @@ fn outcome_text(outcome: &Outcome) -> String {
     format!("end({})", parts.join(" "))
 }
 
-fn did_text(did: &Did) -> String {
+pub(super) fn did_text(did: &Did) -> String {
     match did {
         Did::Start => "start".to_string(),
         Did::StartSecret => "secret".to_string(),

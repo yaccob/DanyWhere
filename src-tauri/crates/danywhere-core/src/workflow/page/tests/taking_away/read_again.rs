@@ -26,7 +26,7 @@ fn events_in(workflow: &Workflow) -> usize {
 const USERS: &str = "the user's keys";
 
 impl Page {
-    fn workflow(&self) -> Workflow {
+    pub(super) fn workflow(&self) -> Workflow {
         let values = values_of(&self.settings, &self.scope).unwrap();
         Workflow::from_json(values.workflow.as_ref().unwrap()).unwrap()
     }

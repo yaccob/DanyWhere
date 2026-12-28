@@ -10,7 +10,8 @@
 // recorded anew, one with a large workflow for minutes, with the core's test
 // program, built by
 // `cargo test -p danywhere-core --lib --no-run`:
-// `DANYWHERE_CORE_TESTS=<that program> bun test WorkflowByHand`.
+// `DANYWHERE_CORE_TESTS=<that program> bun test WorkflowByHand`. Whether it completes older
+// workflows as it plays them, `RECORDED_COMPLETE` there says.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

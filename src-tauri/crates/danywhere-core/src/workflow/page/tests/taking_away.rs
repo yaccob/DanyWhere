@@ -7,6 +7,7 @@ use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
+use crate::workflow::complete::changing::waits;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
@@ -79,6 +80,17 @@ impl Page {
             }
         }
         values
+    }
+
+    /// The exits of the states that only wait for the keys an end left down:
+    /// part of the box before them, they come and go with it, and nothing is
+    /// told of them.
+    fn waiting(&self) -> BTreeSet<String> {
+        let workflow = self.workflow();
+        let circles = waits(&workflow);
+        let exits = workflow.exits.into_iter();
+        let waiting = exits.filter(|exit| circles.contains(&exit.from));
+        waiting.map(|exit| exit.id).collect()
     }
 
     /// The exits the picture shows.
@@ -196,7 +208,10 @@ fn a_branch_with_its_releases_goes_from_its_end() {
     each(|mut page| {
         let exits = page.reads().exits;
         let end = exits.iter().find(|exit| {
-            exit.phase == "text" && exit.on == "press" && exit.to == 0 && exit.end.is_some()
+            exit.phase == "text"
+                && exit.on == "press"
+                && rests(&exits, exit.to)
+                && exit.end.is_some()
         });
         let end = end.expect("a press ends a text recording").clone();
         let whole = page.holds();
@@ -458,6 +473,7 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         let exit = exits[at].clone();
         let what = format!("{what}, {order:?}, {exit:?}");
         let before = page.holds();
+        let waiting = page.waiting();
         let done = page
             .remove(&exit.id)
             .unwrap_or_else(|code| panic!("{what}: refused with {code}"));
@@ -467,7 +483,8 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
             .map(|one| one.id.clone())
             .filter(|id| *id != exit.id && !left.contains(id))
             .collect();
-        // What went along is told.
+        // What went along is told, but for what only waited.
+        let gone: BTreeSet<String> = gone.difference(&waiting).cloned().collect();
         let told: BTreeSet<String> = match &done.told {
             Told::RemovedWith { exits, .. } => exits.iter().cloned().collect(),
             _ => BTreeSet::new(),

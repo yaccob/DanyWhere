@@ -17,7 +17,7 @@ use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::page::{edit, editing, EditableExit, WorkflowEditing};
 use crate::workflow::view::{view, WorkflowView};
-use crate::workflow::{stored, REST};
+use crate::workflow::{stored, Workflow, REST};
 
 const EDITS: &str =
     include_str!("../../../../../src/components/settings/workflow/testdata/state-edits.json");
@@ -163,6 +163,22 @@ fn changes() -> Vec<(String, Value)> {
             )
         })
         .collect()
+}
+
+/// The defaults' settings before and after each change, by its name: the
+/// workflows `states.json` shows.
+pub(super) fn settings_after_each_change(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<(String, AppSettings)> {
+    let mut page = Page::new(platform, library, Scope::Defaults);
+    let mut all = vec![("before the changes".to_string(), page.settings.clone())];
+    for (name, edit) in changes() {
+        let edit = filled(&edit, &page.names());
+        page.make(&edit);
+        all.push((name, page.settings.clone()));
+    }
+    all
 }
 
 fn starts(did: &[String]) -> usize {
@@ -1014,12 +1030,12 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
 
 // ---- States no key leads back to rest from ----------------------------------
 
-/// A state of the drawing by its circle and how many keys are down there.
-type Shown = (u32, usize);
+/// A state of the picture: its circle and how many keys are down.
+type At = (u32, usize);
 
 /// Where `view` says that rest is out of reach, by circle and keys down, and
 /// where an exit there is missing.
-fn out_of_reach(view: &WorkflowView) -> Vec<(Shown, Option<Shown>)> {
+fn out_of_reach(view: &WorkflowView) -> Vec<(At, Option<At>)> {
     let at = |index: u32| {
         let state = &view.diagram.states[index as usize];
         (state.circle, state.held.len())
@@ -1089,23 +1105,42 @@ fn the_page_reads_which_states_lack_a_way_back_and_where_it_is_missing() {
         let read = serde_json::json!({ "view": page.shows(), "editing": page.reads() });
         written.insert(name.to_string(), read);
     };
+    // The states the changes add, by their numbers; those that wait for a
+    // release before rest have some between them.
+    let circles = |settings: &AppSettings| -> Vec<u32> {
+        let stored = settings.default_values.as_ref().unwrap().workflow.clone();
+        let workflow = Workflow::from_json(&stored.unwrap()).unwrap();
+        let workflow = crate::workflow::complete::whole(&workflow);
+        let waits = crate::workflow::complete::changing::waits(&workflow);
+        let mut circles = workflow.circle_numbers();
+        circles.retain(|circle| !waits.contains(circle));
+        circles.sort_unstable();
+        circles
+    };
+    let known = circles(&stored[0]);
+    let mut added = circles(&stored[4]);
+    added.retain(|circle| !known.contains(circle));
+    let (first, second) = (added[0], added[1]);
     // An exit can be added in the state itself, for one that only leads
     // there where it leads.
     for (n, gone, expected) in [
-        (1, "w2", vec![((9, 0), Some((9, 0)))]),
+        (1, "w2", vec![((first, 0), Some((first, 0)))]),
         (
             4,
             "w2",
             vec![
-                ((9, 0), Some((9, 0))),
-                ((10, 1), Some((10, 1))),
-                ((10, 0), Some((10, 0))),
+                ((first, 0), Some((first, 0))),
+                ((second, 1), Some((second, 1))),
+                ((second, 0), Some((second, 0))),
             ],
         ),
         (
             4,
             "w4",
-            vec![((10, 1), Some((10, 1))), ((10, 0), Some((10, 0)))],
+            vec![
+                ((second, 1), Some((second, 1))),
+                ((second, 0), Some((second, 0))),
+            ],
         ),
     ] {
         page.settings = stored[n].clone();

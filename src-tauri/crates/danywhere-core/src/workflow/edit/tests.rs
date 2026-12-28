@@ -60,7 +60,7 @@ fn press_end(workflow: &Workflow) -> &Exit {
     exit_where(workflow, |exit| {
         exit.on == On::Press
             && exit.from != REST
-            && exit.to == REST
+            && crate::workflow::complete::testing::rests(&workflow.exits, exit.to)
             && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
     })
 }
@@ -190,8 +190,7 @@ fn a_key_renamed_changes_in_every_exit_that_names_it() {
         },
     )
     .unwrap();
-    let before = made
-        .workflow
+    let before = crate::workflow::complete::whole(&made.workflow)
         .exits
         .iter()
         .filter(|exit| exit.keys.as_deref() == Some(&start))

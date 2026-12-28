@@ -18,16 +18,14 @@ fn platform() -> KeyPlatform {
 
 /// The exit of layer `id` that ends a recording running on with a press.
 fn press_end(settings: &AppSettings, id: &str) -> crate::workflow::Exit {
-    workflow_of(&layer(settings, id))
-        .exits
-        .into_iter()
-        .find(|exit| {
-            exit.on == On::Press
-                && exit.from != REST
-                && exit.to == REST
-                && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
-        })
-        .unwrap()
+    let exits = workflow_of(&layer(settings, id)).exits;
+    let found = exits.iter().find(|exit| {
+        exit.on == On::Press
+            && exit.from != REST
+            && crate::workflow::complete::testing::rests(&exits, exit.to)
+            && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
+    });
+    found.unwrap().clone()
 }
 
 /// The combination a start shortcut of layer `id` starts with at rest.

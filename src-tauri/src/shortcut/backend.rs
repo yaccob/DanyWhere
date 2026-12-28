@@ -13,6 +13,7 @@ use tauri::AppHandle;
 
 use danywhere_core::settings;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
+use danywhere_core::workflow::registration::by_state::How;
 
 /// A way of registering global shortcuts. Each backend holds what it needs
 /// to reach the system (the `AppHandle`), so callers need nothing else.
@@ -21,6 +22,12 @@ pub(crate) trait ShortcutBackend: Send + Sync {
     fn implementation(&self) -> KeyboardImplementation;
     /// Registers `binding.current_binding` for `binding.id`.
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String>;
+    /// [`ShortcutBackend::register`], held back from the app in front or not
+    /// as `how` says. A backend that can hold no key back takes each at once
+    /// (the default).
+    fn register_as(&self, binding: &ShortcutBinding, _how: How) -> Result<(), String> {
+        self.register(binding)
+    }
     /// Unregisters `binding`. Where the system may still hold the key a
     /// moment after (X11), [`ShortcutBackend::let_go`] after the last of
     /// several makes it let go of them all.
@@ -120,6 +127,16 @@ pub(crate) struct RegisterReport {
 pub(crate) fn register_all(
     backend: &dyn ShortcutBackend,
     bindings: &[ShortcutBinding],
+    on_failure: impl FnMut(&ShortcutBinding, &str),
+) -> RegisterReport {
+    register_all_as(backend, bindings, |_| How::ByName, on_failure)
+}
+
+/// [`register_all`], each binding as `how` says.
+pub(crate) fn register_all_as(
+    backend: &dyn ShortcutBackend,
+    bindings: &[ShortcutBinding],
+    how: impl Fn(&ShortcutBinding) -> How,
     mut on_failure: impl FnMut(&ShortcutBinding, &str),
 ) -> RegisterReport {
     let mut report = RegisterReport::default();
@@ -127,7 +144,7 @@ pub(crate) fn register_all(
         return report;
     }
     for binding in bindings {
-        match register_once_more_if_given_up(backend, binding) {
+        match register_once_more_if_given_up(backend, binding, how(binding)) {
             Ok(()) => report.registered.push(binding.clone()),
             Err(err) => {
                 on_failure(binding, &err);
@@ -146,11 +163,12 @@ pub(crate) fn register_all(
 pub(crate) fn register_once_more_if_given_up(
     backend: &dyn ShortcutBackend,
     binding: &ShortcutBinding,
+    how: How,
 ) -> Result<(), String> {
-    match backend.register(binding) {
+    match backend.register_as(binding, how) {
         Err(e) if super::handy_keys::gave_up(&e) => {
             log::warn!("{}: {e}; trying once more", binding.id);
-            backend.register(binding)
+            backend.register_as(binding, how)
         }
         result => result,
     }
@@ -313,7 +331,7 @@ pub(crate) fn reset_invalid(
 pub(crate) mod fake {
     use std::sync::{Arc, Mutex};
 
-    use super::ShortcutBackend;
+    use super::{How, ShortcutBackend};
     use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 
     /// The calls, as lines like `tauri: register transcribe ctrl+space`.
@@ -410,8 +428,16 @@ pub(crate) mod fake {
         }
 
         fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
+            self.register_as(binding, How::ByName)
+        }
+
+        fn register_as(&self, binding: &ShortcutBinding, how: How) -> Result<(), String> {
+            let how = match how {
+                How::HeldBack(ms) => format!(", held back for {ms} ms"),
+                How::ByName | How::AtOnce => String::new(),
+            };
             self.log.push(format!(
-                "{}: register {} {}",
+                "{}: register {} {}{how}",
                 name(self.implementation),
                 binding.id,
                 binding.current_binding

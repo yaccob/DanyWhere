@@ -64,7 +64,7 @@ pub(super) fn without_rest(
             ways_to_rest(workflow, here).iter().any(|way| {
                 let mut tried = settings.clone();
                 page::edit(&mut tried, scope, way, platform).is_ok()
-                    && Drawing::of(&tried, scope, platform, wayland)
+                    && Drawing::of(&tried, scope, platform, wayland, drawing.by_rules)
                         .is_some_and(|after| !is_dead_in(state, &after))
             })
         })

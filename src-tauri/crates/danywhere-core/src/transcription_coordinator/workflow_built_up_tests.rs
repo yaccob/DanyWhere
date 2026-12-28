@@ -709,7 +709,7 @@ impl Drawn {
         self.exits.iter().find(|exit| {
             self.phases.get(&exit.from) == Some(&Phase::Instruction)
                 && exit.on == On::Press
-                && exit.to == REST
+                && crate::workflow::complete::testing::rests(&self.exits, exit.to)
                 && exit.keys.as_deref() == Some(FIRST)
         })
     }
@@ -1574,7 +1574,10 @@ fn a_key_held_while_a_dictation_is_at_work_ends_as_its_box_says() {
         let text = drawn.begin().to;
         let ends = drawn.exits.iter().filter(|exit| {
             let stops = exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording);
-            exit.from == text && exit.on == On::Press && exit.to == REST && stops
+            exit.from == text
+                && exit.on == On::Press
+                && crate::workflow::complete::testing::rests(&drawn.exits, exit.to)
+                && stops
         });
         for finish in ends {
             let (new, long, keys) = (Target::New(1), Target::New(2), "ctrl+f12");

@@ -14,6 +14,7 @@ use super::view::settings_on;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::view::view;
 use crate::workflow::{page, stored};
 
@@ -109,6 +110,21 @@ fn noted(settings: &AppSettings, hands: &mut Hands) -> String {
     state
 }
 
+/// Whether `byHand.json` was recorded with every workflow completed as it is
+/// read ([`crate::workflow::complete`]). The changes name states by their
+/// numbers, and a completed workflow has more of them: made to the other form,
+/// some would mean another state. To record with it, say so here first.
+const RECORDED_COMPLETE: bool = false;
+
+/// Runs `play` with workflows as they were when the file was recorded,
+/// whichever run decides.
+fn as_recorded<T>(play: impl FnOnce() -> T) -> T {
+    match RECORDED_COMPLETE {
+        true => switched_on(play),
+        false => switched_off(play),
+    }
+}
+
 fn played(asked: &Hands) -> Hands {
     let mut out = Hands::default();
     for (name, hand) in &asked.hands {
@@ -140,13 +156,47 @@ fn played(asked: &Hands) -> Hands {
     out
 }
 
+/// The settings after each change of `byHand.json`, each workflow once, by
+/// the sequence and the number of the change.
+pub(crate) fn settings_after_each_change() -> Vec<(String, AppSettings)> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../src/components/settings/workflow/testdata/byHand.json");
+    let hands: Hands = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    as_recorded(|| after_each_change(&hands))
+}
+
+fn after_each_change(hands: &Hands) -> Vec<(String, AppSettings)> {
+    let mut known = std::collections::BTreeSet::new();
+    let mut all = Vec::new();
+    for (name, hand) in &hands.hands {
+        let mut settings = begins_with(name);
+        let mut undos: Vec<Option<Value>> = Vec::new();
+        if known.insert(hand.state.clone()) {
+            all.push((format!("{name}, before the changes"), settings.clone()));
+        }
+        for (nr, step) in hand.steps.iter().enumerate() {
+            let edit = match &step.change {
+                Change::Edit(edit) => edit.clone(),
+                Change::UndoOf(at) => undos[*at].clone().unwrap(),
+            };
+            let done = page::edit(&mut settings, &Scope::Defaults, &edit, KeyPlatform::Macos);
+            stored::settle(&mut settings, KeyPlatform::Macos, None);
+            undos.push(done.ok().and_then(|done| done.undo));
+            if known.insert(step.state.clone()) {
+                all.push((format!("{name}, after change {}", nr + 1), settings.clone()));
+            }
+        }
+    }
+    all
+}
+
 #[test]
 fn what_the_component_tests_change_by_hand_is_what_this_program_makes_of_it() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../src/components/settings/workflow/testdata/byHand.json");
     let text = std::fs::read_to_string(&path).unwrap();
     let kept: Hands = serde_json::from_str(&text).unwrap();
-    let now = played(&kept);
+    let now = as_recorded(|| played(&kept));
     if std::env::var_os("DANYWHERE_WRITE_WORKFLOW_VIEWS").is_some() {
         std::fs::write(&path, serde_json::to_string(&now).unwrap() + "\n").unwrap();
         return;
