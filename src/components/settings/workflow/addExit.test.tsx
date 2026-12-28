@@ -264,7 +264,7 @@ test("the box of a key going up that is no exit says to add one, and has the but
   await click(box("release"));
   expect(field()!.textContent).toContain("isn't an exit of its own");
   expect(addButtons().map((one) => one.textContent)).toEqual([
-    "Add an exit from state 1",
+    "Add an exit from state 2",
   ]);
 });
 
