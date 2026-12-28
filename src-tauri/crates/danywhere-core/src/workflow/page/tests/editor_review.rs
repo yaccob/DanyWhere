@@ -110,6 +110,12 @@ fn the_picture_shows_every_exit_and_no_way_twice() {
             .as_array()
             .unwrap()
         {
+            // Commands from outside stand in the state's field, as a press
+            // that does nothing stands nowhere.
+            let nothing = exit["from"] == exit["to"] && exit["steps"] == json!([]);
+            if exit["on"] == "command" || nothing {
+                continue;
+            }
             let times = ways.iter().filter(|way| way["exit"] == exit["id"]).count();
             let at = format!("{} {} {}", exit["from"], exit["on"], exit["keys"]);
             if times == 0 {
