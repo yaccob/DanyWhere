@@ -202,7 +202,13 @@ fn a_workflow_changed_by_hand_is_named_as_replaced_with_what_comes_instead() {
     let memory = with_second_end();
     end_in_the_list(&memory, &profile_scope(), OWN_END, "f7");
     hold_ms(&memory, &profile_scope(), 400);
-    let asked = asked(&memory, &[reset_of("end_keys")]);
+    // Its end alone goes from it; the workflow given up, the defaults' comes.
+    assert!(asked(&memory, &[reset_of("end_keys")]).is_empty());
+    let whole = PlannedChange::ResetValues {
+        id: PROFILE.to_string(),
+        fields: vec!["end_keys".to_string(), "workflow".to_string()],
+    };
+    let asked = asked(&memory, &[whole]);
     assert_eq!(asked.layers, [PROFILE]);
     assert_eq!(hold_times(&asked), [(PROFILE, 400, Some(300))]);
 }
@@ -299,7 +305,9 @@ fn a_key_that_goes_on_doing_the_same_is_not_named() {
     let ours = page_of(&memory, &Scope::Defaults);
     let end = |page: &crate::workflow::page::WorkflowEditing| {
         let mut ends = page.exits.iter().filter(|exit| {
-            exit.on == "press" && exit.to == 0 && exit.steps[0]["do"] == json!("stop_recording")
+            exit.on == "press"
+                && rests(&page.exits, exit.to)
+                && exit.steps[0]["do"] == json!("stop_recording")
         });
         let end = ends.next().expect("an end by a key");
         (end.id.clone(), end.keys.clone().unwrap(), end.steps.clone())

@@ -70,6 +70,9 @@ type Expected = Option<Seen>;
 struct Undo {
     edit: Value,
     before: Expected,
+    /// What the defaults were then: a profile that followed them has that
+    /// back where it keeps the lists it had beside other defaults since.
+    theirs: Seen,
     /// What the layer was once the change was made.
     left: (PostProcessMode, Value),
 }
@@ -146,6 +149,11 @@ impl Model {
             if asked.layers.iter().any(|layer| layer == id) {
                 self.expected.insert(id, None);
             }
+            if asked.holds.iter().any(|layer| layer == id) {
+                for undo in self.undos.entry(id).or_default() {
+                    undo.before.get_or_insert_with(|| undo.theirs.clone());
+                }
+            }
         }
     }
 
@@ -186,10 +194,11 @@ impl Model {
         counts.changes += 1;
         counts.defaults_changed += usize::from(id == "default");
         counts.to_the_lists += usize::from(id != "default" && next.hold_ms == HOLD_MS[0]);
-        let left = self.stands(id);
+        let (left, theirs) = (self.stands(id), self.now("default"));
         self.undos.entry(id).or_default().push(Undo {
             edit: done.undo.unwrap(),
             before: self.expected[id].clone(),
+            theirs,
             left,
         });
         self.expected.insert(id, Some(next));

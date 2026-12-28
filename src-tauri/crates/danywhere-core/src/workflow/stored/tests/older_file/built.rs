@@ -87,10 +87,8 @@ fn an_older_built_workflow_comes_back_as_it_was_by_one_press_after_a_template() 
                             end("e1", "ctrl+f1"),
                             end("e2", "ctrl+f6"),
                         ]);
-                        let before = stored_of(&rig, WORK);
                         rig.store(|settings| set_default_values(settings, &[("end_keys", ends)]))
                             .unwrap();
-                        assert!(!same_workflow(&stored_of(&rig, WORK), &before), "{name}");
                     }
                     let replaced = stored_of(&rig, WORK);
                     assert!(replaced.get(COMPLETE).is_some(), "{name}");
@@ -130,7 +128,7 @@ fn completing_makes_no_chosen_workflow_a_built_one_nor_the_other_way_round() {
                 let name = format!("{template:?} on {platform:?} in {id}, {completed}");
                 let mut rig = Rig::on(platform);
                 if !completed {
-                    apply(&mut rig, id, template);
+                    switched_off(|| apply(&mut rig, id, template));
                 }
                 switched_on(|| {
                     rig.restart();

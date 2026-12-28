@@ -44,7 +44,7 @@ const ESCAPE: &str = "escape";
 /// What `exit` in `made` did, as `workflow::decide` has the app carry it
 /// out; every exit of a workflow of lists names what it starts, cuts and
 /// ends.
-fn did_of(made: &Made, exit: &Exit) -> Vec<Did> {
+pub(super) fn did_of(made: &Made, exit: &Exit) -> Vec<Did> {
     let decided = decisions(made, &[exit])
         .unwrap_or_else(|unnamed| panic!("exit {} stands for no entry", unnamed.exit));
     decided

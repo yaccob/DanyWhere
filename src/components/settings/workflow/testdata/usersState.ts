@@ -51,6 +51,23 @@ export const USERS_STATE: { view: WorkflowView; editing: WorkflowEditing } = {
     changed: true,
     circles: [0, 1],
     circle_names: [{ circle: 1, name: "Off" }],
+    keys_at: [
+      { circle: 0, phase: "idle", down: [], leads_to_rest: true },
+      {
+        circle: 1,
+        phase: "idle",
+        down: [
+          {
+            keys: KEYS,
+            main_key: "space",
+            always: true,
+            held: false,
+            pressable: false,
+          },
+        ],
+        leads_to_rest: true,
+      },
+    ],
     exits: [exit("w1", 0, 1), exit("w2", 1, 0)],
   },
 };
