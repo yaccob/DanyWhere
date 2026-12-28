@@ -43,6 +43,7 @@ use crate::key_sides::{identical_press, recorded, same_press};
 use crate::settings::ShortcutBinding;
 use crate::start_keys::{hold_id_of, start_id_of};
 use crate::workflow::decide::{is_exit_binding, is_state_binding, is_switch_binding};
+use crate::workflow::registration::by_state::KeysNow;
 use crate::workflow::{Kept, On, Origin, REST};
 
 /// The holder's name when the process macOS names has ended meanwhile.
@@ -367,6 +368,22 @@ impl Does {
             } else {
                 continue;
             };
+            if ends {
+                found.ending.push(id.clone());
+            }
+            if cuts {
+                found.cutting.push(id.clone());
+            }
+        }
+        found
+    }
+
+    /// [`Self::of`] while the run by the rules decides: what each key does in
+    /// the state it is in, as the list of what is registered there says.
+    pub fn by_state(wanted: &BTreeMap<String, ShortcutBinding>, now: &KeysNow) -> Self {
+        let mut found = Self::default();
+        for (id, one) in wanted {
+            let (ends, cuts) = now.does(&one.current_binding);
             if ends {
                 found.ending.push(id.clone());
             }

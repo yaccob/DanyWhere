@@ -33,7 +33,7 @@ impl Desk {
 
     /// A toggle of DanyWhere's own field, as `signal_handle` sends it: the
     /// way every command went before the circle decided.
-    fn toggled(&mut self, name: &str) {
+    pub(in super::super) fn toggled(&mut self, name: &str) {
         let kept = self.shared.app().kept();
         let post_process = name == TOGGLE_POST_PROCESS;
         let name = crate::workflow::commands::name_of(post_process);
