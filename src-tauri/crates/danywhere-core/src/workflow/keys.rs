@@ -9,7 +9,7 @@ use crate::key_combo::{Hotkey, Modifiers};
 /// A combination as its main key and its modifiers by kind (either side).
 /// A combination of modifiers only has no main key.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Keys {
+pub(crate) struct Keys {
     modifiers: u8,
     main: Option<String>,
 }
@@ -31,9 +31,16 @@ pub(super) fn kinds(modifiers: Modifiers) -> u8 {
         .fold(0, |kinds, (bit, _)| kinds | 1 << bit)
 }
 
+/// The modifiers of `kinds`, either side of each.
+pub(super) fn of_kinds(kinds: u8) -> Modifiers {
+    let bits = KINDS.iter().enumerate();
+    bits.filter(|(bit, _)| kinds & 1 << bit != 0)
+        .fold(Modifiers::empty(), |all, (_, kind)| all | *kind)
+}
+
 impl Keys {
     /// The keys of `combo`, if it reads as a combination.
-    pub(super) fn of(combo: &str) -> Option<Self> {
+    pub(crate) fn of(combo: &str) -> Option<Self> {
         let hotkey = combo.trim().parse::<Hotkey>().ok()?;
         Some(Self {
             modifiers: kinds(hotkey.modifiers),
@@ -46,9 +53,22 @@ impl Keys {
         self.main.is_some()
     }
 
+    /// Its modifiers by kind ([`kinds`]).
+    pub(super) fn modifiers(&self) -> u8 {
+        self.modifiers
+    }
+
+    /// Whether `pressed` is `self` with modifiers added that are among
+    /// `down`, those of the keys down from before; so is a modifier pressed
+    /// as a key of its own.
+    pub(super) fn is_with(&self, pressed: &Keys, down: u8) -> bool {
+        let added = pressed.modifiers & !self.modifiers;
+        self.main == pressed.main && self.modifiers & !pressed.modifiers == 0 && added & !down == 0
+    }
+
     /// Whether `self` and `other` are one key for a release and the hold
     /// time: the same main key, or, of modifiers only, the same kinds.
-    pub(super) fn same_key(&self, other: &Keys) -> bool {
+    pub(crate) fn same_key(&self, other: &Keys) -> bool {
         match (&self.main, &other.main) {
             (Some(a), Some(b)) => a == b,
             (None, None) => self.modifiers == other.modifiers,
@@ -71,7 +91,7 @@ pub(super) fn readable(combo: &str) -> bool {
 /// Whether `a` and `b` are one key for a release and the hold time: the
 /// same main key, whatever modifiers each has (519 a), or, of modifiers
 /// only, the same kinds.
-pub(super) fn same_key(a: &str, b: &str) -> bool {
+pub(crate) fn same_key(a: &str, b: &str) -> bool {
     match (Keys::of(a), Keys::of(b)) {
         (Some(a), Some(b)) => a.same_key(&b),
         _ => false,

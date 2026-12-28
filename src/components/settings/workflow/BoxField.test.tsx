@@ -131,6 +131,7 @@ const Field = ({
         own_entries: 0,
         circles: [0, 4],
         circle_names: [],
+        keys_at: [],
         exits: [exit, ...others],
         defaults: {} as never,
         factory: {} as never,

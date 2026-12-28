@@ -48,6 +48,7 @@ use danywhere_core::own_keys::OwnKeys;
 use danywhere_core::settings;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::TapThroughPhase;
+use danywhere_core::workflow::registration::by_state::How;
 
 use super::backend::{ShortcutBackend, Unregistered};
 use super::handler::{handle_shortcut_event, handle_tap_through_event};
@@ -731,7 +732,11 @@ impl ShortcutBackend for HandyKeysState {
     }
 
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        let tap_through = tap_through_of(&self.app, binding)?;
+        self.register_as(binding, How::ByName)
+    }
+
+    fn register_as(&self, binding: &ShortcutBinding, how: How) -> Result<(), String> {
+        let tap_through = held_back_for(&self.app, binding, how)?;
         let app = self.app.clone();
         register_through(
             &self.command_sender,
@@ -761,14 +766,22 @@ impl ShortcutBackend for HandyKeysState {
     }
 }
 
-/// DanyWhere: how `binding` registers with handy-keys on this computer
-/// (`key_combo::registration`): as a tap-through hotkey with the hold time
-/// (`Some`), plainly (`None`), or not at all (the refusal). The door's keys
-/// in memory go by it too (`door::memory`).
-pub(crate) fn tap_through_of(
+/// DanyWhere: how `binding` registers with handy-keys on this computer: as a
+/// tap-through hotkey with the hold time (`Some`), plainly (`None`), or not
+/// at all (the refusal). `how` says it where the run by the workflow's rules
+/// decides (`workflow::registration::by_state`), else the binding's name
+/// (`key_combo::registration`). The door's keys in memory go by it too
+/// (`door::memory`).
+pub(crate) fn held_back_for(
     app: &AppHandle,
     binding: &ShortcutBinding,
+    how: How,
 ) -> Result<Option<Duration>, String> {
+    match how {
+        How::AtOnce => return Ok(None),
+        How::HeldBack(ms) => return Ok(Some(Duration::from_millis(ms))),
+        How::ByName => {}
+    }
     let registration = key_registration(
         &binding.id,
         &binding.current_binding,
@@ -919,11 +932,15 @@ impl ShortcutBackend for HandyKeysBackend {
     }
 
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
+        self.register_as(binding, How::ByName)
+    }
+
+    fn register_as(&self, binding: &ShortcutBinding, how: How) -> Result<(), String> {
         let state = self
             .app
             .try_state::<HandyKeysState>()
             .ok_or("HandyKeysState not initialized")?;
-        state.register(binding)
+        state.register_as(binding, how)
     }
 
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
@@ -1057,7 +1074,13 @@ pub(crate) fn sluice(app: &AppHandle, op: SluiceOp) -> bool {
 
 /// DanyWhere: the hold time is now `ms`; the tap-through hotkeys take it.
 /// Nothing without a running manager.
+/// Nor where the run by the rules says each key's own (`by_state`): its next
+/// list has them.
 pub(crate) fn hold_time_changed(app: &AppHandle, ms: u64) {
+    let standing = super::profile_sync::kept_workflows(app).standing();
+    if standing.keys().is_some() {
+        return;
+    }
     if let Some(state) = app.try_state::<HandyKeysState>() {
         state.tell(ManagerCommand::SetHoldTime(Duration::from_millis(ms)));
     }
