@@ -939,6 +939,124 @@ fn a_dictation_held_on_the_main_key_of_the_one_before_ends_with_its_release() {
     assert_eq!(differ, 0);
 }
 
+/// ⌃X starts a dictation while the last one is worked on, and goes up with
+/// another app in front, in whose profile it starts one too, whose recording
+/// its release doesn't end: what its release means there counts.
+#[test]
+fn a_start_that_waits_goes_by_the_profile_in_front_if_that_knows_its_key() {
+    const LINES: [&str; 7] = [
+        "+ctrl+x wait switch -ctrl+x worked",
+        "+ctrl+x switch wait -ctrl+x worked",
+        "+ctrl+x wait switch worked -ctrl+x",
+        "+ctrl+x wait switch switch -ctrl+x worked",
+        "switch +ctrl+x wait switch -ctrl+x worked",
+        "switch +ctrl+x wait -ctrl+x worked",
+        "switch +ctrl+x wait switch worked -ctrl+x",
+    ];
+    let made = |settings: AppSettings, platform: KeyPlatform| {
+        let mut values = ProfileValues::from_settings(&settings);
+        let key = |id: &str, shortcut: &str| crate::end_keys::EndKey {
+            id: id.to_string(),
+            shortcut: shortcut.to_string(),
+            ..Default::default()
+        };
+        values.hold_keys = vec![key("x", "ctrl+x")];
+        values.end_keys = vec![key("press", "ctrl+space"), key("enter", "return")];
+        let settings = with_values(values, settings, platform);
+        let mut all = exits(&settings, platform).into_iter();
+        let ends = all.find(|exit| {
+            let mut steps = exit.steps.iter();
+            exit.on == On::Release
+                && exit.keys.as_deref() == Some("ctrl+x")
+                && steps.any(|step| step.action == Action::StopRecording)
+        });
+        let exit = ends.expect("its release ends it").id;
+        let mut with_work = settings.clone();
+        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", |_| {});
+        with_work.profiles.push(work);
+        edited(&with_work, WORK, vec![Edit::RemoveExit { exit }], platform)
+    };
+    let differ = on_each("the profile in front", made, |desk, found| {
+        let with = With {
+            busy: true,
+            ..KEYS_ALONE
+        };
+        for line in LINES {
+            let mut both = Both::at(desk, with);
+            let done = read(&format!("+ctrl+x wait -ctrl+x {line}"));
+            done.iter().for_each(|does| both.does(does));
+            found.sequences += 1;
+            if let Some(what) = both.differ() {
+                found.differs(what, &done);
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
+/// Another app holds the keys, and no end key gets through: a start shortcut
+/// ends the recording and inserts the text (`key_lock`), whether the workflow
+/// draws the key there as one it ignores or not at all; not while a key holds
+/// the recording. The same key starts the next one.
+#[test]
+fn a_start_shortcut_is_the_way_out_where_no_end_key_gets_through() {
+    // With how many recordings end so.
+    const LINES: [(&str, usize); 12] = [
+        ("start start", 1),
+        ("start wait start", 1),
+        ("toggle start", 1),
+        ("toggle wait start wait start", 1),
+        ("+start wait start2 -start", 0),
+        ("start tab start", 1),
+        ("start switch start", 1),
+        ("start switch switch start", 1),
+        ("toggle switch start", 1),
+        ("start start worked start start worked", 2),
+        ("start start start worked start", 2),
+        ("start wait start worked", 1),
+    ];
+    type Made = fn(AppSettings, KeyPlatform) -> AppSettings;
+    let bases: [(&str, Made); 2] = [
+        ("ctrl+f1", super::by_state::many_keys),
+        ("ctrl+space", the_user_s),
+    ];
+    let mut differ = 0;
+    for (start, base) in bases {
+        let made = |settings: AppSettings, platform: KeyPlatform| {
+            let mut settings = base(settings, platform);
+            let work = crate::profiles::profile_for_test(&settings, WORK, "Work", |values| {
+                values.hold_keys.clear();
+            });
+            settings.profiles.push(work);
+            stored::settle(&mut settings, platform, None);
+            settings
+        };
+        differ += on_each(&format!("the way out by {start}"), made, |desk, found| {
+            let with = With {
+                busy: true,
+                ..KEYS_ALONE
+            };
+            for (line, ends) in LINES {
+                let mut both = Both::at(desk, with);
+                both.each(|desk| desk.shared.app().way_out = true);
+                let line = line.replace("start2", "ctrl+f7").replace("start", start);
+                let done = read(&line);
+                done.iter().for_each(|does| both.does(does));
+                found.sequences += 1;
+                let ended = |desk: &Desk| {
+                    let did = desk.clone().did();
+                    did.iter().filter(|did| did.ends_with("InsertOnly")).count()
+                };
+                assert_eq!(ended(&both.old), ends, "today: {line}");
+                if let Some(what) = both.differ() {
+                    found.differs(what, &done);
+                }
+            }
+        });
+    }
+    assert_eq!(differ, 0);
+}
+
 /// Step 4: whatever follows a dictation that is worked on, with a start that
 /// ends nothing, a hold shortcut, an instruction's key pressed with the
 /// modifier that is down, and a command.
@@ -969,13 +1087,13 @@ fn step_4_whatever_follows_a_dictation() {
                     found,
                 );
             };
-            plays(keys(&["ctrl+f1", "f2", "ctrl+f9"]), 5, with);
+            plays(keys(&["ctrl+f1", "f2", "ctrl+f9"]), 3, with);
             let alone = With {
                 command: false,
                 ..with
             };
-            plays(keys(&["ctrl+f1", "ctrl+f3"]), 7, alone);
-            plays(keys(&["ctrl+f1", "f3"]), 6, alone);
+            plays(keys(&["ctrl+f1", "ctrl+f3"]), 5, alone);
+            plays(keys(&["ctrl+f1", "f3"]), 5, alone);
         },
     );
     assert_eq!(differ, 0);

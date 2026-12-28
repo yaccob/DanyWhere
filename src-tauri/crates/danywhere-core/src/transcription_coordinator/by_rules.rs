@@ -246,6 +246,9 @@ pub(super) struct ByRules {
     homes: Homes,
     /// The workflow the start that waits was asked for in.
     asked_in: Option<Arc<Ready>>,
+    /// The recording waited, and its key is down since: the workflow it was
+    /// asked for in decides until that is up.
+    held_since_it_waited: bool,
     /// The recording that belongs to no workflow.
     own: Option<Own>,
     /// What this press may do where it has no exit: end a recording whose
@@ -282,6 +285,7 @@ impl Default for ByRules {
             place: Place::rest(),
             homes: Homes::default(),
             asked_in: None,
+            held_since_it_waited: false,
             own: None,
             way_out: false,
             reports: KeyReports::new(LostRelease::ReleaseFirst),
@@ -504,6 +508,7 @@ impl ByRules {
                 self.session = None;
                 if let Some(nr) = self.at_work.take() {
                     let orders = self.orders.worked(nr);
+                    self.held_since_it_waited = !orders.is_empty();
                     self.carry_out(orders, effects);
                 }
                 self.begin_own(effects);
@@ -546,6 +551,7 @@ impl ByRules {
 
     /// `event` happens in the workflow at `at_ms`.
     fn happens(&mut self, event: &Happening, at_ms: u64, effects: &mut Vec<Effect>) {
+        self.waits_no_more_for(event);
         let Some(ready) = self.ready.clone() else {
             // Whoever cancels is heard before any key was, too.
             if *event == Happening::Cancel {
@@ -565,8 +571,7 @@ impl ByRules {
         if answer.taken.iter().any(breaks_off) {
             self.orders.give_up_waiting();
             answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
-        } else if answer.acts.is_empty()
-            && answer.place.state == self.place.state
+        } else if answer.does_nothing_at(&self.place)
             && pressed(event).is_some_and(|keys| self.takes_back(&ready, keys))
         {
             self.orders.give_up_waiting();
@@ -575,7 +580,8 @@ impl ByRules {
         if let Some(refused) = &answer.refused {
             info!("The workflow's exit {refused} has a step unknown here");
         }
-        if pressed(event).is_some() && answer.to_app && self.leaves_by_way_out() {
+        let nothing = answer.does_nothing_at(&self.place);
+        if pressed(event).is_some() && (nothing || answer.to_app) && self.leaves_by_way_out() {
             self.end_from_outside(EndChoice::InsertOnly, effects);
             return;
         }

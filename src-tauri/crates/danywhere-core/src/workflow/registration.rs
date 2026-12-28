@@ -127,7 +127,7 @@ fn registers_at_rest(
 
 /// The modifiers of every key that holds a recording, as rest's exits
 /// press it.
-fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
+pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
     #[cfg(test)]
     tests::HOLDING_READ.set(tests::HOLDING_READ.get() + 1);
     let mut added: Vec<Modifiers> = Vec::new();

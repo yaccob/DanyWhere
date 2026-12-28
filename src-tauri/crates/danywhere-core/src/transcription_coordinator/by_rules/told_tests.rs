@@ -476,7 +476,11 @@ impl EffectRunner for Shared {
     fn roles(&mut self, binding_id: &str) -> Roles {
         let mut app = self.app();
         let (kept, keys) = (app.kept(), app.keys());
-        crate::workflow::roles::roles(&kept, &keys, binding_id)
+        let starts = crate::start_keys::start_id_of(binding_id).is_some();
+        Roles {
+            way_out: starts && app.way_out,
+            ..crate::workflow::roles::roles(&kept, &keys, binding_id)
+        }
     }
     fn workflow(&mut self) -> Option<Arc<Kept>> {
         self.breaks_at("workflow");

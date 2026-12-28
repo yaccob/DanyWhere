@@ -22,7 +22,7 @@ use super::keys::Keys;
 use super::keys_at::StatePhase;
 use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
 use super::rules::{
-    event_id, rules, KeyIs, Leads, Lost, Recording, Then, Unanswered, Unless, Whose,
+    event_id, rules, CutWith, KeyIs, Leads, Lost, Recording, Then, Unanswered, Unless, Whose,
 };
 
 /// Where a workflow is: a state and the keys down.
@@ -201,6 +201,12 @@ pub struct Answer {
 }
 
 impl Answer {
+    /// Whether the event did nothing at `before`, where it happened: no exit
+    /// took it, or one that says that the state ignores it.
+    pub fn does_nothing_at(&self, before: &Place) -> bool {
+        self.acts.is_empty() && self.place.state == before.state
+    }
+
     fn nothing_at(place: &Place) -> Self {
         Self {
             place: place.clone(),
@@ -242,6 +248,10 @@ pub struct Evaluator {
     names: HashMap<String, Option<Keys>>,
     /// The exits whose key goes on to the app in front.
     hands_on: HashSet<String>,
+    /// With which modifiers more the key counts that cuts a recording.
+    cut_with: CutWith,
+    /// The modifiers, by kind, of each key that holds a recording.
+    holding: Vec<u8>,
 }
 
 /// What `event` at `at_ms` does in `workflow` at `place`.
@@ -273,7 +283,19 @@ impl Evaluator {
             recorded,
             names,
             hands_on,
+            cut_with: rules().cut_with(),
+            holding: super::registration::holding_modifiers(workflow)
+                .into_iter()
+                .map(super::keys::kinds)
+                .collect(),
         }
+    }
+
+    /// The same by another value of `which_exit`.
+    #[cfg(test)]
+    pub(super) fn cutting_with(mut self, cut_with: CutWith) -> Self {
+        self.cut_with = cut_with;
+        self
     }
 
     /// What `event` at `at_ms` does at `place`.
@@ -573,6 +595,20 @@ impl Evaluator {
         names
     }
 
+    /// Whether `exit` says that its state ignores the key.
+    pub fn ignores(&self, exit: &Exit) -> bool {
+        rules().ignores(exit)
+    }
+
+    /// Whether rest has an exit for a press of that very combination.
+    pub fn is_pressed_at_rest(&self, keys: &str) -> bool {
+        self.ways_from(REST).iter().any(|way| {
+            let named = way.exit.keys.as_deref();
+            way.exit.on == On::Press
+                && named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
+        })
+    }
+
     /// The exit a press of `keys` would take at `place`, one for that very
     /// key and none for any other: what [`Self::step_without`] makes of it,
     /// for whoever registers the keys. None where it goes to the app in
@@ -656,19 +692,34 @@ impl Evaluator {
         time.and_then(|way| way.exit.ms).unwrap_or(self.hold_ms)
     }
 
-    /// The modifiers, by kind, that count at `place` as down from an earlier
-    /// combination (`which_exit`): those of the combinations still down, and
-    /// while a recording shows also those a finger may have left there, for
-    /// the key that goes on to the instruction. The key of a secret recording
-    /// was only typed where another one follows, and its modifiers with it.
-    pub fn modifiers_from_before(&self, place: &Place) -> u8 {
-        let recording = self.recording(place.state);
-        if !matches!(recording, Recording::None | Recording::Secret) {
-            return place.modifiers;
+    /// The sets of modifiers, by kind, with any of which more than it names the
+    /// press `exit` counts at `place` (`which_exit`).
+    pub fn modifiers_more(&self, place: &Place, exit: &Exit) -> Vec<u8> {
+        let named = exit.keys.as_deref().and_then(|keys| self.read(keys));
+        let own = named.map_or(0, |keys| keys.modifiers());
+        if self.cuts_with_a_holding_key_s(place, exit) {
+            let more = self.holding.iter().map(|held| held & !own);
+            return more.filter(|more| *more != 0).collect();
         }
-        let down = place.down.iter().filter(|down| !down.began);
-        let theirs = down.filter_map(|down| self.read(&down.reported));
-        place.modifiers & theirs.fold(0, |all, keys| all | keys.modifiers())
+        let free = self.modifiers_from_before(place) & !own;
+        (1..=free).filter(|some| some & !free == 0).collect()
+    }
+
+    fn cuts_with_a_holding_key_s(&self, place: &Place, exit: &Exit) -> bool {
+        let cuts = |step: &Step| step.action == Action::StartInstruction;
+        self.cut_with == CutWith::ModifiersOfAHoldingKey
+            && matches!(self.recording(place.state), Recording::Text)
+            && exit.steps.iter().any(cuts)
+    }
+
+    /// The modifiers, by kind, that count at `place` as down from an earlier
+    /// combination (`which_exit`): while a recording shows those a finger may
+    /// have left there, else none.
+    fn modifiers_from_before(&self, place: &Place) -> u8 {
+        match self.recording(place.state) {
+            Recording::None | Recording::Secret => 0,
+            Recording::Text | Recording::Instruction => place.modifiers,
+        }
     }
 
     /// The exit a press of `keys`, which are up, takes at the place of
@@ -774,7 +825,12 @@ impl Evaluator {
                 return None;
             }
             let last = place.down.last()?.reported.clone();
+            let before = ahead.acts.len();
             self.release(&mut ahead, &last);
+            if ahead.acts.len() != before {
+                // More than leading on, which only the release itself does.
+                return None;
+            }
             ahead.let_go.push(last);
             if ahead.refused.is_some() {
                 return None;
@@ -824,10 +880,10 @@ impl Evaluator {
             return Some(&way.exit);
         }
         let pressed = self.read(keys)?;
-        let before = self.modifiers_from_before(place);
         let without = presses().filter_map(|way| {
             let own = way.keys.as_ref()?;
-            own.is_with(&pressed, before)
+            let mut more = self.modifiers_more(place, &way.exit).into_iter();
+            more.any(|more| own.is_with_all(&pressed, more))
                 .then(|| (own.modifiers().count_ones(), way))
         });
         // The first of the closest ones, in the order of the exits.

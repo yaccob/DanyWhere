@@ -7,37 +7,18 @@
 //! the system registers, and Escape.
 //!
 //! A sequence both come to the same with counts as alike; one they differ in
-//! is meant to, by one of the reasons of [`Meant`], or fails the test.
+//! is meant to, or fails the test: other keys than the instruction's the run
+//! takes with the modifiers of an earlier combination still down for other
+//! combinations, by the rules they are the same (↩ pressed while ⇧Space is
+//! down is ↩, whatever its exit does). That is left out of the evaluator on
+//! request, so that a sequence counts as meant to differ only where leaving it
+//! out makes both alike.
 
 use super::super::runner::did_of;
 use super::*;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
 use crate::workflow::keys_at::StatePhase;
 use crate::workflow::{Action, Exit, Made, On, OTHER_KEY};
-
-/// What a dictation does otherwise once the evaluator runs it. Each is left
-/// out of the evaluator on request, so that a sequence counts as meant to
-/// differ only where leaving it out makes both alike.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Meant {
-    /// The run takes a key that goes on to the instruction with the
-    /// modifiers of any key that holds a recording, whether a finger is
-    /// still on them or not. By the rules only modifiers down since an
-    /// earlier combination are left out of it: ⌃⇥ pressed anew is the app's
-    /// in front, unless an exit names it.
-    FreshModifier,
-    /// Other keys the run takes with the modifiers of an earlier combination
-    /// still down for other combinations, by the rules they are the same: ↩
-    /// pressed while ⇧Space is down is ↩, whatever its exit does.
-    EveryKeyWithHeldModifiers,
-}
-
-/// What can explain a difference: one of them, or both at once.
-const MEANT: [&[Meant]; 3] = [
-    &[Meant::FreshModifier],
-    &[Meant::EveryKeyWithHeldModifiers],
-    &[Meant::FreshModifier, Meant::EveryKeyWithHeldModifiers],
-];
 
 /// The evaluator with the system's registration around it, as [`Runner`] has
 /// the run; cloned, it goes on from where it is.
@@ -49,21 +30,19 @@ struct ByRules<'w> {
     library: KeyboardImplementation,
     place: Place,
     did: Vec<Did>,
-    without: &'static [Meant],
+    /// Without what is meant to differ.
+    as_today: bool,
 }
 
 impl ByRules<'_> {
     fn happens(&mut self, event: Happening, ms: u64) {
-        if self.without.contains(&Meant::FreshModifier) {
-            self.place.modifiers = u8::MAX;
-        }
         let only_an_instruction = |exit: &Exit| {
             let named = exit.keys.as_deref().unwrap_or_default();
             let Happening::Press(combo) = &event else {
                 return false;
             };
             let mut steps = exit.steps.iter();
-            self.without.contains(&Meant::EveryKeyWithHeldModifiers)
+            self.as_today
                 && named != OTHER_KEY
                 && !crate::key_sides::same_press(named, combo)
                 && !steps.any(|step| step.action == Action::StartInstruction)
@@ -141,7 +120,7 @@ const USUALLY: [usize; 2] = [2_000, 200];
 fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
     let long = std::env::var_os("DANYWHERE_RULES_SEQUENCES").is_some();
     let mut sequences = 0;
-    let mut meant = [0usize; MEANT.len()];
+    let mut meant = 0;
     let mut differ: Vec<String> = Vec::new();
     for case in cases() {
         let values = std::slice::from_ref(&case.values);
@@ -161,7 +140,7 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
                 library: case.library,
                 place: Place::rest(),
                 did: Vec::new(),
-                without: &[],
+                as_today: false,
             },
         )];
         each_sequence(&combos, length, &mut |keys| {
@@ -175,16 +154,13 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
             if by_run == by_rules {
                 return;
             }
-            let without = |meant: &&'static [Meant]| {
-                let mut rules = ByRules {
-                    without: meant,
-                    ..runs[0].1.clone()
-                };
-                keys.iter().for_each(|key| rules.feed(*key));
-                rules.finished() == by_run
+            let mut as_today = ByRules {
+                as_today: true,
+                ..runs[0].1.clone()
             };
-            if let Some(why) = MEANT.iter().position(without) {
-                meant[why] += 1;
+            keys.iter().for_each(|key| as_today.feed(*key));
+            if as_today.finished() == by_run {
+                meant += 1;
                 return;
             }
             let text = |did: &[Did]| did.iter().map(did_text).collect::<Vec<_>>().join(", ");
@@ -198,15 +174,11 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
             ));
         });
     }
-    eprintln!("{sequences} sequences, {} differ unmeant", differ.len());
     eprintln!(
-        "meant to differ: {:?}",
-        MEANT.iter().zip(meant).collect::<Vec<_>>()
+        "{sequences} sequences, {meant} meant to differ, {} not",
+        differ.len()
     );
     differ.sort_by_key(String::len);
     let shown = &differ[..differ.len().min(40)];
     assert!(differ.is_empty(), "{}", shown.join("\n"));
-    // The other one needs a key held past its hold time and a combination
-    // with its modifier after that, longer than these.
-    assert!(meant[0] > 0, "{meant:?}");
 }

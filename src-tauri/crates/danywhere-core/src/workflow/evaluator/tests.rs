@@ -631,6 +631,69 @@ fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
     }
 }
 
+/// `cut_with`, by either value: ⇥ goes on to the instruction, ⌃F1 holds a
+/// recording, F5 starts one and F2 ends it. ⌃⇥ pressed anew is ⇥ by the first,
+/// by the second only while ⌃ may still be down from ⌃F1; the same is
+/// registered.
+#[test]
+fn the_instruction_s_key_counts_with_the_modifiers_the_rules_say() {
+    use super::super::rules::CutWith::{ModifiersOfAHoldingKey, ModifiersStillDown};
+    let start = || vec![Step::of(Action::StartRecording)];
+    let cut = vec![
+        Step::of(Action::StopRecording),
+        Step::of(Action::StartInstruction),
+    ];
+    let mut drawn = vec![
+        exit("holds", 0, On::Press, Some("ctrl+f1"), 1, start()),
+        exit("time", 1, On::Time, Some("ctrl+f1"), 2, vec![]),
+        exit("up", 2, On::Release, Some("ctrl+f1"), 0, ending()),
+        exit("starts", 0, On::Press, Some("f5"), 1, start()),
+        exit("cuts", 1, On::Press, Some("tab"), 3, cut),
+        exit("ends", 1, On::Press, Some("f2"), 0, ending()),
+        exit("sends", 3, On::Press, Some("f2"), 0, ending()),
+    ];
+    let taken = |drawn: &[Exit], by, before: &str, keys: &str| {
+        let workflow = workflow_of(drawn.to_vec());
+        let evaluator = Evaluator::of(&workflow).cutting_with(by);
+        let press = |keys: &str| Happening::Press(keys.to_string());
+        let place = evaluator.step(&Place::rest(), &press(before), 0).place;
+        let up = Happening::Release(before.to_string());
+        let place = evaluator.step(&place, &up, 10).place;
+        let answer = evaluator.step(&place, &press(keys), 20);
+        let now = crate::workflow::registration::by_state::KeysNow::at(
+            &evaluator,
+            &place,
+            &[],
+            |_| false,
+            crate::append_text::KeyPlatform::Macos,
+        );
+        let registered = now.keys().iter().any(|key| key.combo == keys);
+        assert_eq!(registered, !answer.to_app, "{by:?}, {before}, {keys}");
+        answer.taken.first().cloned().unwrap_or_default()
+    };
+    for (by, before, keys, exit) in [
+        (ModifiersOfAHoldingKey, "f5", "ctrl+tab", "cuts"),
+        (ModifiersOfAHoldingKey, "ctrl+f1", "ctrl+tab", "cuts"),
+        (ModifiersOfAHoldingKey, "f5", "alt+tab", ""),
+        (ModifiersOfAHoldingKey, "f5", "ctrl+f2", ""),
+        (ModifiersOfAHoldingKey, "ctrl+f1", "ctrl+f2", "ends"),
+        (ModifiersStillDown, "f5", "ctrl+tab", ""),
+        (ModifiersStillDown, "ctrl+f1", "ctrl+tab", "cuts"),
+        (ModifiersStillDown, "ctrl+f1", "ctrl+f2", "ends"),
+    ] {
+        assert_eq!(
+            taken(&drawn, by, before, keys),
+            exit,
+            "{by:?}, {before}, {keys}"
+        );
+    }
+    let nothing = exit("drawn", 1, On::Press, Some("ctrl+tab"), 0, ending());
+    drawn.push(nothing);
+    for by in [ModifiersOfAHoldingKey, ModifiersStillDown] {
+        assert_eq!(taken(&drawn, by, "f5", "ctrl+tab"), "drawn", "{by:?}");
+    }
+}
+
 #[test]
 fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers() {
     let workflow = workflow_of(vec![
