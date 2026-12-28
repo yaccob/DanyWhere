@@ -405,6 +405,20 @@ impl Today {
         if catch_unwind(AssertUnwindSafe(|| control.take(command, at))).is_err() {
             control.recover();
         }
+        // A pass of the shortcuts that finds another workflow's keys to apply
+        // than the run's says so (`profile_sync::tell_the_rules`); a run that
+        // stays in its own for now asks for no other pass.
+        loop {
+            let before = control.runner.app.standing.clone();
+            let kept = control.runner.app.kept();
+            if before.keys_are_of(&kept) {
+                break;
+            }
+            control.take(Some(Command::WorkflowChanged), at);
+            if control.runner.app.standing == before {
+                break;
+            }
+        }
         std::mem::swap(&mut control.runner, &mut self.side);
         if self.offer != control.offer {
             self.withdrawn = self.offer.or(self.withdrawn);
@@ -417,6 +431,8 @@ impl Today {
     pub(super) fn by_rules(mut self) -> Self {
         let control = Control::new(self.side.clone(), PhaseBoard::default());
         self.rules = Some(Box::new(control));
+        // The app's start makes a first pass.
+        self.take_by_rules(Step::Command(Command::WorkflowChanged));
         self
     }
 
