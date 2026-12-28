@@ -201,6 +201,13 @@ fn told_everywhere(
     text
 }
 
+/// `DANYWHERE_CHANCE`: how many sequences by chance fast hands play on each
+/// computer.
+fn by_chance_each() -> Option<usize> {
+    let count = std::env::var("DANYWHERE_CHANCE").ok();
+    count.map(|count| count.parse().expect("DANYWHERE_CHANCE is a number"))
+}
+
 /// The computers played on.
 fn computers() -> Vec<(KeyPlatform, KeyboardImplementation)> {
     let on = |platform| LIBRARIES.map(|library| (platform, library));
@@ -236,16 +243,17 @@ fn fast_hands(whose: Whose, file: &str) {
         "\n\n# by chance, begun at {SEED:#x}: the first three, and the SHA-256 of the lines of all\n"
     ));
     let computers = computers();
+    let count = by_chance_each().unwrap_or(200);
     for computer in &computers {
         let mut lines = Lines::new();
-        let chance = sequences::fast_by_chance(whose, *computer, 200, SEED);
+        let chance = sequences::fast_by_chance(whose, *computer, count, SEED);
         for (nr, sequence) in chance.iter().enumerate() {
             let moments = compared.plays(sequence);
             lines.add(&told::line(&sequence.events, &moments), nr < 3);
         }
         text.push_str(&lines.told(&chance[0].setup.name));
     }
-    if computers.len() > 1 {
+    if computers.len() > 1 && by_chance_each().is_none() {
         told::hold_to_file(file, &text);
     }
     compared.ends(&format!("fast hands, {whose:?}"));
@@ -296,6 +304,135 @@ fn nothing_begins_by_itself_while_a_key_is_still_down() {
     }
     eprintln!("{played_there} sequences");
     assert!(played_there >= 12, "only {played_there}");
+}
+
+/// Every recording the new flow begins was asked for: by a press of a key
+/// that was up, whose very combination starts one in some state of a workflow
+/// that was in front, or with a modifier another key down brought along; and
+/// each press begins one at most.
+#[test]
+fn every_recording_was_asked_for_by_a_press_of_its_own() {
+    const SEED: u64 = 0xa5ed_0803;
+    let count = by_chance_each().unwrap_or(40);
+    let (mut sequences_played, mut begun, mut wrong) = (0, 0, Vec::new());
+    for (platform, library) in computers() {
+        for whose in [Whose::Users, Whose::Example, Whose::Factory] {
+            let fixed = sequences::fast(whose, platform, library).iter();
+            let fixed = fixed.flat_map(|group| group.sequences.iter().cloned());
+            let chance = sequences::fast_by_chance(whose, (platform, library), count, SEED);
+            for sequence in fixed.chain(chance) {
+                let moments = played::<New>(&sequence);
+                let (begins, unasked) = begun_unasked(&sequence, &moments);
+                sequences_played += 1;
+                begun += begins;
+                let on = &sequence.setup.name;
+                let told = || format!("{on}: {}", told::written(&sequence.events));
+                wrong.extend(unasked.into_iter().map(|at| format!("{at} in {}", told())));
+            }
+        }
+    }
+    eprintln!("{sequences_played} sequences, {begun} recordings");
+    assert!(begun > 100, "only {begun}");
+    wrong.sort_by_key(|one| one.len());
+    let first = &wrong[..wrong.len().min(12)];
+    assert!(
+        wrong.is_empty(),
+        "{} begin by themselves: {first:#?}",
+        wrong.len()
+    );
+}
+
+/// How many recordings began, and the moments of those no press asked for.
+fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
+    let setup = &sequence.setup;
+    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    let modifiers = |keys: &str| -> Vec<String> {
+        let mut parts: Vec<String> = keys.split('+').map(str::to_string).collect();
+        parts.pop();
+        parts.sort();
+        parts
+    };
+    let starts: Vec<&str> = setup
+        .app
+        .fresh
+        .values()
+        .flat_map(|kept| &kept.made.workflow.exits)
+        .filter(|exit| exit.on == crate::workflow::On::Press)
+        .filter(|exit| {
+            use crate::workflow::Action::{StartRecording, StartSecret};
+            let mut steps = exit.steps.iter();
+            steps.any(|step| matches!(step.action, StartRecording | StartSecret))
+        })
+        .filter_map(|exit| exit.keys.as_deref())
+        .collect();
+    let (mut down, mut asked): (Vec<&String>, usize) = (Vec::new(), 0);
+    let (mut begun, mut unasked, mut at_work) = (0, Vec::new(), 0usize);
+    for (nr, event) in sequence.events.iter().enumerate() {
+        match &event.what {
+            What::Press(keys) => {
+                let brought = |modifier: &String| {
+                    let mut held = down.iter();
+                    held.any(|one| modifiers(one).contains(modifier))
+                };
+                let names = |exit: &&&str| {
+                    let (own, more) = (modifiers(exit), modifiers(keys));
+                    main(exit) == main(keys)
+                        && own.iter().all(|one| more.contains(one))
+                        && more.iter().all(|one| own.contains(one) || brought(one))
+                };
+                let was_up = !down.iter().any(|one| main(one) == main(keys));
+                asked += usize::from(was_up && starts.iter().any(|one| names(&one)));
+                down.push(keys);
+            }
+            What::Release(keys) => down.retain(|one| main(one) != main(keys)),
+            What::Finished => at_work = at_work.saturating_sub(1),
+            _ => {}
+        }
+        for moment in moments.iter().filter(|one| one.event == nr) {
+            let begins = |one: &&Seen| matches!(one, Seen::Begins(_));
+            for _ in moment.seen.iter().filter(begins) {
+                begun += 1;
+                match asked.checked_sub(1) {
+                    Some(left) => asked = left,
+                    None => unasked.push(event.at),
+                }
+            }
+            let ends = |one: &&Seen| matches!(one, Seen::Ends(_));
+            at_work += moment.seen.iter().filter(ends).count();
+        }
+        // Only while a dictation is worked on does a start wait, and only one.
+        asked = asked.min(usize::from(at_work > 0));
+    }
+    (begun, unasked)
+}
+
+/// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
+/// keys ("Users", "Example", "ShiftEnds" or "Factory") and the events, as the
+/// files have them, on the computer of `DANYWHERE_COMPUTER`.
+#[test]
+#[ignore = "plays what DANYWHERE_PLAY says"]
+fn one_sequence_is_told_in_full() {
+    let play = std::env::var("DANYWHERE_PLAY").expect("DANYWHERE_PLAY is set");
+    let (whose, words) = play.split_once(' ').expect("whose keys, and the events");
+    for (platform, library) in computers() {
+        let setup = match whose {
+            "Users" => setups::users_and_factory(platform, library),
+            "Example" => setups::option_and_space(platform, library),
+            "ShiftEnds" => setups::shift_space_ends(platform, library),
+            _ => setups::as_new(platform, library),
+        };
+        let sequence = sequences::sequence(&setup, "", words);
+        let events = &sequence.events;
+        let flows = [
+            ("today", played::<Today>(&sequence)),
+            ("new", played::<New>(&sequence)),
+        ];
+        for (flow, moments) in flows {
+            let from = part(events, &moments);
+            let name = format!("{flow}, {}", setup.name);
+            eprintln!("{}", told::paragraph(&name, from, events, &moments));
+        }
+    }
 }
 
 #[test]

@@ -7,7 +7,7 @@ import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { LeadsTo, type FieldProps } from "./BoxField";
-import { phaseOfCircle } from "./circleFacts";
+import { canBeLedTo, leadsTo, phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
@@ -85,7 +85,8 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   const there = editing.exits.filter((exit) => exit.from === here);
   const commands = there.filter((exit) => exit.on === "command");
   const model =
-    commands[0] ?? there.find((exit) => exit.end !== null && exit.to === 0);
+    commands[0] ??
+    there.find((exit) => exit.end !== null && leadsTo(editing, exit) === 0);
   const as = model && stepsOf(model).length ? like(editing, model) : undefined;
   const effects = once([
     ...(as ? [as] : []),
@@ -95,7 +96,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
     command:
       COMMANDS.find((name) => !commands.some((exit) => exit.keys === name)) ??
       COMMANDS[0],
-    to: String(model?.to ?? 0),
+    to: String(model ? leadsTo(editing, model) : 0),
     does: effects[0].id,
     backKeys: "",
     backDoes: "",
@@ -187,7 +188,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={[
-          ...editing.circles.map((circle) => stateOption(circle, drawn, t)),
+          ...canBeLedTo(editing).map((circle) => stateOption(circle, drawn, t)),
           { value: NEW, label: t("settings.workflow.edit.newCircle") },
         ]}
         selected={to}

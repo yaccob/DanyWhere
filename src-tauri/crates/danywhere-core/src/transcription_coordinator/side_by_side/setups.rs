@@ -236,18 +236,37 @@ pub(super) fn option_and_space(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Arc<Setup> {
+    ended_by("option-space-and-space", platform, library, &["space"])
+}
+
+/// [`option_and_space`], where ⇧Space ends too: pressed once more, it must
+/// not start as Space does in the state that leads to.
+pub(super) fn shift_space_ends(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Setup> {
+    let ends = ["space", "shift+space"];
+    ended_by("option-space-shift-ends", platform, library, &ends)
+}
+
+fn ended_by(
+    name: &str,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    ends: &[&str],
+) -> Arc<Setup> {
     let end = known(&factory(platform, library), platform).end;
-    let edits = vec![
+    let mut edits = vec![
         exit(REST_, On::Press, "alt+space", TWO),
         exit(TWO, On::Press, "alt+space", REST_),
         doing(
             exit(TWO, On::Press, "space", THREE),
             &[Action::StartRecording],
         ),
-        ending(THREE, "space", TWO, &end),
-        named(TWO, "Dictate with Space"),
     ];
-    changed("option-space-and-space", platform, library, edits)
+    edits.extend(ends.iter().map(|keys| ending(THREE, keys, TWO, &end)));
+    edits.push(named(TWO, "Dictate with Space"));
+    changed(name, platform, library, edits)
 }
 
 /// ⌃F9 switches into a state and back; there T starts and ends.
