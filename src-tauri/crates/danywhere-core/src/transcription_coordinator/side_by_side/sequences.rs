@@ -852,6 +852,7 @@ pub(super) fn meant(
     let new = as_new(platform, library);
     let release = starts_at_release(platform, library);
     let f8 = f8_in_the_instruction(platform, library);
+    let of_linux = users(KeyPlatform::Linux, library);
     let users = users(platform, library);
     let undrawn = tap_undrawn(platform, library);
     let once_held = instructs_once_held(platform, library);
@@ -867,7 +868,7 @@ pub(super) fn meant(
         one("5", &f8, "a key of the instruction's in a text", "0 press $key, 60 release $key, 500 press f8, 560 release f8, 1000 press $key, 1060 release $key, 1500 finished"),
         one("7", &f9, "the prefix and its letter within 30 ms", "0 press ctrl+f9, 20 press t, 80 release ctrl+f9, 200 release t, 1000 press t, 1060 release t"),
         one("8", &two, "a key without a box goes up in a state", "0 press $key, 60 release $key, 500 press ctrl+f9, 1000 press $key, 1060 release $key, 1500 finished, 2000 press ctrl+f7, 2060 release ctrl+f7, 2500 release ctrl+f9"),
-        one("G", &ends_if_tapped(platform, library), "held, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 2000 press ctrl+space, 2060 release ctrl+space, 2500 finished"),
+        one("27", &ends_if_tapped(platform, library), "held, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 2000 press ctrl+space, 2060 release ctrl+space, 2500 finished"),
         one("9", &drawn_open(platform, library), "a start drawn to show, tapped", "0 press ctrl+x, 100 release ctrl+x, 1000 press ctrl+space, 1060 release ctrl+space, 1500 finished"),
         one("11", &users, "shift+space held, shift+return", "0 press shift+space, 1000 press shift+return, 1060 release shift+return, 1500 release shift+space, 2000 finished"),
         one("15", &new, "the cross while the key is down, and another app", "0 press $key, 500 cancel, 700 profile other keys, 1000 release $key"),
@@ -879,6 +880,11 @@ pub(super) fn meant(
         one("21", &option_and_space(platform, library), "Option goes up first, and Space is reported", "0 press alt+space, 100 press space, 700 release space, 1500 press space, 1530 release space, 2000 finished"),
         one("17", &once_held, "held past its hold time", "0 press ctrl+f8, 1000 release ctrl+f8, 1500 press $key, 1560 release $key, 2000 finished"),
         one("13", &release, "a start at a release, and its end key within 50 ms", "0 press ctrl+f8, 500 release ctrl+f8, 520 press $key, 580 release $key, 1500 finished"),
+        one("31", &users, "the start key's release told right before the end key on it", "0 press ctrl+space, 200 press tab, 260 release tab, 1000 release ctrl+space, 1001 press shift+space, 1100 release shift+space, 2500 finished"),
+        one("28", &waits_for_a_release(platform, library), "a key of the state behind, before the first is up", "0 press ctrl+f9, 500 press ctrl+f8, 560 release ctrl+f8, 1000 release ctrl+f9, 1500 press $key, 1560 release $key, 2000 finished"),
+        one("29", &new, "a command ends it while the key is down, and another app", "0 press $key, 500 command toggle, 700 profile other keys, 1000 release $key, 1500 finished"),
+        // Only there no key of the user's ends a recording that a service began.
+        one("30", &of_linux, "begun by a service, and ended by its key", "0 service starts one, 1000 service ends it, 1500 finished"),
     ]
 }
 

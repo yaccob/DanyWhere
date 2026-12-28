@@ -51,7 +51,7 @@ import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
-import { drawnName, drawnTitle, exitName } from "./circleNames";
+import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { endDrafts, FieldOpening } from "./newExitDrafts";
 import { OneOf } from "./OneOf";
 import { circleNumbered } from "./pictureWalk";
@@ -312,10 +312,8 @@ export const WorkflowSettings: React.FC = () => {
       },
     },
     close,
-    nameExits: (ids) =>
-      (editing?.exits ?? [])
-        .filter((exit) => ids.includes(exit.id) && exit.on !== "command")
-        .map((exit) => exitName({ ...exit, steps: [] }, drawn, os, t)),
+    nameAlong: (circles, exits) =>
+      alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
   });
   /** The person closes the field: with it goes what of a key was added before
    * the page asked in it for what comes next. */

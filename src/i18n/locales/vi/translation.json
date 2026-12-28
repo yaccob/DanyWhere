@@ -3190,6 +3190,8 @@
           "changed": "Đã lưu.",
           "unchanged": "Không có gì thay đổi.",
           "removedWith": "Đã lưu. Những gì chỉ đến được bằng lối này đã mất theo; Hoàn tác sẽ đưa chúng trở lại.",
+          "wentWith": "Đã lưu. Mất theo: {{what}}. “Hoàn tác” sẽ đưa chúng trở lại.",
+          "onlyByCommand": "Không còn trong sơ đồ: {{what}}; chỉ còn lệnh từ bên ngoài dẫn đến đó.",
           "undone": "Đã hoàn tác.",
           "startedOver": "Sơ đồ ban đầu đã trở lại.",
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",

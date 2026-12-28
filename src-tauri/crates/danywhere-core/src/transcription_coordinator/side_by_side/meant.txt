@@ -40,7 +40,7 @@ an instruction, an app without one, its end key, factory on macos with handy-key
   2000 finished                  => [nothing]
 
 
-# 4. the lost release of a key, while nothing is recorded
+# 4. the lost release of a key, while nothing is recorded, or of an end key before the next dictation
 # today: its next press counts as the system's repeat and does nothing
 # then:  the release comes first, then the press does what it does
 
@@ -101,7 +101,7 @@ a key without a box goes up in a state, two-ways-in on macos with handy-keys
   2500 release ctrl+f9           => [nothing]; keys: ctrl+f7 ctrl+f9 ctrl+space
 
 
-# G. a key held whose release ends nothing
+# 27. a key held whose release ends nothing
 # today: it is said to hold the recording
 # then:  the recording is said to run on by itself, as it does
 
@@ -142,7 +142,7 @@ shift+space held, shift+return, the user's keys on macos with handy-keys
   2000 finished                  => [nothing]
 
 
-# 15. a key still down after a cancel, or after the end by another
+# 15. a key still down after a cancel
 # today: it is the app's in front again at once, where the workflow has no use for it
 # then:  it stays taken until it goes up, so that its release is heard
 
@@ -279,4 +279,58 @@ a start at a release, and its end key within 50 ms, starts-at-release on macos w
    500 release ctrl+f8           => records the text; [records, in "a state"]; keys: ctrl+f8 ctrl+space ctrl+tab escape tab
    520 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+f8 ctrl+space
    580 release ctrl+space        => nothing
+  1500 finished                  => [nothing]
+
+
+# 31. the start key's release, reported late in an instruction, and an end key on it at that moment
+# today: the end key does nothing: the start key counts as held on
+# then:  it ends the recording
+
+the start key's release told right before the end key on it, the user's keys on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   200 press tab                 => goes on to the instruction
+   260 release tab               => nothing
+  1000 release ctrl+space        => nothing
+  1001 press shift+space         => [records]
+  1100 release shift+space       => nothing
+  2500 finished                  => nothing
+
+
+# 28. a state that waits only for a release
+# today: no key does anything until that key is up
+# then:  the keys of the state behind it work already, so that a quick next one isn't lost
+
+a key of the state behind, before the first is up, waits-for-a-release on macos with handy-keys
+  from part 2
+     0 press ctrl+f9             => [nothing, in "a state"]; keys: ctrl+f9
+   500 press ctrl+f8             => the app gets ctrl+f8
+   560 release ctrl+f8           => nothing
+  1000 release ctrl+f9           => [nothing, in "Once F9 is up"]; keys: ctrl+f8 ctrl+f9
+  1500 press ctrl+space          => the app gets ctrl+space
+  1560 release ctrl+space        => nothing
+  2000 finished                  => nothing
+
+
+# 29. a key that ended a dictation, or was down as it ended, and still is
+# today: it is the app's in front again at once, where the workflow has no use for it
+# then:  it stays taken until it goes up, or the app would get its repeats
+
+a command ends it while the key is down, and another app, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   500 command toggle            => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space
+   700 profile other keys        => keys: f5
+  1000 release ctrl+space        => nothing
+  1500 finished                  => [nothing]
+
+
+# 30. a dictation begun by a command or a service that no key ends
+# today: "Insert" isn't offered
+# then:  it is offered
+
+begun by a service, and ended by its key, the user's keys on linux with handy-keys
+  from part 4
+     0 service starts one        => records the text; [records]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1000 service ends it           => ends: as spoken, inserted, then " ", then key Enter; [at work]
   1500 finished                  => [nothing]

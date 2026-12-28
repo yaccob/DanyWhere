@@ -10,7 +10,9 @@
 //! workflow of the same layer.
 
 use super::*;
+use crate::key_reports::Waits;
 use crate::workflow::evaluator::{Down, Origin};
+use crate::workflow::keys_at::StatePhase;
 
 /// The workflow whose keys apply, with its layer.
 type Applies = (Arc<Kept>, Option<String>);
@@ -235,8 +237,28 @@ impl ByRules {
             false => LostRelease::ReleaseFirst,
         });
         if let Some(ready) = &self.ready {
+            let library = ready.kept.made_with.map(|(_, _, library)| library);
+            let ours = library == Some(crate::settings::KeyboardImplementation::HandyKeys);
+            self.reports.notices_lost_releases(ours);
+            let instructs = ready.evaluator.records(self.place.state) == StatePhase::Instruction;
+            self.reports.waits_though_held_back(instructs);
+            // The key of a start that waits may hold its recording, and goes on
+            // holding it if it only slips.
+            let waiting = matches!(self.orders.recorder(), Recorder::Waits(_));
+            self.reports.passes_over_noticed(instructs || waiting);
+            let goes_on = |keys: &str| {
+                let is_it = |down: &&Down| down.began && down.reported == keys;
+                let mut down = self.place.down.iter();
+                waiting
+                    && down
+                        .find(is_it)
+                        .is_some_and(|down| ready.evaluator.can_hold(down))
+            };
             let waits = ready.evaluator.release_waits(&self.place);
-            let waits = waits.iter().map(|(keys, waits)| (keys.as_str(), *waits));
+            let waits = waits.iter().map(|(keys, waits)| match goes_on(keys) {
+                true => (keys.as_str(), Waits::Long),
+                false => (keys.as_str(), *waits),
+            });
             self.reports.set_waits(waits);
         }
     }

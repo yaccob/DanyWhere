@@ -3190,6 +3190,8 @@
           "changed": "Kaydedildi.",
           "unchanged": "Hiçbir şey değişmedi.",
           "removedWith": "Kaydedildi. Yalnızca bu yoldan ulaşılabilen kısım da gitti; Geri Al onu geri getirir.",
+          "wentWith": "Kaydedildi. Bununla birlikte gitti: {{what}}. “Geri Al” onları geri getirir.",
+          "onlyByCommand": "Artık şemada yok: {{what}}; oraya yalnızca dışarıdan bir komut götürüyor.",
           "undone": "Geri alındı.",
           "startedOver": "Başlangıç şeması geri geldi.",
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",

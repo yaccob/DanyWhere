@@ -38,9 +38,12 @@ impl ByRules {
         let down = down.find(|down| same_key(&down.reported, keys));
         let (Some(down), true) = (down, self.records()) else {
             // While a dictation is worked on, each press asks for the next one
-            // or takes it back: one more would turn that round.
+            // or takes it back: one more or less would turn that round. In a
+            // workflow with states between recordings the coordinator leaves
+            // the first one out, in one without none.
             return Some(match same && self.at_work() {
-                true => Again::HeldOn,
+                true if ready.kept.has_states() => Again::HeldOn,
+                true => Again::ReleaseFirst { after_ms: QUIET_MS },
                 false => Again::ReleaseFirst { after_ms },
             });
         };
@@ -79,14 +82,16 @@ impl ByRules {
     }
 
     /// What a press of `keys` means, another combination on the main key of a
-    /// key that holds the recording: it does nothing, and its release does what
-    /// the lost one would have done. Of a recording that waited for the one
-    /// before the coordinator only remembers the key, and there only what ends
-    /// a recording does.
+    /// key that holds the recording. It does nothing. If it is one that ends a
+    /// recording, its release does what the lost one would have done; any other
+    /// may be a modifier tapped while the key is held. Of a recording that waited
+    /// for the one before the coordinator only remembers the key, and there none
+    /// but such a one does anything.
     fn another_on_it(&self, ready: &Ready, keys: &str, waiting: bool) -> Again {
-        let waited = self.held_since_it_waited;
-        match waiting || waited && !ready.ends_somewhere(keys) {
+        match waiting {
             true => Again::PassedOver,
+            false if ready.ends_somewhere(keys) => Again::TheMissingRelease,
+            false if self.held_since_it_waited => Again::PassedOver,
             false => Again::HeldOn,
         }
     }

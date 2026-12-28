@@ -7,6 +7,7 @@ use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
+use crate::workflow::edit::ByCommand;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
@@ -228,6 +229,7 @@ fn a_branch_with_its_releases_goes_from_its_end() {
         let told = Told::RemovedWith {
             circles: vec![],
             exits: vec![unseen.id.clone()],
+            by_command: ByCommand::default(),
         };
         assert_eq!(done.told, told);
         // An older version stored it all the same.
@@ -264,6 +266,7 @@ fn a_branch_with_its_releases_goes_from_its_end() {
             let told = state.map_or(Told::Changed, |state| Told::RemovedWith {
                 circles: vec![state],
                 exits: vec![],
+                by_command: ByCommand::default(),
             });
             assert_eq!(done.told, told, "{exit:?}");
             assert!(page.reads().runs);
@@ -274,6 +277,7 @@ fn a_branch_with_its_releases_goes_from_its_end() {
         let told = Told::RemovedWith {
             circles: vec![up.to],
             exits: vec![id.clone()],
+            by_command: ByCommand::default(),
         };
         assert_eq!(done.told, told);
         assert!(!page.drawn().contains(&id));
@@ -316,18 +320,46 @@ fn a_change_takes_along_what_can_t_happen_any_more() {
             .find(|exit| exit.from == into.to && exit.on == "release")
             .unwrap();
         let other = json!({ "op": "set_event", "exit": into.id, "on": "press", "keys": "ctrl+f7" });
+        // Where a complete workflow waits for both keys to go up, that state
+        // goes too, and is told: it isn't of the changed box's key alone.
+        let changed = into.to;
+        let by_hand = |page: &Page, told: Told| match told {
+            Told::RemovedWith {
+                circles,
+                exits,
+                by_command,
+            } => {
+                let had = page.reads().exits;
+                let is_drawn = |circle| [0, changed].contains(&circle);
+                let waits = |circle: u32| !is_drawn(circle) && rests(&had, circle);
+                let of = |id: &String| had.iter().any(|one| one.id == *id && waits(one.from));
+                Told::RemovedWith {
+                    circles: circles
+                        .into_iter()
+                        .filter(|circle| !waits(*circle))
+                        .collect(),
+                    exits: exits.into_iter().filter(|id| !of(id)).collect(),
+                    by_command,
+                }
+            }
+            told => told,
+        };
+        let before = page.copy();
         let done = page.made(other.clone());
         let told = Told::RemovedWith {
             circles: vec![],
             exits: vec![release.id.clone()],
+            by_command: ByCommand::default(),
         };
-        assert_eq!(done.told, told);
+        assert_eq!(by_hand(&before, done.told), told);
         assert!(page.reads().runs);
         page.made(done.undo.unwrap());
         assert_eq!(page.holds(), built);
         // Also where what goes along was the last way to rest.
         page.remove(&page.press(into.to, "ctrl+f8").id).unwrap();
-        assert_eq!(page.made(other).told, told);
+        let before = page.copy();
+        let done = page.made(other);
+        assert_eq!(by_hand(&before, done.told), told);
         let says = ("no-way-to-rest".to_string(), false);
         assert!(page.hints().contains(&says));
         // What the change itself makes impossible is refused, not dropped.
@@ -640,6 +672,12 @@ fn any_workflow_goes_box_by_box_in_any_order_and_comes_back() {
     any_workflow(1);
 }
 
+/// The same where every workflow is a complete one.
+#[test]
+fn any_complete_workflow_goes_box_by_box_and_comes_back() {
+    crate::workflow::complete::testing::switched_on(|| any_workflow(1));
+}
+
 #[test]
 fn random_keys_and_a_profile_of_its_own_go_box_by_box_too() {
     random_keys(0..12, 0..60);
@@ -701,4 +739,5 @@ fn random_keys_with_many_exits_go_box_by_box_at_length() {
     random_keys(0..30, 120..usize::MAX);
 }
 
+mod left_picture;
 mod read_again;
