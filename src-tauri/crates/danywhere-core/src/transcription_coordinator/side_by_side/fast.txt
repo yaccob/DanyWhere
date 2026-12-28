@@ -9,7 +9,7 @@
 
 # the user's example, tapped fast
 
-his example, 5 ms between the taps, option-space-and-space
+the user's example, 5 ms between the taps, option-space-and-space
   on macos with handy-keys, macos with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -22,7 +22,7 @@ his example, 5 ms between the taps, option-space-and-space
    135 release alt+space         => nothing
    640 finished                  => [nothing]
 
-his example, 5 ms between the taps, option-space-and-space
+the user's example, 5 ms between the taps, option-space-and-space
   on windows with handy-keys, windows with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -35,7 +35,7 @@ his example, 5 ms between the taps, option-space-and-space
    135 release alt+space         => nothing
    640 finished                  => [nothing]
 
-his example, 5 ms between the taps, option-space-and-space
+the user's example, 5 ms between the taps, option-space-and-space
   on linux with handy-keys, linux with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -48,7 +48,7 @@ his example, 5 ms between the taps, option-space-and-space
    135 release alt+space         => nothing
    640 finished                  => [nothing]
 
-his example, 20 ms between the taps, option-space-and-space
+the user's example, 20 ms between the taps, option-space-and-space
   on macos with handy-keys, macos with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -61,7 +61,7 @@ his example, 20 ms between the taps, option-space-and-space
    180 release alt+space         => nothing
    700 finished                  => [nothing]
 
-his example, 20 ms between the taps, option-space-and-space
+the user's example, 20 ms between the taps, option-space-and-space
   on windows with handy-keys, windows with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -74,7 +74,7 @@ his example, 20 ms between the taps, option-space-and-space
    180 release alt+space         => nothing
    700 finished                  => [nothing]
 
-his example, 20 ms between the taps, option-space-and-space
+the user's example, 20 ms between the taps, option-space-and-space
   on linux with handy-keys, linux with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -87,7 +87,7 @@ his example, 20 ms between the taps, option-space-and-space
    180 release alt+space         => nothing
    700 finished                  => [nothing]
 
-his example, 40 ms between the taps, option-space-and-space
+the user's example, 40 ms between the taps, option-space-and-space
   on macos with handy-keys, macos with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -100,7 +100,7 @@ his example, 40 ms between the taps, option-space-and-space
    240 release alt+space         => nothing
    780 finished                  => [nothing]
 
-his example, 40 ms between the taps, option-space-and-space
+the user's example, 40 ms between the taps, option-space-and-space
   on windows with handy-keys, windows with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -113,7 +113,7 @@ his example, 40 ms between the taps, option-space-and-space
    240 release alt+space         => nothing
    780 finished                  => [nothing]
 
-his example, 40 ms between the taps, option-space-and-space
+the user's example, 40 ms between the taps, option-space-and-space
   on linux with handy-keys, linux with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -126,7 +126,7 @@ his example, 40 ms between the taps, option-space-and-space
    240 release alt+space         => nothing
    780 finished                  => [nothing]
 
-his example, 60 ms between the taps, option-space-and-space
+the user's example, 60 ms between the taps, option-space-and-space
   on macos with handy-keys, macos with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -139,7 +139,7 @@ his example, 60 ms between the taps, option-space-and-space
    300 release alt+space         => nothing
    860 finished                  => [nothing]
 
-his example, 60 ms between the taps, option-space-and-space
+the user's example, 60 ms between the taps, option-space-and-space
   on windows with handy-keys, windows with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -152,7 +152,7 @@ his example, 60 ms between the taps, option-space-and-space
    300 release alt+space         => nothing
    860 finished                  => [nothing]
 
-his example, 60 ms between the taps, option-space-and-space
+the user's example, 60 ms between the taps, option-space-and-space
   on linux with handy-keys, linux with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -165,7 +165,7 @@ his example, 60 ms between the taps, option-space-and-space
    300 release alt+space         => nothing
    860 finished                  => [nothing]
 
-his example, 100 ms between the taps, option-space-and-space
+the user's example, 100 ms between the taps, option-space-and-space
   on macos with handy-keys, macos with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -178,7 +178,7 @@ his example, 100 ms between the taps, option-space-and-space
    420 release alt+space         => nothing
   1020 finished                  => [nothing]
 
-his example, 100 ms between the taps, option-space-and-space
+the user's example, 100 ms between the taps, option-space-and-space
   on windows with handy-keys, windows with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -191,7 +191,7 @@ his example, 100 ms between the taps, option-space-and-space
    420 release alt+space         => nothing
   1020 finished                  => [nothing]
 
-his example, 100 ms between the taps, option-space-and-space
+the user's example, 100 ms between the taps, option-space-and-space
   on linux with handy-keys, linux with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -204,7 +204,7 @@ his example, 100 ms between the taps, option-space-and-space
    420 release alt+space         => nothing
   1020 finished                  => [nothing]
 
-his example, 300 ms between the taps, option-space-and-space
+the user's example, 300 ms between the taps, option-space-and-space
   on macos with handy-keys, macos with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -217,7 +217,7 @@ his example, 300 ms between the taps, option-space-and-space
   1020 release alt+space         => nothing
   1820 finished                  => [nothing]
 
-his example, 300 ms between the taps, option-space-and-space
+the user's example, 300 ms between the taps, option-space-and-space
   on windows with handy-keys, windows with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -230,7 +230,7 @@ his example, 300 ms between the taps, option-space-and-space
   1020 release alt+space         => nothing
   1820 finished                  => [nothing]
 
-his example, 300 ms between the taps, option-space-and-space
+the user's example, 300 ms between the taps, option-space-and-space
   on linux with handy-keys, linux with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -2316,7 +2316,7 @@ the user's: 2 ms at the end key's press, the user's keys
   1100 release return            => nothing
   1500 finished                  => nothing
 
-his example: 2 ms at the press of the key that switches, option-space-and-space
+the user's example: 2 ms at the press of the key that switches, option-space-and-space
   on macos with handy-keys, macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
   from part 1
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -2510,7 +2510,7 @@ the user's: 5 ms at the end key's press, the user's keys
   1100 release return            => nothing
   1500 finished                  => nothing
 
-his example: 5 ms at the press of the key that switches, option-space-and-space
+the user's example: 5 ms at the press of the key that switches, option-space-and-space
   on macos with handy-keys, macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
   from part 1
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -2704,7 +2704,7 @@ the user's: 10 ms at the end key's press, the user's keys
   1100 release return            => nothing
   1500 finished                  => nothing
 
-his example: 10 ms at the press of the key that switches, option-space-and-space
+the user's example: 10 ms at the press of the key that switches, option-space-and-space
   on macos with handy-keys, macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
   from part 1
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -2766,7 +2766,7 @@ the user's: a held dictation's key is gone for 40 ms, the user's keys
   2000 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]
   2500 finished                  => [nothing]
 
-his example: Option goes up first, and the system repeats Space, option-space-and-space
+the user's example: Option goes up first, and the system repeats Space, option-space-and-space
   on macos with handy-keys, macos with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -2777,7 +2777,7 @@ his example: Option goes up first, and the system repeats Space, option-space-an
   1530 release space             => nothing
   2000 finished                  => [nothing, in "Dictate with Space"]
 
-his example: Option goes up first, and the system repeats Space, option-space-and-space
+the user's example: Option goes up first, and the system repeats Space, option-space-and-space
   on windows with handy-keys, windows with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
@@ -2788,7 +2788,7 @@ his example: Option goes up first, and the system repeats Space, option-space-an
   1530 release space             => nothing
   2000 finished                  => [nothing, in "Dictate with Space"]
 
-his example: Option goes up first, and the system repeats Space, option-space-and-space
+the user's example: Option goes up first, and the system repeats Space, option-space-and-space
   on linux with handy-keys, linux with tauri
   from part 3
      0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
