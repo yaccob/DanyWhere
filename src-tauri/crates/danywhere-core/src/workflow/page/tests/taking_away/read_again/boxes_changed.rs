@@ -606,8 +606,11 @@ fn changed(
     for (path, was, is) in other.iter().filter(|(_, was, is)| !renamed(was, is)) {
         found.push(format!("settings beside {path}: {is}, was {was}"));
     }
-    if next.read_again() != serde_json::to_value(&next.settings).unwrap() {
-        found.push("read again it is another".to_string());
+    let mut other = Vec::new();
+    let stored = serde_json::to_value(&next.settings).unwrap();
+    differences(&stored, &next.read_again(), "", &mut other);
+    if !other.is_empty() {
+        found.push(format!("read again it is another: {other:?}"));
     }
     // And back.
     let undo = done.undo.unwrap();
@@ -796,6 +799,9 @@ fn at_random(rows: usize) -> Tally {
                 page.settings.default_values = Some(random_values(&mut numbers, &base));
                 crate::profile_layers::propagate(&mut page.settings);
                 stored::settle(&mut page.settings, platform, None);
+                // As a file is read: no build stores the side of a key that has
+                // another one with it, and these lists may name one.
+                page.settings = serde_json::from_value(page.read_again()).unwrap();
             }
             if row % 3 == 0 {
                 let values = page.settings.default_values.clone().unwrap();

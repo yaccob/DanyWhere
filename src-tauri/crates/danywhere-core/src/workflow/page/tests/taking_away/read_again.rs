@@ -300,6 +300,15 @@ fn reached(workflow: &Workflow, most: usize) -> HashMap<String, Vec<String>> {
     found
 }
 
+/// The first row of events that takes each of `exits`, if any does.
+pub(super) fn rows_to(page: &Page, exits: &[String]) -> Vec<Option<Vec<String>>> {
+    if exits.is_empty() {
+        return Vec::new();
+    }
+    let mut found = reached(&page.workflow(), 60_000);
+    exits.iter().map(|exit| found.remove(exit)).collect()
+}
+
 /// Those of `went`, the exits of `before` that went along and aren't in
 /// `after`, that happened before and would happen still.
 fn went_too_far(before: &Workflow, after: &Workflow, went: &[&Exit]) -> Vec<String> {
