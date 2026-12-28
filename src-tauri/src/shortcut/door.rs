@@ -47,6 +47,7 @@ use tauri::{AppHandle, Manager};
 
 use super::backend::ShortcutBackend;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
+use danywhere_core::workflow::registration::by_state::How;
 
 /// One binding the backend has registered now.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -119,7 +120,11 @@ impl ShortcutBackend for Tracked {
     }
 
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        self.inner.register(binding)?;
+        self.register_as(binding, How::ByName)
+    }
+
+    fn register_as(&self, binding: &ShortcutBinding, how: How) -> Result<(), String> {
+        self.inner.register_as(binding, how)?;
         self.seen.registered(binding, self.inner.implementation());
         Ok(())
     }
@@ -421,7 +426,7 @@ pub(crate) fn hold_time_changed(app: &AppHandle, hold: Duration) {
 }
 
 /// handy-keys as a [`ShortcutBackend`], in memory: registers as handy-keys
-/// would on this computer (`handy_keys::tap_through_of`).
+/// would on this computer (`handy_keys::held_back_for`).
 pub(crate) struct MemoryBackend {
     app: AppHandle,
 }
@@ -445,7 +450,11 @@ impl ShortcutBackend for MemoryBackend {
     }
 
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        let hold = super::handy_keys::tap_through_of(&self.app, binding)?;
+        self.register_as(binding, How::ByName)
+    }
+
+    fn register_as(&self, binding: &ShortcutBinding, how: How) -> Result<(), String> {
+        let hold = super::handy_keys::held_back_for(&self.app, binding, how)?;
         self.keys()?
             .register(&binding.id, &binding.current_binding, hold)
     }

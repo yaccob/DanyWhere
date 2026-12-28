@@ -17,6 +17,7 @@ use crate::workflow::templates::Template;
 use crate::workflow::{from_lists, CheckContext, Made, Step, TOGGLE};
 
 mod as_before;
+mod built;
 
 fn of_template(template: Template, platform: KeyPlatform, library: KeyboardImplementation) -> Made {
     let lists = template.lists(platform);
@@ -31,14 +32,14 @@ fn of_template(template: Template, platform: KeyPlatform, library: KeyboardImple
 }
 
 /// The factory's workflow on `platform` as an older file has it.
-fn factory(platform: KeyPlatform) -> Workflow {
+pub(super) fn factory(platform: KeyPlatform) -> Workflow {
     let library = KeyboardImplementation::factory_on(platform);
     of_template(Template::OneKeyTapPostProcesses, platform, library).workflow
 }
 
 /// The factory's keys on macOS with ⌃F9 to a circle of its own and back, in
 /// which T starts and ends: drawn before a release was asked for.
-fn example() -> Workflow {
+pub(super) fn example() -> Workflow {
     let mut workflow = factory(Macos);
     let top = workflow.circle_numbers().into_iter().max().unwrap();
     let (named, records) = (top + 1, top + 2);
@@ -123,8 +124,11 @@ fn in_files() -> Vec<(String, Workflow)> {
 
 /// Every older workflow that the lists, the templates, the files and the
 /// example make, each with a name.
-fn older() -> Vec<(String, Workflow)> {
-    let mut all = vec![("example".to_string(), example())];
+pub(super) fn older() -> Vec<(String, Workflow)> {
+    let mut all = vec![
+        ("example".to_string(), example()),
+        ("built by hand".to_string(), built::built()),
+    ];
     for context in every_context() {
         for template in Template::ALL {
             let made = of_template(template, context.platform, context.library);
@@ -203,8 +207,10 @@ fn the_factory_s_workflow_reaches_rest_with_no_key_down() {
 
 #[test]
 fn nothing_is_completed_while_the_run_can_t_carry_it_out() {
-    let old = factory(Macos);
-    assert_eq!((whole(&old), anew(&old)), (old.clone(), old));
+    testing::switched_off(|| {
+        let old = factory(Macos);
+        assert_eq!((whole(&old), anew(&old)), (old.clone(), old));
+    });
 }
 
 #[test]

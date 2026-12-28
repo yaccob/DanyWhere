@@ -208,6 +208,28 @@ fn boxes(shown: &WorkflowView) -> (BTreeSet<&String>, BTreeSet<&String>) {
     (all, grey)
 }
 
+/// How many of `boxes` are the releases a complete workflow has before rest,
+/// out of the states that wait for them.
+fn releases_before_rest(shown: &WorkflowView, boxes: &BTreeSet<&String>) -> usize {
+    let mut ways = shown.diagram.transitions.iter();
+    let of_these = ways.by_ref().filter(|way| {
+        way.exit.as_ref().is_some_and(|exit| boxes.contains(exit)) && waits(shown, way.from)
+    });
+    of_these.map(|way| &way.exit).collect::<BTreeSet<_>>().len()
+}
+
+/// Whether nothing but releases without a step lead out of `state`, on to
+/// rest or to another such state.
+fn waits(shown: &WorkflowView, state: u32) -> bool {
+    let ways = shown.diagram.transitions.iter();
+    state != 0
+        && ways.filter(|way| way.from == state).all(|way| {
+            way.on == WorkflowMoves::Release
+                && way.steps.is_empty()
+                && way.to.is_none_or(|to| waits(shown, to))
+        })
+}
+
 /// The states of `shown` that keys which are registered here lead to, or a
 /// command from outside, found in the drawing itself.
 fn states_led_to(shown: &WorkflowView, commands: &[u32]) -> BTreeSet<u32> {
@@ -339,7 +361,11 @@ fn of_the_factory_s_keys_nothing_is_grey_but_a_mac_s_on_linux() {
             .filter(|exit| shown.unregistered.contains(**exit))
             .count();
         assert_eq!(
-            (all.len(), presses, dead.len()),
+            (
+                all.len() - releases_before_rest(&shown, &all),
+                presses,
+                dead.len()
+            ),
             expected,
             "{platform:?}, from a Mac: {from_a_mac}"
         );
@@ -604,7 +630,7 @@ fn a_workflow_changed_on_the_page_is_what_the_picture_shows() {
         .iter()
         .find(|transition| {
             transition.from != 0
-                && transition.to.is_none()
+                && transition.to.is_none_or(|to| waits(&before, to))
                 && transition.on == WorkflowMoves::Press
                 && transition.exit.is_some()
         })
