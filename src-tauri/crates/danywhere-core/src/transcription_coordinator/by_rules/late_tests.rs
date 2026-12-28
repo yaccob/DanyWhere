@@ -110,7 +110,9 @@ fn in_time(moves: &[Move]) -> Vec<Move> {
 fn random_moves(numbers: &mut Numbers) -> Vec<Move> {
     let any = |numbers: &mut Numbers| {
         let between = (numbers.below(3) == 0).then(|| {
-            let after = [10, 100, 350, 700][numbers.below(4)];
+            // Sooner than the coordinator's debounce, which drops the press of
+            // any key then, the two differ on purpose (`bounce`).
+            let after = [40, 100, 350, 700][numbers.below(4)];
             (after, KEYS[numbers.below(5)])
         });
         let (down, late) = (DOWN[numbers.below(9)], LATE[numbers.below(8)]);
