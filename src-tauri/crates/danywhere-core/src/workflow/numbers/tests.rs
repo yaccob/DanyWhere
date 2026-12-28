@@ -795,6 +795,7 @@ fn with_an_end_of_ones_own(platform: KeyPlatform, library: KeyboardImplementatio
         shortcut: "ctrl+shift+f8".to_string(),
         ..EndKey::default()
     });
+    propagate(&mut settings);
     settle(&mut settings, platform, None);
     settings
 }
