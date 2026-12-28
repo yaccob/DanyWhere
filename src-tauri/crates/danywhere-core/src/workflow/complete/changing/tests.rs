@@ -587,6 +587,50 @@ fn a_state_that_waits_and_is_drawn_at_is_a_state_like_any_other() {
     }
 }
 
+/// Once a start waits for its key to go up, the states that wait do the same
+/// as theirs does, each by its own name for the key: ⌃Space and ⌃⇧Space are
+/// one key for a release. Rest has that way once, after the next change too.
+#[test]
+fn a_start_as_its_key_goes_up_stays_the_only_one_through_the_next_change() {
+    let (mut seen, mut twice) = (Vec::new(), Vec::new());
+    let mut made: BTreeMap<String, usize> = BTreeMap::new();
+    for (name, old, platform) in every_workflow() {
+        let shape = shape(&old);
+        if seen.contains(&shape) {
+            continue;
+        }
+        seen.push(shape);
+        let old = switched_on(|| whole(&old));
+        for start in old.exits_from(REST).filter(|exit| exit.on == On::Press) {
+            let up = Edit::SetEvent {
+                exit: start.id.clone(),
+                on: On::Release,
+                keys: start.keys.clone(),
+            };
+            let Ok(first) = switched_on(|| made_to(&old, &up, platform)) else {
+                continue;
+            };
+            let hold = Edit::SetHoldMs { ms: 450 };
+            let second = switched_on(|| made_to(&first.workflow, &hold, platform)).unwrap();
+            let at_rest =
+                |workflow: &Workflow| -> Vec<Exit> { workflow.exits_from(REST).cloned().collect() };
+            let (was, is) = (at_rest(&first.workflow), at_rest(&second.workflow));
+            if is != was {
+                let more: Vec<_> = is.iter().filter(|exit| !was.contains(exit)).collect();
+                let more: Vec<_> = more.iter().map(|exit| (&exit.on, &exit.keys)).collect();
+                twice.push(format!("{name}, {:?}: {more:?}", start.keys));
+            }
+            *made.entry(format!("{platform:?}")).or_default() += 1;
+        }
+    }
+    assert_eq!(made.len(), 3, "{made:?}");
+    assert!(
+        twice.is_empty(),
+        "{} of {made:?} got more: {twice:#?}",
+        twice.len()
+    );
+}
+
 /// Each box of a complete workflow goes, the releases of the states that wait
 /// too.
 #[test]
