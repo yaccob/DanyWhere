@@ -242,17 +242,15 @@ impl ByRules {
             self.reports.notices_lost_releases(ours);
             let instructs = ready.evaluator.records(self.place.state) == StatePhase::Instruction;
             self.reports.waits_though_held_back(instructs);
-            // The key of a start that waits may hold its recording, and goes on
-            // holding it if it only slips.
+            // The key of a start that waits goes on holding its recording if it
+            // only slips; one that only asks for it is let go of and pressed.
             let waiting = matches!(self.orders.recorder(), Recorder::Waits(_));
             self.reports.passes_over_noticed(instructs || waiting);
+            let holds = waiting && self.is_held();
+            self.reports.each_press_counts(waiting && !holds);
             let goes_on = |keys: &str| {
-                let is_it = |down: &&Down| down.began && down.reported == keys;
                 let mut down = self.place.down.iter();
-                waiting
-                    && down
-                        .find(is_it)
-                        .is_some_and(|down| ready.evaluator.can_hold(down))
+                holds && down.any(|down| down.began && down.reported == keys)
             };
             let waits = ready.evaluator.release_waits(&self.place);
             let waits = waits.iter().map(|(keys, waits)| match goes_on(keys) {
