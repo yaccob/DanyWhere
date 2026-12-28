@@ -221,7 +221,7 @@ fn starts_at_release(kept: &Kept, keys: &str) -> bool {
 /// though its box begins a recording that shows.
 fn shows_though_held_back(setup: &Setup, kept: &Kept, keys: &str) -> bool {
     use crate::settings::KeyboardImplementation::HandyKeys;
-    let holds = |one: &crate::end_keys::EndKey| main_key(&one.shortcut) == main_key(keys);
+    let holds = |one: &crate::end_keys::EndKey| crate::key_sides::same_press(&one.shortcut, keys);
     setup.platform == crate::append_text::KeyPlatform::Macos
         && setup.library == HandyKeys
         && setup.settings.hold_keys.iter().any(holds)
