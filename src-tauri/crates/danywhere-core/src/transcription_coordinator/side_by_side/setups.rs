@@ -119,6 +119,7 @@ pub(super) fn setup(
         settings,
         app,
         outcomes: Default::default(),
+        workflows: Default::default(),
     })
 }
 

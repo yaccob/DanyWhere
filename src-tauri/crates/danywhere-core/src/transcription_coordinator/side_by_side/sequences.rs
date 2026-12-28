@@ -196,22 +196,242 @@ fn each_first(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Gro
     ]
 }
 
-/// Fast hands: what comes within the times a release or a press is waited
-/// for, keys that overlap, and keys that bounce.
-pub(super) fn fast(platform: KeyPlatform, library: KeyboardImplementation) -> &'static [Group] {
-    static MADE: [OnceLock<Vec<Group>>; 6] = [const { OnceLock::new() }; 6];
-    MADE[nr(platform, library)].get_or_init(|| each_fast(platform, library))
+/// Whose keys fast hands play.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Whose {
+    /// The user's, with another profile in front now and then.
+    Users,
+    /// The user's example: ⌥Space leads into a state, Space dictates there.
+    Example,
+    Factory,
 }
 
-/// The times between two events of [`fast_by_chance`].
+impl Whose {
+    fn setup(self, platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+        match self {
+            Self::Users => users_and_factory(platform, library),
+            Self::Example => option_and_space(platform, library),
+            Self::Factory => as_new(platform, library),
+        }
+    }
+}
+
+/// Fast hands: what comes within the times a release or a press is waited
+/// for, keys that overlap, and keys that bounce.
+pub(super) fn fast(
+    whose: Whose,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> &'static [Group] {
+    static MADE: [OnceLock<Vec<Group>>; 18] = [const { OnceLock::new() }; 18];
+    MADE[6 * whose as usize + nr(platform, library)].get_or_init(|| {
+        let setup = whose.setup(platform, library);
+        match whose {
+            Whose::Users => {
+                let mut groups = fast_with(&setup);
+                groups.insert(1, fast_with_another_app(&setup));
+                groups
+            }
+            Whose::Example => fast_at_the_example(&setup),
+            Whose::Factory => fast_with(&setup),
+        }
+    })
+}
+
+/// The times between two events of fast hands.
 const GAPS: [u64; 6] = [5, 20, 40, 60, 100, 300];
 
-fn each_fast(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Group> {
-    let example = option_and_space(platform, library);
-    let new = as_new(platform, library);
-    let users = users(platform, library);
-    let mut switching = Vec::new();
+/// `sequence` while the last dictation is worked on, 20 ms after its end.
+fn behind_another(sequence: &Sequence) -> Sequence {
+    let setup = &sequence.setup;
+    let mut events = self::sequence(setup, "", AT_WORK).events;
+    let from = events.last().map_or(0, |event| event.at + 20);
+    events.extend(sequence.events.iter().map(|event| Event {
+        at: from + event.at,
+        what: event.what.clone(),
+    }));
+    let done = events.last().map_or(0, |event| event.at + 500);
+    events.push(Event {
+        at: done,
+        what: What::Finished,
+    });
+    Sequence {
+        name: format!("while one is worked on: {}", sequence.name),
+        events,
+        ..sequence.clone()
+    }
+}
+
+/// Two keys, one key twice, a cancel between, and one that bounces.
+fn fast_with(setup: &Arc<Setup>) -> Vec<Group> {
     let mut pairs = Vec::new();
+    let mut cancelled = Vec::new();
+    for gap in GAPS {
+        let mut pair = |name: String, words: String| pairs.push(sequence(setup, &name, &words));
+        let up = 100 + gap;
+        pair(
+            format!("the instruction's key {gap} ms after the start key went up"),
+            format!("0 press $key, 100 release $key, {up} press $spoken, {} release $spoken, 1000 press $ends, 1060 release $ends, 1500 finished", up + 30),
+        );
+        for (order, first, second) in [
+            ("the start key first", "$key", "$spoken"),
+            ("the instruction's first", "$spoken", "$key"),
+        ] {
+            pair(
+                format!("both down, {order} up, {gap} ms between any two"),
+                format!("0 press $key, {gap} press $spoken, {} release {first}, {} release {second}, 1500 press $ends, 1560 release $ends, 2000 finished", 2 * gap, 3 * gap),
+            );
+            pair(
+                format!("both down, the start key long, {order} up, {gap} ms between any two"),
+                format!("0 press $key, 500 press $spoken, {} release {first}, {} release {second}, 1500 press $ends, 1560 release $ends, 2000 finished", 500 + gap, 500 + 2 * gap),
+            );
+        }
+        pair(
+            format!("a tap, and the end {gap} ms after it"),
+            format!(
+                "0 press $key, 30 release $key, {} press $ends, {} release $ends, 1500 finished",
+                30 + gap,
+                60 + gap
+            ),
+        );
+        pair(
+            format!("a tap {gap} ms after a held dictation"),
+            format!(
+                "0 press $key, 500 release $key, {} press $key, {} release $key, 1500 finished",
+                500 + gap,
+                530 + gap
+            ),
+        );
+        for what in ["escape", "cancel"] {
+            let mut cancel =
+                |name: String, words: String| cancelled.push(sequence(setup, &name, &words));
+            cancel(
+                format!("{what} {gap} ms after a tap, the start key as long after it"),
+                format!("0 press $key, 100 release $key, {up} {what}, {} press $key, {} release $key, 1500 press $ends, 1560 release $ends, 2000 finished", up + gap, up + gap + 30),
+            );
+            cancel(
+                format!("{what} {gap} ms after a held dictation"),
+                format!(
+                    "0 press $key, 500 release $key, {} {what}, 1500 finished",
+                    500 + gap
+                ),
+            );
+            cancel(
+                format!("{what} with both down, {gap} ms between any two"),
+                format!("0 press $key, {gap} press $spoken, {} {what}, {} release $key, {} release $spoken", 2 * gap, 3 * gap, 4 * gap),
+            );
+        }
+    }
+    let mut bounces = Vec::new();
+    for ms in [2, 5, 10] {
+        let mut bounce = |name: String, words: String| bounces.push(sequence(setup, &name, &words));
+        bounce(
+            format!("{ms} ms at a press, held"),
+            format!(
+                "0 press $key, {ms} release $key, {} press $key, 1000 release $key, 1500 finished",
+                2 * ms
+            ),
+        );
+        bounce(
+            format!("{ms} ms at a release, tapped"),
+            format!("0 press $key, 100 release $key, {} press $key, {} release $key, 1000 press $ends, 1060 release $ends, 1500 finished", 100 + ms, 100 + 2 * ms),
+        );
+        bounce(
+            format!("{ms} ms at a release, held"),
+            format!(
+                "0 press $key, 500 release $key, {} press $key, {} release $key, 1500 finished",
+                500 + ms,
+                500 + 2 * ms
+            ),
+        );
+        bounce(
+            format!("{ms} ms at the end key's press"),
+            format!("0 press $key, 100 release $key, 1000 press $ends, {} release $ends, {} press $ends, 1100 release $ends, 1500 finished", 1000 + ms, 1000 + 2 * ms),
+        );
+        bounce(
+            format!("{ms} ms at the end key's release"),
+            format!("0 press $key, 100 release $key, 1000 press $ends, 1100 release $ends, {} press $ends, {} release $ends, 1500 finished", 1100 + ms, 1100 + 2 * ms),
+        );
+    }
+    bounces.push(sequence(
+        setup,
+        "a held dictation's key is gone for 40 ms",
+        "0 press $key, 1000 release $key, 1040 press $key, 2000 release $key, 2500 finished",
+    ));
+    if keys_of(setup)[0] == "ctrl+space" && setup.name.starts_with("the user's keys") {
+        // Space alone is a key of the user's as well.
+        for gap in GAPS {
+            let name =
+                format!("Control goes up first, and {gap} ms later the system reports Space");
+            let words = format!(
+                "0 press $key, {gap} press space, 700 release space, 1500 cancel, 2000 finished"
+            );
+            bounces.push(sequence(setup, &name, &words));
+        }
+    }
+    let at_work = pairs.iter().map(behind_another).collect();
+    vec![
+        Group {
+            name: "two keys right after each other, and at once",
+            sequences: pairs,
+        },
+        Group {
+            name: "the same while the last dictation is worked on",
+            sequences: at_work,
+        },
+        Group {
+            name: "a cancel between",
+            sequences: cancelled,
+        },
+        Group {
+            name: "a key that bounces",
+            sequences: bounces,
+        },
+    ]
+}
+
+/// Another app comes to the front within a tap, a hold, or right after them.
+fn fast_with_another_app(setup: &Arc<Setup>) -> Group {
+    let mut sequences = Vec::new();
+    let names = PROFILES.iter().take(3).chain([&FACTORY]);
+    for (profile, gap) in names.flat_map(|(name, _)| GAPS.map(|gap| (*name, gap))) {
+        let mut add = |name: &str, words: String| {
+            let name = format!("{profile} in front, {name}, {gap} ms between");
+            sequences.push(sequence(setup, &name, &words));
+        };
+        add(
+            "within a tap",
+            format!("0 press $key, {gap} profile {profile}, {} release $key, {} press $spoken, {} release $spoken, 1500 cancel, 2000 finished", 2 * gap, 3 * gap, 4 * gap),
+        );
+        add(
+            "within a hold",
+            format!(
+                "0 press $key, 500 profile {profile}, {} release $key, 1500 cancel, 2000 finished",
+                500 + gap
+            ),
+        );
+        add(
+            "after a hold",
+            format!(
+                "0 press $key, 500 release $key, {} profile {profile}, 1500 cancel, 2000 finished",
+                500 + gap
+            ),
+        );
+        add(
+            "and gone again",
+            format!("0 press $key, 400 profile {profile}, {} profile defaults, {} release $key, 1500 cancel, 2000 finished", 400 + gap, 400 + 2 * gap),
+        );
+    }
+    Group {
+        name: "another app comes to the front",
+        sequences,
+    }
+}
+
+fn fast_at_the_example(example: &Arc<Setup>) -> Vec<Group> {
+    let mut switching = Vec::new();
+    let mut overlapping = Vec::new();
+    let mut cancelled = Vec::new();
     for gap in GAPS {
         // ⌥Space, Space, Space, ⌥Space, each let go of after 30 ms.
         let mut at = 0;
@@ -221,80 +441,57 @@ fn each_fast(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Grou
             at += 30 + gap;
         }
         words.push(format!("{} finished", at + 500));
-        let name = format!("the user's example, {gap} ms between the taps");
-        switching.push(sequence(&example, &name, &words.join(", ")));
-        for (setup, whose) in [(&new, "the factory's"), (&users, "the user's")] {
-            let up = 100 + gap;
-            let name =
-                format!("{whose}: the instruction's key {gap} ms after the start key went up");
-            let words = format!("0 press $key, 100 release $key, {up} press $spoken, {} release $spoken, 1000 press $ends, 1060 release $ends, 1500 finished", up + 30);
-            pairs.push(sequence(setup, &name, &words));
-            for (order, first, second) in [
-                ("the start key first", "$key", "$spoken"),
-                ("the instruction's first", "$spoken", "$key"),
-            ] {
-                let name = format!("{whose}: both down, {order} up, {gap} ms between any two");
-                let words = format!("0 press $key, {gap} press $spoken, {} release {first}, {} release {second}, 1500 press $ends, 1560 release $ends, 2000 finished", 2 * gap, 3 * gap);
-                pairs.push(sequence(setup, &name, &words));
-            }
-            let name = format!("{whose}: a tap, and the end {gap} ms after it");
-            let words = format!(
-                "0 press $key, 30 release $key, {} press $ends, {} release $ends, 1500 finished",
-                30 + gap,
-                60 + gap
-            );
-            pairs.push(sequence(setup, &name, &words));
-            let name = format!(
-                "{whose}: a tap {gap} ms after the last dictation's end, while it is worked on"
-            );
-            let words = format!(
-                "{AT_WORK}, {} press $key, {} release $key, 2000 finished",
-                1060 + gap,
-                1090 + gap
-            );
-            pairs.push(sequence(setup, &name, &words));
+        let name = format!("{gap} ms between the taps");
+        switching.push(sequence(example, &name, &words.join(", ")));
+        for what in ["escape", "cancel"] {
+            let name = format!("{what} {gap} ms after the start, Space as long after it");
+            let words = format!("0 press alt+space, 30 release alt+space, 500 press space, 530 release space, {} {what}, {} press space, {} release space, 1500 press space, 1530 release space, 2000 finished", 530 + gap, 530 + 2 * gap, 560 + 2 * gap);
+            cancelled.push(sequence(example, &name, &words));
         }
+        // Option goes up first: the system may report Space, still down, as
+        // pressed without it.
+        let name = format!("Option goes up first, and {gap} ms later the system reports Space");
+        let words = format!("0 press alt+space, {gap} press space, 700 release space, 1500 press space, 1530 release space, 2000 finished");
+        overlapping.push(sequence(example, &name, &words));
+        let name = format!("Option goes up first, and the system reports Space every {gap} ms");
+        let again = (1..=4).map(|nr| format!("{} press space, ", nr * gap));
+        let words = format!("0 press alt+space, {}{} release space, 2500 press space, 2530 release space, 3000 finished", again.collect::<String>(), 5 * gap);
+        overlapping.push(sequence(example, &name, &words));
     }
     let mut bounces = Vec::new();
     for ms in [2, 5, 10] {
-        for (setup, whose) in [(&new, "the factory's"), (&users, "the user's")] {
-            let name = format!("{whose}: {ms} ms at a press, held");
-            let words = format!(
-                "0 press $key, {ms} release $key, {} press $key, 1000 release $key, 1500 finished",
-                2 * ms
-            );
-            bounces.push(sequence(setup, &name, &words));
-            let name = format!("{whose}: {ms} ms at a release, tapped");
-            let words = format!("0 press $key, 100 release $key, {} press $key, {} release $key, 1000 press $ends, 1060 release $ends, 1500 finished", 100 + ms, 100 + 2 * ms);
-            bounces.push(sequence(setup, &name, &words));
-            let name = format!("{whose}: {ms} ms at the end key's press");
-            let words = format!("0 press $key, 100 release $key, 1000 press $ends, {} release $ends, {} press $ends, 1100 release $ends, 1500 finished", 1000 + ms, 1000 + 2 * ms);
-            bounces.push(sequence(setup, &name, &words));
-        }
-        let name = format!("the user's example: {ms} ms at the press of the key that switches");
-        let words = format!(
-            "0 press alt+space, {ms} release alt+space, {} press alt+space, 100 release alt+space",
-            2 * ms
+        let mut bounce =
+            |name: String, words: String| bounces.push(sequence(example, &name, &words));
+        bounce(
+            format!("{ms} ms at the press of the key that switches"),
+            format!("0 press alt+space, {ms} release alt+space, {} press alt+space, 100 release alt+space", 2 * ms),
         );
-        bounces.push(sequence(&example, &name, &words));
+        bounce(
+            format!("{ms} ms at the release of the key that switches"),
+            format!("0 press alt+space, 100 release alt+space, {} press alt+space, {} release alt+space", 100 + ms, 100 + 2 * ms),
+        );
+        bounce(
+            format!("{ms} ms at the start's press, and at its release"),
+            format!("0 press alt+space, 100 release alt+space, 500 press space, {} release space, {} press space, 600 release space, {} press space, {} release space, 1500 press space, 1530 release space, 2000 finished", 500 + ms, 500 + 2 * ms, 600 + ms, 600 + 2 * ms),
+        );
     }
-    for (setup, whose) in [(&new, "the factory's"), (&users, "the user's")] {
-        let name = format!("{whose}: a held dictation's key is gone for 40 ms");
-        let words =
-            "0 press $key, 1000 release $key, 1040 press $key, 2000 release $key, 2500 finished";
-        bounces.push(sequence(setup, &name, words));
-    }
-    let name = "the user's example: Option goes up first, and the system repeats Space";
-    let words = "0 press alt+space, 40 press space, 100 press space, 700 release space, 1500 press space, 1530 release space, 2000 finished";
-    bounces.push(sequence(&example, name, words));
+    let at_work = switching.iter().map(behind_another).collect();
     vec![
         Group {
-            name: "the user's example, tapped fast",
+            name: "tapped fast",
             sequences: switching,
         },
         Group {
-            name: "two keys right after each other, and at once",
-            sequences: pairs,
+            name: "the same while the last dictation is worked on",
+            sequences: at_work,
+        },
+        Group {
+            name: "the modifier goes up first",
+            sequences: overlapping,
+        },
+        Group {
+            name: "a cancel between",
+            sequences: cancelled,
         },
         Group {
             name: "a key that bounces",
@@ -304,8 +501,17 @@ fn each_fast(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Grou
 }
 
 /// `count` sequences by chance on `setup` with [`GAPS`] between their events,
-/// up to three keys down at once, some begun while a dictation is worked on.
-pub(super) fn fast_by_chance(setup: &Arc<Setup>, count: usize, seed: u64) -> Vec<Sequence> {
+/// up to three keys down at once, some begun while a dictation is worked on;
+/// the user's with another app in front now and then.
+pub(super) fn fast_by_chance(
+    whose: Whose,
+    (platform, library): (KeyPlatform, KeyboardImplementation),
+    count: usize,
+    seed: u64,
+) -> Vec<Sequence> {
+    let setup = &whose.setup(platform, library);
+    let others: Vec<_> = PROFILES.iter().take(3).chain([&FACTORY]).collect();
+    let kinds = if whose == Whose::Users { 16 } else { 14 };
     let mut numbers = Numbers(seed);
     let mut keys = keys_in(setup);
     keys.push("v".to_string());
@@ -320,7 +526,11 @@ pub(super) fn fast_by_chance(setup: &Arc<Setup>, count: usize, seed: u64) -> Vec
             let mut down: Vec<String> = Vec::new();
             for _ in 0..8 {
                 let key = keys[numbers.below(keys.len())].clone();
-                let what = match numbers.below(14) {
+                let what = match numbers.below(kinds) {
+                    14.. => {
+                        let to = others.get(numbers.below(others.len() + 1));
+                        What::Profile(to.map(|(_, id)| *id))
+                    }
                     0 => What::Escape,
                     1 => What::Finished,
                     2..=7 if down.len() < 3 && !shares_a_key(&down, &key) => {
@@ -621,6 +831,8 @@ pub(super) fn meant(
         one("20", &new, "it breaks while one is worked on, and the next is begun before that one's end", &format!("{AT_WORK}, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished, 3000 press $key, 3060 release $key, 4000 press $key, 4060 release $key")),
         one("16", &undrawn, "held on, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 5000 press v, 5060 release v, 6000 press ctrl+space, 6060 release ctrl+space, 7000 finished"),
         one("18", &new, "a tap, and another 20 ms after it", "0 press $key, 30 release $key, 50 press $key, 80 release $key, 1000 cancel"),
+        one("F", &option_and_space(platform, library), "the key that switches is reported again 5 ms after its release", "0 press alt+space, 100 release alt+space, 105 press alt+space, 110 release alt+space"),
+        one("21", &option_and_space(platform, library), "Option goes up first, and Space is reported", "0 press alt+space, 100 press space, 700 release space, 1500 press space, 1530 release space, 2000 finished"),
         one("17", &once_held, "held past its hold time", "0 press ctrl+f8, 1000 release ctrl+f8, 1500 press $key, 1560 release $key, 2000 finished"),
         one("13", &release, "a start at a release, and its end key within 50 ms", "0 press ctrl+f8, 500 release ctrl+f8, 520 press $key, 580 release $key, 1500 finished"),
     ]
