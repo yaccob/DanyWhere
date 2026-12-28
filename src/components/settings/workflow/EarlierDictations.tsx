@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { Effect } from "./stateExit";
+import type { Effect } from "./boxActions";
 
 /**
  * DanyWhere: beside what an exit does with a text a language model reworks:

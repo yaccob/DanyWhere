@@ -23,6 +23,10 @@ type Keys = Pick<WorkflowEditing, "keys_at">;
 export const keysAt = ({ keys_at }: Keys, circle: number): KeysAt | undefined =>
   keys_at.find((one) => one.circle === circle);
 
+/** Whether some way leads from `circle` to rest, as the program says it. */
+export const leadsToRest = (editing: Keys, circle: number): boolean =>
+  circle === 0 || (keysAt(editing, circle)?.leads_to_rest ?? false);
+
 /** Whether `key` is the one that goes down with `keys`. */
 const sameKey = (key: KeyDownAt, keys: string): boolean =>
   mainKeyOf(key.main_key) === mainKeyOf(keys);

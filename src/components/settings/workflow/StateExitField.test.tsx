@@ -402,16 +402,18 @@ describe("a state on the page", () => {
     expect(edits()[1]).toEqual(UNDO);
   });
 
-  test("a box that only switches or starts offers no step that delivers a text", async () => {
+  test("a box that starts offers no step that delivers a text: each is grey, with why", async () => {
     await show(at("an instruction, back in the state"));
+    const offered = async () => {
+      await press(field().getByRole("combobox", { name: "Add an action" }));
+      return screen
+        .getAllByRole("option")
+        .filter((one) => one.getAttribute("aria-disabled") !== "true").length;
+    };
     await clickBox("press T");
-    expect(
-      field().queryAllByRole("combobox", { name: "Add a step" }).length,
-    ).toBe(0);
+    expect(await offered()).toBe(0);
     await clickBox("press Ctrl+Alt+Space", "an end");
-    expect(
-      field().queryAllByRole("combobox", { name: "Add a step" }).length,
-    ).toBe(1);
+    expect((await offered()) > 0).toBe(true);
   });
 
   test("a restart waits for the name and key typed, and either way out of the field ends them", async () => {

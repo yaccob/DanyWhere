@@ -403,7 +403,7 @@ describe("changing the workflow", () => {
     });
     const steps = () => within(screen.getByTestId("box-steps"));
     const toTheClipboard = async () => {
-      await press(steps().getByRole("combobox", { name: "Add a step" }));
+      await press(steps().getByRole("combobox", { name: "Add an action" }));
       await press(screen.getByRole("option", { name: "to the clipboard" }));
     };
     const storedSteps = () => {
