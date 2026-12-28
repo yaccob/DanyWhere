@@ -9,6 +9,7 @@
 use danywhere_core::profiles::{profile_for_test, DEFAULT_PROFILE_ID};
 use danywhere_core::settings::{self, AppSettings};
 use danywhere_core::transcription_coordinator::DecidedBy::{self, Coordinator, Rules};
+use danywhere_core::workflow::complete::testing::waiting_in_order;
 use danywhere_core::workflow::complete::COMPLETE;
 use danywhere_core::workflow::edit::{Edit, Target};
 use danywhere_core::workflow::{make, stored, Exit, Workflow};
@@ -71,25 +72,14 @@ fn in_use(settings: &AppSettings, layer: &str) -> (Workflow, Vec<Exit>) {
     (page, kept.made.workflow.exits)
 }
 
-/// What is [`in_use`], with the circles that wait for a release numbered in the
-/// order the exits lead to them; every other keeps its number.
-fn waiting_in_order((mut page, mut runs): (Workflow, Vec<Exit>)) -> (Workflow, Vec<Exit>) {
-    let marked = page.extra[COMPLETE].as_array().unwrap().iter();
-    let mut free: Vec<u32> = marked.map(|one| one.as_u64().unwrap() as u32).collect();
-    free.sort_unstable();
-    let mut left = free.clone().into_iter();
-    let mut numbers = std::collections::BTreeMap::new();
-    for exit in page.exits.iter().filter(|exit| free.contains(&exit.to)) {
-        numbers
-            .entry(exit.to)
-            .or_insert_with(|| left.next().unwrap());
-    }
-    for exit in page.exits.iter_mut().chain(&mut runs) {
-        for circle in [&mut exit.from, &mut exit.to] {
-            *circle = numbers.get(circle).copied().unwrap_or(*circle);
-        }
-    }
-    (page, runs)
+/// What is [`in_use`], whichever numbers its circles that wait for a release
+/// have ([`waiting_in_order`]).
+fn whichever_numbers((page, exits): (Workflow, Vec<Exit>)) -> (Workflow, Vec<Exit>) {
+    let runs = Workflow {
+        exits,
+        ..page.clone()
+    };
+    (waiting_in_order(&page), waiting_in_order(&runs).exits)
 }
 
 /// Whether each layer's workflow is complete in the settings file.
@@ -159,7 +149,7 @@ fn stored_by_the_rules_and_read_by_the_coordinator() {
     let again = folders.each_ref().map(|folder| {
         run(folder, Rules, |disk| {
             let settings = settings::load(disk);
-            LAYERS.map(|layer| waiting_in_order(in_use(&settings, layer)))
+            LAYERS.map(|layer| whichever_numbers(in_use(&settings, layer)))
         })
     });
     assert_eq!(again[0], again[1]);

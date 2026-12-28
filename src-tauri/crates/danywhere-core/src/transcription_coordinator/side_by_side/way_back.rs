@@ -22,6 +22,7 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::start_keys::StartKey;
 use crate::transcription_coordinator::DecidedBy::{self, Coordinator, Rules};
 use crate::workflow::complete::changing::older;
+use crate::workflow::complete::testing::waiting_in_order;
 use crate::workflow::complete::{complete, is_marked};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::stored::{self, Source};
@@ -535,9 +536,10 @@ fn what_is_shown_is_what_runs_whoever_decides() {
         if before.runs {
             assert_eq!(before.made.workflow.exits, stored.exits, "{}", setup.name);
         }
+        // The circles that wait keep the numbers they were stored with there.
         assert_eq!(
-            complete(&before.made.workflow).exits,
-            runs.exits,
+            waiting_in_order(&complete(&before.made.workflow)).exits,
+            waiting_in_order(&runs).exits,
             "{}",
             setup.name
         );
