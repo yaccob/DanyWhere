@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Só onde uma gravação iniciada antecipadamente é descartada, e só no Mac.",
           "standsAlready": "Já está nesta caixa.",
           "takeAwayFirst": "Não combina com “{{action}}”. Remova isso primeiro.",
-          "addFirst": "Precisa primeiro de “{{action}}”."
+          "addFirst": "Precisa primeiro de “{{action}}”.",
+          "wholeBox": "Faz parte desta caixa e só desaparece com ela (“{{remove}}”).",
+          "neededBy": "“{{action}}” precisa dela. Remova isso primeiro.",
+          "noBoxThere": "A tecla ainda não tem uma caixa para isso aqui.",
+          "busyThere": "Essa caixa já faz algo: “{{exit}}”.",
+          "liesBetween": "No meio está “{{exit}}”, que não serviria mais. Remova isso primeiro."
         },
         "text": "Texto",
         "keyOf": "Tecla: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Um texto acrescentado.",
           "send_key": "Uma pressão de tecla para o aplicativo da frente.",
           "check_names": "Quando uma palavra se parece com uma entrada das listas de palavras, todo o texto vai para um modelo de linguagem que decide se a entrada era a pretendida."
-        }
+        },
+        "applies": "Vale",
+        "appliesOf": "Quando “{{step}}” vale",
+        "moments": {
+          "press": "ao pressionar a tecla",
+          "time": "depois de segurar a tecla",
+          "release": "ao soltar a tecla"
+        },
+        "leadsWithout": "Sem esta ação, as caixas seguintes não têm mais gravação. Escolha para onde esta caixa leva então.",
+        "removeConfirm": "Remover ação"
       },
       "templates": {
         "heading": "Começar com um modelo",

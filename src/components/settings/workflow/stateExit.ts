@@ -35,6 +35,7 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { stepsOfBox } from "./sharedEnd";
+import { stepsOf } from "./stepsOfExit";
 import {
   several,
   type WorkflowEdit,
@@ -134,11 +135,60 @@ export const followsOn = (
   return { by, to: by.to };
 };
 
-/** The state a new way back out of `circle` goes to: itself, where nothing is
- * recorded and no key is down in it, else the nearest such state on the ways
- * that lead there, which is where the key was pressed. */
-const pressedAt = (editing: WorkflowEditing, circle: number): string => {
-  const quiet = waysBackTo(editing);
+/** The release that goes on for `changed` once its action is another: the box
+ * that lets go of its key, where nothing but the two hangs on the state in
+ * between and it does nothing itself. Else that state is a new one. */
+const keptRelease = (
+  { exits }: Pick<WorkflowEditing, "exits">,
+  { exits: box }: Pick<Changed, "exits">,
+): EditableExit | null => {
+  const { by } = followsOn({ exits }, box[0]);
+  const between = box[0].to;
+  return by !== box[0] &&
+    stepsOf(by).length === 0 &&
+    box.every(({ to }) => to === between) &&
+    exits.every(
+      (exit) =>
+        exit === by ||
+        box.includes(exit) ||
+        (exit.from !== between && exit.to !== between),
+    )
+    ? by
+    : null;
+};
+
+/** Where it goes on from `circle` once `phase` runs: there, but where a
+ * recording runs in it that doesn't any more, where that one's end leads, the
+ * nearest end with a text first. What a box did before its recording came in
+ * between (`filled`) is so what it does again without it. */
+const goesOnFrom = (
+  editing: WorkflowEditing,
+  circle: number,
+  phase: CirclePhase,
+): number => {
+  const isIdle = (at: number) => phaseOfCircle(editing, at) === "idle";
+  if (phase !== "idle" || isIdle(circle)) return circle;
+  const ends: EditableExit[] = [];
+  const runsIn = new Set([circle]);
+  for (const at of runsIn)
+    for (const exit of editing.exits) {
+      if (exit.from !== at || exit.on === "command") continue;
+      if (isIdle(exit.to)) ends.push(exit);
+      else runsIn.add(exit.to);
+    }
+  const end = ends.find((exit) => exit.end !== null) ?? ends[0];
+  return end ? followsOn(editing, end).to : circle;
+};
+
+/** The state a new way back out of `circle` goes to where `phase` runs:
+ * itself, where that runs and no key is down in it, else the nearest such
+ * state on the ways that lead there, which is where the key was pressed. */
+const pressedAt = (
+  editing: WorkflowEditing,
+  circle: number,
+  phase: CirclePhase = "idle",
+): string => {
+  const quiet = quietIn(editing, phase);
   const before = new Set([circle]);
   for (const at of before) {
     if (quiet.includes(String(at))) return String(at);
@@ -199,24 +249,30 @@ const exitOn = (
         : mainKeyOf(exit.keys) === mainKeyOf(keys)),
   );
 
-/** Where a key may lead that leaves `phase` running, out of `from`. */
+/** Where a key may lead that leaves `phase` running, out of `from`; a box
+ * there is (`changed`) back there too, once it does nothing any more. */
 const mayLeadTo = (
   editing: WorkflowEditing,
   from: readonly number[],
   phase: CirclePhase,
+  changed?: Changed,
 ): string[] => [
   ...circlesIn(editing, phase)
-    .filter((circle) => phase !== "idle" || !from.includes(circle))
+    .filter((circle) => phase !== "idle" || changed || !from.includes(circle))
     .map(String),
   NEW,
 ];
 
+/** The states in which `phase` runs and no key is down. */
+const quietIn = (editing: WorkflowEditing, phase: CirclePhase): string[] =>
+  circlesIn(editing, phase)
+    .filter((circle) => surelyDownAt(editing, [circle]).length === 0)
+    .map(String);
+
 /** Where a new state's way out may lead: where nothing is recorded and no
  * key is down. */
 export const waysBackTo = (editing: WorkflowEditing): string[] =>
-  circlesIn(editing, "idle")
-    .filter((circle) => surelyDownAt(editing, [circle]).length === 0)
-    .map(String);
+  quietIn(editing, "idle");
 
 /**
  * What `form` stands for. Proposed is, where it isn't chosen:
@@ -229,6 +285,8 @@ export const waysBackTo = (editing: WorkflowEditing): string[] =>
  *   leads where another one already does is chosen, not come by unseen;
  * - a recording's end where the key that led to it was pressed (`pressedAt`),
  *   and where nothing ends it yet that key;
+ * - where a box there is has no recording of its own any more, what followed
+ *   that recording's end (`goesOnFrom`);
  * - for the new state's way out the same key, the ordinary end, and the
  *   state it came from; for a box there is, what followed it (`followsOn`),
  *   so that its recording stands between the box and that.
@@ -247,9 +305,11 @@ export const filled = (
   const may = eventsHere(down);
   const box = changed?.exits[0];
   const on = box
-    ? // A press is a tap here: where it leads is where its key is up again, so
-      // that no state is left with nothing to follow.
-      box.on === "press"
+    ? // A press is a tap here, and so is a key held that is let go of: where it
+      // leads is where its key is up again, so that no state is left with
+      // nothing to follow.
+      box.on === "press" ||
+      (box.on === "time" && followsOn(editing, box).by !== box)
       ? "tap"
       : (box.on as FormEvent)
     : form.on !== "" && may.includes(form.on)
@@ -281,17 +341,22 @@ export const filled = (
   /** Where it goes on: at rest, where that is asked for; with what followed
    * the box so far, whatever it leads to by now, so that nothing goes; else
    * where its key was pressed. */
-  const goesOnAt = (may: string[]) =>
+  const goesOnAt = (may: string[], runs: CirclePhase = "idle") =>
     [
       ...(toRest ? ["0"] : []),
-      ...(changed ? [String(followsOn(editing, changed.exits[0]).to)] : []),
-      pressedAt(editing, from[0] ?? 0),
+      ...(box
+        ? [String(goesOnFrom(editing, followsOn(editing, box).to, runs))]
+        : []),
+      pressedAt(editing, from[0] ?? 0, runs),
     ].find((circle) => may.includes(circle)) ?? "0";
-  const targets = mayLeadTo(editing, from, phase);
+  const targets = mayLeadTo(editing, from, phase, changed);
+  /** It only leads on from now on, what it began is gone. */
+  const onlyLeads = !!box && phase === runs;
   const to = targets.includes(form.to)
     ? form.to
-    : (ended || (toRest && targets.includes("0"))) && left.length === 0
-      ? goesOnAt(targets)
+    : (ended || onlyLeads || (toRest && targets.includes("0"))) &&
+        left.length === 0
+      ? goesOnAt(targets, phase)
       : NEW;
   const endings = endingsOf(editing, phase);
   const end = endings.find((one) => one.id === form.backDoes) ?? endings[0];
@@ -318,7 +383,12 @@ export const targetsOf = (
   form: StateExit,
   asked: Asked = {},
 ): string[] =>
-  mayLeadTo(editing, from, filled(editing, from, form, asked).phase);
+  mayLeadTo(
+    editing,
+    from,
+    filled(editing, from, form, asked).phase,
+    asked.changed,
+  );
 
 /** Why what `form` says can't be, said in its place: a key pressed that is
  * down, which can be let go of instead or has an exit (`by`) for that too,
@@ -537,13 +607,16 @@ export const changingOf = (
   if (impossible(editing, from, form, { changed })) return null;
   const does = { ...changed, does: now.does };
   const to = target(now.to);
+  const kept = keptRelease(editing, changed);
   return several([
-    ...(now.on === "tap"
-      ? [
-          ...doingNow(does, { new: 1 }),
-          exit({ new: 1 }, "release", now.keys, to, null),
-        ]
-      : doingNow(does, to)),
+    ...(now.on !== "tap"
+      ? doingNow(does, to)
+      : kept
+        ? [...doingNow(does), { op: "set_target" as const, exit: kept.id, to }]
+        : [
+            ...doingNow(does, { new: 1 }),
+            exit({ new: 1 }, "release", now.keys, to, null),
+          ]),
     ...(now.to === NEW ? newState(now, form.name) : []),
   ]);
 };

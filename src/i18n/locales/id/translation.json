@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Hanya saat rekaman yang dimulai lebih dulu dibuang, dan hanya di Mac.",
           "standsAlready": "Sudah ada di kotak ini.",
           "takeAwayFirst": "Tidak bisa bersama “{{action}}”. Hapus itu dulu.",
-          "addFirst": "Perlu “{{action}}” dulu."
+          "addFirst": "Perlu “{{action}}” dulu.",
+          "wholeBox": "Ini bagian dari kotak ini dan hanya hilang bersamanya (“{{remove}}”).",
+          "neededBy": "“{{action}}” membutuhkannya. Hapus itu dulu.",
+          "noBoxThere": "Tombol ini belum punya kotak untuk itu di sini.",
+          "busyThere": "Kotak itu sudah melakukan sesuatu: “{{exit}}”.",
+          "liesBetween": "Di antaranya ada “{{exit}}” dan itu tidak akan cocok lagi. Hapus itu dulu."
         },
         "text": "Teks",
         "keyOf": "Tombol: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Teks yang ditambahkan.",
           "send_key": "Satu penekanan tombol ke aplikasi di depan.",
           "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud."
-        }
+        },
+        "applies": "Berlaku",
+        "appliesOf": "Kapan “{{step}}” berlaku",
+        "moments": {
+          "press": "saat tombol ditekan",
+          "time": "setelah tombol ditahan",
+          "release": "saat tombol dilepas"
+        },
+        "leadsWithout": "Tanpa tindakan ini kotak-kotak sesudahnya tidak lagi punya rekaman. Pilih ke mana kotak ini menuju nanti.",
+        "removeConfirm": "Hapus Tindakan"
       },
       "templates": {
         "heading": "Mulai dari Templat",

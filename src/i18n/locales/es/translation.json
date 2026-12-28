@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Solo donde se descarta una grabación iniciada de antemano, y solo en el Mac.",
           "standsAlready": "Ya está en este recuadro.",
           "takeAwayFirst": "No va junto con «{{action}}». Quita eso primero.",
-          "addFirst": "Primero necesita «{{action}}»."
+          "addFirst": "Primero necesita «{{action}}».",
+          "wholeBox": "Forma parte de este recuadro y solo desaparece con él («{{remove}}»).",
+          "neededBy": "«{{action}}» la necesita. Quita eso primero.",
+          "noBoxThere": "La tecla todavía no tiene aquí un recuadro para eso.",
+          "busyThere": "Ese recuadro ya hace algo: «{{exit}}».",
+          "liesBetween": "En medio está «{{exit}}» y ya no encajaría. Quita eso primero."
         },
         "text": "Texto",
         "keyOf": "Tecla: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Un texto añadido.",
           "send_key": "Una pulsación de tecla a la aplicación de delante.",
           "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada."
-        }
+        },
+        "applies": "Se aplica",
+        "appliesOf": "Cuándo se aplica «{{step}}»",
+        "moments": {
+          "press": "al pulsar la tecla",
+          "time": "tras mantener pulsada la tecla",
+          "release": "al soltar la tecla"
+        },
+        "leadsWithout": "Sin esta acción, los recuadros siguientes ya no tienen grabación. Elige adónde lleva entonces este recuadro.",
+        "removeConfirm": "Quitar acción"
       },
       "templates": {
         "heading": "Empezar con una plantilla",

@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Only where a recording started ahead is discarded, and only on the Mac.",
           "standsAlready": "Already in this box.",
           "takeAwayFirst": "Doesn't go with “{{action}}”. Remove that first.",
-          "addFirst": "Needs “{{action}}” first."
+          "addFirst": "Needs “{{action}}” first.",
+          "wholeBox": "It belongs to this box and goes only with it (“{{remove}}”).",
+          "neededBy": "“{{action}}” needs it. Remove that first.",
+          "noBoxThere": "The key has no box for that here yet.",
+          "busyThere": "That box does something already: “{{exit}}”.",
+          "liesBetween": "“{{exit}}” lies in between and wouldn't fit any more. Remove that first."
         },
         "text": "Text",
         "keyOf": "Key: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "An appended text.",
           "send_key": "A key press to the app in front.",
           "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant."
-        }
+        },
+        "applies": "Applies",
+        "appliesOf": "When “{{step}}” applies",
+        "moments": {
+          "press": "as the key is pressed",
+          "time": "once the key was held",
+          "release": "as the key is let go of"
+        },
+        "leadsWithout": "Without this action the boxes after it have no recording any more. Choose where this box leads then.",
+        "removeConfirm": "Remove Action"
       },
       "templates": {
         "heading": "Start From a Template",

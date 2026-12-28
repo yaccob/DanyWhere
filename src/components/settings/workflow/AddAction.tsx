@@ -7,13 +7,8 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
-import {
-  offersAt,
-  phaseThrough,
-  SWITCH,
-  type Cannot,
-  type Offer,
-} from "./boxActions";
+import { offersAt, phaseThrough, SWITCH, type Offer } from "./boxActions";
+import { cannotWords } from "./cannotWords";
 import { phaseOfCircle } from "./circleFacts";
 import { alongInWords, stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
@@ -49,17 +44,6 @@ import {
 } from "./workflowEdits";
 
 const B = "settings.workflow.box";
-
-/** The names of the actions a box can't do, in the picture's words where it
- * has one. */
-const SEEN: Record<string, string> = {
-  start_recording: "startText",
-  start_instruction: "startInstruction",
-  start_secret: "startTextAhead",
-  reveal_recording: "showText",
-  stop_recording: "finishText",
-  discard_recording: "discardRecording",
-};
 
 /**
  * DanyWhere: "+ Add an action" at every box, whatever it does already and
@@ -118,26 +102,7 @@ export const AddAction: React.FC<{
     neverPostProcesses,
   });
 
-  const named = (action: string) =>
-    SEEN[action]
-      ? t(
-          `settings.workflow.steps.${
-            action === "stop_recording" && runs === "instruction"
-              ? "finishInstruction"
-              : SEEN[action]
-          }`,
-        )
-      : t(`${B}.actions.${action}`, { defaultValue: action });
-  const why = ({ because, action }: Cannot) =>
-    because === "neverPostProcesses"
-      ? refusalSentence("post-process-never", t, scope.kind === "defaults", os)
-      : because === "takeAwayFirst" && action === "post_process"
-        ? // Its post-processing gets the word lists itself.
-          t("settings.workflow.checkNames.besidePostProcess")
-        : t(
-            `${B}.cannot.${because}`,
-            action ? { action: named(action) } : undefined,
-          );
+  const { named, why } = cannotWords({ runs, editing, drawn, scope, os, t });
   // A whole effect says all the box then does; an action beside others is
   // called by its name.
   const whole = effectOptions(
@@ -233,10 +198,13 @@ export const AddAction: React.FC<{
   );
 };
 
-/** Asks where a box leads that gets an action its state doesn't fit: first
- * why it doesn't, then the states that do, a new one among them. */
-const WhereItLeads: React.FC<{
+/** Asks where a box leads whose state doesn't fit what it does from now on,
+ * since it gets an action or one is taken away (`takesAway`): first why it
+ * doesn't, then the states that do, a new one among them, and what goes with
+ * the change. */
+export const WhereItLeads: React.FC<{
   changed: Changed;
+  takesAway?: boolean;
   form: StateExit;
   put: (part: Partial<StateExit>) => void;
   editing: WorkflowEditing;
@@ -249,6 +217,7 @@ const WhereItLeads: React.FC<{
   onCapturing: (capturing: boolean) => void;
 }> = ({
   changed,
+  takesAway = false,
   form,
   put,
   editing,
@@ -299,7 +268,15 @@ const WhereItLeads: React.FC<{
       className="mt-2 space-y-2 border-s-2 border-logo-primary ps-3"
     >
       <p role="status">
-        {t(`${B}.${now.phase === "idle" ? "needsNone" : "needsRecording"}`)}
+        {t(
+          `${B}.${
+            takesAway
+              ? "leadsWithout"
+              : now.phase === "idle"
+                ? "needsNone"
+                : "needsRecording"
+          }`,
+        )}
       </p>
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.target")}
@@ -317,7 +294,7 @@ const WhereItLeads: React.FC<{
           onCapturing={capturing}
         />
       )}
-      {now.to !== NEW && now.on === "tap" && !why && (
+      {now.to !== NEW && now.on === "tap" && !takesAway && !why && (
         <p className="text-ink-2">
           {t("settings.workflow.possible.tapped", {
             keys: formatKeyCombination(now.keys, os, t),
@@ -356,7 +333,11 @@ const WhereItLeads: React.FC<{
             edit && void onAdd(edit, now.to === NEW && now.down.length > 0)
           }
         >
-          {t("settings.workflow.edit.addConfirm")}
+          {t(
+            takesAway
+              ? `${B}.removeConfirm`
+              : "settings.workflow.edit.addConfirm",
+          )}
         </Button>
         <Button variant="secondary" size="sm" onClick={onCancel}>
           {t("settings.workflow.edit.cancel")}

@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Kun hvor en optagelse, der er startet på forhånd, kasseres, og kun på Mac.",
           "standsAlready": "Står allerede i denne boks.",
           "takeAwayFirst": "Går ikke sammen med »{{action}}«. Fjern det først.",
-          "addFirst": "Kræver først »{{action}}«."
+          "addFirst": "Kræver først »{{action}}«.",
+          "wholeBox": "Hører til denne boks og forsvinder kun med den (»{{remove}}«).",
+          "neededBy": "»{{action}}« har brug for den. Fjern det først.",
+          "noBoxThere": "Tasten har endnu ingen boks til det her.",
+          "busyThere": "Den boks gør allerede noget: »{{exit}}«.",
+          "liesBetween": "»{{exit}}« ligger imellem og ville ikke passe mere. Fjern det først."
         },
         "text": "Tekst",
         "keyOf": "Tast: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "En tilføjet tekst.",
           "send_key": "Et tastetryk til appen forrest.",
           "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
-        }
+        },
+        "applies": "Gælder",
+        "appliesOf": "Hvornår »{{step}}« gælder",
+        "moments": {
+          "press": "når tasten trykkes ned",
+          "time": "når tasten har været holdt",
+          "release": "når tasten slippes"
+        },
+        "leadsWithout": "Uden denne handling har boksene efter den ingen optagelse mere. Vælg, hvor denne boks så fører hen.",
+        "removeConfirm": "Fjern handling"
       },
       "templates": {
         "heading": "Start fra en skabelon",

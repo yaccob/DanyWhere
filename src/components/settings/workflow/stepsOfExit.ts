@@ -34,9 +34,6 @@ export const ownOf = (step: Step): Record<string, unknown> =>
     ? (step.values as Record<string, unknown>)
     : {};
 
-export const removable = (step: Step) =>
-  delivers(step) || step.do === POST_PROCESS || step.do === CHECK_NAMES;
-
 /** Whether the step at `at` may change places with the one `by` on. */
 export const moves = (steps: Step[], at: number, by: number) =>
   delivers(steps[at]) && delivers(steps[at + by]);
