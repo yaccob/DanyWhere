@@ -85,6 +85,8 @@ pub(in super::super) struct Beside {
     rules: ByRules,
     /// What the step under way is about, and when.
     heard: Option<(Heard, Instant)>,
+    /// The workflow its edge finds, with its layer, and when.
+    applies: Option<(Arc<Kept>, Option<String>, Instant)>,
     /// The dictation the coordinator ended was worked through before the
     /// rules came to that end: said to them after it.
     worked_early: bool,
@@ -157,15 +159,13 @@ impl Beside {
         self.heard = Some((heard, at.unwrap_or_else(|| self.now())));
     }
 
-    /// The workflow the keys mean, as this step's edge finds it.
+    /// The workflow the keys mean, as this step's edge finds it: taken up
+    /// after the step ([`Self::compare`]), so that no start waits for it.
     pub(in super::super) fn offered(&mut self, kept: Option<&Arc<Kept>>, layer: Option<&str>) {
         if self.on {
             let at = self.heard.as_ref().map(|(_, at)| *at);
             let at = at.unwrap_or_else(|| self.now());
-            self.guarded(|beside| {
-                let effects = beside.rules.follows(kept, layer, at);
-                beside.carries_out(effects, at);
-            });
+            self.applies = kept.map(|kept| (kept.clone(), layer.map(str::to_string), at));
         }
     }
 
@@ -194,7 +194,13 @@ impl Beside {
         let Some((heard, at)) = self.heard.take() else {
             return;
         };
-        self.guarded(|beside| beside.take(heard, at, phase));
+        self.guarded(|beside| {
+            if let Some((kept, layer, at)) = beside.applies.take() {
+                let effects = beside.rules.follows(Some(&kept), layer.as_deref(), at);
+                beside.carries_out(effects, at);
+            }
+            beside.take(heard, at, phase);
+        });
     }
 
     /// Runs `what`, whose panic ends the run beside the coordinator and
