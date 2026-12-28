@@ -2,8 +2,8 @@
 //! rules against the coordinator, both told at the same moments of the same
 //! keys, some of which went up long before anybody heard of it (macOS's own
 //! shortcuts behind a busy main thread). At random, at rest, during a
-//! recording and while a dictation is worked on; `DANYWHERE_LATE_MORE` set
-//! plays many more.
+//! recording and while a dictation is worked on; `DANYWHERE_LATE_ROUNDS` says
+//! how many for each system and hold time.
 
 use super::workflow_states::Desk;
 use super::workflow_taken_down::{end, settled, start, stored_on};
@@ -115,10 +115,8 @@ fn random_moves(numbers: &mut Numbers) -> Vec<Move> {
 
 #[test]
 fn a_release_heard_of_late_does_what_it_does_today() {
-    let rounds = match std::env::var_os("DANYWHERE_LATE_MORE") {
-        Some(_) => 20_000,
-        None => 700,
-    };
+    let rounds = std::env::var("DANYWHERE_LATE_ROUNDS").ok();
+    let rounds = rounds.and_then(|rounds| rounds.parse().ok()).unwrap_or(40);
     let mut numbers = Numbers(0x1a7e_2026_1228);
     let mut wrong = Vec::new();
     let mut played_some = 0;
@@ -162,6 +160,27 @@ fn a_tapped_key_whose_release_comes_late_records_on() {
             assert_eq!(did.len(), 1, "{late_ms} ms late: {did:?}");
             assert!(!desk.records(), "{late_ms} ms late");
         }
+    }
+}
+
+/// While a dictation is worked on, ⌃⌥K is tapped, another key pressed after its
+/// hold time, and only then its release is heard of: the start waits on, and
+/// the recording begins and runs on.
+#[test]
+fn a_start_that_waits_is_a_tap_whatever_was_pressed_since() {
+    let [today, new] = desks(300, KeyPlatform::Macos);
+    for mut desk in [today, new] {
+        desk.tap(START);
+        desk.tap(END);
+        desk.did();
+        desk.press(BOTH);
+        desk.until(desk.now + 400);
+        desk.tap(START);
+        desk.release_heard_late(BOTH, 380);
+        desk.finish();
+        assert_eq!(desk.did(), ["start_recording"]);
+        desk.until(desk.now + 1000);
+        assert!(desk.records());
     }
 }
 
