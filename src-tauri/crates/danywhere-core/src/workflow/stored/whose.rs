@@ -533,7 +533,8 @@ impl Seen {
 /// defaults' workflow, the lists, or a state brought back. What the person
 /// changed bit by bit after that, which the page's undo takes back, never
 /// stands before it. Where there is none, the newest in which the profile
-/// followed the defaults before such a change. `now` is whose the layer's
+/// followed the defaults before such a change; also before a built one, where
+/// the last change by hand made it follow no more. `now` is whose the layer's
 /// workflow is, and whether it was made anew; only those that `may` count.
 pub(super) fn replaced_whole(
     now: (Whose, bool),
@@ -548,6 +549,12 @@ pub(super) fn replaced_whole(
             !state.made_anew && of(state) && state.replaced_by((whose, made_anew)) && may(*at)
         })
     };
+    let followed = states
+        .first()
+        .is_some_and(|state| state.follows && !state.made_anew);
+    if followed && now == (Whose::Built, false) && may(0) {
+        return Some(0);
+    }
     newest(&|state| state.whose == Whose::Built).or_else(|| newest(&|state| state.follows))
 }
 
