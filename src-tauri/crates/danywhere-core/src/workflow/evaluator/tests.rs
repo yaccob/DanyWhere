@@ -297,8 +297,22 @@ fn the_modifiers_of_a_key_that_was_typed_name_no_other_combination() {
     let mut drawn = vec![
         exit("space", 0, On::Press, Some("shift+space"), 1, secret()),
         exit("return", 0, On::Press, Some("return"), 2, secret()),
-        exit("held", 1, On::Time, Some("shift+space"), 3, vec![Step::of(Action::RevealRecording)]),
-        exit("ends", 3, On::Press, Some("return"), 0, vec![Step::of(Action::StopRecording)]),
+        exit(
+            "held",
+            1,
+            On::Time,
+            Some("shift+space"),
+            3,
+            vec![Step::of(Action::RevealRecording)],
+        ),
+        exit(
+            "ends",
+            3,
+            On::Press,
+            Some("return"),
+            0,
+            vec![Step::of(Action::StopRecording)],
+        ),
     ];
     // Also where the other key has an exit of its own there.
     for own_exit in [false, true] {
