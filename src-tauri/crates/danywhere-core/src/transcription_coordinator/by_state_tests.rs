@@ -5,7 +5,7 @@
 
 use super::workflow_states::{
     doing, edited, ending, everywhere, exit, exits, factory, known, letting_go, Desk, Factory,
-    REST_, THREE, TWO,
+    REST_, THREE, TWO, WORK,
 };
 use super::*;
 use crate::append_text::KeyPlatform;
@@ -493,6 +493,36 @@ fn a_combination_nothing_is_drawn_for_reaches_the_app_in_front() {
     assert_eq!(wrong, Vec::<String>::new());
 }
 
+/// ⌃⌥F2 starts, ⌃⌥⇧F2 ends: tapped once more, the end key is the app's in
+/// front, though ⇧ may still count as down from before.
+#[test]
+fn an_end_key_tapped_twice_starts_nothing() {
+    let made = |platform, library| {
+        factory_with(platform, library, |known| {
+            let (start, end) = ("ctrl+alt+f2", "ctrl+alt+shift+f2");
+            vec![
+                // With a named state Linux registers the end key too.
+                exit(REST_, On::Press, "ctrl+f9", TWO),
+                exit(TWO, On::Press, "ctrl+f9", REST_),
+                doing(
+                    exit(REST_, On::Press, start, THREE),
+                    &[Action::StartRecording],
+                ),
+                ending(THREE, end, REST_, &known.end),
+            ]
+        })
+    };
+    let wrong = on_each(made, |desk, _, _| {
+        desk.tap("ctrl+alt+f2");
+        is("the start", heard(desk), &["start_recording"], &[])?;
+        desk.tap("ctrl+alt+shift+f2");
+        is("the end", heard(desk), &["stop_recording"], &[])?;
+        desk.tap("ctrl+alt+shift+f2");
+        is("once more", heard(desk), &[], &["ctrl+alt+shift+f2"])
+    });
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
 /// ⇧Space held, then ⇧↩, which ends the recording.
 #[test]
 fn a_key_that_ends_beside_a_held_one_is_heard() {
@@ -915,6 +945,61 @@ fn every_way(desk: &Desk, keys: &[String], more: usize, down: &mut Vec<String>, 
     }
 }
 
+// ---- While another app holds the keys ----------------------------------------
+
+/// macOS Secure Input: the fallback registers the state's keys through the
+/// system, none held back, and in a recording a start shortcut of rest too,
+/// its way out where no end key gets through (`key_lock`).
+#[test]
+fn the_fallback_registers_the_state_s_keys_and_the_way_out() {
+    use crate::key_lock::Does;
+    let platform = KeyPlatform::Macos;
+    let settings = factory(platform, KeyboardImplementation::HandyKeys);
+    let settings = with_values(settings, platform, |values| {
+        let first = &mut values.start_keys[0].shortcut;
+        *first = "ctrl+space".to_string();
+    });
+    // T starts and ends in another state; there ⌃Space does nothing.
+    let end = an_end(&settings, platform);
+    let edits = vec![
+        exit(REST_, On::Press, "ctrl+f9", TWO),
+        exit(TWO, On::Press, "ctrl+f9", REST_),
+        doing(
+            exit(TWO, On::Press, "ctrl+t", THREE),
+            &[Action::StartRecording],
+        ),
+        ending(THREE, "ctrl+t", TWO, &end),
+    ];
+    let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+    let mut desk = Desk::locked(&settings).by_rules();
+    desk.tap("ctrl+f9");
+    assert_eq!(desk.keys(), ["ctrl+f9", "ctrl+t"]);
+    desk.tap("ctrl+t");
+    assert!(desk.records());
+    let keys = desk.keys();
+    let has = |keys: &[String], key: &str| keys.iter().any(|one| one == key);
+    assert!(has(&keys, "ctrl+t") && has(&keys, "ctrl+space"), "{keys:?}");
+    assert!(!has(&keys, "ctrl+f9"), "it does nothing there: {keys:?}");
+    // What a lock is told by: only the key that ends this recording.
+    let app = desk.shared.app();
+    let does = Does::by_state(
+        &app.registered,
+        app.standing.keys().expect("the rules say it"),
+    );
+    let start = crate::start_keys::start_binding_id(&settings.start_keys[0].id);
+    let of = |keys: &str| {
+        let mut bindings = app.registered.values();
+        let found = bindings.find(|one| one.current_binding == keys);
+        vec![found.expect("registered").id.clone()]
+    };
+    let way_out = |stopped: &[String]| crate::key_lock::way_out(stopped, &does, &start);
+    assert!(way_out(&of("ctrl+t")));
+    assert!(!way_out(&of("ctrl+space")));
+    drop(app);
+    desk.tap("ctrl+t");
+    assert!(!desk.records());
+}
+
 // ---- A key whose release nobody reports --------------------------------------
 
 /// Which keys the system says are down.
@@ -989,4 +1074,45 @@ fn a_key_down_as_it_is_registered_anew_is_read_or_pressed_again() {
     assert_eq!(report(&mut elsewhere, 100, What::Unheard), []);
     assert_eq!(look(&mut elsewhere, 200, None), [KeyOn::Release]);
     assert_eq!(report(&mut elsewhere, 400, press), [KeyOn::Press]);
+}
+
+// ---- Another profile in front ------------------------------------------------
+
+/// The application in front changes to one of another profile during a
+/// recording: from then on its keys are registered, though the run takes its
+/// workflow up only with the next one; the key that is down stays until it is
+/// up.
+#[test]
+fn another_profile_in_front_registers_its_keys_at_once() {
+    let made = |platform, library| {
+        let settings = factory(platform, library);
+        let values = ProfileValues::from_settings(&settings);
+        let mut settings = users_keys(settings, platform);
+        let other = |of: &mut ProfileValues| *of = values.clone();
+        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", other);
+        settings.profiles.push(work);
+        stored::settle(&mut settings, platform, None);
+        settings
+    };
+    let wrong = on_each(made, |desk, platform, _| {
+        desk.press("ctrl+space");
+        is("⌃Space", heard(desk), &["start_recording"], &[])?;
+        desk.profile(Some(WORK));
+        if !desk.keys().iter().any(|keys| keys == "ctrl+space") {
+            return Err(format!("⌃Space is down: {:?}", desk.keys()));
+        }
+        desk.tap("ctrl+return");
+        is(
+            "⌃↩ of the profile before",
+            heard(desk),
+            &[],
+            &["ctrl+return"],
+        )?;
+        if platform != KeyPlatform::Linux {
+            desk.press("tab");
+            is("⇥ of both", heard(desk), &["start_instruction"], &[])?;
+        }
+        Ok(())
+    });
+    assert_eq!(wrong, Vec::<String>::new());
 }

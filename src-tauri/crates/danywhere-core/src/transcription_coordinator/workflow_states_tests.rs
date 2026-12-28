@@ -201,7 +201,7 @@ impl Desk {
     }
 
     /// [`Self::new`] on macOS while another app holds the keys.
-    fn locked(settings: &AppSettings) -> Self {
+    pub(super) fn locked(settings: &AppSettings) -> Self {
         let library = KeyboardImplementation::HandyKeys;
         let desk = Self::new(settings, KeyPlatform::Macos, library);
         {
