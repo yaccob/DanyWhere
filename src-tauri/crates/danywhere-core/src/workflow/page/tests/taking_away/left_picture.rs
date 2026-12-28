@@ -100,13 +100,27 @@ fn whatever_leaves_the_picture_with_a_box_is_told() {
             let mut told: BTreeSet<u32> = circles.intersection(&states).copied().collect();
             told.extend(&by_command.circles);
             let left = after.drawn_states();
-            let left: BTreeSet<u32> = states.difference(&left).copied().collect();
+            let mut left: BTreeSet<u32> = states.difference(&left).copied().collect();
+            // The release of the key the box itself pressed is part of it.
+            let all = page.reads().exits;
+            let own = |id: u32| {
+                let mut out = all.iter().filter(|one| one.from == id).peekable();
+                let same = |one: &EditableExit| one.on == "release" && one.keys == exit.keys;
+                rests(&all, id) && out.peek().is_some() && out.all(same)
+            };
+            assert!(!told.iter().any(|circle| own(*circle)), "{what}");
+            let parts: BTreeSet<u32> = left.iter().copied().filter(|id| own(*id)).collect();
+            left.retain(|circle| !parts.contains(circle));
             assert_eq!(told, left, "{what}");
 
             let mut told: BTreeSet<String> = exits.intersection(&shown).cloned().collect();
             told.extend(by_command.exits.iter().cloned());
             let mut left: BTreeSet<String> = shown.difference(&after.drawn()).cloned().collect();
             left.remove(&exit.id);
+            left.retain(|id| {
+                !all.iter()
+                    .any(|one| one.id == *id && parts.contains(&one.from))
+            });
             assert_eq!(told, left, "{what}");
 
             let kept = after.reads();
