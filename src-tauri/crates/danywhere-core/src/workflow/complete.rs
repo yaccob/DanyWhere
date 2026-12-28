@@ -133,7 +133,9 @@ pub mod testing {
             }
         }
         if super::is_marked(&workflow) {
-            let mark = numbers.into_values().collect();
+            let mut mark: Vec<u32> = numbers.into_values().collect();
+            mark.sort_unstable();
+            let mark = serde_json::Value::from(mark);
             workflow.extra.insert(super::COMPLETE.to_string(), mark);
         }
         workflow
