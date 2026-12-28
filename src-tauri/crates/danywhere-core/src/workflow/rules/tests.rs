@@ -348,11 +348,13 @@ fn at_now(mut place: Place, now_ms: u64) -> Place {
 }
 
 /// Every order of the keys' events in `workflow` from rest, followed until
-/// nothing new comes: the places it comes to. An exit is taken only where
-/// its key is as the rules need it, and only a repeat does nothing.
-fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashSet<Place> {
+/// nothing new comes: the places it comes to, each with whether an exit leads
+/// there, as rest is come to at the start; any other is what became of one
+/// when a key went up unasked. An exit is taken only where its key is as the
+/// rules need it, and only a repeat does nothing.
+fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashMap<Place, bool> {
     let evaluator = Evaluator::of(workflow);
-    let mut known = HashSet::from([Place::rest()]);
+    let mut known = HashMap::from([(Place::rest(), true)]);
     let mut todo = VecDeque::from([Place::rest()]);
     while let Some(place) = todo.pop_front() {
         let mut events: Vec<(Happening, u64)> = Vec::new();
@@ -369,6 +371,7 @@ fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashSet<Place> 
             let answer = evaluator.step(&place, &event, now_ms);
             let mut state = place.state;
             let mut keys = [is(&place, 0), is(&place, 1)];
+            let mut arrived = false;
             for id in &answer.taken {
                 let mut exits = workflow.exits_from(state);
                 let exit = exits.find(|exit| exit.id == *id).expect("of its state");
@@ -378,12 +381,23 @@ fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashSet<Place> 
                 let after = rules().after(&exit.on, keys[key.unwrap()]);
                 keys[key.unwrap()] = after.unwrap_or_else(|| panic!("{id}, {}", name()));
                 state = exit.to;
+                // A hold time over before its key's release is told is taken
+                // with it, and then the key goes up in the state it led to.
+                arrived = match event {
+                    Happening::Release(_) => exit.on == On::Release,
+                    Happening::Press(_) => exit.on == On::Press,
+                    _ => true,
+                };
                 taken.insert(id.clone());
             }
             assert_eq!(answer.place.state, state, "{}", name());
             let next = at_now(answer.place, now_ms);
-            if known.insert(next.clone()) {
-                todo.push_back(next);
+            match known.get_mut(&next) {
+                Some(known) => *known |= arrived,
+                None => {
+                    known.insert(next.clone(), arrived);
+                    todo.push_back(next);
+                }
             }
         }
     }
@@ -392,19 +406,21 @@ fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashSet<Place> 
 
 /// Which keys are down in each state of `workflow`, read off the places it
 /// comes to.
-fn down_by(places: &HashSet<Place>) -> HashMap<u32, Vec<KeyDownAt>> {
-    let mut states: HashMap<u32, Vec<&Place>> = HashMap::new();
-    for place in places {
-        states.entry(place.state).or_default().push(place);
+fn down_by(places: &HashMap<Place, bool>) -> HashMap<u32, Vec<KeyDownAt>> {
+    let mut states: HashMap<u32, Vec<(&Place, bool)>> = HashMap::new();
+    for (place, arrived) in places {
+        let state = states.entry(place.state).or_default();
+        state.push((place, *arrived));
     }
-    let down_in = |places: Vec<&Place>| {
+    let down_in = |places: Vec<(&Place, bool)>| {
         let down = (0..KEYS.len()).filter_map(|key| {
-            let ways: Vec<KeyIs> = places.iter().map(|place| is(place, key)).collect();
-            let down = ways.iter().filter(|is| **is != KeyIs::Up).count();
-            (down > 0).then(|| KeyDownAt {
+            let ways: Vec<KeyIs> = places.iter().map(|(place, _)| is(place, key)).collect();
+            let mut arrivals = places.iter().filter(|(_, arrived)| *arrived);
+            let down = ways.iter().any(|is| *is != KeyIs::Up);
+            down.then(|| KeyDownAt {
                 keys: KEYS[key].to_string(),
                 main_key: KEYS[key].trim_start_matches("ctrl+").to_string(),
-                always: down == ways.len(),
+                always: arrivals.all(|(place, _)| is(place, key) != KeyIs::Up),
                 held: !ways.contains(&KeyIs::Down),
                 pressable: ways.contains(&KeyIs::Up),
             })

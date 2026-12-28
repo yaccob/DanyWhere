@@ -1014,9 +1014,12 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
 
 // ---- States no key leads back to rest from ----------------------------------
 
+/// A state of the drawing by its circle and how many keys are down there.
+type Shown = (u32, usize);
+
 /// Where `view` says that rest is out of reach, by circle and keys down, and
 /// where an exit there is missing.
-fn out_of_reach(view: &WorkflowView) -> Vec<((u32, usize), Option<(u32, usize)>)> {
+fn out_of_reach(view: &WorkflowView) -> Vec<(Shown, Option<Shown>)> {
     let at = |index: u32| {
         let state = &view.diagram.states[index as usize];
         (state.circle, state.held.len())
