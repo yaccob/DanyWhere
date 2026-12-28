@@ -22,6 +22,7 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::start_keys::StartKey;
 use crate::transcription_coordinator::DecidedBy::{self, Coordinator, Rules};
 use crate::workflow::complete::changing::older;
+use crate::workflow::complete::testing::waiting_in_order;
 use crate::workflow::complete::{complete, is_marked};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::stored::{self, Source};
@@ -448,6 +449,14 @@ fn in_use(settings: &AppSettings, layer: &str) -> serde_json::Value {
     let mut workflow = stored::followed(settings, one).workflow.unwrap();
     // The note says from which values it was made, the lists' or changed.
     workflow.as_object_mut().unwrap().remove(stored::FROM_LISTS);
+    whichever_numbers(workflow)
+}
+
+/// `workflow` without the numbers its picture showed a state by that is drawn
+/// a second time (`workflow::numbers::drawn`): where the rules decide, the
+/// circles that wait have taken the next ones.
+fn whichever_numbers(mut workflow: serde_json::Value) -> serde_json::Value {
+    workflow.as_object_mut().unwrap().remove("drawn_numbers");
     workflow
 }
 
@@ -478,7 +487,8 @@ fn read_and_changed(nth: usize) -> (usize, usize) {
             let [is, was] = [&read, &here].map(|settings| {
                 let edit = vec![Edit::SetHoldMs { ms: 700 }];
                 let changed = edited(settings, DEFAULT_PROFILE_ID, edit, platform);
-                stored::of_layer(&changed, DEFAULT_PROFILE_ID).cloned()
+                let stored = stored::of_layer(&changed, DEFAULT_PROFILE_ID).cloned();
+                stored.map(whichever_numbers)
             });
             assert_eq!(is, was, "{}, changed", setup.name);
         });
@@ -535,9 +545,15 @@ fn what_is_shown_is_what_runs_whoever_decides() {
         if before.runs {
             assert_eq!(before.made.workflow.exits, stored.exits, "{}", setup.name);
         }
+        eprintln!(
+            "RAW same {} {}",
+            complete(&before.made.workflow).exits == runs.exits,
+            setup.name
+        );
+        // The circles that wait keep the numbers they were stored with there.
         assert_eq!(
-            complete(&before.made.workflow).exits,
-            runs.exits,
+            waiting_in_order(&complete(&before.made.workflow)).exits,
+            waiting_in_order(&runs).exits,
             "{}",
             setup.name
         );

@@ -923,34 +923,14 @@ fn a_file_without_shortcuts_has_those_of_before_not_the_factory_s() {
     }
 }
 
-/// The numbers of the picture's states by their circle and the main keys down
-/// in it, which two states may show alike.
 fn called(settings: &AppSettings) -> BTreeMap<(u32, Vec<String>), BTreeSet<u32>> {
-    let states = diagram(&read(&stored_in(settings))).states;
-    let mut called: BTreeMap<_, BTreeSet<u32>> = BTreeMap::new();
-    let mut numbers = BTreeSet::new();
-    for state in states {
-        let mut keys = state.main_keys.clone();
-        keys.sort();
-        let number = state.number.unwrap_or(state.circle);
-        assert!(numbers.insert(number), "{number} is there twice");
-        called
-            .entry((state.circle, keys))
-            .or_default()
-            .insert(number);
-    }
-    called
+    drawn::testing::called(&read(&stored_in(settings)))
 }
 
 /// The states `after` calls otherwise than `before` did.
 fn renamed_states(before: &AppSettings, after: &AppSettings) -> Vec<String> {
-    let (before, after) = (called(before), called(after));
-    let states = before.iter().filter_map(|(state, was)| {
-        let is = after.get(state)?;
-        let same = is.is_subset(was) || was.is_subset(is);
-        (!same).then(|| format!("{state:?}: {was:?} is {is:?}"))
-    });
-    states.collect()
+    let [before, after] = [before, after].map(|settings| read(&stored_in(settings)));
+    drawn::testing::moved(&before, &after)
 }
 
 fn changed(settings: &AppSettings, change: &Value, platform: KeyPlatform) -> Option<AppSettings> {

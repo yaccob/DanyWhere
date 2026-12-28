@@ -12,6 +12,7 @@ use crate::workflow::complete::changing::{older, Older};
 use crate::workflow::diagram::WorkflowMoves;
 use crate::workflow::edit::{as_carried_out, delivers, STANDS_FOR};
 use crate::workflow::model::{Action, Step};
+use crate::workflow::numbers::drawn;
 
 /// A combination the factory's workflows name nowhere.
 const FREE_KEY: &str = "ctrl+f6";
@@ -451,13 +452,15 @@ fn beside(page: &Page) -> Value {
     all
 }
 
-/// The fields of `workflow` that note what it was made from, left out.
+/// The fields of `workflow` that note what it was made from, left out, and
+/// the numbers its picture shows: what is meant there is asked of the picture.
 fn without_notes(workflow: &Workflow) -> Value {
     let mut all = workflow.to_json();
     let all_of = all.as_object_mut().unwrap();
     all_of.remove(STANDS_FOR);
     all_of.remove(stored::FROM_LISTS);
     all_of.remove("exits");
+    all_of.remove(drawn::DRAWN);
     all
 }
 
@@ -570,6 +573,11 @@ fn changed(
         .circle_names
         .retain(|circle, _| !circles.contains(circle));
 
+    // Each state that is still there is called what it was.
+    let moved = drawn::testing::moved(&page.workflow(), &next.workflow());
+    if !moved.is_empty() {
+        found.push(format!("states called otherwise: {moved:?}"));
+    }
     // The workflow, field by field.
     let mut other = Vec::new();
     differences(

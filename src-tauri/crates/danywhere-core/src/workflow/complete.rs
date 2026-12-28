@@ -87,8 +87,8 @@ pub fn switched_on() -> bool {
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     #[cfg(test)]
-    use super::{DecidedBy, Workflow};
-    use super::{Exit, On, REST};
+    use super::DecidedBy;
+    use super::{Exit, On, Workflow, REST};
 
     /// Why `workflow` stays as it was, if it does.
     #[cfg(test)]
@@ -108,6 +108,37 @@ pub mod testing {
                 && out.all(|exit| {
                     exit.on == On::Release && exit.steps.is_empty() && rests(exits, exit.to)
                 })
+    }
+
+    /// `workflow` with the circles that wait for a release numbered after all
+    /// others, in the order the exits lead to them; every other keeps its
+    /// number. Which numbers those have hangs on when the workflow was
+    /// completed: that alone may differ between two of them.
+    pub fn waiting_in_order(workflow: &Workflow) -> Workflow {
+        let mut workflow = workflow.clone();
+        let waiting = super::made(&workflow);
+        let circles = workflow.circle_numbers().into_iter();
+        let others = circles.filter(|circle| !waiting.contains(circle));
+        let mut next = others.max().unwrap_or(REST);
+        let mut numbers = std::collections::BTreeMap::new();
+        for exit in &workflow.exits {
+            if waiting.contains(&exit.to) && !numbers.contains_key(&exit.to) {
+                next += 1;
+                numbers.insert(exit.to, next);
+            }
+        }
+        for exit in &mut workflow.exits {
+            for circle in [&mut exit.from, &mut exit.to] {
+                *circle = numbers.get(circle).copied().unwrap_or(*circle);
+            }
+        }
+        if super::is_marked(&workflow) {
+            let mut mark: Vec<u32> = numbers.into_values().collect();
+            mark.sort_unstable();
+            let mark = serde_json::Value::from(mark);
+            workflow.extra.insert(super::COMPLETE.to_string(), mark);
+        }
+        workflow
     }
 
     /// Runs `check` on this thread as it is with the switch on.
