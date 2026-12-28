@@ -71,10 +71,11 @@ pub(super) fn happening(workflow: &Workflow) -> Option<HashSet<String>> {
                 down.since_ms = 0;
             }
             // The order of the presses counts for a hold time still to pass.
-            next.down.sort_by_key(|down| match held(&down.keys) && !down.held {
-                true => (true, String::new()),
-                false => (false, down.keys.clone()),
-            });
+            next.down
+                .sort_by_key(|down| match held(&down.keys) && !down.held {
+                    true => (true, String::new()),
+                    false => (false, down.keys.clone()),
+                });
             next.modifiers = kinds(modifiers_alone(&next));
             next.origin = Origin::default();
             next.quiet = REST;
