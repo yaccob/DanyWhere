@@ -91,7 +91,7 @@ fn a_place_registers_what_its_presses_do_and_nothing_else() {
                     looked += 1;
                     let told = format!("workflow {which}, {platform:?}, {library:?}, {place:?}");
                     let held: Vec<String> = place.down.iter().map(|one| one.keys.clone()).collect();
-                    let now = KeysNow::at(&evaluator, &place, &held, |_| false, platform);
+                    let now = KeysNow::at(&evaluator, &place, &held, platform);
                     let is = {
                         let at = At::State(&now);
                         registered_now(Vec::new(), &settings, false, at, platform, library, &kept)

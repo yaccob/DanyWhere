@@ -120,15 +120,19 @@ impl ByRules {
             let names = evaluator.press_names().into_iter().filter(ends);
             return KeysNow::ending(names.map(str::to_string), held);
         }
-        let left_out = |exit: &Exit| self.orders.meets(&self.actions(exit)) == Meets::LeftOut;
         let made_with = ready.kept.made_with;
         let platform =
             made_with.map_or_else(crate::append_text::KeyPlatform::current, |with| with.1);
-        let mut now = KeysNow::at(evaluator, &self.place, held, left_out, platform);
-        // Down again, they take the start back that waits.
-        let names = evaluator.press_names().into_iter();
-        now.hears_too(names.filter(|keys| self.takes_back(ready, keys)));
-        now
+        // While a start waits nothing is recorded yet: whoever types is where
+        // it was asked for.
+        let there = matches!(self.orders.recorder(), Recorder::Waits(_));
+        let there = there.then(|| at_the_origin(&self.place));
+        KeysNow::at(
+            evaluator,
+            there.as_ref().unwrap_or(&self.place),
+            held,
+            platform,
+        )
     }
 
     /// Whether a person knows of the recording that runs: it shows, or its
