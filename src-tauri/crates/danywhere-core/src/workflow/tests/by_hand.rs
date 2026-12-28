@@ -14,6 +14,7 @@ use super::view::settings_on;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::complete::testing::as_in_the_files;
 use crate::workflow::view::view;
 use crate::workflow::{page, stored};
 
@@ -65,6 +66,8 @@ fn begins_with(name: &str) -> AppSettings {
     match name {
         // Its boxes go one by one until none is left, and come back.
         "factory" => {}
+        // A state gets a name and leaves the picture with the box before it.
+        "named" => {}
         // From one key that starts and ends, up to several boxes and down
         // again.
         "small" => {
@@ -79,6 +82,10 @@ fn begins_with(name: &str) -> AppSettings {
         "large" => settings.default_values = Some(super::users_keys::users_keys()),
         _ => panic!("no such sequence: {name}"),
     }
+    if !["factory", "named"].contains(&name) {
+        // Their workflow was never the factory's, whose numbers it would keep.
+        settings.default_values.as_mut().unwrap().workflow = None;
+    }
     // What is in use is the defaults', as in settings read from the file.
     crate::profile_layers::propagate(&mut settings);
     stored::settle(&mut settings, KeyPlatform::Macos, None);
@@ -87,8 +94,9 @@ fn begins_with(name: &str) -> AppSettings {
 
 /// Notes what is stored of the workflow in `settings`, itself and the lists
 /// it is written along with, and gives back its checksum. Nothing else, so a
-/// new setting changes nothing here.
-fn noted(settings: &AppSettings, hands: &mut Hands) -> String {
+/// new setting changes nothing here. What `known` has of it is taken from
+/// there.
+fn noted(settings: &AppSettings, hands: &mut Hands, known: &Hands) -> String {
     let platform = KeyPlatform::Macos;
     let values = serde_json::to_value(settings.default_values.as_ref().unwrap()).unwrap();
     let held: Vec<&Value> = ["workflow", "post_process_mode"]
@@ -98,6 +106,11 @@ fn noted(settings: &AppSettings, hands: &mut Hands) -> String {
         .collect();
     let digest = Sha256::digest(serde_json::to_vec(&held).unwrap());
     let state: String = digest[..8].iter().map(|b| format!("{b:02x}")).collect();
+    if let Some(read) = known.states.get(&state) {
+        hands.parameters = known.parameters.clone();
+        hands.states.insert(state.clone(), read.clone());
+        return state;
+    }
     let mut editing =
         serde_json::to_value(page::editing(settings, &Scope::Defaults, platform).unwrap()).unwrap();
     hands.parameters = editing["parameters"].take();
@@ -109,11 +122,13 @@ fn noted(settings: &AppSettings, hands: &mut Hands) -> String {
     state
 }
 
-fn played(asked: &Hands) -> Hands {
+/// What the program makes of the changes `asked` for; what the page reads of a
+/// state `known` has is taken from there.
+fn played(asked: &Hands, known: &Hands) -> Hands {
     let mut out = Hands::default();
     for (name, hand) in &asked.hands {
         let mut settings = begins_with(name);
-        let state = noted(&settings, &mut out);
+        let state = noted(&settings, &mut out, known);
         let mut undos: Vec<Option<Value>> = Vec::new();
         let mut steps = Vec::new();
         for step in &hand.steps {
@@ -132,12 +147,46 @@ fn played(asked: &Hands) -> Hands {
                 change: step.change.clone(),
                 told,
                 refused,
-                state: noted(&settings, &mut out),
+                state: noted(&settings, &mut out, known),
             });
         }
         out.hands.insert(name.clone(), Hand { state, steps });
     }
     out
+}
+
+/// The settings after each change of `byHand.json`, each workflow once, by
+/// the sequence and the number of the change.
+pub(crate) fn settings_after_each_change() -> Vec<(String, AppSettings)> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../src/components/settings/workflow/testdata/byHand.json");
+    let hands: Hands = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    as_in_the_files(|| after_each_change(&hands))
+}
+
+fn after_each_change(hands: &Hands) -> Vec<(String, AppSettings)> {
+    let mut known = std::collections::BTreeSet::new();
+    let mut all = Vec::new();
+    for (name, hand) in &hands.hands {
+        let mut settings = begins_with(name);
+        let mut undos: Vec<Option<Value>> = Vec::new();
+        if known.insert(hand.state.clone()) {
+            all.push((format!("{name}, before the changes"), settings.clone()));
+        }
+        for (nr, step) in hand.steps.iter().enumerate() {
+            let edit = match &step.change {
+                Change::Edit(edit) => edit.clone(),
+                Change::UndoOf(at) => undos[*at].clone().unwrap(),
+            };
+            let done = page::edit(&mut settings, &Scope::Defaults, &edit, KeyPlatform::Macos);
+            stored::settle(&mut settings, KeyPlatform::Macos, None);
+            undos.push(done.ok().and_then(|done| done.undo));
+            if known.insert(step.state.clone()) {
+                all.push((format!("{name}, after change {}", nr + 1), settings.clone()));
+            }
+        }
+    }
+    all
 }
 
 #[test]
@@ -146,8 +195,15 @@ fn what_the_component_tests_change_by_hand_is_what_this_program_makes_of_it() {
         .join("../../../src/components/settings/workflow/testdata/byHand.json");
     let text = std::fs::read_to_string(&path).unwrap();
     let kept: Hands = serde_json::from_str(&text).unwrap();
-    let now = played(&kept);
-    if std::env::var_os("DANYWHERE_WRITE_WORKFLOW_VIEWS").is_some() {
+    // The page's recorder asks after each change: only what is new is read then.
+    let writing = std::env::var("DANYWHERE_WRITE_WORKFLOW_VIEWS").ok();
+    let nothing = Hands::default();
+    let known = match writing.as_deref() {
+        Some("added") => &kept,
+        _ => &nothing,
+    };
+    let now = as_in_the_files(|| played(&kept, known));
+    if writing.is_some() {
         std::fs::write(&path, serde_json::to_string(&now).unwrap() + "\n").unwrap();
         return;
     }

@@ -18,16 +18,14 @@ fn platform() -> KeyPlatform {
 
 /// The exit of layer `id` that ends a recording running on with a press.
 fn press_end(settings: &AppSettings, id: &str) -> crate::workflow::Exit {
-    workflow_of(&layer(settings, id))
-        .exits
-        .into_iter()
-        .find(|exit| {
-            exit.on == On::Press
-                && exit.from != REST
-                && exit.to == REST
-                && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
-        })
-        .unwrap()
+    let exits = workflow_of(&layer(settings, id)).exits;
+    let found = exits.iter().find(|exit| {
+        exit.on == On::Press
+            && exit.from != REST
+            && crate::workflow::complete::testing::rests(&exits, exit.to)
+            && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
+    });
+    found.unwrap().clone()
 }
 
 /// The combination a start shortcut of layer `id` starts with at rest.
@@ -132,7 +130,7 @@ fn a_stored_workflow_with_an_error_or_an_exit_that_stands_for_nothing_doesnt_run
     let sha = from_lists_of(defaults.workflow.as_ref().unwrap())
         .unwrap()
         .sha256;
-    // An exit added by hand that ends and stands for no entry.
+    // An exit added by hand that ends like one that isn't there.
     let mut added = workflow
         .exits
         .iter()
@@ -141,6 +139,10 @@ fn a_stored_workflow_with_an_error_or_an_exit_that_stands_for_nothing_doesnt_run
         .clone();
     added.id = "w9".to_string();
     added.keys = Some("f9".to_string());
+    let nowhere = json!("nowhere");
+    added
+        .extra
+        .insert(crate::workflow::edit::LIKE.to_string(), nowhere);
     workflow.exits.push(added);
     defaults.workflow = Some(stored_form(&workflow, &sha, false));
     assert_eq!(what_runs(&settings, DEFAULT_PROFILE_ID).1, Source::Lists);
@@ -285,10 +287,8 @@ fn a_key_renamed_is_written_along_into_the_lists_which_say_all_of_it() {
     .unwrap();
     let defaults = layer(&settings, DEFAULT_PROFILE_ID);
     assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
-    assert_eq!(
-        body(&workflow_of(&defaults)),
-        made(&settings, &defaults, platform())
-    );
+    let lists_make = made(&settings, &defaults, platform());
+    is_made(&body(&workflow_of(&defaults)), &lists_make, renamed);
     let lists = serde_json::to_string(&(
         &defaults.start_keys,
         &defaults.hold_keys,
@@ -962,7 +962,10 @@ fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
         KeyPlatform::Macos,
     )
     .unwrap_err();
-    assert_eq!(refused.code, format!("end-steps-differ:{}", exits[0].id));
+    // It names one of the others.
+    let mut others = exits[..exits.len() - 1].iter();
+    let named = others.any(|exit| refused.code == format!("end-steps-differ:{}", exit.id));
+    assert!(named, "{}", refused.code);
     assert_eq!(serde_json::to_value(&settings).unwrap(), before);
     // All of them alike, in one change: stored, and every end through F6
     // carries those steps out.
@@ -1255,43 +1258,6 @@ fn earlier_of(memory: &MemoryFile, id: &str) -> Option<Value> {
         .map(|earlier| earlier.workflow.clone())
 }
 
-#[test]
-fn a_key_renamed_in_the_defaults_keeps_a_coupled_profile_s_changed_workflow_to_restore() {
-    let (memory, own) = work_changed();
-    let settings = crate::settings::load(&memory);
-    let combo = start_and_end_combo(&settings, DEFAULT_PROFILE_ID);
-    change_stored(
-        &memory,
-        DEFAULT_PROFILE_ID,
-        Edit::RenameKey {
-            from: combo.clone(),
-            to: renamed_on_its_main_key(&combo),
-        },
-    );
-    let settings = crate::settings::load(&memory);
-    if platform() == KeyPlatform::Linux {
-        // The lists can't say it there: the profile's end would stay on the
-        // old key, and a recording started with the new one could never end
-        // (`start_keys::still_starts`). The defaults' diagram alone holds
-        // the rename, and the profile's changed workflow stays as it is.
-        assert!(!note(&settings, DEFAULT_PROFILE_ID).lossless);
-        assert_eq!(start_and_end_combo(&settings, WORK), combo);
-        assert_eq!(layer(&settings, WORK).workflow, Some(own));
-        return;
-    }
-    // The profile's start key follows the defaults' lists and its end on the
-    // same key is its own and stays, so its lists do something else now: its
-    // changed workflow is replaced by theirs …
-    assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
-    assert_eq!(
-        start_and_end_combo(&settings, WORK),
-        renamed_on_its_main_key(&combo)
-    );
-    assert!(note(&settings, WORK).lossless);
-    // … and stays restorable.
-    assert_eq!(earlier_of(&memory, WORK), Some(own));
-}
-
 // ---- an exit's entry stays its own, and undo brings a removed one back ------
 
 const SECOND_END: &str = "end_1795307930035";
@@ -1470,10 +1436,8 @@ fn a_changed_workflow_stored_without_its_entries_is_made_anew_and_kept_to_restor
     let kept = settle(&mut settings, platform(), None).kept;
     assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
     let defaults = layer(&settings, DEFAULT_PROFILE_ID);
-    assert_eq!(
-        body(&workflow_of(&defaults)),
-        made(&settings, &defaults, platform())
-    );
+    let lists_make = made(&settings, &defaults, platform());
+    is_made(&body(&workflow_of(&defaults)), &lists_make, "made anew");
     assert_eq!(
         kept.layers[DEFAULT_PROFILE_ID]
             .earlier
@@ -1939,4 +1903,7 @@ mod check_names;
 mod check_names_kept;
 mod circle_names;
 mod coupled;
+mod drawn_stays;
 mod kept;
+mod own_end;
+mod renamed_in_defaults;

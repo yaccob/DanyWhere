@@ -176,6 +176,18 @@ export const waysOf = (drawn: Drawn, meant: Meant | null): Ways => {
   };
 };
 
+/** What stays as it is after a change that changed `boxes`: these, with the
+ * line into each and the one out of it, and the circles they lead between. */
+export const waysAt = (drawn: Drawn, boxes: ReadonlySet<number>): Ways => {
+  const own = drawn.boxes.filter(({ k }) => boxes.has(k));
+  const ends = new Set(own.flatMap(({ from, to }) => [from, to ?? 0]));
+  return {
+    lines: allLines(drawn).filter(({ k }) => boxes.has(k)),
+    boxes: own,
+    circles: drawn.states.filter(({ number }) => ends.has(number)),
+  };
+};
+
 export const samePart = (a: Meant | null, b: Meant | null): boolean => {
   if (a === null || b === null) return a === b;
   if (a.kind === "circle") return b.kind === "circle" && a.id === b.id;

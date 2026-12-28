@@ -462,7 +462,7 @@ fn outcome_text(outcome: &Outcome) -> String {
     format!("end({})", parts.join(" "))
 }
 
-fn did_text(did: &Did) -> String {
+pub(super) fn did_text(did: &Did) -> String {
     match did {
         Did::Start => "start".to_string(),
         Did::StartSecret => "secret".to_string(),
@@ -1171,3 +1171,6 @@ fn what_a_press_is_comes_from_the_workflow_as_the_lists_said_in_every_case() {
     );
     assert!(compared > 100, "{compared}");
 }
+
+#[path = "workflow_rules_tests.rs"]
+mod by_rules;

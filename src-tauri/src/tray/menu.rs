@@ -20,6 +20,7 @@ fn shown_lines(inputs: &MenuInputs, looking_locked: bool) -> tray_menu::Shown {
         secure_input: inputs.secure_input.is_some(),
         notice: inputs.notice.is_some(),
         circle: inputs.circle.is_some(),
+        to_rest: inputs.to_rest.is_some(),
         profiles: inputs.profiles.is_some(),
         language: inputs.language.is_some(),
         word_lists: inputs.word_lists.is_some(),
@@ -116,9 +117,9 @@ pub(super) fn build_menu(
                 }
             }
             Line::CircleToRest => {
-                if let Some(circle) = &inputs.circle {
+                if let Some(can_leave) = inputs.to_rest {
                     let label = &strings.circle_to_rest;
-                    add(tray_menu::CIRCLE_TO_REST_ID, label, circle.can_leave)?;
+                    add(tray_menu::CIRCLE_TO_REST_ID, label, can_leave)?;
                 }
             }
             Line::OpenHistory => add(tray_menu::OPEN_HISTORY_ID, &strings.open_history, true)?,
@@ -243,7 +244,6 @@ mod tests {
             line: "State 2".to_string(),
             title: None,
             tooltip: None,
-            can_leave: true,
         }
     }
 
@@ -300,7 +300,7 @@ mod tests {
                 i.notice = Some(danywhere_core::notices::NoticeCode::PasteFailed)
             }),
             (Line::Circle, |i| i.circle = Some(circle())),
-            (Line::CircleToRest, |i| i.circle = Some(circle())),
+            (Line::CircleToRest, |i| i.to_rest = Some(true)),
             (Line::Profile, |i| {
                 i.profiles = Some(ProfileMenu {
                     active: "default".to_string(),

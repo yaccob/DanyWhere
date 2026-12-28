@@ -23,7 +23,7 @@ fn named(name: &str) -> CircleSign {
 }
 
 fn tray_of(sign: &CircleSign, platform: KeyPlatform) -> TrayCircle {
-    tray_circle(sign, false, platform, &english()).expect("the tray has it")
+    tray_circle(sign, platform, &english()).expect("the tray has it")
 }
 
 /// What a person sees and hears: the overlay's text, and the notifications.
@@ -151,7 +151,7 @@ impl App {
     }
 
     fn tray(&self) -> Option<TrayCircle> {
-        tray_circle(&self.now(), false, KeyPlatform::Macos, &english())
+        tray_circle(&self.now(), KeyPlatform::Macos, &english())
     }
 }
 
@@ -384,18 +384,8 @@ fn beside_the_icon_on_macos_and_linux_in_the_tooltip_on_windows() {
             _ => (Some("English".to_string()), None),
         };
         assert_eq!((tray.title, tray.tooltip), (title, tooltip), "{platform:?}");
-        assert!(tray_circle(&CircleSign::Rest, false, platform, &english()).is_none());
+        assert!(tray_circle(&CircleSign::Rest, platform, &english()).is_none());
     }
-}
-
-#[test]
-fn while_a_recording_runs_the_way_back_cannot_be_chosen() {
-    let of = |recording| {
-        tray_circle(&named("English"), recording, KeyPlatform::Macos, &english())
-            .map(|tray| tray.can_leave)
-    };
-    assert_eq!(of(true), Some(false));
-    assert_eq!(of(false), Some(true));
 }
 
 #[test]

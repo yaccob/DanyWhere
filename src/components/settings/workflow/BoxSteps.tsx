@@ -1,7 +1,7 @@
 /**
  * DanyWhere: the steps of a box in the field at it (W11), as the picture
- * draws them: the same words, one per line, in the same order (user,
- * 2026-12-23). Beside each line is what one can do with it: move it, take it
+ * draws them: the same words, one action per bullet with what it is done with
+ * below it, in the same order (user, 2026-12-23 and 2026-12-27). Beside each line is what one can do with it: move it, take it
  * away; a click on the line opens what the step holds of its own
  * (`StepDetails`). The steps that stand in no box (recognizing, History)
  * are listed under "More" (`only="unseen"`). A dictation's end reads every
@@ -17,13 +17,17 @@ import {
   type Scope,
 } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
-import { BULLET } from "@/lib/workflowDiagram/draw";
-import { linesOfSteps, type ValueWords } from "@/lib/workflowDiagram/fromView";
+import { BULLET, type DrawAction } from "@/lib/workflowDiagram/draw";
+import {
+  actionsOfSteps,
+  inOneLine,
+  type ValueWords,
+} from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Dropdown } from "../../ui/Dropdown";
 import { CheckNamesLines, useCheckNamesWords } from "./checkNamesLines";
 import { FIELD_BUTTON } from "./fieldStyle";
-import { doesThere } from "./sharedEnd";
+import { doesThere, stepsOfBox } from "./sharedEnd";
 import { StepDetails } from "./StepDetails";
 import {
   addable,
@@ -45,10 +49,12 @@ const B = "settings.workflow.box";
 
 interface Props {
   exit: EditableExit;
+  /** Every exit the box stands for, `exit` first: a change goes for all. */
+  exits: readonly EditableExit[];
   /** The steps with a line in the picture, or those without one. */
   only: "seen" | "unseen";
-  /** The box's lines, as the picture draws them. */
-  drawn: readonly string[];
+  /** The box's actions, as the picture draws them. */
+  drawn: readonly DrawAction[];
   /** The other ways to this end, in words (`otherWays`). */
   ways: string;
   parameters: ParameterView[];
@@ -65,6 +71,7 @@ interface Props {
 
 export const BoxSteps: React.FC<Props> = ({
   exit,
+  exits,
   only,
   drawn,
   ways,
@@ -94,16 +101,11 @@ export const BoxSteps: React.FC<Props> = ({
   const actionName = (action: string) =>
     t(`${B}.actions.${action}`, { defaultValue: action });
 
-  const setSteps = (next: Step[]) =>
-    onEdit({ op: "set_steps_of_end", exit: exit.id, steps: next });
+  const setSteps = (next: Step[]) => onEdit(stepsOfBox(exits, next));
   /** Changes the order or the number of the steps; one opened stays open
    * where it goes. */
   const rearrange = (next: Step[], where: (at: number) => number | null) => {
-    void onEdit({
-      op: "set_steps_of_end",
-      exit: exit.id,
-      steps: next,
-    }).then((done) => {
+    void onEdit(stepsOfBox(exits, next)).then((done) => {
       if (!done) return;
       onOpened(
         opened.map(where).filter((at): at is number => at !== null && at >= 0),
@@ -111,7 +113,7 @@ export const BoxSteps: React.FC<Props> = ({
     });
   };
 
-  const lines = linesOfSteps(
+  const actions = actionsOfSteps(
     steps.map(asDrawn),
     phaseOf(exit),
     { prompts },
@@ -119,24 +121,32 @@ export const BoxSteps: React.FC<Props> = ({
     t,
     valueWords,
   );
+  const separator = t("settings.workflow.steps.separator");
   const seen = new Set<string>();
+  /** The box's actions that stand for a step below. */
+  const taken = new Set<DrawAction>();
   const rows = steps.flatMap((step, at) => {
-    const own = lines[at].filter((line) => !seen.has(line));
-    own.forEach((line) => seen.add(line));
-    // Two steps of one line stand in the picture once; what can be taken
-    // away has its line here all the same.
-    const inPicture = own.length > 0 || removable(step);
+    const own = actions[at];
+    const line = own && inOneLine(own, t);
+    const again = line !== null && seen.has(line);
+    if (line !== null) seen.add(line);
+    // Two steps that say the same stand in the picture once; what can be
+    // taken away has its line here all the same.
+    const inPicture = (line !== null && !again) || removable(step);
     if (inPicture !== (only === "seen")) return [];
-    const [name, ...more] = own.length
-      ? own
-      : lines[at].length
-        ? lines[at]
-        : [actionName(step.do)];
-    return [{ step, at, name, more }];
+    // The box may say more of it: which pieces go along.
+    const there = drawn.find(
+      (one) =>
+        !taken.has(one) &&
+        one.does === own?.does &&
+        own.with.every((word, i) => one.with[i] === word),
+    );
+    if (there) taken.add(there);
+    const name = own?.does ?? actionName(step.do);
+    return [{ step, at, name, more: (there ?? own)?.with ?? [] }];
   });
-  // What the box says beside its steps: that a tap keeps the recording
-  // running, and where its pieces differ.
-  const beside = drawn.filter((line) => !seen.has(line));
+  // What the box says beside its steps: what becomes of its pieces.
+  const beside = drawn.filter((one) => !taken.has(one));
 
   const row = (
     { step, at, name, more }: (typeof rows)[number],
@@ -169,13 +179,11 @@ export const BoxSteps: React.FC<Props> = ({
               {BULLET}
               {name}
             </span>
-            {!isOpen &&
-              more.map((line) => (
-                <span key={line} className="block ps-3 -indent-3 text-ink-2">
-                  {BULLET}
-                  {line}
-                </span>
-              ))}
+            {!isOpen && more.length > 0 && (
+              <span className="block ps-3 text-ink-2">
+                {more.join(separator)}
+              </span>
+            )}
           </button>
           {moves(steps, at, -1) && (
             <button
@@ -262,10 +270,10 @@ export const BoxSteps: React.FC<Props> = ({
       )}
       <ol>
         {rows.map(row)}
-        {beside.map((line) => (
-          <li key={line} className="py-0.5 ps-4 pe-1 -indent-3 text-ink-2">
+        {beside.map((one) => (
+          <li key={one.does} className="py-0.5 ps-4 pe-1 -indent-3 text-ink-2">
             {BULLET}
-            {line}
+            {inOneLine(one, t)}
           </li>
         ))}
       </ol>

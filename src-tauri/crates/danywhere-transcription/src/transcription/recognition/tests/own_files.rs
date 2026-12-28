@@ -223,3 +223,32 @@ fn a_file_the_helper_refuses_in_a_dictation_is_remembered() {
     test.manager.load_model(OWN).unwrap_err();
     assert_eq!(test.runs.loads().len(), asked, "the helper isn't asked");
 }
+
+/// The file is gone, and the helper still holds another profile's model: that
+/// one doesn't write in its place, with a server in use or without one.
+#[test]
+fn another_profiles_model_does_not_write_for_an_own_file_that_is_gone() {
+    for server in [false, true] {
+        let mut settings = settings();
+        settings.selected_model = OWN.to_string();
+        let (test, _link) = if server {
+            let with = with_server_missing(settings.clone(), &[]);
+            with.link
+                .connected(vec![offered("parakeet-ultra", false, true)]);
+            (with.test, Some(with.link))
+        } else {
+            (setup_with(settings.clone()), None)
+        };
+        let others = danywhere_core::model_choice::on_this_computer(&id(CANARY));
+        test.manager.load_model(&others).unwrap();
+        assert_eq!(test.manager.holding_engine(), Some(Engine::Sharplight));
+        let text = test
+            .manager
+            .transcribe_recording(vec![0.25; SECOND], &settings);
+        assert!(
+            text.is_err(),
+            "server: {server}: {:?}",
+            text.map(|text| text.text)
+        );
+    }
+}

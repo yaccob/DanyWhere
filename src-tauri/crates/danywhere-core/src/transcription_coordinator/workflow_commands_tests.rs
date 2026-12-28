@@ -7,10 +7,6 @@ use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
 impl Desk {
-    fn is_down(&self, combo: &str) -> bool {
-        self.down.iter().any(|down| down.combo == combo)
-    }
-
     /// The command `name` from outside, as `signal_handle` sends it.
     pub(in super::super) fn commanded(&mut self, name: &str) {
         let command = {
@@ -33,7 +29,7 @@ impl Desk {
 
     /// A toggle of DanyWhere's own field, as `signal_handle` sends it: the
     /// way every command went before the circle decided.
-    fn toggled(&mut self, name: &str) {
+    pub(in super::super) fn toggled(&mut self, name: &str) {
         let kept = self.shared.app().kept();
         let post_process = name == TOGGLE_POST_PROCESS;
         let name = crate::workflow::commands::name_of(post_process);

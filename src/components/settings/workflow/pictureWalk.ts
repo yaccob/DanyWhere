@@ -2,7 +2,8 @@
  * DanyWhere: walking the diagram of the page "Workflow" with the keyboard.
  * One stands on a box or a circle; → goes along the lines, circle, box,
  * circle, ← back the way one came, ↑ and ↓ to the next box of the same
- * circle or to the next circle by its number, Home to rest. While a target
+ * circle or to the next circle of the picture, column by column from the top
+ * down, whatever their numbers are, Home to rest. While a target
  * is chosen the arrows go over the circles only. And where one stands once
  * the diagram was drawn anew. Pure functions of what the picture shows.
  */
@@ -38,6 +39,35 @@ export const circleNumbered = (
   number: number | null,
 ): DrawnCircle | undefined =>
   drawn.states.find((state) => state.number === (number ?? 0));
+
+/** Circles further apart than this across stand in two columns. */
+const COLUMN = 60;
+
+const placed = new WeakMap<Drawn, DrawnCircle[]>();
+
+/** The circles as they lie: rest, then column by column from the top down.
+ * Their numbers say nothing of that (`stateNumbers.ts`). */
+export const circlesInPlace = (drawn: Drawn): DrawnCircle[] => {
+  const known = placed.get(drawn);
+  if (known) return known;
+  const middle = ({ at }: DrawnCircle) => at.x + at.width / 2;
+  const across = [...drawn.states].sort((a, b) => middle(a) - middle(b));
+  const column = new Map<DrawnCircle, number>();
+  across.forEach((one, i) => {
+    const before = across[i - 1];
+    const next = before && middle(one) - middle(before) > COLUMN ? 1 : 0;
+    column.set(one, before ? column.get(before)! + next : 0);
+  });
+  const isRest = (one: DrawnCircle) => Number(one.number === 0);
+  const all = across.sort(
+    (a, b) =>
+      isRest(b) - isRest(a) ||
+      column.get(a)! - column.get(b)! ||
+      a.at.y - b.at.y,
+  );
+  placed.set(drawn, all);
+  return all;
+};
 
 /** Rest, where every walk begins; none in an empty picture. */
 export const atRest = (drawn: Drawn): Stand | null => {
@@ -92,16 +122,20 @@ export const walk = (drawn: Drawn, stand: Stand, step: Step): Stand => {
       return { at: box(last.k), came: stand.came.slice(0, -1) };
     // Nobody came here along a line: the way in from the circle nearest rest.
     // Rest is where the ways begin.
+    const place = (number: number) =>
+      circlesInPlace(drawn).findIndex((one) => one.number === number);
     const into =
       at.number === 0
         ? undefined
         : drawn.boxes
             .filter((one) => one.to === at.number && one.from !== at.number)
-            .sort((a, b) => a.from - b.from || a.at.y - b.at.y)[0];
+            .sort(
+              (a, b) => place(a.from) - place(b.from) || a.at.y - b.at.y,
+            )[0];
     return into ? { at: box(into.k), came: [] } : stand;
   }
   const next = beside(
-    drawn.states,
+    circlesInPlace(drawn),
     (one) => one.id === at.id,
     step === "down" ? 1 : -1,
   );
@@ -112,7 +146,7 @@ export const walk = (drawn: Drawn, stand: Stand, step: Step): Stand => {
 const ASIDE = 2;
 
 /** Where `step` leads while a target is chosen, from circle to circle: up
- * and down by their numbers, which reaches each, right and left to the
+ * and down as they lie (`circlesInPlace`), which reaches each, right and left to the
  * nearest one on that side. */
 export const walkCircles = (drawn: Drawn, stand: Stand, step: Step): Stand => {
   const at = circleAt(drawn, stand.at);

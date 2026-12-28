@@ -12,6 +12,7 @@ import { ManualHelpButton } from "../../ui/ManualHelpButton";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { runningPromptNames } from "@/lib/promptLibrary";
 import { useScopePlace } from "@/hooks/useScopedDraft";
+import { useWorkflowCircleNow } from "@/hooks/useWorkflowCircleNow";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { jumpWaits } from "@/lib/settingJump";
@@ -50,7 +51,7 @@ import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
-import { drawnName } from "./circleNames";
+import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { endDrafts, FieldOpening } from "./newExitDrafts";
 import { OneOf } from "./OneOf";
 import { circleNumbered } from "./pictureWalk";
@@ -65,10 +66,13 @@ import { WorkflowPanel } from "./WorkflowPanel";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
+import { DeadEndLine } from "./DeadEndLine";
 import {
-  circlesWithoutEnd,
+  circlesWarnedOf,
+  deadEndsDrawn,
+  mendable,
+  warningSentence,
   withoutEndNote,
-  withoutEndSentence,
 } from "./withoutEnd";
 import { stepByTab } from "./tabOrder";
 
@@ -202,6 +206,7 @@ export const WorkflowSettings: React.FC = () => {
     chosen,
     setChosen,
     changed,
+    addedNow,
     stand,
     setStand,
     goTo,
@@ -286,6 +291,8 @@ export const WorkflowSettings: React.FC = () => {
     onFieldEdit,
     undo,
     undoable,
+    exitAdded,
+    leaveHalf,
     applyTemplate,
     restorePrevious,
     startOver,
@@ -305,8 +312,17 @@ export const WorkflowSettings: React.FC = () => {
       },
     },
     close,
+    nameAlong: (circles, exits) =>
+      alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
   });
+  /** The person closes the field: with it goes what of a key was added before
+   * the page asked in it for what comes next. */
+  const dismiss = () => {
+    close();
+    leaveHalf();
+  };
   const open = (next: Chosen, from: HTMLElement | null) => {
+    if (!isSame(next, openAt)) leaveHalf();
     opener.current = from;
     setByList(from !== null);
     setClicked(from === null);
@@ -350,10 +366,26 @@ export const WorkflowSettings: React.FC = () => {
   const warned = useMemo(
     () =>
       drawn && inPicture?.view
-        ? circlesWithoutEnd(drawn, inPicture.view)
+        ? circlesWarnedOf(drawn, inPicture.view)
         : undefined,
     [drawn, inPicture?.view],
   );
+  const deadEnds = useMemo(
+    () =>
+      drawn && inPicture?.view ? deadEndsDrawn(drawn, inPicture.view) : [],
+    [drawn, inPicture?.view],
+  );
+  const goals = useMemo(
+    () =>
+      drawn && inPicture?.view
+        ? mendable(drawn, inPicture.view, deadEnds)
+        : deadEnds,
+    [drawn, inPicture?.view, deadEnds],
+  );
+  const circleNow = useWorkflowCircleNow();
+  // Where the workflow shown here is, while its keys are the ones that apply.
+  const nowHere =
+    circleNow?.layer === (isDefaults ? "default" : scope.id) ? circleNow : null;
   const clickable = !!drawn && !!inPicture?.editing?.editable;
   // With the field goes what was begun in it, and the choice of a target:
   // closed, opened at another part, its part gone, the page turned to another
@@ -399,7 +431,7 @@ export const WorkflowSettings: React.FC = () => {
     if (picked) {
       setStand({ at: picked, came: [] });
       open(picked, null);
-    } else close();
+    } else dismiss();
   };
 
   const box = clickable ? boxOf(drawn, chosen) : undefined;
@@ -422,6 +454,7 @@ export const WorkflowSettings: React.FC = () => {
   };
   const onFound = (at: Chosen) => {
     if (openAt) close();
+    leaveHalf();
     goTo(at);
     setFound((n) => n + 1);
     setPanel(null);
@@ -441,7 +474,7 @@ export const WorkflowSettings: React.FC = () => {
     onOpen: (at) => open(at, picture.current),
     onAdd: (at) => openToAdd(at, false),
     onLeave: () => {
-      if (openAt) close();
+      if (openAt) dismiss();
     },
     onEdit: onFieldEdit,
     onTake: (at) => onPick(at),
@@ -491,6 +524,12 @@ export const WorkflowSettings: React.FC = () => {
   useLayoutEffect(() => {
     if (!undoable && document.activeElement?.matches(":disabled")) keepFocus();
   }, [undoable, keepFocus]);
+  // The workflow is in the state whose field is open, and no key leads out.
+  const stuck =
+    !!circle &&
+    !!nowHere &&
+    circle.circles.includes(nowHere.circle) &&
+    deadEnds.some(({ id }) => id === circle.id);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -500,11 +539,13 @@ export const WorkflowSettings: React.FC = () => {
               event: box.event,
               circle: drawnName(box.from, drawn!, t, "in"),
             })
-          : t("settings.workflow.edit.addFrom", {
-              circle: drawnName(circle!.number, drawn!, t, "from"),
-            })
+          : adding
+            ? t("settings.workflow.edit.addFrom", {
+                circle: drawnName(circle!.number, drawn!, t, "from"),
+              })
+            : drawnTitle(circle!.number, drawn!, t)
       }
-      onClose={close}
+      onClose={dismiss}
       line={
         picking
           ? {
@@ -541,16 +582,25 @@ export const WorkflowSettings: React.FC = () => {
         <CircleField
           {...fieldProps()}
           circle={circle!}
-          warning={withoutEndSentence(inPicture!.view!, circle!, t)}
-          asksPicture={!byList}
+          warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
+          stuck={stuck}
           adding={adding}
+          onOpen={(at) => {
+            setStand({ at, came: [] });
+            open(at, byMouse.current ? null : picture.current);
+          }}
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
+          onCancel={() => {
+            if (isStill()) dismiss();
+          }}
           onAdded={(exit) => {
-            if (!isStill()) return;
+            exitAdded(exit.thenState === true);
+            if (!isStill()) return leaveHalf();
             setClicked(false);
-            // The field at the new box takes the focus as any other does.
-            setAdding(false);
+            // With a key down its release is what comes next; the field at a
+            // new box takes the focus as any other does.
+            setAdding(exit.thenState === true);
             added(exit);
           }}
         />
@@ -583,7 +633,11 @@ export const WorkflowSettings: React.FC = () => {
         ...view.left_out.map((entry) => leftOutSentence(entry, os, t)),
         // One that each of several boxes says stands here once.
         ...new Set(
-          view.hints.map((hint) => hintSentence(hint, os, t, isDefaults)),
+          view.hints
+            .filter(
+              ({ code }) => deadEnds.length === 0 || code !== "no-way-to-rest",
+            )
+            .map((hint) => hintSentence(hint, os, t, isDefaults)),
         ),
       ]
     : [];
@@ -661,6 +715,21 @@ export const WorkflowSettings: React.FC = () => {
               drawing={!!drawn && !field && drawing}
             />
           )}
+          {drawn && (
+            <DeadEndLine
+              drawn={drawn}
+              dead={deadEnds}
+              goals={goals}
+              at={stand?.at ?? null}
+              now={nowHere}
+              quiet={!!field}
+              onGo={(at) => {
+                if (!clickable) return onFound(at);
+                goTo(at);
+                open(at, picture.current);
+              }}
+            />
+          )}
           {/* Without a picture no circle opens a field, so the commands, which
               may be the only way to dictate, stand in its place. */}
           {view && failed && !drawn && editing?.editable && (
@@ -711,6 +780,7 @@ export const WorkflowSettings: React.FC = () => {
               opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}
               narrow={picking}
               bring={!clicked}
+              added={addedNow}
             />
           )}
           {drawn && (
@@ -718,7 +788,7 @@ export const WorkflowSettings: React.FC = () => {
               drawn={drawn}
               warning={(circle) =>
                 inPicture?.view
-                  ? withoutEndSentence(inPicture.view, circle, t)
+                  ? warningSentence(drawn, inPicture.view, circle, t, clickable)
                   : null
               }
               onChoose={clickable ? open : undefined}

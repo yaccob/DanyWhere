@@ -110,7 +110,7 @@ fn a_cancel_while_recording_drops_it_and_tells_the_windows() {
 fn stopped_and_worked_on(run: &Running) {
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
-    run.coordinator.finish_with_end_key(SEND);
+    run.end_key(SEND);
     assert_eq!(run.next(3), stopped(send(), true));
 }
 
@@ -207,7 +207,7 @@ fn a_second_start_while_the_dictation_is_worked_on_starts_when_it_ends() {
     let run = with_send();
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
-    run.coordinator.finish_with_end_key(SEND);
+    run.end_key(SEND);
     assert_eq!(run.next(3), stopped(send(), true));
     std::thread::sleep(AFTER_DEBOUNCE);
     run.toggle_press();
