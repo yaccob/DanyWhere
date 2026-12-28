@@ -2996,12 +2996,7 @@
         "finishText": "slutför textinspelningen",
         "startInstruction": "starta instruktionsinspelningen",
         "finishInstruction": "slutför instruktionsinspelningen",
-        "textRuns": "textinspelningen fortsätter",
-        "instructionRuns": "instruktionsinspelningen fortsätter",
         "postProcess": "efterbearbeta",
-        "postProcessWith": "efterbearbeta med ”{{prompt}}”",
-        "postProcessInstruction": "efterbearbeta med instruktionen",
-        "postProcessInstructionWith": "efterbearbeta med instruktionen och ”{{prompt}}”",
         "withEarlier": "med tidigare diktat",
         "withoutEarlier": "utan tidigare diktat",
         "insert": "infoga",
@@ -3034,7 +3029,7 @@
         "larger": "Större",
         "fit": "Anpassa till bredd",
         "percent": "{{percent}} %",
-        "help": "Dra eller scrolla för att flytta; Ctrl och hjulet, ett nyp, + och − ändrar storleken; 0 anpassar till bredden."
+        "help": "Dra eller scrolla för att flytta; {{ctrl}} och hjulet, ett nyp, + och − ändrar storleken; 0 anpassar till bredden."
       },
       "list": {
         "title": "Som lista",
@@ -3146,7 +3141,6 @@
         "noKeyYet": "Ingen tangent vald ännu",
         "noBackKeyYet": "Från det nya tillståndet tillbaka till vila: ingen tangent vald ännu",
         "backKey": "Från det nya tillståndet tillbaka till vila: med {{keys}}",
-        "backKeyTo": "Från det nya tillståndet tillbaka till {{circle}}: med {{keys}}",
         "backDoes": "På vägen tillbaka gör den",
         "event": "Händelse",
         "newEvent": "Den nya utgångens händelse",
@@ -3177,7 +3171,6 @@
         "addConfirm": "Lägg till",
         "from": "Från",
         "does": "Gör",
-        "doesNothing": "ingenting",
         "command": "Kommando",
         "commandOf": "Kommando i {{circle}}",
         "commandIn": "{{command}} i {{circle}}",
@@ -3210,11 +3203,6 @@
         "circleName": "Namn",
         "circleNameShown": "Står vid cirkeln i diagrammet, och i överlägget och vid DanyWheres ikon så länge tillståndet gäller. Utan namn är det numret.",
         "circleNameInPicture": "Står vid cirkeln i diagrammet.",
-        "endKey": "Tangent som avslutar: {{keys}}",
-        "chooseEndKey": "Välj sluttangent",
-        "endsLike": "Slutar som",
-        "noOwnEnd": "En ny gren kan ännu inte ha ett eget slut: den slutar precis som ett av dem som finns. Ändrar du stegen i det slutet ändras de här också.",
-        "thenBackTo": "Därefter tillbaka till",
         "takesFromTyping": "Så länge detta tillstånd gäller kan du inte skriva ”{{keys}}”.",
         "needsHeld": "I {{circle}} förutsätter inspelningen att {{keys}} hålls nere.",
         "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",
@@ -3522,10 +3510,70 @@
         "count_other": "{{count}} anmärkningar"
       },
       "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting.",
+      "deadEnd": {
+        "here": "Härifrån leder ingen tangent tillbaka till vila.",
+        "fix": "Lägg till en utgång som leder dit.",
+        "missing": "Det saknas en utgång från {{state}}.",
+        "from": "Ingen tangent leder tillbaka till vila från {{state}}.",
+        "fromSeveral_zero": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_one": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_two": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_few": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_many": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_other": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "inside": "DanyWhere är här just nu: {{state}}. ”{{toRest}}” i menyn i systemfältet tar dig ut."
+      },
       "withoutEnd": {
         "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
         "commands": "Utifrån avslutar även detta den: {{commands}}.",
         "note": "I tillstånden med en varningstriangel avslutar ingen tangent inspelningen med dess text. Det gör ”{{insert}}” i överlagringen och i menyn i systemfältet."
+      },
+      "possible": {
+        "events": {
+          "tap": "tryck kort",
+          "press": "tryck ned",
+          "time": "håll ned",
+          "release": "släpp"
+        },
+        "eventIs": {
+          "tap": "Tryck på tangenten och släpp den direkt.",
+          "press": "Bara själva nedtryckningen, när olika saker ska hända när du håller ned tangenten och när du släpper den.",
+          "time": "Tangenten är nedtryckt tills hålltiden har gått.",
+          "release": "Tangenten går upp igen."
+        },
+        "whichKey": "Tangent",
+        "stillDown": "{{keys}} är redan nedtryckt i det här tillståndet och kan inte tryckas ned igen. Den måste släppas först.",
+        "stillDownInstead": "Välj ”släpp”",
+        "stillDownTaken": "{{keys}} är redan nedtryckt i det här tillståndet och kan inte tryckas ned igen. ”släpp” har också redan en ruta här.",
+        "openBox": "Öppna den rutan",
+        "taken": "{{keys}} har redan en ruta för det i det här tillståndet. Välj en annan tangent eller ändra den rutan.",
+        "restPress": "Vila börjar först när {{keys}} har släppts. Med ”tryck kort” ingår det att släppa.",
+        "restPressInstead": "Välj ”tryck kort”",
+        "restKeys": "Vila börjar först när även {{keys}} har släppts. Led först utgången till ett nytt tillstånd och lägg till släppet där.",
+        "restKeysInstead": "Led till ett nytt tillstånd",
+        "tapped": "Nedtryckning och släpp av {{keys}} läggs till tillsammans.",
+        "newAfterTap": "Det gäller när {{keys}} har tryckts ned och släppts. Båda läggs till samtidigt, och det gör vägen tillbaka också.",
+        "newState": "Vägen tillbaka läggs till samtidigt. Fler utgångar lägger du sedan till vid det nya tillståndets cirkel.",
+        "needsRelease": "Det gäller så länge {{keys}} är nedtryckt. Vad som händer när du släpper bestämmer du direkt efteråt.",
+        "leftBy": "Lämna med: tryck kort på {{keys}}",
+        "endedBy": "Avsluta med: tryck kort på {{keys}}",
+        "thenText": "Därefter",
+        "backTo": "Tillbaka till",
+        "textOnlyHistory": "bara till historiken",
+        "earlier": "med tidigare diktat",
+        "asThere": "Som vid ”{{exit}}” i {{circle}}",
+        "nameHere": "Namn på det här tillståndet",
+        "severalNumbers": "Diagrammet visar det här tillståndet flera gånger, beroende på vilka tangenter som är nedtryckta där.",
+        "nameWaits": "Inte sparat än: lämna fältet eller tryck på Enter.",
+        "nameStored": "Namnet är sparat.",
+        "rest": "Vila",
+        "quoted": "”{{text}}”",
+        "removedWith": "Sparat. Det som inte längre kan hända försvann på samma gång: {{exits}}. ”Ångra” tar tillbaka det.",
+        "refused": {
+          "keyStillDown": "Inte sparat: {{keys}} är redan nedtryckt i det tillståndet och kan inte tryckas ned igen där. Den måste släppas först.",
+          "keyAlreadyHeld": "Inte sparat: hålltiden för {{keys}} har redan gått i det tillståndet. Där kan den bara släppas.",
+          "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps."
+        }
       },
       "addHere": {
         "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en utgång där, alltså en tangent och vad den gör."

@@ -2996,12 +2996,7 @@
         "finishText": "achever l'enregistrement du texte",
         "startInstruction": "démarrer l'enregistrement de l'instruction",
         "finishInstruction": "achever l'enregistrement de l'instruction",
-        "textRuns": "l'enregistrement du texte continue",
-        "instructionRuns": "l'enregistrement de l'instruction continue",
         "postProcess": "post-traiter",
-        "postProcessWith": "post-traiter avec « {{prompt}} »",
-        "postProcessInstruction": "post-traiter avec l'instruction",
-        "postProcessInstructionWith": "post-traiter avec l'instruction et « {{prompt}} »",
         "withEarlier": "avec les dictées précédentes",
         "withoutEarlier": "sans les dictées précédentes",
         "insert": "insérer",
@@ -3034,7 +3029,7 @@
         "larger": "Plus grand",
         "fit": "Ajuster à la largeur",
         "percent": "{{percent}} %",
-        "help": "Faites glisser ou défiler pour vous déplacer ; Ctrl et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
+        "help": "Faites glisser ou défiler pour vous déplacer ; {{ctrl}} et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
       },
       "list": {
         "title": "En liste",
@@ -3146,7 +3141,6 @@
         "noKeyYet": "Aucune touche choisie pour l'instant",
         "noBackKeyYet": "Du nouvel état vers le repos : aucune touche choisie pour l'instant",
         "backKey": "Du nouvel état vers le repos : avec {{keys}}",
-        "backKeyTo": "Du nouvel état vers {{circle}} : avec {{keys}}",
         "backDoes": "Au retour, il fait",
         "event": "Événement",
         "newEvent": "Événement de la nouvelle sortie",
@@ -3177,7 +3171,6 @@
         "addConfirm": "Ajouter",
         "from": "Depuis",
         "does": "Fait",
-        "doesNothing": "rien",
         "command": "Commande",
         "commandOf": "Commande dans {{circle}}",
         "commandIn": "{{command}} dans {{circle}}",
@@ -3210,11 +3203,6 @@
         "circleName": "Nom",
         "circleNameShown": "Affiché près du cercle dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
         "circleNameInPicture": "Affiché près du cercle dans le diagramme.",
-        "endKey": "Touche qui le termine : {{keys}}",
-        "chooseEndKey": "Choisir la touche de fin",
-        "endsLike": "Se termine comme",
-        "noOwnEnd": "Une nouvelle branche ne peut pas encore avoir sa propre fin : elle se termine exactement comme l'une de celles qui existent. Si vous modifiez les étapes de cette fin, elles changent ici aussi.",
-        "thenBackTo": "Ensuite retour à",
         "takesFromTyping": "Tant que cet état s'applique, vous ne pouvez pas taper « {{keys}} ».",
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
         "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
@@ -3522,10 +3510,70 @@
         "count_other": "{{count}} remarques"
       },
       "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
+      "deadEnd": {
+        "here": "D'ici, aucune touche ne ramène au repos.",
+        "fix": "Ajoutez une sortie qui y mène.",
+        "missing": "Il manque une sortie depuis {{state}}.",
+        "from": "Aucune touche ne ramène au repos depuis {{state}}.",
+        "fromSeveral_zero": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_one": "Aucune touche ne ramène au repos depuis {{count}} état.",
+        "fromSeveral_two": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_few": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_many": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_other": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "inside": "DanyWhere est ici en ce moment : {{state}}. « {{toRest}} », dans le menu de la barre système, permet d'en sortir."
+      },
       "withoutEnd": {
         "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
         "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
         "note": "Dans les états marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
+      },
+      "possible": {
+        "events": {
+          "tap": "appui bref",
+          "press": "appui",
+          "time": "maintien",
+          "release": "relâchement"
+        },
+        "eventIs": {
+          "tap": "Appuyer sur la touche et la relâcher aussitôt.",
+          "press": "Seulement l'appui, quand maintenir la touche et la relâcher doivent faire des choses différentes.",
+          "time": "La touche reste enfoncée jusqu'à la fin de la durée de maintien.",
+          "release": "La touche remonte."
+        },
+        "whichKey": "Touche",
+        "stillDown": "{{keys}} est déjà enfoncée dans cet état : impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
+        "stillDownInstead": "Relâchement",
+        "stillDownTaken": "{{keys}} est déjà enfoncée dans cet état : impossible d'appuyer dessus une nouvelle fois. Le « relâchement » a lui aussi déjà une boîte ici.",
+        "openBox": "Ouvrir cette boîte",
+        "taken": "{{keys}} a déjà une boîte pour cela dans cet état. Choisissez une autre touche ou modifiez cette boîte.",
+        "restPress": "Le repos ne commence qu'une fois {{keys}} relâchée. Avec « appui bref », le relâchement est compris.",
+        "restPressInstead": "Appui bref",
+        "restKeys": "Le repos ne commence qu'après le relâchement de {{keys}} aussi. Menez d'abord la sortie à un nouvel état et ajoutez-y le relâchement.",
+        "restKeysInstead": "Mener à un nouvel état",
+        "tapped": "L'appui sur {{keys}} et son relâchement sont ajoutés ensemble.",
+        "newAfterTap": "Il s'applique dès que {{keys}} a été enfoncée puis relâchée. Les deux sont ajoutés avec lui, tout comme le chemin de retour.",
+        "newState": "Le chemin de retour est ajouté avec lui. Vous ajoutez ensuite les autres sorties au cercle du nouvel état.",
+        "needsRelease": "Il s'applique tant que {{keys}} est enfoncée. Vous définissez juste après ce qui se passe au relâchement.",
+        "leftBy": "Quitter avec : appui bref sur {{keys}}",
+        "endedBy": "Terminer avec : appui bref sur {{keys}}",
+        "thenText": "Ensuite",
+        "backTo": "Retour à",
+        "textOnlyHistory": "seulement dans l'historique",
+        "earlier": "avec les dictées précédentes",
+        "asThere": "Comme pour « {{exit}} » dans {{circle}}",
+        "nameHere": "Nom de cet état",
+        "severalNumbers": "Le schéma montre cet état plusieurs fois, selon les touches qui y sont enfoncées.",
+        "nameWaits": "Pas encore enregistré : quittez le champ ou appuyez sur Entrée.",
+        "nameStored": "Nom enregistré.",
+        "rest": "Repos",
+        "quoted": "« {{text}} »",
+        "removedWith": "Enregistré. Ce qui ne peut plus se produire est parti avec : {{exits}}. « Annuler » le rétablit.",
+        "refused": {
+          "keyStillDown": "Non enregistré : {{keys}} est déjà enfoncée dans cet état, impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
+          "keyAlreadyHeld": "Non enregistré : la durée de maintien de {{keys}} est déjà écoulée dans cet état. Il ne reste plus qu'à relâcher la touche.",
+          "restWithKeyDown": "Non enregistré : le repos ne commence qu'une fois {{keys}} relâchée. Menez d'abord la sortie à un état où elle est relâchée."
+        }
       },
       "addHere": {
         "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."

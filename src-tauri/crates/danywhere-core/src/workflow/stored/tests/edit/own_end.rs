@@ -1,0 +1,245 @@
+//! An end of a box's own (`edit::own_end`): a recording added with how it
+//! ends, like no end there is. As the page hands it over, through what is
+//! stored, undo, and an export and its import.
+
+use super::*;
+use crate::end_keys::EndChoice;
+use crate::workflow::edit::of_end::end_groups;
+use crate::workflow::{page, Exit};
+
+/// How the recording of the new branch ends: at a press, a release or a hold
+/// time of the key that starts it.
+const ENDS_ON: [&str; 3] = ["press", "release", "time"];
+
+fn steps(actions: &[&str]) -> Value {
+    actions.iter().map(|step| json!({ "do": step })).collect()
+}
+
+const TEXT: [&str; 4] = ["stop_recording", "recognize", "history", "insert"];
+const TEXT_REWORKED: [&str; 5] = [
+    "stop_recording",
+    "recognize",
+    "post_process",
+    "history",
+    "insert",
+];
+const INSTRUCTION: [&str; 5] = [
+    "stop_recording",
+    "recognize",
+    "post_process_with_instruction",
+    "history",
+    "insert",
+];
+
+/// The user's branch: ⌥F9 down and up leads into a state where Space starts
+/// `starts`, and ends it `on` the same key as `ending` says.
+fn branch(on: &str, starts: &str, ending: &[&str]) -> Value {
+    let new = |nr: u32| json!({ "new": nr });
+    let rest = json!({ "circle": 0 });
+    let adds = |from: &Value, on: &str, keys: &str, to: &Value, steps: Value| {
+        json!({ "op": "add_exit", "from": from, "on": on, "keys": keys, "to": to,
+                "steps": steps, "like": null })
+    };
+    let none = || json!([]);
+    let mut edits = vec![
+        adds(&rest, "press", "option+f9", &new(1), none()),
+        adds(&new(1), "release", "option+f9", &new(2), none()),
+        adds(&new(2), "press", "space", &new(3), steps(&[starts])),
+    ];
+    match on {
+        "press" => edits.extend([
+            adds(&new(3), "release", "space", &new(4), none()),
+            adds(&new(4), "press", "space", &new(5), steps(ending)),
+            adds(&new(5), "release", "space", &rest, none()),
+        ]),
+        "release" => edits.push(adds(&new(3), "release", "space", &rest, steps(ending))),
+        _ => edits.extend([
+            adds(&new(3), "time", "space", &new(5), steps(ending)),
+            adds(
+                &new(3),
+                "release",
+                "space",
+                &rest,
+                steps(&["discard_recording"]),
+            ),
+            adds(&new(5), "release", "space", &rest, none()),
+        ]),
+    }
+    json!({ "op": "several", "edits": edits })
+}
+
+/// The settings with a profile, whose dictations post-process on request.
+fn fresh() -> MemoryFile {
+    let mut settings = three_profiles_before();
+    let on_request = crate::settings::PostProcessMode::WithInstructionKey;
+    settings.post_process_mode = on_request;
+    if let Some(defaults) = &mut settings.default_values {
+        defaults.post_process_mode = on_request;
+    }
+    MemoryFile::holding(serde_json::to_value(settings).unwrap())
+}
+
+fn make(memory: &MemoryFile, change: &Value) -> Result<page::WorkflowEdited, String> {
+    let mut out = None;
+    crate::settings::update(memory, |settings| {
+        out = Some(page::edit(settings, &Scope::Defaults, change, platform())?);
+        Ok(())
+    })?;
+    Ok(out.unwrap())
+}
+
+/// The exit that ends the branch's recording in layer `id`, which runs, and
+/// the end it stands for.
+fn own_end(settings: &AppSettings, id: &str) -> (Made, Exit, EndChoice) {
+    let (made, source) = what_runs(settings, id);
+    assert_eq!(source, Source::Stored);
+    let ends = made
+        .workflow
+        .exits
+        .iter()
+        .find_map(|exit| match made.origins.get(&exit.id) {
+            Some(Origin::Ends(end)) if exit.keys.as_deref() == Some("space") => {
+                Some((exit.clone(), end.clone()))
+            }
+            _ => None,
+        });
+    let (exit, end) = ends.expect("Space ends it");
+    (made, exit, end)
+}
+
+fn actions(steps: &[Step]) -> Vec<String> {
+    steps
+        .iter()
+        .map(|step| step.action.name().to_string())
+        .collect()
+}
+
+#[test]
+fn a_recording_is_added_with_an_end_like_no_other_and_stays_through_everything() {
+    for on in ENDS_ON {
+        for (starts, ending) in [
+            ("start_recording", &TEXT[..]),
+            ("start_recording", &TEXT_REWORKED[..]),
+            ("start_instruction", &INSTRUCTION[..]),
+        ] {
+            let what = format!("{on}, {ending:?}");
+            let memory = fresh();
+            let before = crate::settings::load(&memory);
+            // No end is left it could be like.
+            for exit in what_runs(&before, DEFAULT_PROFILE_ID).0.workflow.exits {
+                let gone = json!({ "op": "remove_exit", "exit": exit.id });
+                match make(&memory, &gone) {
+                    Ok(_) => {}
+                    Err(code) => assert!(code.starts_with("exit-not-found"), "{code}"),
+                }
+            }
+            let empty = crate::settings::load(&memory);
+            let done = make(&memory, &branch(on, starts, ending))
+                .unwrap_or_else(|code| panic!("{what}: {code}"));
+            let settings = crate::settings::load(&memory);
+            let (made, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+            assert_eq!(end, EndChoice::OfBox(exit.id.clone()), "{what}");
+            assert_eq!(actions(&exit.steps), ending, "{what}");
+            // The dictation's end carries out what the box says, and History
+            // names the box.
+            let spoken = starts == "start_instruction";
+            let snapshot = ended(&settings, Some(FOLLOWS), &end);
+            let carried = match spoken {
+                true => &snapshot.carried_after_instruction,
+                false => &snapshot.carried,
+            };
+            let carried = carried.as_ref().expect("its steps");
+            assert_eq!(actions(carried), ending, "{what}");
+            let id = format!("box:{}", exit.id);
+            assert_eq!(snapshot.end.id, id);
+            assert_eq!(crate::end_keys::choice_of_id(&snapshot.values, &id), end);
+            let held = layer(&settings, DEFAULT_PROFILE_ID);
+            assert!(crate::end_keys::find_end(&held, &id).is_some());
+            assert!(crate::end_keys::find_end(&held, "box:nowhere").is_none());
+
+            // An export and its import.
+            let imported = imported_through_update(&memory, |values, settings| {
+                *values = layer(settings, DEFAULT_PROFILE_ID);
+            });
+            let with_it = crate::settings::load(&memory);
+            let (there, _, its) = own_end(&with_it, &imported);
+            assert_eq!(bare(&there.workflow), bare(&made.workflow), "{what}");
+            assert_eq!(its, end);
+
+            // Undone, and done once more.
+            make(&memory, &done.undo.unwrap()).unwrap();
+            let undone = crate::settings::load(&memory);
+            assert_eq!(
+                workflow_of(&layer(&undone, DEFAULT_PROFILE_ID)),
+                workflow_of(&layer(&empty, DEFAULT_PROFILE_ID)),
+                "{what}"
+            );
+            make(&memory, &branch(on, starts, ending)).unwrap();
+            own_end(&crate::settings::load(&memory), DEFAULT_PROFILE_ID);
+        }
+    }
+}
+
+/// It is coupled with no other end: beside the factory's, its steps change
+/// alone, and theirs without it.
+#[test]
+fn its_steps_change_for_it_alone() {
+    let memory = fresh();
+    make(&memory, &branch("press", "start_recording", &TEXT)).unwrap();
+    make(&memory, &branch_again()).unwrap();
+    let settings = crate::settings::load(&memory);
+    let (made, exit, _) = own_end(&settings, DEFAULT_PROFILE_ID);
+    let groups = end_groups(&made.workflow, &made);
+    let same = |id: &str| groups.values().filter(|name| *name == &groups[id]).count();
+    assert_eq!(same(&exit.id), 1);
+    let change =
+        json!({ "op": "set_steps_of_end", "exit": exit.id, "steps": steps(&TEXT_REWORKED) });
+    make(&memory, &change).unwrap();
+    let settings = crate::settings::load(&memory);
+    let (now, ..) = own_end(&settings, DEFAULT_PROFILE_ID);
+    let changed: Vec<&Exit> = now
+        .workflow
+        .exits
+        .iter()
+        .filter(|exit| !made.workflow.exits.contains(exit))
+        .collect();
+    assert_eq!(changed.len(), 1);
+    assert_eq!(changed[0].id, exit.id);
+}
+
+/// The same branch on another key.
+fn branch_again() -> Value {
+    let text = branch("press", "start_recording", &TEXT).to_string();
+    let text = text
+        .replace("option+f9", "option+f8")
+        .replace("\"space\"", "\"k\"");
+    serde_json::from_str(&text).unwrap()
+}
+
+/// What the dictation's end can't carry out is refused as for any other.
+#[test]
+fn an_end_of_its_own_that_can_t_be_carried_out_is_refused() {
+    let memory = fresh();
+    let cases: [(&[&str], &str); 4] = [
+        (&["stop_recording", "recognize", "insert"], "breaks:"),
+        (
+            &[
+                "stop_recording",
+                "recognize",
+                "history",
+                "post_process",
+                "insert",
+            ],
+            "post-process-place",
+        ),
+        (
+            &["stop_recording", "recognize", "insert", "history"],
+            "steps-not-carried-out",
+        ),
+        (&["stop_recording"], "breaks:"),
+    ];
+    for (ending, code) in cases {
+        let refused = make(&memory, &branch("press", "start_recording", ending)).unwrap_err();
+        assert!(refused.starts_with(code), "{ending:?}: {refused}");
+    }
+}
