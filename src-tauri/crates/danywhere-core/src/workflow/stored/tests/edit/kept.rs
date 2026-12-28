@@ -23,10 +23,30 @@ fn another_mode_in_the_defaults(memory: &MemoryFile) {
     .unwrap();
 }
 
+/// The same as an older app stores it, which knows the lists alone, and read
+/// here again.
+fn another_mode_by_an_older_app(memory: &MemoryFile) -> MemoryFile {
+    let mut stored = memory.stored().unwrap();
+    let other = match stored["default_values"]["post_process_mode"].as_str() {
+        Some("always") => "with_instruction_key",
+        _ => "always",
+    };
+    stored["default_values"]["post_process_mode"] = json!(other);
+    for profile in stored["profiles"].as_array_mut().unwrap() {
+        let own = profile["own"].as_array().unwrap();
+        if !own.contains(&json!("post_process_mode")) {
+            profile["values"]["post_process_mode"] = json!(other);
+        }
+    }
+    let memory = MemoryFile::holding(stored).with_kept(memory.kept().unwrap());
+    let _ = crate::settings::load(&memory);
+    memory
+}
+
 #[test]
 fn two_changed_workflows_replaced_one_after_the_other_both_stay_restorable() {
     let (memory, first) = work_changed();
-    another_mode_in_the_defaults(&memory);
+    let memory = another_mode_by_an_older_app(&memory);
     assert_eq!(earlier_of(&memory, WORK), Some(first.clone()));
     let settings = crate::settings::load(&memory);
     let end = press_end(&settings, WORK);
@@ -43,7 +63,7 @@ fn two_changed_workflows_replaced_one_after_the_other_both_stay_restorable() {
         .workflow
         .unwrap();
     assert!(!note(&crate::settings::load(&memory), WORK).lossless);
-    another_mode_in_the_defaults(&memory);
+    let memory = another_mode_by_an_older_app(&memory);
     let kept = kept_of(&memory);
     assert_eq!(earlier_of(&memory, WORK), Some(second.clone()));
     let older: Vec<&Value> = kept.layers[WORK]
@@ -64,7 +84,7 @@ fn two_changed_workflows_replaced_one_after_the_other_both_stay_restorable() {
 #[test]
 fn a_lossless_workflow_of_a_newer_form_replaced_takes_no_earlier_one_away() {
     let (memory, first) = work_changed();
-    another_mode_in_the_defaults(&memory);
+    let memory = another_mode_by_an_older_app(&memory);
     assert_eq!(earlier_of(&memory, WORK), Some(first.clone()));
     let settings = crate::settings::load(&memory);
     let values = layer(&settings, WORK);
@@ -140,11 +160,13 @@ fn a_changed_workflow_stays_where_only_the_hold_time_or_the_keyboard_library_cha
         ));
         assert_eq!(earlier_of(&memory, WORK), None);
     }
-    // A change of what its lists do replaces it, kept to restore.
+    // A change of what its lists do goes into it.
     another_mode_in_the_defaults(&memory);
     let settings = crate::settings::load(&memory);
-    assert!(note(&settings, WORK).lossless);
-    assert!(earlier_of(&memory, WORK).is_some());
+    let now = layer(&settings, WORK).workflow.unwrap();
+    assert!(!note(&settings, WORK).lossless);
+    assert_ne!(body_of(&now), body_of(&own));
+    assert_eq!(earlier_of(&memory, WORK), None);
 }
 
 #[test]

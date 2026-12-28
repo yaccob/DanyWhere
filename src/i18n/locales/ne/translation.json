@@ -3440,6 +3440,13 @@
         "ask": "यो परिवर्तनले तपाईं आफैँले बदल्नुभएको वर्कफ्लोलाई प्रतिस्थापन गर्छ, र त्यसमा गरिएका तपाईंका परिवर्तन हराउँछन्। प्रभावित:",
         "yes": "प्रतिस्थापन गर्नुहोस्"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "आधारभूत सेटिङको वर्कफ्लो पछ्याउने?",
         "ask": "यो परिवर्तनले प्रोफाइल “{{profile}}” लाई आफ्नै वर्कफ्लो दिने अन्तिम कुरा हटाउँछ। त्यसपछि यसले आधारभूत सेटिङको वर्कफ्लो पछ्याउँछ, र यी कुरा त्यहीँबाट आउँछन्:",

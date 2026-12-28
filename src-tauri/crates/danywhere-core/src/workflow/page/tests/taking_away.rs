@@ -89,7 +89,7 @@ impl Page {
     }
 
     /// The exits a key takes that the picture doesn't show.
-    fn hidden(&self) -> BTreeSet<String> {
+    pub(super) fn hidden(&self) -> BTreeSet<String> {
         self.hidden_in(&self.drawn())
     }
 
@@ -493,7 +493,12 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
             .difference(&hidden)
             .cloned()
             .collect();
-        assert_eq!(new, Vec::<String>::new(), "{what}: stored and not shown");
+        let rows = read_again::rows_to(page, &new);
+        assert_eq!(
+            new,
+            Vec::<String>::new(),
+            "{what}: stored and not shown, {rows:?}"
+        );
         let more: Vec<String> = shows.difference(&drawn).cloned().collect();
         assert_eq!(
             more,

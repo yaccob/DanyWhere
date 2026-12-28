@@ -1658,6 +1658,7 @@ fn take_step(
             // the profile that applies now.
             if input.is_pressed && input.external.is_none() {
                 input.roles = runner.roles(&input.binding_id);
+                reported.beside.may_leave(input.roles.way_out);
             }
             if let Some(effect) = state.on_input(input, now) {
                 run_effect(runner, state, reported, effect);

@@ -47,6 +47,9 @@ pub struct App {
     /// Another app holds the keys (macOS Secure Input): the shortcuts come
     /// through the system's (`profile_sync::shadows_in`).
     pub locked: bool,
+    /// No end key gets through then: a start shortcut is the way out
+    /// (`key_lock::way_out`).
+    pub way_out: bool,
     /// The workflow of each layer asked for, until the settings change.
     pub fresh: BTreeMap<String, Arc<Kept>>,
     /// What each of them is with the system's shortcuts, kept as long.
@@ -88,6 +91,7 @@ impl App {
             platform,
             library,
             locked: false,
+            way_out: false,
             fresh: BTreeMap::new(),
             through_system: Vec::new(),
             followed: None,

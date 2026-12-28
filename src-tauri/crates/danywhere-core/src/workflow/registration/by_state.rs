@@ -22,7 +22,8 @@
 //! Beyond the exits of the state are registered:
 //! - the combinations on a main key that is down, by what they do once it is
 //!   up: whoever types the same key again quickly may be faster than the
-//!   release, which waits for a bounce (`key_reports`);
+//!   release, which waits for a bounce (`key_reports`), and by what they do
+//!   where the key is only taken to be down, since nobody heard it go up;
 //! - during a recording one that brings back the state it leads back to;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
@@ -33,7 +34,7 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::key_sides::{recorded_string, same_press};
 use crate::workflow::evaluator::{Evaluator, Place};
-use crate::workflow::keys::{normalized, of_kinds, Keys};
+use crate::workflow::keys::{normalized, of_kinds};
 use crate::workflow::keys_at::StatePhase;
 
 /// How a combination is registered with the keyboard library.
@@ -62,8 +63,8 @@ pub struct KeyNow {
     pub ends: bool,
     /// Its press goes on to the spoken instruction.
     pub cuts: bool,
-    /// Its exit is one of rest, where a key types as long as nothing says
-    /// otherwise.
+    /// It is one of rest, where a key types as long as nothing says otherwise,
+    /// also in a state that only ignores it.
     types: bool,
 }
 
@@ -73,12 +74,6 @@ pub struct KeysNow {
     keys: Vec<KeyNow>,
     /// What is recorded there.
     phase: StatePhase,
-}
-
-/// The kinds of modifiers as `keys::kinds` numbers them, as subsets of
-/// `among`: every one but none.
-fn subsets(among: u8) -> impl Iterator<Item = u8> {
-    (1..=among).filter(move |some| some & !among == 0)
 }
 
 impl KeysNow {
@@ -110,29 +105,30 @@ impl KeysNow {
         for name in &names {
             add(place, name);
         }
-        let modifiers = evaluator.modifiers_from_before(place);
-        for (name, extra) in names.iter().flat_map(|name| {
-            let own = Keys::of(name);
-            let free = own.map_or(0, |own| modifiers & !own.modifiers());
-            subsets(free).map(move |extra| (name, extra))
-        }) {
-            if let Ok(hotkey) = name.trim().parse::<Hotkey>() {
-                let modifiers = hotkey.modifiers | of_kinds(extra);
-                add(
-                    place,
-                    &recorded_string(
-                        Hotkey {
-                            modifiers,
-                            ..hotkey
-                        },
-                        platform,
-                    ),
-                );
+        for name in &names {
+            let Some(exit) = evaluator.pressed_exit(place, name, |_| false) else {
+                continue;
+            };
+            let Ok(hotkey) = name.trim().parse::<Hotkey>() else {
+                continue;
+            };
+            for more in evaluator.modifiers_more(place, exit) {
+                let modifiers = hotkey.modifiers | of_kinds(more);
+                let with_them = Hotkey {
+                    modifiers,
+                    ..hotkey
+                };
+                add(place, &recorded_string(with_them, platform));
             }
         }
-        for down in &place.down {
+        for (at, down) in place.down.iter().enumerate() {
             let after = evaluator.let_go(place, &down.keys);
+            // Its release may have been lost: then it is the press that does
+            // something here, where the key only counts as down.
+            let mut unheard = place.clone();
+            unheard.down.remove(at);
             for name in names.iter().filter(|name| same_key(name, &down.keys)) {
+                add(&unheard, name);
                 add(&after, name);
             }
         }
@@ -217,7 +213,8 @@ impl KeyNow {
             secret_ms: does(Action::StartSecret).then(|| evaluator.hold_ms_after(exit)),
             ends: does(Action::StopRecording) && !cuts,
             cuts,
-            types: exit.from == REST,
+            types: exit.from == REST
+                || (evaluator.ignores(exit) && evaluator.is_pressed_at_rest(combo)),
         }
     }
 

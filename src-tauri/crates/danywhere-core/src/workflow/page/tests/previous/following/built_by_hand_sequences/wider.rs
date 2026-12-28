@@ -4,34 +4,30 @@
 //! deleted and brought back after other changes.
 
 use super::*;
-use crate::settings::{AppSettings, KeyboardImplementation, ProfileBack};
-use crate::workflow::stored::lossless;
+use crate::settings::{KeyboardImplementation, ProfileBack};
 
 /// The model of [`super`], and what a deleted profile comes back with.
 struct Wider {
     model: Model,
-    /// The lists' workflow stands in a profile in the place of the one built
-    /// last: what they make then isn't built.
-    instead: BTreeMap<&'static str, bool>,
-    gone: Option<(&'static str, ProfileBack)>,
+    /// The deleted profile, and whether it ran what was built last.
+    gone: Option<(&'static str, ProfileBack, bool)>,
 }
 
 impl Wider {
+    fn new() -> Self {
+        Self {
+            model: Model::new(),
+            gone: None,
+        }
+    }
+
     fn there(&self, id: &str) -> bool {
-        self.gone.as_ref().is_none_or(|(gone, _)| *gone != id)
+        self.gone.as_ref().is_none_or(|(gone, ..)| *gone != id)
     }
 
     fn drawn(&self, id: &str) -> bool {
-        let settings = crate::settings::load(&self.model.memory);
-        let own = settings.profiles.iter().any(|profile| {
-            profile.id == id && profile.own.contains(crate::profiles::WORKFLOW_FIELD)
-        });
-        own && !lossless(&self.model.now(id))
-    }
-
-    fn runs_built(&self, id: &str) -> bool {
-        let built = self.model.built[id].as_ref();
-        built.is_some_and(|built| same(built, &self.model.now(id)))
+        let now = self.model.now(id);
+        now["follows"] == json!(false) && !lossless(&now["workflow"])
     }
 
     /// `change`, in profile `own` or elsewhere. A workflow it only carries
@@ -45,20 +41,36 @@ impl Wider {
         let there: Vec<&'static str> = PROFILES.into_iter().filter(|id| self.there(id)).collect();
         let was: Vec<(&'static str, bool, bool, Value)> = there
             .into_iter()
-            .map(|id| (id, self.runs_built(id), self.drawn(id), self.model.now(id)))
+            .map(|id| {
+                (
+                    id,
+                    self.model.runs_built(id),
+                    self.drawn(id),
+                    self.model.now(id),
+                )
+            })
             .collect();
-        crate::settings::update(&self.model.memory, change).unwrap();
+        match crate::settings::update(&self.model.memory, change) {
+            // Not said in what the person drew, so nothing is changed.
+            Err(code) if code.starts_with(crate::workflow::stored::STAYS) => return,
+            made => drop(made.unwrap()),
+        }
         for (id, ran, drawn, before) in was {
             let now = self.model.now(id);
-            if same(&before, &now) {
+            if alike(&before, &now) {
                 continue;
             }
-            if ran && drawn == self.drawn(id) && !self.instead[id] {
-                self.model.builds(id);
+            self.model.changed(id);
+            let instead = self.model.known[id].instead;
+            if ran && drawn == self.drawn(id) && !instead {
+                match own == Some(id) {
+                    true => self.model.builds(id),
+                    false => self.model.carries(id),
+                }
             } else if ran && drawn {
-                self.instead.insert(id, true);
+                self.model.knows(id).instead = true;
                 self.model.count("drawn ones the lists replaced");
-            } else if own == Some(id) && !self.instead[id] {
+            } else if own == Some(id) && !instead {
                 // The person's own lists make it, in no drawn one's place.
                 self.model.builds(id);
             }
@@ -102,12 +114,18 @@ impl Wider {
                 };
                 // What stays own of the lists in a drawn one's place is no
                 // new one of the person's.
-                let built = self.model.built[id].clone();
+                let before = self.model.now(id);
                 self.change(None, |s| {
                     crate::profile_layers::reset_values(s, id, &fields)
                 });
-                if !self.runs_built(id) {
-                    self.model.built.insert(id, built);
+                // Else it may count as one: they changed the lists.
+                let now = self.model.now(id);
+                let known = self.model.knows(id);
+                let by_hand = !known.instead && now["follows"] == json!(false);
+                if by_hand && !alike(&before, &now) {
+                    if let Some(built) = &mut known.built {
+                        built.now = now;
+                    }
                 }
                 format!("{fields:?} reset in {id}")
             }
@@ -152,7 +170,7 @@ impl Wider {
 
     fn gone_or_back(&mut self, id: &'static str) -> String {
         let memory = &self.model.memory;
-        if let Some((id, back)) = self.gone.take() {
+        if let Some((id, back, ran)) = self.gone.take() {
             let profile = back.profile.clone();
             crate::settings::update_with_back(memory, back, |settings| {
                 let deleted = crate::profiles::deleted::DeletedProfile {
@@ -164,11 +182,16 @@ impl Wider {
             })
             .unwrap();
             self.model.count("profiles back");
-            if self.model.built[id].is_some() && !self.runs_built(id) {
-                self.instead.insert(id, true);
+            if ran && !self.model.runs_built(id) {
+                self.model.knows(id).instead = true;
+            }
+            let brought = self.model.known[id].pressed.as_ref().map(|p| &p.brought);
+            if brought.is_some_and(|brought| !alike(brought, &self.model.now(id))) {
+                self.model.changed(id);
             }
             return format!("{id} back");
         }
+        let ran = self.model.runs_built(id);
         let kept = crate::settings::kept_workflows(memory);
         let kept = kept.and_then(|mut kept| kept.layers.remove(id));
         let mut profile = None;
@@ -180,28 +203,28 @@ impl Wider {
         })
         .unwrap();
         let profile = profile.unwrap();
-        self.gone = Some((id, ProfileBack { profile, kept }));
+        self.gone = Some((id, ProfileBack { profile, kept }, ran));
         self.model.undos.remove(id);
         format!("{id} deleted")
     }
 
-    fn step(&mut self, random: &mut Random, id: &'static str) -> String {
+    fn step(&mut self, random: &mut Random, id: &'static str) -> Result<String, String> {
         let what = random.below(16);
         if !self.there(id) && !matches!(what, 8..=10 | 13..) {
-            return self.gone_or_back(id);
+            return Ok(self.gone_or_back(id));
         }
-        let step = match what {
+        Ok(match what {
             0..=2 => self.model.build(random, id),
             3 | 4 => self.model.template(random, id),
-            5 => self.model.undo(id),
-            6 => self.model.previous(id),
+            5 => self.model.undo(id)?,
+            6 => self.model.previous(id)?,
             7 => self.model.start_over(id),
-            8..=10 => return self.of_the_app(random),
-            11 | 12 => return self.of_the_profile(random, id),
-            13 => return self.gone_or_back(id),
+            8..=10 => self.of_the_app(random),
+            11 | 12 => self.of_the_profile(random, id),
+            13 => self.gone_or_back(id),
             14 => {
                 self.model.memory = restarted(&self.model.memory);
-                return "a restart".to_string();
+                "a restart".to_string()
             }
             _ => {
                 let key = random.of(&KEYS);
@@ -221,43 +244,20 @@ impl Wider {
                         crate::profile_layers::set_entry(s, &Scope::Defaults, "end_keys", &id, end)
                     }
                 });
-                return format!("the defaults' end on {key} there before: {there}");
+                format!("the defaults' end on {key} there before: {there}")
             }
-        };
-        self.instead.insert(id, false);
-        step
+        })
     }
 
-    /// As [`Model::check`]; the codes it was refused with where a key isn't
-    /// one the library of now takes, or another shortcut's by now.
-    fn check(&self, done: &[String], seed: u64) -> Vec<String> {
-        let mut refused = Vec::new();
-        for id in PROFILES.into_iter().filter(|id| self.there(id)) {
-            let Some(built) = self.model.built[id]
-                .as_ref()
-                .filter(|_| !self.runs_built(id))
-            else {
-                continue;
-            };
-            let trial = copy_of(&self.model.memory);
-            let says = || format!("{id}, seed {seed}: {done:#?}");
-            assert!(
-                offered(&trial, &scope_of(id)).is_some(),
-                "nothing in {}",
-                says()
-            );
-            match brought_back(&trial, &scope_of(id)) {
-                Ok(_) => {}
-                Err(code) if code.starts_with("previous-key-not-taken") => {
-                    refused.push(code);
-                    continue;
-                }
-                Err(code) => panic!("{code} in {}", says()),
-            }
-            let came = workflow_in(&trial, &scope_of(id));
-            assert!(same(&came, built), "another one in {}", says());
-        }
-        refused
+    /// As [`Model::check`] in each profile there; the codes a press was
+    /// refused with.
+    fn asks(&self) -> Result<Vec<String>, String> {
+        let there = PROFILES.into_iter().filter(|id| self.there(id));
+        let refused: Result<Vec<_>, _> = there
+            .filter(|id| self.model.to_ask(id))
+            .map(|id| self.model.check(id))
+            .collect();
+        Ok(refused?.into_iter().flatten().collect())
     }
 }
 
@@ -271,35 +271,39 @@ fn look_wider(seeds: std::ops::RangeInclusive<u64>, at_least: usize) {
     let mut refused: BTreeMap<String, usize> = BTreeMap::new();
     let mut lost = Vec::new();
     for seed in seeds {
-        let run = std::panic::catch_unwind(|| {
-            let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-            let mut wider = Wider {
-                model: Model::new(),
-                instead: PROFILES.into_iter().map(|id| (id, false)).collect(),
-                gone: None,
-            };
-            let (mut done, mut codes) = (Vec::new(), Vec::new());
-            for _ in 0..24 {
-                let id = random.of(&PROFILES);
-                done.push(wider.step(&mut random, id));
-                codes.extend(wider.check(&done, seed));
-            }
-            (wider.model.counts, codes)
-        });
-        match run {
-            Ok((of_run, codes)) => {
-                for (what, count) in of_run {
-                    *counts.entry(what).or_default() += count;
+        let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let (mut wider, mut steps) = (Wider::new(), Vec::new());
+        for _ in 0..24 {
+            let id = random.of(&PROFILES);
+            steps.push((id, random.0));
+            match wider.step(&mut random, id).and_then(|_| wider.asks()) {
+                Ok(codes) => {
+                    for code in codes {
+                        *refused.entry(code).or_default() += 1;
+                    }
                 }
-                for code in codes {
-                    *refused.entry(code).or_default() += 1;
+                Err(_) => {
+                    let shortest = shortest(steps, &|steps| {
+                        let mut wider = Wider::new();
+                        play(steps, &mut |random, id| {
+                            let step = wider.step(random, id);
+                            step.and_then(|step| match wider.asks() {
+                                Ok(_) => Ok(step),
+                                Err(why) => Err(format!("{why}, by {step}")),
+                            })
+                        })
+                    });
+                    lost.push(format!("seed {seed} {shortest}"));
+                    break;
                 }
             }
-            Err(_) => lost.push(seed),
+        }
+        for (what, count) in wider.model.counts {
+            *counts.entry(what).or_default() += count;
         }
     }
     println!("{counts:?}, refused {refused:?}");
-    assert_eq!(lost, Vec::<u64>::new(), "{counts:?}, refused {refused:?}");
+    assert!(lost.is_empty(), "{} lost\n{}", lost.len(), lost.join("\n"));
     for (what, count) in counts {
         assert!(count >= at_least, "only {count} {what}");
     }

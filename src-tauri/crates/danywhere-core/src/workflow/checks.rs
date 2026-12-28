@@ -57,8 +57,10 @@
 //! Keys are compared as the run compares them ([`super::keys`],
 //! [`super::walk`]), so what the checks let through never hangs.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
+use super::happening::happening;
 use super::keys::{readable, same_key};
 use super::model::{
     Action, After, Exit, On, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
@@ -493,18 +495,26 @@ pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
             problems.push(Problem::NoWayToRest { circle: nr });
         }
     }
+    // The walk knows no key any other key's exit took: where it finds none, the
+    // evaluator says whether there is one.
+    let can = OnceCell::new();
+    let happens = |exit: &Exit| {
+        let can = can.get_or_init(|| happening(workflow).unwrap_or_default());
+        can.contains(&exit.id)
+    };
     for exit in &workflow.exits {
         if !reached.contains(&exit.from) {
             continue;
         }
-        if exit.on == On::Release && !walk.released.contains(&exit.id) {
+        if exit.on == On::Release && !walk.released.contains(&exit.id) && !happens(exit) {
             problems.push(Problem::ReleaseWithoutPress {
                 exit: exit.id.clone(),
             });
         }
         if walk.time_without_key.contains(&exit.id) {
             let id = exit.id.clone();
-            problems.push(if passes_somewhere(exit, walk) {
+            let passes = passes_somewhere(exit, walk) || exit.from != REST && happens(exit);
+            problems.push(if passes {
                 Problem::TimeNotAlways { exit: id }
             } else {
                 Problem::TimeWhereNoneRuns { exit: id }
