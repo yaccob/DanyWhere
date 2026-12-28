@@ -263,6 +263,9 @@ struct DownKey {
     silent: bool,
     /// Nobody reports its release.
     unheard: bool,
+    /// Other combinations on the same main key reported down since, as with
+    /// one modifier more while the key repeats: each has a release of its own.
+    others: Vec<Keys>,
     up: Option<Up>,
 }
 
@@ -742,6 +745,17 @@ impl KeyReports {
             }
             What::Up => {
                 let index = self.index_of(&keys)?;
+                // Where the release ends a recording, only that of the
+                // combination that is down is one, not that of another one
+                // reported meanwhile.
+                let key = &self.down[index];
+                let other = key.others.iter().position(|other| *other == keys);
+                if let Some(other) = other.filter(|_| self.waits(key) == Some(Waits::Long)) {
+                    let key = &mut self.down[index];
+                    key.others.remove(other);
+                    key.passes_over = None;
+                    return None;
+                }
                 match self.down[index].passes_over.take() {
                     Some(PassesOver::Always) => return None,
                     Some(PassesOver::Till(press)) => {
@@ -787,7 +801,11 @@ impl KeyReports {
     fn pressed(&mut self, down: Down, keys: &Keys, at_ms: u64, again: Again) -> Press {
         let press = self.what_press(down, keys, at_ms, again);
         if let Some(index) = self.index_of(keys) {
-            self.down[index].pressed_ms = at_ms;
+            let key = &mut self.down[index];
+            key.pressed_ms = at_ms;
+            if key.keys != *keys && !key.others.contains(keys) {
+                key.others.push(keys.clone());
+            }
         }
         press
     }
@@ -821,6 +839,7 @@ impl DownKey {
             held_back: down.held_back,
             silent: false,
             unheard: false,
+            others: Vec::new(),
             up: None,
         }
     }
