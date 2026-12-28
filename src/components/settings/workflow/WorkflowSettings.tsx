@@ -291,6 +291,8 @@ export const WorkflowSettings: React.FC = () => {
     onFieldEdit,
     undo,
     undoable,
+    exitAdded,
+    leaveHalf,
     applyTemplate,
     restorePrevious,
     startOver,
@@ -315,7 +317,14 @@ export const WorkflowSettings: React.FC = () => {
         .filter((exit) => ids.includes(exit.id) && exit.on !== "command")
         .map((exit) => exitName({ ...exit, steps: [] }, drawn, os, t)),
   });
+  /** The person closes the field: with it goes what of a key was added before
+   * the page asked in it for what comes next. */
+  const dismiss = () => {
+    close();
+    leaveHalf();
+  };
   const open = (next: Chosen, from: HTMLElement | null) => {
+    if (!isSame(next, openAt)) leaveHalf();
     opener.current = from;
     setByList(from !== null);
     setClicked(from === null);
@@ -424,7 +433,7 @@ export const WorkflowSettings: React.FC = () => {
     if (picked) {
       setStand({ at: picked, came: [] });
       open(picked, null);
-    } else close();
+    } else dismiss();
   };
 
   const box = clickable ? boxOf(drawn, chosen) : undefined;
@@ -447,6 +456,7 @@ export const WorkflowSettings: React.FC = () => {
   };
   const onFound = (at: Chosen) => {
     if (openAt) close();
+    leaveHalf();
     goTo(at);
     setFound((n) => n + 1);
     setPanel(null);
@@ -466,7 +476,7 @@ export const WorkflowSettings: React.FC = () => {
     onOpen: (at) => open(at, picture.current),
     onAdd: (at) => openToAdd(at, false),
     onLeave: () => {
-      if (openAt) close();
+      if (openAt) dismiss();
     },
     onEdit: onFieldEdit,
     onTake: (at) => onPick(at),
@@ -537,7 +547,7 @@ export const WorkflowSettings: React.FC = () => {
               })
             : drawnTitle(circle!.number, drawn!, t)
       }
-      onClose={close}
+      onClose={dismiss}
       line={
         picking
           ? {
@@ -583,8 +593,12 @@ export const WorkflowSettings: React.FC = () => {
           }}
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
+          onCancel={() => {
+            if (isStill()) dismiss();
+          }}
           onAdded={(exit) => {
-            if (!isStill()) return;
+            exitAdded(exit.thenState === true);
+            if (!isStill()) return leaveHalf();
             setClicked(false);
             // With a key down its release is what comes next; the field at a
             // new box takes the focus as any other does.

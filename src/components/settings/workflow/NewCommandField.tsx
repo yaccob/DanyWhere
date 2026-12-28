@@ -197,11 +197,6 @@ export const NewCommandField: React.FC<NewExitProps> = ({
       />
       {to === NEW && (
         <NewStatePart why={t("settings.workflow.edit.newStateWhy")}>
-          {!backKeys && (
-            <p className="text-ink-2" role="status">
-              {t("settings.workflow.edit.newCircleWaits")}
-            </p>
-          )}
           <FormRow
             grouped
             label={
@@ -238,6 +233,11 @@ export const NewCommandField: React.FC<NewExitProps> = ({
             </FormRow>
           )}
         </NewStatePart>
+      )}
+      {to === NEW && !backKeys && (
+        <p className="text-ink-2" role="status">
+          {t("settings.workflow.edit.newCircleWaits")}
+        </p>
       )}
       <div className="flex gap-2">
         <Button
