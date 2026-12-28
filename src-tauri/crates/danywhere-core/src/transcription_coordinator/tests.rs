@@ -1799,11 +1799,25 @@ mod workflow_taken_down;
 #[path = "workflow_states_tests.rs"]
 mod workflow_states;
 
+#[path = "by_rules/tests.rs"]
+mod beside_the_rules;
+#[path = "by_state_tests.rs"]
+mod by_state;
+
+#[path = "by_rules/start_time_tests.rs"]
+mod start_time;
+
+#[path = "workflow_waiting_tests.rs"]
+mod workflow_waiting;
+
 #[path = "workflow_built_up_tests.rs"]
 mod workflow_built_up;
 
 #[path = "workflow_page_tests.rs"]
 mod workflow_page;
+
+#[path = "workflow_events_tests.rs"]
+mod workflow_events;
 
 #[path = "workflow_decide_tests.rs"]
 mod workflow_decide;
@@ -1883,3 +1897,6 @@ fn remote_control_and_the_services_are_no_tap_of_a_key() {
     run.next(4);
     assert!(run.taps().is_empty());
 }
+
+#[path = "side_by_side.rs"]
+mod side_by_side;

@@ -281,6 +281,7 @@ impl<B: ShortcutBackend + Clone + 'static> Shortcuts<B> {
             let (desk, wanted) = (desk.clone(), wanted.clone());
             work.send("follow", move || {
                 lock(following).sync(&desk, || Target {
+                    how: Default::default(),
                     wanted,
                     frozen: Vec::new(),
                     held: Vec::new(),
@@ -328,6 +329,7 @@ impl<B: ShortcutBackend + Clone + 'static> StepAside for Shortcuts<B> {
             let mut table = lock(following);
             table.put_back();
             table.sync(&desk, || Target {
+                how: Default::default(),
                 wanted,
                 frozen: Vec::new(),
                 held: Vec::new(),

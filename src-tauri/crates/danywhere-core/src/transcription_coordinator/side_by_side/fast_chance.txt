@@ -1,0 +1,114 @@
+# What today's flow does, as src-tauri/crates/danywhere-core/src/transcription_coordinator/side_by_side/
+# plays it; its tests write this file anew with DANYWHERE_WRITE_SEQUENCES=1.
+# A line per sequence: its events, each with its moment in ms, what followed,
+# and in brackets what is shown a second later. Of many only the number and the
+# SHA-256 of their lines are kept.
+# begun at 0xfa570803
+
+## factory on macos with handy-keys
+60 sequences, sha256 539fdce5c4bbc178968b23a37b33c4b6f23a9c972861a3e7cebcad7a1f030b47
+0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1080 press ctrl+space, 1380 release ctrl+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed with earlier dictations, inserted, then " "; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press v, 320 finished, 325 finished, 365 press tab, 405 release tab, 410 release v => the app gets escape; the app gets v; the app gets tab [nothing]
+0 press ctrl+tab, 300 release ctrl+tab, 400 press tab, 460 release tab, 500 press v, 560 press ctrl+tab, 565 release v, 585 press ctrl+space, 590 release ctrl+tab, 610 release ctrl+space => the app gets ctrl+tab; the app gets tab; the app gets v; the app gets ctrl+tab; records the text [records]
+
+## the user's keys on macos with handy-keys
+60 sequences, sha256 a442659a1e169aa1bb7980ec5036f297aafa669b44a0d9c09992865394080d0b
+0 press ctrl+space, 60 release ctrl+space, 1000 press return, 1060 release return, 1080 press shift+space, 1380 release shift+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted, then key Enter; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press return, 320 finished, 325 finished, 365 release return, 665 press shift+space, 670 release shift+space => the app gets escape; records secretly; the recording is dropped; the app gets return; records secretly; the recording is dropped; the app gets shift+space [nothing]
+0 press ctrl+space, 300 release ctrl+space, 400 press ctrl+shift+return, 460 release ctrl+shift+return, 500 press tab, 560 press shift+return, 565 release tab, 585 press ctrl+tab, 590 release shift+return, 610 release ctrl+tab => records the text; ends: as spoken, inserted, then " ", then key Enter; the app gets ctrl+shift+return; the app gets tab; the app gets shift+return; the app gets ctrl+tab [at work]
+
+## option-space-and-space on macos with handy-keys
+60 sequences, sha256 3ca9d5609f26ffc40b7c855e687447e5f5bc31082424792a661cfca4133bffe4
+0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1080 press ctrl+tab, 1380 release ctrl+tab, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed with earlier dictations, inserted, then " "; the app gets ctrl+tab; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press space, 320 finished, 325 finished, 365 press tab, 405 press v, 705 release space, 745 release tab, 785 release v => the app gets escape; the app gets space; the app gets tab; the app gets v [nothing]
+0 press v, 300 press space, 320 release v, 420 escape, 440 finished, 445 escape, 485 release space => the app gets v; the app gets space; the app gets escape; the app gets escape [nothing]
+
+## factory on macos with tauri
+60 sequences, sha256 539fdce5c4bbc178968b23a37b33c4b6f23a9c972861a3e7cebcad7a1f030b47
+0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1080 press ctrl+space, 1380 release ctrl+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed with earlier dictations, inserted, then " "; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press v, 320 finished, 325 finished, 365 press tab, 405 release tab, 410 release v => the app gets escape; the app gets v; the app gets tab [nothing]
+0 press ctrl+tab, 300 release ctrl+tab, 400 press tab, 460 release tab, 500 press v, 560 press ctrl+tab, 565 release v, 585 press ctrl+space, 590 release ctrl+tab, 610 release ctrl+space => the app gets ctrl+tab; the app gets tab; the app gets v; the app gets ctrl+tab; records the text [records]
+
+## the user's keys on macos with tauri
+60 sequences, sha256 839382d4aeb7522c05a57363b194eb964efae427fe51b2c36c45c8a9c759895a
+0 press ctrl+space, 60 release ctrl+space, 1000 press return, 1060 release return, 1080 press shift+space, 1380 release shift+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted, then key Enter; the app gets shift+space; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press return, 320 finished, 325 finished, 365 release return, 665 press shift+space, 670 release shift+space => the app gets escape; the app gets return; the app gets shift+space [nothing]
+0 press ctrl+space, 300 release ctrl+space, 400 press ctrl+shift+return, 460 release ctrl+shift+return, 500 press tab, 560 press shift+return, 565 release tab, 585 press ctrl+tab, 590 release shift+return, 610 release ctrl+tab => records the text; ends: as spoken, inserted, then " ", then key Enter; the app gets tab; the app gets shift+return; the app gets ctrl+tab [at work]
+
+## option-space-and-space on macos with tauri
+60 sequences, sha256 3ca9d5609f26ffc40b7c855e687447e5f5bc31082424792a661cfca4133bffe4
+0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1080 press ctrl+tab, 1380 release ctrl+tab, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed with earlier dictations, inserted, then " "; the app gets ctrl+tab; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press space, 320 finished, 325 finished, 365 press tab, 405 press v, 705 release space, 745 release tab, 785 release v => the app gets escape; the app gets space; the app gets tab; the app gets v [nothing]
+0 press v, 300 press space, 320 release v, 420 escape, 440 finished, 445 escape, 485 release space => the app gets v; the app gets space; the app gets escape; the app gets escape [nothing]
+
+## factory on windows with handy-keys
+60 sequences, sha256 e1157f3b843d8f35cd3fb2cb20f9f2546216f9c16cc84abb2e563240309301b7
+0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1080 press ctrl+space, 1380 release ctrl+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press v, 320 finished, 325 finished, 365 press tab, 405 release tab, 410 release v => the app gets escape; the app gets v; the app gets tab [nothing]
+0 press ctrl+tab, 300 release ctrl+tab, 400 press tab, 460 release tab, 500 press v, 560 press ctrl+tab, 565 release v, 585 press ctrl+space, 590 release ctrl+tab, 610 release ctrl+space => the app gets ctrl+tab; the app gets tab; the app gets v; the app gets ctrl+tab; records the text [records]
+
+## the user's keys on windows with handy-keys
+60 sequences, sha256 839382d4aeb7522c05a57363b194eb964efae427fe51b2c36c45c8a9c759895a
+0 press ctrl+space, 60 release ctrl+space, 1000 press return, 1060 release return, 1080 press shift+space, 1380 release shift+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted, then key Enter; the app gets shift+space; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press return, 320 finished, 325 finished, 365 release return, 665 press shift+space, 670 release shift+space => the app gets escape; the app gets return; the app gets shift+space [nothing]
+0 press ctrl+space, 300 release ctrl+space, 400 press ctrl+shift+return, 460 release ctrl+shift+return, 500 press tab, 560 press shift+return, 565 release tab, 585 press ctrl+tab, 590 release shift+return, 610 release ctrl+tab => records the text; ends: as spoken, inserted, then " ", then key Enter; the app gets tab; the app gets shift+return; the app gets ctrl+tab [at work]
+
+## option-space-and-space on windows with handy-keys
+60 sequences, sha256 2f4abbf546f2d21a9d51a08b8a34ab5bd03b5885714bc0257c77cd73d585d515
+0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1080 press ctrl+tab, 1380 release ctrl+tab, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted; the app gets ctrl+tab; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press space, 320 finished, 325 finished, 365 press tab, 405 press v, 705 release space, 745 release tab, 785 release v => the app gets escape; the app gets space; the app gets tab; the app gets v [nothing]
+0 press v, 300 press space, 320 release v, 420 escape, 440 finished, 445 escape, 485 release space => the app gets v; the app gets space; the app gets escape; the app gets escape [nothing]
+
+## factory on windows with tauri
+60 sequences, sha256 e1157f3b843d8f35cd3fb2cb20f9f2546216f9c16cc84abb2e563240309301b7
+0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1080 press ctrl+space, 1380 release ctrl+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press v, 320 finished, 325 finished, 365 press tab, 405 release tab, 410 release v => the app gets escape; the app gets v; the app gets tab [nothing]
+0 press ctrl+tab, 300 release ctrl+tab, 400 press tab, 460 release tab, 500 press v, 560 press ctrl+tab, 565 release v, 585 press ctrl+space, 590 release ctrl+tab, 610 release ctrl+space => the app gets ctrl+tab; the app gets tab; the app gets v; the app gets ctrl+tab; records the text [records]
+
+## the user's keys on windows with tauri
+60 sequences, sha256 839382d4aeb7522c05a57363b194eb964efae427fe51b2c36c45c8a9c759895a
+0 press ctrl+space, 60 release ctrl+space, 1000 press return, 1060 release return, 1080 press shift+space, 1380 release shift+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted, then key Enter; the app gets shift+space; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press return, 320 finished, 325 finished, 365 release return, 665 press shift+space, 670 release shift+space => the app gets escape; the app gets return; the app gets shift+space [nothing]
+0 press ctrl+space, 300 release ctrl+space, 400 press ctrl+shift+return, 460 release ctrl+shift+return, 500 press tab, 560 press shift+return, 565 release tab, 585 press ctrl+tab, 590 release shift+return, 610 release ctrl+tab => records the text; ends: as spoken, inserted, then " ", then key Enter; the app gets tab; the app gets shift+return; the app gets ctrl+tab [at work]
+
+## option-space-and-space on windows with tauri
+60 sequences, sha256 2f4abbf546f2d21a9d51a08b8a34ab5bd03b5885714bc0257c77cd73d585d515
+0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+space, 1060 release ctrl+space, 1080 press ctrl+tab, 1380 release ctrl+tab, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted; the app gets ctrl+tab; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press space, 320 finished, 325 finished, 365 press tab, 405 press v, 705 release space, 745 release tab, 785 release v => the app gets escape; the app gets space; the app gets tab; the app gets v [nothing]
+0 press v, 300 press space, 320 release v, 420 escape, 440 finished, 445 escape, 485 release space => the app gets v; the app gets space; the app gets escape; the app gets escape [nothing]
+
+## factory on linux with handy-keys
+60 sequences, sha256 0c0580f762784c39478768d173dd6f5bfdef69401beb9aca52aba6c4e3afede1
+0 press ctrl+alt+space, 60 release ctrl+alt+space, 1000 press ctrl+alt+space, 1060 release ctrl+alt+space, 1080 press ctrl+alt+space, 1380 release ctrl+alt+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press ctrl+alt+shift+space, 320 finished, 325 finished, 365 release ctrl+alt+shift+space, 665 press ctrl+alt+space, 670 release ctrl+alt+space => the app gets escape; records the text; the recording is dropped; records the text [records]
+0 press v, 300 release v, 400 press ctrl+alt+space, 460 release ctrl+alt+space, 500 press ctrl+alt+space, 560 release ctrl+alt+space => the app gets v; records the text [records]
+
+## the user's keys on linux with handy-keys
+60 sequences, sha256 74e3c57541d6b37780b5d6cafcedd76b5e36ee3cf1c59b5d2e02a11d805da47c
+0 press ctrl+space, 60 release ctrl+space, 1000 press return, 1060 release return, 1080 press ctrl+shift+return, 1380 release ctrl+shift+return, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; the app gets return; the app gets escape; the app gets v; the app gets escape [records, offers Insert]
+0 escape, 300 press return, 320 finished, 325 finished, 365 press shift+space, 405 release shift+space, 410 release return => the app gets escape; the app gets return; the app gets shift+space [nothing]
+0 press v, 300 release v, 400 press ctrl+shift+return, 460 release ctrl+shift+return, 500 press tab, 560 press return, 565 release tab, 585 press ctrl+space, 590 release return, 610 release ctrl+space => the app gets v; records the text; the app gets tab; the recording is dropped; the app gets return; records the text [records, offers Insert]
+
+## option-space-and-space on linux with handy-keys
+60 sequences, sha256 e31fd6927424259e6eb17c371be411569c662c1994664a7d1e75f43cc51f1aad
+0 press ctrl+alt+space, 60 release ctrl+alt+space, 1000 press ctrl+alt+space, 1060 release ctrl+alt+space, 1080 press alt+space, 1380 release alt+space, 1480 escape, 1580 press ctrl+alt+space, 1640 release ctrl+alt+space, 1700 escape => records the text; ends: post-processed, inserted; the app gets escape; the app gets ctrl+alt+space; the app gets escape [at work, in "Dictate with Space"]
+0 escape, 300 press alt+space, 320 finished, 325 finished, 365 release alt+space, 665 press ctrl+alt+space, 670 release ctrl+alt+space => the app gets escape; the app gets ctrl+alt+space [nothing, in "Dictate with Space"]
+0 press alt+space, 300 release alt+space, 400 press alt+space, 460 release alt+space, 500 press ctrl+alt+shift+space, 560 release ctrl+alt+shift+space => records the text; the recording is dropped [nothing]
+
+## factory on linux with tauri
+60 sequences, sha256 0c0580f762784c39478768d173dd6f5bfdef69401beb9aca52aba6c4e3afede1
+0 press ctrl+alt+space, 60 release ctrl+alt+space, 1000 press ctrl+alt+space, 1060 release ctrl+alt+space, 1080 press ctrl+alt+space, 1380 release ctrl+alt+space, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; ends: post-processed, inserted; the app gets escape; the app gets v; the app gets escape [at work]
+0 escape, 300 press ctrl+alt+shift+space, 320 finished, 325 finished, 365 release ctrl+alt+shift+space, 665 press ctrl+alt+space, 670 release ctrl+alt+space => the app gets escape; records the text; the recording is dropped; records the text [records]
+0 press v, 300 release v, 400 press ctrl+alt+space, 460 release ctrl+alt+space, 500 press ctrl+alt+space, 560 release ctrl+alt+space => the app gets v; records the text [records]
+
+## the user's keys on linux with tauri
+60 sequences, sha256 74e3c57541d6b37780b5d6cafcedd76b5e36ee3cf1c59b5d2e02a11d805da47c
+0 press ctrl+space, 60 release ctrl+space, 1000 press return, 1060 release return, 1080 press ctrl+shift+return, 1380 release ctrl+shift+return, 1480 escape, 1580 press v, 1640 release v, 1700 escape => records the text; the app gets return; the app gets escape; the app gets v; the app gets escape [records, offers Insert]
+0 escape, 300 press return, 320 finished, 325 finished, 365 press shift+space, 405 release shift+space, 410 release return => the app gets escape; the app gets return; the app gets shift+space [nothing]
+0 press v, 300 release v, 400 press ctrl+shift+return, 460 release ctrl+shift+return, 500 press tab, 560 press return, 565 release tab, 585 press ctrl+space, 590 release return, 610 release ctrl+space => the app gets v; records the text; the app gets tab; the recording is dropped; the app gets return; records the text [records, offers Insert]
+
+## option-space-and-space on linux with tauri
+60 sequences, sha256 e31fd6927424259e6eb17c371be411569c662c1994664a7d1e75f43cc51f1aad
+0 press ctrl+alt+space, 60 release ctrl+alt+space, 1000 press ctrl+alt+space, 1060 release ctrl+alt+space, 1080 press alt+space, 1380 release alt+space, 1480 escape, 1580 press ctrl+alt+space, 1640 release ctrl+alt+space, 1700 escape => records the text; ends: post-processed, inserted; the app gets escape; the app gets ctrl+alt+space; the app gets escape [at work, in "Dictate with Space"]
+0 escape, 300 press alt+space, 320 finished, 325 finished, 365 release alt+space, 665 press ctrl+alt+space, 670 release ctrl+alt+space => the app gets escape; the app gets ctrl+alt+space [nothing, in "Dictate with Space"]
+0 press alt+space, 300 release alt+space, 400 press alt+space, 460 release alt+space, 500 press ctrl+alt+shift+space, 560 release ctrl+alt+shift+space => records the text; the recording is dropped [nothing]

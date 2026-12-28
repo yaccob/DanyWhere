@@ -1,0 +1,335 @@
+//! An older workflow made complete.
+//!
+//! In a complete workflow rest is reached only with no key down. An older
+//! file has exits that lead to rest while the key that was pressed is still
+//! down; [`complete`] leads each of them through an ordinary circle without
+//! a recording first, one for each set of keys down, which the release of
+//! those keys leads out of. Nothing else changes: a circle that is entered
+//! with different keys down on different ways stays one circle, an exit that
+//! can never happen stays, and every number, name and id stays, so that a
+//! person finds the workflow they built.
+//!
+//! Which keys are down is what is down on every way into a circle, of the
+//! keys whose release it has an exit for: any other may have gone up. "Any
+//! other key" ([`OTHER_KEY`]) has no release a workflow could name, so it
+//! doesn't count.
+//!
+//! The coordinator doesn't know such circles: another start key does nothing
+//! in them, and the tray and the overlay would tell of a new circle after
+//! every dictation. So a workflow is completed as it is read only where the
+//! run by the rules decides the dictations ([`switched_on`]), which carries
+//! out the complete one: what the page, the checks and the picture have is
+//! what runs.
+//!
+//! Where the coordinator decides, a file's complete workflow is read as it
+//! was before ([`undone`]): the way back.
+//!
+//! A workflow is completed once: what [`COMPLETE`] marks stays as it is, or a
+//! release a person took away would be back with the next read.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+
+use serde_json::Value;
+
+use super::keys::{normalized, Keys};
+use super::model::{Action, Exit, Extra, On, Workflow, OTHER_KEY, REST};
+use crate::transcription_coordinator::DecidedBy;
+
+mod undone;
+
+/// The field that says a workflow was completed, with the numbers of the
+/// circles that were made for it.
+pub const COMPLETE: &str = "complete";
+
+/// With more keys than a hand holds down an exit stays as it is.
+const MOST_DOWN: usize = 6;
+
+/// `workflow` as it is used once read. Where the rules decide
+/// ([`switched_on`]): complete, and marked so; as it is where it is marked
+/// already. Where the coordinator decides: as it is, and one marked without
+/// what completing made ([`undone`]).
+pub fn whole(workflow: &Workflow) -> Workflow {
+    if is_marked(workflow) {
+        return match switched_on() {
+            true => workflow.clone(),
+            false => undone::undone(workflow),
+        };
+    }
+    anew(workflow)
+}
+
+/// [`whole`] for one that got exits since it was completed.
+pub fn anew(workflow: &Workflow) -> Workflow {
+    if !switched_on() {
+        return workflow.clone();
+    }
+    complete(workflow)
+}
+
+/// Whether a workflow is completed as it is read, and those the lists and the
+/// templates make with it: where the run by the rules decides, as chosen at
+/// the start ([`DecidedBy::chosen`]).
+pub fn switched_on() -> bool {
+    DecidedBy::chosen() == DecidedBy::Rules
+}
+
+/// The switch on for one test.
+#[cfg(test)]
+pub(crate) mod testing {
+    use super::DecidedBy;
+
+    /// Runs `check` on this thread as it is with the switch on.
+    pub(crate) fn switched_on(check: impl FnOnce()) {
+        DecidedBy::Rules.while_it_decides(check);
+    }
+}
+
+/// Whether `workflow` is marked as complete.
+pub fn is_marked(workflow: &Workflow) -> bool {
+    workflow.extra.contains_key(COMPLETE)
+}
+
+/// `workflow` with every exit into rest that leaves a key down led through
+/// the release of it, and marked so. The circles take the next free numbers,
+/// those with the most keys down first; one made before is used again.
+pub fn complete(workflow: &Workflow) -> Workflow {
+    let down = Down::of(workflow);
+    let made_before = made(workflow);
+    // The circles that wait for the release of these keys.
+    let mut waits: BTreeMap<Held, u32> = BTreeMap::new();
+    for &circle in &made_before {
+        if let Some(held) = down.in_circle.get(&circle).filter(|held| !held.is_empty()) {
+            if only_releases(workflow, circle) {
+                waits.entry(held.clone()).or_insert(circle);
+            }
+        }
+    }
+    let mut through: Vec<(usize, Held)> = Vec::new();
+    let mut new: BTreeSet<Held> = BTreeSet::new();
+    for (place, exit) in workflow.exits.iter().enumerate() {
+        let nothing = exit.from == REST && exit.steps.is_empty();
+        if exit.to != REST || nothing {
+            continue;
+        }
+        let Some(held) = down.after(exit).filter(|held| !held.is_empty()) else {
+            continue;
+        };
+        if held.len() > MOST_DOWN {
+            log::warn!("The workflow's exit {} leaves too many keys down", exit.id);
+            continue;
+        }
+        for some in parts(&held) {
+            if !waits.contains_key(&some) {
+                new.insert(some);
+            }
+        }
+        through.push((place, held));
+    }
+    let numbers = workflow.circle_numbers();
+    let named = workflow.circle_names.keys();
+    let highest = numbers.iter().chain(named).copied().max().unwrap_or(REST);
+    let mut new: Vec<Held> = new.into_iter().collect();
+    // The order letting go of the keys, by their names, comes to them in.
+    new.sort_by(|a, b| (b.len(), names(b)).cmp(&(a.len(), names(a))));
+    let new: Vec<(u32, Held)> = (highest.saturating_add(1)..).zip(new).collect();
+    waits.extend(new.iter().map(|(circle, held)| (held.clone(), *circle)));
+    let mut complete = workflow.clone();
+    for (place, held) in through {
+        complete.exits[place].to = waits[&held];
+    }
+    let mut ids = Ids::of(workflow);
+    for (circle, held) in &new {
+        for key in names(held) {
+            let mut left = held.clone();
+            left.retain(|_, pressed| pressed != key);
+            complete.exits.push(Exit {
+                id: ids.fresh(),
+                from: *circle,
+                on: On::Release,
+                keys: Some(key.name.clone()),
+                ms: None,
+                to: waits.get(&left).copied().unwrap_or(REST),
+                steps: Vec::new(),
+                pieces: None,
+                extra: Extra::new(),
+            });
+        }
+    }
+    let made = made_before
+        .into_iter()
+        .chain(new.iter().map(|(circle, _)| *circle));
+    let made: Vec<Value> = made.map(Value::from).collect();
+    complete.extra.insert(COMPLETE.to_string(), made.into());
+    complete
+}
+
+/// Whether releases without a step are all that leads out of `circle`.
+fn only_releases(workflow: &Workflow, circle: u32) -> bool {
+    let mut exits = workflow.exits_from(circle).peekable();
+    exits.peek().is_some() && exits.all(|exit| exit.on == On::Release && exit.steps.is_empty())
+}
+
+/// The circles [`complete`] made in `workflow`.
+fn made(workflow: &Workflow) -> Vec<u32> {
+    let noted = workflow.extra.get(COMPLETE).and_then(Value::as_array);
+    let numbers = noted.into_iter().flatten().filter_map(Value::as_u64);
+    numbers
+        .filter_map(|number| u32::try_from(number).ok())
+        .collect()
+}
+
+/// The combination a key that is down was pressed as.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct Pressed {
+    normalized: String,
+    name: String,
+}
+
+/// The keys down, each by its place in [`Down::keys`]: a combination is its
+/// main key, so of two on one key only one is down.
+type Held = BTreeMap<usize, Pressed>;
+
+/// The combinations of `held` in their order.
+fn names(held: &Held) -> Vec<&Pressed> {
+    let mut names: Vec<&Pressed> = held.values().collect();
+    names.sort();
+    names
+}
+
+/// Every set of some of `held`, itself among them, none empty.
+fn parts(held: &Held) -> Vec<Held> {
+    (1..1usize << held.len())
+        .map(|some| {
+            let keys = held.iter().enumerate();
+            keys.filter(|(at, _)| some & (1 << at) != 0)
+                .map(|(_, (key, pressed))| (*key, pressed.clone()))
+                .collect()
+        })
+        .collect()
+}
+
+/// The keys down in both, one pressed as another combination on the other
+/// way by the first of their names.
+fn in_both(a: &Held, b: &Held) -> Held {
+    a.iter()
+        .filter_map(|(key, pressed)| Some((*key, pressed.min(b.get(key)?).clone())))
+        .collect()
+}
+
+/// The keys that are down in each circle whichever way leads into it.
+struct Down {
+    /// The keys the exits press, each once.
+    keys: Vec<Keys>,
+    in_circle: HashMap<u32, Held>,
+}
+
+impl Down {
+    fn of(workflow: &Workflow) -> Self {
+        let mut keys: Vec<Keys> = Vec::new();
+        for exit in workflow.exits.iter().filter(|exit| exit.on == On::Press) {
+            let read = named(exit).and_then(Keys::of);
+            let new = read.filter(|read| !keys.iter().any(|known| known.same_key(read)));
+            keys.extend(new);
+        }
+        let mut down = Self {
+            keys,
+            in_circle: HashMap::from([(REST, Held::new())]),
+        };
+        let mut open = VecDeque::from([REST]);
+        // Every circle again whenever one of its keys turns out not to be
+        // sure: each has only finitely many to lose.
+        while let Some(circle) = open.pop_front() {
+            for exit in workflow.exits_from(circle) {
+                let Some(mut after) = down.after(exit) else {
+                    continue;
+                };
+                let released: Vec<usize> = workflow
+                    .exits_from(exit.to)
+                    .filter(|exit| exit.on == On::Release)
+                    .filter_map(|exit| down.key(named(exit)?))
+                    .collect();
+                after.retain(|key, _| released.contains(key) && exit.to != REST);
+                let sure = match down.in_circle.get(&exit.to) {
+                    Some(known) => in_both(known, &after),
+                    None => after,
+                };
+                if down.in_circle.get(&exit.to) != Some(&sure) {
+                    down.in_circle.insert(exit.to, sure);
+                    open.push_back(exit.to);
+                }
+            }
+        }
+        down
+    }
+
+    fn key(&self, name: &str) -> Option<usize> {
+        let read = Keys::of(name)?;
+        self.keys.iter().position(|known| known.same_key(&read))
+    }
+
+    /// The keys surely down once `exit` was taken; `None` where nothing leads
+    /// to its circle or it can't happen there.
+    fn after(&self, exit: &Exit) -> Option<Held> {
+        let mut held = self.in_circle.get(&exit.from)?.clone();
+        let name = named(exit).unwrap_or_default();
+        if let Some(key) = self.key(name) {
+            let pressed = Pressed {
+                normalized: normalized(name),
+                name: name.to_string(),
+            };
+            match exit.on {
+                On::Press if held.contains_key(&key) => return None,
+                On::Press => {
+                    held.insert(key, pressed);
+                }
+                On::Time => {
+                    held.entry(key).or_insert(pressed);
+                }
+                On::Release => {
+                    held.remove(&key);
+                }
+                _ => {}
+            }
+        }
+        // Handed on to the app in front, a key is no longer the workflow's.
+        for step in &exit.steps {
+            if step.action == Action::PassKey {
+                if let Some(key) = step.key.as_deref().and_then(|name| self.key(name)) {
+                    held.remove(&key);
+                }
+            }
+        }
+        Some(held)
+    }
+}
+
+/// The combination `exit` waits for; `None` for any other key, a command and
+/// an event this version doesn't know.
+fn named(exit: &Exit) -> Option<&str> {
+    let name = exit.keys.as_deref()?.trim();
+    let of_a_key = matches!(exit.on, On::Press | On::Release | On::Time);
+    (of_a_key && name != OTHER_KEY).then_some(name)
+}
+
+/// The next free ids, `x1`, `x2` and so on, after the highest there is.
+struct Ids {
+    last: u64,
+}
+
+impl Ids {
+    fn of(workflow: &Workflow) -> Self {
+        let number = |id: &str| id.strip_prefix('x')?.parse::<u64>().ok();
+        let numbers = workflow.exits.iter().filter_map(|exit| number(&exit.id));
+        Self {
+            last: numbers.max().unwrap_or_default(),
+        }
+    }
+
+    fn fresh(&mut self) -> String {
+        self.last = self.last.saturating_add(1);
+        format!("x{}", self.last)
+    }
+}
+
+#[cfg(test)]
+mod tests;
