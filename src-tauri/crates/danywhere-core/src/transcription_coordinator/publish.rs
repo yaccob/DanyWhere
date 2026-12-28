@@ -17,6 +17,8 @@ pub(super) struct Reported {
     standing: Standing,
     /// The offer of "Insert" last told ([`EffectRunner::insert_offered`]).
     pub(super) offer: Option<u32>,
+    /// The run by the workflow's rules, which only reckons along.
+    pub(super) beside: super::by_rules::beside::Beside,
 }
 
 impl Reported {
@@ -27,7 +29,20 @@ impl Reported {
             followed: None,
             standing: Standing::default(),
             offer: None,
+            beside: super::by_rules::beside::Beside::default(),
         }
+    }
+
+    /// The run by the workflow's rules after its last step, while a key holds
+    /// its recording ([`PhaseBoard::end_if_let_go`]).
+    pub(super) fn keep_rules(&self, rules: &super::by_rules::ByRules) {
+        self.board.keep_rules(rules);
+    }
+
+    /// The same on a board of its own.
+    #[cfg(test)]
+    pub(super) fn moves_to(&mut self, board: PhaseBoard) {
+        self.board = board;
     }
 
     /// After a clean-up that panicked: idle, as the machine starts over,

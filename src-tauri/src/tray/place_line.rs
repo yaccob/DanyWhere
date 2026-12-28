@@ -154,6 +154,7 @@ fn reason_label(
     let pick = |strings: &danywhere_core::tray_i18n::TrayStrings| -> String {
         match reason {
             ServerNeeded::NoServer => &strings.reason_no_server,
+            ServerNeeded::NotHere => &strings.reason_not_here,
             ServerNeeded::NotSignedIn => &strings.reason_not_signed_in,
             ServerNeeded::NotUnlocked => &strings.reason_not_unlocked,
             ServerNeeded::SignInExpired => &strings.reason_sign_in_expired,

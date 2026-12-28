@@ -81,6 +81,15 @@ pub fn followed(start: &ProfileValues, end: &ProfileValues, choice: &EndChoice) 
                 None => Followed::In(choice.clone()),
             }
         }
+        // A box only the workflow it began in has ends it as it says there.
+        EndChoice::OfBox(exit) => {
+            let has = |values| crate::workflow::edit::own_end::is_in(values, exit);
+            if has(start) && !has(end) {
+                Followed::Began(choice.clone())
+            } else {
+                Followed::In(choice.clone())
+            }
+        }
         // Followed as what it says, and still made by no key.
         EndChoice::ByNoKey(said) => match followed(start, end, said) {
             Followed::In(there) => Followed::In(there.by_no_key()),
