@@ -52,9 +52,6 @@ struct Hands<'e> {
     /// Of the keys that ended a dictation, or were down as it ended, those
     /// whose release nobody heard since.
     since_the_end: Vec<&'e str>,
-    /// Those let go of since, until the next recording: today the shortcuts
-    /// follow only with the next step.
-    let_go_since: Vec<&'e str>,
     /// The keys whose release was lost, until it is heard or they are pressed
     /// again.
     lost: Vec<&'e str>,
@@ -100,9 +97,6 @@ impl<'e> Hands<'e> {
                     let before = hands.since_the_end.len();
                     hands.since_the_end.retain(another);
                     hands.up_since_the_end = hands.since_the_end.len() < before;
-                    if hands.up_since_the_end {
-                        hands.let_go_since.push(keys);
-                    }
                     hands.just_up = Some(keys);
                 }
                 What::ReleaseLost(keys) => {
@@ -122,7 +116,6 @@ impl<'e> Hands<'e> {
                     Seen::Begins(_) => {
                         hands.by_a_command = asked_by_a_command;
                         hands.began = hands.layer;
-                        hands.let_go_since.clear();
                     }
                     Seen::Ends(_) => {
                         hands.by_a_command = false;
@@ -254,9 +247,11 @@ pub(super) fn exactly(
             // One pressed during the recording and still down is taken until it
             // goes up, today. Escape is no key of the workflow, and what
             // cancels stays taken.
+            // Its release changes nothing until the shortcuts are gone through
+            // again.
             let was_down = |keys: &str| {
-                let mut up = hands.let_go_since.iter();
-                still(keys) || up.any(|one| main_key(one) == main_key(keys))
+                let up = hands.just_up.filter(|_| hands.up_since_the_end);
+                still(keys) || up.is_some_and(|one| main_key(one) == main_key(keys))
             };
             let known = |keys: &String| keys != "escape" && (during || was_down(keys));
             if !less.iter().all(known) {

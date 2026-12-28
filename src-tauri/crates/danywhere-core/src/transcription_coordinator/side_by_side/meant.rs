@@ -449,7 +449,9 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                     let theirs = Seen::ToApp(keys.clone());
                     let lost = of_event(nr).any(|moment| moment.seen.contains(&theirs));
                     if std::mem::take(&mut switched_late) && lost {
-                        add("34", None, nr..nr + 1);
+                        add("34", Some(Of::Dictation), nr..nr + 1);
+                        add("34", Some(Of::Said), nr..end);
+                        add("34", Some(Of::Keys), nr..end);
                     }
                 }
                 let on_it = |up: &str| main_key(up) == main_key(keys);
@@ -644,7 +646,9 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 let begins = |one: &Seen| matches!(one, Seen::Begins(_));
                 let begun = of_event(nr).any(|moment| moment.seen.iter().any(begins));
                 if std::mem::take(&mut asked_early) && !begun {
-                    add("34", None, nr..nr + 1);
+                    add("34", Some(Of::Dictation), nr..nr + 1);
+                    add("34", Some(Of::Said), nr..end);
+                    add("34", Some(Of::Keys), nr..end);
                 }
                 // It asked for a start, and holds nothing any more.
                 let gone = asked_with.filter(|keys| waits && lost.contains(keys));

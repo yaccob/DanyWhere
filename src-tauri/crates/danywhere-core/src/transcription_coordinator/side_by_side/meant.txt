@@ -329,6 +329,27 @@ return held, and another combination on it, the user's keys on macos with handy-
   1500 finished                  => [nothing]
 
 
+# 34. a start key pressed right after another key's release
+# today: the start is lost: that release hasn't counted yet
+# then:  it begins, as asked for
+
+a start key right after the release of the one that waited, the user's keys on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   700 release return            => ends: post-processed, inserted, then "\n\n"; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1000 press return              => nothing
+  1700 release return            => nothing
+  1715 press ctrl+space          => nothing
+  1760 release ctrl+space        => nothing
+  2200 press shift+return        => the app gets shift+return
+  2260 release shift+return      => nothing
+  3000 finished                  => [nothing]
+  4000 press ctrl+return         => records secretly; [nothing, held]
+  4060 release ctrl+return       => the recording is dropped; the app gets ctrl+return; [nothing]
+  5000 finished                  => nothing
+
+
 # 28. a state that waits only for a release
 # today: no key does anything until that key is up
 # then:  the keys of the state behind it work already, so that a quick next one isn't lost
