@@ -636,6 +636,18 @@ fn made_anew(
         .map(|kept| &kept.workflow)
         .filter(|left| !left.is_null());
     let was = values.workflow.as_ref().or(left).or(followed);
+    // One that comes back has the numbers it had, also those of the states
+    // the one in between was without.
+    let back = kept.and_then(|kept| {
+        let made = making.made_after(values, None).workflow;
+        let mut before = kept.before.iter().filter_map(|state| {
+            let stored = previous::read_state(&state.state)?.workflow?;
+            let workflow = Workflow::from_json_through(making.json, &stored).ok()?;
+            Some((stored, whole(&bare(&workflow))))
+        });
+        before.find(|(_, before)| same_but_for_numbers(before, &made))
+    });
+    let was = back.as_ref().map(|(stored, _)| stored).or(was);
     let workflow = match was {
         Some(_) => {
             let made = making.made_after(values, was);

@@ -9,6 +9,7 @@ use super::*;
 use crate::end_keys::{EndChoice, EndKey};
 use crate::profile_layers::{propagate, set_default_values, Scope};
 use crate::profiles::ProfileValues;
+use crate::settings::testing::MemoryFile;
 use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::complete::is_marked;
 use crate::workflow::complete::testing::{switched_off, switched_on};
@@ -838,4 +839,39 @@ fn the_way_back_to_the_older_form_and_on_again_keeps_every_number() {
             }
         }
     }
+}
+
+#[test]
+fn another_choice_when_to_post_process_moves_no_number() {
+    let mut played = 0;
+    each(|platform, library, _, name| {
+        if !is_here(platform) {
+            return;
+        }
+        let own = with_an_end_of_ones_own(platform, library);
+        let mut drawn = new_installation(platform, library);
+        let (_, change) = drawn_changes(&read(&stored_in(&drawn))).remove(0);
+        page::edit(&mut drawn, &Scope::Defaults, &change, platform).unwrap();
+        settle(&mut drawn, platform, None);
+        for before in [new_installation(platform, library), own, drawn] {
+            let memory = MemoryFile::holding(serde_json::to_value(&before).unwrap());
+            let was = ways(&read(&stored_in(&crate::settings::load(&memory))));
+            assert_eq!(was, ways(&read(&stored_in(&before))), "{name}");
+            for mode in ["always", "never", "with_instruction_key"] {
+                crate::settings::update(&memory, |settings| {
+                    set_default_values(settings, &[("post_process_mode", json!(mode))])
+                })
+                .unwrap();
+                let is = read(&stored_in(&crate::settings::load(&memory)));
+                let mut presses = is.exits_from(REST).filter(|exit| exit.on == On::Press);
+                assert_eq!(presses.next().unwrap().to, 1, "{name} {mode}");
+                if mode != "never" {
+                    // "Never" takes no spoken instruction: its states go.
+                    assert_eq!(ways(&is), was, "{name} {mode}");
+                }
+                played += 1;
+            }
+        }
+    });
+    assert!(played >= 36, "{played}");
 }
