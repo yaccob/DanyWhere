@@ -11,6 +11,7 @@ use super::super::today::HOLD_MS;
 use super::*;
 use crate::key_reports::GRACE_MS;
 use crate::settings::KeyboardImplementation;
+use crate::workflow::complete::testing;
 use crate::workflow::edit::Target;
 use crate::workflow::{CircleChange, Followed, Kept};
 
@@ -876,6 +877,37 @@ fn a_recording_no_key_ends() {
 }
 
 // ---- The state's name --------------------------------------------------------
+
+/// A state made to complete a workflow only waits for the keys an end left down:
+/// it has no name to show, by either flow, however long the key is down.
+#[test]
+fn a_state_that_only_waits_for_a_release_is_rest_for_a_person() {
+    let with = With {
+        command: true,
+        ..KEYS_ALONE
+    };
+    testing::switched_on(|| {
+        for (name, desk) in desks(|settings, _| settings) {
+            let key = &testing::switched_off(|| start_key(&desk));
+            let ends = [
+                vec![down(key), up(key), down(key), Does::Wait, up(key)],
+                vec![down(key), Does::Command(TOGGLE), Does::Wait, up(key)],
+            ];
+            for done in ends {
+                let words = alike(&desk, &done);
+                let named = |word: &&Word| matches!(word, Word::Stands(state, _) if *state != REST);
+                let named: Vec<&Word> = words.iter().filter(named).collect();
+                assert!(named.is_empty(), "{name}, {done:?}: {named:?}");
+            }
+        }
+        for (name, desk) in desks(the_user_s) {
+            let mut found = Compared::default();
+            every(&desk, &keys_of(&desk), 3, with, &mut found);
+            println!("{name}: {}", found.told.told());
+            assert_eq!(found.told.total(), 0, "{name}");
+        }
+    });
+}
 
 const KEPT: &str = "ctrl+f9";
 

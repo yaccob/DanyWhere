@@ -88,7 +88,9 @@ impl ByRules {
             };
             // One made to complete the workflow only waits for releases, on
             // the way to rest, and nobody registers keys for it.
-            let drawn = ready.kept.made.workflow.circle_numbers().contains(&state);
+            let kept = &ready.kept;
+            let drawn = kept.made.workflow.circle_numbers().contains(&state);
+            let drawn = drawn && !kept.only_waits(state);
             (state != REST && drawn).then(|| (ready.kept.clone(), state))
         });
         let held = self.reports.down();
