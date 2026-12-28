@@ -297,6 +297,25 @@ fn every_one(
     }
 }
 
+/// Keys pressed within the time a release waits, or together with one that is
+/// told late.
+const FAST: [(&str, &str); 3] = [
+    ("a start taken back with a key the end let go of", "0 press ctrl+f1, 700 press f2, 760 release f2, 900 command toggle, 1500 release ctrl+f1, 1501 press ctrl+f1, 1560 release ctrl+f1, 2500 finished, 3000 finished"),
+    ("a start with a key a cancel let go of", "0 press ctrl+f1, 700 cancel, 1500 release ctrl+f1, 1501 press ctrl+f1, 1560 release ctrl+f1, 2500 press shift+f2, 2560 release shift+f2, 3000 finished"),
+    ("an end key on one a cancel let go of", "0 press ctrl+f1, 700 cancel, 900 command toggle, 1500 release ctrl+f1, 1501 press shift+f1, 1560 release shift+f1, 3000 finished"),
+];
+
+#[test]
+fn fast_keys_around_a_release_do_what_they_do_today() {
+    let on_each = |(platform, library)| all(platform, library);
+    let setups = computers().into_iter().flat_map(on_each);
+    let sequences = setups.flat_map(|setup| {
+        let each = FAST.iter();
+        each.map(move |(name, words)| on(&setup, name, words))
+    });
+    all_are_right("fast keys around a release", sequences);
+}
+
 /// Every key's release heard only with the next press of its main key, at the
 /// very same moment, as our library makes up for one it missed: whatever that
 /// press is, and whatever comes after it.

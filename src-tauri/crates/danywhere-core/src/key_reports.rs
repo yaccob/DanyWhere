@@ -705,6 +705,8 @@ impl KeyReports {
                 false => another && at_ms >= up.at_ms + AT_ONCE_MS,
             };
             return match is_one && !up.settled {
+                // The workflow hears nothing of the release of a key let go of.
+                true if key.silent => Press::AfterLost(index),
                 true => Press::AfterUp,
                 false => Press::TakesBack(index),
             };
