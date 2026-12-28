@@ -33,27 +33,39 @@ fn pressed(run: &Running, own: &OwnKeys, shortcut: Shortcut, combination: &str) 
             continue;
         }
         match shortcut {
-            Shortcut::End if is_pressed => run.coordinator.finish_with_end_key(SEND),
+            Shortcut::End => run.end_edge(SEND, is_pressed, Instant::now()),
             Shortcut::Cancel if is_pressed => run.coordinator.cancel(),
             Shortcut::Instruction => run.coordinator.send_instruction_key(
                 INSTRUCT,
-                INSTRUCT,
+                combination,
                 is_pressed,
                 Duration::from_millis(400),
                 Instant::now(),
             ),
-            Shortcut::End | Shortcut::Cancel => {}
+            Shortcut::Cancel => {}
         }
     }
 }
 
 /// Dictation A ended with its end shortcut and its paste thread puts its
-/// text in; dictation B was started meanwhile and records.
-fn b_records_while_a_goes_in() -> Running {
-    let run = running(&[(TRANSCRIBE, SEND)], &[]);
+/// text in; dictation B was started meanwhile and records. `shortcut` has
+/// `combination`.
+fn b_records_while_a_goes_in(shortcut: Shortcut, combination: &str) -> Running {
+    let run = running(&[], &[]);
+    run.settings(|settings| match shortcut {
+        Shortcut::End => {
+            settings.end_keys.retain(|end| end.id != SEND);
+            settings.end_keys.push(end(SEND, combination));
+        }
+        Shortcut::Instruction => {
+            settings.instruction_keys = vec![end(INSTRUCT, combination)];
+        }
+        // No key of the workflow.
+        Shortcut::Cancel => {}
+    });
     run.toggle_press();
     assert_eq!(run.next(4), locked_start(), "A records");
-    run.coordinator.finish_with_end_key(SEND);
+    run.end_key(SEND);
     assert_eq!(run.next(3), stopped(send(), true), "A ended");
     run.coordinator.inserting();
     run.flow_finished();
@@ -81,7 +93,7 @@ fn b_goes_on(run: &Running, what: &str) {
 #[test]
 fn the_auto_submit_enter_of_dictation_a_does_not_end_dictation_b() {
     let own = OwnKeys::new();
-    let run = b_records_while_a_goes_in();
+    let run = b_records_while_a_goes_in(Shortcut::End, "enter");
     a_sends(&own, AppendKey::Enter);
     pressed(&run, &own, Shortcut::End, "enter");
     b_goes_on(&run, "A's Enter");
@@ -103,7 +115,7 @@ fn no_key_dictation_a_sends_ends_dictation_b() {
     for (key, combinations) in KEYS {
         for combination in combinations {
             let own = OwnKeys::new();
-            let run = b_records_while_a_goes_in();
+            let run = b_records_while_a_goes_in(Shortcut::End, combination);
             a_sends(&own, key);
             pressed(&run, &own, Shortcut::End, combination);
             b_goes_on(&run, &format!("{key:?} on an end shortcut {combination}"));
@@ -116,7 +128,7 @@ fn no_key_dictation_a_sends_cancels_dictation_b() {
     for (key, combinations) in KEYS {
         let combination = combinations[0];
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::Cancel, combination);
         a_sends(&own, key);
         pressed(&run, &own, Shortcut::Cancel, combination);
         b_goes_on(&run, &format!("{key:?} on the cancel shortcut"));
@@ -128,7 +140,7 @@ fn no_key_dictation_a_sends_instructs_dictation_b() {
     for (key, combinations) in KEYS {
         let combination = combinations[0];
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::Instruction, combination);
         a_sends(&own, key);
         pressed(&run, &own, Shortcut::Instruction, combination);
         b_goes_on(&run, &format!("{key:?} on an instruction shortcut"));
@@ -138,7 +150,7 @@ fn no_key_dictation_a_sends_instructs_dictation_b() {
 #[test]
 fn the_persons_enter_right_after_dictation_as_ends_dictation_b() {
     let own = OwnKeys::new();
-    let run = b_records_while_a_goes_in();
+    let run = b_records_while_a_goes_in(Shortcut::End, "enter");
     a_sends(&own, AppendKey::Enter);
     pressed(&run, &own, Shortcut::End, "enter");
     pressed(&run, &own, Shortcut::End, "enter");
@@ -152,7 +164,7 @@ fn the_persons_enter_right_after_dictation_as_ends_dictation_b() {
 #[test]
 fn the_persons_tab_right_after_dictation_as_tab_cancels_dictation_b() {
     let own = OwnKeys::new();
-    let run = b_records_while_a_goes_in();
+    let run = b_records_while_a_goes_in(Shortcut::Cancel, "tab");
     a_sends(&own, AppendKey::Tab);
     pressed(&run, &own, Shortcut::Cancel, "tab");
     pressed(&run, &own, Shortcut::Cancel, "tab");
@@ -166,7 +178,7 @@ fn the_persons_tab_right_after_dictation_as_tab_cancels_dictation_b() {
 #[test]
 fn a_key_that_never_came_back_does_not_swallow_the_persons_enter_later() {
     let own = OwnKeys::new();
-    let run = b_records_while_a_goes_in();
+    let run = b_records_while_a_goes_in(Shortcut::End, "enter");
     // A's Enter went out, and no shortcut heard it.
     a_sends(&own, AppendKey::Enter);
     std::thread::sleep(RETURN_WITHIN + Duration::from_millis(50));
@@ -177,7 +189,7 @@ fn a_key_that_never_came_back_does_not_swallow_the_persons_enter_later() {
 #[test]
 fn without_a_key_sent_an_end_shortcut_ends_as_before() {
     let own = OwnKeys::new();
-    let run = b_records_while_a_goes_in();
+    let run = b_records_while_a_goes_in(Shortcut::End, "enter");
     pressed(&run, &own, Shortcut::End, "enter");
     assert_eq!(run.next(3), stopped(send(), true));
 }
@@ -228,16 +240,16 @@ fn handed_on(
         }
     }
     match shortcut {
-        Shortcut::End if is_pressed => run.coordinator.finish_with_end_key(SEND),
+        Shortcut::End => run.end_edge(SEND, is_pressed, at),
         Shortcut::Cancel if is_pressed => run.coordinator.cancel(),
         Shortcut::Instruction => run.coordinator.send_instruction_key(
             INSTRUCT,
-            INSTRUCT,
+            combination,
             is_pressed,
             Duration::from_millis(400),
             at,
         ),
-        Shortcut::End | Shortcut::Cancel => {}
+        Shortcut::Cancel => {}
     }
 }
 
@@ -488,7 +500,7 @@ fn after_the_moment() -> Instant {
 fn a_s_auto_submit_enter_reaches_the_application_and_b_goes_on() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::End, "enter");
         let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
         assert_eq!(desktop.a_sends(&[AppendKey::Enter]), Ok(()), "{system:?}");
         assert_eq!(desktop.app(), vec!["Enter"], "{system:?}: at once");
@@ -515,7 +527,7 @@ fn every_key_a_sends_reaches_the_application_and_b_goes_on() {
     for system in SYSTEMS {
         for &(key, combination, shortcut) in &cases {
             let own = OwnKeys::new();
-            let run = b_records_while_a_goes_in();
+            let run = b_records_while_a_goes_in(shortcut, combination);
             let desktop = Desktop::new(system, &run, &own, &[(shortcut, combination)]);
             desktop.a_sends(&[key]).unwrap();
             b_goes_on(&run, &format!("{system:?}, {key:?} on {combination}"));
@@ -537,7 +549,7 @@ fn every_key_a_sends_reaches_the_application_and_b_goes_on() {
 fn only_a_taken_key_has_its_shortcuts_step_aside() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::End, "enter");
         let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
         desktop.a_sends(&[AppendKey::Enter]).unwrap();
         let taken = Reach::of(system.0, system.1) == Reach::Taken;
@@ -553,7 +565,7 @@ fn only_a_taken_key_has_its_shortcuts_step_aside() {
 fn the_persons_enter_after_the_moment_ends_b_and_is_not_sent_on() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::End, "enter");
         let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
         desktop.a_sends(&[AppendKey::Enter]).unwrap();
         desktop.person_presses("enter", after_the_moment());
@@ -580,7 +592,7 @@ fn the_persons_enter_in_the_moment_itself_goes_to_the_application() {
             continue;
         }
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::End, "enter");
         let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
         desktop.state.borrow_mut().in_the_moment = Some(Moment::Presses("enter"));
         desktop.a_sends(&[AppendKey::Enter]).unwrap();
@@ -597,7 +609,7 @@ fn the_shortcuts_stay_off_when_the_recording_ended_in_the_moment() {
             continue;
         }
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::End, "enter");
         let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
         desktop.state.borrow_mut().in_the_moment = Some(Moment::RecordingEnds);
         desktop.a_sends(&[AppendKey::Enter]).unwrap();
@@ -610,7 +622,7 @@ fn the_shortcuts_stay_off_when_the_recording_ended_in_the_moment() {
 fn a_key_whose_shortcuts_cant_step_aside_is_not_sent_and_b_goes_on() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::End, "enter");
         let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
         desktop.state.borrow_mut().stuck = true;
         let sent = desktop.a_sends(&[AppendKey::Enter]);
@@ -660,7 +672,7 @@ fn without_a_recording_a_s_enter_goes_to_the_application_at_once() {
 fn with_another_end_shortcut_a_s_enter_goes_to_the_application_at_once() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::End, "ctrl+space");
         let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "ctrl+space")]);
         desktop.a_sends(&[AppendKey::Enter]).unwrap();
         assert_eq!(desktop.app(), vec!["Enter"], "{system:?}");
@@ -681,7 +693,7 @@ fn a_taken_key_that_comes_back_all_the_same_ends_nothing_and_is_told() {
     // The second line of defence: a shortcut that came back too early (a
     // registration nobody took off) takes A's Enter after all.
     let own = OwnKeys::new();
-    let run = b_records_while_a_goes_in();
+    let run = b_records_while_a_goes_in(Shortcut::End, "enter");
     let system = (KeyboardImplementation::Tauri, KeyPlatform::Windows);
     let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
     struct Stays;
@@ -713,7 +725,7 @@ fn a_s_enter_never_lands_in_a_window_the_person_switched_to() {
     // while A's Enter waits for the modifier to go up.
     for system in SYSTEMS {
         let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
+        let run = b_records_while_a_goes_in(Shortcut::End, "enter");
         let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
         {
             let mut state = desktop.state.borrow_mut();

@@ -674,6 +674,26 @@ describe("Switch to Whisper Large v3 Turbo", () => {
     ]);
   });
 
+  test("a voice that stays on this computer stays there, with a file of one's own too", async () => {
+    const own = modelInfo("my-canary", "My Canary", { is_custom: true });
+    for (const chosen of [`this-computer/${CANARY.id}`, own.id]) {
+      await openAdvanced(
+        { defaults: { selected_model: chosen, ...READY } },
+        [CANARY, own, TURBO],
+        DEFAULTS_ADVANCED,
+        ASKS_NOBODY,
+        { gets: "no", by: "this_computer", has_words: true },
+      );
+      await pressShown(button(TO_TURBO));
+      expect(callsOf("setProfileValue").pop()).toEqual([
+        { kind: "defaults" },
+        "selected_model",
+        `this-computer/${TURBO_ID}`,
+      ]);
+      cleanup();
+    }
+  });
+
   test("isn't offered when the app doesn't list that model", async () => {
     await openAdvanced({ defaults: { selected_model: CANARY.id, ...READY } }, [
       CANARY,

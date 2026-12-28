@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::settings::migrations::loaded_keeping;
+use crate::workflow::numbers_of_the_picture;
 use crate::workflow::stored::{changed_that_runs, followed, of_layer};
 
 const HOME: &str = "profile_1795300000002";
@@ -59,6 +60,9 @@ fn combination_has_to_be(
         .join("+")
 }
 
+/// The field that notes the numbers of a workflow's picture.
+const DRAWN: &str = "drawn_numbers";
+
 /// Compares every value of `was` with the one of `is` at the same place:
 /// the combinations are what they have to be, the note of a changed
 /// workflow may differ, and nothing else does. Counts the renamed ones.
@@ -70,8 +74,17 @@ fn only_the_names_differ(
 ) -> usize {
     match (was, is) {
         (Value::Object(was), Value::Object(is)) => {
+            // The names of the keys the numbers of a picture are noted for are
+            // others too: what counts is that each state is called what it was.
+            // More are shown than before: a key by an older name couldn't be read.
+            if was.contains_key("exits") {
+                let [was, is] =
+                    [was, is].map(|one| numbers_of_the_picture(&Value::Object(one.clone())));
+                assert!(was.is_subset(&is), "{at}: {was:?} is {is:?}");
+            }
             let names = |map: &serde_json::Map<String, Value>| {
                 map.keys()
+                    .filter(|name| *name != DRAWN)
                     .cloned()
                     .collect::<std::collections::BTreeSet<_>>()
             };
@@ -85,6 +98,7 @@ fn only_the_names_differ(
                 return 0;
             }
             was.iter()
+                .filter(|(name, _)| *name != DRAWN)
                 .map(|(name, was)| {
                     let at = format!("{at}/{name}");
                     if matches!(name.as_str(), "shortcut" | "current_binding" | "keys") {
@@ -190,12 +204,13 @@ fn changed_by_a_person(
     (there, back): (String, String),
 ) -> bool {
     let stored = of_layer(settings, layer).expect("a workflow");
-    let end = Workflow::from_json(stored)
-        .unwrap()
-        .exits
-        .into_iter()
-        .find(|exit| exit.from != REST && exit.to == REST && exit.on == On::Press)
-        .expect("an end");
+    let exits = Workflow::from_json(stored).unwrap().exits;
+    let mut ends = exits.iter().filter(|exit| {
+        exit.from != REST
+            && exit.on == On::Press
+            && crate::workflow::complete::testing::rests(&exits, exit.to)
+    });
+    let end = ends.next().expect("an end").clone();
     let edits = vec![
         Edit::AddExit {
             from: Target::Circle(REST),

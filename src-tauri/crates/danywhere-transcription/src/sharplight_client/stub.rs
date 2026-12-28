@@ -135,6 +135,9 @@ pub struct LiveSeen {
     pub texts: Vec<String>,
     /// The client closed the connection.
     pub closed: bool,
+    /// The connection ended, closed or broken off: everything the client
+    /// wrote into it is in `audio` and `texts`, and nothing more comes.
+    pub over: bool,
 }
 
 #[derive(Default)]
@@ -144,6 +147,8 @@ struct Script {
     handlers: HashMap<String, Handler>,
     seen: Vec<Request>,
     live: Vec<LiveSeen>,
+    /// How long a WebSocket waits before it reads its next message.
+    reading_pause: Duration,
     /// The bytes that came in of bodies sent in chunks, whole or not.
     arrived: usize,
     /// The next body sent in chunks ends with its connection once this many
@@ -239,6 +244,12 @@ impl Stub {
     /// What each WebSocket got so far, in the order they opened.
     pub fn live(&self) -> Vec<LiveSeen> {
         self.lock().live.clone()
+    }
+
+    /// From now on a WebSocket waits `pause` before it reads its next
+    /// message: what the client wrote stays on its way meanwhile.
+    pub fn read_slowly(&self, pause: Duration) {
+        self.lock().reading_pause = pause;
     }
 
     /// The requests so far to `path`.
@@ -415,9 +426,28 @@ fn read_chunks(
     }
 }
 
-/// A WebSocket after the handshake for `key`: keeps what comes in and sends
-/// `events` as the audio reaches each one's count of bytes.
-fn live(mut stream: TcpStream, key: &str, events: Vec<(usize, String)>, script: &Mutex<Script>) {
+/// A WebSocket from the handshake for `key` to its end: there before the
+/// client may write into it, and said to be over once nothing more comes.
+fn live(stream: TcpStream, key: &str, events: Vec<(usize, String)>, script: &Mutex<Script>) {
+    let lock = || script.lock().unwrap_or_else(PoisonError::into_inner);
+    let index = {
+        let mut script = lock();
+        script.live.push(LiveSeen::default());
+        script.live.len() - 1
+    };
+    read_live(stream, key, events, script, index);
+    lock().live[index].over = true;
+}
+
+/// Answers the handshake for `key`, keeps what comes in as the WebSocket
+/// `index` and sends `events` as the audio reaches each one's count of bytes.
+fn read_live(
+    mut stream: TcpStream,
+    key: &str,
+    events: Vec<(usize, String)>,
+    script: &Mutex<Script>,
+    index: usize,
+) {
     use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
     use tokio_tungstenite::tungstenite::protocol::Role;
     use tokio_tungstenite::tungstenite::{Message, WebSocket};
@@ -429,11 +459,6 @@ fn live(mut stream: TcpStream, key: &str, events: Vec<(usize, String)>, script: 
     if stream.write_all(head.as_bytes()).is_err() {
         return;
     }
-    let index = {
-        let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
-        script.live.push(LiveSeen::default());
-        script.live.len() - 1
-    };
     let seen = |change: &dyn Fn(&mut LiveSeen)| {
         let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
         change(&mut script.live[index]);
@@ -453,6 +478,11 @@ fn live(mut stream: TcpStream, key: &str, events: Vec<(usize, String)>, script: 
                 return;
             }
         }
+        let pause = {
+            let script = script.lock().unwrap_or_else(PoisonError::into_inner);
+            script.reading_pause
+        };
+        std::thread::sleep(pause);
         match socket.read() {
             Ok(Message::Binary(bytes)) => {
                 received += bytes.len();

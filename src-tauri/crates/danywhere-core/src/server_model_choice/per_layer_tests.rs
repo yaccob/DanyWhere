@@ -9,7 +9,7 @@ use super::*;
 use crate::fake_app::FakeApp;
 use crate::profile_layers::taken_back::{take_all_back, TakenValues};
 use crate::profile_layers::{self, Scope};
-use crate::profile_transfer::{export_text, import_stored, preview, KeyConflictChoice};
+use crate::profile_transfer::{export_text, import_beside, preview, KeyConflictChoice};
 use crate::profiles::{self, DeletedProfile, DEFAULT_PROFILE_ID};
 use crate::settings::{self, system_platform};
 use crate::settings_access::{self, SettingsAccess as _};
@@ -173,11 +173,19 @@ fn delete(app: &FakeApp, id: &str) -> DeletedProfile {
 fn import(app: &FakeApp, yaml: &str) -> String {
     let shown = preview(yaml, &app.settings()).expect("a preview");
     let (keep, consent) = (KeyConflictChoice::Keep, &shown.needs_consent);
-    import_stored(app, yaml, None, keep, consent, 1_795_300_000_777)
-        .expect("imported")
-        .profile
-        .expect("a profile")
-        .id
+    import_beside(
+        app,
+        yaml,
+        None,
+        keep,
+        consent,
+        1_795_300_000_777,
+        &has_files,
+    )
+    .expect("imported")
+    .profile
+    .expect("a profile")
+    .id
 }
 
 fn export(app: &FakeApp, id: &str) -> String {
@@ -304,8 +312,8 @@ fn an_imported_choice_the_defaults_happen_to_share_stays_when_they_move() {
     dictates_with(&app, &imported, HERE);
 }
 
-/// Nobody knows whose choice the model of a file from before was: the
-/// sound stays on this computer.
+/// Nobody knows whose choice the model of a file from before was: where its
+/// files are here, the sound stays on this computer.
 #[test]
 fn a_model_of_a_file_from_before_stays() {
     let app = on_this_computer();
@@ -319,7 +327,8 @@ fn a_model_of_a_file_from_before_stays() {
         .collect();
     let imported = import(&app, &from_before);
     use_each(&app);
-    dictates_with(&app, &imported, ALSO_HERE);
+    let here = crate::model_choice::on_this_computer(&app_id(ALSO_HERE));
+    assert_eq!(model_of(&app, &imported), here);
     dictates_with(&app, WORK, SERVER);
 }
 
@@ -399,7 +408,10 @@ fn a_model_under_another_name_is_the_person_s_still() {
         Ok(())
     });
     use_each(&app);
-    dictates_with(&app, WORK, ALSO_HERE);
+    // A file of the person's own, now a model of the catalog, is this
+    // computer's (`model_choice`).
+    let here = crate::model_choice::on_this_computer(&app_id(ALSO_HERE));
+    assert_eq!(model_of(&app, WORK), here);
 }
 
 /// The server writes no Japanese: Work waits, the others are done, and
@@ -507,5 +519,7 @@ fn a_restart_while_the_switch_is_due_keeps_who_chose() {
 
 mod mid_dictation;
 mod offers_and_loads;
+mod place_kept;
+mod places;
 mod sequences;
 mod signed_in_again;

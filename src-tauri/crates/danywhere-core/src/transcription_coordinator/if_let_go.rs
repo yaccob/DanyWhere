@@ -31,8 +31,15 @@ pub struct KeysNow {
 
 /// The coordinator's state after its last step, while a key holds the
 /// recording; empty otherwise.
-#[derive(Default)]
-pub(super) struct HeldState(Option<Box<CoordinatorState>>);
+#[derive(Clone, Default)]
+pub(super) struct HeldState(Option<Held>);
+
+/// Of whichever run decides.
+#[derive(Clone)]
+enum Held {
+    Coordinator(Box<CoordinatorState>),
+    Rules(Box<super::by_rules::ByRules>),
+}
 
 impl std::fmt::Debug for HeldState {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -45,8 +52,14 @@ impl PhaseBoard {
     /// its recording. Only the coordinator's thread calls it, after each
     /// step.
     pub(super) fn keep_held(&self, state: &CoordinatorState) {
-        let held = HeldState(state.key_holds().then(|| Box::new(state.clone())));
-        self.published().held = held;
+        let held = || Held::Coordinator(Box::new(state.clone()));
+        self.published().held = HeldState(state.key_holds().then(held));
+    }
+
+    /// [`Self::keep_held`] of the run by the workflow's rules.
+    pub(super) fn keep_rules(&self, rules: &super::by_rules::ByRules) {
+        let held = || Held::Rules(Box::new(rules.clone()));
+        self.published().held = HeldState(rules.key_holds().then(held));
     }
 
     /// The end the key that holds the recording would make if it were let
@@ -62,7 +75,12 @@ impl PhaseBoard {
     ) -> Option<EndChoice> {
         let state = self.published().held.0.clone()?;
         let keys = keys_now();
-        crate::tapped_key_log::without_lines(|| state.end_if_let_go(keys, at))
+        crate::tapped_key_log::without_lines(|| match state {
+            Held::Coordinator(state) => state.end_if_let_go(keys, at),
+            Held::Rules(rules) => {
+                rules.end_if_let_go(keys.workflow.as_ref(), keys.layer.as_deref(), at)
+            }
+        })
     }
 }
 

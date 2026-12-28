@@ -7775,6 +7775,7 @@
     "show_whats_new_on_update": false,
     "signed_in_server": "sharplight.example.invalid",
     "sound_theme": "custom",
+    "speech_model_places_known": false,
     "speech_models_chosen_by_person": {
       "default": "whisper-large-v3-turbo",
       "profile_1795300000001": "parakeet-tdt-0.6b-v3",
