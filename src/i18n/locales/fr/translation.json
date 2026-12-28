@@ -3393,7 +3393,7 @@
           "neededBy": "« {{action}} » en a besoin. Supprimez d'abord cela.",
           "noBoxThere": "La touche n'a pas encore de boîte pour cela ici.",
           "busyThere": "Cette boîte fait déjà quelque chose : « {{exit}} ».",
-          "liesBetween": "Entre les deux se trouve « {{exit}} », qui n'irait plus. Supprimez d'abord cela."
+          "liesBetween": "« {{exit}} » se trouve entre les deux et n'irait plus. Supprimez d'abord cela."
         },
         "text": "Texte",
         "keyOf": "Touche : {{key}}",
