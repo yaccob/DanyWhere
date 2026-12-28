@@ -1,6 +1,6 @@
 ---
 title: Workflow
-description: See in one diagram what each of your keys does during a dictation, start from a template, and change a key, its steps or where it leads.
+description: See in one diagram what each of your keys does during a dictation, start from a template, and change a key, its actions or where it leads.
 sidebar:
   order: 10
 ---
@@ -17,7 +17,7 @@ You find the page under **Defaults › Workflow**, and for each profile in its o
 
 Each **circle** is a state: the circle **0** is rest, where no recording runs, and every other circle has a number of its own. Each **box** on a line between two circles is a key that moves, and below it what follows. The line leads to the state you are in afterwards.
 
-A box names its key and what the key does: **press**, **release**, **hold** for the hold time, or **press another key**. Below that come the steps, one per line, such as **start text recording**, **finish text recording**, **post-process** and **insert**. A box without steps only moves on to the next state.
+A box names its key and what the key does: **press**, **release**, **hold** for the hold time, or **press another key**. Below that come the actions, one per line, such as **start text recording**, **finish text recording**, **post-process** and **insert**. A box without actions only moves on to the next state.
 
 Here are some boxes of a Mac with the shortcuts of a new installation, as the list below the diagram shows them:
 
@@ -88,10 +88,11 @@ You change a box or a circle right where it is: click it, and a small field open
 2. Change what you want in the field:
    - **The key:** click its button at the top and press the new keys.
    - **The hold time,** at a box with **hold**: how long the key has to stay down. **for all** changes it for every such box, **only here** gives this box a time of its own.
-   - **The steps:** they stand in the field as in the box, one per line. **×** takes a step away, the arrows move it, and **Add a step** adds one. Click a step to see what it does and what you can set for it.
+   - **The actions:** they stand in the field as in the box, one per line. **×** takes an action away, the arrows move it. Click an action to see what it does and what you can set for it.
+   - **Add an action** stands at every box, also at one that only leads on so far: letting go of a key can start a recording, for example. What can't be there is grey and says why. If the state the box leads to doesn't fit the new action, the field asks where the box leads instead and proposes a new state; nothing changes until you press **Add**.
    - **Where it leads:** choose another state under **Leads to**, or click **Choose in the Picture** and then its circle. While you choose, the field is one line, so it hides no circle.
    - **The box itself:** **Remove Exit** takes it away. You can remove every box, even the last one of a branch or the last one that ends a recording. What can no longer happen after that goes with it, and the page names it. If no way leads out of a state any more, **Back to Rest** in the tray menu gets you out; cancel a running recording with <kbd>Esc</kbd> first. Without the box **release** of a key you hold, the recording runs on after you let go, until another key ends it. Where no key does any more, the state gets a warning triangle, and **Insert** in the overlay and in the tray menu ends the recording with its text.
-   - **More** holds what you need less often: the **Event**, the name, the steps that stand in no box, and the pieces.
+   - **More** holds what you need less often: the **Event**, the name, the actions that stand in no box, and the pieces.
 3. Close the field with its cross, with <kbd>Esc</kbd> or with a click beside the boxes. What you typed in it is saved.
 
 </Steps>
@@ -113,7 +114,7 @@ Rest begins only once every key is let go of. If something you chose can't be, t
 What **Does** offers depends on the state:
 
 - **While nothing records**, at rest or in a state a key only switches to, the key switches to another state or starts a text or an instruction recording. [Switch with a key](#switch-with-a-key) says more.
-- **During a recording** the exit ends it, only leads to another state, or does what another key does during such a recording. The first ends in the list are the ordinary ones: insert the text as you spoke it, or post-process it first. They belong to this exit alone. If you choose an end that is already in the workflow, the two share their steps from then on: a step or a prompt you change at one applies to the other too.
+- **During a recording** the exit ends it, only leads to another state, or does what another key does during such a recording. The first ends in the list are the ordinary ones: insert the text as you spoke it, or post-process it first. They belong to this exit alone. If you choose an end that is already in the workflow, the two share their actions from then on: an action or a prompt you change at one applies to the other too.
 
 A **new state** in which no key is down gets its way back along with it: a tap of the same key, unless you choose another one.
 
@@ -121,7 +122,7 @@ A **new state** in which no key is down gets its way back along with it: a tap o
 
 **Commands from outside** let another program or a script control DanyWhere without a key, such as a shortcut of your desktop or a button of another device. It starts DanyWhere with `--toggle-transcription` or `--toggle-post-process`; at rest that starts a text recording, and in a state that shows a recording it finishes it. It does so only in states that have the command. A state you add has none at first: there the command does nothing and the recording goes on, until you add the command or press a key that ends it. Its field then says “A command from outside doesn't end the recording here.” The diagram doesn't draw them. Click a circle, and at the end of its field open **Commands from outside**: there you choose the command and where it leads, remove it, or add one with **Add a Command**. Commands in states the diagram doesn't show stand in the field of state 0, in a row of their own.
 
-The steps that make every end what it is stay grey and can't be taken away. The page refuses a change that would have a key do two things in one state. A **post-process** step has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** under **More**; History shows it, and without one the box is named by its key.
+The actions that make every end what it is stay grey and can't be taken away. The page refuses a change that would have a key do two things in one state. A **post-process** action has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** under **More**; History shows it, and without one the box is named by its key.
 
 **Undo** above the diagram, or <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux), takes your changes back one by one, as long as you stay on the page. Once you choose otherwise under **Post Processing**, Undo no longer takes back what you changed before that. **Starting Picture**, under **Template …**, goes back to the beginning:
 
@@ -132,7 +133,7 @@ Undo can't take **Starting Picture** back, but **Previous State** can. The names
 
 **Previous State**, next to it, brings back the workflow as it was before its last change, also after a restart or an update, in the Defaults and in each profile. The button is there only when there is something to bring back. A click shows when that change was made and what will be different; nothing happens until you choose **Bring Back**. If a template or a change in the Defaults has replaced a workflow you built yourself in the profile, it brings back the one you built last, however often the Defaults have changed since. The state it replaces is kept in its place, so **Undo** or another click on **Previous State** takes you back. A dictation under way ends with the workflow it began with.
 
-A state comes back whole or not at all. If one of its keys belongs to another shortcut by now, for example, the page says so and changes nothing. If its steps name a prompt or a model that isn't there any more, the page names it before you decide.
+A state comes back whole or not at all. If one of its keys belongs to another shortcut by now, for example, the page says so and changes nothing. If its actions name a prompt or a model that isn't there any more, the page names it before you decide.
 
 :::note
 A workflow written by a newer DanyWhere, or one that can't be read, can't be changed here; the page says so. If a changed workflow doesn't run here, because it has an error or was made with other settings, the page says so in red, and the shortcuts of the lists run until it does.
@@ -204,7 +205,7 @@ While a recording runs on macOS or Windows, <kbd>Esc</kbd> cancels it and <kbd>T
 
 ## The defaults of the workflow
 
-**Defaults …** above the diagram opens the **Defaults of the Workflow**: what every step works with where its box doesn't say otherwise, in six tabs: **Recording**, **Recognize**, **Post-Process**, **Insert**, **Pieces** and **Time**. What differs from the factory comes first; the rest shows on a click. They are the same values as on the other pages, so a change here shows there too. A box can deviate from them: click the step in its field, and under **Deviate in** you give it a value of its own, and **Default** takes it back.
+**Defaults …** above the diagram opens the **Defaults of the Workflow**: what every action works with where its box doesn't say otherwise, in six tabs: **Recording**, **Recognize**, **Post-Process**, **Insert**, **Pieces** and **Time**. What differs from the factory comes first; the rest shows on a click. They are the same values as on the other pages, so a change here shows there too. A box can deviate from them: click the action in its field, and under **Deviate in** you give it a value of its own, and **Default** takes it back.
 
 **Post-Process: On Request …** above the diagram opens the choice **Post Processing**: whether a dictation goes to a language model never, on request or always. Where another choice would replace a workflow you changed in the diagram, the page asks first; **Undo** brings your workflow back together with the choice before.
 

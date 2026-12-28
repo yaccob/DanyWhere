@@ -3,17 +3,14 @@
  * the rules the core holds them to (`edit::carried_out`): the steps that
  * deliver the text may be removed, added and moved among themselves,
  * post-processing and "Check names" removed and added right after the
- * recognition; the others are always part of the exit. A dictation's end
+ * recognition; the others are always part of the exit. What may be added
+ * where says `boxActions.ts`. A dictation's end
  * reads every exit of the same end alike, so each change goes for the whole
- * end (`set_steps_of_end`).
+ * end (`set_steps_of_end`). On the page a step is called an action (user,
+ * 2026-12-28).
  */
 import type { EditableExit, WorkflowStep } from "@/bindings";
-import {
-  STEP as CHECK_NAMES,
-  mayCheckNames,
-  postProcesses,
-  withCheckNames,
-} from "@/lib/checkNames";
+import { STEP as CHECK_NAMES, withCheckNames } from "@/lib/checkNames";
 import type { Phase } from "@/lib/workflowDiagram/fromView";
 
 /** A step as the file writes it. */
@@ -63,29 +60,9 @@ const newStep = (action: string): Step =>
 export const added = (steps: Step[], action: string): Step[] => {
   if (action === CHECK_NAMES)
     return withCheckNames(steps, () => newStep(action));
-  if (action !== POST_PROCESS) return [...steps, newStep(action)];
+  if (!action.startsWith(POST_PROCESS)) return [...steps, newStep(action)];
   const at = steps.findIndex((step) => step.do === "recognize");
   return [...steps.slice(0, at + 1), newStep(action), ...steps.slice(at + 1)];
-};
-
-/** The steps one may add, each with whether it is offered grey: "Check
- * names" where the end post-processes, which gets the word lists itself. */
-export const addable = (steps: Step[]): { action: string; grey: boolean }[] => {
-  const has = (action: string) => steps.some((step) => step.do === action);
-  const offered: { action: string; grey: boolean }[] = [];
-  if (mayCheckNames(steps)) offered.push({ action: CHECK_NAMES, grey: false });
-  else if (postProcesses(steps) && !has(CHECK_NAMES))
-    offered.push({ action: CHECK_NAMES, grey: true });
-  if (
-    has("recognize") &&
-    !steps.some((step) => step.do.startsWith(POST_PROCESS)) &&
-    !has(CHECK_NAMES)
-  )
-    offered.push({ action: POST_PROCESS, grey: false });
-  // Only a text that was recognized can be delivered: a box that switches or
-  // starts has none.
-  if (!has("recognize")) return offered;
-  return [...offered, ...DELIVERING.map((action) => ({ action, grey: false }))];
 };
 
 /** Where each step of `before` stands in `after`, the same end's steps once

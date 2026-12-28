@@ -1,6 +1,6 @@
 ---
 title: "Workflow"
-description: "In einem Diagramm sehen, was jede deiner Tasten während eines Diktats tut, mit einer Vorlage beginnen und eine Taste, ihre Schritte oder ihr Ziel ändern."
+description: "In einem Diagramm sehen, was jede deiner Tasten während eines Diktats tut, mit einer Vorlage beginnen und eine Taste, ihre Aktionen oder ihr Ziel ändern."
 sidebar:
   order: 10
 ---
@@ -17,7 +17,7 @@ Die Seite steht unter **Grundeinstellungen › Workflow** und für jedes Profil 
 
 Jeder **Kreis** ist ein Zustand: Der Kreis **0** ist die Ruhe, in der keine Aufnahme läuft, jeder andere Kreis hat eine eigene Nummer. Jeder **Kasten** auf einer Linie zwischen zwei Kreisen ist eine Taste, die sich bewegt, und darunter, was folgt. Die Linie führt zu dem Zustand, in dem du danach bist.
 
-Ein Kasten nennt seine Taste und was sie tut: **drücken**, **loslassen**, **festhalten** für die Haltezeit oder **andere Taste drücken**. Darunter stehen die Schritte, einer pro Zeile, etwa **Textaufnahme starten**, **Textaufnahme abschließen**, **nachbearbeiten** und **einfügen**. Ein Kasten ohne Schritte führt nur zum nächsten Zustand.
+Ein Kasten nennt seine Taste und was sie tut: **drücken**, **loslassen**, **festhalten** für die Haltezeit oder **andere Taste drücken**. Darunter stehen die Aktionen, eine pro Zeile, etwa **Textaufnahme starten**, **Textaufnahme abschließen**, **nachbearbeiten** und **einfügen**. Ein Kasten ohne Aktionen führt nur zum nächsten Zustand.
 
 Hier einige Kästen eines Macs mit den Tasten einer neuen Installation, so wie die Liste unter dem Diagramm sie zeigt:
 
@@ -88,10 +88,11 @@ Einen Kasten oder Kreis änderst du dort, wo er ist: Klick ihn an, und daneben �
 2. Ändere im Feld, was du willst:
    - **Die Taste:** Klick oben auf ihre Schaltfläche und drück die neuen Tasten.
    - **Die Haltezeit,** an einem Kasten mit **festhalten**: wie lange die Taste unten bleiben muss. **für alle** ändert sie für jeden solchen Kasten, **nur hier** gibt diesem Kasten eine eigene.
-   - **Die Schritte:** Sie stehen im Feld wie im Kasten, einer pro Zeile. **×** nimmt einen Schritt weg, die Pfeile verschieben ihn, und **Einen Schritt hinzufügen** fügt einen hinzu. Klick auf einen Schritt, und du siehst, was er tut und was du für ihn einstellen kannst.
+   - **Die Aktionen:** Sie stehen im Feld wie im Kasten, eine pro Zeile. **×** nimmt eine Aktion weg, die Pfeile verschieben sie. Klick auf eine Aktion, und du siehst, was sie tut und was du für sie einstellen kannst.
+   - **Aktion hinzufügen** steht an jedem Kasten, auch an einem, der bisher nur weiterführt: So kann zum Beispiel das Loslassen einer Taste eine Aufnahme starten. Was dort nicht geht, ist grau und sagt, warum. Passt der Zustand, zu dem der Kasten führt, nicht zur neuen Aktion, fragt das Feld, wohin er stattdessen führt, und schlägt einen neuen Zustand vor; bis du **Hinzufügen** drückst, ändert sich nichts.
    - **Das Ziel:** Wähl unter **Führt zu** einen anderen Zustand, oder klick auf **Im Diagramm wählen** und dann auf seinen Kreis. Solange du wählst, ist das Feld nur eine Zeile, damit es keinen Kreis verdeckt.
    - **Den Kasten selbst:** **Ausgang entfernen** nimmt ihn weg. Du kannst jeden Kasten entfernen, auch den letzten eines Zweigs oder den letzten, der eine Aufnahme beendet. Was danach nicht mehr vorkommen kann, verschwindet mit, und die Seite nennt es. Führt aus einem Zustand kein Weg mehr hinaus, bringt dich **Zurück in die Ruhe** im Tray-Menü heraus; eine laufende Aufnahme brichst du vorher mit <kbd>Esc</kbd> ab. Ohne den Kasten **loslassen** einer Haltetaste läuft die Aufnahme nach dem Loslassen weiter, bis eine andere Taste sie beendet. Wo das keine Taste mehr tut, bekommt der Zustand ein Warndreieck, und **Einfügen** im Overlay und im Tray-Menü beendet die Aufnahme mit ihrem Text.
-   - Unter **Mehr** steht, was du seltener brauchst: das **Ereignis**, der Name, die Schritte, die in keinem Kasten stehen, und die Bausteine.
+   - Unter **Mehr** steht, was du seltener brauchst: das **Ereignis**, der Name, die Aktionen, die in keinem Kasten stehen, und die Bausteine.
 3. Schließ das Feld mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick neben die Kästen. Was du darin getippt hast, wird gespeichert.
 
 </Steps>
@@ -113,7 +114,7 @@ Die Ruhe beginnt erst, wenn alle Tasten losgelassen sind. Geht etwas nicht, was 
 Was unter **Bewirkt** steht, hängt vom Zustand ab:
 
 - **Ohne laufende Aufnahme**, also in der Ruhe oder in einem Zustand, zu dem eine Taste nur umschaltet, wechselt die Taste den Zustand oder startet eine Text- oder Anweisungsaufnahme. Mehr dazu steht unter [Mit einer Taste umschalten](#mit-einer-taste-umschalten).
-- **Während einer Aufnahme** beendet der Ausgang sie, führt nur in einen anderen Zustand oder tut, was eine andere Taste während einer solchen Aufnahme tut. Vorn in der Liste stehen die gewöhnlichen Enden: den Text einfügen, wie du ihn gesprochen hast, oder ihn vorher nachbearbeiten. Sie gelten nur für diesen Ausgang. Wählst du ein Ende, das es im Workflow schon gibt, teilen sich beide von da an ihre Schritte: Ein Schritt oder ein Prompt, den du an dem einen änderst, gilt auch für das andere.
+- **Während einer Aufnahme** beendet der Ausgang sie, führt nur in einen anderen Zustand oder tut, was eine andere Taste während einer solchen Aufnahme tut. Vorn in der Liste stehen die gewöhnlichen Enden: den Text einfügen, wie du ihn gesprochen hast, oder ihn vorher nachbearbeiten. Sie gelten nur für diesen Ausgang. Wählst du ein Ende, das es im Workflow schon gibt, teilen sich beide von da an ihre Aktionen: Eine Aktion oder ein Prompt, die du an dem einen änderst, gilt auch für das andere.
 
 Ein **neuer Zustand**, in dem keine Taste unten ist, bekommt seinen Weg zurück gleich mit: Antippen derselben Taste, wenn du keine andere wählst.
 
@@ -121,7 +122,7 @@ Ein **neuer Zustand**, in dem keine Taste unten ist, bekommt seinen Weg zurück 
 
 Mit **Befehlen von außen** steuert ein anderes Programm oder ein Skript DanyWhere ohne Taste, etwa ein Tastenkürzel deines Desktops oder ein Knopf an einem anderen Gerät. Es startet DanyWhere mit `--toggle-transcription` oder `--toggle-post-process`; in der Ruhe beginnt damit eine Textaufnahme, und in einem Zustand, in dem eine Aufnahme zu sehen ist, wird sie abgeschlossen. Das gilt nur in Zuständen, die den Befehl haben. Ein Zustand, den du hinzufügst, hat zuerst keinen: Dort bewirkt der Befehl nichts und die Aufnahme läuft weiter, bis du den Befehl hinzufügst oder eine Taste drückst, die sie beendet. In seinem Feld steht dann „Ein Befehl von außen beendet die Aufnahme hier nicht.“ Das Diagramm zeichnet sie nicht. Klick auf einen Kreis und öffne am Ende seines Feldes **Befehle von außen**: Dort wählst du den Befehl und wohin er führt, entfernst ihn oder fügst mit **Befehl hinzufügen** einen hinzu. Befehle in Zuständen, die das Diagramm nicht zeigt, stehen im Feld von Zustand 0 in einer eigenen Zeile.
 
-Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der eine Taste in einem Zustand zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
+Die Aktionen, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der eine Taste in einem Zustand zwei Dinge täte. Eine Aktion **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
 
 **Rückgängig** über dem Diagramm oder <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. Triffst du unter **Nachbearbeitung** eine andere Wahl, nimmt Rückgängig nicht mehr zurück, was du davor geändert hast. **Ausgangsbild**, unter **Vorlage …**, geht zum Anfang zurück:
 
@@ -132,7 +133,7 @@ Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegne
 
 **Voriger Stand** daneben holt den Workflow so zurück, wie er vor der letzten Änderung war, auch nach einem Neustart oder einem Update, in den Grundeinstellungen und in jedem Profil. Den Knopf gibt es nur, wenn etwas zurückzuholen ist. Ein Klick zeigt, wann diese Änderung war und was danach anders ist; erst **Zurückholen** ändert etwas. Hat eine Vorlage oder eine Änderung der Grundeinstellungen einen Workflow ersetzt, den du im Profil selbst gebaut hattest, dann kommt der zuletzt von dir gebaute zurück, egal wie oft sich die Grundeinstellungen seither geändert haben. Der ersetzte Stand bleibt an seiner Stelle aufgehoben: **Rückgängig** oder ein weiterer Klick auf **Voriger Stand** führt zu ihm zurück. Ein laufendes Diktat endet mit dem Workflow, mit dem es begonnen hat.
 
-Ein Stand kommt vollständig zurück oder gar nicht. Gehört zum Beispiel eine seiner Tasten inzwischen zu einer anderen Tastenkombination, sagt die Seite es und ändert nichts. Nennen seine Schritte einen Prompt oder ein Modell, das es nicht mehr gibt, steht das da, bevor du dich entscheidest.
+Ein Stand kommt vollständig zurück oder gar nicht. Gehört zum Beispiel eine seiner Tasten inzwischen zu einer anderen Tastenkombination, sagt die Seite es und ändert nichts. Nennen seine Aktionen einen Prompt oder ein Modell, das es nicht mehr gibt, steht das da, bevor du dich entscheidest.
 
 :::note
 Einen Workflow, den ein neueres DanyWhere geschrieben hat oder der sich nicht lesen lässt, kannst du hier nicht ändern; die Seite sagt es. Läuft ein geänderter Workflow hier nicht, weil er einen Fehler hat oder mit anderen Einstellungen gemacht wurde, sagt die Seite es in Rot, und bis dahin gelten die Tastenlisten.
@@ -204,7 +205,7 @@ Läuft auf macOS oder Windows eine Aufnahme, bricht <kbd>Esc</kbd> sie ab, und <
 
 ## Die Vorgaben des Workflows
 
-**Vorgaben …** über dem Diagramm öffnet die **Vorgaben des Workflows**: die Werte, mit denen jeder Schritt arbeitet, wo sein Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Klick in seinem Feld auf den Schritt, und unter **Abweichen bei** gibst du ihm einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
+**Vorgaben …** über dem Diagramm öffnet die **Vorgaben des Workflows**: die Werte, mit denen jede Aktion arbeitet, wo ihr Kasten nichts anderes sagt, in sechs Reitern: **Aufnahme**, **Erkennen**, **Bearbeiten**, **Einfügen**, **Bausteine** und **Zeit**. Was vom Werk abweicht, steht zuerst; den Rest zeigt ein Klick. Es sind dieselben Werte wie auf den anderen Seiten, eine Änderung hier zeigt sich also auch dort. Ein Kasten kann davon abweichen: Klick in seinem Feld auf die Aktion, und unter **Abweichen bei** gibst du ihr einen eigenen Wert, und **Vorgabe** nimmt ihn zurück.
 
 **Nachbearbeiten: Auf Wunsch …** über dem Diagramm öffnet die Wahl **Nachbearbeitung**: ob ein Diktat nie, auf Wunsch oder immer zu einem Sprachmodell geht. Würde eine andere Wahl einen Workflow ersetzen, den du im Diagramm geändert hast, fragt die Seite vorher; **Rückgängig** bringt deinen Workflow samt der vorigen Wahl zurück.
 
