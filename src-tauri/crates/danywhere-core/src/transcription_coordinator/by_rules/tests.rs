@@ -27,7 +27,7 @@ pub(super) mod told;
 impl Desk {
     /// The same desk, still at rest, where the run by the rules decides.
     pub(super) fn by_rules(mut self) -> Self {
-        let app = self.shared.app().clone();
+        let app = self.shared.app().clone().by_rules();
         let runner = Shared::of(app);
         self.board = PhaseBoard::default();
         self.control = Some(Box::new(Control::new(runner, self.board.clone())));
