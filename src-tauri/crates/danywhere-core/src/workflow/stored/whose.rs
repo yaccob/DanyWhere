@@ -21,7 +21,10 @@
 //! - Where nothing is noted, by 0.12.0 or before, the state tells, beside
 //!   the ones behind it ([`Templates::tell`], asked by [`fill_in`] alone):
 //!   one that differs from every template in anything was built, but for the
-//!   starting picture of the defaults.
+//!   starting picture of the defaults. One completed since
+//!   ([`crate::workflow::complete`]) is told beside the templates' complete
+//!   workflows, any other beside theirs as an older file has them: completing
+//!   makes no built one a chosen one, nor the other way round.
 
 use std::cell::OnceCell;
 use std::collections::BTreeSet;
@@ -40,6 +43,7 @@ use crate::profile_layers::OwnEntries;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::checks::CheckContext;
+use crate::workflow::complete::{complete, is_marked};
 use crate::workflow::edit::{apply, bare, EditContext};
 use crate::workflow::model::{Defaults, Stored, Workflow};
 use crate::workflow::templates::Template;
@@ -211,6 +215,8 @@ pub(super) struct Templates<'a> {
     /// Behind the templates' the starting picture of the defaults, which has
     /// nothing beside what the factory's lists make ([`Template::extra`]).
     made: OnceCell<Vec<Workflow>>,
+    /// The same, complete.
+    completed: OnceCell<Vec<Workflow>>,
 }
 
 impl<'a> Templates<'a> {
@@ -219,6 +225,7 @@ impl<'a> Templates<'a> {
             settings,
             platform,
             made: OnceCell::new(),
+            completed: OnceCell::new(),
         }
     }
 
@@ -280,7 +287,7 @@ impl<'a> Templates<'a> {
         let named = state.is_some_and(TemplateUndo::has_names);
         let of_defaults = state.is_some_and(|state| state.layer == DEFAULT_PROFILE_ID);
         let known = Template::ALL.len() + usize::from(of_defaults);
-        let made = || self.made.get_or_init(|| self.make()).iter().take(known);
+        let made = || self.beside(&workflow).iter().take(known);
         if !named && made().any(is_one) {
             return (Whose::Chosen, false);
         }
@@ -288,6 +295,19 @@ impl<'a> Templates<'a> {
         match by_lists && behind.split_first().is_some_and(instead) {
             true if own(true) != Some(true) => (Whose::Chosen, true),
             instead => (Whose::Built, instead),
+        }
+    }
+
+    /// The templates' workflows as `workflow` is: complete, or as the lists
+    /// make them.
+    fn beside(&self, workflow: &Workflow) -> &[Workflow] {
+        let made = self.made.get_or_init(|| self.make());
+        match is_marked(workflow) {
+            true => {
+                let completed = || made.iter().map(complete).collect();
+                self.completed.get_or_init(completed)
+            }
+            false => made,
         }
     }
 
