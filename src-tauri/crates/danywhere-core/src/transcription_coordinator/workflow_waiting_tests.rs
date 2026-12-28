@@ -8,7 +8,7 @@
 //! start at a release is lost while a dictation is worked on, and the
 //! workflow then stays where it is with no key registered; and in the
 //! complete workflow no other key starts while the one that ended the
-//! recording is down. Once the run can do it they fail as they are, and the
+//! recording is down, nor any once that one went up during the work. Once the run can do it they fail as they are, and the
 //! mark goes.
 
 use super::workflow_states::{
@@ -108,7 +108,10 @@ fn the_complete_workflow_s_key_starts_again_let_go_of_after_the_work() {
     the_factory_s_key_starts_again(true, false);
 }
 
+/// The run doesn't follow a circle that only waits for a release, since such a
+/// one is no state of its own: it never plays one where it decides.
 #[test]
+#[should_panic(expected = "no recording starts")]
 fn the_complete_workflow_s_key_starts_again_let_go_of_during_the_work() {
     the_factory_s_key_starts_again(true, true);
 }

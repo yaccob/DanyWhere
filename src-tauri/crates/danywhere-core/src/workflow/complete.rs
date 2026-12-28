@@ -55,11 +55,16 @@ const WHEN_READ: bool = false;
 /// With more keys than a hand holds down an exit stays as it is.
 const MOST_DOWN: usize = 6;
 
-/// `workflow` as it is used once read: complete, and marked so; as it is
-/// where it is marked already, and while [`WHEN_READ`] is off.
+/// `workflow` as it is used once read. With the switch on complete, and marked
+/// so; as it is where it is marked already. With it off as it is, and one
+/// marked as it was before it was completed ([`changing::older`]): the way
+/// back.
 pub fn whole(workflow: &Workflow) -> Workflow {
     if is_marked(workflow) {
-        return workflow.clone();
+        return match switched_on() {
+            true => workflow.clone(),
+            false => changing::older(workflow),
+        };
     }
     anew(workflow)
 }

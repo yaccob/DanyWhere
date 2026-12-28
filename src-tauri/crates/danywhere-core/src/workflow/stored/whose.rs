@@ -43,6 +43,7 @@ use crate::profile_layers::OwnEntries;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, PostProcessMode};
 use crate::workflow::checks::CheckContext;
+use crate::workflow::complete::changing::older;
 use crate::workflow::complete::{complete, is_marked};
 use crate::workflow::edit::{apply, bare, EditContext};
 use crate::workflow::model::{Defaults, Stored, Workflow};
@@ -338,7 +339,9 @@ impl<'a> Templates<'a> {
             };
             let more = template.extra(&made);
             let whole = more.and_then(|edit| apply(&made.workflow, &edit, &context).ok());
-            bare(&whole.map_or(made.workflow.clone(), |edited| edited.workflow))
+            // The change completes it; what the lists make isn't yet.
+            let whole = whole.map(|edited| older(&edited.workflow));
+            bare(&whole.unwrap_or_else(|| made.workflow.clone()))
         };
         let start = bare(&by_lists(Template::OneKeyTapPostProcesses).workflow);
         let templates = Template::ALL.into_iter().map(of);
