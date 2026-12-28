@@ -168,9 +168,13 @@ pub enum LostRelease {
 /// it is a repeat: the key may have gone up with nobody hearing it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Again {
-    /// The key counts as still held: the press is no event, and its release is
-    /// the one that was missing.
+    /// The key counts as still held: the press is no event, and that of another
+    /// combination with modifiers more has a release of its own, as when one is
+    /// tapped while the key is held.
     HeldOn,
+    /// The press is no event, and whatever combination it is, its release is the
+    /// one that was missing.
+    TheMissingRelease,
     /// The lost release comes first, then the press, once the key was quiet
     /// for so long.
     ReleaseFirst { after_ms: u64 },
@@ -761,7 +765,9 @@ impl KeyReports {
             let quiet = |ms: u64| at_ms >= key.pressed_ms + ms;
             return match again {
                 Again::ReleaseFirst { after_ms } if quiet(after_ms) => Press::AfterLost(index),
-                Again::HeldOn | Again::ReleaseFirst { .. } => Press::Nothing,
+                Again::HeldOn | Again::TheMissingRelease | Again::ReleaseFirst { .. } => {
+                    Press::Nothing
+                }
                 _ if !quiet(QUIET_MS) => Press::Nothing,
                 Again::Anew => Press::Anew(index),
                 again => Press::PassedOver(index, again),
@@ -892,10 +898,11 @@ impl KeyReports {
         let press = self.what_press(down, keys, at_ms, again);
         if let Some(index) = self.index_of(keys) {
             let key = &mut self.down[index];
+            let missing = again == Again::TheMissingRelease && at_ms >= key.pressed_ms + QUIET_MS;
             key.pressed_ms = at_ms;
             let own = key.keys.modifiers();
             let more = key.keys != *keys && keys.modifiers() & own == own;
-            if more && !key.others.contains(keys) {
+            if more && !missing && !key.others.contains(keys) {
                 key.others.push(keys.clone());
             }
         }
