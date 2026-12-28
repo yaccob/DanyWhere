@@ -555,6 +555,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -1478,6 +1479,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -2321,6 +2323,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -2900,6 +2903,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -3831,6 +3835,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -4682,6 +4687,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -5199,6 +5205,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -6261,6 +6268,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }
@@ -7299,6 +7307,7 @@
     "hold_ms": 300,
     "keys_unheard": null,
     "left_out": [],
+    "no_way_to_rest": [],
     "pieces": {
       "context": { "after": "kept", "along": true },
       "text": { "after": "disabled", "along": true }

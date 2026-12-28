@@ -164,7 +164,7 @@ pub(super) fn run_setup(
     let languages = info.capabilities.languages.clone();
     debug!(
         "Speech model '{}' on '{}': vocabulary={}, translate={}, languages={:?}",
-        settings.selected_model,
+        danywhere_core::model_choice::for_log(&settings.selected_model),
         info.backend,
         info.supports_vocabulary,
         model_supports_translate,
@@ -207,6 +207,7 @@ pub(super) fn run_setup(
         language: run_plan.language,
         target_language: run_plan.target_language,
         vocabulary: vocabulary_for_model(info.supports_vocabulary, settings),
+        only_here: danywhere_core::model_choice::only_here(&settings.selected_model),
     };
 
     debug!(

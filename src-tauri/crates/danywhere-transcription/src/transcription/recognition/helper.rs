@@ -17,6 +17,7 @@ use crate::speech_devices::{gpu_disabled_for_host, helper_on_cpu};
 use crate::speech_prepare::refusal;
 use crate::transcription::TranscriptionManager;
 use danywhere_core::helper_rescue::Failure;
+use danywhere_core::model_choice::model_of;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::recognition::{
     LoadRequest, Loaded, Preparation, RunRequest, SharplightRecognition, Unavailable,
@@ -106,13 +107,14 @@ impl TranscriptionManager {
             None
         };
         if let Some(why) = not_on_the_gpu {
-            info!("Sharplight {why}; it loads the model '{model_id}' on the CPU");
+            let model = model_of(model_id);
+            info!("Sharplight {why}; it loads the model '{model}' on the CPU");
             self.sharplight.fell_back.store(true, Ordering::SeqCst);
         }
         let cpu_only = spec.cpu_only || not_on_the_gpu.is_some();
         // DanyWhere: the model this file is, also in another quantization or
         // under another name: what was measured of it holds for this file.
-        let catalog_id = danywhere_core::catalog::catalog_id(model_id)
+        let catalog_id = danywhere_core::catalog::catalog_id(model_of(model_id))
             .or_else(|| crate::speech_prepare::own_files::model_of(&spec.path));
         let request = LoadRequest {
             model: spec.path.clone(),

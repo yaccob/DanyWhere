@@ -145,16 +145,17 @@ pub fn check_model(
         Ok(()) => return ModelCheck::Record,
         Err(error) => error,
     };
+    let named = crate::model_choice::for_log(selected);
     // DanyWhere: no files here; the server in use may hold the model alone
     // (`server_dictation`).
     match server() {
         Some(Ok(())) => {
-            log::info!("The model '{selected}' has no files here ({error}); the server in use takes the dictation");
+            log::info!("The model '{named}' has no files here ({error}); the server in use takes the dictation");
             ModelCheck::Record
         }
         Some(Err(reason)) => {
             log::warn!(
-                "The model '{selected}' has no files here ({error}) and the server can't take it ({}); \
+                "The model '{named}' has no files here ({error}) and the server can't take it ({}); \
                  recording for History",
                 reason.id()
             );

@@ -161,7 +161,8 @@ fn every_way_to_such_an_end_is_refused_on_linux() {
         let exits = page.exits.iter();
         let mut own = exits.filter(|exit| exit.keys.as_deref() == Some(START));
         let (start, end) = (own.next().unwrap(), own.next().unwrap());
-        assert_eq!((start.from, end.to), (0, 0));
+        assert_eq!(start.from, 0);
+        assert!(rests(&page.exits, end.to));
         let there = json!({ "circle": end.from });
         let set = |exit: &EditableExit, keys: &str| json!({ "op": "set_event", "exit": exit.id, "on": "press", "keys": keys });
         let like = end_of(&settings, platform);

@@ -10,7 +10,6 @@ use std::sync::Arc;
 use super::changed_workflow::{changed, factory_keys, in_mode};
 use super::collected_context_flow::collection_in;
 use super::*;
-use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::end_keys::AS_SPOKEN_ID;
 use danywhere_core::settings::PostProcessMode;
 use danywhere_core::transcription_coordinator::{Cancelling, DictationPhase};
@@ -22,7 +21,6 @@ const SOON: Duration = Duration::from_secs(10);
 /// [`FlowRunner`] whose keys follow a workflow, and that hears of the offers.
 struct Offering {
     flow: FlowRunner,
-    kept: Arc<Kept>,
     offers: Sender<Option<u32>>,
 }
 
@@ -52,7 +50,7 @@ impl EffectRunner for Offering {
         self.flow.recording_cancelled();
     }
     fn workflow(&mut self) -> Option<Arc<Kept>> {
-        Some(Arc::clone(&self.kept))
+        self.flow.workflow()
     }
     fn insert_offered(&mut self, offer: Option<u32>, _binding_id: &str, _before: bool) {
         let _ = self.offers.send(offer);
@@ -83,13 +81,6 @@ fn run(script: Script, settings: impl Fn(&str) -> AppSettings) -> Run {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let mut settings = changed(settings(&url), without_an_end);
     ensure_profiles(&mut settings);
-    let kept = danywhere_core::workflow::make(
-        &ProfileValues::from_settings(&settings),
-        settings.hold_threshold_ms,
-        KeyPlatform::current(),
-        settings.keyboard_implementation,
-    );
-    assert!(kept.runs);
     let start =
         danywhere_core::start_keys::bindings_to_register(&settings.start_keys, &[]).remove(0);
     let dir = tempfile::tempdir().unwrap();
@@ -99,12 +90,12 @@ fn run(script: Script, settings: impl Fn(&str) -> AppSettings) -> Run {
     let coordinator = Arc::new(TranscriptionCoordinator::with_runner(Offering {
         flow: FlowRunner {
             ports: ports.clone(),
+            kept: kept_of(&settings),
             settings,
             hold: None,
             collected: collection,
             way_out: false,
         },
-        kept: Arc::new(kept),
         offers,
     }));
     // As in the app: the end of the work on a text frees the coordinator for
