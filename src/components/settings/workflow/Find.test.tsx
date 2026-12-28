@@ -313,13 +313,13 @@ test("the list has every circle and box, and what is typed makes it shorter: by 
   );
   // A circle by its number: it, its boxes, then what leads there, and "1"
   // is neither 10 nor 11.
-  for (const text of ["state 4", "4", "4 sta"]) {
+  for (const text of ["state 1", "1", "1 sta"]) {
     const four = await typed(text);
-    expect(four[0].startsWith("State 4:")).toBe(true);
-    expect(four.slice(1, 3).every((one) => one.includes("state 4 →"))).toBe(
+    expect(four[0].startsWith("State 1:")).toBe(true);
+    expect(four.slice(1, 3).every((one) => one.includes("state 1 →"))).toBe(
       true,
     );
-    expect(four.slice(3).every((one) => one.includes("→ state 4"))).toBe(true);
+    expect(four.slice(3).every((one) => one.includes("→ state 1"))).toBe(true);
     expect(four.length).toBe(4);
   }
   expect((await typed("1")).some((one) => /state 1[01]/i.test(one))).toBe(
@@ -392,7 +392,7 @@ test("arrows and Enter lead to a box: the keys are in the picture, it is marked 
 
 test("a click leads there too: the pointer that lay on the list takes the mark away only by a key or a press", async () => {
   await show();
-  await find("state 4");
+  await find("state 1");
   const box = marks().querySelector("[data-box]")!;
   const at = (name: string) =>
     ((Number(box.getAttribute(name)) + 5) *
@@ -409,7 +409,7 @@ test("a click leads there too: the pointer that lay on the list takes the mark a
   });
   await press(document.querySelector("[data-finds]")!);
   expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
-  expect(sentence()?.startsWith("State 4:")).toBe(true);
+  expect(sentence()?.startsWith("State 1:")).toBe(true);
   const strong = () => {
     const now = standing();
     return now ? [now] : [];

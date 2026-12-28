@@ -3,7 +3,7 @@
 // there, and a fitted diagram stays fitted as the window's own size changes.
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { withSizes } from "@/test/layout";
 import { WorkflowPicture } from "./WorkflowPicture";
 
@@ -227,4 +227,58 @@ describe("the whole window's size", () => {
     });
     expect(scale()).toBeCloseTo(0.625, 5);
   });
+});
+
+test("a box added comes in sight, though its picture comes before the form that added it is closed", async () => {
+  show(400);
+  const state = {
+    id: 0,
+    number: 0,
+    circles: [0],
+    held: [],
+    at: { x: 20, y: 100, width: 44, height: 44 },
+  };
+  const box = {
+    k: 0,
+    from: 0,
+    to: null,
+    at: { x: 1300, y: 100, width: 160, height: 46 },
+  } as unknown as DrawnBox;
+  const before: Drawn = { ...drawn(400), states: [state] };
+  const after: Drawn = { ...before, svg: "<svg id='b'/>", boxes: [box] };
+  const page = {
+    of: "a",
+    label: "A",
+    takes: "all",
+    field: <p />,
+  } as const;
+  const { rerender } = render(
+    <WorkflowPicture
+      {...page}
+      drawn={before}
+      chosen={{ kind: "circle", id: 0 }}
+    />,
+  );
+  const [el] = screen.getAllByTestId("workflow-picture").slice(-1);
+  const larger = screen.getAllByRole("button", { name: "Larger" }).slice(-1)[0];
+  for (let i = 0; i < 5; i++) await act(async () => larger.click());
+  const lies = () => {
+    const { style } = el.firstElementChild as HTMLElement;
+    const by = parseFloat(style.width) / WIDTH;
+    const from = parseFloat(style.paddingLeft || "0") - el.scrollLeft;
+    return [from + box.at.x * by, from + (box.at.x + box.at.width) * by];
+  };
+  expect(lies()[1] > 800).toBe(true);
+  await act(async () =>
+    rerender(
+      <WorkflowPicture
+        {...page}
+        drawn={after}
+        chosen={{ kind: "box", k: 0 }}
+        bring
+        added={{ drawn: after, parts: [{ at: box.at, round: false }] }}
+      />,
+    ),
+  );
+  expect(lies()[0] >= 0 && lies()[1] <= 800).toBe(true);
 });

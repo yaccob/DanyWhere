@@ -11,10 +11,15 @@ import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { BULLET, DARK, LIGHT } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import { mergedGraph } from "@/lib/workflowDiagram/draw";
-import { drawWords, graphOf, keyNames } from "@/lib/workflowDiagram/fromView";
+import {
+  drawWords,
+  graphOf,
+  keyNames,
+  stepActions,
+} from "@/lib/workflowDiagram/fromView";
 import { binding, settingsWith } from "@/test/fixtures";
 import { mockCommand, callsOf, err, ok } from "@/test/bindings-mock";
-import { ipcCalls, mockIpc } from "@/test/tauri-mock";
+import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import i18n from "@/i18n";
@@ -75,7 +80,10 @@ const boxHasLines = (lines: string[]) => {
   const texts = [...pictureSvg().querySelectorAll("text")].map(
     (text) => text.textContent ?? "",
   );
-  const bulleted = lines.map((line) => BULLET + line);
+  // What an action is done with has no bullet of its own.
+  const bulleted = lines.map((line) =>
+    /^with(out)? /.test(line) ? line : BULLET + line,
+  );
   return texts.some((_, at) =>
     bulleted.every((line, k) => texts[at + k] === line),
   );
@@ -136,7 +144,16 @@ describe("the page Workflow", () => {
       },
     ];
     await show(view);
-    expect(boxHasLines(["insert", "space", "without text pieces"])).toBe(true);
+    expect(
+      // Two lines where one would make the box wide.
+      boxHasLines([
+        "post-process",
+        "with earlier dictations,",
+        "without text pieces",
+        "insert",
+        "space",
+      ]),
+    ).toBe(true);
   });
 
   test("a box names only what happens, as the approved drawing does", async () => {
@@ -145,7 +162,8 @@ describe("the page Workflow", () => {
     expect(
       boxHasLines([
         "finish instruction recording",
-        "post-process with the instruction",
+        "post-process",
+        "with the instruction",
         "insert",
         "Enter",
       ]),
@@ -356,7 +374,7 @@ describe("the page Workflow", () => {
     const first = rows[1].textContent ?? "";
     expect(first).toContain("Rest (0)");
     expect(first).toContain("start text recording");
-    expect(first).toContain("state 1");
+    expect(first).toContain("state 2");
     expect(
       rows.some((row) => (row.textContent ?? "").includes("back to rest")),
     ).toBe(true);
@@ -518,11 +536,11 @@ describe("the words of a box: text recording and instruction recording", () => {
             box.lines[0],
           ),
         ]).toEqual([name, true]);
-        if (instruction)
-          expect(box.lines.slice(0, 2)).toEqual([
-            "finish instruction recording",
-            "post-process with the instruction",
-          ]);
+        if (instruction) {
+          const [first, second] = box.lines;
+          expect(first).toBe("finish instruction recording");
+          expect(second).toStartWith("post-process (with the instruction");
+        }
       }
     }
     const users = linedBoxes("users-keys").filter((box) => box.to === null);
@@ -537,33 +555,50 @@ describe("the words of a box: text recording and instruction recording", () => {
       expect(box.lines.join(" ")).not.toMatch(/recogni|history/i);
   });
 
-  test("a tap that locks the recording says it keeps running", () => {
-    const users = linedBoxes("users-keys");
+  test("a key that ends nothing has its title alone: a recording that runs on is nothing done", () => {
+    for (const name of ["users-keys", "factory-macos"]) {
+      const idle = linedBoxes(name).filter((box) => !box.actions.length);
+      expect(idle.some((box) => box.on === "release")).toBe(true);
+      expect(idle.some((box) => box.on === "time")).toBe(true);
+      for (const box of idle) expect([box.lines, box.text]).toEqual([[], ""]);
+    }
+  });
+
+  test("one action per bullet: what it is done with stands below it, set in", () => {
+    const t = i18n.getFixedT("de");
+    const steps = [
+      "stop_recording",
+      "recognize",
+      "post_process_with_instruction",
+      "history",
+      "insert",
+    ].map((action) => ({
+      action,
+      prompt_id: action.startsWith("post") ? "gone" : null,
+      earlier_dictations: action.startsWith("post") ? true : null,
+      text: null,
+      key: null,
+      values:
+        action === "recognize" ? [{ name: "selected_model", json: '"x"' }] : [],
+    }));
     expect(
-      users.some(
-        (box) =>
-          box.on === "release" &&
-          box.lines.join() === "text recording keeps running",
+      stepActions(
+        steps as never,
+        "instruction",
+        { prompts: [] },
+        "macos",
+        t as never,
       ),
-    ).toBe(true);
-    expect(
-      users.some(
-        (box) =>
-          box.on === "release" &&
-          box.lines.join() === "instruction recording keeps running",
-      ),
-    ).toBe(true);
-    // The factory's one combination starts and holds: a tap locks.
-    expect(
-      linedBoxes("factory-macos").some(
-        (box) => box.lines.join() === "text recording keeps running",
-      ),
-    ).toBe(true);
-    // A hold time that runs out says nothing.
-    for (const box of users.filter((box) => box.on === "time"))
-      expect(box.lines.every((line) => line === "show text recording")).toBe(
-        true,
-      );
+    ).toEqual([
+      { does: "Anweisungsaufnahme abschließen", with: [] },
+      // It stands in the box for what it is done with.
+      { does: "erkennen", with: ['selected_model: "x"'] },
+      {
+        does: "nachbearbeiten",
+        with: ["mit Anweisung", "mit „gone“", "mit früheren Diktaten"],
+      },
+      { does: "einfügen", with: [] },
+    ]);
   });
 
   test("the start ahead and its showing, a discard alone", () => {
@@ -598,9 +633,7 @@ describe("the words of a box: text recording and instruction recording", () => {
       "Textaufnahme abschließen",
       "Anweisungsaufnahme starten",
       "Anweisungsaufnahme abschließen",
-      "Textaufnahme läuft weiter",
-      "Anweisungsaufnahme läuft weiter",
-      "mit der Anweisung nachbearbeiten",
+      "nachbearbeiten (mit Anweisung)",
     ])
       expect([word, lines.includes(word)]).toEqual([word, true]);
     expect(lines.some((line) => line.includes("Mikrofon"))).toBe(false);
@@ -841,4 +874,22 @@ describe("the manual's chapter from Workflow", () => {
     expect(screen.getByRole("heading", { name: "Workflow" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: NAME }) === null).toBe(true);
   });
+});
+
+test("the picture's help names the key to hold at the wheel as this system does", async () => {
+  const help = () =>
+    visibleText(document.querySelector<HTMLElement>("[data-help]")!);
+  for (const [os, language, says] of [
+    ["macos", "en", "; ⌃ and the wheel,"],
+    ["windows", "en", "; Ctrl and the wheel,"],
+    ["macos", "de", "; ⌃ und Mausrad,"],
+    ["windows", "de", "; Strg und Mausrad,"],
+    ["linux", "de", "; Strg und Mausrad,"],
+  ] as const) {
+    setOsType(os);
+    await switchTestLanguage(language);
+    await show(viewOf(NEWEST_FILE + "-defaults"));
+    expect(help()).toContain(says);
+  }
+  await switchTestLanguage("en");
 });

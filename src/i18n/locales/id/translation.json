@@ -2996,12 +2996,9 @@
         "finishText": "selesaikan rekaman teks",
         "startInstruction": "mulai rekaman instruksi",
         "finishInstruction": "selesaikan rekaman instruksi",
-        "textRuns": "rekaman teks terus berjalan",
-        "instructionRuns": "rekaman instruksi terus berjalan",
         "postProcess": "pascaproses",
-        "postProcessWith": "pascaproses dengan “{{prompt}}”",
-        "postProcessInstruction": "pascaproses dengan instruksi",
-        "postProcessInstructionWith": "pascaproses dengan instruksi dan “{{prompt}}”",
+        "withInstruction": "dengan instruksi",
+        "withPrompt": "dengan “{{prompt}}”",
         "withEarlier": "dengan dikte sebelumnya",
         "withoutEarlier": "tanpa dikte sebelumnya",
         "insert": "sisipkan",
@@ -3034,7 +3031,7 @@
         "larger": "Lebih besar",
         "fit": "Sesuaikan Lebar",
         "percent": "{{percent}}%",
-        "help": "Seret atau gulir untuk menggeser; Ctrl dan roda, cubitan, + dan − mengubah ukuran; 0 menyesuaikan lebar."
+        "help": "Seret atau gulir untuk menggeser; {{ctrl}} dan roda, cubitan, + dan − mengubah ukuran; 0 menyesuaikan lebar."
       },
       "list": {
         "title": "Sebagai Daftar",
@@ -3146,7 +3143,6 @@
         "noKeyYet": "Belum ada tombol dipilih",
         "noBackKeyYet": "Dari keadaan baru kembali ke diam: belum ada tombol yang dipilih",
         "backKey": "Dari keadaan baru kembali ke diam: dengan {{keys}}",
-        "backKeyTo": "Dari keadaan baru kembali ke {{circle}}: dengan {{keys}}",
         "backDoes": "Dalam perjalanan kembali ia melakukan",
         "event": "Peristiwa",
         "newEvent": "Peristiwa jalur keluar baru",
@@ -3177,7 +3173,6 @@
         "addConfirm": "Tambah",
         "from": "Dari",
         "does": "Melakukan",
-        "doesNothing": "tidak ada",
         "command": "Perintah",
         "commandOf": "Perintah di {{circle}}",
         "commandIn": "{{command}} di {{circle}}",
@@ -3210,11 +3205,6 @@
         "circleName": "Nama",
         "circleNameShown": "Tampil di samping lingkaran pada diagram, serta di overlay dan pada ikon DanyWhere selama keadaan ini berlaku. Tanpa nama, yang tampil adalah nomornya.",
         "circleNameInPicture": "Tampil di samping lingkaran pada diagram.",
-        "endKey": "Tombol yang mengakhiri: {{keys}}",
-        "chooseEndKey": "Pilih Tombol Akhir",
-        "endsLike": "Berakhir seperti",
-        "noOwnEnd": "Cabang baru belum bisa memiliki akhir sendiri: ia berakhir persis seperti salah satu yang ada. Jika langkah akhir itu diubah, di sini pun berubah.",
-        "thenBackTo": "Setelah itu kembali ke",
         "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak bisa diketik.",
         "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
         "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
@@ -3522,10 +3512,70 @@
         "count_other": "{{count}} catatan"
       },
       "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun.",
+      "deadEnd": {
+        "here": "Dari sini tidak ada tombol yang membawa kembali ke diam.",
+        "fix": "Tambahkan jalur keluar yang menuju ke sana.",
+        "missing": "Kurang satu jalur keluar dari {{state}}.",
+        "from": "Dari {{state}} tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_two": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_few": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_many": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_other": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "inside": "DanyWhere sedang di sini: {{state}}. “{{toRest}}” di menu baki membawamu keluar."
+      },
       "withoutEnd": {
         "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
         "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
         "note": "Di keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
+      },
+      "possible": {
+        "events": {
+          "tap": "ketuk",
+          "press": "tekan",
+          "time": "tahan",
+          "release": "lepas"
+        },
+        "eventIs": {
+          "tap": "Tekan tombol, lalu langsung lepas.",
+          "press": "Hanya saat ditekan, jika menahan dan melepas tombol harus melakukan hal yang berbeda.",
+          "time": "Tombol tetap ditekan sampai waktu tahan habis.",
+          "release": "Tombol naik kembali."
+        },
+        "whichKey": "Tombol",
+        "stillDown": "{{keys}} sudah ditekan dalam keadaan ini dan tidak bisa ditekan lagi. Tombol itu harus dilepas dulu.",
+        "stillDownInstead": "Pilih “lepas”",
+        "stillDownTaken": "{{keys}} sudah ditekan dalam keadaan ini dan tidak bisa ditekan lagi. Di sini “lepas” juga sudah punya kotak.",
+        "openBox": "Buka Kotak Itu",
+        "taken": "{{keys}} sudah punya kotak untuk itu dalam keadaan ini. Pilih tombol lain atau ubah kotak itu.",
+        "restPress": "Diam baru dimulai setelah {{keys}} dilepas. Pada “ketuk”, melepas sudah termasuk.",
+        "restPressInstead": "Pilih “ketuk”",
+        "restKeys": "Diam baru dimulai setelah {{keys}} juga dilepas. Arahkan dulu jalur keluar ke keadaan baru dan tambahkan pelepasannya di sana.",
+        "restKeysInstead": "Arahkan ke Keadaan Baru",
+        "tapped": "Menekan dan melepas {{keys}} ditambahkan sekaligus.",
+        "newAfterTap": "Berlaku setelah {{keys}} ditekan lalu dilepas. Keduanya ikut ditambahkan, begitu juga jalan kembalinya.",
+        "newState": "Jalan kembalinya ikut ditambahkan. Jalur keluar lain kamu tambahkan setelah itu pada lingkaran keadaan baru.",
+        "needsRelease": "Berlaku selama {{keys}} ditekan. Apa yang terjadi saat tombol dilepas kamu tentukan tepat setelah ini.",
+        "leftBy": "Keluar dengan: ketuk {{keys}}",
+        "endedBy": "Akhiri dengan: ketuk {{keys}}",
+        "thenText": "Setelah itu",
+        "backTo": "Kembali ke",
+        "textOnlyHistory": "hanya ke Riwayat",
+        "earlier": "dengan dikte sebelumnya",
+        "asThere": "Seperti pada “{{exit}}” di {{circle}}",
+        "nameHere": "Nama keadaan ini",
+        "severalNumbers": "Diagram menampilkan keadaan ini beberapa kali: menurut tombol mana yang sedang ditekan di sana.",
+        "nameWaits": "Belum tersimpan: tinggalkan kolom ini atau tekan Enter.",
+        "nameStored": "Nama tersimpan.",
+        "rest": "Diam",
+        "quoted": "“{{text}}”",
+        "removedWith": "Tersimpan. Yang tidak mungkin terjadi lagi ikut hilang: {{exits}}. “Urungkan” mengembalikannya.",
+        "refused": {
+          "keyStillDown": "Tidak disimpan: {{keys}} sudah ditekan dalam keadaan itu dan tidak bisa ditekan lagi di sana. Tombol itu harus dilepas dulu.",
+          "keyAlreadyHeld": "Tidak disimpan: waktu tahan {{keys}} sudah habis dalam keadaan itu. Di sana tombol itu hanya bisa dilepas.",
+          "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas."
+        }
       },
       "addHere": {
         "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."

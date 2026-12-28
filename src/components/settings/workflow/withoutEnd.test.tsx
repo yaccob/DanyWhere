@@ -45,9 +45,7 @@ const show = async (commands: string[] | null, editable = true) => {
   await settle();
 };
 const marks = () => [
-  ...screen
-    .getByTestId("workflow-marks")
-    .querySelectorAll("[data-without-end]"),
+  ...screen.getByTestId("workflow-marks").querySelectorAll("[data-warned]"),
 ];
 const page = () => document.body.textContent ?? "";
 const key = async (name: string) => {
@@ -90,7 +88,7 @@ for (const [commands, says] of [
 ] as const)
   test(`the sentence, the field and the list say it, ${commands.length} commands named`, async () => {
     await show([...commands]);
-    const marked = marks()[0].getAttribute("data-without-end");
+    const marked = marks()[0].getAttribute("data-warned");
     // The list, for a screen reader: once for the circle.
     await press(screen.getByText("As a List"));
     const list = screen.getByTestId("workflow-list");

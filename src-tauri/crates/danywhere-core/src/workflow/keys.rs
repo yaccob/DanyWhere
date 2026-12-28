@@ -46,6 +46,19 @@ impl Keys {
         self.main.is_some()
     }
 
+    /// Its modifiers by kind ([`kinds`]).
+    pub(super) fn modifiers(&self) -> u8 {
+        self.modifiers
+    }
+
+    /// Whether `pressed` is `self` with modifiers added that are among
+    /// `down`, those of the keys down from before; so is a modifier pressed
+    /// as a key of its own.
+    pub(super) fn is_with(&self, pressed: &Keys, down: u8) -> bool {
+        let added = pressed.modifiers & !self.modifiers;
+        self.main == pressed.main && self.modifiers & !pressed.modifiers == 0 && added & !down == 0
+    }
+
     /// Whether `self` and `other` are one key for a release and the hold
     /// time: the same main key, or, of modifiers only, the same kinds.
     pub(super) fn same_key(&self, other: &Keys) -> bool {
@@ -163,6 +176,19 @@ pub(super) fn normalized(combo: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The cases the window's `mainKeyOf` is held to as well.
+    #[test]
+    fn one_key_is_one_key_as_the_table_says() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../key_sides_cases.json")).unwrap();
+        let cases = table["one_key"].as_array().unwrap();
+        assert!(cases.len() > 5);
+        for case in cases {
+            let (a, b) = (case["a"].as_str().unwrap(), case["b"].as_str().unwrap());
+            assert_eq!(same_key(a, b), case["one"], "{a} and {b}");
+        }
+    }
 
     #[test]
     fn a_key_goes_down_unless_its_main_key_is_down_already() {

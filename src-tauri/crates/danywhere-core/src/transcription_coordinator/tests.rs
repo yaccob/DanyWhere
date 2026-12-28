@@ -1807,6 +1807,12 @@ mod workflow_built_up;
 #[path = "workflow_page_tests.rs"]
 mod workflow_page;
 
+#[path = "workflow_dead_end_tests.rs"]
+mod workflow_dead_end;
+
+#[path = "workflow_events_tests.rs"]
+mod workflow_events;
+
 #[path = "workflow_decide_tests.rs"]
 mod workflow_decide;
 

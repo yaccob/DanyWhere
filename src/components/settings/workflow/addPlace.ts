@@ -1,7 +1,7 @@
 /**
  * DanyWhere: where the "+" of a circle lies (`AddExitMark`): at its rim, over
- * neither its number and name nor a line, a box or another circle, in every
- * picture and at every size of it. Worked out for the one circle it is shown
+ * neither its number and name nor a line, a box, another circle or a warning
+ * triangle, in every picture and at every size of it. Worked out for the one circle it is shown
  * at, from where things lie: the picture is neither drawn nor laid out anew.
  */
 import {
@@ -52,6 +52,41 @@ const into = (x: number, y: number, r: number, at: DrawnAt): number => {
   return Math.max(0, r - Math.hypot(dx, dy));
 };
 
+/** Where the name of `state` stands, below its circle; undefined where it has
+ * none. */
+const nameAt = ({
+  name,
+  at,
+}: Pick<DrawnCircle, "name" | "at">): DrawnAt | undefined => {
+  if (!name) return undefined;
+  const written = nameLines(name);
+  const width =
+    Math.max(...written.map((line) => [...line].length)) * NAME.letter;
+  return {
+    x: at.x + at.width / 2 - width / 2,
+    y: at.y + at.height,
+    width,
+    height: NAME.gap + written.length * NAME.line,
+  };
+};
+
+/** The circle of `state` with its name: what a field opened there leaves
+ * free. */
+export const circleWithName = (
+  state: Pick<DrawnCircle, "name" | "at">,
+): DrawnAt => {
+  const name = nameAt(state);
+  const { at } = state;
+  if (!name) return at;
+  const x = Math.min(at.x, name.x);
+  return {
+    x,
+    y: at.y,
+    width: Math.max(at.x + at.width, name.x + name.width) - x,
+    height: name.y + name.height - at.y,
+  };
+};
+
 /** What the "+" of `circle` is not to cover, in the picture's own units. */
 const others = (drawn: Drawn, circle: DrawnCircle, reach: number) => {
   const lines: DrawnAt[] = allLines(drawn).flatMap(({ points }) =>
@@ -69,20 +104,7 @@ const others = (drawn: Drawn, circle: DrawnCircle, reach: number) => {
     ...at,
     width: at.width + (to === null ? 8 + 2 * BALL : 0),
   }));
-  const names = drawn.states.flatMap(({ name, at }) => {
-    if (!name) return [];
-    const written = nameLines(name);
-    const width =
-      Math.max(...written.map((line) => [...line].length)) * NAME.letter;
-    return [
-      {
-        x: at.x + at.width / 2 - width / 2,
-        y: at.y + at.height,
-        width,
-        height: written.length * NAME.line + NAME.gap,
-      },
-    ];
-  });
+  const names = drawn.states.flatMap((state) => nameAt(state) ?? []);
   const circles = drawn.states
     .filter(({ id }) => id !== circle.id)
     .map(({ at }) => at);
@@ -93,12 +115,13 @@ const others = (drawn: Drawn, circle: DrawnCircle, reach: number) => {
  * The place of the "+" at `circle` in the picture shown at `scale`: the first
  * of those around it that covers nothing, else a smaller one there, else one
  * on its rim, clear of the number. Where a picture is so small and full that none is free, the place that covers
- * least.
+ * least. `marks`: where the warning triangles are.
  */
 export const plusPlace = (
   drawn: Drawn,
   circle: DrawnCircle,
   scale: number,
+  marks: readonly DrawnAt[] = [],
 ): PlusAt => {
   const { at } = circle;
   const middle = { x: at.x + at.width / 2, y: at.y + at.height / 2 };
@@ -118,9 +141,18 @@ export const plusPlace = (
       placesAt(rim * scale, r),
     ),
   ];
+  // Both the "+" and a triangle are pressed, so what is pressed of the one
+  // keeps off the other.
+  const apart = AROUND_PLUS / scale;
+  const kept = marks.map((mark) => ({
+    x: mark.x - apart,
+    y: mark.y - apart,
+    width: mark.width + 2 * apart,
+    height: mark.height + 2 * apart,
+  }));
   let best = places[0];
   for (const reach of LINE_REACHES) {
-    const near = others(drawn, circle, reach).filter(
+    const near = [...others(drawn, circle, reach), ...kept].filter(
       (one) => into(middle.x, middle.y, rim + 40 / scale, one) > 0,
     );
     let least = Infinity;
