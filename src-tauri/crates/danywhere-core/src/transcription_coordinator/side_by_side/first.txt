@@ -7,6 +7,1194 @@
 # out alike.
 
 
+# another app while one of the user's keys is down
+
+ctrl+space, short, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 return shift+space shift+tab space tab
+   160 release ctrl+space        => [records]
+  1100 cancel                    => cancels the recording; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1200 finished                  => nothing
+
+ctrl+space, short, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 shift+tab tab
+   160 release ctrl+space        => [records]
+  1100 cancel                    => cancels the recording; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1200 finished                  => nothing
+
+ctrl+space, short, other end, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other end         => nothing
+   160 release ctrl+space        => [records, offers Insert]
+  1100 cancel                    => cancels the recording; [nothing]
+  1200 finished                  => nothing
+
+ctrl+space, long, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 return shift+space shift+tab space tab
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, long, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 shift+tab tab
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, long, other end, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other end         => nothing
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, short, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other keys        => nothing
+   160 release ctrl+space        => [records]; keys: escape f5
+  1100 cancel                    => cancels the recording; [nothing]; keys: f5
+  1200 finished                  => nothing
+
+ctrl+space, short, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other keys        => nothing
+   160 release ctrl+space        => [records]; keys: escape f5
+  1100 cancel                    => cancels the recording; [nothing]; keys: 
+  1200 finished                  => nothing
+
+ctrl+space, short, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other keys        => nothing
+   160 release ctrl+space        => [records]; keys: ctrl+alt+f5 escape
+  1100 cancel                    => cancels the recording; [nothing]; keys: ctrl+alt+f5
+  1200 finished                  => nothing
+
+ctrl+space, short, other keys, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => nothing
+   160 release ctrl+space        => [records, offers Insert]; keys: ctrl+alt+f5
+  1100 cancel                    => cancels the recording; [nothing]
+  1200 finished                  => nothing
+
+ctrl+space, long, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]; keys: f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, long, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]; keys: 
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, long, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]; keys: ctrl+alt+f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, long, other keys, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => nothing
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]; keys: ctrl+alt+f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, short, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   160 release ctrl+space        => [records]
+  1100 cancel                    => cancels the recording; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1200 finished                  => nothing
+
+ctrl+space, short, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   160 release ctrl+space        => [records]
+  1100 cancel                    => cancels the recording; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1200 finished                  => nothing
+
+ctrl+space, short, no instruction, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile no instruction    => nothing
+   160 release ctrl+space        => [records, offers Insert]
+  1100 cancel                    => cancels the recording; [nothing]
+  1200 finished                  => nothing
+
+ctrl+space, long, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, long, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+space, long, no instruction, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile no instruction    => nothing
+   560 release ctrl+space        => ends: as spoken, inserted, then " ", then key Enter; [at work]
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+space, short, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press space               => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other end         => nothing
+   160 release space             => the recording is dropped; the app gets space; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+space, short, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press space               => the app gets space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other end         => nothing
+   160 release space             => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+space, long, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press space               => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 return shift+space shift+tab space tab
+   560 release space             => ends: post-processed, inserted, then " ", then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+space, long, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press space               => the app gets space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other end         => nothing
+   560 release space             => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+space, short, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press space               => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other keys        => nothing
+   160 release space             => the recording is dropped; the app gets space; [nothing]; keys: f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+space, short, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press space               => the app gets space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: 
+   160 release space             => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+space, short, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press space               => the app gets space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: ctrl+alt+f5
+   160 release space             => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+space, long, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press space               => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release space             => ends: post-processed, inserted, then " ", then key Enter; [at work]; keys: f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+space, long, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press space               => the app gets space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: 
+   560 release space             => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+space, long, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press space               => the app gets space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: ctrl+alt+f5
+   560 release space             => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+space, short, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press space               => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile no instruction    => nothing
+   160 release space             => the recording is dropped; the app gets space; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+space, short, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press space               => the app gets space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile no instruction    => nothing
+   160 release space             => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+space, long, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press space               => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release space             => ends: post-processed, inserted, then " ", then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+space, long, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press space               => the app gets space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile no instruction    => nothing
+   560 release space             => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+space, short, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+space         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other end         => nothing
+   160 release shift+space       => the recording is dropped; the app gets shift+space; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+space, short, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+space         => the app gets shift+space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other end         => nothing
+   160 release shift+space       => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+space, long, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+space         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 return shift+space shift+tab space tab
+   560 release shift+space       => ends: post-processed, inserted, then " ", then key Shift+Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+shift+space, long, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+space         => the app gets shift+space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other end         => nothing
+   560 release shift+space       => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+space, short, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+space         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other keys        => nothing
+   160 release shift+space       => the recording is dropped; the app gets shift+space; [nothing]; keys: f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+space, short, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press shift+space         => the app gets shift+space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: 
+   160 release shift+space       => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+space, short, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+space         => the app gets shift+space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: ctrl+alt+f5
+   160 release shift+space       => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+space, long, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+space         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release shift+space       => ends: post-processed, inserted, then " ", then key Shift+Enter; [at work]; keys: f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+shift+space, long, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press shift+space         => the app gets shift+space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: 
+   560 release shift+space       => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+space, long, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+space         => the app gets shift+space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: ctrl+alt+f5
+   560 release shift+space       => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+space, short, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+space         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile no instruction    => nothing
+   160 release shift+space       => the recording is dropped; the app gets shift+space; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+space, short, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+space         => the app gets shift+space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile no instruction    => nothing
+   160 release shift+space       => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+space, long, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+space         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release shift+space       => ends: post-processed, inserted, then " ", then key Shift+Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+shift+space, long, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+space         => the app gets shift+space; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile no instruction    => nothing
+   560 release shift+space       => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+return, short, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other end         => nothing
+   160 release return            => the recording is dropped; the app gets return; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+return, short, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press return              => the app gets return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other end         => nothing
+   160 release return            => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+return, long, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 return shift+space shift+tab space tab
+   560 release return            => ends: post-processed, inserted, then "\n\n"; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+return, long, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press return              => the app gets return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other end         => nothing
+   560 release return            => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+return, short, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other keys        => nothing
+   160 release return            => the recording is dropped; the app gets return; [nothing]; keys: f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+return, short, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press return              => the app gets return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: 
+   160 release return            => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+return, short, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press return              => the app gets return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: ctrl+alt+f5
+   160 release return            => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+return, long, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release return            => ends: post-processed, inserted, then "\n\n"; [at work]; keys: f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+return, long, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press return              => the app gets return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: 
+   560 release return            => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+return, long, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press return              => the app gets return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: ctrl+alt+f5
+   560 release return            => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+return, short, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile no instruction    => nothing
+   160 release return            => the recording is dropped; the app gets return; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+return, short, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press return              => the app gets return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile no instruction    => nothing
+   160 release return            => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+return, long, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release return            => ends: post-processed, inserted, then "\n\n"; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+return, long, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press return              => the app gets return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile no instruction    => nothing
+   560 release return            => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+ctrl+return, short, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+return         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other end         => nothing
+   160 release ctrl+return       => the recording is dropped; the app gets ctrl+return; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, short, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 shift+tab tab
+   160 release ctrl+return       => the recording is dropped; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, short, other end, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other end         => nothing
+   160 release ctrl+return       => the recording is dropped; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, long, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+return         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 return shift+space shift+tab space tab
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, long, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 shift+tab tab
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, long, other end, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other end         => nothing
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, short, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+return         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other keys        => nothing
+   160 release ctrl+return       => the recording is dropped; the app gets ctrl+return; [nothing]; keys: f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, short, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other keys        => nothing
+   160 release ctrl+return       => the recording is dropped; [nothing]; keys: 
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, short, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other keys        => nothing
+   160 release ctrl+return       => the recording is dropped; [nothing]; keys: ctrl+alt+f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, short, other keys, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => nothing
+   160 release ctrl+return       => the recording is dropped; [nothing]; keys: ctrl+alt+f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, long, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+return         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]; keys: f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, long, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]; keys: 
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, long, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]; keys: ctrl+alt+f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, long, other keys, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => nothing
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]; keys: ctrl+alt+f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, short, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+return         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile no instruction    => nothing
+   160 release ctrl+return       => the recording is dropped; the app gets ctrl+return; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, short, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   160 release ctrl+return       => the recording is dropped; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, short, no instruction, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile no instruction    => nothing
+   160 release ctrl+return       => the recording is dropped; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+return, long, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+return         => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, long, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+return, long, no instruction, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+return         => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile no instruction    => nothing
+   560 release ctrl+return       => ends: post-processed, inserted, then key Enter; [at work]
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, short, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+shift+return   => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other end         => nothing
+   160 release ctrl+shift+return => the recording is dropped; the app gets ctrl+shift+return; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, short, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 shift+tab tab
+   160 release ctrl+shift+return => the recording is dropped; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, short, other end, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other end         => nothing
+   160 release ctrl+shift+return => the recording is dropped; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, long, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+shift+return   => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 return shift+space shift+tab space tab
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, long, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other end         => keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape f6 shift+tab tab
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, long, other end, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other end         => nothing
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, short, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+shift+return   => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other keys        => nothing
+   160 release ctrl+shift+return => the recording is dropped; the app gets ctrl+shift+return; [nothing]; keys: f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, short, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other keys        => nothing
+   160 release ctrl+shift+return => the recording is dropped; [nothing]; keys: 
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, short, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile other keys        => nothing
+   160 release ctrl+shift+return => the recording is dropped; [nothing]; keys: ctrl+alt+f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, short, other keys, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => nothing
+   160 release ctrl+shift+return => the recording is dropped; [nothing]; keys: ctrl+alt+f5
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, long, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+shift+return   => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]; keys: f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, long, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]; keys: 
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, long, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile other keys        => nothing
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]; keys: ctrl+alt+f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, long, other keys, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => nothing
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]; keys: ctrl+alt+f5
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, short, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+shift+return   => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile no instruction    => nothing
+   160 release ctrl+shift+return => the recording is dropped; the app gets ctrl+shift+return; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, short, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   100 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   160 release ctrl+shift+return => the recording is dropped; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, short, no instruction, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile no instruction    => nothing
+   160 release ctrl+shift+return => the recording is dropped; [nothing]
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+ctrl+shift+return, long, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press ctrl+shift+return   => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, long, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   500 profile no instruction    => keys: ctrl+return ctrl+shift+return ctrl+space escape return shift+return shift+space space
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+ctrl+shift+return, long, no instruction, let go of, the user's keys
+  on linux with handy-keys, linux with tauri
+  from part 4
+     0 press ctrl+shift+return   => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile no instruction    => nothing
+   560 release ctrl+shift+return => ends: post-processed, inserted, then key Shift+Enter; [at work]
+  1500 cancel                    => cancels the dictation at work; [nothing]
+  1600 finished                  => nothing
+
+shift+return, short, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other end         => nothing
+   160 release shift+return      => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+return, short, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other end         => nothing
+   160 release shift+return      => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+return, long, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   500 profile other end         => nothing
+   560 release shift+return      => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+return, long, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other end         => nothing
+   560 release shift+return      => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+return, short, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other keys        => keys: f5
+   160 release shift+return      => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+return, short, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: 
+   160 release shift+return      => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+return, short, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: ctrl+alt+f5
+   160 release shift+return      => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+return, long, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   500 profile other keys        => keys: f5
+   560 release shift+return      => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+return, long, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: 
+   560 release shift+return      => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+return, long, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: ctrl+alt+f5
+   560 release shift+return      => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+return, short, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile no instruction    => nothing
+   160 release shift+return      => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+return, short, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile no instruction    => nothing
+   160 release shift+return      => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+shift+return, long, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   500 profile no instruction    => nothing
+   560 release shift+return      => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+shift+return, long, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press shift+return        => the app gets shift+return; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile no instruction    => nothing
+   560 release shift+return      => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+tab, short, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other end         => nothing
+   160 release tab               => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+tab, short, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other end         => nothing
+   160 release tab               => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+tab, long, other end, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   500 profile other end         => nothing
+   560 release tab               => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+tab, long, other end, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other end         => nothing
+   560 release tab               => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+tab, short, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile other keys        => keys: f5
+   160 release tab               => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+tab, short, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: 
+   160 release tab               => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+tab, short, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile other keys        => keys: ctrl+alt+f5
+   160 release tab               => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+tab, long, other keys, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   500 profile other keys        => keys: f5
+   560 release tab               => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+tab, long, other keys, let go of, the user's keys
+  on macos with tauri
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: 
+   560 release tab               => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+tab, long, other keys, let go of, the user's keys
+  on windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile other keys        => keys: ctrl+alt+f5
+   560 release tab               => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+tab, short, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   100 profile no instruction    => nothing
+   160 release tab               => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+tab, short, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   100 profile no instruction    => nothing
+   160 release tab               => nothing
+  1100 cancel                    => nothing
+  1200 finished                  => nothing
+
+tab, long, no instruction, let go of, the user's keys
+  on macos with handy-keys
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+   500 profile no instruction    => nothing
+   560 release tab               => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+tab, long, no instruction, let go of, the user's keys
+  on macos with tauri, windows with handy-keys, windows with tauri, linux with handy-keys, linux with tauri
+  from part 4
+     0 press tab                 => the app gets tab; [nothing]; keys: ctrl+return ctrl+shift+return ctrl+space
+   500 profile no instruction    => nothing
+   560 release tab               => nothing
+  1500 cancel                    => nothing
+  1600 finished                  => nothing
+
+
 # the factory's keys
 
 A1 escape with the key held, factory

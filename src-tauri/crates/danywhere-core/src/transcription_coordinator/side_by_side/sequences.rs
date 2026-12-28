@@ -76,6 +76,18 @@ pub(super) fn first(platform: KeyPlatform, library: KeyboardImplementation) -> &
     MADE[nr(platform, library)].get_or_init(|| each_first(platform, library))
 }
 
+/// Every key the user's lists have, the same on each system.
+const THE_USERS_KEYS: [&str; 8] = [
+    "ctrl+space",
+    "space",
+    "shift+space",
+    "return",
+    "ctrl+return",
+    "ctrl+shift+return",
+    "shift+return",
+    "tab",
+];
+
 fn each_first(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Group> {
     let promised = [
         ("A1 escape with the key held", "0 press $key, 500 escape, 700 press f9, 900 release $key, 1000 release f9"),
@@ -151,7 +163,24 @@ fn each_first(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Gro
             ("a start drawn to show at a key held back, held", "0 press ctrl+x, 1000 release ctrl+x, 1500 press ctrl+space, 1560 release ctrl+space, 2000 finished"),
         ],
     ));
+    // Another app comes to the front while one of the user's keys is down.
+    let of_the_user = users(platform, library);
+    let mut elsewhere = Vec::new();
+    for keys in THE_USERS_KEYS {
+        for (profile, _) in PROFILES.iter().take(3) {
+            for (change, held) in [(100, "short"), (500, "long")] {
+                let name = format!("{keys}, {held}, {profile}, let go of");
+                let (up, end) = (change + 60, change + 1_000);
+                let words = format!("0 press {keys}, {change} profile {profile}, {up} release {keys}, {end} cancel, {} finished", end + 100);
+                elsewhere.push(sequence(&of_the_user, &name, &words));
+            }
+        }
+    }
     vec![
+        Group {
+            name: "another app while one of the user's keys is down",
+            sequences: elsewhere,
+        },
         Group {
             name: "the factory's keys",
             sequences: played(&as_new(platform, library), &of_the_factory),
@@ -588,12 +617,13 @@ pub(super) fn meant(
         one("10", &users, "tapped, ctrl+tab", "0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+tab, 1060 release ctrl+tab, 1500 press return, 1560 release return, 2000 finished"),
         one("11", &users, "shift+space held, shift+return", "0 press shift+space, 1000 press shift+return, 1060 release shift+return, 1500 release shift+space, 2000 finished"),
         one("15", &new, "the cross while the key is down, and another app", "0 press $key, 500 cancel, 700 profile other keys, 1000 release $key"),
-        one("A", &release, "a key that starts once it goes up, and the cross", "0 press ctrl+f8, 60 release ctrl+f8, 1000 cancel, 1500 press $key, 1560 release $key, 2000 press ctrl+f8, 2060 release ctrl+f8, 2500 to rest, 3000 press $key, 3060 release $key"),
-        one("B", &new, "it breaks while one is worked on, and the next is begun before that one's end", &format!("{AT_WORK}, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished, 3000 press $key, 3060 release $key, 4000 press $key, 4060 release $key")),
+        one("19", &release, "a key that starts once it goes up, and the cross", "0 press ctrl+f8, 60 release ctrl+f8, 1000 cancel, 1500 press $key, 1560 release $key, 2000 press ctrl+f8, 2060 release ctrl+f8, 2500 to rest, 3000 press $key, 3060 release $key"),
+        one("20", &new, "it breaks while one is worked on, and the next is begun before that one's end", &format!("{AT_WORK}, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished, 3000 press $key, 3060 release $key, 4000 press $key, 4060 release $key")),
         one("16", &undrawn, "held on, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 5000 press v, 5060 release v, 6000 press ctrl+space, 6060 release ctrl+space, 7000 finished"),
+        one("18", &new, "a tap, and another 20 ms after it", "0 press $key, 30 release $key, 50 press $key, 80 release $key, 1000 cancel"),
         one("17", &once_held, "held past its hold time", "0 press ctrl+f8, 1000 release ctrl+f8, 1500 press $key, 1560 release $key, 2000 finished"),
-        one("D", &new, "the instruction's key let go of, and another key within 50 ms", "0 press $key, 60 release $key, 500 press $spoken, 1000 release $spoken, 1020 press v, 1080 release v, 1500 finished"),
-        one("E", &release, "a start at a release, and its end key within 50 ms", "0 press ctrl+f8, 500 release ctrl+f8, 520 press $key, 580 release $key, 1500 finished"),
+        one("12", &new, "the instruction's key let go of, and another key within 50 ms", "0 press $key, 60 release $key, 500 press $spoken, 1000 release $spoken, 1020 press v, 1080 release v, 1500 finished"),
+        one("13", &release, "a start at a release, and its end key within 50 ms", "0 press ctrl+f8, 500 release ctrl+f8, 520 press $key, 580 release $key, 1500 finished"),
     ]
 }
 

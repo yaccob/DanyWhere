@@ -31,6 +31,8 @@ impl Desk {
         let runner = Shared::of(app);
         self.board = PhaseBoard::default();
         self.control = Some(Box::new(Control::new(runner, self.board.clone())));
+        // As the app tells it at its start (`profile_sync::tell_the_rules`).
+        self.command(Command::WorkflowChanged);
         self
     }
 

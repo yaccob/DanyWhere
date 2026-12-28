@@ -31,6 +31,13 @@ pub(super) fn kinds(modifiers: Modifiers) -> u8 {
         .fold(0, |kinds, (bit, _)| kinds | 1 << bit)
 }
 
+/// The modifiers of `kinds`, either side of each.
+pub(super) fn of_kinds(kinds: u8) -> Modifiers {
+    let bits = KINDS.iter().enumerate();
+    bits.filter(|(bit, _)| kinds & 1 << bit != 0)
+        .fold(Modifiers::empty(), |all, (_, kind)| all | *kind)
+}
+
 impl Keys {
     /// The keys of `combo`, if it reads as a combination.
     pub(crate) fn of(combo: &str) -> Option<Self> {

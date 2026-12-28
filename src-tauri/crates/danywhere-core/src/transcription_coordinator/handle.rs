@@ -34,6 +34,7 @@ pub struct TranscriptionCoordinator {
     pub(super) tx: Sender<Command>,
     /// DanyWhere: the dictation's phase as the thread last published it.
     board: PhaseBoard,
+    who: DecidedBy,
 }
 
 impl TranscriptionCoordinator {
@@ -85,7 +86,13 @@ impl TranscriptionCoordinator {
             debug!("Transcription coordinator exited");
         });
 
-        Self { tx, board }
+        Self { tx, board, who }
+    }
+
+    /// DanyWhere: whether the run by the workflow's rules decides, and so
+    /// what is registered (`workflow::registration::by_state`).
+    pub fn goes_by_rules(&self) -> bool {
+        self.who == DecidedBy::Rules
     }
 
     /// DanyWhere: the dictation's phase now, as the coordinator published

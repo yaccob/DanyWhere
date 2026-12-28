@@ -353,12 +353,27 @@ pub fn view(
     platform: KeyPlatform,
     wayland: bool,
 ) -> Option<WorkflowView> {
+    view_by(settings, scope, platform, wayland, false)
+}
+
+/// [`view`], where the run by the rules decides or not (`by_rules`), which
+/// says which keys are heard.
+pub fn view_by(
+    settings: &AppSettings,
+    scope: &Scope,
+    platform: KeyPlatform,
+    wayland: bool,
+    by_rules: bool,
+) -> Option<WorkflowView> {
     let library = settings.keyboard_implementation;
     let keys_unheard = keys_unheard(library, platform, wayland);
     let drawn_with = super::stored::library_stored_for(settings, platform);
     let (values, made) = that_runs(settings, scope, platform)?;
     let heard = match keys_unheard {
         Some(_) => HashSet::new(),
+        None if by_rules => {
+            super::registration::by_state::heard(&values, &made, platform, drawn_with)
+        }
         None => super::registration::heard(&values, &made, platform, drawn_with),
     };
     let ends_never_heard: Vec<(String, String)> = match keys_unheard {

@@ -113,10 +113,6 @@ impl PartialEq for Word {
 pub(in super::super) struct Told {
     pub now: u64,
     pub words: Vec<(u64, Word)>,
-    /// This kind goes unheard, or is heard a moment late: the mistakes a
-    /// test puts in.
-    deaf_to: Option<Kind>,
-    late_with: Option<Kind>,
 }
 
 impl App {
@@ -125,14 +121,7 @@ impl App {
     }
 
     fn hears(&mut self, word: Word) {
-        let kind = Some(word.kind());
-        if self.told.deaf_to != kind {
-            let late = match self.told.late_with == kind {
-                true => GRACE_MS + 1,
-                false => 0,
-            };
-            self.told.words.push((self.told.now + late, word));
-        }
+        self.told.words.push((self.told.now, word));
     }
 }
 
@@ -231,6 +220,9 @@ impl Clone for Both {
 #[derive(Default)]
 pub(super) struct Found {
     kinds: BTreeMap<Kind, (usize, Vec<Does>, String)>,
+    /// The mistakes a test looks for: a word left out, or late; each goes
+    /// from here once it is found.
+    missed: BTreeSet<(Kind, Mistake)>,
     /// How often [`meant`] says so.
     meant: BTreeMap<Kind, usize>,
 }
@@ -251,7 +243,12 @@ impl Found {
     pub(super) fn hold(&mut self, both: &mut Both, done: &[Does]) {
         let mut last = both.clone();
         last.each(|desk| desk.until(desk.now + 5_000));
-        for (kind, how) in apart(&last.old.words(), &last.new.words()) {
+        let (old, new) = (last.old.words(), last.new.words());
+        self.missed.retain(|(kind, mistake)| {
+            let words = mistake.of(*kind, &new);
+            !apart(&old, &words).iter().any(|(found, _)| found == kind)
+        });
+        for (kind, how) in apart(&old, &new) {
             if !both.known.insert(kind) {
                 continue;
             }
@@ -535,49 +532,55 @@ fn without_an_end(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
     edited(&settings, DEFAULT_PROFILE_ID, gone.collect(), platform)
 }
 
+/// What a run could do wrong with a word.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Mistake {
+    LeavesOut,
+    IsLate,
+}
+
+impl Mistake {
+    /// `words` with every one of `kind` told so.
+    fn of(self, kind: Kind, words: &[(u64, Word)]) -> Vec<(u64, Word)> {
+        let of_it = |word: &Word| word.kind() == kind;
+        let mut words = words.to_vec();
+        match self {
+            Self::LeavesOut => words.retain(|(_, word)| !of_it(word)),
+            Self::IsLate => {
+                let late = words.iter_mut().filter(|(_, word)| of_it(word));
+                late.for_each(|(ms, _)| *ms += GRACE_MS + 1);
+            }
+        }
+        words
+    }
+}
+
 /// Every word a run left out, or said a moment late, is found.
 #[test]
 fn a_word_left_out_or_late_is_found_whichever_it_is() {
     type Made = Box<dyn Fn(AppSettings, KeyPlatform) -> AppSettings>;
     type Machine = (KeyPlatform, KeyboardImplementation);
-    let all = With {
-        escape: true,
+    let installs = With {
         installs: true,
         ..KEYS_ALONE
     };
     // The page of Linux edits no other system's workflow.
     let setups: Vec<(Machine, Made, With)> = vec![
         (MACOS, Box::new(|settings, _| settings), KEYS_ALONE),
-        (LINUX, Box::new(the_user_s), all),
+        (LINUX, Box::new(|settings, _| settings), installs),
         (LINUX, Box::new(on_the_defaults(the_example)), KEYS_ALONE),
         (LINUX, Box::new(without_an_end), KEYS_ALONE),
     ];
-    let mistakes: [fn(&mut Told, Kind); 2] = [
-        |told, kind| told.deaf_to = Some(kind),
-        |told, kind| told.late_with = Some(kind),
-    ];
-    for kind in KINDS {
-        for puts_in in mistakes {
-            let found = setups.iter().any(|(machine, made, with)| {
-                let desk = desk_of(*machine, made);
-                let both = Both::at(&desk, *with);
-                puts_in(&mut both.new.shared.app().told, kind);
-                let mut found = Compared::default();
-                let (keys, mut done) = (keys_of(&desk), Vec::new());
-                go(
-                    both,
-                    &keys,
-                    3,
-                    *with,
-                    &mut done,
-                    &mut Vec::new(),
-                    &mut found,
-                );
-                found.told.kinds.contains_key(kind)
-            });
-            assert!(found, "{kind} is never looked at");
-        }
+    let of = |kind| [Mistake::LeavesOut, Mistake::IsLate].map(|mistake| (kind, mistake));
+    let mut missed: BTreeSet<_> = KINDS.into_iter().flat_map(of).collect();
+    for (machine, made, with) in setups {
+        let desk = desk_of(machine, made);
+        let mut found = Compared::default();
+        found.told.missed = missed;
+        every(&desk, &keys_of(&desk), 3, with, &mut found);
+        missed = found.told.missed;
     }
+    assert!(missed.is_empty(), "never found: {missed:?}");
 }
 
 // ---- Three things that are no key --------------------------------------------

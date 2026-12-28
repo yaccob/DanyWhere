@@ -9,6 +9,7 @@ mod fingers;
 mod invented;
 mod rules;
 mod second;
+mod twice;
 
 /// The hold time the workflow waits for in these tests, wherever it is.
 const HOLD: u64 = 300;

@@ -191,6 +191,11 @@ impl ByRules {
             true => LostRelease::StillHeld,
             false => LostRelease::ReleaseFirst,
         });
+        if let Some(ready) = &self.ready {
+            let waits = ready.evaluator.release_waits(&self.place);
+            let waits = waits.iter().map(|(keys, waits)| (keys.as_str(), *waits));
+            self.reports.set_waits(waits);
+        }
     }
 
     /// The recording goes on in the workflow of `kept`, or stays.
