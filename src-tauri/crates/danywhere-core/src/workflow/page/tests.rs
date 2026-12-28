@@ -10,6 +10,17 @@ fn platform() -> KeyPlatform {
     crate::settings::system_platform()
 }
 
+/// Whether `circle` is rest, or only waits for the keys still down to go up
+/// before it, as every end of a complete workflow by a press does.
+fn rests(exits: &[EditableExit], circle: u32) -> bool {
+    let mut out = exits.iter().filter(|exit| exit.from == circle).peekable();
+    circle == 0
+        || out.peek().is_some()
+            && out.all(|exit| {
+                exit.on == "release" && exit.steps == json!([]) && rests(exits, exit.to)
+            })
+}
+
 /// The defaults' exit that ends a running recording with a press.
 fn press_end(editing: &WorkflowEditing) -> EditableExit {
     editing
@@ -18,7 +29,7 @@ fn press_end(editing: &WorkflowEditing) -> EditableExit {
         .find(|exit| {
             exit.on == "press"
                 && exit.from != 0
-                && exit.to == 0
+                && rests(&editing.exits, exit.to)
                 && exit.steps[0]["do"] == json!("stop_recording")
         })
         .cloned()
@@ -455,7 +466,10 @@ fn the_defaults_starting_picture_comes_back_whatever_keys_the_lists_hold_now() {
 mod beside;
 mod defaults;
 mod no_library;
+mod numbers;
 mod previous;
+mod taking_away;
+mod to_be_continued;
 mod unheard_ends;
 
 /// The entry of the lists an exit of `page` stands for, by list and id.
@@ -508,7 +522,7 @@ fn an_end_names_the_entry_of_the_lists_its_name_is_kept_in() {
     }
     // Only exits that end a recording name one; a start or a cut doesn't.
     for exit in &page.exits {
-        let ends = exit.to == 0 && exit.steps[0]["do"] == json!("stop_recording");
+        let ends = rests(&page.exits, exit.to) && exit.steps[0]["do"] == json!("stop_recording");
         if exit.entry.is_some() {
             assert!(ends, "exit {} names an entry but ends nothing", exit.id);
         }

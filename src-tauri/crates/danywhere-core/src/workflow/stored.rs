@@ -71,7 +71,7 @@
 //! ([`super::complete`]): here ([`completed`], [`edit_layer`]) and where it is
 //! asked what runs ([`runs`]). A read never writes it back so; the next
 //! change a person makes stores it complete, and its undo the older one.
-//! Off until the run carries it out (`complete::WHEN_READ`).
+//! Only where the run by the rules decides (`complete::switched_on`).
 //!
 //! The starting picture ([`start_over`]) is the defaults' in a profile and
 //! the factory's in the defaults.

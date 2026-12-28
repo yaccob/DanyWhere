@@ -10,7 +10,13 @@ import { join } from "node:path";
 import type { CircleName, WorkflowView } from "@/bindings";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
-import { AROUND_PLUS, plusPlace, type PlusAt } from "./addPlace";
+import {
+  AROUND_PLUS,
+  circleWithName,
+  plusPlace,
+  type PlusAt,
+} from "./addPlace";
+import { placeField } from "./placeField";
 
 const views = JSON.parse(
   readFileSync(join(import.meta.dir, "testdata/views.json"), "utf8"),
@@ -127,6 +133,21 @@ assert.ok(looked > 1000, String(looked));
 // As large as it is meant to be nearly everywhere.
 assert.ok(smaller < looked / 30, `${smaller} of ${looked}`);
 assert.ok(covering < looked / 100, `${covering} of ${looked}`);
+
+// A field opened at a circle leaves its name free too, wherever it has room.
+const at = { x: 300, y: 40, width: 36, height: 36 };
+assert.deepEqual(circleWithName({ at }), at);
+const named = circleWithName({ at, name: "Dictate" });
+assert.ok(named.x < at.x && named.width > at.width);
+assert.equal(named.y, at.y);
+assert.ok(named.height >= at.height + 16);
+const { top, covers } = placeField({
+  box: named,
+  field: { width: 300, height: 400 },
+  frame: { width: 1000, height: 700 },
+  stays: "whole",
+});
+assert.ok(top >= named.y + named.height && !covers, String(top));
 
 console.log(
   `the "+" at ${looked} circles, ${smaller} smaller, ${covering} on a line: ok`,

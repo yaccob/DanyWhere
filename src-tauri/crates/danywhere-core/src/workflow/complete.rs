@@ -23,10 +23,15 @@
 //! other key" ([`OTHER_KEY`]) has no release a workflow could name, so it
 //! doesn't count.
 //!
-//! The run doesn't know such circles yet: another start key does nothing in
-//! them, and the tray and the overlay would tell of a new circle after every
-//! dictation. Until it carries out the complete workflow, nothing is
-//! completed as it is read ([`WHEN_READ`]).
+//! The coordinator doesn't know such circles: another start key does nothing
+//! in them, and the tray and the overlay would tell of a new circle after
+//! every dictation. So a workflow is completed as it is read only where the
+//! run by the rules decides the dictations ([`switched_on`]), which carries
+//! out the complete one: what the page, the checks and the picture have is
+//! what runs.
+//!
+//! Where the coordinator decides, a file's complete workflow is read as it
+//! was before ([`changing::older`]): the way back.
 //!
 //! A workflow is completed once: what [`COMPLETE`] marks stays as it is, or a
 //! release a person took away would be back with the next read.
@@ -41,25 +46,25 @@ use super::model::{Action, Exit, Extra, On, Workflow, OTHER_KEY, REST};
 use super::walk::Walk;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
+use crate::transcription_coordinator::DecidedBy;
 
 /// The field that says a workflow was completed, with the numbers of the
 /// circles that were made for it.
 pub const COMPLETE: &str = "complete";
 
-/// The one switch: whether a workflow is completed as it is read, and those
-/// the lists and the templates make with it. Off until the run carries out
-/// the complete workflow (`transcription_coordinator/workflow_waiting_tests.rs`
-/// says what is missing).
-const WHEN_READ: bool = false;
-
 /// With more keys than a hand holds down an exit stays as it is.
 const MOST_DOWN: usize = 6;
 
-/// `workflow` as it is used once read: complete, and marked so; as it is
-/// where it is marked already, and while [`WHEN_READ`] is off.
+/// `workflow` as it is used once read. Where the rules decide
+/// ([`switched_on`]): complete, and marked so; as it is where it is marked
+/// already. Where the coordinator decides: as it is, and one marked without
+/// what completing made ([`changing::older`]).
 pub fn whole(workflow: &Workflow) -> Workflow {
     if is_marked(workflow) {
-        return workflow.clone();
+        return match switched_on() {
+            true => workflow.clone(),
+            false => changing::older(workflow),
+        };
     }
     anew(workflow)
 }
@@ -72,44 +77,46 @@ pub fn anew(workflow: &Workflow) -> Workflow {
     complete(workflow)
 }
 
-/// Whether a workflow is completed as it is read ([`WHEN_READ`]).
+/// Whether a workflow is completed as it is read, and those the lists and the
+/// templates make with it: where the run by the rules decides, as chosen at
+/// the start ([`DecidedBy::chosen`]).
 pub fn switched_on() -> bool {
-    #[cfg(test)]
-    if testing::is_on() {
-        return true;
-    }
-    WHEN_READ
+    DecidedBy::chosen() == DecidedBy::Rules
 }
 
-/// The switch on for one test.
+/// The switch on or off for one test, and what tests ask of a complete
+/// workflow.
 #[cfg(test)]
 pub(crate) mod testing {
-    use std::cell::Cell;
-
-    thread_local!(static ON: Cell<bool> = const { Cell::new(false) });
-
-    pub(super) fn is_on() -> bool {
-        ON.get()
-    }
+    use super::{DecidedBy, Exit, On, Workflow, REST};
 
     /// Why `workflow` stays as it was, if it does.
-    pub(crate) fn stays(workflow: &super::Workflow) -> Option<String> {
+    pub(crate) fn stays(workflow: &Workflow) -> Option<String> {
         let kept = super::completed(workflow).err()?;
         Some(format!("{kept:?}"))
     }
 
+    /// Whether `circle` is rest for a test that looks for what leads there:
+    /// rest itself, or a circle that only waits for the keys still down to go
+    /// up before it. So a test finds an end in a complete workflow and in an
+    /// older one alike.
+    pub(crate) fn rests(exits: &[Exit], circle: u32) -> bool {
+        let mut out = exits.iter().filter(|exit| exit.from == circle).peekable();
+        circle == REST
+            || out.peek().is_some()
+                && out.all(|exit| {
+                    exit.on == On::Release && exit.steps.is_empty() && rests(exits, exit.to)
+                })
+    }
+
     /// Runs `check` on this thread as it is with the switch on.
-    pub(crate) fn switched_on(check: impl FnOnce()) {
-        // Off again after a test that panics, too.
-        struct Off;
-        impl Drop for Off {
-            fn drop(&mut self) {
-                ON.set(false);
-            }
-        }
-        let _off = Off;
-        ON.set(true);
-        check();
+    pub(crate) fn switched_on<T>(check: impl FnOnce() -> T) -> T {
+        DecidedBy::Rules.while_it_decides(check)
+    }
+
+    /// Runs `check` on this thread as it is with the switch off.
+    pub(crate) fn switched_off<T>(check: impl FnOnce() -> T) -> T {
+        DecidedBy::Coordinator.while_it_decides(check)
     }
 }
 
@@ -501,6 +508,8 @@ impl Ids {
         format!("x{}", self.last)
     }
 }
+
+pub(super) mod changing;
 
 #[cfg(test)]
 mod tests;

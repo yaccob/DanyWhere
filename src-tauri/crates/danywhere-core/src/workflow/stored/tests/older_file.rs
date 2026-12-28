@@ -82,6 +82,44 @@ fn exits(stored: &Value) -> Vec<Exit> {
     Workflow::from_json(stored).unwrap().exits
 }
 
+/// Whoever decides the dictations (`DecidedBy`), the page, the checks and the
+/// picture have the workflow that one runs: the complete one where the rules
+/// decide, else the one the file has.
+#[test]
+fn the_page_the_checks_and_the_picture_have_what_the_one_who_decides_runs() {
+    use crate::profile_layers::Scope;
+    use crate::transcription_coordinator::DecidedBy;
+    use crate::workflow::{complete::complete, diagram::diagram, page, view};
+    for platform in SYSTEMS {
+        for changed in [false, true] {
+            let mut settings = older(platform, changed);
+            settle(&mut settings, platform, None);
+            let as_stored = Workflow::from_json(&stored_in(&settings)).unwrap();
+            let whole = complete(&as_stored);
+            assert!(whole.exits.len() > as_stored.exits.len());
+            for (who, runs) in [
+                (DecidedBy::Coordinator, &as_stored),
+                (DecidedBy::CoordinatorBesideRules, &as_stored),
+                (DecidedBy::Rules, &whole),
+            ] {
+                let what = format!("{platform:?}, changed: {changed}, {who:?}");
+                who.while_it_decides(|| {
+                    let page = page::editing(&settings, &Scope::Defaults, platform).unwrap();
+                    let boxes: Vec<&String> = page.exits.iter().map(|exit| &exit.id).collect();
+                    let ids: Vec<&String> = runs.exits.iter().map(|exit| &exit.id).collect();
+                    assert_eq!(boxes, ids, "the page, {what}");
+                    let view = view::view(&settings, &Scope::Defaults, platform, false).unwrap();
+                    assert!(view.diagram == diagram(runs), "the picture, {what}");
+                    let values = settings.default_values.clone().unwrap();
+                    let kept = make(&values, settings.hold_threshold_ms, platform, LIBRARY);
+                    assert!(kept.runs, "{what}");
+                    assert_eq!(kept.made.workflow.exits, runs.exits, "the checks, {what}");
+                });
+            }
+        }
+    }
+}
+
 /// F7 ends the recording that runs on as the start key does.
 fn one_more_end(settings: &AppSettings) -> Edit {
     let end = exits(&stored_in(settings))
@@ -247,9 +285,10 @@ fn ones_that_stay() -> [(&'static str, Vec<Exit>); 3] {
             "Loses(\"d0\")",
             vec![release(1, "ctrl+space", REST, ending())],
         ),
-        // Every way back to rest starts again as the key goes up.
+        // The same into the recording T starts: every way back to rest would
+        // start again as the key goes up.
         (
-            "Brings(\"no-way-to-rest\")",
+            "Brings(\"release-without-press\")",
             with_f9(release(REST, "ctrl+f9", 13, start())),
         ),
     ]
