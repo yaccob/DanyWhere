@@ -459,6 +459,53 @@ pub(super) fn instructs_once_held(
     changed("instructs-once-held", platform, library, edits)
 }
 
+/// ⌃F8 only starts: however long it was down, its recording runs on once it
+/// goes up. Held for its hold time, F9 goes on to the instruction with both
+/// down. That runs on where ⌃F8 goes up first; where F9 does, ⌃F8 ends it.
+/// It starts at rest, or `once_switched` in the state F7 leads to.
+pub(super) fn starts_and_ends_alone(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    once_switched: bool,
+) -> Arc<Setup> {
+    let settings = factory(platform, library);
+    let end = end_of_the_instruction(&settings, platform);
+    let cut = the_cut(&settings, platform);
+    let free = Target::Circle(known(&settings, platform).free);
+    let [held, both, only_f9, only_f8] = [2, 3, 4, 5].map(Target::New);
+    let like = |from: Target, on: On, keys: &str, to: Target, like: &Exit| Edit::AddExit {
+        from,
+        on,
+        keys: Some(keys.to_string()),
+        ms: None,
+        to,
+        steps: like.steps.clone(),
+        like: Some(like.id.clone()),
+    };
+    let (name, from) = match once_switched {
+        true => ("starts-and-ends-alone-once-switched", Target::New(6)),
+        false => ("starts-and-ends-alone", REST_),
+    };
+    let mut edits = vec![
+        doing(
+            exit(from, On::Press, "ctrl+f8", TWO),
+            &[Action::StartRecording],
+        ),
+        exit(TWO, On::Release, "ctrl+f8", free),
+        exit(TWO, On::Time, "ctrl+f8", held),
+        exit(held, On::Release, "ctrl+f8", free),
+        like(held, On::Press, "f9", both, &cut),
+        exit(both, On::Release, "ctrl+f8", only_f9),
+        exit(only_f9, On::Release, "f9", Target::Circle(end.from)),
+        exit(both, On::Release, "f9", only_f8),
+        like(only_f8, On::Release, "ctrl+f8", REST_, &end),
+    ];
+    if once_switched {
+        edits.insert(0, exit(REST_, On::Press, "f7", from));
+    }
+    changed(name, platform, library, edits)
+}
+
 /// F8 ends a spoken instruction, and does nothing in a text.
 pub(super) fn f8_in_the_instruction(
     platform: KeyPlatform,

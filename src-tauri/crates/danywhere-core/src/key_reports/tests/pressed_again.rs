@@ -289,3 +289,24 @@ fn before_its_hold_time_too_a_key_can_go_up_only_by_itself() {
         assert_eq!(events.len(), 2, "{events:?}");
     }
 }
+
+#[test]
+fn a_press_can_be_the_release_of_every_key() {
+    let after_ms = QUIET_MS;
+    let mut reports = KeyReports::new(LostRelease::StillHeld);
+    reports.set_waits([("f2", Waits::Long), ("f3", Waits::No)]);
+    for report in [
+        down(0, "f2"),
+        down(1_000, "f3"),
+        down(300_000, "shift+f2"),
+        up(300_060, "shift+f2"),
+    ] {
+        reports.press(report, Again::EveryMissingRelease { after_ms });
+    }
+    let events = take(&mut reports, 400_000, None);
+    assert_eq!(
+        events[2..],
+        ["300060 release f3", "300060 release f2"].map(String::from)
+    );
+    assert!(reports.down().is_empty());
+}

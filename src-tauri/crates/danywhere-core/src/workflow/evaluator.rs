@@ -24,6 +24,7 @@ use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
 use super::rules::{
     event_id, rules, CutWith, KeyIs, Leads, Lost, Recording, Then, Unanswered, Unless, Whose,
 };
+use super::states::{drives, without_recording, Drives};
 
 /// Where a workflow is: a state and the keys down.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
@@ -266,6 +267,8 @@ pub struct Evaluator {
     cut_with: CutWith,
     /// The modifiers, by kind, of each key that holds a recording.
     holding: Vec<u8>,
+    /// The starts whose key holds nothing ([`only_starts`]).
+    only_starts: Vec<(u32, String)>,
 }
 
 /// What `event` at `at_ms` does in `workflow` at `place`.
@@ -302,6 +305,7 @@ impl Evaluator {
                 .into_iter()
                 .map(super::keys::kinds)
                 .collect(),
+            only_starts: only_starts(workflow),
         }
     }
 
@@ -657,8 +661,18 @@ impl Evaluator {
         }
     }
 
+    /// Whether `down` began the recording that runs at `place`, and holds it:
+    /// let go of, at once or once held, it ends it.
+    fn holds(&self, place: &Place, down: &Down) -> bool {
+        let mut only_starts = self.only_starts.iter();
+        let is_it = |(from, keys): &(u32, String)| {
+            *from == place.origin.stood && crate::key_sides::identical_press(keys, &down.keys)
+        };
+        down.began && !only_starts.any(is_it)
+    }
+
     /// What the release of each key down at `place` waits for (`bounce`): long
-    /// where it ends, drops or cuts the recording, or, of the key that began
+    /// where it ends, drops or cuts the recording, or, of the key that holds
     /// it, would once the others are up, and not at all of the key that began
     /// the instruction.
     pub fn release_waits(&self, place: &Place) -> Vec<(String, Waits)> {
@@ -685,7 +699,9 @@ impl Evaluator {
             match changes(place, &down.reported) {
                 _ if instructs => Waits::No,
                 true => Waits::Long,
-                false if down.began && changes(&alone(&down.keys), &down.reported) => Waits::Long,
+                false if self.holds(place, down) && changes(&alone(&down.keys), &down.reported) => {
+                    Waits::Long
+                }
                 false => Waits::Short,
             }
         };
@@ -1142,6 +1158,20 @@ fn hands_on(workflow: &Workflow, recorded: &HashMap<u32, Recording>) -> HashSet<
 /// Whether `exit` is one for any other key.
 fn is_other(exit: &Exit) -> bool {
     exit.keys.as_deref().map(str::trim) == Some(OTHER_KEY)
+}
+
+/// The starts of `workflow` whose key does nothing to its recording as it goes
+/// up, however long it was down: the state each leaves, and its key.
+fn only_starts(workflow: &Workflow) -> Vec<(u32, String)> {
+    let idle = without_recording(workflow);
+    let starts = workflow.exits.iter().filter(|exit| {
+        let by_its_key = matches!(exit.on, On::Press | On::Time);
+        by_its_key && idle.contains(&exit.from) && !idle.contains(&exit.to)
+    });
+    let tapped = starts.filter(|exit| drives(workflow, &idle, exit) == Drives::Tapped);
+    tapped
+        .filter_map(|exit| Some((exit.from, exit.keys.as_deref()?.trim().to_string())))
+        .collect()
 }
 
 /// What is recorded in each state reached from rest, as the first way into
