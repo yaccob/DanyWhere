@@ -493,6 +493,36 @@ fn a_combination_nothing_is_drawn_for_reaches_the_app_in_front() {
     assert_eq!(wrong, Vec::<String>::new());
 }
 
+/// ⌃⌥F2 starts, ⌃⌥⇧F2 ends: tapped once more, the end key is the app's in
+/// front, though ⇧ may still count as down from before.
+#[test]
+fn an_end_key_tapped_twice_starts_nothing() {
+    let made = |platform, library| {
+        factory_with(platform, library, |known| {
+            let (start, end) = ("ctrl+alt+f2", "ctrl+alt+shift+f2");
+            vec![
+                // With a named state Linux registers the end key too.
+                exit(REST_, On::Press, "ctrl+f9", TWO),
+                exit(TWO, On::Press, "ctrl+f9", REST_),
+                doing(
+                    exit(REST_, On::Press, start, THREE),
+                    &[Action::StartRecording],
+                ),
+                ending(THREE, end, REST_, &known.end),
+            ]
+        })
+    };
+    let wrong = on_each(made, |desk, _, _| {
+        desk.tap("ctrl+alt+f2");
+        is("the start", heard(desk), &["start_recording"], &[])?;
+        desk.tap("ctrl+alt+shift+f2");
+        is("the end", heard(desk), &["stop_recording"], &[])?;
+        desk.tap("ctrl+alt+shift+f2");
+        is("once more", heard(desk), &[], &["ctrl+alt+shift+f2"])
+    });
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
 /// ⇧Space held, then ⇧↩, which ends the recording.
 #[test]
 fn a_key_that_ends_beside_a_held_one_is_heard() {
