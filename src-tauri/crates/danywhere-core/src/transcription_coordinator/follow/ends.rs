@@ -1,7 +1,7 @@
 //! Whether a key ends the recording with its text from where it is, for the
 //! offer of "Insert" ([`super::super::insert_offer`]).
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use super::Follow;
 use crate::append_text::KeyPlatform;
