@@ -4,6 +4,7 @@
 use super::*;
 use crate::shortcut::backend::fake::{CallLog, RecordingBackend};
 use danywhere_core::settings::{get_default_settings_for, SystemFacts};
+use danywhere_core::workflow::complete::testing::rests;
 use danywhere_core::workflow::edit::{Edit, Target as To};
 use danywhere_core::workflow::{stored, Action, On, Step, REST};
 
@@ -51,7 +52,7 @@ pub(super) fn with_dictations(
         let does = |step: &Step| step.action == action;
         let mut found = made.iter().filter(|exit| exit.on == On::Press);
         found
-            .find(|exit| (exit.to == REST) == to_rest && exit.steps.iter().any(does))
+            .find(|exit| rests(&made, exit.to) == to_rest && exit.steps.iter().any(does))
             .expect("a key that does it")
     };
     let end = press(true, Action::StopRecording);
