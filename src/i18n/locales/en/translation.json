@@ -2996,12 +2996,9 @@
         "finishText": "finish text recording",
         "startInstruction": "start instruction recording",
         "finishInstruction": "finish instruction recording",
-        "textRuns": "text recording keeps running",
-        "instructionRuns": "instruction recording keeps running",
         "postProcess": "post-process",
-        "postProcessWith": "post-process with “{{prompt}}”",
-        "postProcessInstruction": "post-process with the instruction",
-        "postProcessInstructionWith": "post-process with the instruction and “{{prompt}}”",
+        "withInstruction": "with the instruction",
+        "withPrompt": "with “{{prompt}}”",
         "withEarlier": "with earlier dictations",
         "withoutEarlier": "without earlier dictations",
         "insert": "insert",
@@ -3034,7 +3031,7 @@
         "larger": "Larger",
         "fit": "Fit Width",
         "percent": "{{percent}} %",
-        "help": "Drag or scroll to move; Ctrl and the wheel, a pinch, + and − change the size; 0 fits the width."
+        "help": "Drag or scroll to move; {{ctrl}} and the wheel, a pinch, + and − change the size; 0 fits the width."
       },
       "list": {
         "title": "As a List",
@@ -3146,7 +3143,6 @@
         "noKeyYet": "No key chosen yet",
         "noBackKeyYet": "From the new state back to rest: no key chosen yet",
         "backKey": "From the new state back to rest: with {{keys}}",
-        "backKeyTo": "From the new state back to {{circle}}: with {{keys}}",
         "backDoes": "On the way back it does",
         "event": "Event",
         "newEvent": "Event of the new exit",
@@ -3177,7 +3173,6 @@
         "addConfirm": "Add",
         "from": "From",
         "does": "Does",
-        "doesNothing": "nothing",
         "command": "Command",
         "commandOf": "Command in {{circle}}",
         "commandIn": "{{command}} in {{circle}}",
@@ -3210,11 +3205,6 @@
         "circleName": "Name",
         "circleNameShown": "Stands at the circle in the diagram, and in the overlay and at DanyWhere's icon while this state applies. Without a name it is the number.",
         "circleNameInPicture": "Stands at the circle in the diagram.",
-        "endKey": "Key that ends it: {{keys}}",
-        "chooseEndKey": "Choose End Key",
-        "endsLike": "Ends like",
-        "noOwnEnd": "A new branch can't have an end of its own yet: it ends exactly like one that is there. If you change that end's steps, they change here too.",
-        "thenBackTo": "After that back to",
         "takesFromTyping": "While this state applies, you can't type “{{keys}}”.",
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
         "runsOnFree": "In {{circle}} it runs on without a held key.",
@@ -3522,10 +3512,70 @@
         "count_other": "{{count}} notices"
       },
       "greyBox": "No key leads here at the moment: this box does nothing.",
+      "deadEnd": {
+        "here": "No key leads back to rest from here.",
+        "fix": "Add an exit that leads there.",
+        "missing": "An exit is missing from {{state}}.",
+        "from": "No key leads back to rest from {{state}}.",
+        "fromSeveral_zero": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_one": "No key leads back to rest from {{count}} state.",
+        "fromSeveral_two": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_few": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_many": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_other": "No key leads back to rest from {{count}} states.",
+        "inside": "DanyWhere is here right now: {{state}}. “{{toRest}}” in the tray menu takes you out."
+      },
       "withoutEnd": {
         "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
         "commands": "From outside, this ends it too: {{commands}}.",
         "note": "In the states marked with a warning triangle, no key ends the recording with its text. “{{insert}}” in the overlay and in the tray menu does."
+      },
+      "possible": {
+        "events": {
+          "tap": "tap",
+          "press": "press down",
+          "time": "hold",
+          "release": "let go"
+        },
+        "eventIs": {
+          "tap": "Press it and let go again at once.",
+          "press": "Only the press, where holding the key and letting it go are to do different things.",
+          "time": "The key stays down until the hold time is over.",
+          "release": "The key goes up again."
+        },
+        "whichKey": "Key",
+        "stillDown": "{{keys}} is already down in this state and can't be pressed again. It has to be let go of first.",
+        "stillDownInstead": "Take “let go”",
+        "stillDownTaken": "{{keys}} is already down in this state and can't be pressed again. “let go” already has a box here too.",
+        "openBox": "Open That Box",
+        "taken": "{{keys}} already has a box for that in this state. Take another key or change that box.",
+        "restPress": "Rest begins only once {{keys}} is up again. With “tap”, letting go is part of it.",
+        "restPressInstead": "Take “tap”",
+        "restKeys": "Rest begins only once {{keys}} is let go of too. Lead to a new state first and add the letting go there.",
+        "restKeysInstead": "Lead to a New State",
+        "tapped": "Pressing {{keys}} and letting it go are added together.",
+        "newAfterTap": "It applies once {{keys}} has been pressed and let go of. Both are added along with it, and so is the way back.",
+        "newState": "The way back is added along with it. You add further exits afterwards at the circle of the new state.",
+        "needsRelease": "It applies while {{keys}} is down. You set what happens when it is let go of right after this.",
+        "leftBy": "Leave with: tap {{keys}}",
+        "endedBy": "End with: tap {{keys}}",
+        "thenText": "Then",
+        "backTo": "Back to",
+        "textOnlyHistory": "only into History",
+        "earlier": "with earlier dictations",
+        "asThere": "As at “{{exit}}” in {{circle}}",
+        "nameHere": "Name of this state",
+        "severalNumbers": "The diagram shows this state several times: by which keys are down there.",
+        "nameWaits": "Not saved yet: leave the field or press Enter.",
+        "nameStored": "Name saved.",
+        "rest": "Rest",
+        "quoted": "“{{text}}”",
+        "removedWith": "Saved. Gone with it, since it can't happen any more: {{exits}}. Undo brings it back.",
+        "refused": {
+          "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
+          "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
+          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of."
+        }
       },
       "addHere": {
         "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."

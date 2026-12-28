@@ -6,7 +6,10 @@
 // byte for byte the one kept. The user's approval was of commit 1523511f8;
 // since then only the needless steps of its lines have gone, as the user
 // asked for the same evening (`straighten.ts`): with the lines as ELK
-// routes them (`asLaidOut`) each picture was still that commit's.
+// routes them (`asLaidOut`) each picture was still that commit's. On
+// 2026-12-27 the views' pictures changed on the user's word: one action per
+// bullet with what it is done with below it, nothing said where nothing is
+// done, the states' own numbers, more room between two circles.
 // `testdata/unchanged.json` holds each picture's SHA-256 and size; only a
 // change of the drawing on purpose writes it anew:
 //   bun src/lib/workflowDiagram/unchanged.test.ts --write

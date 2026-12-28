@@ -862,6 +862,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::get_workflow_view,
             commands::key_lists::get_workflow_editing,
             commands::key_lists::edit_workflow,
+            commands::key_lists::check_workflow_edit,
             commands::key_lists::get_workflow_circle_now,
             commands::key_lists::bring_workflow_to_rest,
             commands::key_lists::get_circles_to_number,
@@ -1399,6 +1400,9 @@ pub fn run(cli_args: CliArgs) {
                 log::info!("Overlay: layer shell found: {layer_shell}");
             }
             log::info!("DanyWhere {}", *build_info::VERSION_WITH_COMMIT);
+            // DanyWhere: whether the coordinator or the workflow's rules
+            // decide a dictation, before anything reads the settings.
+            coordinator_effects::choose_who_decides(app.handle());
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS={}",
