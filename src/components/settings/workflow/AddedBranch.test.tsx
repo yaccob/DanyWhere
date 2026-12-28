@@ -1,7 +1,7 @@
 // DanyWhere: an exit added on the page "Workflow" is seen once it is drawn:
 // its box, the state it leads to and the way back lie in the frame beside the
-// field that opens at it, stand out for a moment, and the size the person
-// chose stays. And while a target is chosen in the picture nothing recedes,
+// field that opens at it, the rest recedes until the next press, and the size
+// the person chose stays. And while a target is chosen in the picture nothing recedes,
 // wherever the pointer is.
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import {
@@ -18,7 +18,6 @@ import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import { STANDS_OUT } from "./AddedMarks";
 import states from "./testdata/states.json";
 import { WorkflowSettings } from "./WorkflowSettings";
 
@@ -168,25 +167,24 @@ for (const [name, size, larger] of [
     );
   });
 
-test("what was added stands out for a moment, its box, its state and the way back, and nothing else", async () => {
+test("what was added stays as it is while the rest recedes, until the next press, without a frame of its own", async () => {
   await show({ width: 1000, height: 500 });
-  expect(screen.queryByTestId("workflow-added") === null).toBe(true);
   await addState();
-  const marks = [
-    ...screen.getByTestId("workflow-added").querySelectorAll("[data-added]"),
-  ];
-  expect(marks.map((mark) => mark.tagName.toLowerCase()).sort()).toEqual([
-    "circle",
-    "rect",
-    "rect",
-  ]);
-  // The picture itself stays the drawer's.
-  expect(picture().querySelector("[data-added]") === null).toBe(true);
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, STANDS_OUT + 100));
-  });
+  const boxes = [...picture().querySelectorAll("[data-box]")];
+  const stay = boxes.filter((box) => !box.hasAttribute("data-aside"));
+  expect(stay.map((box) => box.textContent)).toEqual(
+    boxes.filter((box) => branch().includes(box)).map((box) => box.textContent),
+  );
+  expect(boxes.length > stay.length).toBe(true);
+  const dashed = [...inner().querySelectorAll("[stroke-dasharray]")];
+  expect(dashed.every((one) => picture().contains(one))).toBe(true);
   expect(screen.queryByTestId("workflow-added") === null).toBe(true);
-  expect(field() === null).toBe(false);
+  // The next form begins in a picture that is whole again.
+  await click(rest());
+  await act(async () => {
+    fireEvent.keyDown(document.body, { key: "Escape" });
+  });
+  expect(picture().querySelectorAll("[data-aside]").length).toBe(0);
 });
 
 test("while a target is chosen nothing recedes, whatever the pointer or the keyboard is on", async () => {

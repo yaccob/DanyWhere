@@ -112,7 +112,8 @@ const firstMoved = (
  * DanyWhere: the workflow of the page's layer, read from the program and
  * drawn, again after each change of it or of the settings; and what is
  * chosen in the picture, followed from one picture into the next
- * (`followPicture.ts`), with the boxes the last change changed, and where
+ * (`followPicture.ts`), with the boxes the last change changed, until the
+ * person goes on, and where
  * the keyboard stands in it (`pictureWalk.ts`).
  */
 export const useDrawnWorkflow = (
@@ -178,6 +179,17 @@ export const useDrawnWorkflow = (
 
   /** Another workflow took the place of this one: no box of it changed. */
   const unmark = useCallback(() => setChanged(NOTHING), []);
+  // What changed stays as it is while the rest recedes until the person goes
+  // on, wherever they press (`WorkflowPicture`).
+  const marks = changed.size > 0;
+  useEffect(() => {
+    if (!marks) return;
+    const heard = ["pointerdown", "keydown"] as const;
+    for (const type of heard) window.addEventListener(type, unmark, true);
+    return () => {
+      for (const type of heard) window.removeEventListener(type, unmark, true);
+    };
+  }, [marks, unmark]);
   /** The person put another workflow in its place, a template's or an
    * earlier one: the keyboard begins at rest in it. */
   const toRest = useCallback(() => {

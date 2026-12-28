@@ -18,7 +18,6 @@ import { AddExitMark } from "./AddExitMark";
 import { OneOf } from "./OneOf";
 import { AsideHeads } from "./AsideHeads";
 import { roomsOf, type AddedBranch } from "./addedBranch";
-import { AddedMarks } from "./AddedMarks";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
@@ -26,6 +25,7 @@ import {
   meantNow,
   partAt,
   samePart,
+  waysAt,
   waysOf,
   type Meant,
 } from "./belongingLines";
@@ -184,7 +184,7 @@ interface Props {
   /** The box or circle wasn't clicked (it was opened from the list, or was
    * just added), so it may lie out of sight and is then brought in. */
   bring?: boolean;
-  /** What was just added, which comes in sight and stands out a moment. */
+  /** What was just added, which comes in sight. */
   added?: AddedBranch | null;
 }
 
@@ -245,10 +245,10 @@ interface Left {
  * the picture grows with the page, past its frame, from the size at which it
  * was fitted, and shows in its middle what it showed there before; made
  * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
- * size, and it is never drawn otherwise: what one can click, what is chosen
- * and what changed lies over it (`PictureMarks`), and so does the "+" at a
- * circle (`AddExitMark`); what isn't on the ways of the part one is on recedes
- * by a mark (`restAside.ts`).
+ * size, and it is never drawn otherwise: what one can click and what is
+ * chosen lie over it (`PictureMarks`), and so does the "+" at a circle
+ * (`AddExitMark`); what isn't on the ways of the part one is on, or wasn't
+ * changed just now, recedes by a mark (`restAside.ts`).
  *
  * The field of the chosen box or circle lies over the picture beside it
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
@@ -607,7 +607,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   });
   // While a target is chosen nothing recedes: every circle may be the one.
   const stays = takes === "circles" ? null : meant;
-  const ways = useMemo(() => waysOf(drawn, stays), [drawn, stays]);
+  const justChanged = takes !== "circles" && !pointed && changed.size > 0;
+  const ways = useMemo(
+    () => (justChanged ? waysAt(drawn, changed) : waysOf(drawn, stays)),
+    [drawn, stays, justChanged, changed],
+  );
   const headId = useId();
   const headIds = useMemo(
     () => ({ line: `${headId}line`, dead: `${headId}dead` }),
@@ -1395,13 +1399,9 @@ export const WorkflowPicture: React.FC<Props> = ({
                 scale={scale}
                 takes={takes}
                 chosen={chosen}
-                changed={changed}
                 warned={warned}
                 stand={framed}
               />
-              {added?.drawn === drawn && (
-                <AddedMarks branch={added} scale={scale} />
-              )}
             </div>
           </div>
           <AddExitMark

@@ -326,7 +326,21 @@ const drawnAgain = async (before: string) => {
   });
   await act(async () => {});
 };
-const changed = () => inner().querySelectorAll("[data-changed]").length;
+const parts = (which: string) => [
+  ...inner().querySelectorAll(`[data-testid="workflow-svg"] ${which}`),
+];
+const textOf = (part: Element) => part.textContent;
+/** A press elsewhere in the window: what the last change changed is seen. */
+const goOn = () =>
+  act(async () => {
+    fireEvent.pointerDown(document.body);
+    fireEvent.pointerUp(document.body);
+  });
+/** The boxes that stay as drawn while others recede; none where none does. */
+const staying = () =>
+  parts("[data-aside]").length
+    ? parts("[data-box]").filter((box) => !box.hasAttribute("data-aside"))
+    : [];
 
 describe("what one can click", () => {
   test("a box and a circle have the pointing hand and look no otherwise under the pointer, while the rest recedes; beside them the hand grabs", async () => {
@@ -782,53 +796,39 @@ describe("the field at the box", () => {
   });
 });
 
-describe("the frames over the diagram", () => {
-  test("the chosen box has a solid one, the others the last change changed a dashed one, and no box two", async () => {
+describe("what the last change changed", () => {
+  test("stays as it is while the rest recedes, until the next press, and nothing else marks it", async () => {
     await show();
     await click(tapped());
     expect(inner().querySelectorAll("[data-chosen]").length).toBe(1);
-    expect(changed()).toBe(0);
-    let before = drawing();
+    const before = drawing();
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     await drawnAgain(before);
-    const chosen = inner().querySelector("[data-chosen]")!;
-    const others = [...inner().querySelectorAll("[data-changed]")];
-    expect(others.length > 3).toBe(true);
-    expect(chosen.getAttribute("stroke-dasharray") === null).toBe(true);
-    for (const other of others) {
-      expect(other.getAttribute("stroke-dasharray") === null).toBe(false);
-      expect(other.getAttribute("class")).not.toBe(
-        chosen.getAttribute("class"),
-      );
-      expect(other.getAttribute("data-of")).not.toBe(
-        chosen.getAttribute("data-of"),
-      );
-    }
-    // No longer chosen, it shows that it changed too.
-    await act(async () => {
-      fireEvent.keyDown(document.body, { key: "Escape" });
-    });
-    expect(changed()).toBe(others.length + 1);
-    // The next change marks its own.
-    await click(
-      boxOf("release ⌃E", "finish text recording", "insert", "space"),
+    // Every box of the key, wherever it stands, and only those.
+    const named = parts("[data-box]").filter((box) =>
+      box.textContent!.includes("⌃E"),
     );
-    before = drawing();
-    await press(inField().getByRole("button", { name: "Remove “space”" }));
-    await drawnAgain(before);
-    expect(changed()).toBe(0);
-    expect(inner().querySelectorAll("[data-chosen]").length).toBe(1);
+    expect(named.length > 3).toBe(true);
+    expect(staying().map(textOf)).toEqual(named.map(textOf));
+    // One frame, the chosen box's, and no other over the picture.
+    const frames = [
+      ...inner().querySelectorAll("[stroke-dasharray],[data-chosen]"),
+    ].filter((one) => !one.closest('[data-testid="workflow-svg"]'));
+    expect(frames.length).toBe(1);
+    // The next press goes on: the ways of the open box stay, as before.
+    await goOn();
+    expect(staying().length).not.toBe(named.length);
   });
 
-  test("a template takes the place of the workflow: nothing of it is marked as changed", async () => {
+  test("a template takes the place of the workflow: nothing of it stays as changed while the rest recedes", async () => {
     await show();
     await click(tapped());
     let before = drawing();
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     await drawnAgain(before);
-    expect(changed() > 3).toBe(true);
+    expect(staying().length > 3).toBe(true);
     mockCommand("applyWorkflowTemplate", async () => {
       view = structuredClone(VIEWS["factory-macos"]);
       return ok({});
@@ -840,7 +840,7 @@ describe("the frames over the diagram", () => {
     );
     await press(screen.getByRole("button", { name: "Use Template" }));
     await drawnAgain(before);
-    expect(changed()).toBe(0);
+    expect(staying().length).toBe(0);
   });
 
   /** A press with the mouse, which takes the focus out of the picture. */
@@ -904,7 +904,9 @@ describe("the frames over the diagram", () => {
       const before = drawing();
       await press(screen.getByRole("button", { name: "Undo" }));
       await drawnAgain(before);
+      expect(staying().length > 0).toBe(true);
     }
+    await goOn();
     expect(asItStands() === first).toBe(true);
     // Undone with the field open, and closed only then.
     await click(tapped());
@@ -915,6 +917,7 @@ describe("the frames over the diagram", () => {
     await waitFor(() => expect(drawing() === first).toBe(true));
     expect(asItStands() === first).toBe(false);
     await cross();
+    await goOn();
     expect(asItStands() === first).toBe(true);
   });
 });
@@ -1059,14 +1062,14 @@ describe("what stands in the field", () => {
   test("a refused change says why in the field, in one sentence, and changes nothing", async () => {
     await show();
     await click(tapped());
-    const before = drawing();
+    const [before, stayed] = [drawing(), staying().map(textOf)];
     refuses = "breaks:no-way-to-rest";
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
       "Not saved: from one state no way would lead back to rest.",
     );
     expect(drawing() === before).toBe(true);
-    expect(changed()).toBe(0);
+    expect(staying().map(textOf)).toEqual(stayed);
     expect(
       screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
     ).toBe(true);
