@@ -61,7 +61,10 @@ impl ByRules {
             Waits::Short if !same && !waiting && ready.ends_after(&self.place, down, keys) => {
                 match ready.only_in_a_recording(keys) {
                     true => Again::AtItsRelease,
-                    false => Again::OnlyTheRelease,
+                    // It may also be a modifier tapped while its key is held.
+                    false => Again::OnlyTheRelease {
+                        after_ms: LONG_QUIET_MS,
+                    },
                 }
             }
             Waits::Short if !same => Again::ReleaseFirst { after_ms },

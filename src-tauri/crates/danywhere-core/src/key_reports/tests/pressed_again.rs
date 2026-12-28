@@ -62,7 +62,7 @@ fn a_repeat_is_no_press_however_long_the_key_is_held() {
         Again::AtItsRelease,
         Again::Anew,
         Again::PassedOver,
-        Again::OnlyTheRelease,
+        Again::OnlyTheRelease { after_ms: QUIET_MS },
     ] {
         for name in ["f2", "shift+f2"] {
             let mut given = vec![down(0, "shift+f2")];
@@ -132,7 +132,7 @@ fn a_press_can_be_only_the_lost_release() {
         up(8_060, "f1"),
     ];
     assert_eq!(
-        events(Again::OnlyTheRelease, &given),
+        events(Again::OnlyTheRelease { after_ms: QUIET_MS }, &given),
         [
             "0 press ctrl+f1",
             "300 hold ctrl+f1",

@@ -85,9 +85,9 @@ pub const AT_ONCE_MS: u64 = 3;
 pub const QUIET_MS: u64 = 350;
 
 /// The same where a press taken for one by mistake would begin a dictation by
-/// itself: longer than the longest time a system can be set to wait before it
-/// repeats a key.
-pub const LONG_QUIET_MS: u64 = 3_000;
+/// itself, or end one that a key still holds: longer than macOS and Windows can
+/// be set to wait before they repeat a key (1.8 s and 1 s).
+pub const LONG_QUIET_MS: u64 = 2_000;
 
 /// How soon after a release a press of the same main key is the one with which
 /// a library noticed that release ([`KeyReports::notices_lost_releases`]): at
@@ -173,8 +173,8 @@ pub enum Again {
     /// tapped while the key is held.
     HeldOn,
     /// The press is no event, and whatever combination it is, its release is the
-    /// one that was missing, once the key was quiet for so long; before that the
-    /// key counts as still held.
+    /// one that was missing, once the one that is down was quiet for so long;
+    /// before that the key counts as still held.
     TheMissingRelease { after_ms: u64 },
     /// The lost release comes first, then the press, once the key was quiet
     /// for so long.
@@ -183,8 +183,9 @@ pub enum Again {
     /// release comes first, then the press and its release.
     AtItsRelease,
     /// The press is no event, nor is its release: that is the lost one, and
-    /// the next press counts as any other.
-    OnlyTheRelease,
+    /// the next press counts as any other; once that very combination was quiet
+    /// for so long.
+    OnlyTheRelease { after_ms: u64 },
     /// The key counts as still held, but its hold time from this press on
     /// ([`KeyOn::Again`]).
     Anew,
@@ -283,6 +284,8 @@ struct DownKey {
     since_ms: u64,
     /// When a press of it was reported last, a repeat or not.
     pressed_ms: u64,
+    /// The same of the very combination that is down.
+    itself_ms: u64,
     /// The press under way that is no event of its own.
     passes_over: Option<PassesOver>,
     hold: Hold,
@@ -602,7 +605,8 @@ impl KeyReports {
                 *at_ms = at_ms.saturating_sub(back);
             }
             let moments = self.down.iter_mut();
-            let presses = moments.flat_map(|key| [&mut key.since_ms, &mut key.pressed_ms]);
+            let presses = moments
+                .flat_map(|key| [&mut key.since_ms, &mut key.pressed_ms, &mut key.itself_ms]);
             let lately = self.lately.iter_mut();
             let lately =
                 lately.flat_map(|key| [&mut key.since_ms, &mut key.up_ms, &mut key.quiet_ms]);
@@ -774,11 +778,13 @@ impl KeyReports {
         }
         if down.repeat == Repeat::Unknown {
             let quiet = |ms: u64| at_ms >= key.pressed_ms + ms;
+            let itself_quiet = |ms: u64| at_ms >= key.itself_ms + ms;
             return match again {
                 Again::ReleaseFirst { after_ms } if quiet(after_ms) => Press::AfterLost(index),
                 Again::HeldOn | Again::TheMissingRelease { .. } | Again::ReleaseFirst { .. } => {
                     Press::Nothing
                 }
+                Again::OnlyTheRelease { after_ms } if !itself_quiet(after_ms) => Press::Nothing,
                 _ if !quiet(QUIET_MS) => Press::Nothing,
                 Again::Anew => Press::Anew(index),
                 again => Press::PassedOver(index, again),
@@ -823,7 +829,7 @@ impl KeyReports {
                 Press::PassedOver(index, again) => {
                     self.down[index].passes_over = Some(match again {
                         Again::AtItsRelease => PassesOver::Till(Some((report, keys))),
-                        Again::OnlyTheRelease => PassesOver::Till(None),
+                        Again::OnlyTheRelease { .. } => PassesOver::Till(None),
                         _ => PassesOver::Always,
                     });
                     None
@@ -909,12 +915,15 @@ impl KeyReports {
         let press = self.what_press(down, keys, at_ms, again);
         if let Some(index) = self.index_of(keys) {
             let key = &mut self.down[index];
-            let quiet_ms = at_ms.saturating_sub(key.pressed_ms);
+            let quiet_ms = at_ms.saturating_sub(key.itself_ms);
             let missing = match again {
                 Again::TheMissingRelease { after_ms } => quiet_ms >= after_ms,
                 _ => false,
             };
             key.pressed_ms = at_ms;
+            if key.keys == *keys {
+                key.itself_ms = at_ms;
+            }
             let own = key.keys.modifiers();
             let more = key.keys != *keys && keys.modifiers() & own == own;
             if more && !missing && !key.others.contains(keys) {
@@ -948,6 +957,7 @@ impl DownKey {
             keys,
             since_ms: report.at_ms,
             pressed_ms: report.at_ms,
+            itself_ms: report.at_ms,
             passes_over: None,
             hold: Hold::of(down),
             held_back: down.held_back,
