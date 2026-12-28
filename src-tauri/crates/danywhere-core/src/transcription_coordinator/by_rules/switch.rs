@@ -75,7 +75,7 @@ fn leads_on(ready: &Ready, place: &mut Place, event: &Happening, at_ms: u64) {
 
 /// Where a recording cancelled at `place` leads: the state it began in, with
 /// the keys down in it that still are.
-fn at_the_origin(place: &Place) -> Place {
+pub(super) fn at_the_origin(place: &Place) -> Place {
     let is_there = |down: &&Down| place.origin.down.contains(&down.reported);
     let down = place.down.iter().filter(is_there);
     let down = down.map(|down| Down {
@@ -109,6 +109,21 @@ impl ByRules {
         }
         self.applies(Some((kept.clone(), layer.map(str::to_string))));
         effects
+    }
+
+    /// `end`, which the app read in the profile whose keys apply, in the ids
+    /// of the one the recording began in, where the dictation's end looks it
+    /// up.
+    pub(super) fn end_as_begun(&self, end: EndChoice) -> EndChoice {
+        let applies = self.homes.applies.as_ref().map(|(kept, _)| kept);
+        let here = applies.or(self.ready.as_ref().map(|ready| &ready.kept));
+        let began = self.runs.as_ref().map(|runs| &runs.began.kept);
+        match (began, here) {
+            (Some(began), Some(here)) if !Arc::ptr_eq(began, here) => {
+                crate::end_keys::as_begun(&began.values, &here.values, &end).unwrap_or(end)
+            }
+            _ => end,
+        }
     }
 
     /// A run at rest, in the workflow whose keys apply.

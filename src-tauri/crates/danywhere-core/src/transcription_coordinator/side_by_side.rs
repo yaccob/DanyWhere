@@ -56,7 +56,7 @@ mod sequences;
 #[path = "side_by_side/setups.rs"]
 mod setups;
 #[path = "side_by_side/today.rs"]
-mod today;
+pub(super) mod today;
 #[path = "side_by_side/told.rs"]
 mod told;
 #[path = "side_by_side/way_back.rs"]
@@ -216,6 +216,8 @@ struct Setup {
     /// Today's app with these settings, at rest: working out a workflow
     /// takes longer than many a sequence.
     app: App,
+    /// The same where the run by the rules decides.
+    app_by_rules: App,
     /// The ends worked out already ([`today`]).
     outcomes: today::Outcomes,
 }

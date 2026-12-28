@@ -122,12 +122,21 @@ export const keysAtOf = (
       if (down.some((one) => same(one.keys, keys))) continue;
       const own = all.filter((one) => same(one.keys, keys));
       const always = own.length === ways.length;
+      // Where no exit waits for its release it goes up all the same and can
+      // be pressed again; with a secret recording's key, that one ends.
+      const waitedFor = editing.exits.some(
+        (exit) =>
+          exit.from === circle &&
+          exit.on === "release" &&
+          same(exit.keys ?? "", keys),
+      );
+      const goesUp = !waitedFor && phases.get(circle) !== "secret";
       down.push({
         keys,
         main_key: mainName(keys),
         always,
         held: own.every((one) => one.held),
-        pressable: !always,
+        pressable: !always || goesUp,
       });
     }
     return {

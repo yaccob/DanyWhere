@@ -1546,7 +1546,7 @@ fn take_step(
     step: Step,
 ) {
     // DanyWhere: a press held longer than any press lasts lost its end.
-    crate::tapped_key_log::write_out_if_older(Instant::now());
+    crate::tapped_key_log::write_out_if_older(reported.beside.now());
     // DanyWhere: a press that may be a key typed as such logs nothing from
     // here on, what the run beside says of it included, until it is a hold
     // (`tapped_key_log`).
@@ -1580,7 +1580,7 @@ fn take_step(
         if state.recording_binding().is_some() {
             let workflow = runner.workflow();
             let layer = runner.workflow_layer();
-            state.applies_ahead(workflow, layer, Instant::now());
+            state.applies_ahead(workflow, layer, reported.beside.now());
             publish_offer(runner, state, reported, false);
         }
         return;
@@ -1599,7 +1599,7 @@ fn take_step(
         Step::Command(
             Command::InstructionKey { received_at, .. } | Command::EndKey { received_at, .. },
         ) => Some(*received_at),
-        Step::Command(Command::ToRest | Command::WorkflowChanged) => Some(Instant::now()),
+        Step::Command(Command::ToRest | Command::WorkflowChanged) => Some(reported.beside.now()),
         _ => None,
     };
     if let Some(at) = edge_at {
@@ -1613,7 +1613,7 @@ fn take_step(
         Step::Command(cmd) => cmd,
         Step::LookAtOffer => return,
         Step::HoldTimeReached => {
-            let_held_back_go(runner, state, Some(Instant::now()));
+            let_held_back_go(runner, state, Some(reported.beside.now()));
             return;
         }
         Step::TimePassed => {
@@ -1715,7 +1715,7 @@ fn take_step(
             }
         }
         Command::StartLocked { binding_id } => {
-            match state.on_start_locked(binding_id, Instant::now()) {
+            match state.on_start_locked(binding_id, reported.beside.now()) {
                 Some(effect) => run_effect(runner, state, reported, effect),
                 None => debug!("Not starting a recording: one runs already"),
             }
@@ -1772,7 +1772,9 @@ fn take_step(
     if may_come_to_rest && !records && state.follow.knows_states() {
         let workflow = runner.workflow();
         let layer = runner.workflow_layer();
-        state.follow.offer_in(workflow, layer, Some(Instant::now()));
+        state
+            .follow
+            .offer_in(workflow, layer, Some(reported.beside.now()));
         state.settle_follow();
     }
     publish_phase(runner, state, reported);

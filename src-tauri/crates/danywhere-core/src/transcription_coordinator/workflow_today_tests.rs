@@ -12,6 +12,7 @@
 
 use std::rc::Rc;
 
+use super::workflow_states::app::worked_out;
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -334,8 +335,10 @@ fn kept_of(
     if let Some(kept) = KEPT.lock().unwrap().get(&key) {
         return kept.clone();
     }
-    let made = || crate::workflow::make(values, HOLD_MS, platform, library);
-    let kept = Arc::new(crate::workflow::complete::testing::switched_off(made));
+    let kept = worked_out(false, || {
+        crate::workflow::make(values, HOLD_MS, platform, library)
+    });
+    let kept = Arc::new(kept);
     KEPT.lock().unwrap().entry(key).or_insert(kept).clone()
 }
 

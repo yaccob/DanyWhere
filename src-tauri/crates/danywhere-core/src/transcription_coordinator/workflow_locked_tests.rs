@@ -107,7 +107,7 @@ impl Keyboard {
     /// of the settings' library, what is registered goes through Tauri's.
     pub(super) fn locked(settings: &AppSettings) -> Self {
         let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
-        let through = KeptWorkflows::default().of(settings, platform, library);
+        let through = workflow_for(false, settings, platform, library);
         let on = |recording| {
             let mut keys = registered(settings, &through, platform, library, recording);
             keys.retain(|one| heard_under_secure_input(&one.current_binding));

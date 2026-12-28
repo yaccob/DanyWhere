@@ -18,6 +18,7 @@ use std::sync::{Arc, OnceLock};
 
 use super::today::HOLD_MS;
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES, SYSTEMS};
+use super::workflow_states::app::workflow_for;
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -122,11 +123,12 @@ impl Keyboard {
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let kept = workflow_for(false, settings, platform, library);
         Self::with(settings, kept, platform, library)
     }
 
-    /// [`Self::new`] with the workflow of `settings`, worked out before.
+    /// [`Self::new`] with the workflow of `settings`, worked out before as
+    /// this app has it.
     pub(super) fn with(
         settings: &AppSettings,
         kept: Arc<Kept>,
@@ -134,6 +136,11 @@ impl Keyboard {
         library: KeyboardImplementation,
     ) -> Self {
         assert!(kept.runs, "the workflow runs");
+        // One that was worked out where the rules decide is not this app's.
+        let kept = match crate::workflow::complete::is_marked(&kept.made.workflow) {
+            true => workflow_for(false, settings, platform, library),
+            false => kept,
+        };
         let on = |recording| Rc::new(registered(settings, &kept, platform, library, recording));
         Self {
             at_rest: on(false),

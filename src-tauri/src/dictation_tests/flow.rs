@@ -1495,6 +1495,9 @@ fn toggle_press(coordinator: &TranscriptionCoordinator) {
 fn second_end_press(coordinator: &TranscriptionCoordinator) {
     let platform = danywhere_core::append_text::KeyPlatform::current();
     let (_, keys) = danywhere_core::start_keys::factory_combinations_on(platform);
+    // It has the start shortcut's own key: pressed within the grace after
+    // that one's release it would be that key still down.
+    std::thread::sleep(Duration::from_millis(60));
     for pressed in [true, false] {
         let now = std::time::Instant::now();
         coordinator.send_end_key(POST_PROCESS_ID, keys, pressed, Duration::ZERO, now);

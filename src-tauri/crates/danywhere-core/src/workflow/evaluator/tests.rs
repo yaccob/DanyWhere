@@ -401,6 +401,49 @@ fn a_hold_time_left_out_passes_once_its_exit_counts() {
     assert_eq!(evaluator.step(&waits.place, &time, 1_000).taken, ["held"]);
 }
 
+/// A state lasts while ⌃F9 is down. Up and down again during a recording that
+/// began there, the key brings the state back; up when the recording ends, the
+/// state is over.
+#[test]
+fn a_state_that_lasts_while_a_key_is_down_goes_with_it_during_a_recording() {
+    let record = || vec![Step::of(Action::StartRecording)];
+    let stop = || vec![Step::of(Action::StopRecording)];
+    let workflow = workflow_of(vec![
+        exit("in", 0, On::Press, Some("ctrl+f9"), 1, vec![]),
+        exit("out", 1, On::Release, Some("ctrl+f9"), 0, vec![]),
+        exit("t", 1, On::Press, Some("t"), 2, record()),
+        exit("t ends", 2, On::Press, Some("t"), 1, stop()),
+    ]);
+    let evaluator = Evaluator::of(&workflow);
+    for cancels in [false, true] {
+        for again in [false, true] {
+            let what = format!("cancels {cancels}, again {again}");
+            let mut run = Run::of(&workflow);
+            run.press("ctrl+f9");
+            run.press("t");
+            run.release("t");
+            assert_eq!(evaluator.keys_of_the_origin(&run.place).count(), 0);
+            run.release("ctrl+f9");
+            let keys: Vec<&str> = evaluator.keys_of_the_origin(&run.place).collect();
+            assert_eq!(keys, ["ctrl+f9"], "{what}");
+            if again {
+                let pressed = run.press("ctrl+f9");
+                assert!(!pressed.to_app && pressed.taken.is_empty(), "{what}");
+                assert_eq!(run.place.state, 2, "{what}: it records on");
+            }
+            match cancels {
+                true => run.does(Happening::Cancel),
+                false => run.press("t"),
+            };
+            assert_eq!(run.place.state, u32::from(again), "{what}");
+            if again {
+                assert_eq!(run.release("ctrl+f9").taken, ["out"], "{what}");
+            }
+            assert_eq!(run.place.state, 0, "{what}");
+        }
+    }
+}
+
 /// A cancel leads back to the state the recording began in, with the keys
 /// still down in it: their release leads on from there, also one that came
 /// during the recording.
@@ -529,10 +572,10 @@ fn a_modifier_from_before_the_last_recording_names_no_start() {
     }
 }
 
-/// A key a recording's state ignores is the app's in front, unless that very
-/// combination does something in another state; one a named state without a
-/// recording ignores is not, one rest ignores is. Whoever has it, no other
-/// exit does.
+/// A key a recording's state ignores is the app's in front, unless another
+/// state takes that very combination from it, one that does something with it
+/// or one without a recording that ignores it, rest as well. Whoever has it, no
+/// other exit does.
 #[test]
 fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
     let nothing = |id, at, keys| exit(id, at, On::Press, Some(keys), at, vec![]);
@@ -541,6 +584,7 @@ fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
         exit("starts", 0, On::Press, Some("ctrl+f1"), 1, start),
         nothing("rest", 0, "ctrl+f4"),
         nothing("records", 1, "ctrl+f2"),
+        nothing("both", 1, "ctrl+f3"),
         exit(
             "f2",
             1,
@@ -550,7 +594,7 @@ fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
             vec![Step::of(Action::StopRecording)],
         ),
         exit("named", 0, On::Press, Some("f9"), 2, vec![]),
-        nothing("idle", 2, "ctrl+f2"),
+        nothing("idle", 2, "ctrl+f3"),
     ];
     for used in [false, true] {
         if used {
@@ -561,9 +605,10 @@ fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
         let workflow = workflow_of(drawn.clone());
         let evaluator = Evaluator::of(&workflow);
         for (before, keys, to_app) in [
-            (vec![], "ctrl+f4", true),
+            (vec![], "ctrl+f4", false),
             (vec!["ctrl+f1"], "ctrl+f2", !used),
-            (vec!["f9"], "ctrl+f2", false),
+            (vec!["ctrl+f1"], "ctrl+f3", false),
+            (vec!["f9"], "ctrl+f3", false),
         ] {
             let mut run = Run::of(&workflow);
             before.iter().for_each(|keys| {

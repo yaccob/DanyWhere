@@ -3,9 +3,10 @@
 //! The files beside this one hold what today's does; the test that needs one
 //! writes it anew with `DANYWHERE_WRITE_SEQUENCES=1`. With
 //! `DANYWHERE_FLOW_PART` from 1 to 3 only the sequences of the parts up to
-//! that one are compared; with `DANYWHERE_COMPUTER` from 1 to 6 fast hands play
-//! on that one alone (macOS, Windows, Linux, each with our library and with the
-//! system's shortcuts), and hold no file.
+//! that one are compared; with `DANYWHERE_COMPUTER` from 1 to 6 fast hands and
+//! chance play on that one alone (macOS, Windows, Linux, each with our library and with the
+//! system's shortcuts), and hold no file. `DANYWHERE_SHORTEN=1` makes the
+//! sequence told of each kind of difference as short as it gets.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -41,18 +42,72 @@ struct Compared {
 /// sequence it was found in.
 struct Wrong {
     kind: String,
-    events: usize,
-    what: String,
+    name: String,
+    setup: Arc<Setup>,
+    events: Vec<Event>,
+}
+
+impl Wrong {
+    fn told(&self) -> String {
+        let events = told::written(&self.events);
+        format!("{} on {}: {events}", self.name, self.setup.name)
+    }
+
+    /// The sequence without whatever isn't needed for this kind of difference:
+    /// an event is left out, a press with its release, as long as it stays.
+    fn shortened(&self) -> Vec<Event> {
+        let kind = |kind: &str| {
+            kind.split_once(" flow at ")
+                .map_or(kind, |_| kind.rsplit(": ").next().unwrap_or(kind))
+                .to_string()
+        };
+        let stays = |events: &[Event]| {
+            let sequence = Sequence {
+                name: String::new(),
+                setup: self.setup.clone(),
+                events: events.to_vec(),
+                at_once: false,
+            };
+            let mut compared = Compared::default();
+            compared.plays(&sequence);
+            let mut wrong = compared.wrong.iter();
+            wrong.any(|one| kind(&one.kind) == kind(&self.kind))
+        };
+        let mut events = self.events.clone();
+        let mut at = events.len();
+        while at > 0 {
+            at -= 1;
+            if at >= events.len() {
+                continue;
+            }
+            let mut without = events.clone();
+            if let What::Press(keys) = without.remove(at).what {
+                let up = |event: &Event| matches!(&event.what, What::Release(up) | What::ReleaseLost(up) if *up == keys);
+                if let Some(up) = without[at..].iter().position(up) {
+                    without.remove(at + up);
+                }
+            }
+            if !without.is_empty() && stays(&without) {
+                events = without;
+            }
+        }
+        events
+    }
 }
 
 impl Compared {
     /// Takes a sequence both flows played.
-    fn takes(&mut self, name: &str, setup: &Setup, events: &[Event], both: [&[Moment]; 2]) {
+    fn takes(&mut self, name: &str, setup: &Arc<Setup>, events: &[Event], both: [&[Moment]; 2]) {
         let [today, new] = both;
         let from = part(events, today);
         self.sequences += 1;
         *self.from_part.entry(from).or_default() += 1;
-        let what = || format!("{name} on {}: {}", setup.name, told::written(events));
+        let wrong = |kind: String| Wrong {
+            kind,
+            name: name.to_string(),
+            setup: setup.clone(),
+            events: events.to_vec(),
+        };
         if from as u8 <= last_part() {
             for one in differences(setup, events, today, new) {
                 let words = |moment: &Option<Moment>| match moment {
@@ -73,11 +128,7 @@ impl Compared {
                     short(words(&one.today)).unwrap_or_default(),
                     short(words(&one.new)).unwrap_or_default(),
                 );
-                let found = Wrong {
-                    kind,
-                    events: events.len(),
-                    what: what(),
-                };
+                let found = wrong(kind);
                 match one.meant {
                     Some(meant) => {
                         *self.meant.entry(meant.nr).or_default() += 1;
@@ -88,12 +139,8 @@ impl Compared {
             }
             let flows = [("today's", today), ("the new", new)];
             for (flow, moments) in flows {
-                for wrong in broken(events, moments) {
-                    self.wrong.push(Wrong {
-                        kind: format!("{flow} flow at {wrong}"),
-                        events: events.len(),
-                        what: what(),
-                    });
+                for what in broken(events, moments) {
+                    self.wrong.push(wrong(format!("{flow} flow at {what}")));
                 }
             }
         }
@@ -101,6 +148,10 @@ impl Compared {
 
     fn plays(&mut self, sequence: &Sequence) -> Vec<Moment> {
         let today = played::<Today>(sequence);
+        if told::writes() {
+            // The files hold what today's flow does, and nothing else.
+            return today;
+        }
         let new = played::<New>(sequence);
         let both = [today.as_slice(), new.as_slice()];
         self.takes(&sequence.name, &sequence.setup, &sequence.events, both);
@@ -114,10 +165,11 @@ impl Compared {
         );
         for nr in self.meant.keys() {
             let of_it = self.as_meant.iter().filter(|(one, _)| one == nr);
-            let (kinds, told) = by_kind(of_it.map(|(_, one)| one));
+            let (kinds, told) = by_kind(of_it.map(|(_, one)| one), false);
             eprintln!("{what}: as {nr}, of {kinds} kinds:\n{told}");
         }
-        let (kinds, told) = by_kind(self.wrong.iter());
+        let shortens = std::env::var_os("DANYWHERE_SHORTEN").is_some();
+        let (kinds, told) = by_kind(self.wrong.iter(), shortens);
         assert!(
             self.wrong.is_empty(),
             "{what}: {} wrong, of {kinds} kinds:\n{told}",
@@ -127,8 +179,9 @@ impl Compared {
 }
 
 /// How many kinds `found` is of, and each with its number and the shortest
-/// sequence it was found in, the most frequent first.
-fn by_kind<'w>(found: impl Iterator<Item = &'w Wrong>) -> (usize, String) {
+/// sequence it was found in, the most frequent first; that one as short as it
+/// gets too, where `shortens` says so.
+fn by_kind<'w>(found: impl Iterator<Item = &'w Wrong>, shortens: bool) -> (usize, String) {
     let mut kinds: BTreeMap<&str, Vec<&Wrong>> = BTreeMap::new();
     for one in found {
         kinds.entry(&one.kind).or_default().push(one);
@@ -137,8 +190,11 @@ fn by_kind<'w>(found: impl Iterator<Item = &'w Wrong>) -> (usize, String) {
     kinds.sort_by_key(|(_, all)| std::cmp::Reverse(all.len()));
     let mut told = String::new();
     for (kind, all) in &kinds {
-        let least = all.iter().min_by_key(|one| one.events).unwrap();
-        told += &format!("{} x {kind}\n    in {}\n", all.len(), least.what);
+        let least = all.iter().min_by_key(|one| one.events.len()).unwrap();
+        told += &format!("{} x {kind}\n    in {}\n", all.len(), least.told());
+        if shortens {
+            told += &format!("    shortened: {}\n", told::written(&least.shortened()));
+        }
     }
     (kinds.len(), told)
 }
@@ -201,6 +257,13 @@ fn told_everywhere(
     text
 }
 
+/// `DANYWHERE_CHANCE`: how many sequences by chance fast hands play on each
+/// computer.
+fn by_chance_each() -> Option<usize> {
+    let count = std::env::var("DANYWHERE_CHANCE").ok();
+    count.map(|count| count.parse().expect("DANYWHERE_CHANCE is a number"))
+}
+
 /// The computers played on.
 fn computers() -> Vec<(KeyPlatform, KeyboardImplementation)> {
     let on = |platform| LIBRARIES.map(|library| (platform, library));
@@ -236,16 +299,17 @@ fn fast_hands(whose: Whose, file: &str) {
         "\n\n# by chance, begun at {SEED:#x}: the first three, and the SHA-256 of the lines of all\n"
     ));
     let computers = computers();
+    let count = by_chance_each().unwrap_or(200);
     for computer in &computers {
         let mut lines = Lines::new();
-        let chance = sequences::fast_by_chance(whose, *computer, 200, SEED);
+        let chance = sequences::fast_by_chance(whose, *computer, count, SEED);
         for (nr, sequence) in chance.iter().enumerate() {
             let moments = compared.plays(sequence);
             lines.add(&told::line(&sequence.events, &moments), nr < 3);
         }
         text.push_str(&lines.told(&chance[0].setup.name));
     }
-    if computers.len() > 1 {
+    if computers.len() > 1 && by_chance_each().is_none() {
         told::hold_to_file(file, &text);
     }
     compared.ends(&format!("fast hands, {whose:?}"));
@@ -296,6 +360,135 @@ fn nothing_begins_by_itself_while_a_key_is_still_down() {
     }
     eprintln!("{played_there} sequences");
     assert!(played_there >= 12, "only {played_there}");
+}
+
+/// Every recording the new flow begins was asked for: by a press of a key
+/// that was up, whose very combination starts one in some state of a workflow
+/// that was in front, or with a modifier another key down brought along; and
+/// each press begins one at most.
+#[test]
+fn every_recording_was_asked_for_by_a_press_of_its_own() {
+    const SEED: u64 = 0xa5ed_0803;
+    let count = by_chance_each().unwrap_or(40);
+    let (mut sequences_played, mut begun, mut wrong) = (0, 0, Vec::new());
+    for (platform, library) in computers() {
+        for whose in [Whose::Users, Whose::Example, Whose::Factory] {
+            let fixed = sequences::fast(whose, platform, library).iter();
+            let fixed = fixed.flat_map(|group| group.sequences.iter().cloned());
+            let chance = sequences::fast_by_chance(whose, (platform, library), count, SEED);
+            for sequence in fixed.chain(chance) {
+                let moments = played::<New>(&sequence);
+                let (begins, unasked) = begun_unasked(&sequence, &moments);
+                sequences_played += 1;
+                begun += begins;
+                let on = &sequence.setup.name;
+                let told = || format!("{on}: {}", told::written(&sequence.events));
+                wrong.extend(unasked.into_iter().map(|at| format!("{at} in {}", told())));
+            }
+        }
+    }
+    eprintln!("{sequences_played} sequences, {begun} recordings");
+    assert!(begun > 100, "only {begun}");
+    wrong.sort_by_key(|one| one.len());
+    let first = &wrong[..wrong.len().min(12)];
+    assert!(
+        wrong.is_empty(),
+        "{} begin by themselves: {first:#?}",
+        wrong.len()
+    );
+}
+
+/// How many recordings began, and the moments of those no press asked for.
+fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
+    let setup = &sequence.setup;
+    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    let modifiers = |keys: &str| -> Vec<String> {
+        let mut parts: Vec<String> = keys.split('+').map(str::to_string).collect();
+        parts.pop();
+        parts.sort();
+        parts
+    };
+    let starts: Vec<&str> = setup
+        .app
+        .fresh
+        .values()
+        .flat_map(|kept| &kept.made.workflow.exits)
+        .filter(|exit| exit.on == crate::workflow::On::Press)
+        .filter(|exit| {
+            use crate::workflow::Action::{StartRecording, StartSecret};
+            let mut steps = exit.steps.iter();
+            steps.any(|step| matches!(step.action, StartRecording | StartSecret))
+        })
+        .filter_map(|exit| exit.keys.as_deref())
+        .collect();
+    let (mut down, mut asked): (Vec<&String>, usize) = (Vec::new(), 0);
+    let (mut begun, mut unasked, mut at_work) = (0, Vec::new(), 0usize);
+    for (nr, event) in sequence.events.iter().enumerate() {
+        match &event.what {
+            What::Press(keys) => {
+                let brought = |modifier: &String| {
+                    let mut held = down.iter();
+                    held.any(|one| modifiers(one).contains(modifier))
+                };
+                let names = |exit: &&&str| {
+                    let (own, more) = (modifiers(exit), modifiers(keys));
+                    main(exit) == main(keys)
+                        && own.iter().all(|one| more.contains(one))
+                        && more.iter().all(|one| own.contains(one) || brought(one))
+                };
+                let was_up = !down.iter().any(|one| main(one) == main(keys));
+                asked += usize::from(was_up && starts.iter().any(|one| names(&one)));
+                down.push(keys);
+            }
+            What::Release(keys) => down.retain(|one| main(one) != main(keys)),
+            What::Finished => at_work = at_work.saturating_sub(1),
+            _ => {}
+        }
+        for moment in moments.iter().filter(|one| one.event == nr) {
+            let begins = |one: &&Seen| matches!(one, Seen::Begins(_));
+            for _ in moment.seen.iter().filter(begins) {
+                begun += 1;
+                match asked.checked_sub(1) {
+                    Some(left) => asked = left,
+                    None => unasked.push(event.at),
+                }
+            }
+            let ends = |one: &&Seen| matches!(one, Seen::Ends(_));
+            at_work += moment.seen.iter().filter(ends).count();
+        }
+        // Only while a dictation is worked on does a start wait, and only one.
+        asked = asked.min(usize::from(at_work > 0));
+    }
+    (begun, unasked)
+}
+
+/// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
+/// keys ("Users", "Example", "ShiftEnds" or "Factory") and the events, as the
+/// files have them, on the computer of `DANYWHERE_COMPUTER`.
+#[test]
+#[ignore = "plays what DANYWHERE_PLAY says"]
+fn one_sequence_is_told_in_full() {
+    let play = std::env::var("DANYWHERE_PLAY").expect("DANYWHERE_PLAY is set");
+    let (whose, words) = play.split_once(' ').expect("whose keys, and the events");
+    for (platform, library) in computers() {
+        let setup = match whose {
+            "Users" => setups::users_and_factory(platform, library),
+            "Example" => setups::option_and_space(platform, library),
+            "ShiftEnds" => setups::shift_space_ends(platform, library),
+            _ => setups::as_new(platform, library),
+        };
+        let sequence = sequences::sequence(&setup, "", words);
+        let events = &sequence.events;
+        let flows = [
+            ("today", played::<Today>(&sequence)),
+            ("new", played::<New>(&sequence)),
+        ];
+        for (flow, moments) in flows {
+            let from = part(events, &moments);
+            let name = format!("{flow}, {}", setup.name);
+            eprintln!("{}", told::paragraph(&name, from, events, &moments));
+        }
+    }
 }
 
 #[test]
@@ -872,7 +1065,9 @@ fn chances(platform: KeyPlatform) -> Vec<Arc<Setup>> {
 #[test]
 fn whatever_happens_comes_out_alike_and_what_always_holds_holds() {
     let text = by_chance(15, "by chance");
-    told::hold_to_file("chance.txt", &text);
+    if computers().len() > 1 {
+        told::hold_to_file("chance.txt", &text);
+    }
 }
 
 #[test]
@@ -885,7 +1080,11 @@ fn by_chance(count: usize, what: &str) -> String {
     let mut compared = Compared::default();
     let mut dead_after: BTreeMap<String, usize> = BTreeMap::new();
     let mut text = LINES_HEAD.to_string();
-    for platform in SYSTEMS {
+    let computers = computers();
+    let with_ours = computers
+        .iter()
+        .filter(|(_, library)| *library == HandyKeys);
+    for platform in with_ours.map(|(platform, _)| *platform) {
         for setup in chances(platform) {
             let mut lines = Lines::new();
             for (nr, sequence) in
@@ -912,13 +1111,9 @@ fn by_chance(count: usize, what: &str) -> String {
                 for (flow, _) in ends.iter().filter(|(_, ends)| !ends) {
                     compared.wrong.push(Wrong {
                         kind: format!("{flow} flow: no key ends the recording"),
-                        events: sequence.events.len(),
-                        what: format!(
-                            "{} on {}: {}",
-                            sequence.name,
-                            setup.name,
-                            told::written(&sequence.events)
-                        ),
+                        name: sequence.name.clone(),
+                        setup: setup.clone(),
+                        events: sequence.events.clone(),
                     });
                 }
             }

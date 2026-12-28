@@ -100,6 +100,15 @@ impl Run {
         self.edge(keys, false);
     }
 
+    /// A recording runs, or the test fails: told right after the keys.
+    fn expect_recording(&self) {
+        let ends = Instant::now() + Duration::from_secs(10);
+        while !self.records() {
+            assert!(Instant::now() < ends, "no recording runs");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
     fn records(&self) -> bool {
         self.workflows.followed().is_some()
     }
@@ -166,7 +175,7 @@ fn the_fallback_registers_what_the_state_waits_for_and_what_is_down() {
     assert_eq!(combos(&run.fallback(&[])), ["ctrl+f9", "f7"]);
 
     run.edge("f7", true);
-    assert!(run.records());
+    run.expect_recording();
     let before: Vec<ShortcutBinding> = circle.into_values().collect();
     let down = run.fallback(&before);
     assert!(combos(&down).contains(&"f7".to_string()), "{down:?}");
@@ -189,7 +198,7 @@ fn told_of_j(switch: &str, start: &str) -> ([usize; 2], bool) {
     let run = two_circles();
     run.tap(switch);
     run.tap(start);
-    assert!(run.records());
+    run.expect_recording();
     let stopped = run.ids_of("j");
     assert_eq!(stopped.len(), 1);
     let lock = locked_keys(&run.settings, "default", true, &run.workflows).lock(&stopped, None);

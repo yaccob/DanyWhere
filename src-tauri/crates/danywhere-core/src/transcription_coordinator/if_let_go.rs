@@ -31,7 +31,7 @@ pub struct KeysNow {
 
 /// The coordinator's state after its last step, while a key holds the
 /// recording; empty otherwise.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct HeldState(Option<Held>);
 
 /// Of whichever run decides.

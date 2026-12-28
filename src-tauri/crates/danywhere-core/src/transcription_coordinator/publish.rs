@@ -39,6 +39,12 @@ impl Reported {
         self.board.keep_rules(rules);
     }
 
+    /// The same on a board of its own.
+    #[cfg(test)]
+    pub(super) fn moves_to(&mut self, board: PhaseBoard) {
+        self.board = board;
+    }
+
     /// After a clean-up that panicked: idle, as the machine starts over,
     /// without telling anyone.
     pub(super) fn forget(&mut self) {

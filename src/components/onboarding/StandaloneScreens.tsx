@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { forHere } from "@/lib/modelChoice";
 import { useSettings } from "@/hooks/useSettings";
 import { useModelStore } from "@/stores/modelStore";
 import { clearOnboardingProgress, useOnboardingStore } from "./onboardingStore";
@@ -71,7 +72,8 @@ export const ReplaceModel: React.FC<{
   useEffect(() => {
     if (finishing.current || !pickedInfo || !pickedReady) return;
     finishing.current = true;
-    selectModel(pickedInfo.id).then((ok) => {
+    // DanyWhere: downloaded to run on this computer (`lib/modelChoice`).
+    selectModel(forHere(pickedInfo)).then((ok) => {
       if (!ok) return;
       // Not a first run: leave no onboarding progress behind.
       clearOnboardingProgress();

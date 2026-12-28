@@ -13,7 +13,7 @@ pub(super) struct New(Today);
 
 impl Flow for New {
     fn begin(setup: &Setup) -> Self {
-        Self(Today::begin(setup).by_rules())
+        Self(Today::begin(setup).by_rules(setup))
     }
     fn until(&mut self, ms: u64) {
         self.0.until(ms);

@@ -13,6 +13,7 @@ use crate::append_text::KeyPlatform::{self, Linux, Macos, Windows};
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::edit::{apply, EditContext};
+use crate::workflow::model::{Action, OTHER_KEY};
 use crate::workflow::templates::Template;
 use crate::workflow::{from_lists, CheckContext, Made, Step, TOGGLE};
 
