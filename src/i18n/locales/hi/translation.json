@@ -2997,6 +2997,8 @@
         "startInstruction": "निर्देश रिकॉर्डिंग शुरू करें",
         "finishInstruction": "निर्देश रिकॉर्डिंग पूरी करें",
         "postProcess": "पोस्ट प्रोसेस करें",
+        "withInstruction": "निर्देश के साथ",
+        "withPrompt": "“{{prompt}}” के साथ",
         "withEarlier": "पिछले डिक्टेशन के साथ",
         "withoutEarlier": "पिछले डिक्टेशन के बिना",
         "insert": "डालें",

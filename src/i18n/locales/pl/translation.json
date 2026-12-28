@@ -2997,6 +2997,8 @@
         "startInstruction": "rozpocznij nagrywanie instrukcji",
         "finishInstruction": "zakończ nagrywanie instrukcji",
         "postProcess": "przetwórz końcowo",
+        "withInstruction": "z instrukcją",
+        "withPrompt": "z „{{prompt}}”",
         "withEarlier": "z wcześniejszymi dyktandami",
         "withoutEarlier": "bez wcześniejszych dyktand",
         "insert": "wstaw",

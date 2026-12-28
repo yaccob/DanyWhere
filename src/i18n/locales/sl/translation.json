@@ -2997,6 +2997,8 @@
         "startInstruction": "začni snemanje navodila",
         "finishInstruction": "dokončaj snemanje navodila",
         "postProcess": "naknadno obdelaj",
+        "withInstruction": "z navodilom",
+        "withPrompt": "z „{{prompt}}“",
         "withEarlier": "s prejšnjimi narekovanji",
         "withoutEarlier": "brez prejšnjih narekovanj",
         "insert": "vstavi",

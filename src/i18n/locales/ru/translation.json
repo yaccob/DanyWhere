@@ -2997,6 +2997,8 @@
         "startInstruction": "начать запись инструкции",
         "finishInstruction": "завершить запись инструкции",
         "postProcess": "постобработка",
+        "withInstruction": "с инструкцией",
+        "withPrompt": "с «{{prompt}}»",
         "withEarlier": "с предыдущими диктовками",
         "withoutEarlier": "без предыдущих диктовок",
         "insert": "вставить",

@@ -2997,6 +2997,8 @@
         "startInstruction": "start instruktionsoptagelsen",
         "finishInstruction": "afslut instruktionsoptagelsen",
         "postProcess": "efterbehandl",
+        "withInstruction": "med instruktionen",
+        "withPrompt": "med »{{prompt}}«",
         "withEarlier": "med tidligere dikteringer",
         "withoutEarlier": "uden tidligere dikteringer",
         "insert": "indsæt",

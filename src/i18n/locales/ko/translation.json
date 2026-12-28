@@ -2997,6 +2997,8 @@
         "startInstruction": "지시 녹음 시작",
         "finishInstruction": "지시 녹음 완료",
         "postProcess": "후처리",
+        "withInstruction": "지시와 함께",
+        "withPrompt": "“{{prompt}}” 사용",
         "withEarlier": "이전 받아쓰기 포함",
         "withoutEarlier": "이전 받아쓰기 제외",
         "insert": "삽입",
