@@ -21,66 +21,47 @@ const OTHER: &str = "other";
 /// The longest a release waits, and more.
 const SETTLED: u64 = 80;
 
+/// Who decides, today's flow first. Each has its own settings and its own
+/// steps: where the rules decide, a workflow is read complete, and the
+/// coordinator doesn't know such ones.
+const WHO: [DecidedBy; 2] = [DecidedBy::Coordinator, DecidedBy::Rules];
+
 /// Settings with the keys to play with.
 struct Keys {
     name: String,
-    platform: KeyPlatform,
-    library: KeyboardImplementation,
-    settings: AppSettings,
+    /// At rest, with the settings as each of [`WHO`] reads them.
+    desks: [Desk; 2],
     values: ProfileValues,
 }
 
-/// The factory's keys and the user's on each system with each library, each
-/// with a profile that has the same and one that has the other's.
+/// The factory's keys, the user's and a few on each system with each library,
+/// each with a profile that has the same and one that has others.
 fn all_keys() -> Vec<Keys> {
     let mut all = Vec::new();
     for platform in SYSTEMS {
         for library in LIBRARIES {
-            let plain = factory(platform, library);
-            let factorys = ProfileValues::from_settings(&plain);
-            let users = with_values(plain.clone(), platform, |values| {
-                *values = crate::workflow::tests::users_keys::users_keys();
+            let on = format!("{} with {}", system_name(platform), library_name(library));
+            let [today, new] = WHO.map(|who| {
+                who.while_it_decides(|| {
+                    let desk = |(name, settings, values): (&str, AppSettings, ProfileValues)| {
+                        let desk = Desk::new(&settings, platform, library);
+                        let mut desk = match who {
+                            DecidedBy::Rules => desk.by_rules(),
+                            _ => desk,
+                        };
+                        desk.may_be_taken_off = true;
+                        desk.busy = true;
+                        (format!("{name}, {on}"), desk, values)
+                    };
+                    let settings = settings_with_profiles(platform, library).into_iter();
+                    settings.map(desk).collect::<Vec<_>>()
+                })
             });
-            let mine = ProfileValues::from_settings(&users);
-            let factory = with_values(plain, platform, |_| {});
-            let key = |shortcut: &str| EndKey {
-                id: format!("key_{shortcut}"),
-                shortcut: shortcut.to_string(),
-                ..EndKey::default()
-            };
-            // One that is held back, one that starts and ends, one that ends.
-            let few = with_values(factory.clone(), platform, |values| {
-                values.start_keys = vec![StartKey {
-                    id: "starts".to_string(),
-                    shortcut: "ctrl+space".to_string(),
-                }];
-                values.hold_keys = vec![key("ctrl+x")];
-                values.end_keys = vec![key("ctrl+space"), key("f8")];
-                values.instruction_keys.clear();
-            });
-            let fews = ProfileValues::from_settings(&few);
-            let both = [
-                ("the factory's keys", factory, &factorys, &mine),
-                ("the user's keys", users, &mine, &factorys),
-                ("few keys", few, &fews, &factorys),
-            ];
-            for (name, mut settings, values, others) in both {
-                for (id, values) in [(WORK, values), (OTHER, others)] {
-                    let change = |of: &mut ProfileValues| *of = values.clone();
-                    let profile = crate::profiles::profile_for_test(&settings, id, id, change);
-                    settings.profiles.push(profile);
-                }
-                stored::settle(&mut settings, platform, None);
+            for ((name, today, values), (_, new, _)) in today.into_iter().zip(new) {
                 all.push(Keys {
-                    name: format!(
-                        "{name}, {} with {}",
-                        system_name(platform),
-                        library_name(library)
-                    ),
-                    platform,
-                    library,
-                    settings,
-                    values: values.clone(),
+                    name,
+                    desks: [today, new],
+                    values,
                 });
             }
         }
@@ -88,17 +69,55 @@ fn all_keys() -> Vec<Keys> {
     all
 }
 
+/// Each of the lists of keys, by its name, as whoever decides reads them.
+fn settings_with_profiles(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<(&'static str, AppSettings, ProfileValues)> {
+    let plain = factory(platform, library);
+    let users = with_values(plain.clone(), platform, |values| {
+        *values = crate::workflow::tests::users_keys::users_keys();
+    });
+    let factory = with_values(plain, platform, |_| {});
+    let key = |shortcut: &str| EndKey {
+        id: format!("key_{shortcut}"),
+        shortcut: shortcut.to_string(),
+        ..EndKey::default()
+    };
+    // One that is held back, one that starts and ends, one that ends.
+    let few = with_values(factory.clone(), platform, |values| {
+        values.start_keys = vec![StartKey {
+            id: "starts".to_string(),
+            shortcut: "ctrl+space".to_string(),
+        }];
+        values.hold_keys = vec![key("ctrl+x")];
+        values.end_keys = vec![key("ctrl+space"), key("f8")];
+        values.instruction_keys.clear();
+    });
+    let of = ProfileValues::from_settings;
+    let (factorys, mine, fews) = (of(&factory), of(&users), of(&few));
+    let all = [
+        ("the factory's keys", factory, &factorys, &mine),
+        ("the user's keys", users, &mine, &factorys),
+        ("few keys", few, &fews, &factorys),
+    ];
+    all.map(|(name, mut settings, values, others)| {
+        for (id, values) in [(WORK, values), (OTHER, others)] {
+            let change = |of: &mut ProfileValues| *of = values.clone();
+            let profile = crate::profiles::profile_for_test(&settings, id, id, change);
+            settings.profiles.push(profile);
+        }
+        stored::settle(&mut settings, platform, None);
+        (name, settings, values.clone())
+    })
+    .into()
+}
+
 impl Keys {
     /// Today's flow and the one by the rules.
     fn both(&self) -> Both {
-        let today = Desk::new(&self.settings, self.platform, self.library);
-        let both = [today.clone(), today.by_rules()].map(|mut desk| {
-            desk.may_be_taken_off = true;
-            desk.busy = true;
-            desk
-        });
         Both {
-            desks: both,
+            desks: self.desks.clone(),
             way: Vec::new(),
         }
     }
@@ -136,9 +155,11 @@ fn same_main_key(a: &str, b: &str) -> bool {
 
 impl Both {
     fn each(mut self, what: String, does: impl Fn(&mut Desk)) -> Self {
-        for desk in &mut self.desks {
-            does(desk);
-            desk.until(desk.now + SETTLED);
+        for (who, desk) in WHO.into_iter().zip(&mut self.desks) {
+            who.while_it_decides(|| {
+                does(desk);
+                desk.until(desk.now + SETTLED);
+            });
         }
         self.way.push(what);
         self

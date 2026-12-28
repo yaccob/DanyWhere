@@ -202,7 +202,13 @@ fn a_workflow_changed_by_hand_is_named_as_replaced_with_what_comes_instead() {
     let memory = with_second_end();
     end_in_the_list(&memory, &profile_scope(), OWN_END, "f7");
     hold_ms(&memory, &profile_scope(), 400);
-    let asked = asked(&memory, &[reset_of("end_keys")]);
+    // Its end alone goes from it; the workflow given up, the defaults' comes.
+    assert!(asked(&memory, &[reset_of("end_keys")]).is_empty());
+    let whole = PlannedChange::ResetValues {
+        id: PROFILE.to_string(),
+        fields: vec!["end_keys".to_string(), "workflow".to_string()],
+    };
+    let asked = asked(&memory, &[whole]);
     assert_eq!(asked.layers, [PROFILE]);
     assert_eq!(hold_times(&asked), [(PROFILE, 400, Some(300))]);
 }

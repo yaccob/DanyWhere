@@ -260,14 +260,14 @@ fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, follows: &Follow
 
 /// The modifiers down as keys of their own (⌥ right, Fn): every press is
 /// reported with them.
-fn modifiers_alone(place: &Place) -> Modifiers {
+pub(super) fn modifiers_alone(place: &Place) -> Modifiers {
     let down = place.down.iter().filter_map(|down| hotkey(&down.keys));
     let alone = down.filter(|hotkey| hotkey.key.is_none());
     alone.fold(Modifiers::empty(), |all, hotkey| all | hotkey.modifiers)
 }
 
 /// `combo` as the system reports its press while the modifiers `down` are.
-fn reported_with(combo: &str, down: Modifiers) -> String {
+pub(super) fn reported_with(combo: &str, down: Modifiers) -> String {
     match hotkey(combo) {
         Some(pressed) if !down.is_empty() => Hotkey {
             modifiers: pressed.modifiers | down,
@@ -372,16 +372,8 @@ struct Runs {
     cut: bool,
 }
 
-/// The runs of `workflow` from rest, by every key it names; with `heard`,
-/// by the presses of those exits only, of any other key, and by the
-/// commands from outside, as they come to DanyWhere on one system
-/// (`registration::heard`).
-fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
-    let evaluator = Evaluator::of(workflow);
-    let follows = Follows {
-        idle: super::without_recording(workflow),
-        waited_for: WaitedFor::of(workflow),
-    };
+/// A key for "any other key": one `workflow` doesn't name.
+pub(super) fn other_key(workflow: &Workflow) -> &'static str {
     let named = |key: &&str| {
         let mut keys = workflow
             .exits
@@ -390,7 +382,20 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
         keys.any(|keys| same_key(keys, key))
     };
     let other = OTHER_KEYS.iter().find(|key| !named(key));
-    let other = other.copied().unwrap_or(OTHER_KEYS[0]);
+    other.copied().unwrap_or(OTHER_KEYS[0])
+}
+
+/// The runs of `workflow` from rest, by every key it names; with `heard`,
+/// by the presses of those exits only, of any other key, and by the
+/// commands from outside, as they come to DanyWhere on one system
+/// (`registration::heard`).
+fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
+    let evaluator = Evaluator::of(workflow);
+    let follows = Follows {
+        idle: super::without_recording(workflow),
+        waited_for: WaitedFor::until_rest(workflow),
+    };
+    let other = other_key(workflow);
     // A key that isn't registered here never comes.
     let unheard = |exit: &Exit| {
         exit.on == On::Press

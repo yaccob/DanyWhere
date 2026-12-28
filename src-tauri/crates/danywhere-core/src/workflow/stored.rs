@@ -24,9 +24,10 @@
 //!   a value that can't be read, and one a person changed is kept to
 //!   restore. Where only the hold time, the library or the system is
 //!   another, one a person changed stays, noted anew ([`beside_lists_of`]):
-//!   back there it is byte for byte what it was. A change of the lists
-//!   that leaves what they do keeps it ([`keep_changed`]), and the window
-//!   asks before one that doesn't ([`replaced_by`]).
+//!   back there it is byte for byte what it was. A change of the lists made
+//!   here never makes it anew: what they say otherwise goes into it
+//!   ([`keep_changed`], [`told_by_lists`]), and a change that can't be said
+//!   in it isn't made ([`refusal`]).
 //! - A change ([`edit_layer`], [`super::edit`]) is checked, then stored at
 //!   once ([`store_edited`]): where the lists, changed as the workflow was
 //!   (a key renamed, an end or instruction shortcut removed), say all of
@@ -1429,10 +1430,14 @@ pub fn store_edited(
     let making = Making::of(settings, platform);
     let values = layer_values(settings, id)?;
     let made = lists_make(&values, making.hold_ms, platform, making.library);
-    let lossless = if same_shape(workflow, &made.workflow) {
+    let more = told_by_lists::remembers(workflow);
+    let lossless = if !more && same_shape(workflow, &made.workflow) {
         put_as_lists_say(settings, id, &made, &making)?;
         true
-    } else if let Some(next) = written_back(settings, id, workflow, &made, platform) {
+    } else if let Some(next) = (!more)
+        .then(|| written_back(settings, id, workflow, &made, platform))
+        .flatten()
+    {
         *settings = next;
         true
     } else {
@@ -1726,10 +1731,11 @@ mod runs;
 pub(super) mod since;
 mod start_over;
 mod template;
+mod told_by_lists;
 mod whose;
 pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
-    keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
+    keep_changed, leaves_changed, refusal, replaced_by, replaced_by_steps, ReplacedWorkflows, STAYS,
 };
 use completed::{completed, lists_make};
 pub use keys_beside::bindings_beside_workflows;
@@ -1744,8 +1750,10 @@ pub use runs::{
     changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of,
     lists_beside, lists_read_by, runs, Source,
 };
+use runs::{readers, Reader};
 pub use start_over::start_over;
 pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
+pub(in crate::workflow) use told_by_lists::{forget_changed, BESIDE_CHOICE};
 pub use whose::{changed_in, ChangedIn, Whose, WhoseNow};
 
 #[cfg(test)]

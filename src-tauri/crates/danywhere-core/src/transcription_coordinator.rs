@@ -254,7 +254,7 @@ impl InputEvent {
 /// A side effect decided by [`CoordinatorState`]; the coordinator thread is
 /// the only executor. Keeping decisions pure lets tests drive the exact
 /// production transitions without a Tauri `AppHandle` or real timers.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Effect {
     Start {
         binding_id: String,
@@ -1658,6 +1658,7 @@ fn take_step(
             // the profile that applies now.
             if input.is_pressed && input.external.is_none() {
                 input.roles = runner.roles(&input.binding_id);
+                reported.beside.may_leave(input.roles.way_out);
             }
             if let Some(effect) = state.on_input(input, now) {
                 run_effect(runner, state, reported, effect);

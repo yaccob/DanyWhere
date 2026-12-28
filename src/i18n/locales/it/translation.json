@@ -3440,6 +3440,13 @@
         "ask": "Questa modifica sostituisce un flusso di lavoro che hai modificato tu, e le tue modifiche vanno perse. Riguarda:",
         "yes": "Sostituisci"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "Seguire il flusso di lavoro delle impostazioni di base?",
         "ask": "Questa modifica toglie al profilo «{{profile}}» l'ultima cosa che gli dava un flusso di lavoro proprio. Da quel momento segue quello delle impostazioni di base, e da lì vengono:",

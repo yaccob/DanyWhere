@@ -169,6 +169,13 @@ impl Beside {
         }
     }
 
+    /// This press may be the way out of the recording (`key_lock`).
+    pub(in super::super) fn may_leave(&mut self, may: bool) {
+        if self.on {
+            self.rules.may_leave(may);
+        }
+    }
+
     /// The coordinator carries `effect` out.
     pub(in super::super) fn saw(&mut self, effect: &Effect) {
         if self.on && !self.apart {

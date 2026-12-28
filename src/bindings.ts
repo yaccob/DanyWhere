@@ -1354,6 +1354,20 @@ async getWorkflowsReplacedBy(planned: PlannedChange[]) : Promise<ReplacedWorkflo
     return await TAURI_INVOKE("get_workflows_replaced_by", { planned });
 },
 /**
+ * DanyWhere: the choices when a dictation is post-processed that a workflow
+ * the person changed can't take, in the defaults or a profile
+ * (`danywhere_core::workflow::planned::modes_not_fitting`). Async and on a
+ * thread for blocking work, as [`get_workflow_view`].
+ */
+async getPostProcessModesNotFitting(scope: Scope) : Promise<Result<PostProcessMode[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_post_process_modes_not_fitting", { scope }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -8458,6 +8472,20 @@ layers: string[];
  * `layers` that do.
  */
 follows: FollowsNow[]; 
+/**
+ * The layers whose changed workflow can't take the change, which isn't
+ * made then ([`refusal`]).
+ */
+blocked?: string[]; 
+/**
+ * The layers whose changed workflow the change goes into.
+ */
+carried?: string[]; 
+/**
+ * The profiles that keep their lists and their choice as their own,
+ * since their changed workflow doesn't take the change of the defaults.
+ */
+holds?: string[]; 
 /**
  * What brings them back with the lists and the mode they stood beside,
  * and those of the layers changed, as `undo_workflow_template` takes

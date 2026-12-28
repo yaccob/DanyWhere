@@ -110,6 +110,8 @@ pub(super) struct Desk {
     pub reached: Vec<String>,
     /// A key down may be taken off: its release isn't reported then.
     pub may_be_taken_off: bool,
+    /// How long ago the edge handed in was ([`Self::release_heard_late`]).
+    late_ms: u64,
     /// Keys follow each other as they are told, no time between that isn't
     /// said (`by_rules/tests.rs`).
     pub fast: bool,
@@ -139,6 +141,7 @@ impl Desk {
             busy: false,
             reached: Vec::new(),
             may_be_taken_off: false,
+            late_ms: 0,
             fast: false,
         };
         // Every test at a desk, with the run by the rules deciding.
@@ -302,8 +305,9 @@ impl Desk {
 
     /// The edge of `binding`'s key, as `shortcut::handler` hands it on.
     fn edge(&mut self, binding: &ShortcutBinding, combo: &str, is_pressed: bool) {
-        let received_at = self.at();
-        let hold_threshold = Duration::from_millis(HOLD_MS);
+        let received_at = self.at() - Duration::from_millis(self.late_ms);
+        let hold_ms = self.shared.app().settings.hold_threshold_ms;
+        let hold_threshold = Duration::from_millis(hold_ms);
         let key = self.shared.app().comes_as(combo);
         let command = if let Some(id) = crate::end_keys::end_id_of(&binding.id) {
             Command::EndKey {
@@ -434,6 +438,14 @@ impl Desk {
             }
         }
         self.down.remove(at);
+    }
+
+    /// `combo` went up `late_ms` ago, and only now anybody says so.
+    pub(super) fn release_heard_late(&mut self, combo: &str, late_ms: u64) {
+        self.late_ms = late_ms;
+        self.release_after(0, combo);
+        self.late_ms = 0;
+        self.settles();
     }
 
     pub(super) fn tap(&mut self, combo: &str) {

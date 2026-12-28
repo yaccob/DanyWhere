@@ -238,17 +238,36 @@ impl Walk {
     }
 }
 
-/// The keys a circle, or one further on before rest, waits for the release or
-/// the hold time of: down in a circle, they still matter there.
+/// The keys a circle, or one further on, waits for the release or the hold
+/// time of: down in a circle, they still matter there.
 pub(super) struct WaitedFor {
     keys: Vec<Keys>,
     circles: Awaited,
 }
 
 impl WaitedFor {
-    pub fn of(workflow: &Workflow) -> Self {
-        let ways = Ways::of(workflow, &[]);
-        let circles = ways.waited_for_until(Some(REST), |_, way, key| {
+    /// Those waited for before rest is reached.
+    pub fn until_rest(workflow: &Workflow) -> Self {
+        Self::of(workflow, Some(REST))
+    }
+
+    /// Those waited for anywhere further on.
+    pub fn anywhere(workflow: &Workflow) -> Self {
+        Self::of(workflow, None)
+    }
+
+    fn of(workflow: &Workflow, end: Option<u32>) -> Self {
+        let mut ways = Ways::of(workflow, &[]);
+        // A key no exit presses can be down too: any other key's exit took it.
+        for way in ways.out.values().flatten() {
+            let mut known = ways.pressed.iter();
+            if let Some(keys) = &way.keys {
+                if !known.any(|known| known.same_key(keys)) {
+                    ways.pressed.push(keys.clone());
+                }
+            }
+        }
+        let circles = ways.waited_for_until(end, |_, way, key| {
             matches!(way.exit.on, On::Release | On::Time)
                 && way.keys.as_ref().is_some_and(|keys| keys.same_key(key))
         });
