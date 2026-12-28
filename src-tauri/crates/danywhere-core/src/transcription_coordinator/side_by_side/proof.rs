@@ -565,22 +565,10 @@ type Visit<'v> = &'v mut dyn FnMut(&[Event], &[Moment], &[Moment]);
 /// Both flows on every sequence of up to `longest` events, or the first
 /// `most` of them, shorter ones first, each handed to `visit` with what the
 /// two did.
-fn every_short<N: Flow>(
-    setup: &Arc<Setup>,
-    new: N,
-    longest: usize,
-    most: usize,
-    visit: Visit,
-) {
+fn every_short<N: Flow>(setup: &Arc<Setup>, new: N, longest: usize, most: usize, visit: Visit) {
     /// The sequences `more` events longer than `one`: only one way from the
     /// beginning is kept at a time, since a flow with its settings is large.
-    fn longer<N: Flow>(
-        one: At<N>,
-        more: usize,
-        keys: &[String],
-        left: &mut usize,
-        visit: Visit,
-    ) {
+    fn longer<N: Flow>(one: At<N>, more: usize, keys: &[String], left: &mut usize, visit: Visit) {
         if *left == 0 {
             return;
         }

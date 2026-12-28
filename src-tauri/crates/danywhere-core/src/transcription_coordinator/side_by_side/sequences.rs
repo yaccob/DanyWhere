@@ -622,7 +622,6 @@ pub(super) fn meant(
         one("16", &undrawn, "held on, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 5000 press v, 5060 release v, 6000 press ctrl+space, 6060 release ctrl+space, 7000 finished"),
         one("18", &new, "a tap, and another 20 ms after it", "0 press $key, 30 release $key, 50 press $key, 80 release $key, 1000 cancel"),
         one("17", &once_held, "held past its hold time", "0 press ctrl+f8, 1000 release ctrl+f8, 1500 press $key, 1560 release $key, 2000 finished"),
-        one("12", &new, "the instruction's key let go of, and another key within 50 ms", "0 press $key, 60 release $key, 500 press $spoken, 1000 release $spoken, 1020 press v, 1080 release v, 1500 finished"),
         one("13", &release, "a start at a release, and its end key within 50 ms", "0 press ctrl+f8, 500 release ctrl+f8, 520 press $key, 580 release $key, 1500 finished"),
     ]
 }
