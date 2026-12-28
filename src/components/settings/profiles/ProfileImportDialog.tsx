@@ -7,6 +7,7 @@ import type {
   StepConsent,
 } from "@/bindings";
 import { useOsType } from "@/hooks/useOsType";
+import { modelOf, placedName, staysHere } from "@/lib/modelChoice";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
@@ -137,7 +138,11 @@ export const ProfileImportDialog: React.FC<ProfileImportDialogProps> = ({
         });
       case "speech_model":
         return t("settings.workflow.previous.parts.speech_model", {
-          name: step.model,
+          name: placedName(
+            t,
+            modelOf(step.model),
+            staysHere(step.model) ? "here" : null,
+          ),
         });
       case "sends_to":
         return t("settings.profileTransfer.importPostProcess", {

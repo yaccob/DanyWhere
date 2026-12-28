@@ -90,7 +90,8 @@ fn every_moved_settings_file_runs_its_stored_workflow_as_its_lists_on_every_syst
                     let (made, source) = runs(&values, HOLD_MS, platform, library);
                     assert_eq!(source, Source::Stored, "{name}");
                     let lists = crate::workflow::from_lists(&values, HOLD_MS, platform, library);
-                    assert_eq!(made.workflow, lists.workflow, "{name}");
+                    let whole = crate::workflow::complete::whole(&lists.workflow);
+                    assert_eq!(made.workflow, whole, "{name}");
                     assert_eq!(made.origins, lists.origins, "{name}");
                     let case = Case {
                         name: name.clone(),
