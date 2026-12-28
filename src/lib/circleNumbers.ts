@@ -1,8 +1,8 @@
 /**
  * DanyWhere: the numbers the workflow's picture writes in the circles that
  * have no name, for the overlay and the tray, which say "State 2"
- * (`danywhere_core::circle_sign`). The picture numbers its circles as it is
- * laid out, so a window draws it, as the page "Workflow" does, and tells the
+ * (`danywhere_core::circle_sign`). Which circles the picture draws as one or
+ * more than once is known once it is made, so a window draws it, as the page "Workflow" does, and tells the
  * numbers: the main window, which is there from the start on, open or not.
  *
  * Laying one out takes up to a few seconds of a worker's time, so a picture

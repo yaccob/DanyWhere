@@ -475,6 +475,7 @@ const mockWorkflow = () => {
     own_entries: 0,
     circles: [0],
     circle_names: [],
+    keys_at: [],
     exits: [],
     defaults,
     factory: defaults,
@@ -500,7 +501,7 @@ const beginExit = async () => {
   await press(
     within(list).getByRole("button", {
       name: i18n.t("settings.workflow.edit.addFrom", {
-        circle: i18n.t("settings.workflow.list.circleNumber", { n: 0 }),
+        circle: `${i18n.t("settings.workflow.edit.restFrom")} (0)`,
       }),
     }),
   );

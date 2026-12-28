@@ -33,6 +33,7 @@ const NOBODY: ModelUsers = {
   defaults: false,
   profiles: [],
   server_keeps: false,
+  here: false,
 };
 
 interface Case {
@@ -187,6 +188,7 @@ describe("Storage: deleting a speech model", () => {
           defaults: true,
           profiles: ["Work", "Mail"],
           server_keeps: false,
+          here: false,
         },
       },
     });
@@ -201,7 +203,12 @@ describe("Storage: deleting a speech model", () => {
       models: [whisper(), parakeet()],
       current: PARAKEET,
       users: {
-        [WHISPER]: { defaults: false, profiles: ["Work"], server_keeps: false },
+        [WHISPER]: {
+          defaults: false,
+          profiles: ["Work"],
+          server_keeps: false,
+          here: false,
+        },
       },
     });
     await press(button("Delete Whisper Turbo")!);
@@ -215,7 +222,12 @@ describe("Storage: deleting a speech model", () => {
       models: [whisper(), parakeet()],
       current: WHISPER,
       users: {
-        [WHISPER]: { defaults: true, profiles: [], server_keeps: false },
+        [WHISPER]: {
+          defaults: true,
+          profiles: [],
+          server_keeps: false,
+          here: false,
+        },
       },
     });
     await press(button("Delete Whisper Turbo")!);
@@ -229,7 +241,12 @@ describe("Storage: deleting a speech model", () => {
       models: [whisper(), parakeet()],
       current: WHISPER,
       users: {
-        [WHISPER]: { defaults: true, profiles: [], server_keeps: true },
+        [WHISPER]: {
+          defaults: true,
+          profiles: [],
+          server_keeps: true,
+          here: false,
+        },
       },
     });
     await press(button("Delete Whisper Turbo")!);
@@ -244,7 +261,12 @@ describe("Storage: deleting a speech model", () => {
       models: [whisper(), parakeet()],
       current: WHISPER,
       users: {
-        [WHISPER]: { defaults: false, profiles: [], server_keeps: true },
+        [WHISPER]: {
+          defaults: false,
+          profiles: [],
+          server_keeps: true,
+          here: false,
+        },
       },
     });
     await press(button("Delete Whisper Turbo")!);
@@ -330,6 +352,7 @@ describe("Storage: deleting a speech model", () => {
           defaults: true,
           profiles: ["Arbeit"],
           server_keeps: false,
+          here: false,
         },
       },
     });
@@ -355,7 +378,12 @@ describe("Models page: the same question", () => {
 
   test("a model another profile uses is named in its question", async () => {
     await renderModels({
-      [WHISPER]: { defaults: false, profiles: ["Work"], server_keeps: false },
+      [WHISPER]: {
+        defaults: false,
+        profiles: ["Work"],
+        server_keeps: false,
+        here: false,
+      },
     });
     await press(button("Delete Whisper Turbo")!);
     expect(visibleText()).toContain(

@@ -91,6 +91,17 @@ impl Window {
         assert!(self.undo(index), "{number}: {:?}", self.said);
     }
 
+    /// Presses the "Undo" of notice `number` where the window offers it: a
+    /// profile that kept what the change would have taken has it already.
+    fn press_where_offered(&mut self, number: usize) {
+        let mut notices = self.notices.iter();
+        let index = notices.position(|(one, _)| *one == number).unwrap();
+        match self.offered().contains(&index) {
+            true => self.press(number),
+            false => drop(self.notices.remove(index)),
+        }
+    }
+
     fn press_all(&mut self, numbers: &[usize]) {
         for number in numbers {
             self.press(*number);
@@ -177,7 +188,7 @@ fn two_profiles_that_gave_the_same_shortcut_keep_their_workflows() {
     let play = window.gone(PLAY);
     window.press(play);
     window.press(check);
-    window.press(of_home);
+    window.press_where_offered(of_home);
     window.all_there(&before);
 }
 
@@ -200,7 +211,7 @@ fn a_shortcut_given_to_the_defaults_and_given_up_elsewhere_costs_no_workflow() {
                 false => [of_home, of_play],
             };
             for number in order {
-                window.press(number);
+                window.press_where_offered(number);
             }
             window
                 .said

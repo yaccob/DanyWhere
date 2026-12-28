@@ -25,6 +25,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { openPanel } from "@/test/workflowPanels";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
+import { keysUp } from "./testdata/stateWorkflows";
 
 setDefaultTimeout(60_000);
 afterEach(() => {
@@ -36,49 +37,90 @@ interface State {
   view: WorkflowView;
   editing: WorkflowEditing;
 }
-const STATES = states as unknown as State[];
+const STATES = (states as unknown as State[]).map(keysUp);
 /** The workflow without a state of one's own. */
 const PLAIN = STATES[0];
-/** The one with the state "Letters" beside it, circle 9 by Ctrl+F9. */
+/** The one with the state "Letters" beside it, by Ctrl+F9. */
 const LETTERS = STATES[2];
+/** Its circle, and with it the one in which the key that leads out of it is
+ * still to come up. */
+const STATE = LETTERS.editing.circle_names[0].circle;
+const byItsKey = ({ keys }: { keys: string | null }) => keys === "ctrl+f9";
+const OWN = [
+  ...new Set(
+    LETTERS.editing.exits.filter(byItsKey).flatMap((one) => [one.from, one.to]),
+  ),
+].filter((circle) => circle !== 0);
+const LAST = Math.max(...LETTERS.editing.circles);
+/** A number no circle has. */
+const FREE = LAST + OWN.length + 1;
+
+/** `value` with `key` in the place of the state's. */
+const withKey = <V,>(value: V, key: string): V =>
+  JSON.parse(
+    JSON.stringify(value)
+      .replace(/"ctrl\+f9"/g, `"ctrl+${key}"`)
+      .replace(/"f9"/g, `"${key}"`),
+  );
 
 /** `LETTERS` with another state in its place, which has the same number and
  * the same ids, as the program gives them again. */
 const stateBy = (name: string, key: string): State => {
-  const state = structuredClone(LETTERS);
-  state.editing.circle_names = [{ circle: 9, name }];
-  for (const one of state.view.diagram.transitions)
-    if (one.exit === "w1" || one.exit === "w2") {
-      one.keys = `ctrl+${key}`;
-      one.main_key = key;
-    }
-  for (const one of state.editing.exits)
-    if (one.id === "w1" || one.id === "w2") one.keys = `ctrl+${key}`;
+  const state = withKey(LETTERS, key);
+  state.editing.circle_names = [{ circle: STATE, name }];
   return state;
 };
 const SECOND = stateBy("Second", "f10");
 /** `LETTERS` once its state has another name. */
 const RENAMED = stateBy("Other", "f9");
 
-/** `state` with the state "Second" beside its own, as circle 10. */
+/** The number in "Second" of a circle of "Letters". */
+const second = (circle: number) =>
+  OWN.includes(circle) ? LAST + 1 + OWN.indexOf(circle) : circle;
+const SECOND_ID = "second-";
+
+/** `state` with the state "Second" beside its own, by Ctrl+F10. */
 const withSecond = (state: State): State => {
   const both = structuredClone(state);
   const { states, transitions } = both.view.diagram;
-  states.push({ ...states.find(({ circle }) => circle === 9)!, circle: 10 });
-  const at = states.length - 1;
-  const by = { keys: "ctrl+f10", main_key: "f10" };
-  const way = (id: string) => transitions.find(({ exit }) => exit === id)!;
+  const own = states.filter(({ circle }) => OWN.includes(circle));
+  const all = states.length;
+  const at = (n: number) => {
+    const i = own.indexOf(states[n]);
+    return i < 0 ? n : all + i;
+  };
   transitions.push(
-    { ...way("w1"), ...by, exit: "w3", to: at },
-    { ...way("w2"), ...by, exit: "w4", from: at },
+    ...transitions.filter(byItsKey).map((one) => ({
+      ...withKey(one, "f10"),
+      exit: SECOND_ID + one.exit,
+      from: at(one.from),
+      to: one.to === null ? null : at(one.to),
+    })),
   );
-  const { circles, circle_names, exits } = both.editing;
-  circles.push(10);
-  circle_names.push({ circle: 10, name: "Second" });
-  const exit = (id: string) => exits.find((one) => one.id === id)!;
+  states.push(
+    ...own.map((one) => ({
+      ...withKey(one, "f10"),
+      circle: second(one.circle),
+    })),
+  );
+  const { circles, circle_names, exits, keys_at } = both.editing;
+  circles.push(...OWN.map(second));
+  circle_names.push({ circle: second(STATE), name: "Second" });
   exits.push(
-    { ...exit("w1"), id: "w3", keys: "ctrl+f10", to: 10 },
-    { ...exit("w2"), id: "w4", keys: "ctrl+f10", from: 10 },
+    ...exits.filter(byItsKey).map((one) => ({
+      ...withKey(one, "f10"),
+      id: SECOND_ID + one.id,
+      from: second(one.from),
+      to: second(one.to),
+    })),
+  );
+  keys_at.push(
+    ...keys_at
+      .filter(({ circle }) => OWN.includes(circle))
+      .map((one) => ({
+        ...withKey(one, "f10"),
+        circle: second(one.circle),
+      })),
   );
   return both;
 };
@@ -90,24 +132,25 @@ FEWER.view.diagram.transitions = FEWER.view.diagram.transitions.filter(
   ({ exit }) => exit !== "x4",
 );
 
-/** `state` with the numbers of circle 9 and `other` exchanged, and the ids
+/** `state` with the numbers of its circle and `other` exchanged, and the ids
  * of the exits likewise: the same workflow, numbered anew. */
 const numberedAnew = (state: State, other: number): State => {
   const anew = structuredClone(state);
-  const circle = (n: number) => (n === 9 ? other : n === other ? 9 : n);
-  const ids: Record<string, string> = {
-    w1: "w3",
-    w3: "w1",
-    w2: "w4",
-    w4: "w2",
-  };
-  const id = (was: string) => ids[was] ?? was;
+  const circle = (n: number) => (n === STATE ? other : n === other ? STATE : n);
+  const own = LETTERS.editing.exits.filter(byItsKey).map((one) => one.id);
+  const id = (was: string) =>
+    was.startsWith(SECOND_ID)
+      ? was.slice(SECOND_ID.length)
+      : own.includes(was)
+        ? SECOND_ID + was
+        : was;
   for (const one of anew.view.diagram.states) one.circle = circle(one.circle);
   for (const one of anew.view.diagram.transitions)
     one.exit = one.exit && id(one.exit);
   const { editing } = anew;
   editing.circles = editing.circles.map(circle);
-  for (const one of editing.circle_names) one.circle = circle(one.circle);
+  for (const one of [...editing.circle_names, ...editing.keys_at])
+    one.circle = circle(one.circle);
   for (const one of editing.exits)
     Object.assign(one, {
       id: id(one.id),
@@ -314,7 +357,7 @@ describe("a new exit begun and not added", () => {
   test("Undo takes it along, with its state there and the field open", async () => {
     await show(LETTERS, RENAMED, LETTERS);
     await clickCircle("Letters");
-    const name = field().getByLabelText("Name");
+    const name = field().getByLabelText("Name of this state");
     await act(async () => {
       name.focus();
       fireEvent.change(name, { target: { value: "Other" } });
@@ -370,7 +413,7 @@ describe("a new exit begun and not added", () => {
     await show(LETTERS, RENAMED);
     await clickCircle("Letters");
     await chooseF12();
-    const name = field().getByLabelText("Name");
+    const name = field().getByLabelText("Name of this state");
     await act(async () => {
       name.focus();
       fireEvent.change(name, { target: { value: "Other" } });
@@ -378,7 +421,7 @@ describe("a new exit begun and not added", () => {
     await act(async () => name.blur());
     await thereIs("Other");
     stands();
-    await becomes(numberedAnew(RENAMED, 12));
+    await becomes(numberedAnew(RENAMED, FREE));
     stands();
     const broken = structuredClone(RENAMED);
     broken.view.diagram = null as never;
@@ -418,7 +461,7 @@ describe("a new exit begun and not added", () => {
     const chosen = (name: string) =>
       field().getByRole("combobox", { name }).textContent;
     await choose("Where the new exit leads", "Letters");
-    await becomes(numberedAnew(BOTH, 10));
+    await becomes(numberedAnew(BOTH, second(STATE)));
     expect(chosen("Where the new exit leads")).toContain("Letters");
     // One that is gone is what the page proposes.
     await becomes(PLAIN);
@@ -554,13 +597,18 @@ test("a step opened in a box stays the one opened when a step before it is taken
 const NEW_NUMBERS = structuredClone(BOTH);
 {
   const circle = (n: number) => (n >= 9 ? n + 20 : n);
-  const id = (was: string) => was.replace(/^w/, "w7");
+  const own = BOTH.editing.exits.filter(
+    (one) => byItsKey(one) || one.id.startsWith(SECOND_ID),
+  );
+  const id = (was: string) =>
+    own.some((one) => one.id === was) ? `new-${was}` : was;
   const { view, editing } = NEW_NUMBERS;
   for (const one of view.diagram.states) one.circle = circle(one.circle);
   for (const one of view.diagram.transitions)
     one.exit = one.exit && id(one.exit);
   editing.circles = editing.circles.map(circle);
-  for (const one of editing.circle_names) one.circle = circle(one.circle);
+  for (const one of [...editing.circle_names, ...editing.keys_at])
+    one.circle = circle(one.circle);
   for (const one of editing.exits)
     Object.assign(one, {
       id: id(one.id),
@@ -647,7 +695,7 @@ describe("whatever one does in whatever order", () => {
         else if (way === "numbers")
           await becomes(
             oneOf(
-              [BOTH, NEW_NUMBERS, numberedAnew(BOTH, 10)].filter(
+              [BOTH, NEW_NUMBERS, numberedAnew(BOTH, second(STATE))].filter(
                 (one) => one !== now,
               ),
             ),

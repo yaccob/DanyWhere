@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::settings_store::{update_settings, update_settings_made};
 use danywhere_core::end_keys::EndKey;
@@ -150,12 +150,16 @@ pub async fn get_workflow_view(
 ) -> Result<Option<danywhere_core::workflow::view::WorkflowView>, String> {
     let settings = crate::settings_store::get_settings(&app);
     let wayland = crate::app_ports::key_test::wayland();
+    let by_rules = app
+        .try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+        .is_some_and(|coordinator| coordinator.goes_by_rules());
     tauri::async_runtime::spawn_blocking(move || {
-        danywhere_core::workflow::view::view(
+        danywhere_core::workflow::view::view_by(
             &settings,
             &scope,
             danywhere_core::settings::system_platform(),
             wayland,
+            by_rules,
         )
     })
     .await
@@ -242,6 +246,25 @@ pub fn edit_workflow(
     done.ok_or_else(|| "the change wasn't made".to_string())
 }
 
+/// DanyWhere: why `edit_workflow` wouldn't take `edit` now, by the refusal's
+/// code, `None` where it would; nothing is stored
+/// (`danywhere_core::workflow::page::refusal`). Async and on a thread for
+/// blocking work, as `get_workflow_view` is.
+#[tauri::command]
+#[specta::specta]
+pub async fn check_workflow_edit(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+    edit: serde_json::Value,
+) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = crate::settings_store::get_settings(&app);
+        danywhere_core::workflow::page::refusal(&settings, &scope, &edit, system_platform())
+    })
+    .await
+    .unwrap_or_default()
+}
+
 /// DanyWhere: the starting picture of the defaults' or a profile's
 /// workflow (`danywhere_core::workflow::page::start_over`): the defaults'
 /// in a profile, the factory's in the defaults.
@@ -318,7 +341,11 @@ pub async fn get_previous_workflow(
                     || danywhere_core::server_dictation::keeps_selection_without_files(
                         &settings, id,
                     ),
-                name: info.map(|model| model.name),
+                // One nobody knows by a name goes by its id, never by the
+                // choice as it is stored (`model_choice`).
+                name: info
+                    .map(|model| model.name)
+                    .or_else(|| Some(danywhere_core::model_choice::model_of(id).to_string())),
             }
         };
         previous::previous(
@@ -377,6 +404,24 @@ pub fn get_workflows_replaced_by(
         &planned,
         system_platform(),
     )
+}
+
+/// DanyWhere: the choices when a dictation is post-processed that a workflow
+/// the person changed can't take, in the defaults or a profile
+/// (`danywhere_core::workflow::planned::modes_not_fitting`). Async and on a
+/// thread for blocking work, as [`get_workflow_view`].
+#[tauri::command]
+#[specta::specta]
+pub async fn get_post_process_modes_not_fitting(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+) -> Result<Vec<danywhere_core::settings::PostProcessMode>, String> {
+    let settings = crate::settings_store::get_settings(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        danywhere_core::workflow::planned::modes_not_fitting(&settings, &scope, system_platform())
+    })
+    .await
+    .map_err(|error| format!("the choices weren't worked out: {error}"))
 }
 
 /// After a change of a workflow: what the values in use need, the

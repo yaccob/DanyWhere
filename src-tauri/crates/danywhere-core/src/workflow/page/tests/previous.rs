@@ -153,6 +153,26 @@ fn end_in_the_list(memory: &MemoryFile, scope: &Scope, id: &str, keys: &str) {
     .unwrap();
 }
 
+/// `memory` once an older app, which knows the lists alone, gave the defaults
+/// another end shortcut.
+fn end_by_an_older_app(memory: &MemoryFile, id: &str, keys: &str) -> MemoryFile {
+    let mut stored = memory.stored().unwrap();
+    let mut end = stored["default_values"]["end_keys"][0].clone();
+    end["id"] = json!(id);
+    end["name"] = json!("");
+    end["shortcut"] = json!(keys);
+    let mut add = |place: &str| {
+        let ends = stored.pointer_mut(place).and_then(Value::as_array_mut);
+        ends.into_iter().for_each(|ends| ends.push(end.clone()));
+    };
+    add("/default_values/end_keys");
+    add("/end_keys");
+    for index in 0..2 {
+        add(&format!("/profiles/{index}/values/end_keys"));
+    }
+    MemoryFile::holding(stored).with_kept(memory.kept().unwrap())
+}
+
 /// Everything of the settings a workflow is made of, for comparing two
 /// states of them.
 fn state_of(memory: &MemoryFile) -> Value {
@@ -452,7 +472,7 @@ fn a_profile_s_state_comes_back_as_it_stood_also_after_the_defaults_changed() {
 }
 
 #[test]
-fn bringing_back_the_defaults_names_a_profile_whose_changed_workflow_goes() {
+fn bringing_back_the_defaults_goes_into_a_profile_s_changed_workflow() {
     let memory = with_profile();
     end_in_the_list(&memory, &Scope::Defaults, "end_1795307930035", "f6");
     // The profile's own workflow, beside the defaults' lists.
@@ -467,15 +487,16 @@ fn bringing_back_the_defaults_names_a_profile_whose_changed_workflow_goes() {
     };
     let state = offered(&memory, &Scope::Defaults).unwrap().id;
     let replaced = replaced_by(&settings, kept.as_ref(), &planned(state), platform());
-    assert_eq!(replaced.layers, [PROFILE]);
-    // One that isn't there any more replaces nothing.
+    assert!(replaced.is_empty(), "{replaced:?}");
+    assert_eq!(replaced.carried, [PROFILE]);
+    // One that isn't there any more changes nothing.
     let replaced = replaced_by(
         &settings,
         kept.as_ref(),
         &planned("gone".into()),
         platform(),
     );
-    assert!(replaced.layers.is_empty());
+    assert!(replaced.is_empty() && replaced.carried.is_empty());
 }
 
 // ---- What can't come back, and what is missing --------------------------------
@@ -620,7 +641,8 @@ fn a_workflow_kept_without_its_time_by_an_older_version_comes_back_too() {
     let changed = page_of(&memory, &Scope::Defaults);
     // The lists replaced it, as an older version kept it: the workflow
     // alone, without a time.
-    end_in_the_list(&memory, &Scope::Defaults, "end_1795307930035", "f6");
+    let memory = end_by_an_older_app(&memory, "end_1795307930035", "f6");
+    let _ = crate::settings::load(&memory);
     let mut kept = memory.kept().unwrap();
     let layer = kept["layers"]["default"].as_object_mut().unwrap();
     layer.remove("before");
@@ -983,7 +1005,8 @@ fn the_state_before_the_last_change_is_offered_also_after_the_clock_was_set_back
 fn a_workflow_the_lists_replaced_before_the_clock_was_set_back_is_offered() {
     let memory = fresh();
     hold_ms(&memory, &Scope::Defaults, 700);
-    end_in_the_list(&memory, &Scope::Defaults, "end_1795307930035", "f6");
+    let memory = end_by_an_older_app(&memory, "end_1795307930035", "f6");
+    let _ = crate::settings::load(&memory);
     let mut kept = memory.kept().unwrap();
     let layer = kept["layers"]["default"].as_object_mut().unwrap();
     let future = chrono::Utc::now().timestamp_millis() + 86_400_000;
@@ -1160,7 +1183,6 @@ fn undoing_a_restore_of_the_defaults_leaves_a_profile_what_it_switched_off() {
     hold_ms(&memory, &profile_scope(), 700);
     started_over(&memory, &Scope::Defaults);
     // It holds the ends of then as its own, and the defaults' switched off.
-    brought_back(&memory, &profile_scope()).unwrap();
     let profile = || crate::settings::load(&memory).profiles[0].clone();
     let before = profile();
     assert!(before.own_entries["end_keys"].off.contains("press"));
@@ -1358,3 +1380,65 @@ fn a_change_taken_back_keeps_a_name_given_to_an_end_since() {
 }
 
 mod following;
+
+/// The numbers the picture calls the states of `scope`'s workflow by, each
+/// with its circle and the keys down in it.
+fn numbers_shown(memory: &MemoryFile, scope: &Scope) -> Vec<(u32, Vec<String>, u32)> {
+    let settings = crate::settings::load(memory);
+    let view = crate::workflow::view::view(&settings, scope, platform(), false).unwrap();
+    let states = view.diagram.states.into_iter();
+    states
+        .map(|state| {
+            let number = state.number.unwrap_or(state.circle);
+            (state.circle, state.held, number)
+        })
+        .collect()
+}
+
+/// The release out of state 1 taken away draws that state twice, and the
+/// workflow notes which has the number: the state before a further change has
+/// it, once it is brought back after a restart, by its undo as well.
+#[test]
+fn a_state_brought_back_has_the_numbers_it_was_shown_with() {
+    let check = || {
+        for scope in [Scope::Defaults, profile_scope()] {
+            let memory = memory_as_stored();
+            let settings = crate::settings::load(&memory);
+            let workflow = values_of(&settings, &scope).unwrap().workflow.unwrap();
+            let exits = workflow["exits"].as_array().unwrap();
+            let release = exits
+                .iter()
+                .find(|exit| exit["on"] == "release" && exit["from"] == 1)
+                .unwrap();
+            let first = numbers_shown(&memory, &scope);
+            let change = json!({ "op": "remove_exit", "exit": release["id"] });
+            let undo = edited(&memory, &scope, change).undo.unwrap();
+            let shown = numbers_shown(&memory, &scope);
+            assert!(shown.len() > 1 && shown[1] == first[1], "{shown:?}");
+            assert!(shown.iter().filter(|state| state.0 == 1).count() > 1);
+            let memory = restarted(&memory);
+            assert_eq!(numbers_shown(&memory, &scope), shown);
+            started_over(&memory, &scope);
+            assert_ne!(numbers_shown(&memory, &scope), shown);
+            let memory = restarted(&memory);
+            brought_back(&memory, &scope).unwrap();
+            let memory = restarted(&memory);
+            assert_eq!(numbers_shown(&memory, &scope), shown);
+            edited(&memory, &scope, undo);
+            assert_eq!(numbers_shown(&memory, &scope), first);
+        }
+    };
+    crate::workflow::complete::testing::switched_on(check);
+    crate::workflow::complete::testing::switched_off(check);
+}
+
+/// Settings of a new installation with one profile, as they are stored.
+fn memory_as_stored() -> MemoryFile {
+    let mut settings = crate::settings::load(&MemoryFile::default());
+    let mut profile = crate::profiles::profile_for_test(&settings, PROFILE, "Work", |_| {});
+    profile.own.clear();
+    settings.profiles.push(profile);
+    let memory = MemoryFile::holding(serde_json::to_value(&settings).unwrap());
+    let _ = crate::settings::load(&memory);
+    memory
+}
