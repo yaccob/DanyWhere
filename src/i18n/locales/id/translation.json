@@ -2997,6 +2997,8 @@
         "startInstruction": "mulai rekaman instruksi",
         "finishInstruction": "selesaikan rekaman instruksi",
         "postProcess": "pascaproses",
+        "withInstruction": "dengan instruksi",
+        "withPrompt": "dengan “{{prompt}}”",
         "withEarlier": "dengan dikte sebelumnya",
         "withoutEarlier": "tanpa dikte sebelumnya",
         "insert": "sisipkan",

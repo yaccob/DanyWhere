@@ -8,12 +8,21 @@ use super::taking_away::{Page, LIBRARIES, SYSTEMS};
 use super::*;
 use crate::workflow::keys_at::StatePhase;
 
-/// Where each exit leaves and leads, by its id.
+/// Where each exit leaves and leads, by its id; to rest also where it leads
+/// there by the releases of the keys still down, which come and go with it.
 type Numbers = BTreeMap<String, (u32, u32)>;
 
 fn numbers(page: &Page) -> Numbers {
-    let exits = page.reads().exits.into_iter();
-    exits.map(|exit| (exit.id, (exit.from, exit.to))).collect()
+    let exits = page.reads().exits;
+    let to = |exit: &EditableExit| match rests(&exits, exit.to) {
+        true => 0,
+        false => exit.to,
+    };
+    let mine = exits
+        .iter()
+        .filter(|exit| !rests(&exits, exit.from) || exit.from == 0);
+    mine.map(|exit| (exit.id.clone(), (exit.from, to(exit))))
+        .collect()
 }
 
 /// `keys` tapped in state `from`, to a new state and back, as the page's form

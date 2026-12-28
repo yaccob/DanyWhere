@@ -2997,6 +2997,8 @@
         "startInstruction": "utasításfelvétel indítása",
         "finishInstruction": "az utasításfelvétel lezárása",
         "postProcess": "utófeldolgozás",
+        "withInstruction": "utasítással",
+        "withPrompt": "ezzel: „{{prompt}}”",
         "withEarlier": "korábbi diktálásokkal",
         "withoutEarlier": "korábbi diktálások nélkül",
         "insert": "beszúrás",

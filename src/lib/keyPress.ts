@@ -278,10 +278,13 @@ export const identicalPress = (a: string, b: string): boolean => {
 
 /** The key of a combination that goes down last and is let go of
  * (`Down::main_key` in the core), however it is written; one of modifiers
- * alone is its own. Two combinations with the same one can't be down
+ * alone is its own, whichever side they are on (`keys::same_key` in the core).
+ * Two combinations with the same one can't be down
  * beside each other. */
 export const mainKeyOf = (keys: string): string => {
   const read = parse(keys);
   if (!read) return keys.trim().toLowerCase();
-  return read.key ?? `modifiers ${read.modifiers}`;
+  const kinds = GROUPS.map(([left, right]) => read.modifiers & (left | right));
+  const pressed = kinds.map((sides) => (sides ? 1 : 0)).join("");
+  return read.key ?? `modifiers ${pressed}${read.modifiers & FN ? "1" : "0"}`;
 };

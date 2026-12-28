@@ -136,7 +136,8 @@ pub(super) fn older() -> Vec<(String, Workflow)> {
             if let Some(extra) = template.extra(&made) {
                 let checks = CheckContext::new(context.platform, context.library);
                 let lists = &made;
-                let edited = apply(&made.workflow, &extra, &EditContext { checks, lists });
+                let context = EditContext { checks, lists };
+                let edited = testing::switched_off(|| apply(&made.workflow, &extra, &context));
                 all.push((format!("{name} with ⌃⇧I"), edited.unwrap().workflow));
             }
             all.push((name, made.workflow));

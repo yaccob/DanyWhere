@@ -27,7 +27,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { Dropdown } from "../../ui/Dropdown";
 import { CheckNamesLines, useCheckNamesWords } from "./checkNamesLines";
 import { FIELD_BUTTON } from "./fieldStyle";
-import { doesThere } from "./sharedEnd";
+import { doesThere, stepsOfBox } from "./sharedEnd";
 import { StepDetails } from "./StepDetails";
 import {
   addable,
@@ -49,6 +49,8 @@ const B = "settings.workflow.box";
 
 interface Props {
   exit: EditableExit;
+  /** Every exit the box stands for, `exit` first: a change goes for all. */
+  exits: readonly EditableExit[];
   /** The steps with a line in the picture, or those without one. */
   only: "seen" | "unseen";
   /** The box's actions, as the picture draws them. */
@@ -69,6 +71,7 @@ interface Props {
 
 export const BoxSteps: React.FC<Props> = ({
   exit,
+  exits,
   only,
   drawn,
   ways,
@@ -98,16 +101,11 @@ export const BoxSteps: React.FC<Props> = ({
   const actionName = (action: string) =>
     t(`${B}.actions.${action}`, { defaultValue: action });
 
-  const setSteps = (next: Step[]) =>
-    onEdit({ op: "set_steps_of_end", exit: exit.id, steps: next });
+  const setSteps = (next: Step[]) => onEdit(stepsOfBox(exits, next));
   /** Changes the order or the number of the steps; one opened stays open
    * where it goes. */
   const rearrange = (next: Step[], where: (at: number) => number | null) => {
-    void onEdit({
-      op: "set_steps_of_end",
-      exit: exit.id,
-      steps: next,
-    }).then((done) => {
+    void onEdit(stepsOfBox(exits, next)).then((done) => {
       if (!done) return;
       onOpened(
         opened.map(where).filter((at): at is number => at !== null && at >= 0),

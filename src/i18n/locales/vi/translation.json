@@ -2997,6 +2997,8 @@
         "startInstruction": "bắt đầu ghi âm chỉ dẫn",
         "finishInstruction": "hoàn tất ghi âm chỉ dẫn",
         "postProcess": "xử lý sau",
+        "withInstruction": "kèm chỉ dẫn",
+        "withPrompt": "với “{{prompt}}”",
         "withEarlier": "kèm các lần đọc trước",
         "withoutEarlier": "không kèm các lần đọc trước",
         "insert": "chèn",

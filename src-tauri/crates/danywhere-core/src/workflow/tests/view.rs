@@ -364,7 +364,7 @@ fn of_the_factory_s_keys_nothing_is_grey_but_a_mac_s_on_linux() {
             (
                 all.len() - releases_before_rest(&shown, &all),
                 presses,
-                dead.len()
+                dead.len() - releases_before_rest(&shown, &dead)
             ),
             expected,
             "{platform:?}, from a Mac: {from_a_mac}"

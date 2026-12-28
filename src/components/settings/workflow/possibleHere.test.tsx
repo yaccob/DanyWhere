@@ -316,22 +316,24 @@ describe("what can happen to a key", () => {
     for (const answer of ["rest-with-key-down:f9", "breaks:no-way-to-rest"]) {
       await show(made(TAPPED, DICTATE));
       mockCommand("checkWorkflowEdit", async (_scope, edit) => {
-        asked.push(JSON.stringify(edit));
-        return answer;
+        const text = JSON.stringify(edit);
+        asked.push(text);
+        return text.includes('"circle":2') && !text.includes('"release"')
+          ? answer
+          : null;
       });
       await openAt(0);
       await key("F9");
       // Tapped it is up again there, and into a new state its release comes
-      // next: neither has to be asked.
+      // next.
       await choose(TARGET, "state 2 · Dictate");
       await settle();
       expect(says()).toEqual([]);
       expect(addButton().disabled).toBe(false);
       await choose(EVENT, "press down");
-      expect(asked.length).toBe(0);
+      expect(addButton().disabled).toBe(false);
       await choose(TARGET, "state 2 · Dictate");
       await settle();
-      expect(asked.length).toBe(1);
       expect(says()).toEqual([
         "Rest begins only once F9 is let go of too. Lead to a new state first and add the letting go there.",
       ]);
@@ -339,8 +341,36 @@ describe("what can happen to a key", () => {
       await click(form().getByRole("button", { name: "Lead to a New State" }));
       expect(says()).toEqual([]);
       expect(addButton().disabled).toBe(false);
+      expect(asked.length > 3).toBe(true);
       asked.length = 0;
     }
+  });
+
+  test("whatever else the program would turn down stands in the form with its reason, and can't be added", async () => {
+    await show(made(TAPPED, DICTATE));
+    mockCommand("checkWorkflowEdit", async (_scope, edit) =>
+      JSON.stringify(edit).includes("start_instruction")
+        ? "post-process-never"
+        : null,
+    );
+    await openAt(0);
+    await key("F9");
+    await choose("Does", "start instruction recording");
+    await settle();
+    expect(form().getByTestId("workflow-refused").textContent).toContain(
+      "Post-processing is off in the defaults.",
+    );
+    expect(addButton().disabled).toBe(true);
+    await choose("Does", "start text recording");
+    await settle();
+    expect(form().queryByTestId("workflow-refused") === null).toBe(true);
+    expect(addButton().disabled).toBe(false);
+  });
+
+  test("a modifier that is down can't be pressed on its other side either, which is one key", async () => {
+    await show(made([[0, "press", "alt_right", 1]], [[1, "Down"]]));
+    const form = { ...NOTHING_CHOSEN, on: "tap", keys: "alt_left" } as const;
+    expect(impossible(editingOf(stored), [1], form)?.kind).toBe("stillDown");
   });
 
   test("of several keys that are down exactly those are offered", async () => {

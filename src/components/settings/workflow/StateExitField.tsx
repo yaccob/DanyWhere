@@ -36,6 +36,7 @@ import {
   type StateExit,
 } from "./stateExit";
 import { useRefusal } from "./useRefusal";
+import { refusalSentence } from "./workflowEdits";
 import { TakesFromTyping } from "./TakesFromTyping";
 
 const P = "settings.workflow.possible";
@@ -104,15 +105,21 @@ export const StateExitField: React.FC<
   const { on, keys, back } = now;
   const { name } = form;
   const edit = addingOf(editing, from, form);
-  // A key that stays down where there is a state already: what lets go of it
-  // from there on, the program knows.
-  const leads = now.to !== NEW && now.to !== "0" && now.down.length > 0;
-  const refused = useRefusal(scope, leads ? edit : null);
+  // Whatever the lists offer, the program has the last word, before one adds.
+  const code = useRefusal(scope, edit);
+  // A key that stays down where nothing lets go of it can go to a new state.
+  const stays =
+    now.to !== NEW &&
+    now.down.length > 0 &&
+    code !== null &&
+    RESTLESS.test(code);
   const why: Impossible | null =
     impossible(editing, from, form) ??
-    (refused === null || !RESTLESS.test(refused)
-      ? null
-      : { kind: "restKeys", keys: now.down });
+    (stays ? { kind: "restKeys", keys: now.down } : null);
+  const refused =
+    why === null && code !== null
+      ? refusalSentence(code, t, scope.kind === "defaults", os)
+      : null;
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
   const choosesKey = on === "tap" || on === "press";
@@ -124,7 +131,7 @@ export const StateExitField: React.FC<
     onClose();
   };
   const add = async () => {
-    if (!edit || why || !(await onEdit(edit))) return;
+    if (!edit || why || refused || !(await onEdit(edit))) return;
     onAdded({
       from,
       on: on === "tap" ? "press" : on,
@@ -350,11 +357,16 @@ export const StateExitField: React.FC<
           )}
         </NewStatePart>
       )}
+      {refused !== null && (
+        <p role="status" className="text-error" data-testid="workflow-refused">
+          {refused}
+        </p>
+      )}
       {/* In sight however long the form is and wherever one scrolled it. */}
       <div className="sticky bottom-0 z-10 -mb-2 flex flex-wrap gap-2 bg-background pt-1 pb-2">
         <Button
           size="sm"
-          disabled={!edit || why !== null}
+          disabled={!edit || why !== null || refused !== null}
           onClick={() => void add()}
         >
           {t("settings.workflow.edit.addConfirm")}
