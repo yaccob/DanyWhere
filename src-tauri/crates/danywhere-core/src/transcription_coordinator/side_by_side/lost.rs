@@ -160,7 +160,14 @@ fn wrong(sequence: &Sequence) -> Option<String> {
             // another one on its main key comes with that: today it runs on.
             let as_it_goes_up = |nr: usize| {
                 let held = events[nr].at - events[*began].at >= HOLD_MS;
-                held && later_than(nr) && matches!(&events[nr].what, What::Release(_))
+                let What::Release(keys) = &events[nr].what else {
+                    return false;
+                };
+                let comes_with_it = |event: &Event| {
+                    let near = event.at.abs_diff(events[nr].at) <= 100;
+                    near && matches!(&event.what, What::Press(next) if main(next) == main(keys))
+                };
+                held && later_than(nr) && events.iter().any(comes_with_it)
             };
             // Of a recording that waited for the one before, today only the
             // second press of an end key on that main key ends it.
@@ -352,6 +359,59 @@ fn fast_keys_around_a_release_do_what_they_do_today() {
     let ours = |sequence: &Sequence| sequence.setup.library == KeyboardImplementation::HandyKeys;
     let told = sequences.filter(|sequence| ours(sequence) || !at_once(sequence));
     all_are_right("fast keys around a release", told);
+}
+
+/// Each of `starts`, down for long, goes up, and one of `instructs`, pressed
+/// meanwhile, a few milliseconds after it; `ends` ends what still runs.
+/// `before` is what happens in the first half second.
+fn both_let_go(
+    before: &str,
+    starts: &[&str],
+    instructs: &[&str],
+    ends: &str,
+) -> Vec<(String, String)> {
+    let mut all = Vec::new();
+    for start in starts {
+        for instructs in instructs {
+            for gap in [10, 21, 35, 49, 60] {
+                let cut = 500 + HOLD_MS + 160;
+                let (off, up) = (cut + 53, cut + 53 + gap);
+                let words = format!("{before}500 press {start}, {cut} press {instructs}, {off} release {start}, {up} release {instructs}, 3000 press {ends}, 3060 release {ends}, 4000 finished");
+                all.push((
+                    format!("{start}, then {instructs} {gap} ms after it"),
+                    words,
+                ));
+            }
+        }
+    }
+    all
+}
+
+/// Of two keys let go of shortly after one another the first counts first: the
+/// recording outlives its key where the instruction key was still down.
+#[test]
+fn of_two_keys_let_go_of_the_first_counts_first_as_today() {
+    let on_each = |(platform, library)| all(platform, library);
+    let of_lists = computers().into_iter().flat_map(on_each);
+    let of_lists = of_lists.flat_map(|setup| {
+        let all = both_let_go("", &["ctrl+f1", "f1", "f2"], &["f3", "ctrl+f3"], "shift+f2");
+        let each = all.into_iter();
+        each.map(move |(name, words)| on(&setup, &name, &words))
+    });
+    let drawn = computers().into_iter().flat_map(|(platform, library)| {
+        let switched = "0 press f7, 60 release f7, ";
+        // Out of rest, F9 without the ⌃ of ⌃F8 is not alike yet: today both
+        // releases end the recording, here it runs on.
+        let at_rest: &[&str] = &["ctrl+f9"];
+        let both = [("", false, at_rest), (switched, true, &["f9", "ctrl+f9"])];
+        both.into_iter()
+            .flat_map(move |(before, once_switched, instructs)| {
+                let setup = setups::starts_and_ends_alone(platform, library, once_switched);
+                let all = both_let_go(before, &["ctrl+f8"], instructs, "$key").into_iter();
+                all.map(move |(name, words)| sequence(&setup, &name, &words))
+            })
+    });
+    all_are_right("two keys let go of", of_lists.chain(drawn));
 }
 
 /// Every key's release heard only with the next press of its main key, at the
