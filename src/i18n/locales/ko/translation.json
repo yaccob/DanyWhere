@@ -3440,6 +3440,13 @@
         "ask": "이 변경은 직접 수정한 워크플로를 새 워크플로로 바꾸며, 수정한 내용은 사라집니다. 대상:",
         "yes": "바꾸기"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "기본 설정의 워크플로를 따를까요?",
         "ask": "이 변경은 프로필 “{{profile}}”에 자체 워크플로가 있게 한 마지막 항목을 없앱니다. 그 후에는 기본 설정의 워크플로를 따르며, 다음 항목은 거기에서 가져옵니다:",

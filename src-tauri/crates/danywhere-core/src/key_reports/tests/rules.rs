@@ -95,6 +95,7 @@ fn the_workflow_hears_what_the_cases_of_the_rules_say() {
                     KeyOn::Press => "press",
                     KeyOn::Hold => "time",
                     KeyOn::Release => "release",
+                    KeyOn::Gone | KeyOn::Again => unreachable!("said by nobody here"),
                 })
                 .collect();
             let hears: Vec<&str> = step["hears"]

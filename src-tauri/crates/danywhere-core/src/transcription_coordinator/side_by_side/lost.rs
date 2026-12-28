@@ -1,0 +1,230 @@
+//! A key goes up and nobody says so: sleep, the lock screen, or a library
+//! that missed it. What follows is what follows today, on every computer; but
+//! where nothing is recorded, the next press of that very key may count at
+//! once (4 of [`super::meant`]).
+
+use std::sync::Arc;
+
+use super::proof::{computers, Compared};
+use super::sequences::{keys_in, sequence};
+use super::{setups, Event, Sequence, Setup, What};
+use crate::append_text::KeyPlatform;
+use crate::settings::KeyboardImplementation;
+
+/// ⌃F1 starts; F1 and F2 hold; ⇧F1 and ⇧F2 end; F3 instructs. "OFF" is the
+/// moment at which the release is lost, or comes late.
+const PATTERNS: [(&str, &str); 22] = [
+    // It runs on although it was ended.
+    ("held, ended with Shift", "0 press f2, 700 OFF f2, 300000 press shift+f2, 300060 release shift+f2, 301000 finished"),
+    ("held on F1, ended with Shift", "0 press f1, 700 OFF f1, 300000 press shift+f1, 300060 release shift+f1, 301000 finished"),
+    ("held, ended with Shift soon", "0 press f2, 700 OFF f2, 1000 press shift+f2, 1060 release shift+f2, 2000 finished"),
+    ("held behind the lock screen, ended with Shift", "0 press f2, 700 away, 900 OFF f2, 60000 away, 61000 press shift+f2, 61060 release shift+f2, 62000 finished"),
+    ("held, the instruction, ended with Shift", "0 press f2, 700 OFF f2, 1000 press f3, 1060 release f3, 300000 press shift+f2, 300060 release shift+f2, 301000 finished"),
+    ("held after the last one, ended with Shift", "0 press ctrl+f1, 60 release ctrl+f1, 500 press shift+f1, 560 release shift+f1, 700 press f2, 1500 OFF f2, 2000 finished, 300000 press shift+f2, 300060 release shift+f2, 301000 finished"),
+    // The next start is lost.
+    ("the end key, then the hold key", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f2, 1060 OFF shift+f2, 1500 finished, 2000 press f2, 2700 release f2, 3000 finished"),
+    ("the end key, then the start key", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f1, 1060 OFF shift+f1, 1500 finished, 2000 press ctrl+f1, 2060 release ctrl+f1, 3000 press shift+f2, 3060 release shift+f2, 4000 finished"),
+    ("the end key, then the hold key on it", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f1, 1060 OFF shift+f1, 1500 finished, 300000 press f1, 300700 release f1, 301000 finished"),
+    ("the end key, then the start key at work", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f1, 1060 OFF shift+f1, 1500 press ctrl+f1, 1560 release ctrl+f1, 3000 finished"),
+    ("the end key, then the hold key at work", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f2, 1060 OFF shift+f2, 1500 press f2, 3000 finished, 4000 release f2, 5000 finished"),
+    // One begins by itself.
+    ("the end key, the start key twice at work", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f1, 1060 OFF shift+f1, 1500 press ctrl+f1, 1560 release ctrl+f1, 2000 press ctrl+f1, 2060 release ctrl+f1, 3000 finished"),
+    ("another end key, the start key twice at work", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f2, 1060 OFF shift+f2, 1500 press ctrl+f1, 1560 release ctrl+f1, 2000 press ctrl+f1, 2060 release ctrl+f1, 3000 finished"),
+    // A start that waits, taken back and asked for again.
+    ("the start key at work, and twice", "0 press f2, 700 release f2, 1000 press ctrl+f1, 1060 OFF ctrl+f1, 300000 press ctrl+f1, 300060 release ctrl+f1, 300500 press ctrl+f1, 300560 release ctrl+f1, 301000 finished"),
+    ("the start key at work, and once", "0 press f2, 700 release f2, 1000 press ctrl+f1, 1060 OFF ctrl+f1, 300000 press ctrl+f1, 300060 release ctrl+f1, 301000 finished"),
+    ("the start key at work, and soon twice", "0 press f2, 700 release f2, 1000 press ctrl+f1, 1060 OFF ctrl+f1, 1400 press ctrl+f1, 1460 release ctrl+f1, 1800 press ctrl+f1, 1860 release ctrl+f1, 3000 finished"),
+    // It ends too early.
+    ("the instruction key, and again", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press f3, 1060 OFF f3, 300000 press f3, 300060 release f3, 301000 press shift+f1, 301060 release shift+f1, 302000 finished"),
+    ("the instruction key held, and again", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press f3, 1700 OFF f3, 300000 press f3, 300060 release f3, 301000 press shift+f1, 301060 release shift+f1, 302000 finished"),
+    ("the instruction key, and twice", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press f3, 1060 OFF f3, 300000 press f3, 300060 release f3, 301000 press f3, 301060 release f3, 302000 press shift+f1, 302060 release shift+f1, 303000 finished"),
+    ("the hold key at work, then the start key", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f2, 1060 release shift+f2, 1300 press f1, 2000 OFF f1, 2500 finished, 3000 press ctrl+f1, 3060 release ctrl+f1, 4000 press shift+f1, 4060 release shift+f1, 5000 finished"),
+    ("the hold key at work, then the start key twice", "0 press ctrl+f1, 60 release ctrl+f1, 1000 press shift+f2, 1060 release shift+f2, 1300 press f1, 2000 OFF f1, 2500 finished, 3000 press ctrl+f1, 3060 release ctrl+f1, 4000 press ctrl+f1, 4060 release ctrl+f1, 5000 press shift+f2, 5060 release shift+f2, 6000 finished"),
+    ("the hold key, then the start key", "0 press f1, 700 OFF f1, 3000 press ctrl+f1, 3060 release ctrl+f1, 4000 press shift+f1, 4060 release shift+f1, 5000 finished"),
+];
+
+/// The computers' settings, each with a workflow of one state without a
+/// recording and of two: today a key goes another way through each.
+fn all(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Arc<Setup>> {
+    let mut all = Vec::new();
+    // Off macOS nothing without Ctrl, Alt or Win starts a dictation.
+    if platform == KeyPlatform::Macos && library == KeyboardImplementation::HandyKeys {
+        all.push(setups::many_keys(platform, library));
+    }
+    all.push(setups::many_keys_with_ctrl(platform, library));
+    let with_a_state: Vec<_> = all.iter().map(|one| setups::and_a_state(one)).collect();
+    all.extend(with_a_state);
+    all
+}
+
+/// `words` on `setup`, whose keys may all have Ctrl.
+fn on(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence {
+    let mut sequence = sequence(setup, name, words);
+    if setup.name.starts_with("many-keys-with-ctrl") {
+        for event in &mut sequence.events {
+            if let What::Press(keys) | What::Release(keys) | What::ReleaseLost(keys) =
+                &mut event.what
+            {
+                *keys = format!("ctrl+{}", keys.replace("ctrl+", "alt+"));
+            }
+        }
+    }
+    sequence
+}
+
+/// The five ways in which the new flow once did something else than today's.
+#[test]
+fn a_release_nobody_hears_changes_nothing_of_what_follows() {
+    let mut compared = Compared::default();
+    for (platform, library) in computers() {
+        for setup in all(platform, library) {
+            for (name, words) in PATTERNS {
+                compared.plays(&on(
+                    &setup,
+                    name,
+                    &words.replace("OFF", "lose the release of"),
+                ));
+            }
+        }
+    }
+    compared.ends("a release nobody hears");
+}
+
+/// The same, where the release is heard after all: after the lock screen, or
+/// a moment before the next key.
+#[test]
+fn a_release_heard_late_changes_nothing_of_what_follows() {
+    let mut compared = Compared::default();
+    for (platform, library) in computers() {
+        for setup in all(platform, library) {
+            for (name, words) in PATTERNS {
+                let mut each = words.split(", ");
+                let off = each.position(|one| one.contains("OFF")).unwrap();
+                let mut late = on(&setup, name, &words.replace("OFF", "release"));
+                late.events[off].at = late.events[off + 1].at - 20;
+                compared.plays(&late);
+            }
+        }
+    }
+    compared.ends("a release heard late");
+}
+
+/// What runs when the key goes down whose release is lost.
+const BEFORE: [&str; 5] = [
+    "",
+    "0 press ctrl+f1, 60 release ctrl+f1",
+    "0 press ctrl+f1, 60 release ctrl+f1, 300 press f3, 360 release f3",
+    "0 press ctrl+f1, 60 release ctrl+f1, 300 press shift+f2, 360 release shift+f2",
+    "0 press ctrl+f1, 60 release ctrl+f1, 300 press shift+f2, 360 release shift+f2, 500 press ctrl+f1, 560 release ctrl+f1",
+];
+
+/// Every key's release lost after a tap and after a hold, wherever a dictation
+/// may be, a moment and five minutes before the next key, which is each in
+/// turn, tapped and held, and then the same one or another once more.
+fn every_one(setup: &Arc<Setup>, visit: &mut dyn FnMut(Sequence)) {
+    let keys = keys_in(setup);
+    for before in BEFORE {
+        let begins = match before {
+            "" => Vec::new(),
+            words => on(setup, "", words).events,
+        };
+        let from = begins.last().map_or(0, |event| event.at + 500);
+        for lost in &keys {
+            for held in [60, 700] {
+                for (gap, done) in [(240, false), (240, true), (300_000, false), (300_000, true)] {
+                    for next in &keys {
+                        for then in keys.iter().chain([next]) {
+                            for next_held in [60, 700] {
+                                let mut events = begins.clone();
+                                let mut at = from;
+                                let mut add = |after: u64, what: What| {
+                                    at += after;
+                                    events.push(Event { at, what });
+                                };
+                                add(0, What::Press(lost.clone()));
+                                add(held, What::ReleaseLost(lost.clone()));
+                                if done {
+                                    add(100, What::Finished);
+                                }
+                                add(gap, What::Press(next.clone()));
+                                add(next_held, What::Release(next.clone()));
+                                add(400, What::Press(then.clone()));
+                                add(60, What::Release(then.clone()));
+                                add(500, What::Finished);
+                                add(500, What::Finished);
+                                visit(Sequence {
+                                    name: "every one".to_string(),
+                                    setup: setup.clone(),
+                                    events,
+                                    at_once: false,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn some_of_them(every: usize) {
+    let mut compared = Compared::default();
+    let mut nr = 0;
+    for (platform, library) in computers() {
+        for setup in all(platform, library) {
+            every_one(&setup, &mut |sequence| {
+                nr += 1;
+                if nr % every == 0 {
+                    compared.plays(&sequence);
+                }
+            });
+        }
+    }
+    compared.ends("every release lost");
+}
+
+#[test]
+fn whichever_release_is_lost_what_follows_is_as_today() {
+    // A prime, so that every kind has its turn.
+    some_of_them(211);
+}
+
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn whichever_release_is_lost_what_follows_is_as_today_at_length() {
+    let every = std::env::var("DANYWHERE_EVERY").ok();
+    some_of_them(every.map_or(1, |every| every.parse().expect("a number")));
+}
+
+/// Scratch: the lines of /tmp/play841, each through both flows.
+#[test]
+#[ignore = "scratch"]
+fn scratch_841() {
+    let lines =
+        std::fs::read_to_string(std::env::var("PLAY841").unwrap_or("/tmp/play841".into())).unwrap();
+    for (platform, library) in computers() {
+        for setup in all(platform, library) {
+            for words in lines.lines().filter(|line| !line.trim().is_empty()) {
+                let sequence = on(&setup, "", words);
+                for (flow, moments) in [
+                    (
+                        "today",
+                        super::play::played::<super::today::Today>(&sequence),
+                    ),
+                    ("new", super::play::played::<super::new::New>(&sequence)),
+                ] {
+                    let name = format!("{flow}, {}", setup.name);
+                    eprintln!(
+                        "{}",
+                        super::told::paragraph(
+                            &name,
+                            super::Part::Rest,
+                            &sequence.events,
+                            &moments
+                        )
+                    );
+                }
+            }
+        }
+    }
+}

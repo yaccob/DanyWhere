@@ -43,6 +43,8 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 mod always;
 #[path = "side_by_side/files.rs"]
 mod files;
+#[path = "side_by_side/lost.rs"]
+mod lost;
 #[path = "side_by_side/meant.rs"]
 mod meant;
 #[path = "side_by_side/new.rs"]

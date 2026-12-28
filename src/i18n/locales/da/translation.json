@@ -3440,6 +3440,13 @@
         "ask": "Denne ændring erstatter en arbejdsgang, du selv har ændret, og dine ændringer i den går tabt. Det gælder:",
         "yes": "Erstat"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "Følge grundindstillingernes arbejdsgang?",
         "ask": "Denne ændring fjerner det sidste, der gav profilen “{{profile}}” sin egen arbejdsgang. Derefter følger den grundindstillingernes arbejdsgang, og derfra kommer så:",

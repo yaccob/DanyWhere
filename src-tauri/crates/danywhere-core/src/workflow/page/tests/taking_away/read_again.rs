@@ -10,8 +10,11 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::*;
+use crate::workflow::complete::testing::switched_on;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
-use crate::workflow::model::{Exit, OTHER_KEY};
+use crate::workflow::happening::happening;
+use crate::workflow::keys::same_key;
+use crate::workflow::model::{Exit, OTHER_KEY, REST};
 
 /// Every row of so many events is played, fewer in a large workflow, where
 /// each event is one of more than thirty.
@@ -155,30 +158,56 @@ fn workflows(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(Str
     found
 }
 
-/// What can happen at `place`, with the combinations `named`: every one of
-/// them down, alone and with the modifiers still down, a key nobody names,
-/// every key down up, the next hold time, the commands and a cancel.
-fn events(named: &[String], commands: &[String], place: &Place, holds: bool) -> Vec<Happening> {
+/// What can happen with the keys `fingers` down, by the combinations `named`:
+/// every one of them down whose key isn't yet, alone and with the modifiers
+/// still down, a key nobody names, every key down up, the next hold time, the
+/// commands and a cancel.
+fn events(
+    named: &[String],
+    commands: &[String],
+    fingers: &[String],
+    holds: bool,
+) -> Vec<Happening> {
     let mut events: Vec<Happening> = Vec::new();
-    for keys in named {
+    let is_down = |keys: &str| fingers.iter().any(|down| same_key(down, keys));
+    for keys in named.iter().filter(|keys| !is_down(keys)) {
         events.push(Happening::Press(keys.clone()));
-        for down in &place.down {
-            if let Some((modifiers, _)) = down.reported.rsplit_once('+') {
+        for down in fingers {
+            if let Some((modifiers, _)) = down.rsplit_once('+') {
                 if !keys.contains('+') {
                     events.push(Happening::Press(format!("{modifiers}+{keys}")));
                 }
             }
         }
     }
-    events.push(Happening::Press("f19".to_string()));
-    let down = place.down.iter();
-    events.extend(down.map(|down| Happening::Release(down.reported.clone())));
+    if !is_down("f19") {
+        events.push(Happening::Press("f19".to_string()));
+    }
+    events.extend(fingers.iter().cloned().map(Happening::Release));
     if holds {
         events.push(Happening::TimePassed);
     }
     events.extend(commands.iter().cloned().map(Happening::Command));
     events.push(Happening::Cancel);
     events
+}
+
+/// The keys down in `place`, as they were reported.
+fn down_in(place: &Place) -> Vec<String> {
+    let down = place.down.iter();
+    down.map(|down| down.reported.clone()).collect()
+}
+
+/// The keys still down once `event` happened with `fingers` down.
+fn after(fingers: &[String], event: &Happening) -> Vec<String> {
+    let mut fingers = fingers.to_vec();
+    match event {
+        Happening::Press(keys) => fingers.push(keys.clone()),
+        Happening::Release(keys) => fingers.retain(|down| down != keys),
+        _ => {}
+    }
+    fingers.sort();
+    fingers
 }
 
 /// The combinations and the commands the exits of `workflow` name.
@@ -215,22 +244,39 @@ fn told(answer: &crate::workflow::evaluator::Answer) -> impl PartialEq + std::fm
     )
 }
 
-/// Plays every row of `length` events through `before` and `after` until it
+/// What `answer` has done, whichever exit it stands at.
+fn steps_of(answer: &crate::workflow::evaluator::Answer) -> Vec<&crate::workflow::model::Step> {
+    answer.acts.iter().map(|act| &act.step).collect()
+}
+
+/// Plays every row of `length` events through `before` and `after_it` until it
 /// takes one of `removed`; the first row that does something else in each.
 /// Rows that come to one place go on as one.
+///
+/// Where the workflow is `complete`, each has circles of its own that only
+/// wait for the keys an end left down, under other ids and numbers; and with
+/// the release of its key gone from the circle an end leaves, that end leads to
+/// rest at once, the key still down. So there what is recorded, what happens to
+/// the text and which keys go on to the app in front are held against each
+/// other, for every key that follows, and not the circle: a dictation loses
+/// nothing by it (`a_key_still_down_at_rest_keeps_no_dictation_from_beginning`).
 fn first_difference(
     before: &Workflow,
-    after: &Workflow,
+    after_it: &Workflow,
     removed: &HashSet<String>,
     length: usize,
 ) -> Option<String> {
-    let (one, other) = (Evaluator::of(before), Evaluator::of(after));
+    let (one, other) = (Evaluator::of(before), Evaluator::of(after_it));
+    let complete = crate::workflow::complete::is_marked(before);
+    let mut waits = crate::workflow::complete::changing::waits(before);
+    waits.extend(crate::workflow::complete::changing::waits(after_it));
     let (named, commands) = names(before);
-    let mut known: HashSet<Place> = HashSet::from([Place::rest()]);
-    let mut open = VecDeque::from([(Place::rest(), 1_000u64, Vec::<String>::new())]);
-    while let Some((place, now, row)) = open.pop_front() {
+    let rest = (Place::rest(), Place::rest(), Vec::<String>::new());
+    let mut known: HashSet<(Place, Place, Vec<String>)> = HashSet::from([rest.clone()]);
+    let mut open = VecDeque::from([(rest, 1_000u64, Vec::<String>::new())]);
+    while let Some(((place, there, fingers), now, row)) = open.pop_front() {
         let hold = one.next_hold(&place).map(|hold| hold.at_ms);
-        for event in events(&named, &commands, &place, hold.is_some()) {
+        for event in events(&named, &commands, &fingers, hold.is_some()) {
             let at = match event {
                 Happening::TimePassed => hold.unwrap_or(now).max(now),
                 _ => now + 1,
@@ -239,33 +285,48 @@ fn first_difference(
             if did.taken.iter().any(|exit| removed.contains(exit)) {
                 continue;
             }
-            let does = other.step(&place, &event, at);
+            let does = other.step(&there, &event, at);
+            let mut row = row.clone();
+            row.push(format!("{event:?}"));
+            let does_as_much = steps_of(&did) == steps_of(&does)
+                && did.to_app == does.to_app
+                && did.drops_the_work == does.drops_the_work
+                && one.records(did.place.state) == other.records(does.place.state);
             // A circle whose only exits left are releases lets go of its keys
-            // for a press it has no exit for (`waits_for_releases_only`).
+            // for a press it has no exit for (`Rules::defers`).
             let its_own = |exit: &Exit| removed.contains(&exit.id) && exit.from == place.state;
             if does.let_go != did.let_go && before.exits.iter().any(its_own) {
                 continue;
             }
             // Where a cancel leads goes by the releases of the circle the
             // recording began in, and one of those is gone.
-            let mut there = does.place.clone();
-            there.origin = did.place.origin.clone();
-            let mut began = before.exits.iter();
             let release = |exit: &Exit| exit.on == On::Release && removed.contains(&exit.id);
-            if there == did.place && there != does.place && began.any(release) {
+            let released = before.exits.iter().any(release);
+            let mut led = does.place.clone();
+            led.origin = did.place.origin.clone();
+            if !complete && released && led == did.place && led != does.place {
                 continue;
             }
-            let mut row = row.clone();
-            row.push(format!("{event:?}"));
-            if told(&did) != told(&does) {
+            let (from, to) = (did.place.origin.state, does.place.origin.state);
+            let only_waits = |circle: &u32| *circle == REST || waits.contains(circle);
+            if complete && released && from != to && !(only_waits(&from) && only_waits(&to)) {
+                continue;
+            }
+            if complete && !does_as_much || !complete && told(&did) != told(&does) {
                 return Some(format!(
                     "{row:?}: {:?} instead of {:?}",
                     told(&does),
                     told(&did)
                 ));
             }
-            if row.len() < length && known.insert(seen(did.place.clone())) {
-                open.push_back((did.place, at, row));
+            let fingers = after(&fingers, &event);
+            let places = (
+                seen(did.place.clone()),
+                seen(does.place.clone()),
+                fingers.clone(),
+            );
+            if row.len() < length && known.insert(places) {
+                open.push_back(((did.place, does.place, fingers), at, row));
             }
         }
     }
@@ -282,7 +343,7 @@ fn reached(workflow: &Workflow, most: usize) -> HashMap<String, Vec<String>> {
     let mut found = HashMap::new();
     while let Some((place, now, row)) = open.pop_front() {
         let hold = evaluator.next_hold(&place).map(|hold| hold.at_ms);
-        for event in events(&named, &commands, &place, hold.is_some()) {
+        for event in events(&named, &commands, &down_in(&place), hold.is_some()) {
             let at = match event {
                 Happening::TimePassed => hold.unwrap_or(now).max(now),
                 _ => now + 1,
@@ -302,6 +363,15 @@ fn reached(workflow: &Workflow, most: usize) -> HashMap<String, Vec<String>> {
         }
     }
     found
+}
+
+/// The first row of events that takes each of `exits`, if any does.
+pub(super) fn rows_to(page: &Page, exits: &[String]) -> Vec<Option<Vec<String>>> {
+    if exits.is_empty() {
+        return Vec::new();
+    }
+    let mut found = reached(&page.workflow(), 60_000);
+    exits.iter().map(|exit| found.remove(exit)).collect()
 }
 
 /// Those of `went`, the exits of `before` that went along and aren't in
@@ -352,15 +422,27 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     // The release of an end's key before rest is part of the end's box: no
     // word tells of it.
     let waits = crate::workflow::complete::changing::waits(&before);
+    let of = |workflow: &Workflow, circles: &[u32]| -> BTreeSet<String> {
+        let exits = workflow.exits.iter();
+        let made = exits.filter(|exit| circles.contains(&exit.from));
+        made.map(|exit| exit.id.clone()).collect()
+    };
+    let mut made = of(&before, &waits);
+    let waits_after = crate::workflow::complete::changing::waits(&after);
+    made.extend(of(&after, &waits_after));
     let went: Vec<&Exit> = before
         .exits
         .iter()
         .filter(|exit| !removed.contains(&exit.id) && !left(&exit.id))
-        .filter(|exit| !waits.contains(&exit.from))
+        .filter(|exit| !made.contains(&exit.id))
         .collect();
     let ids: BTreeSet<String> = went.iter().map(|exit| exit.id.clone()).collect();
     let says: BTreeSet<String> = match &done.told {
-        Told::RemovedWith { exits, .. } => exits.iter().cloned().collect(),
+        Told::RemovedWith { exits, .. } => exits
+            .iter()
+            .filter(|id| !made.contains(*id))
+            .cloned()
+            .collect(),
         _ => BTreeSet::new(),
     };
     if says != ids {
@@ -376,18 +458,32 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     if circles != lost {
         say(format!("told the circles {circles:?}, went {lost:?}"));
     }
-    for exit in &after.exits {
-        if !before.exits.contains(exit) {
+    // An exit leads to rest itself or to a circle that waits before it.
+    let as_drawn = |exit: &Exit| {
+        let mut exit = exit.clone();
+        if waits.contains(&exit.to) || waits_after.contains(&exit.to) {
+            exit.to = REST;
+        }
+        exit
+    };
+    for exit in after.exits.iter().filter(|exit| !made.contains(&exit.id)) {
+        if !before
+            .exits
+            .iter()
+            .any(|one| as_drawn(one) == as_drawn(exit))
+        {
             say(format!("changed {exit:?}"));
         }
     }
     // The picture and the file.
     let (drawn, had) = (next.drawn(), page.drawn());
-    let unseen: Vec<String> = next.hidden_in(&drawn).intersection(&had).cloned().collect();
+    let mut unseen = next.hidden_in(&drawn);
+    unseen.retain(|id| had.contains(id) && !made.contains(id));
     if !unseen.is_empty() {
         say(format!("stored and shown no more: {unseen:?}"));
     }
-    let new: Vec<&String> = drawn.difference(&had).collect();
+    let mut new: Vec<&String> = drawn.difference(&had).collect();
+    new.retain(|id| !made.contains(*id));
     if !new.is_empty() {
         say(format!("shown and never before: {new:?}"));
     }
@@ -446,6 +542,14 @@ fn none(found: &[String]) {
 /// played in parts by `DANYWHERE_PLAY=<part of a name>`, such as
 /// `factory on Linux` or `secret on Macos HandyKeys`.
 fn on_every_machine(at_length: bool, check: impl Fn(String, Page) -> Vec<String> + Sync) {
+    on_every_machine_as(false, at_length, check);
+}
+
+fn on_every_machine_as(
+    complete: bool,
+    at_length: bool,
+    check: impl Fn(String, Page) -> Vec<String> + Sync,
+) {
     let only = std::env::var("DANYWHERE_PLAY").unwrap_or_default();
     let found: Vec<String> = std::thread::scope(|scope| {
         let machines = SYSTEMS
@@ -455,7 +559,7 @@ fn on_every_machine(at_length: bool, check: impl Fn(String, Page) -> Vec<String>
             .enumerate()
             .map(|(turn, (platform, library))| {
                 let (check, only) = (&check, &only);
-                scope.spawn(move || {
+                let play = move || {
                     let mut found = Vec::new();
                     for (at, (name, page)) in workflows(platform, library).into_iter().enumerate() {
                         let what = format!("{name} on {platform:?} {library:?}");
@@ -468,6 +572,10 @@ fn on_every_machine(at_length: bool, check: impl Fn(String, Page) -> Vec<String>
                         }
                     }
                     found
+                };
+                scope.spawn(move || match complete {
+                    true => switched_on(play),
+                    false => play(),
                 })
             })
             .collect();
@@ -477,155 +585,161 @@ fn on_every_machine(at_length: bool, check: impl Fn(String, Page) -> Vec<String>
     none(&found);
 }
 
+/// Any other key that is one the workflow names elsewhere is that key when it
+/// is let go of: where "any other key" leads into a circle that waits for the
+/// release of F7, F7 is the way out of it, though no exit names its press.
+#[test]
+fn any_other_key_let_go_of_is_the_key_it_is() {
+    let mut page = Page::new(KeyPlatform::Linux, KeyboardImplementation::HandyKeys);
+    let exit = |id: &str, from: u32, on: &str, keys: &str, to: u32| json!({ "id": id, "from": from, "on": on, "keys": keys, "to": to, "steps": [] });
+    page.put(&json!([
+        exit("1", 0, "press", "f9", 1),
+        exit("3", 1, "release", "f9", 2),
+        exit("4", 2, "press", "other", 3),
+        exit("5", 3, "release", "f7", 0),
+        exit("6", 3, "press", "f8", 4),
+        exit("7", 4, "release", "f8", 0),
+    ]))
+    .unwrap();
+    let workflow = page.workflow();
+    let can = happening(&workflow).unwrap();
+    let release = |exit: &&Exit| exit.keys.as_deref() == Some("f7") && exit.on == On::Release;
+    let id = &workflow.exits.iter().find(release).unwrap().id;
+    assert!(reached(&workflow, 20_000).contains_key(id));
+    assert!(can.contains(id));
+    assert!(page.reads().runs);
+}
+
+/// The exits that can happen are those some row of events takes, a cancel
+/// among them, and no other: what a change takes along goes by that.
+#[test]
+fn what_can_happen_is_what_some_row_of_events_does() {
+    on_every_machine(false, |what, page| {
+        let workflow = page.workflow();
+        let can = happening(&workflow).expect("few places");
+        let does = reached(&workflow, 20_000);
+        let mut found = Vec::new();
+        for exit in workflow.exits {
+            if can.contains(&exit.id) != does.contains_key(&exit.id) {
+                let row = does.get(&exit.id);
+                found.push(format!(
+                    "{what}, [{}]: happens by {row:?}, {exit:?}",
+                    exit.id
+                ));
+            }
+        }
+        found
+    });
+}
+
+/// [`on_every_machine`] with every workflow completed as it is read.
+fn on_every_machine_complete(at_length: bool, check: impl Fn(String, Page) -> Vec<String> + Sync) {
+    on_every_machine_as(true, at_length, check);
+}
+
 /// Takes every box away by itself.
-fn each_box(at_length: bool) {
-    on_every_machine(at_length, |what, page| {
-        let mut found = Vec::new();
-        for exit in page.workflow().exits {
-            looked_at(&page, &[&exit.id], &what, &mut found);
-        }
-        found
-    });
-}
-
-#[test]
-fn a_key_still_down_is_let_go_of_further_on() {
-    each(|mut page| {
-        let adds = |from: u32, on: &str, keys: &str, to: Value, steps: Value| {
-            let from = if from == 0 {
-                json!({ "circle": 0 })
-            } else {
-                json!({ "new": from })
-            };
-            json!({ "op": "add_exit", "from": from, "on": on, "keys": keys, "to": to,
-                    "steps": steps, "like": null })
-        };
-        let new = |nr: u32| json!({ "new": nr });
-        let rest = || json!({ "circle": 0 });
-        let none = || json!([]);
-        page.made(json!({ "op": "several", "edits": [
-            adds(0, "press", "f9", new(1), none()),
-            adds(1, "release", "f9", rest(), none()),
-            adds(1, "press", "f8", new(2), none()),
-            adds(2, "release", "f8", new(3), none()),
-            adds(2, "release", "f9", new(6), none()),
-            adds(6, "release", "f8", new(4), none()),
-            adds(3, "release", "f9", new(4), none()),
-            adds(4, "press", "f7", new(5), none()),
-            adds(5, "release", "f7", rest(), none()),
-        ] }));
-        let down = page.press(0, "f9").to;
-        let exits = page.reads().exits;
-        let first = exits
-            .iter()
-            .find(|exit| exit.from == down && exit.on == "release");
-        let drawn = page.drawn();
-        let before = page.bytes();
-        let done = page.remove(&first.unwrap().id).unwrap();
-        assert_eq!(done.told, Told::Changed);
-        assert_eq!(page.reads().exits.len(), exits.len() - 1);
-        assert_eq!(page.drawn().len(), drawn.len() - 1);
-        page.made(done.undo.unwrap());
-        assert_eq!(page.bytes(), before);
-    });
-}
-
-/// A state without a way out goes with the last box that leads to it, and the
-/// change says so: the person drew it, and may have named it.
-#[test]
-fn a_state_without_a_way_out_is_told_when_it_goes() {
-    each(|mut page| {
-        page.add_state(0, "ctrl+f6", "ctrl+f7");
-        let into = page.press(0, "ctrl+f6");
-        page.made(
-            json!({ "op": "set_circle_name", "circle": { "circle": into.to },
-                          "name": "Dictate" }),
-        );
-        let back = page.press(into.to, "ctrl+f7").id;
-        assert_eq!(page.remove(&back).unwrap().told, Told::Changed);
-        let before = page.bytes();
-        let done = page.remove(&into.id).unwrap();
-        let told = Told::RemovedWith {
-            circles: vec![into.to],
-            exits: vec![],
-        };
-        assert_eq!(done.told, told);
-        assert!(page.reads().circle_names.is_empty());
-        assert_eq!(page.made(done.undo.unwrap()).told, Told::Changed);
-        assert_eq!(page.bytes(), before);
-    });
-}
-
-/// A change of a box, at random: its key and event, or where it leads.
-fn changed_at_random(page: &Page, numbers: &mut Numbers) -> Value {
-    const KEYS: [&str; 5] = ["ctrl+f6", "option+f9", "f8", "ctrl+space", "f13"];
-    let now = page.reads();
-    let exit = &now.exits[numbers.below(now.exits.len())];
-    let on = ["press", "release", "time"][numbers.below(3)];
-    let key = KEYS[numbers.below(KEYS.len())];
-    match numbers.below(3) {
-        0 => json!({ "op": "set_target", "exit": exit.id,
-                     "to": { "circle": now.circles[numbers.below(now.circles.len())] } }),
-        1 => json!({ "op": "set_event", "exit": exit.id, "keys": exit.keys,
-                     "on": on }),
-        _ => json!({ "op": "set_event", "exit": exit.id, "on": exit.on,
-                     "keys": key }),
+fn each_box(what: String, page: Page) -> Vec<String> {
+    let mut found = Vec::new();
+    for exit in page.workflow().exits {
+        looked_at(&page, &[&exit.id], &what, &mut found);
     }
-}
-
-/// Boxes changed and added at random, `times` in each workflow: what went
-/// along happens no more, and undo brings every byte back.
-fn changes_take_along(times: usize) {
-    on_every_machine(true, |what, mut page| {
-        let mut numbers = Numbers(0x0823_2026_1228);
-        let mut found = Vec::new();
-        for _ in 0..times {
-            if page.workflow().exits.is_empty() {
-                break;
-            }
-            if numbers.below(4) == 0 {
-                built_up(&mut page, &mut numbers);
-            }
-            let change = changed_at_random(&page, &mut numbers);
-            let mut next = page.copy();
-            let Ok(done) = next.make(&change) else {
-                continue;
-            };
-            let (before, after) = (page.workflow(), next.workflow());
-            let gone = |exit: &&Exit| !after.exits.iter().any(|one| one.id == exit.id);
-            let went: Vec<&Exit> = before.exits.iter().filter(gone).collect();
-            let what = format!("{what}, [{change}]: ");
-            let more = went_too_far(&before, &after, &went).into_iter();
-            found.extend(more.map(|text| format!("{what}{text}, of {:?}", before.exits)));
-            let mut back = next.copy();
-            match done.undo.map(|undo| back.make(&undo)) {
-                Some(Err(code)) => found.push(format!("{what}undo refused with {code}")),
-                Some(Ok(_)) if back.bytes() != page.bytes() => {
-                    found.push(format!("{what}undone, other bytes"));
-                }
-                _ => {}
-            }
-            page = next;
-        }
-        found
-    });
-}
-
-#[test]
-#[ignore = "long: run on purpose, with --ignored"]
-fn what_a_change_takes_along_happens_no_more() {
-    changes_take_along(60);
+    found
 }
 
 #[test]
 fn every_single_box_goes_and_the_rest_does_what_it_did() {
-    each_box(false);
+    on_every_machine(false, each_box);
+}
+
+#[test]
+fn every_single_box_of_a_complete_workflow_goes_too() {
+    on_every_machine_complete(false, each_box);
+}
+
+/// With the release of its key gone an end outside leads to rest at once, the
+/// key still down (`first_difference`). The factory's case, key by key: let go
+/// of and pressed anew the key begins a dictation, and so does another key
+/// while it is down, as they do in the workflow with the release.
+#[test]
+fn a_key_still_down_at_rest_keeps_no_dictation_from_beginning() {
+    switched_on(|| {
+        for platform in SYSTEMS {
+            let mut page = Page::new(platform, KeyboardImplementation::HandyKeys);
+            // A start on a key of its own, beside those that share one.
+            let free = page.workflow();
+            let toggles = |exit: &&Exit| exit.from == REST && exit.on == On::Command;
+            let free = free.exits.iter().find(toggles).unwrap().to;
+            page.made(
+                json!({ "op": "add_exit", "from": { "circle": 0 }, "on": "press",
+                "keys": "ctrl+f9", "to": { "circle": free },
+                "steps": [{ "do": "start_recording" }], "like": null }),
+            );
+            let before = page.workflow();
+            // As it is where nothing is completed.
+            let today = crate::workflow::complete::changing::older(&before);
+            let begins =
+                |exit: &&Exit| exit.from == REST && exit.on == On::Press && starts(exit, &before);
+            let starts: Vec<Exit> = before.exits.iter().filter(begins).cloned().collect();
+            let mut played = 0;
+            for start in &starts {
+                let release = before.exits.iter().find(|exit| {
+                    exit.from == start.to && exit.on == On::Release && exit.keys == start.keys
+                });
+                let Some(release) = release else { continue };
+                let mut without = page.copy();
+                without.remove(&release.id).unwrap();
+                let key = start.keys.clone().unwrap();
+                for next in &starts {
+                    let other = next.keys.clone().unwrap();
+                    // One key can't go down a second time.
+                    if other != key && same_key(&other, &key) {
+                        continue;
+                    }
+                    let row = match other == key {
+                        true => vec![Happening::Release(key.clone()), Happening::Press(other)],
+                        false => vec![Happening::Press(other)],
+                    };
+                    let row: Vec<Happening> = [
+                        Happening::Press(key.clone()),
+                        Happening::Command("toggle".to_string()),
+                    ]
+                    .into_iter()
+                    .chain(row)
+                    .collect();
+                    let acts = [&before, &without.workflow(), &today].map(|workflow| {
+                        let evaluator = Evaluator::of(workflow);
+                        let mut place = Place::rest();
+                        let mut acts = Vec::new();
+                        for (at, event) in row.iter().enumerate() {
+                            let answer = evaluator.step(&place, event, 1_000 + at as u64);
+                            let steps = answer.acts.into_iter().map(|act| act.step);
+                            acts.push(steps.collect::<Vec<_>>());
+                            place = answer.place;
+                        }
+                        acts
+                    });
+                    assert_eq!(acts[0], acts[1], "{platform:?} {row:?}");
+                    assert_eq!(acts[0], acts[2], "{platform:?} {row:?}");
+                    assert!(!acts[0].last().unwrap().is_empty(), "{platform:?} {row:?}");
+                    played += 1;
+                }
+            }
+            assert!(played > 1, "{platform:?}: {played}");
+        }
+    });
+}
+
+/// Whether `exit` begins a recording in `workflow`.
+fn starts(exit: &Exit, workflow: &Workflow) -> bool {
+    let idle = crate::workflow::without_recording(workflow);
+    idle.contains(&exit.from) && !idle.contains(&exit.to)
 }
 
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn every_single_box_goes_everywhere() {
-    each_box(true);
+    on_every_machine(true, each_box);
+    on_every_machine_complete(true, each_box);
 }
 
 #[test]
@@ -680,3 +794,5 @@ fn whole_orders_down_to_rest_do_what_they_did() {
         found
     });
 }
+
+mod boxes_changed;

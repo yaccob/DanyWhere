@@ -26,7 +26,7 @@ use log::{debug, info};
 
 use super::*;
 use crate::key_reports::{
-    Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
+    Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
 };
 use crate::workflow::complete::complete;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
@@ -40,6 +40,7 @@ pub(super) mod beside;
 pub(super) mod control;
 pub(super) mod decided_by;
 mod late;
+mod lost;
 use late::Past;
 mod outside;
 use outside::Own;
@@ -258,6 +259,9 @@ pub(super) struct ByRules {
     /// Where the run was before the exit that cut the recording to its
     /// instruction: back there where the cut fails.
     before_cut: Option<Place>,
+    /// Where the run was before the last hold time that only led on, and where
+    /// that led: back there where the key is pressed anew ([`lost`]).
+    before_hold: Option<(Place, Place)>,
     /// The dictation that is worked on.
     at_work: Option<DictationNr>,
     /// Its recording session, where whoever stopped it said so.
@@ -292,6 +296,7 @@ impl Default for ByRules {
             orders: Orders::default(),
             runs: None,
             before_cut: None,
+            before_hold: None,
             at_work: None,
             session: None,
             inserting: Vec::new(),
@@ -327,12 +332,17 @@ impl ByRules {
                 }
                 self.held_unseen =
                     what == What::Held || (self.held_unseen && !matches!(what, What::Down(_)));
-                self.reports.report(Report {
+                let again = match what {
+                    What::Down(_) => self.pressed_again(&keys, &mut effects),
+                    _ => Again::HeldOn,
+                };
+                let report = Report {
                     keys,
                     at_ms: self.now_ms,
                     what,
                     own: false,
-                });
+                };
+                self.reports.press(report, again);
                 self.keys(&mut effects);
             }
             heard => {
@@ -475,6 +485,14 @@ impl ByRules {
                 KeyOn::Press => Happening::Press(keys),
                 KeyOn::Hold => Happening::Hold(keys),
                 KeyOn::Release => Happening::Release(keys),
+                KeyOn::Gone => {
+                    self.is_gone(&keys);
+                    continue;
+                }
+                KeyOn::Again => {
+                    self.counts_anew(&keys, at_ms);
+                    continue;
+                }
             };
             if self.own.is_some() && self.key_in_own(&happened, at_ms, effects) {
                 continue;
@@ -593,6 +611,7 @@ impl ByRules {
         if orders.iter().any(cuts) {
             self.before_cut = Some(self.place.clone());
         }
+        self.note_hold(&answer);
         self.stands_after(answer);
         self.homes.moved();
         let at = effects.len();

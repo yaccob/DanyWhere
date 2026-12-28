@@ -496,10 +496,10 @@ fn a_change_made_with_another_library_keeps_what_the_exits_stand_for() {
     }
 }
 
-/// With no keyboard library, a change of the lists replaces a changed
-/// workflow as it does with one, though the commands alone stay the same.
+/// With no keyboard library, a change of the lists a changed workflow can't
+/// take is refused as it is with one, though the commands alone stay the same.
 #[test]
-fn lists_changed_without_a_library_replace_a_changed_workflow_all_the_same() {
+fn lists_changed_without_a_library_never_replace_a_changed_workflow_either() {
     let platform = crate::settings::system_platform();
     for library in EVERY_LIBRARY {
         let mut settings = changed(platform, DEFAULT_PROFILE_ID, "ctrl+f10", "ctrl+f11");
@@ -512,7 +512,8 @@ fn lists_changed_without_a_library_replace_a_changed_workflow_all_the_same() {
             settings.hold_keys.retain(|hold| hold.id != "alone");
             Ok(())
         });
-        assert_eq!(replaced.layers, [DEFAULT_PROFILE_ID], "{library:?}");
+        assert!(replaced.layers.is_empty(), "{library:?}");
+        assert_eq!(replaced.blocked, [DEFAULT_PROFILE_ID], "{library:?}");
     }
 }
 

@@ -302,6 +302,8 @@ fn applied(
     pruned_exits.extend(over);
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
+    let back = matches!(edit, Edit::Replace { .. });
+    super::stored::forget_changed(workflow, &mut changed, back);
     let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
     let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
 
@@ -397,12 +399,13 @@ pub(super) fn keep_origins_of_its_exits(workflow: &mut Workflow) {
 }
 
 /// `workflow` without what it notes beside its exits: what it was made
-/// from and the entries they stand for; to compare two workflows by what
+/// from, the entries they stand for and what a choice changed in them; to compare two workflows by what
 /// they do.
 pub fn bare(workflow: &Workflow) -> Workflow {
     let mut workflow = workflow.clone();
     workflow.extra.remove(super::stored::FROM_LISTS);
     workflow.extra.remove(STANDS_FOR);
+    workflow.extra.remove(super::stored::BESIDE_CHOICE);
     workflow
 }
 
@@ -564,7 +567,7 @@ pub(super) fn delivers(action: &Action) -> bool {
 }
 
 /// Whether `action` sends the text to a language model.
-fn post_processes(action: &Action) -> bool {
+pub(super) fn post_processes(action: &Action) -> bool {
     matches!(
         action,
         Action::PostProcess | Action::PostProcessWithInstruction
@@ -1038,7 +1041,7 @@ fn circle(workflow: &Workflow, target: Target, news: &mut News) -> Result<u32, R
 }
 
 /// An exit id no exit of `workflow` has.
-fn fresh_id(workflow: &Workflow) -> String {
+pub(super) fn fresh_id(workflow: &Workflow) -> String {
     (1..)
         .map(|n| format!("w{n}"))
         .find(|id| workflow.exits.iter().all(|exit| &exit.id != id))
@@ -1047,7 +1050,7 @@ fn fresh_id(workflow: &Workflow) -> String {
 
 /// Takes every exit out of a circle no way from rest reaches, and the
 /// name of every circle that is gone; returns the exits' ids.
-fn prune(workflow: &mut Workflow) -> Vec<String> {
+pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
     let mut reached: BTreeSet<u32> = BTreeSet::from([REST]);
     loop {
         let more: Vec<u32> = workflow
