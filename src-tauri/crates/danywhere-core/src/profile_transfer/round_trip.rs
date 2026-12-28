@@ -121,7 +121,7 @@ fn press_end(workflow: &Workflow) -> Exit {
         .find(|exit| {
             exit.on == On::Press
                 && exit.from != REST
-                && exit.to == REST
+                && crate::workflow::complete::testing::rests(&workflow.exits, exit.to)
                 && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
         })
         .cloned()

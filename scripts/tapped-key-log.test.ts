@@ -12,7 +12,8 @@
 //
 // - the app's logger keeps a held line and no target takes it;
 // - handy-keys' report on a press is logged only behind `key_event_logged`;
-// - the coordinator begins, writes out and forgets the hold;
+// - the coordinator begins, writes out and forgets the hold, and so does the
+//   run by the workflow's rules, whose registrations are as quiet;
 // - on the way from the keyboard to the coordinator's step (`WAY`) no line
 //   below Warn is logged at all: a warning says something went wrong, never
 //   which key was typed or when. A new `debug!` there fails here.
@@ -136,16 +137,64 @@ for (const [file, names] of Object.entries(WAY)) {
   );
 }
 
-// The coordinator's thread holds from a press that may be typed.
+// Whoever decides holds from a press that may be typed: the coordinator, with
+// the run by the rules beside it or not, and that run (`by_rules/control.rs`).
 {
-  const step = bodyOf(
-    read("src-tauri/crates/danywhere-core/src/transcription_coordinator.rs"),
-    "handle_step",
+  const COORDINATOR =
+    "src-tauri/crates/danywhere-core/src/transcription_coordinator";
+  const steps: [string, string][] = [
+    [`${COORDINATOR}.rs`, "take_step"],
+    [`${COORDINATOR}/by_rules/control.rs`, "take"],
+  ];
+  for (const [file, name] of steps) {
+    const step = bodyOf(read(file), name);
+    for (const call of ["begin()", "write_out()", "forget()"]) {
+      assert.ok(
+        step.includes(`tapped_key_log::${call}`),
+        `${file}: ${name} calls ${call}`,
+      );
+    }
+  }
+  // What the run reckons beside the coordinator goes nowhere, and what it
+  // says of a deviation names no key that may have been typed.
+  const beside = read(`${COORDINATOR}/by_rules/beside.rs`);
+  assert.ok(
+    bodyOf(beside, "guarded").includes("tapped_key_log::without_lines("),
+    "the run beside the coordinator logs nothing of its own",
   );
-  for (const call of ["begin()", "write_out()", "forget()"]) {
-    assert.ok(
-      step.includes(`tapped_key_log::${call}`),
-      `handle_step calls ${call}`,
+  assert.ok(
+    bodyOf(beside, "differs").includes("self.to_say = !typed"),
+    "a deviation at a key that may have been typed isn't said",
+  );
+}
+
+// The reports of the keys and the evaluator log nothing at all: they hear
+// every key.
+for (const file of ["key_reports.rs", "workflow/evaluator.rs"]) {
+  const path = `src-tauri/crates/danywhere-core/src/${file}`;
+  assert.deepEqual(quietLines(read(path)), [], `${path} logs below Warn`);
+}
+
+// By the rules a typed key registers other shortcuts, twice: every pass goes
+// through `quiet_while_typed`, on whose thread alone its lines are; those of
+// handy-keys' own thread would name the shortcuts.
+{
+  const sync = read("src-tauri/src/shortcut/profile_sync.rs");
+  assert.ok(
+    bodyOf(sync, "pass").includes("quiet_while_typed("),
+    "a pass of the registration is quiet while a key may be typed",
+  );
+  assert.equal(
+    sync.split("carry_out(app, following)").length,
+    2,
+    "nobody but pass carries one out",
+  );
+  const keys = read("src-tauri/src/shortcut/handy_keys.rs");
+  for (const name of ["do_register", "do_unregister"]) {
+    assert.deepEqual(
+      quietLines(bodyOf(keys, name)),
+      [],
+      `${name} runs on handy-keys' thread, which holds no lines`,
     );
   }
 }

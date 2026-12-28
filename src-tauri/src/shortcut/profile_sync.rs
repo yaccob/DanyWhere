@@ -41,12 +41,15 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 
-use super::backend::{register_all, unregister_all, ShortcutBackend, Unregistered};
+use super::backend::{register_all_as, unregister_all, ShortcutBackend, Unregistered};
 use super::work::{app_work, ShortcutWork, WAIT_LIMIT};
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_lock::Does;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::Standing;
+use danywhere_core::workflow::keys_at::StatePhase;
+use danywhere_core::workflow::registration::by_state::{self, How, KeysNow};
+use danywhere_core::workflow::registration::At;
 use danywhere_core::workflow::{Kept, KeptWorkflows};
 
 /// What is registered, by binding id.
@@ -130,7 +133,7 @@ pub fn desired_following(
         platform,
         implementation,
         &kept,
-        standing.circle_of(&kept),
+        standing.at(&kept),
     )
 }
 
@@ -249,8 +252,21 @@ pub fn shadows_beside(
         platform,
         implementation,
         &kept,
-        standing.circle_of(&kept),
+        standing.at(&kept),
     );
+    let registered = registered.iter().map(|one| (one.id.clone(), one.clone()));
+    if standing.keys().is_some() {
+        // The list has the keys down and only what the state waits for.
+        let wanted = match recording {
+            true => by_state::with_way_out(wanted, &kept.values, &kept, platform, implementation),
+            false => wanted,
+        };
+        return danywhere_core::workflow::registration::keep_held(
+            &registered.collect(),
+            wanted,
+            &standing.held,
+        );
+    }
     let wanted = danywhere_core::workflow::registration::with_held(
         &kept.values,
         &kept.made,
@@ -259,7 +275,6 @@ pub fn shadows_beside(
         platform,
         implementation,
     );
-    let registered = registered.iter().map(|one| (one.id.clone(), one.clone()));
     let mut wanted = danywhere_core::workflow::registration::keep_held(
         &registered.collect(),
         wanted,
@@ -308,7 +323,10 @@ pub fn locked_keys(
     let (keys, kept) = keys_meant(settings_now, layer, KeyPlatform::current(), workflows);
     let values = danywhere_core::profiles::ProfileValues::from_settings(&keys);
     let starts = danywhere_core::workflow::registration::starts_of(&values, &kept);
-    let does = Does::of(&wanted, &kept, recorded_in(&kept, workflows));
+    let does = match workflows.standing().keys() {
+        Some(now) => Does::by_state(&wanted, now),
+        None => Does::of(&wanted, &kept, recorded_in(&kept, workflows)),
+    };
     // Named too, but no end: none of them is registered while one could end.
     let idle = shadows_in(settings_now, layer, false, service_available, workflows);
     for (id, binding) in idle {
@@ -370,6 +388,11 @@ pub fn done_in_recording(
         return Does::default();
     }
     let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
+    let standing = workflows.standing();
+    if let (at, Some(now)) = (standing.at(kept), standing.keys()) {
+        let wanted = desired_at(keys, true, service_available, platform, library, kept, at);
+        return Does::by_state(&wanted, now);
+    }
     // Which keys are registered during a recording doesn't depend on the
     // circle it came from, only what they do.
     let rest = danywhere_core::workflow::REST;
@@ -490,21 +513,21 @@ pub fn desired_with(
 /// `kept` of the keys of `settings_now`: what
 /// `workflow::registration::registered_now` makes of the bindings the
 /// backends register at their start, in `circle`, the one without a
-/// recording the workflow is in.
-pub fn desired_at(
+/// recording the workflow is in, or by the state the run by the rules is in.
+pub fn desired_at<'a>(
     settings_now: &AppSettings,
     recording: bool,
     service_available: bool,
     platform: KeyPlatform,
     implementation: KeyboardImplementation,
     kept: &Kept,
-    circle: u32,
+    at: impl Into<At<'a>>,
 ) -> Registered {
     danywhere_core::workflow::registration::registered_now(
         super::backend::start_bindings(settings_now, service_available),
         settings_now,
         recording,
-        circle,
+        at,
         platform,
         implementation,
         kept,
@@ -527,9 +550,22 @@ pub struct Plan {
 }
 
 /// See [`Plan`]. A binding counts as unchanged while its key combination is.
+#[cfg(test)]
 pub fn plan(registered: &Registered, desired: &Registered, frozen: &[String]) -> Plan {
+    plan_as(registered, desired, frozen, |_| true)
+}
+
+/// [`plan`], where a binding on the same combination counts as unchanged
+/// only if `alike` says that it is registered as it is to be, too: held back
+/// from the app in front, or not.
+pub fn plan_as(
+    registered: &Registered,
+    desired: &Registered,
+    frozen: &[String],
+    alike: impl Fn(&ShortcutBinding) -> bool,
+) -> Plan {
     let same = |a: &ShortcutBinding, b: Option<&ShortcutBinding>| {
-        b.is_some_and(|b| keys_of(a) == keys_of(b))
+        b.is_some_and(|b| keys_of(a) == keys_of(b)) && alike(a)
     };
     let free = |id: &String| !frozen.contains(id);
     Plan {
@@ -552,6 +588,11 @@ pub fn plan(registered: &Registered, desired: &Registered, frozen: &[String]) ->
 #[derive(Debug, Default)]
 pub(crate) struct Following {
     registered: Registered,
+    /// How each of them is registered, where it doesn't go by its name.
+    how: Hows,
+    /// The last pass came while the run by the rules recorded secretly
+    /// ([`quiet_while_typed`]).
+    secret: bool,
     suspended: bool,
     /// The ids taken off for the moment of a key of DanyWhere's
     /// ([`Following::take_off`]): no pass registers them until
@@ -559,10 +600,15 @@ pub(crate) struct Following {
     aside: Vec<String>,
 }
 
+/// How bindings are registered, by their ids (`by_state::how`).
+pub type Hows = BTreeMap<String, How>;
+
 /// Where a pass of [`Following::sync`] is to arrive.
 pub(crate) struct Target {
     /// The shortcuts to have registered ([`desired`]).
     pub wanted: Registered,
+    /// How, while the run by the rules decides; else nothing.
+    pub how: Hows,
     /// Those to leave as they are ([`plan`]).
     pub frozen: Vec<String>,
     /// The combinations down that stay registered until they go up
@@ -576,6 +622,8 @@ impl Following {
     pub const fn new() -> Self {
         Self {
             registered: BTreeMap::new(),
+            how: BTreeMap::new(),
+            secret: false,
             suspended: false,
             aside: Vec::new(),
         }
@@ -583,12 +631,14 @@ impl Following {
 
     /// Records a registration made outside (the backends' start).
     pub fn note_registered(&mut self, binding: &ShortcutBinding) {
+        self.how.remove(&binding.id);
         self.registered.insert(binding.id.clone(), binding.clone());
     }
 
     /// Forgets every registration (the backend is being switched); returns
     /// them.
     pub fn take_all(&mut self) -> Vec<ShortcutBinding> {
+        self.how.clear();
         std::mem::take(&mut self.registered).into_values().collect()
     }
 
@@ -612,7 +662,14 @@ impl Following {
             target.wanted,
             &target.held,
         );
-        let plan = plan(&self.registered, &target.wanted, &target.frozen);
+        by_state::keep_how(&self.registered, &self.how, &target.held, &mut target.how);
+        let (platform, library) = (KeyPlatform::current(), backend.implementation());
+        let how_in = |hows: &Hows, id: &String| hows.get(id).copied().unwrap_or_default();
+        let how = target.how;
+        let plan = plan_as(&self.registered, &target.wanted, &target.frozen, |one| {
+            let (was, is) = (how_in(&self.how, &one.id), how_in(&how, &one.id));
+            by_state::alike(one, was, is, platform, library)
+        });
         if plan == Plan::default() {
             return None;
         }
@@ -622,14 +679,40 @@ impl Following {
             plan.unregister.iter().map(|b| &b.id).collect::<Vec<_>>(),
             plan.register.iter().map(|b| &b.id).collect::<Vec<_>>()
         );
+        // By the rules a key pressed right after another may already mean
+        // something: what stands in nobody's way is registered first.
+        let in_the_way = |new: &ShortcutBinding| {
+            how.is_empty()
+                || plan.unregister.iter().any(|old| {
+                    let (old_keys, keys) = (&old.current_binding, &new.current_binding);
+                    old.id == new.id || danywhere_core::key_sides::same_press(old_keys, keys)
+                })
+        };
+        let (after, first): (Vec<_>, Vec<_>) = plan.register.iter().cloned().partition(in_the_way);
+        let mut failed = self.register(backend, &first, &how);
         // One that is gone already (a backend switch) fails harmlessly.
         unregister_all(backend, &plan.unregister, |binding, err| {
             log::debug!("Unregistering {}: {err}", binding.id)
         });
         for binding in &plan.unregister {
             self.registered.remove(&binding.id);
+            self.how.remove(&binding.id);
         }
-        let report = register_all(backend, &plan.register, |binding, err| {
+        failed.extend(self.register(backend, &after, &how));
+        Some(failed)
+    }
+
+    /// Registers `bindings`, each as `how` says; those refused, with the
+    /// error.
+    fn register(
+        &mut self,
+        backend: &dyn ShortcutBackend,
+        bindings: &[ShortcutBinding],
+        how: &Hows,
+    ) -> Vec<(String, String)> {
+        let how = |id: &String| how.get(id).copied().unwrap_or_default();
+        let as_said = |binding: &ShortcutBinding| how(&binding.id);
+        let report = register_all_as(backend, bindings, as_said, |binding, err| {
             log::warn!(
                 "Couldn't register {} ({}): {err}",
                 binding.id,
@@ -637,15 +720,11 @@ impl Following {
             )
         });
         for binding in report.registered {
+            self.how.insert(binding.id.clone(), how(&binding.id));
             self.registered.insert(binding.id.clone(), binding);
         }
-        Some(
-            report
-                .failed
-                .into_iter()
-                .map(|(binding, err)| (binding.id, err))
-                .collect(),
-        )
+        let failed = report.failed.into_iter();
+        failed.map(|(binding, err)| (binding.id, err)).collect()
     }
 
     /// DanyWhere: takes off every registered shortcut whose combination
@@ -697,6 +776,7 @@ impl Following {
                 }
             }
             self.registered.remove(&binding.id);
+            self.how.remove(&binding.id);
             self.aside.push(binding.id.clone());
             last = Some(binding);
         }
@@ -807,10 +887,41 @@ pub fn sync_now(app: &AppHandle) {
     });
 }
 
-/// One pass of [`sync_now`] on the shortcuts' thread. Returns the bindings
+/// Runs `pass`, without a line in the log below Warn where a key may have
+/// been typed as such (`danywhere_core::tapped_key_log`): by the rules other
+/// keys are registered from a secret recording's press on, and again after
+/// its tap, so each typed space would leave its moment there. `phase` says
+/// what is recorded now.
+fn quiet_while_typed<R>(
+    following: &Mutex<Following>,
+    phase: impl Fn() -> StatePhase,
+    pass: impl FnOnce() -> R,
+) -> R {
+    let secret = || phase() == StatePhase::Secret;
+    let begins = secret();
+    let went = lock(following).secret && phase() == StatePhase::Idle;
+    let done = match begins || went {
+        true => danywhere_core::tapped_key_log::without_lines(pass),
+        false => pass(),
+    };
+    // One that began meanwhile may be typed too.
+    lock(following).secret = begins || secret();
+    done
+}
+
+/// One pass of [`sync_now`] on the shortcuts' thread, [`carry_out`].
+fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> {
+    let phase = || {
+        let standing = kept_workflows(app).standing();
+        standing.keys().map_or(StatePhase::Idle, KeysNow::phase)
+    };
+    quiet_while_typed(following, phase, || carry_out(app, following))
+}
+
+/// Registers and unregisters what differs. Returns the bindings
 /// that could not be registered, with the error. The table is locked only
 /// while the backend registers; what is told is told once it is let go.
-fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> {
+fn carry_out(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> {
     let mut table = lock(following);
     // Before reading the settings, as ever (`sync` checks it too).
     if table.suspended {
@@ -823,8 +934,8 @@ fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> 
     // (`dictation_place::FrontFollowed`); told once the lock is let go.
     let front = frontmost.clone();
     let backend = super::backend::for_implementation(app, settings.keyboard_implementation);
-    let failures = table.sync(backend.as_ref(), || Target {
-        wanted: super::input_method_keys::wanted(app, &now, &layer, |recording| {
+    let failures = table.sync(backend.as_ref(), || {
+        let wanted = super::input_method_keys::wanted(app, &now, &layer, |recording| {
             desired_in(
                 &now,
                 &layer,
@@ -832,14 +943,21 @@ fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> 
                 danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
                 &kept_workflows(app),
             )
-        }),
-        frozen: crate::app_dictation_keys::released_bindings(),
-        held: kept_workflows(app).standing().held,
-        label: frontmost
-            .filter(|id| !id.is_empty())
-            .unwrap_or_else(|| "the active profile".to_string()),
+        });
+        let standing = kept_workflows(app).standing();
+        let (platform, library) = (KeyPlatform::current(), settings.keyboard_implementation);
+        Target {
+            how: by_state::how(&wanted, standing.keys(), platform, library),
+            wanted,
+            frozen: crate::app_dictation_keys::released_bindings(),
+            held: standing.held,
+            label: frontmost
+                .filter(|id| !id.is_empty())
+                .unwrap_or_else(|| "the active profile".to_string()),
+        }
     });
     drop(table);
+    tell_the_rules(app, &now, &layer);
     // DanyWhere: which circle applies may be another one with the profile.
     crate::app_ports::workflow_circle::tell(app, &now, &layer);
     // DanyWhere: the local model is warmed up for the profile that applies
@@ -851,6 +969,24 @@ fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> 
     };
     crate::app_ports::secure_input::reconcile_fallback(app);
     failures
+}
+
+/// Where the run by the rules decides, what is registered follows the
+/// workflow it runs in, so it has to hear of another one before the next key:
+/// at the app's start, and after a change of the settings or of the
+/// application in front. A run that stays in its own one for now changes
+/// nothing, and so asks for no other pass.
+fn tell_the_rules(app: &AppHandle, now: &AppSettings, layer: &str) {
+    let coordinator =
+        app.try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>();
+    let Some(coordinator) = coordinator.filter(|one| one.goes_by_rules()) else {
+        return;
+    };
+    let workflows = kept_workflows(app);
+    let (_, kept) = keys_meant(now, layer, KeyPlatform::current(), &workflows);
+    if !workflows.standing().keys_are_of(&kept) {
+        coordinator.workflow_changed();
+    }
 }
 
 /// The re-registration after a change of the settings in effect (contract
