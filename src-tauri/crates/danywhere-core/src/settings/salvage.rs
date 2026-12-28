@@ -20,6 +20,8 @@
 //!   holds ([`followed_by_profiles`]), else the factory's too, and they never
 //!   become `None` for it; one of a profile follows the person's defaults
 //!   again ([`profile`]); a profile without a readable id of its own goes;
+//! - a limit of History that can't be read takes neither, but one that
+//!   deletes nothing, and so does one that isn't there (`unread_limits`);
 //! - except for what is in use, whose values stand in the store twice, in
 //!   the profile in use (or the defaults) and in the flat fields: a copy
 //!   that can't be read takes the other one ([`in_use`]), so that the
@@ -63,7 +65,8 @@ pub(super) struct Salvaged {
 /// `start_keys::variant_b_hold_keys_on`). A store that is salvaged belongs
 /// to somebody who used DanyWhere before, whose shortcuts a migration never
 /// turned into the new installation's one combination; an unreadable list
-/// or entry of theirs takes the value it most likely held.
+/// or entry of theirs takes the value it most likely held. Its limits of
+/// History delete nothing (`unread_limits`).
 pub(super) fn factory_of_before(facts: &SystemFacts) -> AppSettings {
     let mut settings = get_default_settings_for(facts);
     let platform = facts.platform();
@@ -72,6 +75,7 @@ pub(super) fn factory_of_before(facts: &SystemFacts) -> AppSettings {
         &crate::end_keys::FactoryEndNames::for_locale(&settings.app_language),
     );
     settings.hold_keys = crate::start_keys::variant_b_hold_keys_on(platform);
+    super::unread_limits::delete_nothing(&mut settings);
     settings
 }
 
@@ -82,15 +86,18 @@ pub(super) fn salvage(json: impl JsonConversion, facts: &SystemFacts, stored: &V
     let Some(stored_map) = stored.as_object() else {
         // Nothing of the person's is left, not even that the first setup
         // was finished: it runs again. The shortcuts aren't a new
-        // installation's all the same: the migrations then read the empty
-        // object kept here as a store from before the end shortcuts and
-        // give it the shortcuts they give such a store (on macOS the end
-        // shortcuts `plain` and `post_process`).
+        // installation's all the same: the migrations then read the object
+        // kept here, which holds only the limits of History, as a store
+        // from before the end shortcuts and give it the shortcuts they give
+        // such a store (on macOS the end shortcuts `plain` and
+        // `post_process`).
         warn!("Stored settings are not a JSON object; falling back to defaults");
-        return Salvaged {
-            json: Value::Object(Map::new()),
-            settings: get_default_settings_for(facts),
-        };
+        super::unread_limits::log_file_unread();
+        let mut settings = get_default_settings_for(facts);
+        super::unread_limits::delete_nothing(&mut settings);
+        let json = super::unread_limits::nothing_deleted();
+        let json = Value::Object(json);
+        return Salvaged { settings, json };
     };
     let factory = to_object(json, &factory_settings);
     let settings_judge = Judge::new(json, "", |json, doc| json.read::<AppSettings>(doc).is_ok());
@@ -142,6 +149,7 @@ pub(super) fn salvage(json: impl JsonConversion, facts: &SystemFacts, stored: &V
                 }
                 None => {
                     dropped(key);
+                    super::unread_limits::log_unread(key);
                     fell_back.insert(key.clone());
                     if let Some(value) = factory.get(key) {
                         kept.insert(key.clone(), value.clone());
@@ -150,6 +158,8 @@ pub(super) fn salvage(json: impl JsonConversion, facts: &SystemFacts, stored: &V
             },
         }
     }
+
+    super::unread_limits::fill_missing(&mut kept);
 
     // What is in use: the defaults, or the profile with this id. In a store
     // from before the defaults the flat values become them, as they are.

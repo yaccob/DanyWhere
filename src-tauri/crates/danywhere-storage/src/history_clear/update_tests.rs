@@ -66,7 +66,7 @@ fn earlier_history(dir: &Path) {
 /// clearings a crash left finished and the limits applied.
 fn start(dir: &Path) -> (Arc<SettingsDisk>, HistoryManager) {
     let disk = Arc::new(SettingsDisk::open(dir.join(FILE_NAME)));
-    let settings_file_new = matches!(disk.opened(), crate::settings_disk::Opened::Fresh);
+    let settings_file_new = disk.new_installation();
     let _ = settings::load(&*disk);
     let history = HistoryManager::open(
         dir,
@@ -345,7 +345,7 @@ fn a_reset_of_every_setting_leaves_history_recordings_sign_ins_models_and_keys_a
         assert!(rows.len() > 100, "{name}: {} entries", rows.len());
 
         let backup = ResetBackupFile::beside(&dir.path().join(FILE_NAME));
-        reset::reset_all(&*disk, &backup, 1_797_900_000_000).unwrap();
+        reset::reset_all(&*disk, &backup, 1_797_900_000_000, &|_| false).unwrap();
         end(disk, history);
         let (disk, history) = start(dir.path());
         let after = settings::load(&*disk);

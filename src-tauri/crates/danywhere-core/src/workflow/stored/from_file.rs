@@ -12,7 +12,7 @@ use super::{
 };
 use crate::append_text::KeyPlatform;
 use crate::settings::AppSettings;
-use crate::workflow::complete::COMPLETE;
+use crate::workflow::complete::{circles_of, COMPLETE};
 use crate::workflow::edit::{HOLD_MS_MAX, HOLD_MS_MIN, LIKE, STANDS_FOR};
 use crate::workflow::model::{Action, Stored, Workflow, OTHER_KEY};
 
@@ -169,13 +169,9 @@ fn readable(
 /// Leaves in `workflow` the fields this version knows: what another one
 /// wrote beside them would come in unnamed.
 fn known_fields(workflow: &mut Workflow) {
-    let numbers = |value: &Value| {
-        let numbers = value.as_array();
-        numbers.is_some_and(|numbers| numbers.iter().all(Value::is_u64))
-    };
-    workflow
-        .extra
-        .retain(|name, value| name == STANDS_FOR || name == COMPLETE && numbers(value));
+    workflow.extra.retain(|name, value| {
+        name == STANDS_FOR || name == COMPLETE && circles_of(value).is_some()
+    });
     let of_exits = workflow.exits.iter_mut().filter_map(|e| e.pieces.as_mut());
     for pieces in of_exits.chain([&mut workflow.defaults.pieces]) {
         pieces.extra.clear();

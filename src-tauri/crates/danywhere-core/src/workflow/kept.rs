@@ -48,6 +48,10 @@ pub struct Kept {
     pub roles: std::collections::HashMap<String, crate::start_keys::Roles>,
     /// The circles without a recording ([`super::without_recording`]).
     pub idle: std::collections::HashSet<u32>,
+    /// [`Self::has_states`].
+    pub states: bool,
+    /// [`Self::only_waits`].
+    pub waits: Vec<u32>,
     /// The exits whose press comes to DanyWhere (`registration::heard`): with
     /// which keys a recording can be ended here ([`super::without_end`]).
     pub heard: std::collections::HashSet<String>,
@@ -259,6 +263,8 @@ impl Kept {
             }
         };
         Self {
+            states: super::states::has_states(&made.workflow),
+            waits: super::complete::changing::waits(&made.workflow),
             made,
             runs,
             roles,
@@ -282,10 +288,18 @@ impl Kept {
         })
     }
 
+    /// Whether a person is as good as at rest in `circle`: it was made to
+    /// complete the workflow and only waits for the release of the keys an end
+    /// left down. Nobody names it, on the overlay, in the tray or in a window.
+    pub fn only_waits(&self, circle: u32) -> bool {
+        self.waits.contains(&circle)
+    }
+
     /// Whether it has another circle without a recording than rest: a key
-    /// may only switch there. Never in a workflow the lists make.
+    /// may only switch there ([`super::states::has_states`]). Never in a
+    /// workflow the lists make.
     pub fn has_states(&self) -> bool {
-        self.idle.len() > 1
+        self.states
     }
 }
 

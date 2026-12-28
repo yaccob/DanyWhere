@@ -10,6 +10,11 @@
 //! (an API key, an own provider, a word list, a word, an own prompt) that
 //! the person added, changed or removed since the reset; an entry that is
 //! still as the reset left it is the backup's again.
+//!
+//! The workflow the person built last in the defaults since the reset gives
+//! way to the backup's and is the defaults' previous state then, also where
+//! a template or a shortcut of the lists took its place meanwhile
+//! (`workflow::stored::keep_built`).
 
 use serde_json::{Map, Value};
 
@@ -17,11 +22,19 @@ use super::{reset_value, Backup, ResetBackup, ResetFailure, KEPT, LAYER_MERGED};
 use crate::profile_layers::{set_value, Scope};
 use crate::settings::facts::system_facts;
 use crate::settings::migrations::loaded_keeping;
-use crate::settings::{load, stored_value, with_change_lock, SettingsFile};
+use crate::settings::{
+    kept_workflows, load, stored_value, system_platform, with_change_lock, SettingsFile,
+};
 
 /// Brings back the settings of the backup in `backup` and removes it, by
-/// the rule of this module.
-pub fn restore(file: &dyn SettingsFile, backup: &dyn ResetBackup) -> Result<(), ResetFailure> {
+/// the rule of this module. `signed_in` as for
+/// [`reset_all`](super::reset_all).
+pub fn restore(
+    file: &dyn SettingsFile,
+    backup: &dyn ResetBackup,
+    signed_in: &dyn Fn(&str) -> bool,
+) -> Result<(), ResetFailure> {
+    let kept_sign_in = super::kept_sign_in(file, signed_in);
     with_change_lock(|| {
         let kept = match backup.read() {
             Ok(Some(value)) => Backup::read(&value).ok_or(ResetFailure::NoBackup)?,
@@ -31,12 +44,14 @@ pub fn restore(file: &dyn SettingsFile, backup: &dyn ResetBackup) -> Result<(), 
                 return Err(ResetFailure::NoBackup);
             }
         };
-        let today = stored_value(&load(file));
+        let settings_today = load(file);
+        let workflows_today = kept_workflows(file);
+        let today = stored_value(&settings_today);
         let workflows = kept
             .workflows
             .as_ref()
             .and_then(crate::workflow::stored::Kept::read);
-        let (mut settings, _, now) =
+        let (mut settings, _, mut now) =
             loaded_keeping(system_facts(), Some(kept.settings), workflows.as_ref());
         let restored = stored_value(&settings);
         // What the reset left, as the reset wrote it and a load completed it.
@@ -91,6 +106,15 @@ pub fn restore(file: &dyn SettingsFile, backup: &dyn ResetBackup) -> Result<(), 
                 }
             }
         }
+        crate::workflow::stored::keep_built(
+            &settings_today,
+            workflows_today.as_ref(),
+            &settings,
+            &mut now,
+            system_platform(),
+            chrono::Utc::now().timestamp_millis(),
+        );
+        super::note_sign_in(&mut value, kept_sign_in.as_deref());
         file.write(value);
         file.keep_workflows(now.to_json());
         let _ = load(file);

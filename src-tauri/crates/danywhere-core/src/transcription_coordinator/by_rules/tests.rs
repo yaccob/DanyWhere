@@ -17,7 +17,7 @@ use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
-use crate::workflow::edit::Edit;
+use crate::workflow::edit::{Edit, Target};
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS};
 
@@ -27,7 +27,7 @@ pub(super) mod told;
 impl Desk {
     /// The same desk, still at rest, where the run by the rules decides.
     pub(super) fn by_rules(mut self) -> Self {
-        let app = self.shared.app().clone();
+        let app = self.shared.app().clone().by_rules();
         let runner = Shared::of(app);
         self.board = PhaseBoard::default();
         self.control = Some(Box::new(Control::new(runner, self.board.clone())));
@@ -933,6 +933,47 @@ fn a_dictation_held_on_the_main_key_of_the_one_before_ends_with_its_release() {
                     let done = [read(before), done].concat();
                     found.differs(what, &done);
                 }
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
+/// Two start keys while a dictation is worked on, the factory's and one drawn:
+/// the first one's start waits, and the other one does nothing.
+#[test]
+fn of_two_start_keys_the_first_one_waits() {
+    const SECOND: &str = "ctrl+alt+f8";
+    const LINES: [&str; 8] = [
+        "start start second first worked",
+        "start start first second worked",
+        "start start second second worked",
+        "start start second first first worked",
+        "start start second first second worked",
+        "start start second worked first",
+        "start start first second first worked",
+        "start start second toggle worked",
+    ];
+    let made = on_the_defaults(|settings, platform| {
+        let free = Target::Circle(known(settings, platform).free);
+        let start = exit(REST_, On::Press, SECOND, free);
+        vec![doing(start, &[Action::StartRecording])]
+    });
+    let differ = on_each("two start keys", made, |desk, found| {
+        let with = With {
+            busy: true,
+            ..KEYS_ALONE
+        };
+        let platform = desk.shared.app().platform;
+        let key = known(&desk.shared.app().settings.clone(), platform).key;
+        for line in LINES {
+            let mut both = Both::at(desk, with);
+            let line = line.replace("second", SECOND).replace("start", &key);
+            let done = read(&line.replace("first", &key));
+            done.iter().for_each(|does| both.does(does));
+            found.sequences += 1;
+            if let Some(what) = both.differ() {
+                found.differs(what, &done);
             }
         }
     });

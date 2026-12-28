@@ -7,18 +7,27 @@
 //! the system registers, and Escape.
 //!
 //! A sequence both come to the same with counts as alike; one they differ in
-//! is meant to, or fails the test: other keys than the instruction's the run
-//! takes with the modifiers of an earlier combination still down for other
-//! combinations, by the rules they are the same (↩ pressed while ⇧Space is
-//! down is ↩, whatever its exit does). That is left out of the evaluator on
-//! request, so that a sequence counts as meant to differ only where leaving it
-//! out makes both alike.
+//! is meant to, by one of the reasons of [`Meant`], or fails the test.
 
 use super::super::runner::did_of;
 use super::*;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
 use crate::workflow::keys_at::StatePhase;
 use crate::workflow::{Action, Exit, Made, On, OTHER_KEY};
+
+/// What a dictation does otherwise once the evaluator runs it. Each is left
+/// out of the evaluator on request, so that a sequence counts as meant to
+/// differ only where leaving it out makes both alike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Meant {
+    /// Other keys the run takes with the modifiers of an earlier combination
+    /// still down for other combinations, by the rules they are the same: ↩
+    /// pressed while ⇧Space is down is ↩, whatever its exit does.
+    EveryKeyWithHeldModifiers,
+}
+
+/// What can explain a difference.
+const MEANT: [&[Meant]; 1] = [&[Meant::EveryKeyWithHeldModifiers]];
 
 /// The evaluator with the system's registration around it, as [`Runner`] has
 /// the run; cloned, it goes on from where it is.
@@ -30,8 +39,7 @@ struct ByRules<'w> {
     library: KeyboardImplementation,
     place: Place,
     did: Vec<Did>,
-    /// Without what is meant to differ.
-    as_today: bool,
+    without: &'static [Meant],
 }
 
 impl ByRules<'_> {
@@ -42,7 +50,7 @@ impl ByRules<'_> {
                 return false;
             };
             let mut steps = exit.steps.iter();
-            self.as_today
+            self.without.contains(&Meant::EveryKeyWithHeldModifiers)
                 && named != OTHER_KEY
                 && !crate::key_sides::same_press(named, combo)
                 && !steps.any(|step| step.action == Action::StartInstruction)
@@ -120,7 +128,7 @@ const USUALLY: [usize; 2] = [2_000, 200];
 fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
     let long = std::env::var_os("DANYWHERE_RULES_SEQUENCES").is_some();
     let mut sequences = 0;
-    let mut meant = 0;
+    let mut meant = [0usize; MEANT.len()];
     let mut differ: Vec<String> = Vec::new();
     for case in cases() {
         let values = std::slice::from_ref(&case.values);
@@ -140,7 +148,7 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
                 library: case.library,
                 place: Place::rest(),
                 did: Vec::new(),
-                as_today: false,
+                without: &[],
             },
         )];
         each_sequence(&combos, length, &mut |keys| {
@@ -154,13 +162,16 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
             if by_run == by_rules {
                 return;
             }
-            let mut as_today = ByRules {
-                as_today: true,
-                ..runs[0].1.clone()
+            let without = |meant: &&'static [Meant]| {
+                let mut rules = ByRules {
+                    without: meant,
+                    ..runs[0].1.clone()
+                };
+                keys.iter().for_each(|key| rules.feed(*key));
+                rules.finished() == by_run
             };
-            keys.iter().for_each(|key| as_today.feed(*key));
-            if as_today.finished() == by_run {
-                meant += 1;
+            if let Some(why) = MEANT.iter().position(without) {
+                meant[why] += 1;
                 return;
             }
             let text = |did: &[Did]| did.iter().map(did_text).collect::<Vec<_>>().join(", ");
@@ -174,9 +185,10 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
             ));
         });
     }
+    eprintln!("{sequences} sequences, {} differ unmeant", differ.len());
     eprintln!(
-        "{sequences} sequences, {meant} meant to differ, {} not",
-        differ.len()
+        "meant to differ: {:?}",
+        MEANT.iter().zip(meant).collect::<Vec<_>>()
     );
     differ.sort_by_key(String::len);
     let shown = &differ[..differ.len().min(40)];

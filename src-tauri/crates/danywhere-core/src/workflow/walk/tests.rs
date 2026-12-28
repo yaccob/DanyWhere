@@ -25,6 +25,9 @@ fn every_state(workflow: &Workflow) -> Walk {
     let mut walk = Walk {
         states: vec![WalkState::rest()],
         edges: vec![Vec::new()],
+        // Only `reaching_by` reads these, which this walk doesn't ask.
+        by: Vec::new(),
+        cut: HashSet::new(),
         reaching: HashSet::new(),
         released: HashSet::new(),
         time_without_key: BTreeSet::new(),

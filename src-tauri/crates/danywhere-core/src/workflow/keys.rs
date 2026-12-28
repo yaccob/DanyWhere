@@ -182,6 +182,19 @@ pub(super) fn normalized(combo: &str) -> String {
 mod tests {
     use super::*;
 
+    /// The cases the window's `mainKeyOf` is held to as well.
+    #[test]
+    fn one_key_is_one_key_as_the_table_says() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../key_sides_cases.json")).unwrap();
+        let cases = table["one_key"].as_array().unwrap();
+        assert!(cases.len() > 5);
+        for case in cases {
+            let (a, b) = (case["a"].as_str().unwrap(), case["b"].as_str().unwrap());
+            assert_eq!(same_key(a, b), case["one"], "{a} and {b}");
+        }
+    }
+
     #[test]
     fn a_key_goes_down_unless_its_main_key_is_down_already() {
         let held = ["ctrl+space"];

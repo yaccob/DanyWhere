@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use serde_json::json;
 
 use super::super::diagram::main_key;
+use super::super::evaluator::{Evaluator, Happening, Place};
 use super::super::keys_at::{keys_at, KeyDownAt, KeysAt, StatePhase};
 use super::*;
 
@@ -275,4 +276,35 @@ fn the_component_tests_read_what_this_says() {
         "{} is not what the program says; write it anew with DANYWHERE_WRITE_WORKFLOW_VIEWS=1",
         path.display()
     );
+}
+
+/// A key pressed into a state nothing leads out of yet is down there: its
+/// release is what comes next (user, 2026-12-27). Let go of there, it can be
+/// pressed again, and the run takes that press.
+#[test]
+fn a_key_is_down_in_a_state_that_has_no_exit_yet() {
+    let mut workflow = Workflow::new(500);
+    workflow.exits = vec![exit("a", REST, On::Press, Some("alt+space"), 1, vec![])];
+    let states = keys_at(&workflow);
+    let down = &states.iter().find(|state| state.circle == 1).unwrap().down;
+    let says = |key: &KeyDownAt| (key.keys.clone(), key.always, key.held, key.pressable);
+    let down: Vec<_> = down.iter().map(says).collect();
+    assert_eq!(down, [("alt+space".to_string(), true, false, true)]);
+
+    // The evaluator says the same: down as the state is come to, up without
+    // an exit, and pressed again.
+    let again = exit("b", 1, On::Press, Some("alt+space"), 2, vec![]);
+    workflow.exits.push(again);
+    let evaluator = Evaluator::of(&workflow);
+    let mut place = Place::rest();
+    let key = || "alt+space".to_string();
+    let events = [
+        (Happening::Press(key()), 1, 1),
+        (Happening::Release(key()), 1, 0),
+        (Happening::Press(key()), 2, 1),
+    ];
+    for (now_ms, (event, state, down)) in (1000..).step_by(10).zip(events) {
+        place = evaluator.step(&place, &event, now_ms).place;
+        assert_eq!((place.state, place.down.len()), (state, down));
+    }
 }

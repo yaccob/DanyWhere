@@ -12,7 +12,7 @@ use specta::Type;
 use super::diagram::main_key;
 use super::evaluator::Evaluator;
 use super::keys::same_key;
-use super::model::{On, Workflow, OTHER_KEY, REST};
+use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
 use super::rules::Recording;
 use super::walk::Walk;
 use crate::key_sides::identical_press;
@@ -52,13 +52,14 @@ pub struct KeyDownAt {
     pub keys: String,
     /// The main key of `keys`: the key that goes up.
     pub main_key: String,
-    /// Whether it is down on every way there; else only on some.
+    /// Whether it is down on every way there, as the state is come to; else
+    /// only on some. Where no exit waits for its release it may go up later.
     pub always: bool,
     /// Whether its hold time has passed already on every way there on which
     /// it is down: it can't be held a second time.
     pub held: bool,
-    /// Whether anybody can press its main key there: not where it is down on
-    /// every way there, by this combination or by others.
+    /// Whether anybody can press its main key there: not where it is down as
+    /// long as the state lasts, by this combination or by others.
     pub pressable: bool,
 }
 
@@ -66,6 +67,8 @@ pub struct KeyDownAt {
 #[derive(Default)]
 struct Found {
     down: usize,
+    /// Of `down`, how often as the state is come to.
+    arrived: usize,
     /// Of `down`, how often its hold time had passed.
     passed: usize,
 }
@@ -81,11 +84,14 @@ impl From<Recording> for StatePhase {
     }
 }
 
-/// Every state of `workflow`, rest first, with the keys down in it.
+/// Every state of `workflow`, rest first, with the keys down in it. One whose
+/// release has no exit there yet is down there all the same (`always`), so
+/// that its release is what the page proposes next; but it can go up without
+/// an exit, and then be pressed again (`pressable`).
 pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
     let evaluator = Evaluator::of(workflow);
     let walk = Walk::of(workflow);
-    let mut stuck = without_way_to_rest(workflow);
+    let mut stuck = without_way_to_rest(workflow, |_| true);
     for (at, state) in walk.states.iter().enumerate() {
         if walk.reaching.contains(&at) {
             continue;
@@ -109,10 +115,15 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
         down.resize(pressed.len(), None);
     }
     for (keys, walk) in walks(workflow) {
-        let mut times: HashMap<u32, usize> = HashMap::new();
+        // How often each state is found, and how often as it is come to.
+        let mut times: HashMap<u32, (usize, usize)> = HashMap::new();
         let mut found: HashMap<(u32, usize), Found> = HashMap::new();
-        for state in &walk.states {
-            *times.entry(state.circle).or_default() += 1;
+        let come_to = walk.come_to();
+        for (at, state) in walk.states.iter().enumerate() {
+            let arrived = usize::from(come_to.contains(&at));
+            let times = times.entry(state.circle).or_default();
+            times.0 += 1;
+            times.1 += arrived;
             for (name, passed) in &state.held {
                 if !same_key(name, keys) {
                     continue;
@@ -120,12 +131,13 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
                 if let Some(at) = pressed.iter().position(|keys| identical_press(keys, name)) {
                     let found = found.entry((state.circle, at)).or_default();
                     found.down += 1;
+                    found.arrived += arrived;
                     found.passed += usize::from(*passed);
                 }
             }
         }
         for (state, downs) in states.iter().zip(&mut downs) {
-            let times = times.get(&state.circle).copied().unwrap_or_default();
+            let (times, arrivals) = times.get(&state.circle).copied().unwrap_or_default();
             let here = |at: usize| found.get(&(state.circle, at));
             let together: usize = (0..pressed.len())
                 .filter_map(here)
@@ -136,7 +148,7 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
                     downs[at] = Some(KeyDownAt {
                         keys: keys.to_string(),
                         main_key: main_key(keys),
-                        always: found.down == times,
+                        always: found.arrived == arrivals,
                         held: found.passed == found.down,
                         pressable: together < times,
                     });
@@ -177,14 +189,19 @@ fn pressed_keys(workflow: &Workflow) -> Vec<&str> {
     pressed
 }
 
-/// The states no row of exits leads to rest from, whatever keys are down:
-/// the one answer for a state nothing leads to, where no walk comes.
-fn without_way_to_rest(workflow: &Workflow) -> HashSet<u32> {
+/// The states no row of exits that count leads to rest from, whatever keys
+/// are down: the one answer for a state nothing leads to, where no walk
+/// comes.
+pub(super) fn without_way_to_rest(
+    workflow: &Workflow,
+    counts: impl Fn(&Exit) -> bool,
+) -> HashSet<u32> {
     let mut stuck: HashSet<u32> = workflow.circle_numbers().into_iter().collect();
     let mut todo = vec![REST];
     stuck.remove(&REST);
     while let Some(circle) = todo.pop() {
-        for exit in workflow.exits.iter().filter(|exit| exit.to == circle) {
+        let into = workflow.exits.iter().filter(|exit| exit.to == circle);
+        for exit in into.filter(|exit| counts(exit)) {
             if stuck.remove(&exit.from) {
                 todo.push(exit.from);
             }

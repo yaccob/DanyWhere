@@ -1,23 +1,20 @@
 //! The key that ended a recording is still down: what its release does, by
 //! the whole way of the app ([`Desk`]), also where it comes while the
-//! dictation is worked on. With the workflow the run knows, and with the
-//! complete one, which has a circle that waits for that release
-//! (`workflow::complete`, switched off).
+//! dictation is worked on. With either run deciding: the coordinator with the
+//! workflow as the file has it, and the run by the rules with the complete
+//! one, which has a circle that waits for that release (`workflow::complete`).
 //!
-//! The tests that should panic say what has to happen and doesn't yet: a
-//! start at a release is lost while a dictation is worked on, and the
-//! workflow then stays where it is with no key registered; and in the
-//! complete workflow no other key starts while the one that ended the
-//! recording is down. Once the run can do it they fail as they are, and the
-//! mark goes.
+//! The tests that should panic say what the coordinator doesn't do: a start at
+//! a release is lost while a dictation is worked on, and the workflow then
+//! stays where it is with no key registered. The run by the rules does it.
 
 use super::workflow_states::{
     doing, edited, ending, everywhere, exit, factory, known, Desk, Factory, REST_, SWITCH, THREE,
     TWO, WORK,
 };
-use super::Command;
+use super::{Command, DecidedBy};
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::workflow::complete::testing::switched_on;
+use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::{Action, On, REST};
 
@@ -36,28 +33,33 @@ fn did(desk: &mut Desk) -> Vec<String> {
 }
 
 /// Runs `play` in the workflow `edits` make of the factory's, on every system
-/// and library: as the file has it, or completed as it is read.
+/// and library: as the file has it with the coordinator deciding, or completed
+/// as it is read with the rules deciding (`rules`).
 fn played(
-    complete: bool,
+    rules: bool,
     edits: impl Fn(&Factory) -> Vec<Edit>,
     play: impl Fn(&dyn Fn() -> Desk, &Factory, &str),
 ) {
     everywhere(|platform, library, name| {
-        let settings = factory(platform, library);
-        let known = known(&settings, platform);
-        let edits = edits(&known);
-        let settings = match edits.is_empty() {
-            true => settings,
-            false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
-        };
+        let (known, settings) = switched_off(|| {
+            let settings = factory(platform, library);
+            let known = known(&settings, platform);
+            let edits = edits(&known);
+            let settings = match edits.is_empty() {
+                true => settings,
+                false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
+            };
+            (known, settings)
+        });
         let desk = || {
-            let mut desk = Desk::new(&settings, platform, library);
+            let desk = Desk::new(&settings, platform, library);
+            let mut desk = if rules { desk.by_rules() } else { desk };
             desk.busy = true;
             desk
         };
-        match complete {
+        match rules {
             true => switched_on(|| play(&desk, &known, name)),
-            false => play(&desk, &known, name),
+            false => switched_off(|| play(&desk, &known, name)),
         }
     });
 }
@@ -75,9 +77,9 @@ fn ends(desk: &mut Desk, keys: &str, released_at_work: bool) {
     }
 }
 
-fn the_factory_s_key_starts_again(complete: bool, released_at_work: bool) {
+fn the_factory_s_key_starts_again(rules: bool, released_at_work: bool) {
     played(
-        complete,
+        rules,
         |_| Vec::new(),
         |desk, known, name| {
             let mut desk = desk();
@@ -114,14 +116,14 @@ fn the_complete_workflow_s_key_starts_again_let_go_of_during_the_work() {
 }
 
 /// While the key that ended the recording is down, another one starts.
-fn another_start_key_works_at_once(complete: bool) {
+fn another_start_key_works_at_once(rules: bool) {
     let edits = |known: &Factory| {
         vec![doing(
             exit(REST_, On::Press, ENDS, Target::Circle(known.free)),
             &[Action::StartRecording],
         )]
     };
-    played(complete, edits, |desk, known, name| {
+    played(rules, edits, |desk, known, name| {
         let mut desk = desk();
         desk.tap(&known.key);
         desk.press(&known.key);
@@ -142,7 +144,6 @@ fn another_start_key_works_at_once_while_the_key_that_ended_is_down() {
 }
 
 #[test]
-#[should_panic(expected = "no recording starts")]
 fn another_start_key_works_at_once_with_the_complete_workflow_too() {
     another_start_key_works_at_once(true);
 }
@@ -167,7 +168,16 @@ fn dictates_there(known: &Factory) -> Vec<Edit> {
 
 #[test]
 fn a_circle_of_its_own_dictates_twice_with_the_release_behind_the_end_drawn() {
-    played(false, dictates_there, |desk, _, name| {
+    dictates_twice_there(false);
+}
+
+#[test]
+fn a_circle_of_its_own_dictates_twice_by_the_rules() {
+    dictates_twice_there(true);
+}
+
+fn dictates_twice_there(rules: bool) {
+    played(rules, dictates_there, |desk, _, name| {
         for released_at_work in [false, true] {
             let mut desk = desk();
             desk.tap(SWITCH);
@@ -204,8 +214,8 @@ fn starts_the_next(known: &Factory) -> Vec<Edit> {
 }
 
 /// `ENDS` ended a recording and went up while the dictation is worked on.
-fn let_go_of_at_work(play: impl Fn(&mut Desk, &Factory, &str)) {
-    played(false, starts_the_next, |desk, known, name| {
+fn let_go_of_at_work(rules: bool, play: impl Fn(&mut Desk, &Factory, &str)) {
+    played(rules, starts_the_next, |desk, known, name| {
         let mut desk = desk();
         desk.tap(&known.key);
         desk.press(ENDS);
@@ -226,7 +236,16 @@ fn starts_now(desk: &mut Desk, name: &str) {
 
 #[test]
 fn a_release_with_a_step_behind_an_end_does_it_after_the_work() {
-    played(false, starts_the_next, |desk, known, name| {
+    a_release_after_the_work_does_its_step(false);
+}
+
+#[test]
+fn a_release_with_a_step_behind_an_end_does_it_after_the_work_by_the_rules() {
+    a_release_after_the_work_does_its_step(true);
+}
+
+fn a_release_after_the_work_does_its_step(rules: bool) {
+    played(rules, starts_the_next, |desk, known, name| {
         let mut desk = desk();
         desk.tap(&known.key);
         ends(&mut desk, ENDS, false);
@@ -238,7 +257,16 @@ fn a_release_with_a_step_behind_an_end_does_it_after_the_work() {
 #[test]
 #[should_panic(expected = "no recording starts")]
 fn a_release_with_a_step_during_the_work_starts_once_it_is_done() {
-    let_go_of_at_work(|desk, _, name| starts_now(desk, name));
+    a_release_during_the_work_starts(false);
+}
+
+#[test]
+fn a_release_with_a_step_during_the_work_starts_once_it_is_done_by_the_rules() {
+    a_release_during_the_work_starts(true);
+}
+
+fn a_release_during_the_work_starts(rules: bool) {
+    let_go_of_at_work(rules, |desk, _, name| starts_now(desk, name));
 }
 
 /// Another key while the start waits is the application's in front, and
@@ -246,7 +274,16 @@ fn a_release_with_a_step_during_the_work_starts_once_it_is_done() {
 #[test]
 #[should_panic(expected = "no recording starts")]
 fn another_key_after_such_a_release_changes_nothing() {
-    let_go_of_at_work(|desk, known, name| {
+    another_key_after_it(false);
+}
+
+#[test]
+fn another_key_after_such_a_release_changes_nothing_by_the_rules() {
+    another_key_after_it(true);
+}
+
+fn another_key_after_it(rules: bool) {
+    let_go_of_at_work(rules, |desk, known, name| {
         desk.tap(&known.key);
         starts_now(desk, name);
         assert_eq!(desk.reached(), [known.key.as_str()], "{name}");
@@ -258,7 +295,16 @@ fn another_key_after_such_a_release_changes_nothing() {
 #[test]
 #[should_panic(expected = "no recording starts")]
 fn escape_after_such_a_release_changes_nothing() {
-    let_go_of_at_work(|desk, _, name| {
+    escape_after_it(false);
+}
+
+#[test]
+fn escape_after_such_a_release_changes_nothing_by_the_rules() {
+    escape_after_it(true);
+}
+
+fn escape_after_it(rules: bool) {
+    let_go_of_at_work(rules, |desk, _, name| {
         desk.escape();
         starts_now(desk, name);
         assert_eq!(desk.reached(), ["escape"], "{name}");
@@ -270,7 +316,16 @@ fn escape_after_such_a_release_changes_nothing() {
 #[test]
 #[should_panic(expected = "no recording starts")]
 fn a_cancel_after_such_a_release_drops_the_start_and_the_key_works() {
-    let_go_of_at_work(|desk, known, name| {
+    a_cancel_after_it(false);
+}
+
+#[test]
+fn a_cancel_after_such_a_release_drops_the_start_and_the_key_works_by_the_rules() {
+    a_cancel_after_it(true);
+}
+
+fn a_cancel_after_it(rules: bool) {
+    let_go_of_at_work(rules, |desk, known, name| {
         desk.command(Command::Cancel);
         assert_eq!(did(desk), ["cancel"], "{name}");
         desk.finish();
@@ -284,14 +339,28 @@ fn a_cancel_after_such_a_release_drops_the_start_and_the_key_works() {
 #[test]
 #[should_panic(expected = "no recording starts")]
 fn a_change_of_the_profile_after_such_a_release_takes_no_start_away() {
-    everywhere(|platform, library, name| {
+    a_change_of_the_profile_after_it(false);
+}
+
+#[test]
+fn a_change_of_the_profile_after_such_a_release_takes_no_start_away_by_the_rules() {
+    a_change_of_the_profile_after_it(true);
+}
+
+fn a_change_of_the_profile_after_it(rules: bool) {
+    let who = match rules {
+        true => DecidedBy::Rules,
+        false => DecidedBy::Coordinator,
+    };
+    let play = |platform, library, name: &str| {
         let settings = factory(platform, library);
         let known = known(&settings, platform);
         let edits = starts_the_next(&known);
         let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
         let own = vec![Edit::SetHoldMs { ms: 700 }];
         let settings = edited(&settings, WORK, own, platform);
-        let mut desk = Desk::new(&settings, platform, library);
+        let desk = Desk::new(&settings, platform, library);
+        let mut desk = if rules { desk.by_rules() } else { desk };
         desk.busy = true;
         desk.tap(&known.key);
         desk.press(ENDS);
@@ -299,5 +368,6 @@ fn a_change_of_the_profile_after_such_a_release_takes_no_start_away() {
         assert_eq!(did(&mut desk), [STARTS, "stop_recording"], "{name}");
         desk.profile(Some(WORK));
         starts_now(&mut desk, name);
-    });
+    };
+    everywhere(|platform, library, name| who.while_it_decides(|| play(platform, library, name)));
 }

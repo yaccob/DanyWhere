@@ -33,7 +33,7 @@ use chrono::Utc;
 use log::{debug, info, warn};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 
-use crate::history::{remove_recording_file, HistoryManager};
+use crate::history::{remove_recording_file, HistoryManager, StoredRecording};
 use danywhere_core::events::HistoryChange;
 use danywhere_core::history_clear::{
     scrub_deleted_context, texts_of, ClearBatch, ClearCount, ClearRequest, ClearScope,
@@ -270,26 +270,8 @@ impl HistoryManager {
     /// open, before this start's first dictation; `settings_file_new` is
     /// what opening the settings file found (no file at all).
     pub fn install_signs(&self, settings_file_new: bool) -> InstallSigns {
-        let folder_holds_something = |path: &Path| {
-            fs::read_dir(path)
-                .map(|mut files| files.next().is_some())
-                .unwrap_or(false)
-        };
-        let data_dir = self.db_path().parent().map(Path::to_path_buf);
-        let set_aside = data_dir.as_deref().is_some_and(|dir| {
-            fs::read_dir(dir).is_ok_and(|files| {
-                files.flatten().any(|file| {
-                    file.file_name()
-                        .to_string_lossy()
-                        .starts_with("history.unreadable-")
-                })
-            })
-        });
-        let beside = |name: &str| data_dir.as_deref().map(|dir| dir.join(name));
-        let other_traces = folder_holds_something(self.recordings_dir())
-            || set_aside
-            || beside("settings-backups").is_some_and(|dir| folder_holds_something(&dir))
-            || beside("collected_context.json").is_some_and(|file| file.exists());
+        let data_dir = self.db_path().parent();
+        let other_traces = data_dir.is_some_and(crate::earlier_run::left_something);
         InstallSigns {
             settings_file_new,
             history_was_there: self.opened.get().map(Option::is_some),
@@ -302,7 +284,10 @@ impl HistoryManager {
         self.count_to_clear_by(request, None)
     }
 
-    /// [`Self::count_to_clear`] by [`condition`].
+    /// [`Self::count_to_clear`] by [`condition`]. For the limit by age
+    /// (`noted_up_to`) the entries hidden count as if they were back: the
+    /// next dictation applies it without a question to what "Undo" brought
+    /// back, as the storage limit (`recordings_limit`).
     fn count_to_clear_by(
         &self,
         request: &ClearRequest,
@@ -314,10 +299,15 @@ impl HistoryManager {
             ..request.clone()
         };
         let (condition, value) = condition(&everything, noted_up_to);
+        let of = |table: &str| format!("SELECT id, saved FROM {table} WHERE {condition}");
+        let [history, hidden] = ENTRY_TABLES;
+        // One statement, so that an "Undo" meanwhile counts none twice.
+        let counted = match noted_up_to {
+            None => of(history),
+            Some(_) => format!("{} UNION ALL {}", of(history), of(hidden)),
+        };
         let (entries, saved, newest): (i64, i64, Option<i64>) = conn.query_row(
-            &format!(
-                "SELECT COUNT(*), COALESCE(SUM(saved <> 0), 0), MAX(id) FROM transcription_history WHERE {condition}"
-            ),
+            &format!("SELECT COUNT(*), COALESCE(SUM(saved <> 0), 0), MAX(id) FROM ({counted})"),
             [value],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )?;
@@ -695,6 +685,34 @@ impl HistoryManager {
         Ok(finished)
     }
 
+    /// [`Self::stored_recordings_with_conn`], as it would be with every
+    /// clearing that waits taken back: the recordings of the entries hidden
+    /// and those of a clearing of recordings only, read in one statement, so
+    /// that an "Undo" or an end meanwhile counts none twice or not at all.
+    pub(crate) fn stored_and_hidden_recordings_with_conn(
+        conn: &Connection,
+        recordings_dir: &Path,
+    ) -> Result<Vec<StoredRecording>> {
+        // Without the tables nothing was ever cleared.
+        for table in ["history_clear_entries", "history_clear_recordings"] {
+            if columns(conn, table)?.is_empty() {
+                return Self::stored_recordings_with_conn(conn, recordings_dir);
+            }
+        }
+        let of = |table: &str| {
+            format!(
+                "SELECT id, file_name, saved, source_name, timestamp, spoken_instruction_file
+                 FROM {table}
+                 WHERE recording_removed IS NULL
+                    OR id IN (SELECT entry_id FROM history_clear_recordings
+                              WHERE recording_removed IS NULL)"
+            )
+        };
+        let [history, hidden] = ENTRY_TABLES;
+        let select = format!("{} UNION ALL {}", of(history), of(hidden));
+        Self::recordings_in(conn, recordings_dir, &select)
+    }
+
     fn finish_recordings(&self, conn: &mut Connection, batch: i64) -> Result<Finished> {
         let rows: Vec<(i64, Option<RecordingFiles>)> = self.step_on(conn, |conn| {
             let mut statement = conn.prepare(
@@ -944,8 +962,9 @@ impl HistoryManager {
     }
 
     /// What the limit `keep` would delete now, for the question before it
-    /// is chosen: the entries older than it, `saved` of them with ★, which
-    /// stay. Nothing without the limit set ([`Self::set_age_limit`]).
+    /// is chosen: the entries older than it, those a clearing hides
+    /// included, `saved` of them with ★, which stay. Nothing without the
+    /// limit set ([`Self::set_age_limit`]).
     pub fn count_beyond(&self, keep: HistoryKeepFor) -> Result<ClearCount> {
         let Some(limit) = self.age_limit.get() else {
             return Ok(ClearCount::default());

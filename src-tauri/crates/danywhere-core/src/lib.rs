@@ -138,6 +138,7 @@ pub mod main_key;
 pub mod memory_shortage;
 /// macOS's menu bar as values.
 pub mod menu_bar;
+pub mod model_choice;
 pub mod model_families;
 pub mod model_note;
 pub mod model_places;
@@ -247,6 +248,8 @@ pub mod speech_here;
 pub mod speech_server;
 pub mod start_keys;
 pub mod start_page;
+// DanyWhere: the speech models the steps of a workflow name (2026-12-27).
+pub mod step_models;
 pub mod surface;
 // DanyWhere: a key typed as such leaves no line in the log (2026-12-18).
 pub mod tapped_key_log;

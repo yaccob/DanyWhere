@@ -664,7 +664,6 @@ fn the_instruction_s_key_counts_with_the_modifiers_the_rules_say() {
             &evaluator,
             &place,
             &[],
-            |_| false,
             crate::append_text::KeyPlatform::Macos,
         );
         let registered = now.keys().iter().any(|key| key.combo == keys);

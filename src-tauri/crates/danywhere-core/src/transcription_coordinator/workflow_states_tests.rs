@@ -161,6 +161,26 @@ impl Desk {
         desk
     }
 
+    pub(super) fn is_down(&self, combo: &str) -> bool {
+        self.down.iter().any(|down| down.combo == combo)
+    }
+
+    /// The system repeats `combo`, which is down: another press, to whoever
+    /// has it registered now.
+    pub(super) fn comes_again(&mut self, combo: &str) {
+        let registered = {
+            let app = self.shared.app();
+            let comes_as = app.comes_as(combo);
+            let mut all = app.registered.values();
+            let is_it = |one: &&ShortcutBinding| identical_press(&one.current_binding, &comes_as);
+            all.find(is_it).cloned()
+        };
+        match registered {
+            Some(binding) => self.edge(&binding, combo, true),
+            None => self.reached.push(combo.to_string()),
+        }
+    }
+
     pub(super) fn at(&self) -> Instant {
         self.t0 + Duration::from_millis(self.now)
     }
@@ -447,8 +467,7 @@ impl Desk {
     pub(super) fn change(&mut self, settings: AppSettings) {
         let mut app = self.shared.app();
         app.settings = settings;
-        app.fresh.clear();
-        app.through_system.clear();
+        app.forget_workflows();
         app.sync();
         drop(app);
         self.command(Command::WorkflowChanged);
@@ -578,7 +597,11 @@ pub(super) fn known(settings: &AppSettings, platform: KeyPlatform) -> Factory {
         .expect("a start that runs on");
     let end = workflow
         .exits_from(free)
-        .find(|exit| exit.on == On::Press && exit.keys.as_ref() == Some(&key) && exit.to == REST)
+        .find(|exit| {
+            exit.on == On::Press
+                && exit.keys.as_ref() == Some(&key)
+                && crate::workflow::complete::testing::rests(&workflow.exits, exit.to)
+        })
         .expect("a press ends it")
         .clone();
     Factory { key, free, end }
@@ -858,14 +881,13 @@ pub(super) fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Optio
     let library = settings.keyboard_implementation;
     let kept = KeptWorkflows::default().of(settings, platform, library);
     let phases = crate::workflow::phases_of(&kept.made.workflow);
-    kept.made
-        .workflow
-        .exits
+    let exits = &kept.made.workflow.exits;
+    exits
         .iter()
         .find(|exit| {
             phases.get(&exit.from) == Some(&crate::workflow::Phase::Instruction)
                 && exit.on == On::Press
-                && exit.to == REST
+                && crate::workflow::complete::testing::rests(exits, exit.to)
         })
         .cloned()
 }
@@ -1531,7 +1553,10 @@ fn pictures(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(Stri
                 .iter()
                 .filter(|exit| {
                     exit.on == On::Release
-                        && exit.to == REST
+                        && crate::workflow::complete::testing::rests(
+                            &exits(&settings, platform),
+                            exit.to,
+                        )
                         && exit
                             .steps
                             .iter()

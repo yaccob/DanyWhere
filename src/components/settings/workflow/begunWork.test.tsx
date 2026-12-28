@@ -22,9 +22,10 @@ import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import { drawnAlone } from "@/test/workflowWays";
+import { chosenOf, NOTHING_CHOSEN } from "./stateExit";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
+import { keysUp } from "./testdata/stateWorkflows";
 
 setDefaultTimeout(60_000);
 // What a failed test leaves begun or asked is no other test's.
@@ -79,6 +80,7 @@ const doubled = structuredClone(unnamed);
   );
 }
 STATES.push(doubled, unnamed);
+STATES.splice(0, STATES.length, ...STATES.map(keysUp));
 
 const Window = () => {
   useUnsavedInputNote();
@@ -222,25 +224,21 @@ describe("begun on the page Workflow and not added", () => {
     expect(told()).toEqual(HELD);
   });
 
-  test("nor does the way back of a new circle that is no longer chosen", async () => {
-    await show(WITH_STATE);
-    await clickCircle(recording());
-    await choose("Where the new exit leads", "a new state");
-    await press(
-      within(screen.getByTestId("workflow-new-state")).getByRole("button", {
-        name: "Choose Key",
-      }),
-    );
-    await pressKeys("ControlLeft", "F7");
-    expect(told()).toEqual(HELD);
-    await choose("Where the new exit leads", "rest");
-    expect(told()).toEqual(NOTHING);
-    await clickCircle(letters()!);
-    await choose("Where the new exit leads", "a new state");
-    await choose("After that back to", "rest");
-    expect(told()).toEqual(HELD);
-    await choose("Where the new exit leads", "rest");
-    expect(told()).toEqual(NOTHING);
+  test("nor does the way back of a new state that is no longer chosen", () => {
+    const { editing } = STATES[WITH_STATE];
+    const form = {
+      ...NOTHING_CHOSEN,
+      keys: "ctrl+f7",
+      backKeys: "ctrl+f6",
+      name: "Inner",
+    };
+    const chosen = (to: string) => chosenOf(editing, [9], { ...form, to });
+    expect(chosen("")).toEqual(form);
+    expect(chosen("0")).toEqual({
+      ...NOTHING_CHOSEN,
+      keys: "ctrl+f7",
+      to: "0",
+    });
   });
 
   test("while the picture can't be drawn or its circles aren't known, it still counts", async () => {

@@ -98,11 +98,11 @@ import type { EntryWork, EntryWorks } from "./entryWork";
 import type { FieldDictation } from "./fieldDictation";
 import {
   missingButton,
+  missingPage,
   missingText as missingTextOf,
   serverMissingOf,
 } from "./serverMissing";
 import { openLocation } from "@/stores/navigationRequestStore";
-import { SERVER_PAGE } from "@/lib/navigation";
 // DanyWhere: the star's tooltip says it keeps the recording.
 import { keepRecordingTooltip } from "./keepRecording";
 // DanyWhere: the versions of an entry: what shows, the track, ✨.
@@ -1145,7 +1145,7 @@ const Entry: React.FC<HistoryEntryItemProps> = ({
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => openLocation(SERVER_PAGE)}
+                    onClick={() => openLocation(missingPage(missingBecause))}
                   >
                     {t(missingButton(missingBecause))}
                   </Button>

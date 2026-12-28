@@ -349,7 +349,10 @@ where
     let profile = profile_for_export(settings, id, default_name)?;
     let layer = settings.profiles.iter().find(|profile| profile.id == id);
     // The defaults hold nothing against themselves.
-    let mut held_own = layer.map(HeldOwn::of).unwrap_or_default();
+    let defaults = profiles::default_values(settings);
+    let mut held_own = layer
+        .map(|layer| HeldOwn::of(layer, &defaults))
+        .unwrap_or_default();
     held_own.keep_key_of(
         key_to_export(&profile)
             .map(|key| key.provider_id)
@@ -451,7 +454,8 @@ pub fn preview(text: &str, settings: &AppSettings) -> Result<ImportPreview, Tran
         .collect();
     let model = Some(&from_file.selected_model)
         .filter(|model| !model.is_empty() && **model != settings_model(settings));
-    let speech_model = model.map(|model| profile_import_trust::for_display(model));
+    let speech_model =
+        model.map(|model| profile_import_trust::for_display(crate::model_choice::model_of(model)));
     let platform = crate::settings::system_platform();
     let mut trial = settings.clone();
     let brought = bring_in(
@@ -861,7 +865,7 @@ fn bring_in(
     let mut held = profile.held_own.take().unwrap_or_default();
     // A key left out is none of the profile's.
     held.keep_key_of(key.as_ref().map(|key| key.provider_id.as_str()));
-    let model_chosen = profile.speech_model_chosen;
+    let model_chosen = profile.speech_model_chosen == Some(true);
     let in_file = profile.values.clone();
     if own == Some(false) {
         // It follows the defaults here. Where they run the very workflow it
@@ -915,17 +919,49 @@ fn bring_in(
 /// is decrypted and stored as `key_conflict` says; without one the key is
 /// left out. Programs and addresses come from the file only as `consent`
 /// allows ([`profile_import_trust`]). Nothing is written when no profile
-/// came in.
+/// came in. As if no speech model ran here; the app asks [`import_beside`].
 pub fn import_stored<A: SettingsAccess + NoticeStoreHost>(
+    app: &A,
+    text: &str,
+    password: Option<&str>,
+    key_conflict: KeyConflictChoice,
+    consent: &ImportConsent,
+    now_millis: i64,
+) -> Result<ImportResult, TransferError> {
+    let nothing_here = |_: &str| false;
+    import_beside(
+        app,
+        text,
+        password,
+        key_conflict,
+        consent,
+        now_millis,
+        &nothing_here,
+    )
+}
+
+/// [`import_stored`] on a computer whose speech models it asks `runs_here`
+/// (a model's files are here and it runs them): a file from before a choice
+/// of a speech model named its place gets it by that
+/// (`server_model_choice::place_from_older_file`).
+pub fn import_beside<A: SettingsAccess + NoticeStoreHost>(
     app: &A,
     text: &str,
     password: Option<&str>,
     _key_conflict: KeyConflictChoice,
     consent: &ImportConsent,
     now_millis: i64,
+    runs_here: &dyn Fn(&str) -> bool,
 ) -> Result<ImportResult, TransferError> {
     // The slow part first, so the settings are read and written in one go.
-    let (profile, key) = read_import(text, password)?;
+    let (mut profile, key) = read_import(text, password)?;
+    if profile.speech_model_chosen.is_none() {
+        let model = &profile.values.selected_model;
+        if let Some(placed) = crate::server_model_choice::place_from_older_file(model, runs_here) {
+            profile.values.selected_model = placed;
+            profile.speech_model_chosen = Some(true);
+        }
+    }
     let mut result = None;
     let mut workflow_refused = None;
     // Nothing is written when no profile came in.
