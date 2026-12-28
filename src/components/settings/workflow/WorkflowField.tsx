@@ -17,7 +17,7 @@ const FOCUSABLE =
  * DanyWhere: the small field at a clicked box or circle of the diagram
  * (user, 2026-12-23: "dass man direkt ein Kästchen oder einen Kreis oder
  * was anklickt und dort bearbeiten kann"): its title and cross, what one can
- * change, and what came of the last change. `WorkflowPicture` puts it beside
+ * change, and what came of a change made in it. `WorkflowPicture` puts it beside
  * the box, and by its title the person puts it elsewhere. What is higher
  * than its place scrolls inside, with an arrow at the edge behind which it
  * goes on, and a list opened in it lies over it.

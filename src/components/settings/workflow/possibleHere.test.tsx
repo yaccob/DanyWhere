@@ -497,10 +497,10 @@ describe("pressed down", () => {
         "Add an exit from state 1",
     );
     expect(chosen(EVENT)).toBe("let go");
-    // A low window has the line for the form; it is still read out there.
+    // That the press is saved is no word on this form (`messagePlace.test.tsx`).
     const saved = screen.getByTestId("workflow-message");
     expect(saved.getAttribute("role")).toBe("status");
-    expect(saved.classList.contains("low:sr-only")).toBe(true);
+    expect(screen.getByTestId("workflow-field").contains(saved)).toBe(false);
   });
 
   test("a hold key: the press starts the recording, letting go ends it", async () => {
