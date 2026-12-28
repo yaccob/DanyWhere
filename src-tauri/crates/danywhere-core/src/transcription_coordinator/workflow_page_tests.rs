@@ -1014,9 +1014,12 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
 
 // ---- States no key leads back to rest from ----------------------------------
 
+/// A state of the picture: its circle and how many keys are down.
+type At = (u32, usize);
+
 /// Where `view` says that rest is out of reach, by circle and keys down, and
 /// where an exit there is missing.
-fn out_of_reach(view: &WorkflowView) -> Vec<((u32, usize), Option<(u32, usize)>)> {
+fn out_of_reach(view: &WorkflowView) -> Vec<(At, Option<At>)> {
     let at = |index: u32| {
         let state = &view.diagram.states[index as usize];
         (state.circle, state.held.len())
@@ -1086,13 +1089,22 @@ fn the_page_reads_which_states_lack_a_way_back_and_where_it_is_missing() {
         let read = serde_json::json!({ "view": page.shows(), "editing": page.reads() });
         written.insert(name.to_string(), read);
     };
-    // The states the changes add, after those there are, whichever wait for a
-    // release among them.
-    let known = stored[0].default_values.as_ref().unwrap().workflow.clone();
-    let known = Workflow::from_json(&known.unwrap()).unwrap();
-    let known = crate::workflow::complete::whole(&known).circle_numbers();
-    let first = known.into_iter().max().unwrap() + 1;
-    let second = first + 1;
+    // The states the changes add, by their numbers; those that wait for a
+    // release before rest have some between them.
+    let circles = |settings: &AppSettings| -> Vec<u32> {
+        let stored = settings.default_values.as_ref().unwrap().workflow.clone();
+        let workflow = Workflow::from_json(&stored.unwrap()).unwrap();
+        let workflow = crate::workflow::complete::whole(&workflow);
+        let waits = crate::workflow::complete::changing::waits(&workflow);
+        let mut circles = workflow.circle_numbers();
+        circles.retain(|circle| !waits.contains(circle));
+        circles.sort_unstable();
+        circles
+    };
+    let known = circles(&stored[0]);
+    let mut added = circles(&stored[4]);
+    added.retain(|circle| !known.contains(circle));
+    let (first, second) = (added[0], added[1]);
     // An exit can be added in the state itself, for one that only leads
     // there where it leads.
     for (n, gone, expected) in [

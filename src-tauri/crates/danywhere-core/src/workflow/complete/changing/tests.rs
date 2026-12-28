@@ -268,7 +268,7 @@ fn a_change_does_the_same_before_and_after_completing() {
 #[ignore = "takes half an hour"]
 fn every_change_does_the_same_before_and_after_completing() {
     const SOME: usize = 150;
-    let mut numbers = Numbers(0x0827_a11);
+    let mut numbers = Numbers(0x0827_0a11);
     let mut seen: Vec<Vec<String>> = Vec::new();
     let mut todo = Vec::new();
     for (name, old, platform) in every_workflow() {
