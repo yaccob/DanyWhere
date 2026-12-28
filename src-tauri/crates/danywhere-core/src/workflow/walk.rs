@@ -15,6 +15,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
+use super::down::Down;
 use super::keys::{release_of_keys, Keys, Up};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::rules::{event_id, rules, KeyIs, Leads, Recording};
@@ -422,15 +423,16 @@ impl<'w> Ways<'w> {
             untaken: HashMap::new(),
         };
         let asked: Vec<Keys> = asked.iter().filter_map(|keys| Keys::of(keys)).collect();
-        let surely = ways.surely_down();
+        let surely = Down::of(workflow);
         ways.awaited = ways.waited_for(|circle, way, key| match (&way.exit.on, &way.keys) {
             (On::Release | On::Time, Some(keys)) if keys.same_key(key) => true,
             // Modifiers that go up while they are part of a held key.
             (On::Release, Some(keys)) => {
                 keys.shares_modifiers(key)
                     && !surely
+                        .in_circle
                         .get(&circle)
-                        .is_some_and(|down| down.iter().any(|down| down.same_key(keys)))
+                        .is_some_and(|down| down.keys().any(|at| surely.keys[*at].same_key(keys)))
             }
             _ => false,
         });
@@ -501,45 +503,6 @@ impl<'w> Ways<'w> {
             .flat_map(|way| [way.exit.from, way.exit.to])
             .chain([REST])
             .collect()
-    }
-
-    /// The keys that are down in a circle however it is reached, of those
-    /// whose release it waits for: any other may have gone up.
-    fn surely_down(&self) -> HashMap<u32, Vec<Keys>> {
-        let waits = |circle: u32, key: &Keys| {
-            self.out_of(circle).iter().any(|way| {
-                way.exit.on == On::Release
-                    && way.keys.as_ref().is_some_and(|keys| keys.same_key(key))
-            })
-        };
-        let mut down: HashMap<u32, Vec<Keys>> = HashMap::from([(REST, Vec::new())]);
-        let mut queue = VecDeque::from([REST]);
-        // Every circle again whenever one of its keys turns out not to be
-        // sure: each has only finitely many to lose.
-        while let Some(circle) = queue.pop_front() {
-            for way in self.out_of(circle) {
-                let mut after = down[&circle].clone();
-                if let Some(keys) = &way.keys {
-                    after.retain(|key| !key.same_key(keys));
-                    if matches!(way.exit.on, On::Press | On::Time) {
-                        after.push(keys.clone());
-                    }
-                }
-                let to = way.exit.to;
-                after.retain(|key| waits(to, key));
-                if let Some(known) = down.get_mut(&to) {
-                    let before = known.len();
-                    known.retain(|key| after.iter().any(|after| after.same_key(key)));
-                    if known.len() == before {
-                        continue;
-                    }
-                } else {
-                    down.insert(to, after);
-                }
-                queue.push_back(to);
-            }
-        }
-        down
     }
 
     /// For each circle, the pressed keys `waits` holds for there or in a
@@ -739,12 +702,6 @@ impl<'w> Ways<'w> {
         }
         state
     }
-}
-
-/// The keys surely down in each circle, by [`Ways::surely_down`].
-#[cfg(test)]
-pub(super) fn surely_down_in(workflow: &Workflow) -> HashMap<u32, Vec<Keys>> {
-    Ways::of(workflow, &[]).surely_down()
 }
 
 #[cfg(test)]

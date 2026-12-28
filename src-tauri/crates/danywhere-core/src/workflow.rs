@@ -124,6 +124,7 @@ pub mod complete;
 mod dead_ends;
 pub mod decide;
 pub mod diagram;
+mod down;
 pub mod edit;
 pub mod ends;
 pub mod evaluator;
