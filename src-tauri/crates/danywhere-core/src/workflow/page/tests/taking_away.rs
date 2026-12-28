@@ -7,7 +7,7 @@ use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
-use crate::workflow::complete::changing::waits;
+use crate::workflow::complete::changing::older;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
@@ -82,15 +82,15 @@ impl Page {
         values
     }
 
-    /// The exits of the states that only wait for the keys an end left down:
+    /// The exits that only wait for the keys an end left down to go up:
     /// part of the box before them, they come and go with it, and nothing is
     /// told of them.
     fn waiting(&self) -> BTreeSet<String> {
         let workflow = self.workflow();
-        let circles = waits(&workflow);
-        let exits = workflow.exits.into_iter();
-        let waiting = exits.filter(|exit| circles.contains(&exit.from));
-        waiting.map(|exit| exit.id).collect()
+        let without = older(&workflow);
+        let stays = |id: &String| without.exits.iter().any(|exit| exit.id == *id);
+        let ids = workflow.exits.into_iter().map(|exit| exit.id);
+        ids.filter(|id| !stays(id)).collect()
     }
 
     /// The exits the picture shows.

@@ -339,7 +339,14 @@ fn went_too_far(before: &Workflow, after: &Workflow, went: &[&Exit]) -> Vec<Stri
 /// that has to hold; what doesn't goes to `found`. The page after it.
 fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -> Option<Page> {
     let mut next = page.copy();
-    let before = page.workflow();
+    let waiting = page.waiting();
+    // A change is made to the workflow without what only waits for the keys of
+    // an end, which goes and comes with it; but not one of the waiting itself.
+    let as_changed = |workflow: Workflow| match exits.iter().any(|id| waiting.contains(*id)) {
+        true => workflow,
+        false => older(&workflow),
+    };
+    let before = as_changed(page.workflow());
     let what = format!("{what}, without {exits:?}");
     let mut say = |text: String| found.push(format!("{what}: {text}"));
     let done = match next.make(&removal(exits)) {
@@ -349,7 +356,7 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
             return None;
         }
     };
-    let after = next.workflow();
+    let after = as_changed(next.workflow());
     let removed: HashSet<String> = exits.iter().map(|exit| exit.to_string()).collect();
     if !next.reads().runs {
         say("doesn't run".to_string());
@@ -357,14 +364,11 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     if next.read_again() != serde_json::to_value(&next.settings).unwrap() {
         say("read again, it is another".to_string());
     }
-    // What only waited for the keys of an end goes with its box, untold.
-    let waiting = waits(&before);
     let left = |id: &String| after.exits.iter().any(|exit| exit.id == *id);
     let went: Vec<&Exit> = before
         .exits
         .iter()
         .filter(|exit| !removed.contains(&exit.id) && !left(&exit.id))
-        .filter(|exit| !waiting.contains(&exit.from))
         .collect();
     let ids: BTreeSet<String> = went.iter().map(|exit| exit.id.clone()).collect();
     let says: BTreeSet<String> = match &done.told {
@@ -380,7 +384,7 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     };
     let mut lost = before.circle_numbers();
     lost.sort_unstable();
-    lost.retain(|circle| !after.circle_numbers().contains(circle) && !waiting.contains(circle));
+    lost.retain(|circle| !after.circle_numbers().contains(circle));
     if circles != lost {
         say(format!("told the circles {circles:?}, went {lost:?}"));
     }
@@ -399,7 +403,9 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     if !new.is_empty() {
         say(format!("shown and never before: {new:?}"));
     }
-    if let Some(unknown) = drawn.iter().find(|id| !left(id)) {
+    let stored = next.workflow().exits;
+    let is_stored = |id: &String| stored.iter().any(|exit| exit.id == *id);
+    if let Some(unknown) = drawn.iter().find(|id| !is_stored(id)) {
         say(format!("shown and not stored: {unknown}"));
     }
     // What goes along could never happen any more.
