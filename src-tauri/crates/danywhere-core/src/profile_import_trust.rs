@@ -962,6 +962,15 @@ mod tests {
             let workflow = imported.values.workflow.unwrap();
             assert_eq!(workflow["drawn_numbers"], stored(&here)["drawn_numbers"]);
             assert_eq!(workflow["exits"], stored(&here)["exits"]);
+            // Of what somebody else wrote there nothing comes in.
+            let mut others = stored(&here);
+            let number = serde_json::json!({ "circle": 1, "keys": ["f13"], "number": 99 });
+            let numbers = others["drawn_numbers"].as_array_mut().unwrap();
+            numbers[0]["note"] = "unnamed".into();
+            numbers.push(number);
+            let yaml = with_raw_values(&yaml, serde_json::json!({ "workflow": others }));
+            let workflow = import(&here, &yaml, &asked).values.workflow.unwrap();
+            assert_eq!(workflow["drawn_numbers"], stored(&here)["drawn_numbers"]);
         }
         assert!(noted > 0);
     }

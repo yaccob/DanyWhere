@@ -49,6 +49,24 @@ fn noted(workflow: &Workflow) -> Vec<Noted> {
         .unwrap_or_default()
 }
 
+/// Leaves of what `workflow`, a file's, notes only the numbers of the states
+/// its picture has.
+pub(in crate::workflow) fn keep_known(workflow: &mut Workflow) {
+    let mut known = noted(workflow);
+    workflow.extra.remove(DRAWN);
+    if known.is_empty() {
+        return;
+    }
+    let states = diagram(workflow).states;
+    known.retain(|note| {
+        let mut states = states.iter();
+        states.any(|state| state.circle == note.circle && keys_of(state) == note.keys)
+    });
+    if let Ok(known) = serde_json::to_value(known) {
+        workflow.extra.insert(DRAWN.to_string(), known);
+    }
+}
+
 /// Calls each of `states`, those of the picture of `workflow` with rest first,
 /// by its number, each of which is there once.
 pub(in crate::workflow) fn give(workflow: &Workflow, states: &mut [WorkflowState]) {
