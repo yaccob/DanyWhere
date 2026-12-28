@@ -141,8 +141,8 @@ impl KeysNow {
     }
 
     /// During a recording that belongs to no workflow: the combinations that
-    /// end it, and those down.
-    pub fn ending(combos: impl IntoIterator<Item = String>, held: &[String]) -> Self {
+    /// end it, those down, and those of `rest`, which do nothing meanwhile.
+    pub fn ending(combos: impl IntoIterator<Item = String>, held: &[String], rest: &Self) -> Self {
         let mut found = Self {
             keys: Vec::new(),
             phase: StatePhase::Text,
@@ -157,6 +157,12 @@ impl KeysNow {
                 cuts: false,
                 types: false,
                 on_a_key_down: false,
+            });
+        }
+        for key in &rest.keys {
+            found.put(KeyNow {
+                types: key.types,
+                ..KeyNow::only_down(&key.combo)
             });
         }
         found

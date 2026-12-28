@@ -316,6 +316,7 @@ impl ByRules {
             down.held = mine.held;
             down.held_back = mine.held_back;
             down.began = mine.began;
+            down.shows = mine.shows;
         }
         let mut let_go = Vec::new();
         for down in &mine.down {
