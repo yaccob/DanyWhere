@@ -212,8 +212,6 @@ struct Setup {
     /// Today's app with these settings, at rest: working out a workflow
     /// takes longer than many a sequence.
     app: App,
-    /// The workflow of each layer asked for ([`meant`]).
-    workflows: std::sync::Mutex<std::collections::HashMap<String, Arc<crate::workflow::Kept>>>,
     /// The ends worked out already ([`today`]).
     outcomes: today::Outcomes,
 }

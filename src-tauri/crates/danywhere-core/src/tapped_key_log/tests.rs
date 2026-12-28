@@ -32,8 +32,9 @@ use crate::profiles::{Profile, ProfileValues};
 use crate::settings::{get_default_settings, AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::start_keys::{Roles, StartKey};
 use crate::transcription_coordinator::{
-    Cancelling, DictationPhase, EffectRunner, RecordingPhase, TranscriptionCoordinator,
+    Cancelling, DecidedBy, DictationPhase, EffectRunner, RecordingPhase, TranscriptionCoordinator,
 };
+use crate::workflow::{Kept, KeptWorkflows};
 
 /// The application the person types into; a profile of its own.
 const EDITOR: &str = "com.example.editor";
@@ -174,6 +175,9 @@ fn registered(
 #[derive(Debug, Clone, PartialEq)]
 enum Told {
     Roles,
+    /// The workflow was asked for so many times, once for each report where
+    /// the rules decide.
+    Asked(u32),
     Phase(DictationPhase),
 }
 
@@ -181,6 +185,9 @@ enum Told {
 /// its lines, and the core's start with ports that log as the app's do.
 struct Runner {
     ports: Arc<Ports>,
+    platform: KeyPlatform,
+    kept: KeptWorkflows,
+    asked: u32,
     secret: Option<SecretStart>,
     told: Sender<(ThreadId, Told)>,
 }
@@ -231,6 +238,14 @@ impl EffectRunner for Runner {
     fn roles(&mut self, binding_id: &str) -> Roles {
         self.tell(Told::Roles);
         crate::start_keys::roles_now(&self.ports.settings, Some(EDITOR), binding_id)
+    }
+
+    fn workflow(&mut self) -> Option<Arc<Kept>> {
+        self.asked += 1;
+        self.tell(Told::Asked(self.asked));
+        let settings = &self.ports.settings;
+        let library = KeyboardImplementation::HandyKeys;
+        Some(self.kept.of(settings, self.platform, library))
     }
 
     fn start_secret(&mut self, binding_id: &str, _hotkey: &str) -> bool {
@@ -383,6 +398,9 @@ impl StartSession for Ports {
 /// The coordinator with [`Runner`] for `values`, the thread it runs on and
 /// what its runner tells.
 struct Typing {
+    who: DecidedBy,
+    /// How many reports the coordinator got.
+    reports: std::cell::Cell<u32>,
     values: ProfileValues,
     platform: KeyPlatform,
     coordinator: TranscriptionCoordinator,
@@ -393,19 +411,31 @@ struct Typing {
 }
 
 impl Typing {
-    fn new(values: ProfileValues, platform: KeyPlatform) -> Self {
+    /// With `who` deciding what a key does.
+    fn new(who: DecidedBy, values: ProfileValues, platform: KeyPlatform) -> Self {
         crate::log_capture::start();
         let (tell, told) = mpsc::channel();
         let ports = Arc::new(Ports {
             settings: settings_with(&values),
             ready: Mutex::new(None),
         });
-        let coordinator = TranscriptionCoordinator::with_runner(Runner {
-            ports,
-            secret: None,
-            told: tell,
-        });
+        // Worked out at the app's start, before any press.
+        let kept = KeptWorkflows::default();
+        kept.of(&ports.settings, platform, KeyboardImplementation::HandyKeys);
+        let coordinator = TranscriptionCoordinator::decided_by(
+            who,
+            Runner {
+                ports,
+                platform,
+                kept,
+                asked: 0,
+                secret: None,
+                told: tell,
+            },
+        );
         Self {
+            who,
+            reports: Default::default(),
             values,
             platform,
             coordinator,
@@ -442,7 +472,16 @@ impl Typing {
         if key_event_logged(Some(phase)) {
             debug!("handy-keys event: binding={binding_id}, hotkey={combo}, state={phase:?}");
         }
+        self.reports.set(self.reports.get() + 1);
         self.coordinator.send_tap_through(binding_id, combo, phase);
+    }
+
+    /// Waits until the coordinator's thread took the press reported last.
+    fn wait_for_the_press(&mut self) {
+        self.wait_for(match self.who {
+            DecidedBy::Rules => Told::Asked(self.reports.get()),
+            _ => Told::Roles,
+        });
     }
 
     /// Types `keys`, each down and up before the next; what reaches the
@@ -457,7 +496,7 @@ impl Typing {
             };
             assert!(tap_through, "{combo} would work a dictation, not type");
             self.report(&binding_id, combo, TapThroughPhase::Pressed);
-            self.wait_for(Told::Roles);
+            self.wait_for_the_press();
             self.report(&binding_id, combo, TapThroughPhase::Tapped);
             reported += 1;
         }
@@ -472,9 +511,8 @@ impl Typing {
             .iter()
             .find_map(|combo| registered(&self.values, self.platform, combo));
         if let Some((binding_id, _)) = tap_through {
-            self.coordinator
-                .send_tap_through(&binding_id, "space", TapThroughPhase::Pressed);
-            self.wait_for(Told::Roles);
+            self.report(&binding_id, "space", TapThroughPhase::Pressed);
+            self.wait_for_the_press();
         }
     }
 
@@ -491,8 +529,21 @@ impl Typing {
     }
 }
 
+/// Whoever decides what a key does.
+const DECIDERS: [DecidedBy; 3] = [
+    DecidedBy::Coordinator,
+    DecidedBy::CoordinatorBesideRules,
+    DecidedBy::Rules,
+];
+
 #[test]
 fn a_typed_sentence_leaves_no_line_on_any_level() {
+    for who in DECIDERS {
+        a_typed_sentence_leaves_no_line(who);
+    }
+}
+
+fn a_typed_sentence_leaves_no_line(who: DecidedBy) {
     for (keys, values, platform) in [
         ("the user's", users_keys(), KeyPlatform::Macos),
         (
@@ -513,13 +564,13 @@ fn a_typed_sentence_leaves_no_line_on_any_level() {
             KeyPlatform::Linux,
         ),
     ] {
-        let mut typing = Typing::new(values, platform);
+        let mut typing = Typing::new(who, values, platform);
         let reported = typing.type_keys(&SENTENCE);
         typing.settle();
         let lines = typing.lines();
         assert!(
             lines.is_empty(),
-            "{keys} keys on {platform:?}: {reported} presses reported, lines: {lines:#?}"
+            "{who:?}, {keys} keys on {platform:?}: {reported} presses reported, lines: {lines:#?}"
         );
         if keys == "the user's" && platform == KeyPlatform::Macos {
             assert_eq!(
@@ -532,8 +583,14 @@ fn a_typed_sentence_leaves_no_line_on_any_level() {
 
 #[test]
 fn a_sentence_typed_while_a_dictation_is_processed_adds_no_line() {
+    for who in DECIDERS {
+        a_sentence_typed_meanwhile_adds_no_line(who);
+    }
+}
+
+fn a_sentence_typed_meanwhile_adds_no_line(who: DecidedBy) {
     let run = |sentence: &[&str]| {
-        let mut typing = Typing::new(users_keys(), KeyPlatform::Macos);
+        let mut typing = Typing::new(who, users_keys(), KeyPlatform::Macos);
         // Space held: a dictation; let go, it is processed.
         typing.report("hold_key:hold_space", "space", TapThroughPhase::Pressed);
         typing.report("hold_key:hold_space", "space", TapThroughPhase::Held);
@@ -564,12 +621,18 @@ fn a_sentence_typed_while_a_dictation_is_processed_adds_no_line() {
     let without = run(&[]);
     let with = run(&SENTENCE);
     assert!(!without.is_empty(), "the dictation itself is in the log");
-    assert_eq!(with, without, "the sentence typed meanwhile");
+    assert_eq!(with, without, "{who:?}: the sentence typed meanwhile");
 }
 
 #[test]
 fn a_press_that_is_a_hold_writes_out_what_was_held_in_its_order() {
-    let mut typing = Typing::new(users_keys(), KeyPlatform::Macos);
+    for who in DECIDERS {
+        a_hold_writes_out_what_was_held(who);
+    }
+}
+
+fn a_hold_writes_out_what_was_held(who: DecidedBy) {
+    let mut typing = Typing::new(who, users_keys(), KeyPlatform::Macos);
     typing.report("hold_key:hold_space", "space", TapThroughPhase::Pressed);
     typing.wait_for(Told::Phase(DictationPhase::Recording {
         locked: false,

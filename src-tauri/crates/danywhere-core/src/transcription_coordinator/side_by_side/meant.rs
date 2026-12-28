@@ -172,16 +172,13 @@ struct Place {
 
 /// The workflow of `layer`, by its id.
 fn workflow(setup: &Setup, layer: &str) -> std::sync::Arc<Kept> {
-    let mut known = setup.workflows.lock().unwrap();
-    if let Some(known) = known.get(layer) {
-        return known.clone();
+    if let Some(kept) = setup.app.fresh.get(layer) {
+        return kept.clone();
     }
     let settings = &setup.settings;
     let own = settings.profiles.iter().find(|one| one.id == layer);
     let keys = crate::app_profiles::with_values(settings, own.map(|one| &one.values));
-    let kept = KeptWorkflows::default().of(&keys, setup.platform, setup.library);
-    known.insert(layer.to_string(), kept.clone());
-    kept
+    KeptWorkflows::default().of(&keys, setup.platform, setup.library)
 }
 
 fn has(kept: &Kept, action: &Action) -> bool {
@@ -280,8 +277,10 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 let just_up = |event: &Event| matches!(&event.what, What::Release(up) if main_key(up) == main_key(keys));
                 let last = events[..nr].iter().rfind(|one| just_up(one));
                 let apart = last.map(|last| event.at - last.at);
+                let same = last.is_some_and(|last| last.what == What::Release(keys.clone()));
                 match apart {
-                    Some(..STILL_BOUNCES_MS) => add("F", None, nr..end),
+                    Some(..STILL_BOUNCES_MS) if same => add("F", None, nr..end),
+                    Some(..STILL_BOUNCES_MS) => {}
                     Some(STILL_BOUNCES_MS..WAITS_MS) => {
                         add("18", None, nr.saturating_sub(1)..end);
                     }

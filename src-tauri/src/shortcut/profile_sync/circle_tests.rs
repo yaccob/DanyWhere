@@ -445,3 +445,33 @@ fn by_the_rules_the_new_keys_come_first() {
         ]
     );
 }
+
+/// By the rules a typed space registers other keys twice, at its press and
+/// at its tap: neither pass leaves a line, a dictation's do.
+#[test]
+fn a_key_typed_as_such_leaves_no_line_of_what_is_registered() {
+    use danywhere_core::log_capture;
+    log_capture::start();
+    let following = Mutex::new(Following::new());
+    let phase = std::cell::Cell::new(StatePhase::Idle);
+    let (begins, idle) = ([("a", "f7", How::AtOnce)], [("b", "f8", How::AtOnce)]);
+    let lines_of = |to: StatePhase, wanted: &[(&str, &str, How)]| {
+        phase.set(to);
+        let before = log_capture::mine().len();
+        let calls = quiet_while_typed(
+            &following,
+            || phase.get(),
+            || pass_to(&mut lock(&following), wanted, &[]),
+        );
+        assert!(!calls.is_empty(), "something was registered");
+        log_capture::mine().len() - before
+    };
+    assert_eq!(lines_of(StatePhase::Idle, &idle), 1, "the app's start");
+    for _ in 0..3 {
+        assert_eq!(lines_of(StatePhase::Secret, &begins), 0, "pressed");
+        assert_eq!(lines_of(StatePhase::Idle, &idle), 0, "tapped");
+    }
+    assert_eq!(lines_of(StatePhase::Secret, &begins), 0, "pressed");
+    assert_eq!(lines_of(StatePhase::Text, &idle), 1, "held");
+    assert_eq!(lines_of(StatePhase::Idle, &begins), 1, "over");
+}

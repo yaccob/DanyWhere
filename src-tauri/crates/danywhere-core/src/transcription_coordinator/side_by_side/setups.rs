@@ -106,7 +106,13 @@ pub(super) fn setup(
     library: KeyboardImplementation,
     settings: AppSettings,
 ) -> Arc<Setup> {
-    let app = App::new(&settings, platform, library);
+    let mut app = App::new(&settings, platform, library);
+    // Each profile's workflow once, for every sequence on this computer.
+    for profile in &settings.profiles {
+        app.layer = Some(profile.id.clone());
+        app.kept();
+    }
+    app.layer = None;
     Arc::new(Setup {
         name: format!(
             "{} on {} with {}",
@@ -119,7 +125,6 @@ pub(super) fn setup(
         settings,
         app,
         outcomes: Default::default(),
-        workflows: Default::default(),
     })
 }
 

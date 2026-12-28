@@ -550,7 +550,9 @@ impl Evaluator {
         };
         let alone = |keys: &str| {
             let others = place.down.iter().rev().filter(|down| down.keys != keys);
-            others.fold(place.clone(), |place, down| self.let_go(&place, &down.reported))
+            others.fold(place.clone(), |place, down| {
+                self.let_go(&place, &down.reported)
+            })
         };
         let of = |down: &Down| {
             let instructs = !down.began
@@ -601,6 +603,13 @@ impl Evaluator {
         // The report names every modifier that is down.
         let reported = self.read(keys).map_or(0, |keys| keys.modifiers());
         let find = |place: &Place| self.pressed(place, keys, left_out);
+        if self.recording(answer.place.state) == Recording::Secret {
+            // Its key was only typed where another one follows, and its
+            // modifiers with it.
+            let others = answer.place.down.iter().filter(|down| !down.began);
+            let modifiers = others.filter_map(|down| self.read(&down.reported));
+            answer.place.modifiers &= modifiers.fold(0, |all, keys| all | keys.modifiers());
+        }
         loop {
             answer.place.modifiers &= reported;
             if let Some(exit) = self.find_or_defer(answer, &On::Press, find) {
@@ -617,7 +626,12 @@ impl Evaluator {
     }
 
     fn press(&self, answer: &mut Answer, keys: &str, at_ms: u64, left_out: &dyn Fn(&Exit) -> bool) {
-        if answer.place.down.iter().any(|down| self.is_down(down, keys)) {
+        if answer
+            .place
+            .down
+            .iter()
+            .any(|down| self.is_down(down, keys))
+        {
             return;
         }
         let modifiers = self.read(keys).map_or(0, |keys| keys.modifiers());
