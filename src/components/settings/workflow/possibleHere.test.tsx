@@ -460,7 +460,7 @@ describe("pressed down", () => {
     await key("F9");
     expect(
       form().getByText(
-        "It applies while F9 is down. It still needs a “let go”: its form suggests that next.",
+        "It applies while F9 is down. You set what happens when it is let go of right after this.",
       ),
     ).toBeTruthy();
     await add();
@@ -586,7 +586,7 @@ test("a new state's way out is a tap too, by another key where one is chosen", a
   await key("F9");
   const part = within(form().getByRole("group", { name: "The new state" }));
   const back = part.getByRole("group", {
-    name: "This state is left by: tap F9",
+    name: "Leave with: tap F9",
   });
   await click(within(back).getByRole("button", { name: "Choose Another Key" }));
   await pressKeys("F8");

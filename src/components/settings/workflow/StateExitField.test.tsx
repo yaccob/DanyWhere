@@ -177,7 +177,7 @@ describe("a state on the page", () => {
     await key("ControlLeft", "F9");
     // The key back and the button that changes it belong together.
     const back = part.getByRole("group", {
-      name: "This state is left by: tap Ctrl+F9",
+      name: "Leave with: tap Ctrl+F9",
     });
     expect(
       within(back).getAllByRole("button", { name: "Choose Another Key" })
@@ -192,7 +192,7 @@ describe("a state on the page", () => {
     await choose("Where the new exit leads", /Letters/);
     expect(newState() === null).toBe(true);
     expect(field().queryAllByLabelText(NEW_NAME).length).toBe(0);
-    expect(field().queryAllByText(/^This state is left by/).length).toBe(0);
+    expect(field().queryAllByText(/^Leave with/).length).toBe(0);
     expect(field().queryAllByText(/way back/).length).toBe(0);
     // A recording started into a new state has its end there too.
     await clickCircle("Letters");
@@ -210,7 +210,7 @@ describe("a state on the page", () => {
       within(newState()!).getByRole("button", { name: "Choose Another Key" }),
     );
     await pressKeys("ControlLeft", "F8");
-    const back = "This state is left by: tap Ctrl+F8";
+    const back = "Leave with: tap Ctrl+F8";
     expect(within(newState()!).getByText(back)).toBeTruthy();
     await choose("Where the new exit leads", /Letters/);
     expect(newState() === null).toBe(true);
