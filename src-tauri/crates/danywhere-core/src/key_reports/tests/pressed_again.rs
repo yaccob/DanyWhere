@@ -244,3 +244,28 @@ fn a_modifier_tapped_while_the_key_is_held_is_no_release() {
         assert_eq!(events.len(), 2, "{events:?}");
     }
 }
+
+#[test]
+fn where_each_press_counts_none_takes_a_release_back() {
+    for (each, presses) in [(true, 2), (false, 1)] {
+        for gap in [0, 3, 10, 14] {
+            let mut reports = KeyReports::new(LostRelease::StillHeld);
+            reports.each_press_counts(each);
+            reports.set_waits([("ctrl+f1", Waits::Short)]);
+            for report in [
+                down(0, "ctrl+f1"),
+                up(130, "ctrl+f1"),
+                down(130 + gap, "ctrl+f1"),
+                up(400, "ctrl+f1"),
+            ] {
+                reports.report(report);
+            }
+            let events = take(&mut reports, 1_000, None);
+            let count = events
+                .iter()
+                .filter(|event| event.contains("press"))
+                .count();
+            assert_eq!(count, presses, "{gap} ms: {events:?}");
+        }
+    }
+}

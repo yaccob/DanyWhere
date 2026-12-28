@@ -305,7 +305,9 @@ fn every_one(
 
 /// Keys pressed within the time a release waits, or together with one that is
 /// told late.
-const FAST: [(&str, &str); 12] = [
+const FAST: [(&str, &str); 14] = [
+    ("the start key twice within ten milliseconds, and held", "0 press f2, 700 release f2, 750 press ctrl+f1, 880 release ctrl+f1, 890 press ctrl+f1, 1490 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished"),
+    ("the start key twice within ten milliseconds", "0 press f2, 700 release f2, 750 press ctrl+f1, 880 release ctrl+f1, 890 press ctrl+f1, 950 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished"),
     ("the start key with the release that ends the instruction", "0 press f1, 700 press f3, 760 release f3, 1000 release f1, 1000 press ctrl+f1, 1400 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished, 3500 finished"),
     ("the start key with the release that ends the text", "0 press f1, 1000 release f1, 1000 press ctrl+f1, 1400 release ctrl+f1, 2000 press shift+f2, 2060 release shift+f2, 3000 finished, 3500 finished"),
     ("the key that switches with the release of a start that waits", "0 press f1, 700 release f1, 1000 press f1, 1350 release f1, 1350 press alt+f1, 1700 release alt+f1, 2200 press shift+f2, 2260 release shift+f2, 3000 finished, 3300 press f2, 4000 release f2, 4300 finished"),

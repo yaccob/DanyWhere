@@ -240,6 +240,8 @@ pub struct KeyReports {
     waits_though_held_back: bool,
     /// [`Self::passes_over_noticed`].
     passes_over_noticed: bool,
+    /// [`Self::each_press_counts`].
+    each_press_counts: bool,
     /// What the releases of the keys down wait for in the state the workflow
     /// is in. Until somebody says it, each waits [`GRACE_MS`] or for the press
     /// of another key.
@@ -365,6 +367,7 @@ impl KeyReports {
             notices: false,
             waits_though_held_back: false,
             passes_over_noticed: false,
+            each_press_counts: false,
             waits: None,
             waiting: VecDeque::new(),
             down: Vec::new(),
@@ -405,6 +408,13 @@ impl KeyReports {
     /// since the release only counts a moment later.
     pub fn passes_over_noticed(&mut self, passes_over: bool) {
         self.passes_over_noticed = passes_over;
+    }
+
+    /// Whether a press takes back no release, however soon it comes: while a
+    /// start waits that its key only asks for, and each press asks for it or
+    /// takes it back. One too few would begin a dictation nobody wants any more.
+    pub fn each_press_counts(&mut self, each: bool) {
+        self.each_press_counts = each;
     }
 
     /// Whether a press at `at_ms` came with such a release, at `up_ms`, of a key
@@ -746,7 +756,7 @@ impl KeyReports {
             // Where its release ends the recording, the key pressed again goes on
             // holding that.
             let goes_on = !another && self.waits_alone(key);
-            let is_one = match noticed {
+            let is_one = match noticed || self.each_press_counts {
                 true => !goes_on,
                 false => another && at_ms >= up.at_ms + AT_ONCE_MS,
             };
