@@ -659,18 +659,27 @@ impl Evaluator {
 
     /// What the release of each key down at `place` waits for (`bounce`): long
     /// where it ends, drops or cuts the recording, or, of the key that began
-    /// it, would once the others are up, and not at all of the key that began
-    /// the instruction.
+    /// it, would once the others are up or after its hold time, and not at all
+    /// of the key that began the instruction.
     pub fn release_waits(&self, place: &Place) -> Vec<(String, Waits)> {
+        let ends = |action: &Action| {
+            use Action::{DiscardRecording, StartInstruction, StopRecording};
+            matches!(action, StopRecording | DiscardRecording | StartInstruction)
+        };
         let changes = |place: &Place, keys: &str| {
             let mut answer = Answer::nothing_at(place);
             self.release(&mut answer, keys);
-            let ends = |act: &Act| {
-                use Action::{DiscardRecording, StartInstruction, StopRecording};
-                let action = &act.step.action;
-                matches!(action, StopRecording | DiscardRecording | StartInstruction)
-            };
-            self.recording(place.state) != Recording::None && answer.acts.iter().any(ends)
+            let mut acts = answer.acts.iter();
+            self.recording(place.state) != Recording::None && acts.any(|act| ends(&act.step.action))
+        };
+        // Whether it can hold a recording at all.
+        let holds = |down: &Down| {
+            let mut ways = self.ways.values().flatten();
+            ways.any(|way| {
+                self.recording(way.exit.from) != Recording::None
+                    && self.waits(way, &On::Release, down)
+                    && way.exit.steps.iter().any(|step| ends(&step.action))
+            })
         };
         let alone = |keys: &str| {
             let others = place.down.iter().rev().filter(|down| down.keys != keys);
@@ -685,6 +694,7 @@ impl Evaluator {
             match changes(place, &down.reported) {
                 _ if instructs => Waits::No,
                 true => Waits::Long,
+                false if down.began && holds(down) => Waits::Long,
                 false if down.began && changes(&alone(&down.keys), &down.reported) => Waits::Long,
                 false => Waits::Short,
             }

@@ -303,6 +303,10 @@ fn every_one(
 fn heard_with_the_next(setup: &Arc<Setup>) -> Vec<Sequence> {
     let keys = keys_in(setup);
     let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    let instructs = match &on(setup, "", "0 press f3").events[0].what {
+        What::Press(keys) => keys.clone(),
+        _ => unreachable!("it is a press"),
+    };
     let mut all = Vec::new();
     for before in BEFORE {
         let begins = match before {
@@ -312,6 +316,10 @@ fn heard_with_the_next(setup: &Arc<Setup>) -> Vec<Sequence> {
         let from = begins.last().map_or(0, |event| event.at + 500);
         for late in &keys {
             for (held, cut) in [(140, false), (900, false), (900, true)] {
+                // The instruction key can't go down in between where it is it.
+                if cut && main(late) == main(&instructs) {
+                    continue;
+                }
                 for next in keys.iter().filter(|next| main(next) == main(late)) {
                     for next_held in [60, 700] {
                         for then in keys.iter().filter(|then| main(then) == main(late)) {

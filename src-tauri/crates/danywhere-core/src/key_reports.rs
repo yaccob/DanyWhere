@@ -34,7 +34,7 @@
 //!   with the release ([`AT_ONCE_MS`]), a repeat of the key held on without
 //!   its modifier. The event carries the moment the key really went up. A key
 //!   held back is reported by the library that judged it: its release doesn't
-//!   wait.
+//!   wait, but for one that ends or cuts a recording.
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows. Where nothing says
@@ -258,6 +258,8 @@ struct WentUp {
     up_ms: u64,
     /// Until then a press of it is a bounce.
     quiet_ms: u64,
+    /// Its release ended a recording it held, or let go of one.
+    held: bool,
 }
 
 /// A key that is down.
@@ -412,7 +414,15 @@ impl KeyReports {
             .filter(|_| at_once)
             .map(|up| up.at_ms + SHORT_GRACE_MS);
         let until = (key.since_ms + BOUNCE_MS).max(quiet.unwrap_or_default());
+        // The press with which such a release was noticed belongs to it: that key
+        // was pressed for the recording, which is over with the release.
+        let held = self.notices && self.waits(&key) == Some(Waits::Long);
+        let until = until.max(match (held, key.up) {
+            (true, Some(up)) => up.at_ms + NOTICED_MS + 1,
+            _ => 0,
+        });
         self.lately.push(WentUp {
+            held,
             up_ms: key.up.map_or(until, |up| up.at_ms),
             since_ms: key.since_ms,
             keys: key.keys,
@@ -687,11 +697,16 @@ impl KeyReports {
             }
             let mut lately = self.lately.iter();
             let bounced = lately.find(|key| {
-                key.keys.same_key(keys)
-                    && bounces(key.quiet_ms)
-                    && !self.is_noticed(key.since_ms, key.up_ms, at_ms)
+                let noticed = self.is_noticed(key.since_ms, key.up_ms, at_ms);
+                let bounces = match noticed {
+                    true => key.held,
+                    false => bounces(key.quiet_ms),
+                };
+                key.keys.same_key(keys) && bounces
             });
-            return bounced.map_or(Press::New, |key| Press::Bounce(key.quiet_ms - BOUNCE_MS));
+            return bounced.map_or(Press::New, |key| {
+                Press::Bounce(key.quiet_ms.saturating_sub(BOUNCE_MS))
+            });
         };
         let key = &self.down[index];
         if let Some(up) = key.up {
@@ -809,9 +824,10 @@ impl KeyReports {
                 }
                 self.reported_up += 1;
                 let order = self.reported_up;
+                let ends = self.waits_alone(&self.down[index]);
                 let key = &mut self.down[index];
                 key.unheard = false;
-                let settled = key.held_back;
+                let settled = key.held_back && !ends;
                 key.up.get_or_insert(Up {
                     at_ms,
                     settled,

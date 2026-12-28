@@ -161,25 +161,41 @@ fn a_release_noticed_with_the_next_press_is_one() {
         }
         take(&mut reports, 2_000, None)
     };
+    let both = |next: &str| {
+        let next = [format!("400 press {next}"), format!("900 release {next}")];
+        let first = ["0 press ctrl+f1", "400 release ctrl+f1"].map(String::from);
+        [first, next].concat()
+    };
     let held_on = ["0 press ctrl+f1", "900 release ctrl+f1"];
+    let alone = ["0 press ctrl+f1", "400 release ctrl+f1"];
     for next in ["f1", "ctrl+f1"] {
-        let one: Vec<String> = [
-            "0 press ctrl+f1".to_string(),
-            "400 release ctrl+f1".to_string(),
-            format!("400 press {next}"),
-            format!("900 release {next}"),
-        ]
-        .into();
-        for waits in [Waits::Short, Waits::Long, Waits::No] {
-            assert_eq!(told(false, waits, next), held_on, "{waits:?}, {next}");
-            // Pressed again, the key that holds the recording holds it on.
-            let holds_on = waits == Waits::Long && next == "ctrl+f1";
-            let expected = if holds_on {
-                held_on.map(String::from).to_vec()
-            } else {
-                one.clone()
-            };
-            assert_eq!(told(true, waits, next), expected, "{waits:?}, {next}");
+        assert_eq!(told(false, Waits::Short, next), held_on);
+        assert_eq!(told(false, Waits::Long, next), held_on);
+        assert_eq!(told(false, Waits::No, next), alone);
+        assert_eq!(told(true, Waits::Short, next), both(next));
+        assert_eq!(told(true, Waits::No, next), both(next));
+    }
+    // Pressed again, the key that holds the recording holds it on; another
+    // combination on it was pressed for the recording, which is over.
+    assert_eq!(told(true, Waits::Long, "ctrl+f1"), held_on);
+    assert_eq!(told(true, Waits::Long, "f1"), alone);
+}
+
+/// A key the library holds back ends a recording no sooner than any other: what
+/// is pressed right after it is still pressed during that.
+#[test]
+fn a_key_held_back_that_ends_a_recording_waits_too() {
+    for (waits, first) in [
+        (Waits::Long, "1020 press x"),
+        (Waits::Short, "1000 release f2"),
+    ] {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.set_waits([("f2", waits)]);
+        for report in [held_back(0, "f2"), up(1_000, "f2"), down(1_020, "x")] {
+            reports.report(report);
         }
+        let events = take(&mut reports, 1_100, None);
+        assert_eq!(events[1], first, "{events:?}");
+        assert_eq!(events.len(), 3);
     }
 }
