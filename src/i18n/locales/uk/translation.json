@@ -3441,11 +3441,11 @@
         "yes": "Замінити"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Змініть це в робочому процесі",
+        "detail": "Ця зміна не вкладається в робочий процес, який ви змінили самі, тому нічого не змінено. Змініть це там, у блоці, про який ідеться. Стосується: {{layers}}.",
+        "never": "«Ніколи» недоступне: змінений вами робочий процес веде далі до усної інструкції, а за «Ніколи» її немає. Спочатку приберіть ці блоки з робочого процесу.",
+        "modes": "Недоступно зі зміненим вами робочим процесом: {{modes}}. Натомість виберіть це в робочому процесі: крок «постобробка» в блоках ваших клавіш.",
+        "holds": "Без змін, бо зміна не вкладається у власний робочий процес: {{profiles}}. Сполучення клавіш і вибір, коли виконувати постобробку, залишаються там, як були."
       },
       "followsNow": {
         "title": "Дотримуватися робочого процесу основних налаштувань?",

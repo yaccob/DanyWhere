@@ -3441,11 +3441,11 @@
         "yes": "استبدال"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "غيّر هذا في سير العمل",
+        "detail": "هذا التغيير لا يتلاءم مع سير عمل عدّلته بنفسك، لذلك لم يتغيّر شيء. غيّره هناك، في المربع الذي يخصه. يشمل ذلك: {{layers}}.",
+        "never": "«أبدًا» غير متاح: سير العمل الذي عدّلته يتابع إلى تعليمة منطوقة، وهذه لا وجود لها مع «أبدًا». أزل تلك المربعات من سير العمل أولًا.",
+        "modes": "غير متاح مع سير العمل الذي عدّلته: {{modes}}. اختر ذلك في سير العمل بدلًا من ذلك، بخطوة «معالجة لاحقة» في مربعات مفاتيحك.",
+        "holds": "بقيت دون تغيير، لأن التغيير لا يتلاءم مع سير عمل خاص: {{profiles}}. تبقى الاختصارات واختيار وقت المعالجة اللاحقة هناك كما كانت."
       },
       "followsNow": {
         "title": "هل تريد اتباع سير عمل الإعدادات الأساسية؟",
