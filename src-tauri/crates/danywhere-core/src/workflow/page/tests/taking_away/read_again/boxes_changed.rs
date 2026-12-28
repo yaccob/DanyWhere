@@ -525,7 +525,7 @@ fn changed(
 
     // What the program says it took along.
     let (circles, went) = match &done.told {
-        Told::RemovedWith { circles, exits } => (circles.clone(), exits.clone()),
+        Told::RemovedWith { circles, exits, .. } => (circles.clone(), exits.clone()),
         _ => (Vec::new(), Vec::new()),
     };
     let gone: Vec<Exit> = expected

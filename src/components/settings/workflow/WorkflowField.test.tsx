@@ -1579,7 +1579,12 @@ describe("the picture stays where it is", () => {
       const before = structuredClone(view);
       change(edit as Record<string, unknown>);
       return ok({
-        told: { kind: "removed_with" as const, circles: [4], exits: [] },
+        told: {
+          kind: "removed_with" as const,
+          circles: [4],
+          exits: [],
+          by_command: { circles: [], exits: [] },
+        },
         undo: { op: "replace", workflow: before, entries: [] } as never,
       });
     });
@@ -1593,7 +1598,9 @@ describe("the picture stays where it is", () => {
     const said = screen.getByTestId("workflow-message");
     expect(message()).toContain("Undo brings it back.");
     // How it comes back is never cut off.
-    expect(said.querySelector(".truncate") === null).toBe(true);
+    expect(message()).toContain("Gone with it: state 4 (");
+    expect(said.lastElementChild!.textContent).toBe("Undo brings it back.");
+    expect(said.lastElementChild!.className).not.toContain("truncate");
     expect(said.className).not.toContain("truncate");
     expect(said.title).toBe(message());
     expect(visibleText()).not.toContain(hint);

@@ -7,6 +7,7 @@ use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
+use crate::workflow::edit::ByCommand;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
@@ -228,6 +229,7 @@ fn a_branch_with_its_releases_goes_from_its_end() {
         let told = Told::RemovedWith {
             circles: vec![],
             exits: vec![unseen.id.clone()],
+            by_command: ByCommand::default(),
         };
         assert_eq!(done.told, told);
         // An older version stored it all the same.
@@ -264,6 +266,7 @@ fn a_branch_with_its_releases_goes_from_its_end() {
             let told = state.map_or(Told::Changed, |state| Told::RemovedWith {
                 circles: vec![state],
                 exits: vec![],
+                by_command: ByCommand::default(),
             });
             assert_eq!(done.told, told, "{exit:?}");
             assert!(page.reads().runs);
@@ -274,6 +277,7 @@ fn a_branch_with_its_releases_goes_from_its_end() {
         let told = Told::RemovedWith {
             circles: vec![up.to],
             exits: vec![id.clone()],
+            by_command: ByCommand::default(),
         };
         assert_eq!(done.told, told);
         assert!(!page.drawn().contains(&id));
@@ -320,6 +324,7 @@ fn a_change_takes_along_what_can_t_happen_any_more() {
         let told = Told::RemovedWith {
             circles: vec![],
             exits: vec![release.id.clone()],
+            by_command: ByCommand::default(),
         };
         assert_eq!(done.told, told);
         assert!(page.reads().runs);
@@ -701,4 +706,5 @@ fn random_keys_with_many_exits_go_box_by_box_at_length() {
     random_keys(0..30, 120..usize::MAX);
 }
 
+mod left_picture;
 mod read_again;

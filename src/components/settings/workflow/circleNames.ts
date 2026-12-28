@@ -2,7 +2,7 @@ import type { EditableExit } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import { commandAsTyped } from "./workflowEdits";
+import { commandAsTyped, type Along } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
  * "from" or "in", each of which asks for a grammatical case of its own in
@@ -122,4 +122,35 @@ export const exitName = (
         })
       : box.event;
   return `${t(`settings.workflow.edit.events.${exit.on}`)} ${formatKeyCombination(exit.keys ?? "", os, t)}`;
+};
+
+/** The circles and exits the program says went with a change, in words by the
+ * picture `drawn` before it: each state it showed, with its boxes, and the
+ * boxes of the states that stay. The commands from outside stand in no box. */
+export const alongInWords = (
+  went: { circles: number[]; exits: string[] },
+  exits: EditableExit[],
+  drawn: Drawn | null,
+  os: OSType,
+  t: T,
+): Along => {
+  const isGone = (circle: number) => went.circles.includes(circle);
+  // One state may show several circles, which do the same.
+  const states = (drawn?.states ?? []).filter(
+    ({ circles }) => circles.length > 0 && circles.every(isGone),
+  );
+  return {
+    states: states.map(({ number }) => ({
+      name: drawnName(number, drawn!, t),
+      boxes: drawn!.boxes.filter((box) => box.from === number).length,
+    })),
+    exits: exits
+      .filter(
+        (exit) =>
+          went.exits.includes(exit.id) &&
+          exit.on !== "command" &&
+          !isGone(exit.from),
+      )
+      .map((exit) => exitName(exit, drawn, os, t)),
+  };
 };
