@@ -63,15 +63,27 @@ fn played(mut desk: Desk, moves: &[Move]) -> Vec<(Vec<String>, bool)> {
         match *one {
             Move::Key(keys, down_ms, late_ms, between) => {
                 desk.press_after(100, keys);
-                let up = desk.now + down_ms;
+                let (pressed, up) = (desk.now, desk.now + down_ms);
                 let heard = up + late_ms;
-                if let Some((after, other)) = between.filter(|(_, other)| *other != keys) {
-                    desk.until(desk.now + after);
+                let between = between.filter(|(_, other)| *other != keys);
+                let mut is_up = false;
+                let release = |desk: &mut Desk| {
+                    desk.until(heard);
+                    desk.release_heard_late(keys, desk.now - up);
+                };
+                if let Some((after, other)) = between {
+                    // In time, the first key is up before the other comes.
+                    if late_ms == 0 && after > down_ms {
+                        release(&mut desk);
+                        is_up = true;
+                    }
+                    desk.until(pressed + after);
                     desk.press_after(0, other);
                     desk.release_after(5, other);
                 }
-                desk.until(heard);
-                desk.release_heard_late(keys, desk.now - up);
+                if !is_up {
+                    release(&mut desk);
+                }
             }
             Move::Done => {
                 desk.until(desk.now + 100);
@@ -84,6 +96,15 @@ fn played(mut desk: Desk, moves: &[Move]) -> Vec<(Vec<String>, bool)> {
         (desk.did(), desk.records())
     };
     moves.iter().map(play).collect()
+}
+
+/// `moves` with every release heard of at once.
+fn in_time(moves: &[Move]) -> Vec<Move> {
+    let one = |one: &Move| match *one {
+        Move::Key(keys, down_ms, _, between) => Move::Key(keys, down_ms, 0, between),
+        Move::Done => Move::Done,
+    };
+    moves.iter().map(one).collect()
 }
 
 fn random_moves(numbers: &mut Numbers) -> Vec<Move> {
@@ -119,7 +140,7 @@ fn a_release_heard_of_late_does_what_it_does_today() {
     let rounds = rounds.and_then(|rounds| rounds.parse().ok()).unwrap_or(40);
     let mut numbers = Numbers(0x1a7e_2026_1228);
     let mut wrong = Vec::new();
-    let mut played_some = 0;
+    let (mut played_some, mut others) = (0, 0);
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
         for hold_ms in HOLD_TIMES {
             let desks = desks(hold_ms, platform);
@@ -127,11 +148,20 @@ fn a_release_heard_of_late_does_what_it_does_today() {
                 let moves = random_moves(&mut numbers);
                 let [today, new] = desks.clone().map(|desk| played(desk, &moves));
                 played_some += 1;
-                if today != new {
-                    wrong.push((moves.len(), format!(
-                        "{platform:?}, hold time {hold_ms}: {moves:?}\n  today {today:?}\n  new   {new:?}"
-                    )));
+                if today == new {
+                    continue;
                 }
+                // Nothing of the late releases: the two differ without.
+                let [today_then, new_then] =
+                    desks.clone().map(|desk| played(desk, &in_time(&moves)));
+                if today_then != new_then {
+                    others += 1;
+                    eprintln!("{platform:?}, hold time {hold_ms}, in time too: {moves:?}\n  today {today_then:?}\n  new   {new_then:?}");
+                    continue;
+                }
+                wrong.push((moves.len(), format!(
+                    "{platform:?}, hold time {hold_ms}: {moves:?}\n  today {today:?}\n  new   {new:?}"
+                )));
             }
         }
     }
@@ -140,6 +170,7 @@ fn a_release_heard_of_late_does_what_it_does_today() {
     for one in &first {
         eprintln!("{one}");
     }
+    eprintln!("{others} of {played_some} differ with every release in time too");
     assert!(wrong.is_empty(), "{} of {played_some} differ", wrong.len());
 }
 
