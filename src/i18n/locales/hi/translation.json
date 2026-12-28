@@ -3441,11 +3441,11 @@
         "yes": "बदलें"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "इसे वर्कफ़्लो में बदलें",
+        "detail": "यह बदलाव आपके स्वयं बदले हुए वर्कफ़्लो में ठीक नहीं बैठता, इसलिए कुछ नहीं बदला गया। इसे वहीं, संबंधित डिब्बे में बदलें। प्रभावित: {{layers}}।",
+        "never": "“कभी नहीं” उपलब्ध नहीं है: आपका बदला हुआ वर्कफ़्लो एक बोले गए निर्देश तक जाता है, जो “कभी नहीं” के साथ नहीं होता। पहले वर्कफ़्लो से वे डिब्बे हटाएँ।",
+        "modes": "आपके बदले हुए वर्कफ़्लो के साथ उपलब्ध नहीं: {{modes}}। इसके बजाय इसे वर्कफ़्लो में चुनें, अपनी कुंजियों के डिब्बों में “पोस्ट प्रोसेस करें” चरण से।",
+        "holds": "अपरिवर्तित, क्योंकि यह बदलाव अपने अलग वर्कफ़्लो में ठीक नहीं बैठता: {{profiles}}। वहाँ शॉर्टकट और पोस्ट-प्रोसेस कब करना है, यह चुनाव पहले जैसे ही रहते हैं।"
       },
       "followsNow": {
         "title": "मूल सेटिंग के वर्कफ़्लो का पालन करें?",

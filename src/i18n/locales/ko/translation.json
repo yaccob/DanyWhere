@@ -3441,11 +3441,11 @@
         "yes": "바꾸기"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "워크플로에서 변경하세요",
+        "detail": "이 변경은 직접 수정한 워크플로에 맞지 않아 아무것도 바뀌지 않았습니다. 워크플로의 해당 상자에서 변경하세요. 대상: {{layers}}.",
+        "never": "‘안 함’은 선택할 수 없습니다. 수정한 워크플로는 음성 지시로 이어지는데, ‘안 함’에는 음성 지시가 없습니다. 먼저 워크플로에서 해당 상자를 제거하세요.",
+        "modes": "수정한 워크플로에서는 선택할 수 없습니다: {{modes}}. 대신 워크플로에서 키의 상자에 ‘후처리’ 단계를 넣어 선택하세요.",
+        "holds": "변경이 자체 워크플로에 맞지 않아 그대로 둡니다: {{profiles}}. 그곳의 단축키와 후처리 시점 선택은 이전 그대로입니다."
       },
       "followsNow": {
         "title": "기본 설정의 워크플로를 따를까요?",

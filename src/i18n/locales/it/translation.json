@@ -3441,11 +3441,11 @@
         "yes": "Sostituisci"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Modificalo nel flusso di lavoro",
+        "detail": "Questa modifica non si adatta a un flusso di lavoro che hai modificato tu, quindi non è stato cambiato nulla. Modificalo lì, nel riquadro interessato. Riguarda: {{layers}}.",
+        "never": "«Mai» non è disponibile: il flusso di lavoro che hai modificato prosegue verso un'istruzione parlata, che con «Mai» non esiste. Togli prima quei riquadri dal flusso di lavoro.",
+        "modes": "Non disponibile con il flusso di lavoro che hai modificato: {{modes}}. Sceglilo invece nel flusso di lavoro, con il passo «post-elabora» nei riquadri dei tuoi tasti.",
+        "holds": "Invariato, perché la modifica non si adatta a un flusso di lavoro proprio: {{profiles}}. Le scorciatoie e la scelta di quando fare la post-elaborazione lì restano com'erano."
       },
       "followsNow": {
         "title": "Seguire il flusso di lavoro delle impostazioni di base?",

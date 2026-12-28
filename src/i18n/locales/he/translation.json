@@ -3441,11 +3441,11 @@
         "yes": "החלפה"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "שנה את זה בתהליך העבודה",
+        "detail": "השינוי הזה לא מתאים לתהליך עבודה ששינית בעצמך, ולכן שום דבר לא השתנה. שנה את זה שם, בתיבה שבה מדובר. זה חל על: {{layers}}.",
+        "never": "„אף פעם” אינו זמין: תהליך העבודה ששינית ממשיך להוראה מדוברת, ואין כזו עם „אף פעם”. הסר קודם את התיבות האלה מתהליך העבודה.",
+        "modes": "לא זמין עם תהליך העבודה ששינית: {{modes}}. בחר זאת בתהליך העבודה במקום זאת, עם השלב „עיבוד משלים” בתיבות של המקשים שלך.",
+        "holds": "ללא שינוי, כי השינוי לא מתאים לתהליך עבודה משלו: {{profiles}}. הקיצורים והבחירה מתי לבצע עיבוד המשך נשארים שם כפי שהיו."
       },
       "followsNow": {
         "title": "לעקוב אחרי תהליך העבודה של הגדרות הבסיס?",

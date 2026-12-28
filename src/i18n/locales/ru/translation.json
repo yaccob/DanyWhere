@@ -3441,11 +3441,11 @@
         "yes": "Заменить"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Измените это в рабочем процессе",
+        "detail": "Это изменение не укладывается в рабочий процесс, который вы изменили сами, поэтому ничего не изменено. Измените это там, в блоке, о котором идёт речь. Затронуто: {{layers}}.",
+        "never": "«Никогда» недоступно: изменённый вами рабочий процесс ведёт дальше к устной инструкции, а при «Никогда» её нет. Сначала уберите эти блоки из рабочего процесса.",
+        "modes": "Недоступно с изменённым вами рабочим процессом: {{modes}}. Выберите это в самом рабочем процессе: шаг «постобработка» в блоках ваших клавиш.",
+        "holds": "Без изменений, потому что изменение не укладывается в собственный рабочий процесс: {{profiles}}. Сочетания клавиш и выбор, когда выполнять постобработку, остаются там прежними."
       },
       "followsNow": {
         "title": "Следовать рабочему процессу основных настроек?",
