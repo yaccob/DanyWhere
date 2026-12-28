@@ -22,14 +22,20 @@ const BASE: i64 = 1_795_300_100_000;
 pub(super) fn imported(memory: &MemoryFile, from: &str, now: i64, after: &str) -> String {
     let settings = crate::settings::load(memory);
     let yaml = build_export(&settings, from, "Default", None).unwrap();
-    let shown = preview(&yaml, &settings).unwrap();
+    brought_in(memory, &yaml, from, now, after)
+}
+
+/// Imports the file `yaml` of profile `from`.
+fn brought_in(memory: &MemoryFile, yaml: &str, from: &str, now: i64, after: &str) -> String {
+    let settings = crate::settings::load(memory);
+    let shown = preview(yaml, &settings).unwrap();
     let keys: Vec<String> = exits_of(&settings, from);
     assert_eq!(
         shown.workflow_not_taken, None,
         "{from} after {after}: {keys:#?}"
     );
     let (app, keep) = (FakeApp::with(&settings), KeyConflictChoice::Keep);
-    let result = import_stored(&app, &yaml, None, keep, &shown.needs_consent, now).unwrap();
+    let result = import_stored(&app, yaml, None, keep, &shown.needs_consent, now).unwrap();
     let id = result.profile.unwrap().id;
     crate::settings::update(memory, |settings| {
         *settings = app.settings();
@@ -346,4 +352,62 @@ fn what_a_person_set_in_an_import_before_the_change_stays_after_the_undo() {
     switched(&memory, "default", false);
     assert!(!checks_the_names(&memory, OTHER));
     assert!(checks_the_names(&memory, &twin));
+}
+
+fn end_on(memory: &MemoryFile, id: &str, entry_id: &str, keys: &str) {
+    let end = crate::end_keys::EndKey {
+        id: entry_id.to_string(),
+        shortcut: keys.to_string(),
+        ..Default::default()
+    };
+    let change = PlannedChange::SetEntry {
+        scope: scope_of(id),
+        field: "end_keys".to_string(),
+        entry_id: entry_id.to_string(),
+        entry: json!(end),
+    };
+    made(memory, change).unwrap();
+}
+
+/// The ends of profile `id`: their ids and keys.
+fn ends(memory: &MemoryFile, id: &str) -> Vec<(String, String)> {
+    let values = values_of(&crate::settings::load(memory), &scope_of(id)).unwrap();
+    let ends = values.end_keys.into_iter();
+    ends.map(|end| (end.id, end.shortcut)).collect()
+}
+
+/// A profile's own end covers one of the defaults' on the same key, which
+/// the profile never switched off: its import has that one again as the
+/// original does, once it goes to another key. Where the file's profile knew
+/// no such end, or the defaults here have it on another key, the import
+/// doesn't get what the file doesn't have.
+#[test]
+fn an_import_has_an_end_of_the_defaults_its_own_covered_again_as_the_original_does() {
+    let theirs = |keys: &str| ("end_theirs".to_string(), keys.to_string());
+    let export = |memory: &MemoryFile, from: &str| {
+        build_export(&crate::settings::load(memory), from, "Default", None).unwrap()
+    };
+    for from in [PROFILE, OTHER, THIRD] {
+        let memory = three_profiles();
+        end_on(&memory, from, "end_own", "f8");
+        let unknown_there = export(&memory, from);
+        end_on(&memory, "default", "end_theirs", "f8");
+        let covered_there = export(&memory, from);
+        assert!(!ends(&memory, from).contains(&theirs("f8")), "{from}");
+        let unknown = brought_in(&memory, &unknown_there, from, BASE, "the end of its own");
+        let twin = brought_in(&memory, &covered_there, from, BASE + 1, "the defaults' end");
+        assert_eq!(ends(&memory, &twin), ends(&memory, from), "{from}");
+        end_on(&memory, "default", "end_theirs", "f9");
+        assert!(ends(&memory, from).contains(&theirs("f9")), "{from}");
+        assert_eq!(ends(&memory, &twin), ends(&memory, from), "{from}");
+        assert!(!ends(&memory, &unknown).contains(&theirs("f9")), "{from}");
+        let later = brought_in(
+            &memory,
+            &covered_there,
+            from,
+            BASE + 2,
+            "the defaults' other key",
+        );
+        assert!(!ends(&memory, &later).contains(&theirs("f9")), "{from}");
+    }
 }

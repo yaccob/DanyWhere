@@ -37,8 +37,9 @@ export const useFloatingMenu = (
       const list = menu.current;
       if (!anchor || !list) return;
       const viewport = document.documentElement;
-      const roomBelow = viewport.clientHeight - anchor.bottom - FLOAT_GAP;
-      const roomAbove = anchor.top - FLOAT_GAP;
+      const room = -FLOAT_GAP - MENU_MARGIN;
+      const roomBelow = viewport.clientHeight - anchor.bottom + room;
+      const roomAbove = anchor.top + room;
       const wanted = Math.min(list.scrollHeight + 2, height);
       const up = above
         ? roomAbove >= wanted || roomAbove > roomBelow
@@ -56,7 +57,7 @@ export const useFloatingMenu = (
             viewportWidth: viewport.clientWidth,
             rtl: getComputedStyle(list).direction === "rtl",
           }),
-        maxHeight: Math.min(height, up ? roomAbove : roomBelow) - MENU_MARGIN,
+        maxHeight: Math.min(height, up ? roomAbove : roomBelow),
         margin: 0,
         ...(up
           ? {

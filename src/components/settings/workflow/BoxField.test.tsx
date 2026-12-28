@@ -16,7 +16,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import type { EditableExit } from "@/bindings";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import type { DrawAction, Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { OSType } from "@/lib/utils/keyboard";
 import { fieldSaved } from "@/lib/fieldSaves";
 import { useUnsavedInputNote } from "@/hooks/useUnsavedInputNote";
@@ -94,7 +94,7 @@ const Field = ({
   exit: EditableExit;
   sameEnd?: number;
   others?: EditableExit[];
-  lines?: string[];
+  lines?: (string | DrawAction)[];
   parameters?: typeof PARAMETERS;
   os?: OSType;
 }) => {
@@ -107,7 +107,10 @@ const Field = ({
     from: 4,
     event: "press ⌃ Space",
     text: "",
-    steps: lines,
+    steps: [],
+    actions: lines.map((line) =>
+      typeof line === "string" ? { does: line, with: [] } : line,
+    ),
     caps: [],
     to: null,
     muted: false,
@@ -131,6 +134,7 @@ const Field = ({
         own_entries: 0,
         circles: [0, 4],
         circle_names: [],
+        keys_at: [],
         exits: [exit, ...others],
         defaults: {} as never,
         factory: {} as never,
@@ -160,7 +164,7 @@ const show = async (
   exit: EditableExit = END,
   sameEnd = 1,
   settings = SETTINGS,
-  lines: string[] = [],
+  lines: (string | DrawAction)[] = [],
 ) => {
   cleanup();
   edits.length = 0;
@@ -256,19 +260,20 @@ describe("the steps of a box", () => {
   test("what the box says beside its steps stands there too", async () => {
     await show(END, 1, SETTINGS, [
       "finish text recording",
-      "insert",
+      { does: "insert", with: ["without text pieces"] },
       "enter",
-      "without text pieces",
+      "disable context",
     ]);
     const lines = within(screen.getByTestId("box-steps"))
       .getAllByRole("listitem")
       .map((item) => visibleText(item));
-    expect(lines[lines.length - 1]).toContain("without text pieces");
-    await show({ ...END, steps: [], end: null }, 1, SETTINGS, [
-      "text recording keeps running",
-    ]);
-    expect(visibleText(field())).toContain("text recording keeps running");
-    expect(visibleText(field())).not.toContain("it has no steps");
+    expect(lines.length).toBe(4);
+    // What an action is done with stands below it, without a bullet.
+    expect(lines[1]).toMatch(/^• insert.*without text pieces/);
+    expect(lines[1].match(/•/g)!.length).toBe(1);
+    expect(lines[3]).toContain("disable context");
+    await show({ ...END, steps: [], end: null }, 1, SETTINGS, []);
+    expect(visibleText(field())).toContain("it has no steps");
   });
 
   test("a step removed goes for the whole end", async () => {
@@ -649,7 +654,7 @@ describe("the prompt of a post-processing step", () => {
     const steps = [...(POST_PROCESSING.steps as { do: string }[])];
     steps[2] = { do: "post_process", prompt_id: "prompt_mail" } as never;
     await show({ ...POST_PROCESSING, steps }, 1, WITH_LIBRARY);
-    await openStep("post-process with “prompt_mail”");
+    await openStep("post-process");
     await press(promptBox());
     await press(screen.getByRole("option", { name: "Default: Shorter" }));
     expect(edits.length).toBe(1);
@@ -661,7 +666,7 @@ describe("the prompt of a post-processing step", () => {
     const steps = [...(POST_PROCESSING.steps as { do: string }[])];
     steps[2] = { do: "post_process", prompt_id: "prompt_gone" } as never;
     await show({ ...POST_PROCESSING, steps }, 1, WITH_LIBRARY);
-    await openStep("post-process with “prompt_gone”");
+    await openStep("post-process");
     expect(promptBox().textContent ?? "").toContain("Prompt missing");
   });
 
@@ -681,7 +686,7 @@ describe("the prompt of a post-processing step", () => {
       1,
       WITH_LIBRARY,
     );
-    await openStep("post-process with the instruction");
+    await openStep("post-process");
     await press(promptBox());
     await press(screen.getByRole("option", { name: "Mail" }));
     const sent = (edits[0] as { steps: Record<string, unknown>[] }).steps;
