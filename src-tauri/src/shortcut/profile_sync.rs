@@ -47,7 +47,8 @@ use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_lock::Does;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::Standing;
-use danywhere_core::workflow::registration::by_state::{self, How};
+use danywhere_core::workflow::keys_at::StatePhase;
+use danywhere_core::workflow::registration::by_state::{self, How, KeysNow};
 use danywhere_core::workflow::registration::At;
 use danywhere_core::workflow::{Kept, KeptWorkflows};
 
@@ -589,6 +590,9 @@ pub(crate) struct Following {
     registered: Registered,
     /// How each of them is registered, where it doesn't go by its name.
     how: Hows,
+    /// The last pass came while the run by the rules recorded secretly
+    /// ([`quiet_while_typed`]).
+    secret: bool,
     suspended: bool,
     /// The ids taken off for the moment of a key of DanyWhere's
     /// ([`Following::take_off`]): no pass registers them until
@@ -619,6 +623,7 @@ impl Following {
         Self {
             registered: BTreeMap::new(),
             how: BTreeMap::new(),
+            secret: false,
             suspended: false,
             aside: Vec::new(),
         }
@@ -882,10 +887,41 @@ pub fn sync_now(app: &AppHandle) {
     });
 }
 
-/// One pass of [`sync_now`] on the shortcuts' thread. Returns the bindings
+/// Runs `pass`, without a line in the log below Warn where a key may have
+/// been typed as such (`danywhere_core::tapped_key_log`): by the rules other
+/// keys are registered from a secret recording's press on, and again after
+/// its tap, so each typed space would leave its moment there. `phase` says
+/// what is recorded now.
+fn quiet_while_typed<R>(
+    following: &Mutex<Following>,
+    phase: impl Fn() -> StatePhase,
+    pass: impl FnOnce() -> R,
+) -> R {
+    let secret = || phase() == StatePhase::Secret;
+    let begins = secret();
+    let went = lock(following).secret && phase() == StatePhase::Idle;
+    let done = match begins || went {
+        true => danywhere_core::tapped_key_log::without_lines(pass),
+        false => pass(),
+    };
+    // One that began meanwhile may be typed too.
+    lock(following).secret = begins || secret();
+    done
+}
+
+/// One pass of [`sync_now`] on the shortcuts' thread, [`carry_out`].
+fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> {
+    let phase = || {
+        let standing = kept_workflows(app).standing();
+        standing.keys().map_or(StatePhase::Idle, KeysNow::phase)
+    };
+    quiet_while_typed(following, phase, || carry_out(app, following))
+}
+
+/// Registers and unregisters what differs. Returns the bindings
 /// that could not be registered, with the error. The table is locked only
 /// while the backend registers; what is told is told once it is let go.
-fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> {
+fn carry_out(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> {
     let mut table = lock(following);
     // Before reading the settings, as ever (`sync` checks it too).
     if table.suspended {

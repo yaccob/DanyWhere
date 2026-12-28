@@ -538,16 +538,6 @@ impl HandyKeysState {
                 tap_through: tap_through.is_some(),
             },
         );
-
-        debug!(
-            "Registered handy-keys shortcut: {} -> {:?}{}",
-            binding_id,
-            hotkey,
-            match tap_through {
-                Some(hold_time) => format!(" (tap-through, hold time {hold_time:?})"),
-                None => String::new(),
-            }
-        );
         Ok(())
     }
 
@@ -600,7 +590,6 @@ impl HandyKeysState {
                 .unregister(id)
                 .map_err(|e| format!("Failed to unregister hotkey: {}", e))?;
             hotkey_to_binding.remove(&id);
-            debug!("Unregistered handy-keys shortcut: {}", binding_id);
         }
         Ok(())
     }
@@ -832,7 +821,8 @@ pub(crate) fn gave_up(error: &str) -> bool {
 /// registered that way would swallow every Escape); a release of the same
 /// id goes right after it, so in the end it isn't registered either, and
 /// `after_release` runs once that thread carried it out
-/// ([`after_late_release`]).
+/// ([`after_late_release`]). The line about it is the caller's, which may
+/// hold its lines (`danywhere_core::tapped_key_log`); that thread can't know.
 pub(crate) fn register_through(
     sender: &Mutex<Sender<ManagerCommand>>,
     binding_id: &str,
@@ -857,6 +847,12 @@ pub(crate) fn register_through(
         })
         .map_err(|_| "Failed to send register command")?;
     let answer = manager_answer(&rx, limit, &format!("register {binding_id}"));
+    if answer.is_ok() {
+        let held_back = tap_through.map_or_else(String::new, |hold_time| {
+            format!(" (tap-through, hold time {hold_time:?})")
+        });
+        debug!("Registered handy-keys shortcut: {binding_id} -> {hotkey_string}{held_back}");
+    }
     if matches!(&answer, Err(e) if gave_up(e)) {
         let (tx, _not_waited_for) = mpsc::channel();
         let done = WhenDone::default();
@@ -909,7 +905,10 @@ pub(crate) fn unregister_through(
                 done.then(then)
             })))
         }
-        answer => answer.map(|()| Unregistered::Off),
+        answer => answer.map(|()| {
+            debug!("Unregistered handy-keys shortcut: {binding_id}");
+            Unregistered::Off
+        }),
     }
 }
 

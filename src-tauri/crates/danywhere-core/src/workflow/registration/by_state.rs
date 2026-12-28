@@ -68,8 +68,8 @@ pub struct KeyNow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeysNow {
     keys: Vec<KeyNow>,
-    /// Something is recorded there.
-    records: bool,
+    /// What is recorded there.
+    phase: StatePhase,
 }
 
 /// The kinds of modifiers as `keys::kinds` numbers them, as subsets of
@@ -91,7 +91,7 @@ impl KeysNow {
     ) -> Self {
         let mut found = Self {
             keys: Vec::new(),
-            records: evaluator.records(place.state) != StatePhase::Idle,
+            phase: evaluator.records(place.state),
         };
         for keys in held {
             found.put(KeyNow {
@@ -157,7 +157,7 @@ impl KeysNow {
     pub fn ending(combos: impl IntoIterator<Item = String>, held: &[String]) -> Self {
         let mut found = Self {
             keys: Vec::new(),
-            records: true,
+            phase: StatePhase::Text,
         };
         let held = held.iter().cloned().map(|combo| (combo, false));
         for (combo, ends) in held.chain(combos.into_iter().map(|combo| (combo, true))) {
@@ -185,6 +185,11 @@ impl KeysNow {
         &self.keys
     }
 
+    /// What is recorded where these are registered.
+    pub fn phase(&self) -> StatePhase {
+        self.phase
+    }
+
     /// Those `library` takes on `platform`; `today` says of a combination
     /// whether it is registered during a recording without this list, which
     /// is all Linux gets then.
@@ -194,7 +199,7 @@ impl KeysNow {
         library: KeyboardImplementation,
         today: impl Fn(&str) -> bool + 'a,
     ) -> impl Iterator<Item = &'a KeyNow> + 'a {
-        let limited = self.records && platform == KeyPlatform::Linux;
+        let limited = self.phase != StatePhase::Idle && platform == KeyPlatform::Linux;
         self.keys
             .iter()
             .filter(move |key| key.registers(platform, library))
