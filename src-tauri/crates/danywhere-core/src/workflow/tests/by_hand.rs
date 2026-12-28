@@ -79,6 +79,10 @@ fn begins_with(name: &str) -> AppSettings {
         "large" => settings.default_values = Some(super::users_keys::users_keys()),
         _ => panic!("no such sequence: {name}"),
     }
+    if name != "factory" {
+        // Their workflow was never the factory's, whose numbers it would keep.
+        settings.default_values.as_mut().unwrap().workflow = None;
+    }
     // What is in use is the defaults', as in settings read from the file.
     crate::profile_layers::propagate(&mut settings);
     stored::settle(&mut settings, KeyPlatform::Macos, None);
