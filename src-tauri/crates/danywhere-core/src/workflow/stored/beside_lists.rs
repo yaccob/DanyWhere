@@ -336,9 +336,14 @@ impl Change {
         if !renames.is_empty() && with_keys.is_none() {
             return Stays::Not;
         }
-        carried(with_keys.as_ref().unwrap_or(workflow), &renamed, now, &self.is)
-            .and_then(|next| self.noted_beside(complete(next).to_json(), stored, now))
-            .map_or(Stays::Not, Stays::Carried)
+        carried(
+            with_keys.as_ref().unwrap_or(workflow),
+            &renamed,
+            now,
+            &self.is,
+        )
+        .and_then(|next| self.noted_beside(complete(next).to_json(), stored, now))
+        .map_or(Stays::Not, Stays::Carried)
     }
 
     /// `kept`, made of `stored`, noted as a person's beside the lists of `now`.
