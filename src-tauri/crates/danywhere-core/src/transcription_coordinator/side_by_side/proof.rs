@@ -465,7 +465,8 @@ fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
 /// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
 /// keys ("Users", "UsersState", "Example", "ShiftEnds", "ByRelease", "F9AndT", "Secret",
 /// "Many", "Factory", or one of the tests' files without its spaces) and the
-/// events, as the files have them, on the computer of `DANYWHERE_COMPUTER`.
+/// events, as the files have them, on the computer of `DANYWHERE_COMPUTER`;
+/// several, with "; " between them.
 #[test]
 #[ignore = "plays what DANYWHERE_PLAY says"]
 fn one_sequence_is_told_in_full() {
@@ -482,6 +483,11 @@ fn one_sequence_is_told_in_full() {
             "UsersState" => setups::and_a_state(&setups::users(platform, library)),
             "Many" => setups::many_keys(platform, library),
             "Factory" => setups::as_new(platform, library),
+            // Those drawn on macOS run on each computer.
+            name if name.starts_with("byHand") => {
+                let there = |one: &str| one.replace(' ', "") == name;
+                files::by_hand_on(platform, library, there).remove(0)
+            }
             // One of the tests' files, by its name without its spaces.
             name => {
                 let mut all = files::workflows_of_files().into_iter();
@@ -495,16 +501,18 @@ fn one_sequence_is_told_in_full() {
                 }
             }
         };
-        let sequence = sequences::sequence(&setup, "", words);
-        let events = &sequence.events;
-        let flows = [
-            ("today", played::<Today>(&sequence)),
-            ("new", played::<New>(&sequence)),
-        ];
-        for (flow, moments) in flows {
-            let from = part(events, &moments);
-            let name = format!("{flow}, {}", setup.name);
-            eprintln!("{}", told::paragraph(&name, from, events, &moments));
+        for words in words.split("; ") {
+            let sequence = sequences::sequence(&setup, "", words);
+            let events = &sequence.events;
+            let flows = [
+                ("today", played::<Today>(&sequence)),
+                ("new", played::<New>(&sequence)),
+            ];
+            for (flow, moments) in flows {
+                let from = part(events, &moments);
+                let name = format!("{flow}, {}", setup.name);
+                eprintln!("{}", told::paragraph(&name, from, events, &moments));
+            }
         }
     }
 }
