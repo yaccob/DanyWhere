@@ -157,9 +157,7 @@ impl Desk {
         let desk = Self::new(settings, KeyPlatform::Macos, library);
         {
             let mut app = desk.shared.app();
-            app.locked = true;
-            app.registered.clear();
-            app.sync();
+            app.locks(true);
         }
         desk
     }
@@ -580,7 +578,7 @@ pub(super) fn edited(
 
 pub(super) fn exits(settings: &AppSettings, platform: KeyPlatform) -> Vec<Exit> {
     let library = settings.keyboard_implementation;
-    let kept = KeptWorkflows::default().of(settings, platform, library);
+    let kept = app::workflow_for(false, settings, platform, library);
     kept.made.workflow.exits.clone()
 }
 
@@ -597,7 +595,7 @@ pub(super) struct Factory {
 pub(super) fn known(settings: &AppSettings, platform: KeyPlatform) -> Factory {
     use crate::workflow::run::{step, Event, Position};
     let library = settings.keyboard_implementation;
-    let kept = KeptWorkflows::default().of(settings, platform, library);
+    let kept = app::workflow_for(false, settings, platform, library);
     let workflow = &kept.made.workflow;
     let tapped = |key: &str| {
         let down = step(workflow, &Position::rest(), Event::Press(key), 0).position;
@@ -721,7 +719,7 @@ pub(super) fn everywhere(check: impl Fn(KeyPlatform, KeyboardImplementation, &st
 
 fn stopped(known: &Factory, settings: &AppSettings, platform: KeyPlatform) -> String {
     let library = settings.keyboard_implementation;
-    let kept = KeptWorkflows::default().of(settings, platform, library);
+    let kept = app::workflow_for(false, settings, platform, library);
     let Some(crate::workflow::Origin::Ends(end)) = kept.made.origins.get(&known.end.id) else {
         panic!("the end stands for an end");
     };
@@ -896,7 +894,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
 /// workflow.
 pub(super) fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Option<Exit> {
     let library = settings.keyboard_implementation;
-    let kept = KeptWorkflows::default().of(settings, platform, library);
+    let kept = app::workflow_for(false, settings, platform, library);
     let phases = crate::workflow::phases_of(&kept.made.workflow);
     let exits = &kept.made.workflow.exits;
     exits
@@ -1412,13 +1410,15 @@ fn played(
 ) -> (usize, usize, Vec<String>) {
     use super::workflow_taken_down::{leads_to, named, says, ANOTHER_KEY};
     use crate::workflow::diagram::{WorkflowMoves, WorkflowTransition};
-    let view = crate::workflow::view::view(
-        settings,
-        &crate::profile_layers::Scope::Defaults,
-        platform,
-        false,
-    )
-    .expect("the page shows it");
+    let view = app::worked_out(false, || {
+        crate::workflow::view::view(
+            settings,
+            &crate::profile_layers::Scope::Defaults,
+            platform,
+            false,
+        )
+        .expect("the page shows it")
+    });
     let diagram = &view.diagram;
     let grey = |one: &WorkflowTransition| {
         one.on == WorkflowMoves::Press

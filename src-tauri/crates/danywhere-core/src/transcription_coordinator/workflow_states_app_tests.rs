@@ -146,6 +146,13 @@ impl App {
         (self.platform, through)
     }
 
+    /// Whether another app holds the keys from now on.
+    pub fn locks(&mut self, locked: bool) {
+        self.locked = locked;
+        self.registered.clear();
+        self.sync();
+    }
+
     /// For how long the library holds a press of `binding` back from the app
     /// in front, where it does.
     pub fn holds_back(&self, binding: &ShortcutBinding) -> Option<u64> {

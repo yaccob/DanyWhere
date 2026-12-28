@@ -27,6 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{json, Value};
 
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES};
+use super::workflow_states::app::workflow_for;
 use super::workflow_taken_down::*;
 use crate::append_text::KeyPlatform;
 use crate::dictation_snapshot::{build_followed_spoken, DictationSnapshot, SnapshotInputs};
@@ -40,8 +41,8 @@ use crate::workflow::edit::{bare, Edit, Refused, Target};
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::view::WorkflowView;
 use crate::workflow::{
-    phases_of, registration, stored, Action, Exit, Followed, Kept, KeptWorkflows, On, Origin,
-    Phase, Step, OTHER_KEY, REST,
+    phases_of, registration, stored, Action, Exit, Followed, Kept, On, Origin, Phase, Step,
+    OTHER_KEY, REST,
 };
 
 /// A computer a workflow runs on.
@@ -118,7 +119,7 @@ impl Looks {
 }
 
 fn kept_of(settings: &AppSettings, platform: KeyPlatform) -> std::sync::Arc<Kept> {
-    KeptWorkflows::default().of(settings, platform, settings.keyboard_implementation)
+    workflow_for(false, settings, platform, settings.keyboard_implementation)
 }
 
 /// The settings' workflow of the defaults, as stored.
