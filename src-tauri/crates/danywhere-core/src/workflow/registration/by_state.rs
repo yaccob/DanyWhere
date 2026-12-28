@@ -22,7 +22,8 @@
 //! Beyond the exits of the state are registered:
 //! - the combinations on a main key that is down, by what they do once it is
 //!   up: whoever types the same key again quickly may be faster than the
-//!   release, which waits for a bounce (`key_reports`);
+//!   release, which waits for a bounce (`key_reports`), and by what they do
+//!   where the key is only taken to be down, since nobody heard it go up;
 //! - during a recording one that brings back the state it leads back to;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
@@ -120,9 +121,14 @@ impl KeysNow {
                 add(place, &recorded_string(with_them, platform));
             }
         }
-        for down in &place.down {
+        for (at, down) in place.down.iter().enumerate() {
             let after = evaluator.let_go(place, &down.keys);
+            // Its release may have been lost: then it is the press that does
+            // something here, where the key only counts as down.
+            let mut unheard = place.clone();
+            unheard.down.remove(at);
             for name in names.iter().filter(|name| same_key(name, &down.keys)) {
+                add(&unheard, name);
                 add(&after, name);
             }
         }
