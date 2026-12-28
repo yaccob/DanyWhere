@@ -288,6 +288,9 @@ pub enum ServerModelPlace {
     /// This computer: the server isn't asked, since the model is no model of
     /// the catalog (a file of the user's).
     NotAsked,
+    /// This computer: the server isn't asked, since the model is chosen for
+    /// this computer (`model_choice`).
+    ChosenHere,
 }
 
 /// Who transcribes with the model the app knows as `model_id` at its next
@@ -298,6 +301,9 @@ pub enum ServerModelPlace {
 pub fn place_of(link: &dyn ServerLink, model_id: &str) -> Option<ServerModelPlace> {
     if !link.wanted() {
         return None;
+    }
+    if crate::model_choice::stays_here(model_id) {
+        return Some(ServerModelPlace::ChosenHere);
     }
     // A file of the user's is no model a server knows: the transcription
     // asks by the catalog's id, with or without a session.
@@ -323,7 +329,8 @@ pub fn place_of(link: &dyn ServerLink, model_id: &str) -> Option<ServerModelPlac
 /// chose it, and who transcribes with it now.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
 pub struct ServerModel {
-    /// The model, by the id the app knows it under.
+    /// The choice: the model by the id the app knows it under, with the place
+    /// it is chosen for (`model_choice`).
     pub model: String,
     /// The defaults chose it.
     pub defaults: bool,

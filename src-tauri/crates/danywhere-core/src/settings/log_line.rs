@@ -61,7 +61,7 @@ pub fn log_line(settings: &AppSettings) -> String {
          onboarding done {onboarding}, accessibility skipped \
          {accessibility_skipped}",
         schema = s.settings_schema_version,
-        model_id = s.selected_model,
+        model_id = crate::model_choice::for_log(&s.selected_model),
         language = s.selected_language,
         spoken = s.spoken_languages,
         detection = s.language_detection,

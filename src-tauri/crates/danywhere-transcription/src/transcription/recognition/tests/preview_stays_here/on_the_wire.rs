@@ -2,6 +2,8 @@
 //! server talks to the stub on 127.0.0.1, and what counts are the bytes of
 //! a recording that arrive there.
 
+use std::sync::atomic::Ordering;
+
 use super::*;
 use crate::server_client::LinkState;
 use crate::sharplight_client::stub::{Answer, Stub};
@@ -36,29 +38,138 @@ fn streamed(stub: &Stub) -> usize {
     stub.live().iter().map(|live| live.audio.len()).sum()
 }
 
-/// One dictation with `model` while a session is open with a server that
-/// shows words and transcribes with Parakeet Ultra. `own`: this computer's
-/// own preview.
-fn dictate(model: &str, own: &RecordingPreview) -> Went {
-    let stub = Stub::start();
-    assert!(stub.base().starts_with("http://127.0.0.1:"));
-    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
-    stub.handle(
-        AUDIO,
-        Arc::new(|request| {
-            if request.method == "POST" {
-                Answer::json(200, &format!(r#"{{"text":"{FROM_THE_STUB}"}}"#))
-            } else {
-                Answer::live(&[(0, CREATED)])
-            }
-        }),
-    );
-    let client = SharplightClient::start();
-    client.set_target(SharplightTarget::from_settings(&stub.base(), "sl_test_key"));
-    assert!(wait_until(|| matches!(
-        client.state(),
-        LinkState::Connected(_)
-    )));
+/// Recordings the stub was posted.
+fn posted(stub: &Stub) -> usize {
+    let seen = stub.seen_at(AUDIO);
+    seen.iter()
+        .filter(|request| request.method == "POST")
+        .count()
+}
+
+/// The app's client of the stub, and a manager that asks it.
+struct Wire {
+    stub: Stub,
+    client: SharplightClient,
+    own: RecordingPreview,
+    test: Setup,
+    sessions: std::cell::Cell<u64>,
+}
+
+impl Wire {
+    /// Signed in and let in: a session is open with a server that shows
+    /// words and transcribes with Parakeet Ultra. `own`: this computer's own
+    /// preview; `missing`: the models without files here.
+    fn open(own: &RecordingPreview, missing: &[&str]) -> Self {
+        let stub = Stub::start();
+        assert!(stub.base().starts_with("http://127.0.0.1:"));
+        stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+        stub.handle(
+            AUDIO,
+            Arc::new(|request| {
+                if request.method == "POST" {
+                    Answer::json(200, &format!(r#"{{"text":"{FROM_THE_STUB}"}}"#))
+                } else {
+                    Answer::live(&[(0, CREATED)])
+                }
+            }),
+        );
+        let client = SharplightClient::start();
+        let test = manager_of(&client, own, missing);
+        let wire = Self {
+            stub,
+            client,
+            own: own.clone(),
+            test,
+            sessions: std::cell::Cell::new(0),
+        };
+        wire.connect(MODELS);
+        wire
+    }
+
+    fn connected(&self) -> bool {
+        matches!(self.client.state(), LinkState::Connected(_))
+    }
+
+    /// The link opens anew, to a server that lists `models`.
+    fn connect(&self, models: &str) {
+        self.disconnect();
+        self.stub
+            .answer("/v1/models", vec![Answer::json(200, models)]);
+        self.client.set_target(SharplightTarget::from_settings(
+            &self.stub.base(),
+            "sl_test_key",
+        ));
+        assert!(wait_until(|| self.connected()));
+    }
+
+    fn disconnect(&self) {
+        self.client.set_target(None);
+        assert!(wait_until(|| !self.connected()));
+    }
+
+    /// The dictation begins and is spoken, as the app does it; whether its
+    /// words were to show beside its model.
+    fn speak(&self, dictation: &AppSettings) -> bool {
+        let manager = &self.test.manager;
+        // The stream of the one before ends a moment after its text.
+        assert!(wait_until(|| manager
+            .active_stream_worker
+            .load(Ordering::SeqCst)
+            == 0));
+        self.sessions.set(self.sessions.get() + 1);
+        manager.dictation_begins();
+        manager.initiate_model_load(&dictation.selected_model, false);
+        manager.dictation_named(self.sessions.get());
+        let planned = manager.previews_beside_model(dictation);
+        manager.start_stream(dictation.clone());
+        let router = manager.stream_router();
+        assert!(wait_until(|| router.previews() || !router.is_open()));
+        assert_eq!(router.previews(), planned);
+        speak(manager, RECORDED / FRAME);
+        planned
+    }
+
+    /// The end of the dictation begun last, with `dictation`'s model.
+    fn stop(&self, dictation: &AppSettings) -> anyhow::Result<String> {
+        let manager = &self.test.manager;
+        let _runs = manager.runs_of_dictation(self.sessions.get());
+        manager
+            .transcribe_recording(vec![0.25; RECORDED], dictation)
+            .map(|transcription| transcription.text)
+    }
+
+    /// One dictation with `settings`.
+    fn dictate(&self, settings: &AppSettings) -> Went {
+        let before = (
+            self.stub.live().len(),
+            streamed(&self.stub),
+            posted(&self.stub),
+            self.own.samples(),
+        );
+        let planned = self.speak(settings);
+        // The words' audio reaches the one or the other while the person
+        // speaks.
+        assert!(
+            !planned
+                || wait_until(
+                    || self.own.samples() == before.3 + RECORDED || streamed(&self.stub) > before.1
+                )
+        );
+        let text = self.stop(settings).expect("a text");
+        let went = Went {
+            streams: self.stub.live().len() - before.0,
+            streamed: streamed(&self.stub) - before.1,
+            posted: posted(&self.stub) - before.2,
+            shown_here: self.own.samples() - before.3,
+            by_server: text == FROM_THE_STUB,
+        };
+        println!("on the wire: {} {went:?}", settings.selected_model);
+        went
+    }
+}
+
+/// A manager with every model's files here but `missing`, over `client`.
+fn manager_of(client: &SharplightClient, own: &RecordingPreview, missing: &[&str]) -> Setup {
     let preview: Arc<dyn PreviewEngine> = Arc::new(PreviewThroughServer::new(
         Arc::new(client.streams(PREVIEW)),
         Arc::new(client.clone()),
@@ -68,46 +179,19 @@ fn dictate(model: &str, own: &RecordingPreview) -> Went {
         Arc::new(client.runs()),
         Arc::new(client.clone()),
     ));
-    let (test, _fakes) = setup_previewed(
+    setup_previewed(
         settings(),
         Some(server),
         Journal::default(),
-        &[],
+        missing,
         Some(preview),
-    );
-    let dictation = dictation(model);
-    let manager = &test.manager;
+    )
+    .0
+}
 
-    manager.dictation_begins();
-    manager.initiate_model_load(&dictation.selected_model, false);
-    manager.dictation_named(1);
-    let planned = manager.previews_beside_model(&dictation);
-    manager.start_stream(dictation.clone());
-    let router = manager.stream_router();
-    assert!(wait_until(|| router.previews() || !router.is_open()));
-    assert_eq!(router.previews(), planned);
-    speak(manager, RECORDED / FRAME);
-    // The words' audio reaches the one or the other while the person
-    // speaks.
-    assert!(!planned || wait_until(|| own.samples() == RECORDED || streamed(&stub) > 0));
-
-    let _runs = manager.runs_of_dictation(1);
-    let transcription = manager
-        .transcribe_recording(vec![0.25; RECORDED], &dictation)
-        .expect("a text");
-    let went = Went {
-        streams: stub.live().len(),
-        streamed: streamed(&stub),
-        posted: stub
-            .seen_at(AUDIO)
-            .iter()
-            .filter(|request| request.method == "POST")
-            .count(),
-        shown_here: own.samples(),
-        by_server: transcription.text == FROM_THE_STUB,
-    };
-    println!("on the wire: {model} {went:?}");
-    went
+/// One dictation with `model` while a session is open.
+fn dictate(model: &str, own: &RecordingPreview) -> Went {
+    Wire::open(own, &[]).dictate(&dictation(model))
 }
 
 const NOTHING_SENT: Went = Went {
@@ -151,3 +235,7 @@ fn a_recording_the_server_transcribes_is_shown_there_too() {
         }
     );
 }
+
+// The model that lies here and that the server offers too, chosen for this
+// computer (`danywhere_core::model_choice`).
+mod chosen_here;
