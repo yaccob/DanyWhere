@@ -911,4 +911,10 @@ impl Flow for Today {
             keys,
         }
     }
+
+    fn circle(&mut self) -> u32 {
+        let app = &mut self.side.app;
+        let kept = app.kept();
+        app.standing.circle_of(&kept)
+    }
 }

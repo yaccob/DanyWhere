@@ -463,8 +463,9 @@ fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
 }
 
 /// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
-/// keys ("Users", "Example", "ShiftEnds" or "Factory") and the events, as the
-/// files have them, on the computer of `DANYWHERE_COMPUTER`.
+/// keys ("Users", "Example", "ShiftEnds", "ByRelease", "F9AndT", "Secret",
+/// "Many" or
+/// "Factory") and the events, as the files have them, on the computer of `DANYWHERE_COMPUTER`.
 #[test]
 #[ignore = "plays what DANYWHERE_PLAY says"]
 fn one_sequence_is_told_in_full() {
@@ -475,6 +476,10 @@ fn one_sequence_is_told_in_full() {
             "Users" => setups::users_and_factory(platform, library),
             "Example" => setups::option_and_space(platform, library),
             "ShiftEnds" => setups::shift_space_ends(platform, library),
+            "ByRelease" => setups::starts_at_release(platform, library),
+            "F9AndT" => setups::f9_and_t(platform, library),
+            "Secret" => setups::secret(platform, library),
+            "Many" => setups::many_keys(platform, library),
             _ => setups::as_new(platform, library),
         };
         let sequence = sequences::sequence(&setup, "", words);

@@ -345,6 +345,26 @@ pub(super) fn while_down(platform: KeyPlatform, library: KeyboardImplementation)
     changed("while-down", platform, library, edits)
 }
 
+/// ⌃F9 leads into a state that waits for it to go up, and that one into
+/// another, in which ⌃F8 starts and ⌃F9 goes back.
+pub(super) fn waits_for_a_release(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Setup> {
+    let free = known(&factory(platform, library), platform).free;
+    let edits = vec![
+        exit(REST_, On::Press, "ctrl+f9", TWO),
+        exit(TWO, On::Release, "ctrl+f9", THREE),
+        doing(
+            exit(THREE, On::Press, "ctrl+f8", Target::Circle(free)),
+            &[Action::StartRecording],
+        ),
+        exit(THREE, On::Press, "ctrl+f9", REST_),
+        named(THREE, "Once F9 is up"),
+    ];
+    changed("waits-for-a-release", platform, library, edits)
+}
+
 /// ⌃F9 or ⌃F7 leads into a state, which ⌃F9 leaves once it goes up.
 pub(super) fn two_ways_in(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
     let edits = vec![
