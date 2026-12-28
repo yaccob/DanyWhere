@@ -15,19 +15,10 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
+import { phaseThrough, stands } from "../boxActions";
 import type { CirclePhase } from "../circleFacts";
 import { asDrawn, stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
-
-/** What runs once a step ran. */
-const AFTER: Record<string, CirclePhase> = {
-  start_recording: "text",
-  start_secret: "secret",
-  reveal_recording: "text",
-  start_instruction: "instruction",
-  stop_recording: "idle",
-  discard_recording: "idle",
-};
 
 interface Down {
   keys: string;
@@ -100,10 +91,7 @@ export const keysAtOf = (
       if (exit.from === circle && !phases.has(exit.to))
         phases.set(
           exit.to,
-          stepsOf(exit).reduce(
-            (phase, step) => AFTER[step.do] ?? phase,
-            phases.get(circle) ?? "idle",
-          ),
+          phaseThrough(stepsOf(exit), phases.get(circle) ?? "idle"),
         );
   const toRest = new Set([0]);
   for (let more = true; more; ) {
@@ -259,6 +247,28 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
   } as unknown as WorkflowView;
 };
 
+/** What the program says of a recording that runs where it can't: into a state
+ * another way reaches with something else, or a step without what it needs. */
+const recordingWrong = (exits: EditableExit[]): string | null => {
+  const phases = new Map<number, CirclePhase>([[0, "idle"]]);
+  const open = [0];
+  for (const circle of open)
+    for (const exit of exits.filter(({ from }) => from === circle)) {
+      const phase = phases.get(circle)!;
+      if (!stands(stepsOf(exit), phase)) return `breaks:step-needs`;
+      const after = phaseThrough(stepsOf(exit), phase);
+      const there = phases.get(exit.to);
+      if (there === undefined) {
+        phases.set(exit.to, after);
+        open.push(exit.to);
+      } else if (there !== after)
+        return there === "idle"
+          ? "breaks:recording-left-running"
+          : "breaks:phase-conflict";
+    }
+  return null;
+};
+
 /** `workflow` after `edit`, or the code it is refused with. */
 export const editedBy = (
   workflow: Pretended,
@@ -326,6 +336,21 @@ export const editedBy = (
         );
         return;
       }
+      case "set_steps_of_end": {
+        const { end } = exits.find(({ id }) => id === one.exit)!;
+        const of = one.steps as JsonValue & { do: string }[];
+        const stops = of.some((step) => step.do === "stop_recording");
+        exits = exits.map((exit) =>
+          exit.id === one.exit || (end !== null && exit.end === end)
+            ? {
+                ...exit,
+                steps: of,
+                end: stops ? (end ?? `own ${exit.id}`) : null,
+              }
+            : exit,
+        );
+        return;
+      }
       default:
         throw new Error(`The pretended program knows no ${one.op}`);
     }
@@ -347,6 +372,8 @@ export const editedBy = (
     const left = next.find((one) => one?.circle === 0 && one.down.length);
     if (left) return `rest-with-key-down:${left.down[0].keys}`;
   }
+  const wrong = recordingWrong(exits);
+  if (wrong) return wrong;
   return {
     exits: editingOf({ exits, names }).exits,
     names: names.filter((name) =>

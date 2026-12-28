@@ -6,23 +6,23 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
-import { LeadsTo, type FieldProps } from "./BoxField";
+import type { FieldProps } from "./BoxField";
+import {
+  effectsOfCommand,
+  endingsOf,
+  like,
+  once,
+  phaseThrough,
+} from "./boxActions";
 import { canBeLedTo, leadsTo, phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
+import { LeadsTo } from "./LeadsTo";
 import { NewStatePart } from "./NewStatePart";
-import {
-  effectsOfCommand,
-  endingsOf,
-  like,
-  NEW,
-  once,
-  phaseThrough,
-  tapping,
-} from "./stateExit";
+import { NEW, tapping } from "./stateExit";
 import { stepsOf } from "./stepsOfExit";
 import { TakesFromTyping } from "./TakesFromTyping";
 import {
@@ -48,6 +48,8 @@ export interface AddedExit {
   key: string;
   /** The person goes on at the state it leads to: a key is down there. */
   thenState?: boolean;
+  /** What went in is whole without that: it stays when the person leaves. */
+  whole?: boolean;
 }
 
 export type NewExitProps = FieldProps & {

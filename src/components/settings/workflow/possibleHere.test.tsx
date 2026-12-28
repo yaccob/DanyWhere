@@ -19,13 +19,9 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
+import { effectsOfCommand } from "./boxActions";
 import { eventsHere, keysDownAt } from "./possibleHere";
-import {
-  effectsOfCommand,
-  filled,
-  impossible,
-  NOTHING_CHOSEN,
-} from "./stateExit";
+import { filled, impossible, NOTHING_CHOSEN } from "./stateExit";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
@@ -604,6 +600,9 @@ test("every action what is recorded allows can stand at every event", async () =
       "finish text recording, insert",
       "finish text recording, post-process, insert",
       "only switch to another state",
+      "finish text recording, to the clipboard",
+      "finish text recording, only into History",
+      "discard text recording",
     ]);
   }
 });

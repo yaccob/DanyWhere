@@ -1,6 +1,6 @@
 ---
 title: "Flux de travail"
-description: "Voir dans un seul schéma ce que fait chacune de vos touches pendant une dictée, partir d'un modèle et changer une touche, ses étapes ou sa destination."
+description: "Voir dans un seul schéma ce que fait chacune de vos touches pendant une dictée, partir d'un modèle et changer une touche, ses actions ou sa destination."
 sidebar:
   order: 10
 ---
@@ -17,7 +17,7 @@ La page se trouve sous **Paramètres de base › Flux de travail**, et pour chaq
 
 Chaque **cercle** est un état : le cercle **0** est le repos, où aucun enregistrement ne tourne, et chaque autre cercle a son propre numéro. Chaque **boîte** sur une ligne entre deux cercles est une touche qui bouge et, en dessous, ce qui suit. La ligne mène à l'état dans lequel vous êtes ensuite.
 
-Une boîte nomme sa touche et ce qu'elle fait : **appuyer sur**, **relâcher**, **maintenir** pendant la durée de maintien, ou **appuyer sur une autre touche**. En dessous viennent les étapes, une par ligne, comme **démarrer l'enregistrement du texte**, **achever l'enregistrement du texte**, **post-traiter** et **insérer**. Une boîte sans étapes mène seulement à l'état suivant.
+Une boîte nomme sa touche et ce qu'elle fait : **appuyer sur**, **relâcher**, **maintenir** pendant la durée de maintien, ou **appuyer sur une autre touche**. En dessous viennent les actions, une par ligne, comme **démarrer l'enregistrement du texte**, **achever l'enregistrement du texte**, **post-traiter** et **insérer**. Une boîte sans actions mène seulement à l'état suivant.
 
 Voici quelques boîtes d'un Mac avec les raccourcis d'une nouvelle installation, telles que la liste sous le schéma les montre :
 
@@ -88,10 +88,11 @@ Une boîte ou un cercle se modifie là où il est : cliquez dessus, et un petit 
 2. Changez dans le champ ce que vous voulez :
    - **La touche :** cliquez sur son bouton, en haut, et appuyez sur les nouvelles touches.
    - **La durée de maintien,** à une boîte avec **maintenir** : combien de temps la touche doit rester enfoncée. **pour toutes** la change pour chaque boîte de ce genre, **ici seulement** donne à cette boîte une durée propre.
-   - **Les étapes :** elles figurent dans le champ comme dans la boîte, une par ligne. **×** retire une étape, les flèches la déplacent et **Ajouter une étape** en ajoute une. Cliquez sur une étape pour voir ce qu'elle fait et ce que vous pouvez régler pour elle.
+   - **Les actions :** elles figurent dans le champ comme dans la boîte, une par ligne. **×** retire une action, les flèches la déplacent. Cliquez sur une action pour voir ce qu'elle fait et ce que vous pouvez régler pour elle.
+   - **Ajouter une action** figure à chaque boîte, même à celle qui ne fait encore que mener plus loin : relâcher une touche peut par exemple lancer un enregistrement. Ce qui n'y est pas possible est grisé et dit pourquoi. Si l'état auquel mène la boîte ne convient pas à la nouvelle action, le champ demande où la boîte mène à la place et propose un nouvel état ; rien ne change avant que vous appuyiez sur **Ajouter**.
    - **Où elle mène :** choisissez un autre état sous **Mène à**, ou cliquez sur **Choisir dans le schéma**, puis sur son cercle. Pendant ce choix, le champ n'est qu'une ligne, pour ne cacher aucun cercle.
    - **La boîte elle-même :** **Supprimer la sortie** la retire. Vous pouvez retirer chaque boîte, même la dernière d'une branche ou la dernière qui termine un enregistrement. Ce qui ne peut plus se produire ensuite disparaît avec elle, et la page le nomme. Si plus aucun chemin ne fait sortir d'un état, **Retour au repos** dans le menu de la barre système vous en sort ; annulez d'abord un enregistrement en cours avec <kbd>Échap</kbd>. Sans la boîte **relâcher** d'une touche que vous maintenez, l'enregistrement continue après que vous l'avez relâchée, jusqu'à ce qu'une autre touche le termine. Là où plus aucune touche ne le fait, l'état reçoit un triangle d'avertissement, et **Insérer**, dans l'overlay et dans le menu de la barre système, termine l'enregistrement avec son texte.
-   - Sous **Plus** se trouve ce dont vous avez moins souvent besoin : l'**Événement**, le nom, les étapes qui ne figurent dans aucune boîte et les morceaux.
+   - Sous **Plus** se trouve ce dont vous avez moins souvent besoin : l'**Événement**, le nom, les actions qui ne figurent dans aucune boîte et les morceaux.
 3. Fermez le champ avec sa croix, avec <kbd>Échap</kbd> ou d'un clic à côté des boîtes. Ce que vous y avez saisi est enregistré.
 
 </Steps>
@@ -113,7 +114,7 @@ Le repos ne commence qu'une fois toutes les touches relâchées. Si un de vos ch
 Ce que propose **Fait** dépend de l'état :
 
 - **Quand rien n'enregistre**, au repos ou dans un état auquel une touche ne fait que passer, la touche passe à un autre état ou démarre un enregistrement de texte ou d'instruction. Voir [Changer d'état avec une touche](#changer-détat-avec-une-touche).
-- **Pendant un enregistrement**, la sortie le termine, mène seulement à un autre état ou fait ce que fait une autre touche pendant un tel enregistrement. Les premières fins de la liste sont les fins ordinaires : insérer le texte tel que vous l'avez dicté, ou le post-traiter d'abord. Elles ne valent que pour cette sortie. Si vous choisissez une fin qui existe déjà dans le flux de travail, les deux partagent dès lors leurs étapes : une étape ou un prompt que vous changez à l'une vaut aussi pour l'autre.
+- **Pendant un enregistrement**, la sortie le termine, mène seulement à un autre état ou fait ce que fait une autre touche pendant un tel enregistrement. Les premières fins de la liste sont les fins ordinaires : insérer le texte tel que vous l'avez dicté, ou le post-traiter d'abord. Elles ne valent que pour cette sortie. Si vous choisissez une fin qui existe déjà dans le flux de travail, les deux partagent dès lors leurs actions : une action ou un prompt que vous changez à l'une vaut aussi pour l'autre.
 
 Un **nouvel état** où aucune touche n'est enfoncée reçoit en même temps son chemin de retour : un appui bref sur la même touche, si vous n'en choisissez pas une autre.
 
@@ -121,7 +122,7 @@ Un **nouvel état** où aucune touche n'est enfoncée reçoit en même temps son
 
 Avec les **commandes venues de l'extérieur**, un autre programme ou un script commande DanyWhere sans touche, par exemple un raccourci de votre bureau ou un bouton d'un autre appareil. Il lance DanyWhere avec `--toggle-transcription` ou `--toggle-post-process` ; au repos, cela démarre un enregistrement du texte, et dans un état où un enregistrement est affiché, cela l'achève. Cela ne vaut que dans les états qui ont la commande. Un état que vous ajoutez n'en a d'abord aucune : la commande n'y fait rien et l'enregistrement continue, jusqu'à ce que vous ajoutiez la commande ou appuyiez sur une touche qui l'achève. Son champ indique alors « Une commande venue de l'extérieur ne termine pas l'enregistrement ici. » Le schéma ne les dessine pas. Cliquez sur un cercle et ouvrez **Commandes venues de l'extérieur** à la fin de son champ : vous y choisissez la commande et où elle mène, vous la supprimez ou vous en ajoutez une avec **Ajouter une commande**. Les commandes dans des états que le schéma ne montre pas se trouvent dans le champ de l'état 0, sur une ligne à part.
 
-Les étapes qui font de chaque fin ce qu'elle est restent grises et ne peuvent pas être retirées. La page refuse une modification après laquelle une touche ferait deux choses dans un même état. Une étape **post-traiter** a un **Prompt** : **Par défaut** post-traite avec les prompts des valeurs par défaut, ou vous choisissez pour cette fin un prompt de votre bibliothèque. Une boîte qui termine un enregistrement a un **Nom** sous **Plus** ; l'historique l'affiche, et sans nom la boîte porte le nom de sa touche.
+Les actions qui font de chaque fin ce qu'elle est restent grises et ne peuvent pas être retirées. La page refuse une modification après laquelle une touche ferait deux choses dans un même état. Une action **post-traiter** a un **Prompt** : **Par défaut** post-traite avec les prompts des valeurs par défaut, ou vous choisissez pour cette fin un prompt de votre bibliothèque. Une boîte qui termine un enregistrement a un **Nom** sous **Plus** ; l'historique l'affiche, et sans nom la boîte porte le nom de sa touche.
 
 **Annuler**, au-dessus du schéma, ou <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> sous Windows et Linux) reprend vos modifications une à une, tant que vous restez sur la page. Dès que vous faites un autre choix sous **Post-traitement**, Annuler ne reprend plus ce que vous aviez modifié avant. **Schéma de départ**, sous **Modèle…**, revient au début :
 
@@ -132,7 +133,7 @@ Annuler ne peut pas reprendre **Schéma de départ**, mais **État précédent**
 
 **État précédent**, juste à côté, rétablit le flux de travail tel qu'il était avant la dernière modification, même après un redémarrage ou une mise à jour, dans les paramètres de base et dans chaque profil. Le bouton n'apparaît que s'il y a quelque chose à rétablir. Un clic montre quand cette modification a été faite et ce qui sera différent ; rien ne change tant que vous n'avez pas choisi **Rétablir**. Si un modèle ou une modification des paramètres de base a remplacé un flux de travail que vous aviez construit vous-même dans le profil, c'est le dernier que vous avez construit qui revient, quel que soit le nombre de modifications des paramètres de base depuis. L'état remplacé est gardé à sa place : **Annuler** ou un autre clic sur **État précédent** vous y ramène. Une dictée en cours se termine avec le flux de travail avec lequel elle a commencé.
 
-Un état revient en entier ou pas du tout. Si, par exemple, une de ses touches appartient maintenant à un autre raccourci, la page le dit et ne change rien. Si ses étapes mentionnent un prompt ou un modèle qui n'existe plus, la page le nomme avant que vous décidiez.
+Un état revient en entier ou pas du tout. Si, par exemple, une de ses touches appartient maintenant à un autre raccourci, la page le dit et ne change rien. Si ses actions mentionnent un prompt ou un modèle qui n'existe plus, la page le nomme avant que vous décidiez.
 
 :::note
 Un flux de travail écrit par un DanyWhere plus récent, ou illisible, ne peut pas être modifié ici ; la page le dit. Si un flux de travail modifié ne fonctionne pas ici, parce qu'il contient une erreur ou a été fait avec d'autres réglages, la page le dit en rouge, et les raccourcis des listes fonctionnent en attendant.
@@ -204,7 +205,7 @@ Pendant un enregistrement sous macOS ou Windows, <kbd>Échap</kbd> l'annule et <
 
 ## Les valeurs par défaut du flux de travail
 
-**Valeurs par défaut…**, au-dessus du schéma, ouvre les **Valeurs par défaut du workflow** : ce avec quoi chaque étape travaille quand sa boîte ne dit pas autre chose, en six onglets : **Enregistrement**, **Reconnaissance**, **Post-traitement**, **Insertion**, **Morceaux** et **Durée**. Ce qui diffère du réglage d'usine vient d'abord ; le reste s'affiche d'un clic. Ce sont les mêmes valeurs que sur les autres pages : une modification ici se voit donc aussi là-bas. Une boîte peut s'en écarter : cliquez sur l'étape dans son champ et, sous **Différer pour**, donnez-lui une valeur propre, et **Par défaut** la retire.
+**Valeurs par défaut…**, au-dessus du schéma, ouvre les **Valeurs par défaut du workflow** : ce avec quoi chaque action travaille quand sa boîte ne dit pas autre chose, en six onglets : **Enregistrement**, **Reconnaissance**, **Post-traitement**, **Insertion**, **Morceaux** et **Durée**. Ce qui diffère du réglage d'usine vient d'abord ; le reste s'affiche d'un clic. Ce sont les mêmes valeurs que sur les autres pages : une modification ici se voit donc aussi là-bas. Une boîte peut s'en écarter : cliquez sur l'action dans son champ et, sous **Différer pour**, donnez-lui une valeur propre, et **Par défaut** la retire.
 
 **Post-traitement : Sur demande…**, au-dessus du schéma, ouvre le choix **Post-traitement** : si une dictée va à un modèle de langage jamais, sur demande ou toujours. Si un autre choix devait remplacer un flux de travail que vous avez modifié dans le schéma, la page demande d'abord ; **Annuler** rétablit votre flux de travail avec le choix précédent.
 

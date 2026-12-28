@@ -46,6 +46,7 @@ import { useSettingHunt } from "@/stores/settingHuntStore";
 import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
+import type { AddedExit } from "./NewCommandField";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
@@ -530,6 +531,17 @@ export const WorkflowSettings: React.FC = () => {
     !!nowHere &&
     circle.circles.includes(nowHere.circle) &&
     deadEnds.some(({ id }) => id === circle.id);
+  /** An exit went in at the field: its new box, or the state it leads to,
+   * is what opens next. */
+  const exitIn = (exit: AddedExit) => {
+    exitAdded(exit.thenState === true && !exit.whole);
+    if (!isStill()) return leaveHalf();
+    setClicked(false);
+    // With a key down its release is what comes next; the field at a
+    // new box takes the focus as any other does.
+    setAdding(exit.thenState === true);
+    added(exit);
+  };
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -577,6 +589,7 @@ export const WorkflowSettings: React.FC = () => {
           opened={opened}
           onOpened={setOpened}
           onAdd={({ id }) => openToAdd({ kind: "circle", id }, false)}
+          onAdded={exitIn}
         />
       ) : (
         <CircleField
@@ -594,15 +607,7 @@ export const WorkflowSettings: React.FC = () => {
           onCancel={() => {
             if (isStill()) dismiss();
           }}
-          onAdded={(exit) => {
-            exitAdded(exit.thenState === true);
-            if (!isStill()) return leaveHalf();
-            setClicked(false);
-            // With a key down its release is what comes next; the field at a
-            // new box takes the focus as any other does.
-            setAdding(exit.thenState === true);
-            added(exit);
-          }}
+          onAdded={exitIn}
         />
       )}
     </WorkflowField>

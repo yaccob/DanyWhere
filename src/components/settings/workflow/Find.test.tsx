@@ -149,6 +149,8 @@ const show = async (
         defaults: FACTORY,
         factory: FACTORY,
         parameters: [],
+        circle_names: [],
+        keys_at: [],
         exits: exitsNow(),
         circles: [
           ...new Set([0, ...exitsNow().flatMap((e) => [e.from, e.to])]),
@@ -208,7 +210,7 @@ const stands = () => frame().querySelectorAll("[data-stands]").length;
 const marks = () => screen.getByTestId("workflow-marks");
 const field = () =>
   screen.getByRole("combobox", {
-    name: "Key, step, prompt or state",
+    name: "Key, action, prompt or state",
   }) as HTMLInputElement;
 const entries = () =>
   [...document.querySelectorAll<HTMLElement>("[data-finds]")].map(
