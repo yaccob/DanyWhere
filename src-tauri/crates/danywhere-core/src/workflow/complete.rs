@@ -105,6 +105,20 @@ pub(crate) mod testing {
         Some(format!("{kept:?}"))
     }
 
+    /// Whether `circle` is rest for a test that looks for what leads there:
+    /// rest itself, or a circle that only waits for the keys still down to go
+    /// up before it. So a test finds an end in a complete workflow and in an
+    /// older one alike.
+    #[cfg(test)]
+    pub(crate) fn rests(exits: &[super::Exit], circle: u32) -> bool {
+        let mut out = exits.iter().filter(|exit| exit.from == circle).peekable();
+        circle == super::REST
+            || out.peek().is_some()
+                && out.all(|exit| {
+                    exit.on == super::On::Release && exit.steps.is_empty() && rests(exits, exit.to)
+                })
+    }
+
     /// Runs `check` on this thread as it is with the switch on.
     #[cfg(test)]
     pub(crate) fn switched_on<T>(check: impl FnOnce() -> T) -> T {

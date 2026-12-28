@@ -194,7 +194,10 @@ fn a_branch_with_its_releases_goes_from_its_end() {
     each(|mut page| {
         let exits = page.reads().exits;
         let end = exits.iter().find(|exit| {
-            exit.phase == "text" && exit.on == "press" && exit.to == 0 && exit.end.is_some()
+            exit.phase == "text"
+                && exit.on == "press"
+                && rests(&exits, exit.to)
+                && exit.end.is_some()
         });
         let end = end.expect("a press ends a text recording").clone();
         let whole = page.holds();

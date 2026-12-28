@@ -60,7 +60,7 @@ fn press_end(workflow: &Workflow) -> &Exit {
     exit_where(workflow, |exit| {
         exit.on == On::Press
             && exit.from != REST
-            && exit.to == REST
+            && crate::workflow::complete::testing::rests(&workflow.exits, exit.to)
             && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
     })
 }

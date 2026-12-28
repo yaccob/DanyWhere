@@ -6,8 +6,10 @@
 //!
 //! A circle that waits belongs to nobody but the exits into it, until a
 //! person draws at it: gives a release there steps, takes it away, adds an
-//! exit, names the circle, leads another exit to it. From then on it is a
-//! circle like any other ([`drawn_at`]), and with it those that lead to it.
+//! exit, names the circle. From then on it is a circle like any other
+//! ([`drawn_at`]), and with it those that lead to it. Leading another exit
+//! there is no such change: it leads to rest, by the releases of the keys that
+//! are down on its own way ([`to_rest`]).
 //!
 //! To the person nothing moves: a circle that waits keeps its number and the
 //! ids of its exits, by the keys it waits for, and where those changed by the
@@ -35,6 +37,8 @@ struct Waits {
 /// A workflow without the circles that wait, as an older file has it.
 pub(in crate::workflow) struct Older {
     pub workflow: Workflow,
+    /// The change as it is made to [`Self::workflow`].
+    pub edit: Edit,
     was: Workflow,
     waits: Vec<Waits>,
 }
@@ -69,6 +73,7 @@ impl Older {
         let waits = waits.collect();
         Some(Self {
             workflow: without(workflow, &circles),
+            edit: to_rest(edit, &circles),
             was: workflow.clone(),
             waits,
         })
@@ -225,6 +230,26 @@ fn puts_back(edit: &Edit) -> bool {
     }
 }
 
+/// `edit` with rest for each of `circles`, which wait, it leads something to:
+/// one of them fits the keys down on the ways that led there alone.
+fn to_rest(edit: &Edit, circles: &[u32]) -> Edit {
+    let mut edit = edit.clone();
+    match &mut edit {
+        Edit::SetTarget { to, .. } | Edit::AddExit { to, .. } => {
+            if matches!(to, Target::Circle(circle) if circles.contains(circle)) {
+                *to = Target::Circle(REST);
+            }
+        }
+        Edit::Several { edits } => {
+            for edit in edits {
+                *edit = to_rest(edit, circles);
+            }
+        }
+        _ => {}
+    }
+    edit
+}
+
 fn key_of(exit: &Exit) -> String {
     normalized(exit.keys.as_deref().unwrap_or_default())
 }
@@ -263,13 +288,8 @@ fn drawn_at(workflow: &Workflow, edit: &Edit, circles: &mut BTreeSet<u32>) {
         }
     };
     match edit {
-        Edit::SetTarget { exit, to } => {
-            if let Some(exit) = exit_of(exit) {
-                at(&Target::Circle(exit.from));
-            }
-            at(to);
-        }
         Edit::SetEvent { exit, .. }
+        | Edit::SetTarget { exit, .. }
         | Edit::SetSteps { exit, .. }
         | Edit::SetPieces { exit, .. }
         | Edit::SetStepsOfEnd { exit, .. }
@@ -280,9 +300,8 @@ fn drawn_at(workflow: &Workflow, edit: &Edit, circles: &mut BTreeSet<u32>) {
                 at(&Target::Circle(exit.from));
             }
         }
-        Edit::AddExit { from, to, like, .. } => {
+        Edit::AddExit { from, like, .. } => {
             at(from);
-            at(to);
             if let Some(exit) = like.as_deref().and_then(exit_of) {
                 at(&Target::Circle(exit.from));
             }
@@ -322,8 +341,7 @@ fn without(workflow: &Workflow, circles: &[u32]) -> Workflow {
         exit.from = REST;
         let nothing = exit.steps.is_empty() && exit.to == REST;
         let mut at_rest = exits.iter().filter(|other| other.from == REST);
-        let there =
-            at_rest.any(|other| other.on == On::Release && key_of(other) == key_of(&exit));
+        let there = at_rest.any(|other| other.on == On::Release && key_of(other) == key_of(&exit));
         if !nothing && !there {
             exits.push(exit);
         }

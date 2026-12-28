@@ -268,7 +268,7 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     match Older::of(workflow, edit) {
         None => applied(workflow, edit, context, &[]),
         Some(older) => {
-            let edited = applied(&older.workflow, edit, context, &older.numbers())?;
+            let edited = applied(&older.workflow, &older.edit, context, &older.numbers())?;
             Ok(older.completed(edited))
         }
     }
@@ -769,11 +769,7 @@ struct News<'a> {
 }
 
 /// Carries out `edit` on `workflow`, unchecked.
-fn change(
-    workflow: &mut Workflow,
-    edit: &Edit,
-    news: &mut News,
-) -> Result<(), Refused> {
+fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), Refused> {
     match edit {
         Edit::SetEvent { exit, on, keys } => {
             let exit = exit_mut(workflow, exit)?;
@@ -1013,11 +1009,7 @@ fn exit_mut<'w>(workflow: &'w mut Workflow, id: &str) -> Result<&'w mut Exit, Re
 }
 
 /// The number of `target` in `workflow`: a circle it has, or a new one.
-fn circle(
-    workflow: &Workflow,
-    target: Target,
-    news: &mut News,
-) -> Result<u32, Refused> {
+fn circle(workflow: &Workflow, target: Target, news: &mut News) -> Result<u32, Refused> {
     match target {
         Target::Circle(nr) => {
             if workflow.circle_numbers().contains(&nr) || news.made.values().any(|new| *new == nr) {

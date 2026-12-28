@@ -227,16 +227,14 @@ fn parted(name: &str, old: &Workflow, edits: &[Edit], platform: KeyPlatform) -> 
 }
 
 fn every_workflow() -> Vec<(String, Workflow, KeyPlatform)> {
-    let all = older()
-        .into_iter()
-        .map(|(name, workflow)| {
-            let platform = match &name {
-                name if name.contains("platform: Windows") => Windows,
-                name if name.contains("platform: Linux") => Linux,
-                _ => Macos,
-            };
-            (name, workflow, platform)
-        });
+    let all = older().into_iter().map(|(name, workflow)| {
+        let platform = match &name {
+            name if name.contains("platform: Windows") => Windows,
+            name if name.contains("platform: Linux") => Linux,
+            _ => Macos,
+        };
+        (name, workflow, platform)
+    });
     all.collect()
 }
 
@@ -583,6 +581,29 @@ fn every_box_of_a_complete_workflow_can_be_taken_away() {
                 .unwrap_or_else(|refused| panic!("{exit:?}: {refused}"))
                 .workflow;
             assert!(now.exits.iter().all(|other| other.id != exit.id));
+        }
+    }
+}
+
+/// What the picture shows between an end and rest is chosen as a target, too:
+/// a command that led there would wait for a key that never goes up.
+#[test]
+fn what_is_led_to_a_state_that_waits_leads_to_rest() {
+    let old = switched_on(|| whole(&factory(Macos)));
+    let (circle, _) = waits_for_start(&old);
+    let command = |exit: &&Exit| exit.on == On::Command && exit.to == REST;
+    let press = |exit: &&Exit| exit.on == On::Press && exit.to == circle;
+    let command = old.exits.iter().find(command).unwrap();
+    let press = old.exits.iter().find(press).unwrap();
+    // One that leaves a key down takes that key's own way.
+    for exit in [command, press] {
+        for to in made(&old).into_iter().chain([REST]) {
+            let lead = Edit::SetTarget {
+                exit: exit.id.clone(),
+                to: Target::Circle(to),
+            };
+            let edited = switched_on(|| made_to(&old, &lead, Macos)).unwrap();
+            assert_eq!(edited.told, Told::Unchanged, "{exit:?} to {to}");
         }
     }
 }

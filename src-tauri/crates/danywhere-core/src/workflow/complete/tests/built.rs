@@ -23,7 +23,11 @@ pub(super) fn built() -> Workflow {
     let mut next = || free.next().unwrap();
     let mut add = Vec::new();
     // The factory's own keys work in each layer, too, and lead back to it.
-    for (layer, key) in [("Mail", "ctrl+f6"), ("Code", "ctrl+f7"), ("Chat", "ctrl+f8")] {
+    for (layer, key) in [
+        ("Mail", "ctrl+f6"),
+        ("Code", "ctrl+f7"),
+        ("Chat", "ctrl+f8"),
+    ] {
         let numbers: BTreeMap<u32, u32> = factory
             .circle_numbers()
             .into_iter()
@@ -52,7 +56,13 @@ pub(super) fn built() -> Workflow {
             (home, On::Press, "d", records, start(Action::StartRecording)),
             (records, On::Press, "d", REST, end(&[])),
             (records, On::Press, "e", home, end(&[Action::PostProcess])),
-            (records, On::Press, "i", speaks, start(Action::StartInstruction)),
+            (
+                records,
+                On::Press,
+                "i",
+                speaks,
+                start(Action::StartInstruction),
+            ),
             (
                 speaks,
                 On::Press,
@@ -73,7 +83,6 @@ pub(super) fn built() -> Workflow {
     }
     workflow
 }
-
 
 /// How often two workflows part, and by which events first.
 #[derive(Default, Debug)]
