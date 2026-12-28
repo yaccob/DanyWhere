@@ -98,6 +98,51 @@ assert.deepEqual(end.steps, steps);
 assert.equal(end.text, "nachbearbeiten, einfügen, Enter");
 assert.deepEqual(oneLine.boxes.find((b) => b.to === null)!.steps, []);
 
+// What an action is done with stands below it without a bullet, set in, in as
+// many lines as keep the box narrow, and before the next action.
+{
+  const g = graph(steps);
+  g.trans[1].actions = [
+    {
+      does: "nachbearbeiten",
+      with: ["mit Anweisung", "mit früheren Diktaten"],
+    },
+    { does: "prüfen", with: ["mit „Ein langer Name“", "ohne frühere Diktate"] },
+    { does: "Enter", with: [] },
+  ];
+  const drawn = await draw(input(g), new ELK());
+  const all = [
+    ...drawn.svg.matchAll(
+      /<text x="([^"]*)" y="[^"]*" font-size="12" font-weight="normal"[^>]*>([^<]*)</g,
+    ),
+  ].map((m) => ({ x: Number(m[1]), text: m[2] }));
+  const from = all.findIndex(({ text }) => text === "• nachbearbeiten");
+  const own = all.slice(from, from + 6);
+  assert.deepEqual(
+    own.map(({ text }) => text),
+    [
+      "• nachbearbeiten",
+      "mit Anweisung, mit früheren Diktaten",
+      "• prüfen",
+      "mit „Ein langer Name“,",
+      "ohne frühere Diktate",
+      "• Enter",
+    ],
+  );
+  const [first] = own;
+  for (const { x, text } of own)
+    assert.equal(x > first.x, !text.startsWith(BULLET), text);
+  assert.equal(
+    Math.max(
+      ...rects(drawn.svg)
+        .map(([, h]) => h)
+        .filter((h) => h < 200),
+    ),
+    24 + 6 * 16 + 6,
+  );
+  assert.deepEqual(drawn.problems, []);
+}
+
 // No steps, or an empty list, draws as before.
 const empty = await draw(input(graph([])), new ELK());
 assert.ok(empty.svg === oneLine.svg, "an empty list is the one line");

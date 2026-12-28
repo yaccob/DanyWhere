@@ -17,9 +17,8 @@
 //! ([`Decision::StartInstruction`]):
 //! under the binding it stands for, or, where it stands for none, under a
 //! binding named after it ([`binding_of_exit`]). The exit that ends such a
-//! recording ends it as the end it stands for, as every end does; one that
-//! stands for none is [`Unnamed`] until an end can be read from an exit's
-//! steps alone.
+//! recording ends it as the end it stands for, as every end does; one added
+//! like no other stands for an end of its own ([`EndChoice::OfBox`]).
 
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Pieces, REST};

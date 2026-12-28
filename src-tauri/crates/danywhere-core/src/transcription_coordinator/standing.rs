@@ -25,6 +25,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::workflow::registration::by_state::KeysNow;
+use crate::workflow::registration::At;
 use crate::workflow::run::{let_go, step, Event, Held, Position};
 use crate::workflow::{CircleChange, Kept, REST};
 
@@ -38,11 +40,29 @@ pub struct Standing {
     pub held: Vec<String>,
     /// Why the circle changed last.
     pub why: Option<CircleChange>,
+    /// What the state the run is in needs registered; only the run by the
+    /// rules says it.
+    keys: Option<KeysOf>,
+}
+
+/// What is registered while the run by the rules decides.
+#[derive(Debug, Clone)]
+pub struct KeysOf {
+    /// The workflow it follows.
+    pub kept: Arc<Kept>,
+    pub now: KeysNow,
+}
+
+impl PartialEq for KeysOf {
+    fn eq(&self, other: &Self) -> bool {
+        self.now == other.now && same_workflow(&self.kept, &other.kept)
+    }
 }
 
 impl PartialEq for Standing {
     fn eq(&self, other: &Self) -> bool {
         self.held == other.held
+            && self.keys == other.keys
             && self.circles.len() == other.circles.len()
             && self
                 .circles
@@ -53,6 +73,60 @@ impl PartialEq for Standing {
 }
 
 impl Standing {
+    /// The circles without a recording other than rest, and the keys down.
+    pub(super) fn now(
+        circles: Vec<(Arc<Kept>, u32)>,
+        held: Vec<String>,
+        why: Option<CircleChange>,
+    ) -> Self {
+        Self {
+            circles,
+            held,
+            why,
+            keys: None,
+        }
+    }
+
+    pub(super) fn with_keys(self, keys: Option<KeysOf>) -> Self {
+        Self { keys, ..self }
+    }
+
+    #[cfg(test)]
+    pub(super) fn without_keys(self) -> Self {
+        self.with_keys(None)
+    }
+
+    /// What the state of the run by the rules needs registered.
+    pub fn keys(&self) -> Option<&KeysNow> {
+        self.keys.as_ref().map(|keys| &keys.now)
+    }
+
+    /// Whether [`Self::keys`] are those of `kept`'s workflow.
+    pub fn keys_are_of(&self, kept: &Arc<Kept>) -> bool {
+        let keys = self.keys.as_ref();
+        keys.is_some_and(|keys| same_workflow(&keys.kept, kept))
+    }
+
+    /// Where `kept`'s workflow is, for whoever registers its keys: what the
+    /// run by the rules needs, whichever workflow it follows, or the circle
+    /// it is in.
+    pub fn at(&self, kept: &Kept) -> At<'_> {
+        match &self.keys {
+            Some(keys) => At::State(&keys.now),
+            None => At::Circle(self.circle_of(kept)),
+        }
+    }
+
+    /// Whether every workflow is in the circle it is in by `other`.
+    pub(super) fn same_circles(&self, other: &Self) -> bool {
+        let without_keys = |of: &Self| Self {
+            held: Vec::new(),
+            keys: None,
+            ..of.clone()
+        };
+        without_keys(self) == without_keys(other)
+    }
+
     /// The circle without a recording `kept`'s workflow is in, by the
     /// workflow, not by who made it: two profiles that follow one share it.
     pub fn circle_of(&self, kept: &Kept) -> u32 {
@@ -76,6 +150,7 @@ impl Standing {
             circles,
             held: held.iter().map(|keys| keys.to_string()).collect(),
             why: None,
+            keys: None,
         }
     }
 }
@@ -286,6 +361,7 @@ impl Homes {
                 .collect(),
             held,
             why: self.why,
+            keys: None,
         }
     }
 
