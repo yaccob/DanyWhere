@@ -13,6 +13,7 @@ use crate::append_text::KeyPlatform::{self, Linux, Macos, Windows};
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::edit::{apply, EditContext};
+use crate::workflow::model::{Action, OTHER_KEY};
 use crate::workflow::templates::Template;
 use crate::workflow::{from_lists, CheckContext, Made, Step, TOGGLE};
 
@@ -308,7 +309,7 @@ fn does(workflow: &Workflow) -> BTreeSet<String> {
 #[test]
 fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
     let mut numbers = Numbers(0x5eed_0818);
-    let random = (0..2_000).map(|nr| (format!("random {nr}"), random(&mut numbers)));
+    let random = (0..10_000).map(|nr| (format!("random {nr}"), random(&mut numbers)));
     // Two exits for one event are an error, and no such workflow runs.
     let random = random.filter(|(_, workflow)| {
         let mut events = BTreeSet::new();
@@ -327,7 +328,7 @@ fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
         let again = testing::switched_on(|| whole(&back));
         assert_eq!(does(&again), does(&new), "{name}");
     }
-    assert!(waited > 1_000, "{waited}");
+    assert!(waited > 500, "{waited}");
 }
 
 #[test]

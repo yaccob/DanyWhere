@@ -635,7 +635,7 @@ fn what_starts_does_so_while_the_key_that_ended_is_down() {
 
 /// The workflow of the lists with a start, two hold shortcuts, their keys with Shift
 /// as ends, and an instruction key.
-fn many_keys(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+pub(super) fn many_keys(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
     use crate::start_keys::StartKey;
     let key = |id: &str, shortcut: &str| EndKey {
         id: id.to_string(),
@@ -707,6 +707,86 @@ fn an_end_key_pressed_again_starts_nothing() {
     assert_eq!(found.into_inner(), Vec::<String>::new());
 }
 
+/// The same with another app in front, or another profile chosen, since the
+/// dictation began or since its end, and back again: its workflow is the same
+/// one or the factory's.
+#[test]
+fn an_end_key_pressed_again_in_another_profile_starts_nothing() {
+    const OTHER: &str = "other";
+    /// The profile in front when the end key is pressed, when it is pressed
+    /// again, and before that.
+    const FRONTS: [(Option<&str>, &[Option<&str>]); 6] = [
+        (None, &[Some(WORK)]),
+        (None, &[Some(OTHER)]),
+        (None, &[Some(OTHER), None]),
+        (Some(WORK), &[]),
+        (Some(OTHER), &[]),
+        (Some(OTHER), &[None]),
+    ];
+    type Made = fn(AppSettings, KeyPlatform) -> AppSettings;
+    let bases: [(&str, Made); 2] = [("ctrl+f1", many_keys), ("ctrl+space", users_keys)];
+    let found = std::cell::RefCell::new(Vec::new());
+    let played = std::cell::Cell::new(0);
+    everywhere(|platform, library, name| {
+        for (starts, base) in bases {
+            let factory = factory(platform, library);
+            let factorys = ProfileValues::from_settings(&factory);
+            let mut settings = base(factory, platform);
+            let mine = ProfileValues::from_settings(&settings);
+            for (id, values) in [(WORK, &mine), (OTHER, &factorys)] {
+                let change = |of: &mut ProfileValues| *of = values.clone();
+                let profile = crate::profiles::profile_for_test(&settings, id, id, change);
+                settings.profiles.push(profile);
+            }
+            stored::settle(&mut settings, platform, None);
+            for end in mine.end_keys.iter().map(|key| key.shortcut.as_str()) {
+                for ((during, after), worked) in FRONTS
+                    .into_iter()
+                    .flat_map(|front| [(front, false), (front, true)])
+                {
+                    let mut did = Vec::new();
+                    for (_, mut desk) in desks(&settings, platform, library) {
+                        desk.busy = true;
+                        desk.tap(starts);
+                        desk.until(desk.now + 100);
+                        if during.is_some() {
+                            desk.profile(during);
+                        }
+                        desk.tap(end);
+                        for front in after {
+                            desk.until(desk.now + 100);
+                            desk.profile(*front);
+                        }
+                        if worked {
+                            desk.until(desk.now + 100);
+                            if matches!(desk.phase(), DictationPhase::Processing { .. }) {
+                                desk.finish();
+                            }
+                        }
+                        let before = heard(&mut desk).0;
+                        desk.tap(end);
+                        desk.until(desk.now + 400);
+                        desk.finish();
+                        desk.until(desk.now + 400);
+                        did.push((before, heard(&mut desk).0));
+                    }
+                    played.set(played.get() + 1);
+                    if did[0] != did[2] {
+                        let line = format!(
+                            "{name}, {starts}, {end}, {during:?}, {after:?}, {worked}: {:?}, today {:?}",
+                            did[2], did[0]
+                        );
+                        println!("{line}");
+                        found.borrow_mut().push(line);
+                    }
+                }
+            }
+        }
+    });
+    println!("{} sequences", played.get());
+    assert_eq!(found.into_inner(), Vec::<String>::new());
+}
+
 /// The same in a named state, whose dictation ⌃⌥F8 begins and ⌃⌥⇧F8 ends: once
 /// that is up, its Shift belongs to no combination any more.
 #[test]
@@ -751,21 +831,25 @@ fn an_end_key_pressed_again_in_another_state_starts_nothing() {
 
 /// A key drawn as doing nothing goes to the app in front or not as it does
 /// today. During a recording it goes there: ⌃⌥F7, which means nothing
-/// anywhere. But not one that does something in another state, as the
-/// instruction's key while the instruction is recorded: a ⇥ in front would lead
+/// anywhere. But not one another state takes from the app, as the instruction's
+/// key while the instruction is recorded: a ⇥ in front would lead
 /// on to the next field, and the text would go into that one.
 #[test]
 fn a_key_drawn_as_doing_nothing_goes_where_it_goes_today() {
     const KEY: &str = "ctrl+alt+f7";
+    const BOTH: &str = "ctrl+alt+f6";
+    const AT_REST: &str = "ctrl+alt+f5";
     let found = std::cell::RefCell::new(Vec::new());
     everywhere(|platform, library, name| {
         let made = factory_with(platform, library, |known| {
             let free = Target::Circle(known.free);
             vec![
+                exit(REST_, On::Press, AT_REST, REST_),
                 exit(free, On::Press, KEY, free),
+                exit(free, On::Press, BOTH, free),
                 exit(REST_, On::Press, "ctrl+alt+f9", TWO),
                 exit(TWO, On::Press, "ctrl+alt+f9", REST_),
-                exit(TWO, On::Press, KEY, TWO),
+                exit(TWO, On::Press, BOTH, TWO),
             ]
         });
         let start = known(&factory(platform, library), platform).key;
@@ -773,10 +857,12 @@ fn a_key_drawn_as_doing_nothing_goes_where_it_goes_today() {
             KeyPlatform::Linux => "ctrl+alt+shift+space",
             _ => "tab",
         };
-        let ways: [(&str, &[&str], &str, bool); 3] = [
+        let ways: [(&str, &[&str], &str, bool); 5] = [
+            ("at rest", &[], AT_REST, false),
             ("in a recording", &[&start], KEY, true),
+            ("in a recording and another state", &[&start], BOTH, false),
             ("in the instruction", &[&start, cuts], cuts, false),
-            ("in another state", &["ctrl+alt+f9"], KEY, false),
+            ("in another state", &["ctrl+alt+f9"], BOTH, false),
         ];
         for (what, before, key, reaches) in ways {
             for (who, mut desk) in desks(&made, platform, library) {
@@ -1098,12 +1184,28 @@ fn another_profile_in_front_registers_its_keys_at_once() {
         stored::settle(&mut settings, platform, None);
         settings
     };
-    let wrong = on_each(made, |desk, platform, _| {
+    let wrong = on_each(made, |desk, platform, library| {
         desk.press("ctrl+space");
         is("⌃Space", heard(desk), &["start_recording"], &[])?;
         desk.profile(Some(WORK));
         if !desk.keys().iter().any(|keys| keys == "ctrl+space") {
             return Err(format!("⌃Space is down: {:?}", desk.keys()));
+        }
+        if platform == KeyPlatform::Linux {
+            // ⌃Space means nothing in the other profile there, so the one it
+            // was pressed in keeps its keys while it is down
+            // (`app_profiles::HeldKey`).
+            let mut today = Desk::new(&made(platform, library), platform, library);
+            today.press("ctrl+space");
+            today.profile(Some(WORK));
+            heard(&mut today);
+            today.tap("ctrl+return");
+            desk.tap("ctrl+return");
+            let (today, now) = (heard(&mut today), heard(desk));
+            return match today == now {
+                true => Ok(()),
+                false => Err(format!("⌃↩: {now:?}, today {today:?}")),
+            };
         }
         desk.tap("ctrl+return");
         is(
@@ -1112,11 +1214,72 @@ fn another_profile_in_front_registers_its_keys_at_once() {
             &[],
             &["ctrl+return"],
         )?;
-        if platform != KeyPlatform::Linux {
-            desk.press("tab");
-            is("⇥ of both", heard(desk), &["start_instruction"], &[])?;
-        }
-        Ok(())
+        desk.press("tab");
+        is("⇥ of both", heard(desk), &["start_instruction"], &[])
     });
     assert_eq!(wrong, Vec::<String>::new());
+}
+
+// ---- Where a cancelled recording leads ---------------------------------------
+
+/// In a state that lasts while ⌃⌥F9 is down a recording begins; the key goes up
+/// meanwhile, and down again or not. The state is there or over as today.
+#[test]
+fn a_state_held_by_a_key_is_back_with_that_key() {
+    let (holds, starts) = ("ctrl+alt+f9", "ctrl+alt+f8");
+    let found = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let settings = factory_with(platform, library, |known| {
+            vec![
+                exit(REST_, On::Press, holds, TWO),
+                exit(TWO, On::Release, holds, REST_),
+                exit(TWO, On::Press, holds, REST_),
+                doing(
+                    exit(TWO, On::Press, starts, THREE),
+                    &[Action::StartRecording],
+                ),
+                ending(THREE, starts, TWO, &known.end),
+            ]
+        });
+        for (ends, again) in [(true, true), (true, false), (false, true), (false, false)] {
+            let mut all = Vec::new();
+            for (_, mut desk) in desks(&settings, platform, library) {
+                let mut did = Vec::new();
+                let mut then = |desk: &mut Desk| did.push((desk.circle(), heard(desk)));
+                desk.press(holds);
+                then(&mut desk);
+                desk.tap(starts);
+                then(&mut desk);
+                desk.release(holds);
+                desk.until(desk.now + 100);
+                then(&mut desk);
+                if again {
+                    desk.press(holds);
+                    then(&mut desk);
+                }
+                match ends {
+                    true => desk.tap(starts),
+                    false => desk.command(Command::Cancel),
+                }
+                desk.until(desk.now + 100);
+                then(&mut desk);
+                if again {
+                    desk.release(holds);
+                    desk.until(desk.now + 100);
+                    then(&mut desk);
+                }
+                all.push(did);
+            }
+            println!(
+                "{name}, ends {ends}, again {again}:\n  {:?}\n  {:?}\n  {:?}",
+                all[0], all[1], all[2]
+            );
+            if all[0] != all[2] {
+                found
+                    .borrow_mut()
+                    .push(format!("{name}, ends {ends}, again {again}"));
+            }
+        }
+    });
+    assert_eq!(found.into_inner(), Vec::<String>::new());
 }

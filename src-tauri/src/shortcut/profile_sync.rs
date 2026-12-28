@@ -1274,6 +1274,8 @@ pub fn own_window_changed(app: &AppHandle) {
 }
 
 #[cfg(test)]
+mod by_rules_tests;
+#[cfg(test)]
 mod circle_tests;
 #[cfg(test)]
 mod password_field_tests;

@@ -15,6 +15,9 @@ struct App {
     /// The microphone stays open, whatever it is told.
     stuck: bool,
     panics: bool,
+    /// The microphone can't be cut.
+    refuses: bool,
+    layer: &'static str,
     /// The recording session, counted by the starts.
     session: u64,
     did: Vec<String>,
@@ -52,12 +55,31 @@ impl EffectRunner for App {
     fn workflow(&mut self) -> Option<Arc<Kept>> {
         Some(self.kept.clone())
     }
+    fn workflow_layer(&mut self) -> Option<String> {
+        Some(self.layer.to_string())
+    }
+    fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
+        self.did.push("cut".to_string());
+        !self.refuses
+    }
     fn stopped_session(&mut self) -> Option<u64> {
         Some(self.session)
     }
     fn records(&mut self) -> Option<bool> {
         Some(self.open)
     }
+}
+
+/// The factory's workflow, with its settings changed.
+fn kept(change: impl FnOnce(&mut crate::settings::AppSettings)) -> Arc<Kept> {
+    let platform = KeyPlatform::Macos;
+    let facts = crate::settings::SystemFacts {
+        platform: Some(platform),
+        ..Default::default()
+    };
+    let mut settings = crate::settings::get_default_settings_for(&facts);
+    change(&mut settings);
+    KeptWorkflows::default().of(&settings, platform, KeyboardImplementation::Tauri)
 }
 
 struct Thread {
@@ -67,18 +89,13 @@ struct Thread {
 
 impl Thread {
     fn new() -> Self {
-        let platform = KeyPlatform::Macos;
-        let facts = crate::settings::SystemFacts {
-            platform: Some(platform),
-            ..Default::default()
-        };
-        let settings = crate::settings::get_default_settings_for(&facts);
-        let library = KeyboardImplementation::Tauri;
         let app = App {
-            kept: KeptWorkflows::default().of(&settings, platform, library),
+            kept: kept(|_| {}),
             open: false,
             stuck: false,
             panics: false,
+            refuses: false,
+            layer: "default",
             session: 0,
             did: Vec::new(),
         };
@@ -213,4 +230,67 @@ fn the_end_of_an_older_dictation_is_not_the_last_one_s() {
     ));
     thread.take(Some(Command::ProcessingFinishedOf(2)));
     assert_eq!(thread.did(), ["start"]);
+}
+
+/// A service's recording, whose microphone can't be cut for the instruction:
+/// the text is recorded on, also once the key goes up after the hold time, and
+/// ends with the service.
+#[test]
+fn a_service_s_recording_that_is_not_cut_goes_on() {
+    let mut thread = Thread::new();
+    thread.control.runner.refuses = true;
+    let id = thread.control.runner.kept.values.instruction_keys[0]
+        .id
+        .clone();
+    let start = Command::StartLocked {
+        binding_id: "start".to_string(),
+    };
+    thread.take(Some(start));
+    for _ in 0..2 {
+        assert!(thread.control.runner.open);
+        for is_pressed in [true, false] {
+            thread.take(Some(Command::InstructionKey {
+                instruction_id: id.clone(),
+                key: "tab".to_string(),
+                is_pressed,
+                hold_threshold: Duration::from_millis(300),
+                received_at: thread.now + Duration::from_millis(100),
+            }));
+            (0..5).for_each(|_| thread.take(None));
+        }
+    }
+    assert_eq!(thread.did(), ["start", "cut", "cut"]);
+    assert!(thread.control.phase().records_shown());
+    thread.take(Some(Command::Finish { end: None }));
+    let did = thread.did();
+    assert!(did.len() == 1 && did[0].starts_with("stop"), "{did:?}");
+}
+
+/// A dictation begins in one profile, another comes to the front, whose hold
+/// shortcut on the same key has another id, and a field's button ends the
+/// dictation with that one: the end is said in the id of the first.
+#[test]
+fn a_field_s_end_is_said_as_in_the_profile_the_dictation_began_in() {
+    let mut thread = Thread::new();
+    let first = thread.control.runner.kept.values.hold_keys[0].id.clone();
+    thread.tap();
+    assert_eq!(thread.did(), ["start"]);
+    thread.control.runner.kept = kept(|settings| settings.hold_keys[0].id = "other".to_string());
+    thread.control.runner.layer = "other";
+    thread.take(Some(Command::WorkflowChanged));
+    thread.take(Some(Command::Input(InputEvent {
+        binding_id: "start".to_string(),
+        hotkey_string: String::new(),
+        is_pressed: true,
+        hold_threshold: Duration::ZERO,
+        external: Some(EndChoice::Held("other".to_string()).into()),
+        received_at: thread.now,
+        roles: Default::default(),
+    })));
+    let did = thread.did();
+    let end = format!("{:?}", EndChoice::Held(first));
+    assert!(
+        did.len() == 1 && did[0].ends_with(&end),
+        "{did:?}, not {end}"
+    );
 }

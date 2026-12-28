@@ -153,10 +153,11 @@ struct EventRule {
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Unless {
-    /// In a named state in which nothing is recorded.
-    NamedStateWithoutRecording,
-    /// Where that very combination does something in another state.
-    DoesSomethingInAnotherState,
+    /// In a state in which nothing is recorded.
+    StateWithoutRecording,
+    /// Where that very combination does something in another state, or one
+    /// without a recording ignores it, which takes it from the app too.
+    TakenInAnotherState,
 }
 
 /// Where an event leads for which a state has no exit.

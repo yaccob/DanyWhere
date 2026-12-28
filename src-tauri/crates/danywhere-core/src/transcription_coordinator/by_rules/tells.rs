@@ -122,7 +122,11 @@ impl ByRules {
         let made_with = ready.kept.made_with;
         let platform =
             made_with.map_or_else(crate::append_text::KeyPlatform::current, |with| with.1);
-        KeysNow::at(evaluator, &self.place, held, left_out, platform)
+        let mut now = KeysNow::at(evaluator, &self.place, held, left_out, platform);
+        // Down again, they take the start back that waits.
+        let names = evaluator.press_names().into_iter();
+        now.hears_too(names.filter(|keys| self.takes_back(ready, keys)));
+        now
     }
 
     /// Whether a person knows of the recording that runs: it shows, or its

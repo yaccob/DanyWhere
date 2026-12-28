@@ -1,0 +1,927 @@
+//! What the app is told beside the recordings it starts, cuts and ends: the
+//! phases, on which the overlay, the tray's sign and the sounds go, "Insert",
+//! what may go to a server, the hints and the state's name. Each word with
+//! its moment, from the coordinator and from the run by the rules, held
+//! against each other for every sequence of `by_rules/tests.rs`.
+
+use std::sync::Arc;
+
+use super::super::side_by_side::today::Told as Key;
+use super::super::today::HOLD_MS;
+use super::*;
+use crate::key_reports::GRACE_MS;
+use crate::settings::KeyboardImplementation;
+use crate::workflow::edit::Target;
+use crate::workflow::{CircleChange, Followed, Kept};
+
+/// One thing the app is told or asked to do ([`EffectRunner`]).
+#[derive(Debug, Clone)]
+#[allow(dead_code)] // Read through `Debug` ([`Word::said`]).
+pub(in super::super) enum Word {
+    /// A recording starts, is cut, ends: what [`Desk::did`] says.
+    Does(String),
+    Phase(RecordingPhase),
+    Changed(DictationPhase, DictationPhase),
+    Tapped(String),
+    HeldTooShort(String, bool),
+    StartHeld(String),
+    RecordingCancelled,
+    /// The number, the binding and whether before a start or an end.
+    Offered(Option<u32>, String, bool),
+    HoldBack(bool),
+    MayGo,
+    KeyHolds(String),
+    KeyLetGo,
+    Followed(Option<Followed>),
+    /// The state shown of the workflow whose keys apply, and why it changed.
+    Stands(u32, Option<CircleChange>),
+    Panicked,
+    /// What [`PhaseBoard::end_if_let_go`] answers, where it is something else
+    /// than at the last thing a hand did.
+    IfLetGo(Option<EndChoice>),
+}
+
+/// Which of them, for the counts.
+pub(in super::super) type Kind = &'static str;
+
+/// Those a recorder can leave out, so that a test sees each one missed.
+const KINDS: [Kind; 14] = [
+    "phase",
+    "phase_changed",
+    "tapped",
+    "held_too_short",
+    "start_held",
+    "recording_cancelled",
+    "insert_offered",
+    "hold_back_server_audio",
+    "server_audio_may_go",
+    "instruction_key_holds",
+    "instruction_key_let_go",
+    "workflow_followed",
+    "stands",
+    "end_if_let_go",
+];
+
+impl Word {
+    fn kind(&self) -> Kind {
+        match self {
+            Self::Does(_) => "does",
+            Self::Phase(_) => "phase",
+            Self::Changed(..) => "phase_changed",
+            Self::Tapped(_) => "tapped",
+            Self::HeldTooShort(..) => "held_too_short",
+            Self::StartHeld(_) => "start_held",
+            Self::RecordingCancelled => "recording_cancelled",
+            Self::Offered(..) => "insert_offered",
+            Self::HoldBack(_) => "hold_back_server_audio",
+            Self::MayGo => "server_audio_may_go",
+            Self::KeyHolds(_) => "instruction_key_holds",
+            Self::KeyLetGo => "instruction_key_let_go",
+            Self::Followed(_) => "workflow_followed",
+            Self::Stands(..) => "stands",
+            Self::Panicked => "panicked",
+            Self::IfLetGo(_) => "end_if_let_go",
+        }
+    }
+
+    /// Told where a key went up and nothing was carried out for it.
+    fn tells_of_a_release(&self) -> bool {
+        match self {
+            Self::Phase(phase) => *phase == RecordingPhase::Locked,
+            Self::Changed(from, to) => !from.locked() && to.locked(),
+            Self::Offered(_, _, before) => !before,
+            Self::Tapped(_) | Self::Stands(..) | Self::KeyLetGo => true,
+            _ => false,
+        }
+    }
+
+    /// For a person to read: a workflow by its layer alone.
+    fn said(&self) -> String {
+        match self {
+            Self::Does(what) => what.clone(),
+            Self::Followed(None) => "follows none".to_string(),
+            Self::Followed(Some(followed)) => format!("follows that of {}", followed.layer),
+            word => format!("{word:?}"),
+        }
+    }
+}
+
+impl PartialEq for Word {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            // Two desks may have read the same workflow each for itself.
+            (Self::Followed(Some(a)), Self::Followed(Some(b))) => {
+                a.layer == b.layer && a.kept.made.workflow == b.kept.made.workflow
+            }
+            (Self::Followed(a), Self::Followed(b)) => a.is_none() == b.is_none(),
+            (a, b) => a.kind() == b.kind() && a.said() == b.said(),
+        }
+    }
+}
+
+/// The words so far, on the desk's clock.
+#[derive(Debug, Clone, Default)]
+pub(in super::super) struct Told {
+    pub now: u64,
+    pub words: Vec<(u64, Word)>,
+}
+
+impl App {
+    pub(in super::super) fn does(&mut self, what: &str) {
+        self.hears(Word::Does(what.to_string()));
+    }
+
+    fn hears(&mut self, word: Word) {
+        self.told.words.push((self.told.now, word));
+    }
+}
+
+/// The key that holds a recording keeps the keys it began with, where it means
+/// nothing in the profile in front (`app_ports::held_key`).
+impl App {
+    fn key(&self, says: fn(String, Arc<ProfileValues>, String) -> Key, of: &str) -> Key {
+        let values = Arc::new(ProfileValues::from_settings(&self.keys()));
+        says(of.to_string(), values, self.layer_name())
+    }
+
+    fn hears_of(&mut self, key: Key) {
+        if self.holds.hears(key) {
+            self.follow_keys();
+        }
+    }
+
+    fn lets_go(&mut self) {
+        if self.holds.let_go() {
+            self.follow_keys();
+        }
+    }
+
+    /// One pass of the shortcuts, for the keys that apply now.
+    pub(in super::super) fn follow_keys(&mut self) {
+        let mut profiles = self.settings.profiles.iter();
+        let own = self.front.as_ref();
+        let own = own.and_then(|id| profiles.find(|one| one.id == *id));
+        let applies = crate::app_profiles::with_values(&self.settings, own.map(|one| &one.values));
+        let default = || DEFAULT_PROFILE_ID.to_string();
+        let front = self.front.clone().unwrap_or_else(default);
+        let layer = self.holds.key.keys_layer(&applies, front);
+        self.layer = (layer != DEFAULT_PROFILE_ID).then_some(layer);
+        self.sync();
+    }
+}
+
+impl Desk {
+    /// The end the board says the key that holds would make now.
+    fn if_let_go(&self) -> Option<EndChoice> {
+        let keys = || {
+            let mut app = self.shared.app();
+            KeysNow {
+                workflow: Some(app.kept()),
+                layer: Some(app.layer_name()),
+                hold_threshold: Duration::from_millis(HOLD_MS),
+            }
+        };
+        self.board.end_if_let_go(keys, self.at())
+    }
+
+    /// The desk with a board nobody else writes on.
+    pub(super) fn on_its_own_board(&self) -> Self {
+        let mut desk = self.clone();
+        desk.board = desk.board.copy();
+        desk.reported.moves_to(desk.board.clone());
+        if let Some(control) = &mut desk.control {
+            control.moves_to(desk.board.clone());
+        }
+        desk
+    }
+
+    fn words(&self) -> Vec<(u64, Word)> {
+        self.shared.app().told.words.clone()
+    }
+}
+
+/// What the overlay asks for the name of the profile the dictation would end
+/// with, at any moment a key holds the recording.
+pub(super) fn asks(desk: &mut Desk) {
+    let answer = Word::IfLetGo(desk.if_let_go());
+    let mut app = desk.shared.app();
+    app.told.now = desk.now;
+    let kind = answer.kind();
+    let mut before = app.told.words.iter().rev();
+    let last = before.find(|(_, word)| word.kind() == kind);
+    let last = last.map_or(Word::IfLetGo(None), |(_, word)| word.clone());
+    if last != answer {
+        app.hears(answer);
+    }
+}
+
+impl Clone for Both {
+    fn clone(&self) -> Self {
+        Self {
+            old: self.old.on_its_own_board(),
+            new: self.new.on_its_own_board(),
+            known: self.known.clone(),
+            waited: self.waited,
+        }
+    }
+}
+
+/// Each kind told otherwise: how often, the shortest sequence, and there the
+/// first word that isn't the other's.
+#[derive(Default)]
+pub(super) struct Found {
+    kinds: BTreeMap<Kind, (usize, Vec<Does>, String)>,
+    /// The mistakes a test looks for: a word left out, or late; each goes
+    /// from here once it is found.
+    missed: BTreeSet<(Kind, Mistake)>,
+    /// How often [`meant`] says so.
+    meant: BTreeMap<Kind, usize>,
+    /// In how many sequences what was held back went to a server.
+    went: usize,
+}
+
+/// What is told otherwise and is meant to be.
+///
+/// Which workflow a recording keeps where the settings change meanwhile is
+/// told for each recording a key or a command of the workflow began. The
+/// coordinator tells none where that start had waited, since its run is out of
+/// step then, and one for the button of a field where the key that ended the
+/// last recording is still down. Nothing that shows or sounds goes by it.
+///
+/// What was held back from a server goes there once letting go of the key
+/// drops nothing any more: also as soon as the recording is cut to its
+/// instruction, where the coordinator waits for the hold time all the same.
+fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
+    let field = || done.iter().filter(|does| **does == Does::Field).count() > 1;
+    let cut = |word: &(u64, Word)| matches!(word.1, Word::KeyHolds(_));
+    match kind {
+        "workflow_followed" => both.waited || field(),
+        "server_audio_may_go" => both.new.words().iter().any(cut),
+        _ => false,
+    }
+}
+
+impl Found {
+    /// What was held back from a server went there by the rules: from then on
+    /// nothing drops the recording but a person who cancels it.
+    pub(super) fn what_went_is_kept(&mut self, new: &Desk, done: &[Does]) {
+        let mut last = new.on_its_own_board();
+        last.until(last.now + 5_000);
+        self.is_kept(&last.words(), done);
+    }
+
+    fn is_kept(&mut self, words: &[(u64, Word)], done: &[Does]) {
+        let mut went = false;
+        let mut ever = false;
+        for (ms, word) in words {
+            match word {
+                Word::MayGo => (went, ever) = (true, true),
+                // Every start says anew whether it holds anything back.
+                Word::HoldBack(_) | Word::Panicked => went = false,
+                Word::Does(what) if what == "discard_recording" && went => {
+                    let how = format!("dropped at {ms}, after it went to a server");
+                    let new = || (0, done.to_vec(), how);
+                    self.kinds
+                        .entry("server_audio_may_go")
+                        .or_insert_with(new)
+                        .0 += 1;
+                    went = false;
+                }
+                _ => {}
+            }
+        }
+        self.went += usize::from(ever);
+    }
+
+    /// Holds what both apps were told against each other, once whatever waits
+    /// came to its end. A kind apart is counted where it first is.
+    pub(super) fn hold(&mut self, both: &mut Both, done: &[Does]) {
+        let mut last = both.clone();
+        last.each(|desk| desk.until(desk.now + 5_000));
+        let (old, new) = (last.old.words(), last.new.words());
+        self.is_kept(&new, done);
+        self.missed.retain(|(kind, mistake)| {
+            let words = mistake.of(*kind, &new);
+            !apart(&old, &words).iter().any(|(found, _)| found == kind)
+        });
+        for (kind, how) in apart(&old, &new) {
+            if !both.known.insert(kind) {
+                continue;
+            }
+            if meant(kind, both, done) {
+                *self.meant.entry(kind).or_default() += 1;
+                continue;
+            }
+            if std::env::var_os("DANYWHERE_TOLD_WORDS").is_some() {
+                println!("{kind} after {done:?}");
+                last.each(|desk| {
+                    for (ms, word) in desk.words() {
+                        println!("  {} {ms} {}", desk.control.is_some(), word.said());
+                    }
+                });
+            }
+            let new = || (0, done.to_vec(), how.clone());
+            let entry = self.kinds.entry(kind).or_insert_with(new);
+            entry.0 += 1;
+            if done.len() < entry.1.len() {
+                (entry.1, entry.2) = (done.to_vec(), how);
+            }
+        }
+    }
+
+    pub(super) fn total(&self) -> usize {
+        self.kinds.values().map(|(times, ..)| times).sum()
+    }
+
+    pub(super) fn told(&self) -> String {
+        let lines = self.kinds.iter().map(|(kind, (times, shortest, how))| {
+            format!("told {times} x {kind}: {how}\n    {shortest:?}")
+        });
+        let meant = self.meant.iter();
+        let meant = meant.map(|(kind, times)| format!("told as meant {times} x {kind}"));
+        let went = format!("it went to a server in {} sequences", self.went);
+        let went = (self.went > 0).then_some(went);
+        lines
+            .chain(meant)
+            .chain(went)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// The kinds the two were told otherwise, each with its first difference; the
+/// order of all words is looked at only where each kind for itself is alike.
+fn apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Vec<(Kind, String)> {
+    let mut apart = Vec::new();
+    for kind in ["does", "panicked"].into_iter().chain(KINDS) {
+        let of = |words: &[(u64, Word)]| -> Vec<(u64, Word)> {
+            let of_it = words.iter().filter(|(_, word)| word.kind() == kind);
+            of_it.cloned().collect()
+        };
+        let (old, new) = (of(old), of(new));
+        if at_a_release(&old, &new) {
+            continue;
+        }
+        if let Some(how) = first_apart(&old, &new) {
+            apart.push((kind, how));
+        }
+    }
+    if apart.is_empty() {
+        // The question is the test's own, put after everything; the state's
+        // name may have its own moment, and the moments were looked at.
+        let told = |words: &[(u64, Word)]| -> Vec<(u64, Word)> {
+            let told = |word: &Word| !matches!(word, Word::IfLetGo(_) | Word::Stands(..));
+            let words = words.iter().filter(|(_, word)| told(word));
+            words.map(|(_, word)| (0, word.clone())).collect()
+        };
+        apart.extend(first_apart(&told(old), &told(new)).map(|how| ("order", how)));
+    }
+    apart
+}
+
+/// The same, but for the time a release waits for a bounce of its key: by the
+/// rules one that ends nothing waits another time than today, so that what
+/// only tells of it comes up to a grace earlier or later.
+fn at_a_release(old: &[(u64, Word)], new: &[(u64, Word)]) -> bool {
+    let mut both = old.iter().zip(new);
+    old.len() == new.len()
+        && both.all(|((a, old), (b, new))| {
+            old == new && (a == b || old.tells_of_a_release() && a.abs_diff(*b) <= GRACE_MS)
+        })
+}
+
+fn first_apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Option<String> {
+    let at = (0..old.len().max(new.len())).find(|&at| old.get(at) != new.get(at))?;
+    let said = |word: Option<&(u64, Word)>| {
+        word.map_or("nothing".to_string(), |(ms, word)| {
+            format!("{} at {ms}", word.said())
+        })
+    };
+    Some(format!(
+        "the coordinator {}, the rules {}",
+        said(old.get(at)),
+        said(new.get(at))
+    ))
+}
+
+impl Shared {
+    /// A start, on `keys`: whether the microphone opens.
+    fn begins(&self, what: &str, keys: &str) -> bool {
+        let opens = self.opens(what);
+        if opens {
+            let mut app = self.app();
+            let key = app.key(Key::Holds, keys);
+            app.hears_of(key);
+        }
+        opens
+    }
+}
+
+/// The app behind the coordinator's thread.
+impl EffectRunner for Shared {
+    fn start(&mut self, _binding_id: &str, hotkey: &str) -> bool {
+        self.begins("start_recording", hotkey)
+    }
+    fn start_instruction(&mut self, _binding_id: &str, hotkey: &str) -> bool {
+        self.begins("start_instruction", hotkey)
+    }
+    fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
+        self.did("start_instruction".into());
+        true
+    }
+    fn start_secret(&mut self, _binding_id: &str, hotkey: &str) -> bool {
+        self.begins("start_secret", hotkey)
+    }
+    fn reveal(&mut self, _binding_id: &str) -> bool {
+        self.did("reveal_recording".into());
+        true
+    }
+    fn stop(&mut self, _binding_id: &str, _hotkey: &str, end: &EndChoice) {
+        self.app().lets_go();
+        self.did(format!("stop_recording as {end:?}"));
+    }
+    fn discard(&mut self, _binding_id: &str) {
+        self.app().lets_go();
+        self.did("discard_recording".into());
+    }
+    fn cancel(&mut self, cancelling: &Cancelling) {
+        self.app().lets_go();
+        self.did(if cancelling.recording {
+            "cancel the recording".into()
+        } else {
+            "cancel".into()
+        });
+    }
+    fn phase(&mut self, phase: RecordingPhase) {
+        self.app().hears(Word::Phase(phase));
+        if phase == RecordingPhase::StartFailed {
+            self.app().lets_go();
+        }
+    }
+    fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
+        self.app().hears(Word::Changed(from, to));
+        let change = PhaseChange::between(from, to);
+        if change.locked == Some(true) {
+            self.app().hears_of(Key::Locked);
+        }
+        if let Some(shown) = change.recording_shown {
+            let mut app = self.app();
+            app.recording = shown;
+            app.sync();
+        }
+        if change.went_idle {
+            self.app().lets_go();
+        }
+    }
+    fn roles(&mut self, binding_id: &str) -> Roles {
+        let mut app = self.app();
+        let (kept, keys) = (app.kept(), app.keys());
+        crate::workflow::roles::roles(&kept, &keys, binding_id)
+    }
+    fn workflow(&mut self) -> Option<Arc<Kept>> {
+        self.breaks_at("workflow");
+        Some(self.app().kept())
+    }
+    fn workflow_layer(&mut self) -> Option<String> {
+        Some(self.app().layer_name())
+    }
+    fn workflow_followed(&mut self, followed: Option<Followed>) {
+        let mut app = self.app();
+        app.hears(Word::Followed(followed.clone()));
+        if app.followed != followed {
+            app.followed = followed;
+            app.sync();
+        }
+    }
+    fn stands(&mut self, standing: &Standing) {
+        let mut app = self.app();
+        app.standing = standing.clone();
+        app.sync();
+        let kept: Arc<Kept> = app.kept();
+        let shown = Word::Stands(standing.circle_of(&kept), standing.why);
+        let mut before = app.told.words.iter().rev();
+        let last = before.find(|(_, word)| word.kind() == shown.kind());
+        let last = last.map_or(Word::Stands(REST, None), |(_, word)| word.clone());
+        if last != shown {
+            app.hears(shown);
+        }
+    }
+    fn tapped(&mut self, binding_id: &str) {
+        self.app().hears(Word::Tapped(binding_id.to_string()));
+    }
+    fn held_too_short(&mut self, binding_id: &str, overlay_shows: bool) {
+        let word = Word::HeldTooShort(binding_id.to_string(), overlay_shows);
+        self.app().hears(word);
+    }
+    fn start_held(&mut self, binding_id: &str) {
+        self.app().hears(Word::StartHeld(binding_id.to_string()));
+    }
+    fn recording_cancelled(&mut self) {
+        self.app().hears(Word::RecordingCancelled);
+    }
+    fn insert_offered(&mut self, offer: Option<u32>, binding_id: &str, before: bool) {
+        let word = Word::Offered(offer, binding_id.to_string(), before);
+        self.app().hears(word);
+    }
+    fn hold_back_server_audio(&mut self, held_back: bool) {
+        self.app().hears(Word::HoldBack(held_back));
+    }
+    fn server_audio_may_go(&mut self) {
+        self.app().hears(Word::MayGo);
+    }
+    fn instruction_key_holds(&mut self, instruction_id: &str) {
+        let mut app = self.app();
+        app.hears(Word::KeyHolds(instruction_id.to_string()));
+        let key = app.key(Key::Instruction, instruction_id);
+        app.hears_of(key);
+    }
+    fn instruction_key_let_go(&mut self) {
+        self.app().hears(Word::KeyLetGo);
+        self.app().hears_of(Key::InstructionLetGo);
+    }
+    fn discard_secret(&mut self, binding_id: &str) {
+        self.app().does("in secret");
+        self.discard(binding_id);
+    }
+    fn panicked(&mut self) {
+        self.app().hears(Word::Panicked);
+    }
+}
+
+// ---- Every kind is looked at -------------------------------------------------
+
+/// A desk of `platform` with `library`, whose settings `made` makes.
+fn desk_of(
+    (platform, library): (KeyPlatform, KeyboardImplementation),
+    made: impl Fn(AppSettings, KeyPlatform) -> AppSettings,
+) -> Desk {
+    let settings = made(factory(platform, library), platform);
+    Desk::new(&settings, platform, library)
+}
+
+const LINUX: (KeyPlatform, KeyboardImplementation) =
+    (KeyPlatform::Linux, KeyboardImplementation::HandyKeys);
+/// Where a recording has keys of its own, and a key is held back.
+const MACOS: (KeyPlatform, KeyboardImplementation) =
+    (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+
+/// ⌃X alone holds, and its box that ends the recording is gone: held long
+/// enough, no key ends it any more.
+fn without_an_end(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    const KEY: &str = "ctrl+x";
+    let mut settings = AppSettings {
+        hold_keys: vec![super::super::workflow_taken_down::end("x", KEY)],
+        start_keys: Vec::new(),
+        end_keys: Vec::new(),
+        instruction_keys: Vec::new(),
+        default_values: None,
+        profiles: Vec::new(),
+        ..settings
+    };
+    settings.default_values = Some(ProfileValues::from_settings(&settings));
+    crate::profiles::ensure_profiles(&mut settings);
+    stored::settle(&mut settings, platform, None);
+    let ends = |exit: &Exit| {
+        exit.on == On::Release
+            && exit.keys.as_deref() == Some(KEY)
+            && exit
+                .steps
+                .iter()
+                .any(|step| step.action == Action::StopRecording)
+    };
+    let gone = exits(&settings, platform).into_iter().filter(ends);
+    let gone = gone.map(|exit| Edit::RemoveExit { exit: exit.id });
+    edited(&settings, DEFAULT_PROFILE_ID, gone.collect(), platform)
+}
+
+/// What a run could do wrong with a word.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Mistake {
+    LeavesOut,
+    IsLate,
+}
+
+impl Mistake {
+    /// `words` with every one of `kind` told so.
+    fn of(self, kind: Kind, words: &[(u64, Word)]) -> Vec<(u64, Word)> {
+        let of_it = |word: &Word| word.kind() == kind;
+        let mut words = words.to_vec();
+        match self {
+            Self::LeavesOut => words.retain(|(_, word)| !of_it(word)),
+            Self::IsLate => {
+                let late = words.iter_mut().filter(|(_, word)| of_it(word));
+                late.for_each(|(ms, _)| *ms += GRACE_MS + 1);
+            }
+        }
+        words
+    }
+}
+
+/// Every word a run left out, or said a moment late, is found.
+#[test]
+fn a_word_left_out_or_late_is_found_whichever_it_is() {
+    type Made = Box<dyn Fn(AppSettings, KeyPlatform) -> AppSettings>;
+    type Machine = (KeyPlatform, KeyboardImplementation);
+    let installs = With {
+        installs: true,
+        ..KEYS_ALONE
+    };
+    // The page of Linux edits no other system's workflow.
+    let setups: Vec<(Machine, Made, With)> = vec![
+        (MACOS, Box::new(|settings, _| settings), KEYS_ALONE),
+        (LINUX, Box::new(|settings, _| settings), installs),
+        (LINUX, Box::new(on_the_defaults(the_example)), KEYS_ALONE),
+        (LINUX, Box::new(without_an_end), KEYS_ALONE),
+    ];
+    let of = |kind| [Mistake::LeavesOut, Mistake::IsLate].map(|mistake| (kind, mistake));
+    let mut missed: BTreeSet<_> = KINDS.into_iter().flat_map(of).collect();
+    for (machine, made, with) in setups {
+        let desk = desk_of(machine, made);
+        let mut found = Compared::default();
+        found.told.missed = missed;
+        every(&desk, &keys_of(&desk), 3, with, &mut found);
+        missed = found.told.missed;
+    }
+    assert!(missed.is_empty(), "never found: {missed:?}");
+}
+
+/// [`compare`] by what is told alone: what is done otherwise is held by the
+/// tests of `by_rules/tests.rs`.
+fn told_apart(
+    longest: usize,
+    with: With,
+    made: impl Fn(AppSettings, KeyPlatform) -> AppSettings,
+) -> usize {
+    on_each(
+        &format!("told, up to {longest} long"),
+        made,
+        |desk, found| {
+            every(desk, &keys_of(desk), longest, with, found);
+            let done: usize = std::mem::take(&mut found.differ)
+                .values()
+                .map(|(times, _)| times)
+                .sum();
+            println!("{done} sequences are done otherwise, not held here");
+        },
+    )
+}
+
+// ---- Three things that are no key --------------------------------------------
+
+/// `done` at both desks, which are told the same; what the coordinator's was.
+fn alike(desk: &Desk, done: &[Does]) -> Vec<Word> {
+    let with = With {
+        busy: true,
+        ..KEYS_ALONE
+    };
+    let mut both = Both::at(desk, with);
+    let mut found = Found::default();
+    for (at, does) in done.iter().enumerate() {
+        both.does(does);
+        found.hold(&mut both, &done[..=at]);
+    }
+    println!("{}", found.told());
+    assert_eq!(found.total(), 0, "{done:?}:\n{}", found.told());
+    let words = both.old.words().into_iter();
+    words.map(|(_, word)| word).collect()
+}
+
+fn down(keys: &str) -> Does {
+    Does::Press(keys.to_string())
+}
+
+fn up(keys: &str) -> Does {
+    Does::Release(keys.to_string())
+}
+
+fn is_held_off(word: &Word) -> bool {
+    matches!(word, Word::StartHeld(_))
+}
+
+/// While an update is installed a start key says so at once, and nothing
+/// starts; afterwards the same key dictates.
+#[test]
+fn a_start_an_update_holds_off_is_told_at_once() {
+    for (name, desk) in desks(|settings, _| settings) {
+        let key = &start_key(&desk);
+        let words = alike(&desk, &[Does::Installs, down(key)]);
+        assert_eq!(
+            words.iter().filter(|word| is_held_off(word)).count(),
+            1,
+            "{name}"
+        );
+        let failed = Word::Phase(RecordingPhase::StartFailed);
+        assert!(words.contains(&failed), "{name}");
+        let again = [
+            Does::Installs,
+            down(key),
+            up(key),
+            Does::Installs,
+            down(key),
+        ];
+        let words = alike(&desk, &again);
+        assert!(
+            words.contains(&Word::Does("start_recording".into())),
+            "{name}"
+        );
+    }
+}
+
+/// A key held back is told once it is held, never where it is tapped.
+#[test]
+fn a_key_held_back_is_told_as_held_off_once_it_is_held() {
+    const KEY: &str = "ctrl+return";
+    for (name, desk) in desks(the_user_s) {
+        let mut played = Both::at(&desk, KEYS_ALONE).old;
+        played.press(KEY);
+        if !played.did().contains(&"start_secret".to_string()) {
+            continue;
+        }
+        println!("{name}: held back");
+        let tapped = alike(&desk, &[Does::Installs, down(KEY), up(KEY)]);
+        assert!(!tapped.iter().any(is_held_off), "{name}: {tapped:?}");
+        let held = [Does::Installs, down(KEY), Does::Wait, up(KEY)];
+        let held = alike(&desk, &held);
+        assert_eq!(
+            held.iter().filter(|word| is_held_off(word)).count(),
+            1,
+            "{name}"
+        );
+    }
+}
+
+/// The key that starts a dictation which runs on once it is tapped.
+fn start_key(desk: &Desk) -> String {
+    let app = desk.shared.app();
+    known(&app.settings, app.platform).key
+}
+
+/// The step at a key panics in the middle of a recording: the microphone is
+/// closed, the person is told, Escape is let go of, and the next one begins.
+/// So it is where the text of the last one is still being put in.
+#[test]
+fn a_crash_in_a_recording_is_told_and_the_next_dictation_begins() {
+    for (name, desk) in desks(|settings, _| settings) {
+        let key = &start_key(&desk);
+        let tap = [down(key), up(key)];
+        let alone = [
+            &tap[..],
+            &[Does::Breaks],
+            &tap[..],
+            &tap[..],
+            &tap[..],
+            &[Does::Worked],
+        ]
+        .concat();
+        let after_another = [
+            &tap[..],
+            &tap[..],
+            &[Does::PostProcesses, Does::HandsOver],
+            &tap[..],
+            &[Does::Breaks],
+            &tap[..],
+            &[Does::PutIn],
+            &tap[..],
+            &tap[..],
+            &[Does::PostProcesses, Does::Worked],
+        ]
+        .concat();
+        let held = [&[down(key), Does::Wait, Does::Breaks, up(key)], &tap[..]].concat();
+        for done in [alone, after_another, held] {
+            let words = alike(&desk, &done);
+            let told = words.iter().position(|word| *word == Word::Panicked);
+            let told = told.expect("the person is told");
+            let (before, after) = words.split_at(told);
+            let closed = Word::Does("discard_recording".into());
+            assert!(before.contains(&closed), "{name}: {words:?}");
+            let lets_go = |word: &Word| {
+                let Word::Changed(from, to) = word else {
+                    return false;
+                };
+                PhaseChange::between(*from, *to).recording_shown == Some(false)
+            };
+            assert!(after.iter().any(lets_go), "{name}: {words:?}");
+            let starts = Word::Does("start_recording".into());
+            assert!(after.contains(&starts), "{name}: {words:?}");
+        }
+    }
+}
+
+/// What the tray shows, one sign after the other.
+fn signs(words: &[Word]) -> Vec<crate::tray_state::TrayIconState> {
+    let changed = words.iter().filter_map(|word| match word {
+        Word::Changed(from, to) => PhaseChange::between(*from, *to).tray,
+        _ => None,
+    });
+    changed.collect()
+}
+
+/// The second dictation is asked for while the first is worked on, and
+/// begins while the first one's text goes in.
+#[test]
+fn a_second_dictation_shows_over_the_first_one_s_text() {
+    use crate::tray_state::TrayIconState::{Idle, Recording, Transcribing};
+    for (name, desk) in desks(|settings, _| settings) {
+        let key = &start_key(&desk);
+        let tap = [down(key), up(key)];
+        let mut done = [tap.clone(), tap.clone()].concat();
+        done.push(Does::PostProcesses);
+        done.extend(tap.clone());
+        done.push(Does::HandsOver);
+        done.push(Does::PutIn);
+        done.extend(tap.clone());
+        done.push(Does::Worked);
+        let words = alike(&desk, &done);
+        let shown = [Recording, Transcribing, Recording, Transcribing, Idle];
+        assert_eq!(signs(&words), shown, "{name}: {words:?}");
+        // The second begins with the text of the first still on its way.
+        let mut done = [tap.clone(), tap.clone()].concat();
+        done.push(Does::HandsOver);
+        done.extend(tap.clone());
+        done.push(Does::PutIn);
+        done.extend(tap.clone());
+        done.push(Does::HandsOver);
+        done.push(Does::PutIn);
+        let words = alike(&desk, &done);
+        assert_eq!(signs(&words), shown, "{name}: {words:?}");
+    }
+}
+
+/// Two dictations and what is told of them, in every order up to a length.
+#[test]
+fn the_steps_of_a_dictation_at_work() {
+    let with = With {
+        escape: true,
+        busy: true,
+        steps: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare(4, with, |settings, _| settings), 0);
+}
+
+#[test]
+fn starts_an_update_holds_off() {
+    let with = With {
+        installs: true,
+        ..KEYS_ALONE
+    };
+    assert_eq!(compare(3, with, |settings, _| settings), 0);
+    assert_eq!(told_apart(3, with, the_user_s), 0);
+}
+
+/// "Insert" where no key ends the recording.
+#[test]
+fn a_recording_no_key_ends() {
+    assert_eq!(compare(4, KEYS_ALONE, without_an_end), 0);
+}
+
+// ---- The state's name --------------------------------------------------------
+
+const KEPT: &str = "ctrl+f9";
+
+/// ⌃F9 leads to a state that lasts while it is down; there ⌃F8 dictates.
+fn while_held(settings: &AppSettings, platform: KeyPlatform) -> Vec<Edit> {
+    let known = known(settings, platform);
+    vec![
+        exit(REST_, On::Press, KEPT, TWO),
+        exit(TWO, On::Release, KEPT, REST_),
+        doing(
+            exit(TWO, On::Press, "ctrl+f8", Target::Circle(known.free)),
+            &[Action::StartRecording],
+        ),
+    ]
+}
+
+/// The state's name stands also while the key is down that keeps it.
+#[test]
+fn the_state_a_held_key_keeps_is_shown_while_it_is_down() {
+    for (name, desk) in desks(on_the_defaults(while_held)) {
+        let words = alike(&desk, &[down(KEPT), Does::Wait, up(KEPT)]);
+        let shown = words.iter().filter_map(|word| match word {
+            Word::Stands(state, _) => Some(*state != REST),
+            _ => None,
+        });
+        let shown: Vec<bool> = shown.collect();
+        assert_eq!(shown, [true, false], "{name}: {words:?}");
+    }
+    // Longer ones are the next test's.
+    let while_held = on_the_defaults(while_held);
+    assert_eq!(compare(3, KEYS_ALONE, while_held), 0);
+}
+
+/// That key let go of and pressed again while the recording runs holds the
+/// state again.
+#[test]
+fn a_key_pressed_again_in_the_recording_holds_its_state_again() {
+    let pressed_again = [down(KEPT), down("ctrl+f8"), up(KEPT), down(KEPT)];
+    for (name, desk) in desks(on_the_defaults(while_held)) {
+        let mut both = Both::at(&desk, KEYS_ALONE);
+        for does in &pressed_again {
+            both.does(does);
+        }
+        both.each(|desk| desk.until(desk.now + 100));
+        let circles = (both.old.circle(), both.new.circle());
+        assert_ne!(circles.0, REST, "{name}: today it is there again");
+        assert_eq!(circles.0, circles.1, "{name}");
+    }
+}

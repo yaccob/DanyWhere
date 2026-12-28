@@ -39,6 +39,9 @@ pub struct App {
     pub settings: AppSettings,
     /// The profile whose keys apply, none for the defaults.
     pub layer: Option<String>,
+    /// The one in front, and the key that may keep the other's keys.
+    pub front: Option<String>,
+    pub holds: super::super::side_by_side::today::Holds,
     pub platform: KeyPlatform,
     pub library: KeyboardImplementation,
     /// Another app holds the keys (macOS Secure Input): the shortcuts come
@@ -64,6 +67,10 @@ pub struct App {
     pub did: Vec<String>,
     /// The bindings each pass took off and registered.
     pub passes: Vec<(Vec<String>, Vec<String>)>,
+    /// The thread's next question or deed of this name panics.
+    pub breaks: Option<&'static str>,
+    /// Everything it was told, each at its moment (`by_rules/told_tests.rs`).
+    pub told: super::super::beside_the_rules::told::Told,
 }
 
 impl App {
@@ -76,6 +83,8 @@ impl App {
         let mut app = Self {
             settings: settings.clone(),
             layer: None,
+            front: None,
+            holds: Default::default(),
             platform,
             library,
             locked: false,
@@ -91,6 +100,8 @@ impl App {
             opens: true,
             did: Vec::new(),
             passes: Vec::new(),
+            breaks: None,
+            told: Default::default(),
         };
         app.sync();
         app

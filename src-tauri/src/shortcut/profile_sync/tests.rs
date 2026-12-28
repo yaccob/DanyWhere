@@ -42,6 +42,7 @@ fn putting_a_change_back_never_overwrites_a_newer_choice() {
 use super::*;
 use danywhere_core::end_keys::EndKey;
 use danywhere_core::profiles::ensure_profiles;
+use danywhere_core::workflow::complete::testing::rests;
 
 /// Whether end shortcuts are registered during a recording here.
 const END_KEYS_WHILE_RECORDING: bool = !cfg!(target_os = "linux");
@@ -115,7 +116,7 @@ fn the_keys_a_changed_workflow_gives_its_exits_are_registered() {
                 .find(|exit| {
                     (exit.from == REST) == at_rest
                         && exit.on == On::Press
-                        && (at_rest || exit.to == REST)
+                        && (at_rest || rests(&lists.workflow.exits, exit.to))
                         && exit.steps.first().map(|step| &step.action) == Some(&action)
                 })
                 .unwrap()
@@ -197,7 +198,7 @@ fn a_start_added_at_rest_is_registered_at_rest_and_during_a_recording() {
             .find(|exit| {
                 exit.on == On::Press
                     && exit.from != REST
-                    && exit.to == REST
+                    && rests(&lists.workflow.exits, exit.to)
                     && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
             })
             .unwrap()
@@ -1665,7 +1666,11 @@ fn a_changed_workflow_in(layer: &str) -> AppSettings {
     };
     let gone = on("alt+d").into_iter().find(|exit| exit.from == REST);
     let ends = on("ctrl+return");
-    let end = ends.iter().find(|exit| exit.to == REST).unwrap().clone();
+    let end = ends
+        .iter()
+        .find(|exit| rests(&kept.made.workflow.exits, exit.to))
+        .unwrap()
+        .clone();
     let mut edits = vec![Edit::RemoveExit {
         exit: gone.unwrap().id,
     }];

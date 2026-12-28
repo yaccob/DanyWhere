@@ -465,14 +465,22 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
             .remove(&exit.id)
             .unwrap_or_else(|code| panic!("{what}: refused with {code}"));
         let left: BTreeSet<String> = page.reads().exits.into_iter().map(|one| one.id).collect();
+        // The release of an end's key before rest is part of the end's box.
+        let of_an_end = |id: &String| {
+            let mut exits_before = exits.iter();
+            let from = exits_before.find(|one| one.id == *id).map(|one| one.from);
+            from.is_some_and(|from| from != 0 && rests(&exits, from))
+        };
         let gone: BTreeSet<String> = exits
             .iter()
             .map(|one| one.id.clone())
-            .filter(|id| *id != exit.id && !left.contains(id))
+            .filter(|id| *id != exit.id && !left.contains(id) && !of_an_end(id))
             .collect();
         // What went along is told.
         let told: BTreeSet<String> = match &done.told {
-            Told::RemovedWith { exits, .. } => exits.iter().cloned().collect(),
+            Told::RemovedWith { exits, .. } => {
+                exits.iter().filter(|id| !of_an_end(id)).cloned().collect()
+            }
             _ => BTreeSet::new(),
         };
         assert_eq!(told, gone, "{what}");
