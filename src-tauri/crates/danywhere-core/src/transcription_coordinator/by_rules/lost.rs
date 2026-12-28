@@ -37,7 +37,12 @@ impl ByRules {
         let mut down = self.place.down.iter();
         let down = down.find(|down| same_key(&down.reported, keys));
         let (Some(down), true) = (down, self.records()) else {
-            return Some(Again::ReleaseFirst { after_ms });
+            // While a dictation is worked on, each press asks for the next one
+            // or takes it back: one more would turn that round.
+            return Some(match same && self.at_work() {
+                true => Again::HeldOn,
+                false => Again::ReleaseFirst { after_ms },
+            });
         };
         let waits = ready.evaluator.release_waits(&self.place).into_iter();
         let mut waits = waits.filter(|(of, _)| *of == down.reported);
@@ -70,24 +75,24 @@ impl ByRules {
     /// waited for the one before, whose key it only remembered.
     fn another_on_it(&self, ready: &Ready, down: &Down, keys: &str, waiting: bool) -> Again {
         let states = ready.kept.has_states();
-        let by_itself = match ready.ends_without(&self.place, down, keys) {
-            true => Again::Instead,
-            false => Again::PassedOver,
-        };
         if waiting {
             return Again::PassedOver;
         }
+        let drawn = ready.ends_without(&self.place, down, keys);
         if self.held_since_it_waited {
             return match states && !self.reports.was_passed_over(keys) {
                 true => Again::PassedOverIfTapped {
                     hold_ms: ready.whole.workflow.hold_ms,
                 },
-                false => by_itself,
+                false if drawn => Again::Instead,
+                false if ready.ends_somewhere(keys) => Again::HeldOn,
+                false => Again::PassedOver,
             };
         }
-        match by_itself {
-            Again::Instead if !states => Again::Instead,
-            _ => Again::HeldOn,
+        // An end shortcut that starts nothing has its own way there.
+        match drawn && !states && ready.only_in_a_recording(keys) {
+            true => Again::Instead,
+            false => Again::HeldOn,
         }
     }
 
@@ -146,6 +151,18 @@ impl Ready {
             exit.on == On::Press
                 && self.idle.contains(&exit.from)
                 && exit.keys.as_deref().is_some_and(named)
+        })
+    }
+
+    /// Whether a press of `keys` ends a recording in some state.
+    fn ends_somewhere(&self, keys: &str) -> bool {
+        let mut exits = self.whole.workflow.exits.iter();
+        exits.any(|exit| {
+            let named = |named: &str| crate::key_sides::same_press(named, keys);
+            let mut steps = exit.steps.iter();
+            exit.on == On::Press
+                && exit.keys.as_deref().is_some_and(named)
+                && steps.any(|step| step.action == Action::StopRecording)
         })
     }
 

@@ -13,7 +13,12 @@ pub(super) struct New(Today);
 
 impl Flow for New {
     fn begin(setup: &Setup) -> Self {
-        Self(Today::begin(setup).by_rules(setup))
+        let today = Today::begin(setup);
+        Self(if today_alone() {
+            today
+        } else {
+            today.by_rules(setup)
+        })
     }
     fn until(&mut self, ms: u64) {
         self.0.until(ms);
@@ -27,6 +32,12 @@ impl Flow for New {
     fn stands(&mut self) -> Stands {
         self.0.stands()
     }
+}
+
+/// Whether today's flow plays the new one's part too, so that a measurement
+/// of what ran counts nothing the new one ran (`scripts/flow-coverage.ts`).
+pub(super) fn today_alone() -> bool {
+    std::env::var_os("DANYWHERE_TODAY_ALONE").is_some_and(|value| value == "1")
 }
 
 /// Whether that is still today's, a second time.

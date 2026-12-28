@@ -66,6 +66,8 @@ pub struct KeyNow {
     /// It is one of rest, where a key types as long as nothing says otherwise,
     /// also in a state that only ignores it.
     types: bool,
+    /// Another combination on the main key of one that is down.
+    on_a_key_down: bool,
 }
 
 /// What a place needs registered.
@@ -132,6 +134,19 @@ impl KeysNow {
                 add(&after, name);
             }
         }
+        // Whatever a press of that key does, its release may be the one that
+        // ends the recording (`key_reports`).
+        if found.phase != StatePhase::Idle {
+            for down in &place.down {
+                let on_it = names.iter().filter(|name| same_key(name, &down.keys));
+                on_it.for_each(|name| {
+                    found.put(KeyNow {
+                        on_a_key_down: true,
+                        ..KeyNow::only_down(name)
+                    })
+                });
+            }
+        }
         found
     }
 
@@ -151,6 +166,7 @@ impl KeysNow {
                 ends,
                 cuts: false,
                 types: false,
+                on_a_key_down: false,
             });
         }
         found
@@ -186,7 +202,9 @@ impl KeysNow {
         self.keys
             .iter()
             .filter(move |key| key.registers(platform, library))
-            .filter(move |key| !limited || key.is_only_down() || today(&key.combo))
+            .filter(move |key| {
+                !limited || (key.is_only_down() && !key.on_a_key_down) || today(&key.combo)
+            })
     }
 
     fn of(&self, combo: &str) -> Option<&KeyNow> {
@@ -215,6 +233,7 @@ impl KeyNow {
             cuts,
             types: exit.from == REST
                 || (evaluator.ignores(exit) && evaluator.is_pressed_at_rest(combo)),
+            on_a_key_down: false,
         }
     }
 
@@ -227,6 +246,7 @@ impl KeyNow {
             ends: false,
             cuts: false,
             types: false,
+            on_a_key_down: false,
         }
     }
 

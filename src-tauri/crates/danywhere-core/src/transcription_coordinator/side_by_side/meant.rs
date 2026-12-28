@@ -5,9 +5,8 @@
 //! today's flow does, never off what the new one does.
 //!
 //! The numbers are those of the list the user was told. 2 (the hold time
-//! counting anew at a change of the app), 6 (a workflow with an error) and 9
-//! (a start that shows, on a key the system holds back) were struck off it
-//! when today's flow, played, turned out to do the same, 10 (the instruction's
+//! counting anew at a change of the app) and 6 (a workflow with an error) were
+//! struck off it when today's flow, played, turned out to do the same, 10 (the instruction's
 //! key with a modifier nothing holds down) when it was to stay as today; the new one does as
 //! today at 12 (the release of the instruction's key) and 14 (that key held
 //! while a dictation is worked on). 16, 19, 20 and 21 are mistakes of
@@ -41,7 +40,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 16] = [
+pub(super) const MEANT: [Meant; 18] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -77,6 +76,18 @@ pub(super) const MEANT: [Meant; 16] = [
         name: "a key without a box that is still down",
         today: "it counts as down, and its release may do something in the next state",
         then: "it is the app's in front, and so is its release",
+    },
+    Meant {
+        nr: "G",
+        name: "a key held whose release ends nothing",
+        today: "it is said to hold the recording",
+        then: "the recording is said to run on by itself, as it does",
+    },
+    Meant {
+        nr: "9",
+        name: "a hold key held back on macOS whose box begins a recording that shows",
+        today: "the lists hold it back: it records unseen until its hold time passed",
+        then: "it shows at once, as drawn, and a tap doesn't drop it",
     },
     Meant {
         nr: "11",
@@ -206,6 +217,39 @@ fn starts_at_release(kept: &Kept, keys: &str) -> bool {
     })
 }
 
+/// Whether handy-keys holds `keys` back on macOS by its name in the lists,
+/// though its box begins a recording that shows.
+fn shows_though_held_back(setup: &Setup, kept: &Kept, keys: &str) -> bool {
+    use crate::settings::KeyboardImplementation::HandyKeys;
+    let holds = |one: &crate::end_keys::EndKey| main_key(&one.shortcut) == main_key(keys);
+    setup.platform == crate::append_text::KeyPlatform::Macos
+        && setup.library == HandyKeys
+        && setup.settings.hold_keys.iter().any(holds)
+        && kept.made.workflow.exits.iter().any(|exit| {
+            let mut steps = exit.steps.iter();
+            exit.on == On::Press
+                && exit.from == crate::workflow::REST
+                && exit.keys.as_deref().is_some_and(|one| one.trim() == keys)
+                && steps.any(|step| step.action == Action::StartRecording)
+        })
+}
+
+/// Whether some box at the release of `keys` ends or drops a recording.
+fn ends_at_release(kept: &Kept, keys: &str) -> bool {
+    kept.made.workflow.exits.iter().any(|exit| {
+        let own = exit.keys.as_deref();
+        let mut steps = exit.steps.iter();
+        exit.on == On::Release
+            && own.is_some_and(|one| main_key(one) == main_key(keys))
+            && steps.any(|step| {
+                matches!(
+                    step.action,
+                    Action::StopRecording | Action::DiscardRecording
+                )
+            })
+    })
+}
+
 /// Whether a box at the hold time of `keys` goes on to the instruction.
 fn instructs_once_held(kept: &Kept, keys: &str) -> bool {
     kept.made.workflow.exits.iter().any(|exit| {
@@ -317,6 +361,20 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                         add("11", None, nr..nr + 2);
                     }
                 }
+                let of = workflow(setup, layer);
+                if recorded.is_none() && shows_though_held_back(setup, &of, keys) {
+                    add("9", None, nr..end);
+                }
+                if !ends_at_release(&of, keys) {
+                    let same =
+                        |event: &Event| matches!(&event.what, What::Release(up) if up == keys);
+                    let up = events[nr..].iter().position(same);
+                    add(
+                        "G",
+                        Some(Of::Said),
+                        nr..up.map_or(end, |after| nr + after + 1),
+                    );
+                }
                 if instructs_once_held(&workflow(setup, layer), keys) {
                     add("17", None, nr..end);
                 }
@@ -407,6 +465,10 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
         }
         if of_event(nr).any(|moment| moment.seen.iter().any(|one| matches!(one, Seen::Begins(_)))) {
             at_a_release = matches!(event.what, What::Release(_));
+            if at_a_release {
+                // Where a cancel leads is no state that waits for a release.
+                add("19", Some(Of::Said), nr..end);
+            }
         }
         if waits {
             waits_at.push(nr);

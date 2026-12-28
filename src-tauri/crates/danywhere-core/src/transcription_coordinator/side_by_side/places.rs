@@ -85,6 +85,8 @@ const OF_THE_RULES: &[Played] = &[
     Played("keys/hold_first", as_new, "0 press $key, 299 release $key, 1000 cancel, 1500 press $key, 1800 release $key, 2000 finished", AsPlayed),
     Played("keys/bounce", f9_and_t, "0 press ctrl+f9, 20 press t, 80 release ctrl+f9, 200 release t", Otherwise("the instruction's key counts within the 30 ms, only a start or hold key's press doesn't")),
     Played("keys/taken", f8_in_the_instruction, "0 press $key, 60 release $key, 500 press f8, 560 release f8", AsPlayed),
+    Played("guards/way_out", super::reached::a_letter_ends, "0 press ctrl+f8, 60 release ctrl+f8, 500 keys taken by another app, 1000 press ctrl+f8, 1060 release ctrl+f8, 1500 finished", AsPlayed),
+    Played("guards/start_lock", as_new, "0 update holds starts, 100 press $key, 160 release $key, 500 update lets go, 1000 press $key, 1060 release $key", AsPlayed),
     Played("effects/start_recording", as_new, "0 press $key, 60 release $key", AsPlayed),
     Played("effects/start_secret", secret, "0 press ctrl+x, 100 release ctrl+x", AsPlayed),
     Played("effects/reveal_recording", secret, "0 press ctrl+x, 1000 release ctrl+x, 1500 finished", AsPlayed),
@@ -107,6 +109,8 @@ const OF_THE_RULES: &[Played] = &[
 /// function (paths under `danywhere-core/src/`).
 const OF_TODAY: &[Played] = &[
     Played("transcription_coordinator/instruction.rs, on_instruction_result: a cut that fails", as_new, "0 cut fails, 100 press $key, 160 release $key, 500 press $spoken, 560 release $spoken, 1000 press $key, 1060 release $key, 1500 finished", AsPlayed),
+    Played("transcription_coordinator.rs, on_finish_as and on_start_locked: the services that end or begin a dictation", as_new, "0 service starts one, 1000 service ends it, 1500 finished", AsPlayed),
+    Played("transcription_coordinator.rs, on_inserted: a cancel while the text goes in", as_new, "0 press $key, 60 release $key, 1000 press $ends, 1060 release $ends, 1200 text goes in, 1300 finished, 1400 cancel, 1500 text is in", AsPlayed),
     Played("transcription_coordinator.rs, on_input: a release that comes back within 50 ms never was", as_new, "0 press $key, 1000 release $key, 1020 press $key, 2000 release $key, 2500 finished", AsPlayed),
     Played("transcription_coordinator.rs, recover_after_panic: the machine starts anew, and forgets the dictation at work", as_new, "0 press $key, 60 release $key, 1000 press $key, 1060 release $key, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished", Otherwise("the end of the old dictation then ends the new recording for the coordinator alone: the microphone stays open")),
     Played("transcription_coordinator/classify.rs, classify_busy_input: a second press takes the start back", as_new, "0 press $key, 60 release $key, 1000 press $key, 1060 release $key, 1200 press $key, 1260 release $key, 1500 press $key, 1560 release $key, 2000 finished", AsPlayed),
@@ -123,9 +127,7 @@ const OF_TODAY: &[Played] = &[
 
 /// The rules of today's flow nothing can be played of here, each with why.
 const OF_TODAY_NOT_PLAYED: &[(&str, &str)] = &[
-    ("transcription_coordinator.rs, on_finish_as and on_start_locked: the services that end or begin a dictation", "the bench has no such event"),
     ("transcription_coordinator.rs, let_held_back_go: what a hold key records goes to a server once it is held", "nothing of it is to be seen; short_hold_tests.rs"),
-    ("transcription_coordinator.rs, on_inserted: a cancel while the text goes in", "the bench knows no text that goes in after its dictation is worked through"),
 ];
 
 /// Why a line of the rules isn't played, where that isn't only still to do.
@@ -200,14 +202,6 @@ const WHY_NOT: &[(&str, &str)] = &[
     (
         "events/fail",
         "no message tells the coordinator of a microphone that breaks off in a recording",
-    ),
-    (
-        "guards/way_out",
-        "the bench has no Secure Input; key_lock_tests.rs",
-    ),
-    (
-        "guards/start_lock",
-        "the bench has no update; update_hold_tests.rs",
     ),
     (
         "keys/sent",

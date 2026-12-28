@@ -27,9 +27,14 @@ struct App {
     settings: AppSettings,
     kept: KeptWorkflows,
     asked: Sender<(Asked, Instant)>,
+    /// Told where the workflow stands, with which its keys are registered.
+    stands: Sender<()>,
 }
 
 impl EffectRunner for App {
+    fn stands(&mut self, _: &Standing) {
+        let _ = self.stands.send(());
+    }
     fn start(&mut self, _: &str, _: &str) -> bool {
         self.asked.send((Asked::Start, Instant::now())).unwrap();
         true
@@ -65,6 +70,7 @@ const REST_BETWEEN: Duration = Duration::from_millis(80);
 impl Hand {
     fn new(who: DecidedBy, settings: &AppSettings, prepared: bool) -> Self {
         let (tx, asked) = channel();
+        let (stands, told) = channel();
         let kept = KeptWorkflows::default();
         let made = kept.of(
             settings,
@@ -113,10 +119,15 @@ impl Hand {
             settings: settings.clone(),
             kept,
             asked: tx,
+            stands,
         };
         let coordinator = TranscriptionCoordinator::decided_by(who, app);
         if prepared && coordinator.goes_by_rules() {
+            let began = Instant::now();
             coordinator.workflow_changed();
+            let told = told.recv_timeout(Duration::from_secs(5));
+            told.expect("its keys are registered");
+            println!("  the workflow is taken up in {:?}", began.elapsed());
         }
         Self {
             coordinator,

@@ -18,7 +18,7 @@ use std::sync::{Arc, OnceLock};
 
 use super::today::HOLD_MS;
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES, SYSTEMS};
-use super::workflow_states::app::workflow_for;
+use super::workflow_states::app::{worked_out, workflow_for};
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -603,7 +603,9 @@ impl Shown {
 
     /// What the page shows beside the keyboard `start`.
     pub(super) fn by(start: Keyboard) -> Self {
-        let view = view(&start.settings, &Scope::Defaults, start.platform, false);
+        let view = worked_out(false, || {
+            view(&start.settings, &Scope::Defaults, start.platform, false)
+        });
         Self {
             view: view.expect("the page shows it"),
             start,
@@ -906,8 +908,7 @@ pub(super) fn boxes_at_rest(
     platform: KeyPlatform,
 ) -> Vec<(String, String)> {
     let library = settings.keyboard_implementation;
-    KeptWorkflows::default()
-        .of(settings, platform, library)
+    workflow_for(false, settings, platform, library)
         .made
         .workflow
         .exits_from(REST)
@@ -935,7 +936,7 @@ pub(super) fn without_box(
 /// Every key the lists of `settings` name.
 fn keys_of_the_lists(settings: &AppSettings, platform: KeyPlatform) -> BTreeSet<String> {
     let library = settings.keyboard_implementation;
-    let kept = KeptWorkflows::default().of(settings, platform, library);
+    let kept = workflow_for(false, settings, platform, library);
     kept.made
         .workflow
         .exits
@@ -1051,16 +1052,17 @@ fn a_box_taken_down_at_rest_lets_go_of_its_key() {
     steps_down(|name, gone, settings, _, platform| {
         steps += 1;
         let library = settings.keyboard_implementation;
-        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let kept = workflow_for(false, settings, platform, library);
         let registered: BTreeSet<String> = registered(settings, &kept, platform, library, false)
             .into_iter()
             .map(|binding| binding.current_binding.to_lowercase())
             .collect();
-        let unheard: BTreeSet<String> = view(settings, &Scope::Defaults, platform, false)
-            .unwrap()
-            .unregistered
-            .into_iter()
-            .collect();
+        let unheard: BTreeSet<String> =
+            worked_out(false, || view(settings, &Scope::Defaults, platform, false))
+                .unwrap()
+                .unregistered
+                .into_iter()
+                .collect();
         let boxes: BTreeSet<String> = boxes_at_rest(settings, platform)
             .into_iter()
             .filter(|(exit, _)| !unheard.contains(exit))
@@ -1141,10 +1143,10 @@ fn the_picture_and_the_registration_say_the_same() {
     steps_down(|name, gone, settings, _, platform| {
         steps += 1;
         let library = settings.keyboard_implementation;
-        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let kept = workflow_for(false, settings, platform, library);
         let on = |recording| registered(settings, &kept, platform, library, recording);
         let (at_rest, recording) = (on(false), on(true));
-        let unheard = view(settings, &Scope::Defaults, platform, false)
+        let unheard = worked_out(false, || view(settings, &Scope::Defaults, platform, false))
             .unwrap()
             .unregistered;
         let phases = crate::workflow::phases_of(&kept.made.workflow);
@@ -1242,7 +1244,7 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
                 let mut settings = stored.clone();
                 random_values(&mut numbers, &base).apply_to(&mut settings);
                 let settings = settled(settings, platform);
-                let kept = KeptWorkflows::default().of(&settings, platform, library);
+                let kept = workflow_for(false, &settings, platform, library);
                 let what = format!("{platform:?} {library:?}, lists {round}");
                 let starting = crate::start_keys::bindings_to_register(
                     &settings.start_keys,

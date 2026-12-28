@@ -241,6 +241,10 @@ pub(super) struct Found {
     went: usize,
 }
 
+/// How long a release that ends nothing waits by the rules
+/// (`keys.bounce.release_waits_ms`).
+const BOUNCE_MS: u64 = 15;
+
 /// What is told otherwise and is meant to be.
 ///
 /// Which workflow a recording keeps where the settings change meanwhile is
@@ -252,10 +256,39 @@ pub(super) struct Found {
 /// What was held back from a server goes there once letting go of the key
 /// drops nothing any more: also as soon as the recording is cut to its
 /// instruction, where the coordinator waits for the hold time all the same.
+/// And where the hold time of a key passed before its recording could begin,
+/// nothing is held back at all: the coordinator holds it back and lets it go
+/// in the same moment.
+///
+/// "Insert" is offered as soon as the release counts after which no key ends
+/// the recording: one that ends nothing itself waits for a bounce by the rules
+/// ([`BOUNCE_MS`]), and as long as every other one for the coordinator.
 fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
     let field = || done.iter().filter(|does| **does == Does::Field).count() > 1;
     let cut = |word: &(u64, Word)| matches!(word.1, Word::KeyHolds(_));
+    let at_once = || {
+        let words = both.old.words();
+        let mut held = words.iter();
+        held.any(|(at, word)| *word == Word::HoldBack(true) && words.contains(&(*at, Word::MayGo)))
+    };
+    let a_little_earlier = || {
+        let offers = |desk: &Desk| -> Vec<(u64, Word)> {
+            let mut words = desk.words();
+            words.retain(|(_, word)| matches!(word, Word::Offered(..)));
+            words
+        };
+        let (old, new) = (offers(&both.old), offers(&both.new));
+        let most = RELEASE_GRACE.as_millis() as u64 - BOUNCE_MS;
+        old.len() == new.len()
+            && old
+                .iter()
+                .zip(&new)
+                .all(|(old, new)| old.1 == new.1 && (new.0..=new.0 + most).contains(&old.0))
+    };
     match kind {
+        "insert_offered" => a_little_earlier(),
+        "hold_back_server_audio" => both.waited && at_once(),
+        "server_audio_may_go" if both.waited && at_once() => true,
         "workflow_followed" => both.waited || field(),
         "server_audio_may_go" => both.new.words().iter().any(cut),
         _ => false,
@@ -309,7 +342,7 @@ impl Found {
             if !both.known.insert(kind) {
                 continue;
             }
-            if meant(kind, both, done) {
+            if meant(kind, &last, done) {
                 *self.meant.entry(kind).or_default() += 1;
                 continue;
             }

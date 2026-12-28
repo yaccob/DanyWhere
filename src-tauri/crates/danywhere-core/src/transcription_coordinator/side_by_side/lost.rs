@@ -13,7 +13,14 @@ use crate::settings::KeyboardImplementation;
 
 /// ⌃F1 starts; F1 and F2 hold; ⇧F1 and ⇧F2 end; F3 instructs. "OFF" is the
 /// moment at which the release is lost, or comes late.
-const PATTERNS: [(&str, &str); 22] = [
+const PATTERNS: [(&str, &str); 28] = [
+    // The start key, which may hold too.
+    ("the start key, then the hold key on it", "0 press ctrl+f1, 700 OFF ctrl+f1, 300000 press f1, 301000 release f1, 302000 press shift+f1, 302060 release shift+f1, 303000 finished, 304000 finished"),
+    ("the start key, then an end key on it", "0 press ctrl+f1, 700 OFF ctrl+f1, 300000 press shift+f1, 300060 release shift+f1, 303000 finished"),
+    ("the start key, then another end key", "0 press ctrl+f1, 700 OFF ctrl+f1, 300000 press shift+f2, 300060 release shift+f2, 303000 finished"),
+    ("the start key tapped, then the hold key on it", "0 press ctrl+f1, 60 OFF ctrl+f1, 300000 press f1, 301000 release f1, 302000 press shift+f1, 302060 release shift+f1, 303000 finished, 304000 finished"),
+    ("a hold key at work, then the end key twice", "0 press f1, 700 release f1, 1000 press f2, 1700 OFF f2, 2000 finished, 3000 press shift+f2, 3060 release shift+f2, 4000 press shift+f2, 4060 release shift+f2, 5000 finished"),
+    ("the start key that ran past the end, twice at work", "0 press ctrl+f1, 700 press shift+f2, 760 release shift+f2, 1000 OFF ctrl+f1, 300000 press ctrl+f1, 300060 release ctrl+f1, 300500 press ctrl+f1, 300560 release ctrl+f1, 301000 press shift+f2, 301060 release shift+f2, 302000 finished"),
     // It runs on although it was ended.
     ("held, ended with Shift", "0 press f2, 700 OFF f2, 300000 press shift+f2, 300060 release shift+f2, 301000 finished"),
     ("held on F1, ended with Shift", "0 press f1, 700 OFF f1, 300000 press shift+f1, 300060 release shift+f1, 301000 finished"),
@@ -52,19 +59,25 @@ fn all(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<Arc<Setup>
         all.push(setups::many_keys(platform, library));
     }
     all.push(setups::many_keys_with_ctrl(platform, library));
+    all.push(setups::users(platform, library));
     let with_a_state: Vec<_> = all.iter().map(|one| setups::and_a_state(one)).collect();
     all.extend(with_a_state);
     all
 }
 
-/// `words` on `setup`, whose keys may all have Ctrl.
+/// `words` on `setup`: the user's keys lie as those of the words do, on Space,
+/// Return and Tab, and others have Ctrl everywhere.
 fn on(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence {
     let mut sequence = sequence(setup, name, words);
-    if setup.name.starts_with("many-keys-with-ctrl") {
-        for event in &mut sequence.events {
-            if let What::Press(keys) | What::Release(keys) | What::ReleaseLost(keys) =
-                &mut event.what
-            {
+    let of_the_users = setup.name.starts_with("the user's keys");
+    let with_ctrl = setup.name.starts_with("many-keys-with-ctrl");
+    for event in &mut sequence.events {
+        if let What::Press(keys) | What::Release(keys) | What::ReleaseLost(keys) = &mut event.what {
+            if of_the_users {
+                for (from, to) in [("f1", "space"), ("f2", "return"), ("f3", "tab")] {
+                    *keys = keys.replace(from, to);
+                }
+            } else if with_ctrl {
                 *keys = format!("ctrl+{}", keys.replace("ctrl+", "alt+"));
             }
         }
@@ -196,15 +209,14 @@ fn whichever_release_is_lost_what_follows_is_as_today_at_length() {
     some_of_them(every.map_or(1, |every| every.parse().expect("a number")));
 }
 
-/// Scratch: the lines of /tmp/play841, each through both flows.
+/// Scratch: the lines of SCRATCH841, each through both flows.
 #[test]
 #[ignore = "scratch"]
 fn scratch_841() {
-    let lines =
-        std::fs::read_to_string(std::env::var("PLAY841").unwrap_or("/tmp/play841".into())).unwrap();
+    let lines = std::env::var("SCRATCH841").unwrap();
     for (platform, library) in computers() {
         for setup in all(platform, library) {
-            for words in lines.lines().filter(|line| !line.trim().is_empty()) {
+            for words in lines.split(';').filter(|line| !line.trim().is_empty()) {
                 let sequence = on(&setup, "", words);
                 for (flow, moments) in [
                     (
