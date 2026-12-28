@@ -38,9 +38,12 @@ impl ByRules {
         let down = down.find(|down| same_key(&down.reported, keys));
         let (Some(down), true) = (down, self.records()) else {
             // While a dictation is worked on, each press asks for the next one
-            // or takes it back: one more would turn that round.
+            // or takes it back: one more or less would turn that round. In a
+            // workflow with states between recordings the coordinator leaves
+            // the first one out, in one without none.
             return Some(match same && self.at_work() {
-                true => Again::HeldOn,
+                true if ready.kept.has_states() => Again::HeldOn,
+                true => Again::ReleaseFirst { after_ms: QUIET_MS },
                 false => Again::ReleaseFirst { after_ms },
             });
         };

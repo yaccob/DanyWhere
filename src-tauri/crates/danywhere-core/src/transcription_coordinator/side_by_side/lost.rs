@@ -93,13 +93,16 @@ fn on(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence {
 /// over with, none where it still runs.
 type Came = Vec<(usize, Option<(usize, &'static str)>)>;
 
-fn came_of(moments: &[Moment]) -> Came {
+fn came_of(events: &[Event], moments: &[Moment]) -> Came {
     let mut came = Came::new();
+    // Of two events at one moment the first.
+    let first = |nr: usize| events.partition_point(|event| event.at < events[nr].at);
     for moment in moments {
+        let nr = first(moment.event);
         for seen in &moment.seen {
             let over = match seen {
                 Seen::Begins(_) => {
-                    came.push((moment.event, None));
+                    came.push((nr, None));
                     continue;
                 }
                 Seen::Ends(_) => "ends",
@@ -107,7 +110,7 @@ fn came_of(moments: &[Moment]) -> Came {
                 _ => continue,
             };
             if let Some((_, open @ None)) = came.last_mut() {
-                *open = Some((moment.event, over));
+                *open = Some((nr, over));
             }
         }
     }
@@ -131,7 +134,7 @@ fn came_of(moments: &[Moment]) -> Came {
 fn wrong(sequence: &Sequence) -> Option<String> {
     let events = &sequence.events;
     let (today, new) = (played::<Today>(sequence), played::<New>(sequence));
-    let (was, is) = (came_of(&today), came_of(&new));
+    let (was, is) = (came_of(events, &today), came_of(events, &new));
     let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
     let lost = events.iter().find_map(|event| match &event.what {
         What::ReleaseLost(keys) => Some(main(keys)),
@@ -149,10 +152,16 @@ fn wrong(sequence: &Sequence) -> Option<String> {
         && was.iter().zip(&is).all(|((began, was), (begins, is))| {
             let held = lost.is_some() && presses(*began);
             let later = |nr: usize| was.is_some_and(|(was, _)| nr == was + 1);
+            // Of a recording that waited for the one before, today only the
+            // second press of an end key on that main key ends it.
+            let by_an_end_key = |nr: usize| {
+                let before = was.is_none_or(|(was, _)| nr < was);
+                before && matches!(&events[nr].what, What::Release(keys) if keys.contains("shift+"))
+            };
             began == begins
                 && (was == is
                     || is.is_some_and(|(nr, over)| {
-                        over == "ends" && lets_go(nr) && (held || later(nr))
+                        over == "ends" && lets_go(nr) && (held || later(nr) || by_an_end_key(nr))
                     }))
         });
     // An end key's release lost, and that very key starts as well.
@@ -286,6 +295,83 @@ fn every_one(
             }
         }
     }
+}
+
+/// Every key's release heard only with the next press of its main key, at the
+/// very same moment, as our library makes up for one it missed: whatever that
+/// press is, and whatever comes after it.
+fn heard_with_the_next(setup: &Arc<Setup>) -> Vec<Sequence> {
+    let keys = keys_in(setup);
+    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    let mut all = Vec::new();
+    for before in BEFORE {
+        let begins = match before {
+            "" => Vec::new(),
+            words => on(setup, "", words).events,
+        };
+        let from = begins.last().map_or(0, |event| event.at + 500);
+        for late in &keys {
+            for (held, cut) in [(140, false), (900, false), (900, true)] {
+                for next in keys.iter().filter(|next| main(next) == main(late)) {
+                    for next_held in [60, 700] {
+                        for then in keys.iter().filter(|then| main(then) == main(late)) {
+                            let mut events = begins.clone();
+                            let mut add = |at: u64, what: What| {
+                                events.push(Event {
+                                    at: from + at,
+                                    what,
+                                });
+                            };
+                            add(0, What::Press(late.clone()));
+                            if cut {
+                                let tab = on(setup, "", "0 press f3, 60 release f3").events;
+                                add(500, tab[0].what.clone());
+                                add(560, tab[1].what.clone());
+                            }
+                            add(held, What::Release(late.clone()));
+                            add(held, What::Press(next.clone()));
+                            add(held + next_held, What::Release(next.clone()));
+                            add(2_000, What::Press(then.clone()));
+                            add(2_060, What::Release(then.clone()));
+                            add(3_000, What::Finished);
+                            add(4_000, What::Finished);
+                            all.push(Sequence {
+                                name: "heard with the next press".to_string(),
+                                setup: setup.clone(),
+                                events,
+                                at_once: false,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    all
+}
+
+fn heard_with_the_next_everywhere(every: usize) {
+    let our_library = |computer: &(KeyPlatform, KeyboardImplementation)| {
+        computer.1 == KeyboardImplementation::HandyKeys
+    };
+    let computers = computers().into_iter().filter(our_library);
+    let setups = computers.flat_map(|(platform, library)| all(platform, library));
+    let sequences = setups.flat_map(|setup| heard_with_the_next(&setup));
+    all_are_right(
+        "a release heard with the next press",
+        sequences.step_by(every),
+    );
+}
+
+#[test]
+fn a_release_heard_with_the_next_press_changes_nothing_of_what_follows() {
+    heard_with_the_next_everywhere(31);
+}
+
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn a_release_heard_with_the_next_press_changes_nothing_at_length() {
+    heard_with_the_next_everywhere(1);
 }
 
 fn some_of_them(every: usize) {
