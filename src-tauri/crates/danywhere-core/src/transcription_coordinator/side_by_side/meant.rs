@@ -234,19 +234,14 @@ fn shows_though_held_back(setup: &Setup, kept: &Kept, keys: &str) -> bool {
         })
 }
 
-/// Whether some box at the release of `keys` ends or drops a recording.
+/// Whether some box at the release of `keys` ends a recording.
 fn ends_at_release(kept: &Kept, keys: &str) -> bool {
     kept.made.workflow.exits.iter().any(|exit| {
         let own = exit.keys.as_deref();
         let mut steps = exit.steps.iter();
         exit.on == On::Release
             && own.is_some_and(|one| main_key(one) == main_key(keys))
-            && steps.any(|step| {
-                matches!(
-                    step.action,
-                    Action::StopRecording | Action::DiscardRecording
-                )
-            })
+            && steps.any(|step| step.action == Action::StopRecording)
     })
 }
 
