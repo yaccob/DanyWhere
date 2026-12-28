@@ -404,9 +404,9 @@ impl<R: EffectRunner> Control<R> {
     }
 
     fn publish_standing(&mut self, why: CircleChange) {
-        let (circles, held, _) = self.rules.stands();
+        let (circles, held) = self.rules.stands();
         // What is registered is for the next key.
-        let (.., keys) = self.met_by_the_next_key().stands();
+        let keys = self.met_by_the_next_key().needs();
         let before = self.standing.why;
         let mut standing = Standing::now(circles, held, before).with_keys(keys);
         if standing != self.standing {
