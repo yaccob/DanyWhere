@@ -2996,12 +2996,7 @@
         "finishText": "a szövegfelvétel lezárása",
         "startInstruction": "utasításfelvétel indítása",
         "finishInstruction": "az utasításfelvétel lezárása",
-        "textRuns": "a szövegfelvétel folytatódik",
-        "instructionRuns": "az utasításfelvétel folytatódik",
         "postProcess": "utófeldolgozás",
-        "postProcessWith": "utófeldolgozás ezzel: „{{prompt}}”",
-        "postProcessInstruction": "utófeldolgozás az utasítással",
-        "postProcessInstructionWith": "utófeldolgozás az utasítással és ezzel: „{{prompt}}”",
         "withEarlier": "korábbi diktálásokkal",
         "withoutEarlier": "korábbi diktálások nélkül",
         "insert": "beszúrás",
@@ -3034,7 +3029,7 @@
         "larger": "Nagyobb",
         "fit": "Szélességhez igazítás",
         "percent": "{{percent}}%",
-        "help": "Húzással vagy görgetéssel mozgathatod; a Ctrl és a görgő, egy csípés, a + és a − a méretet változtatja; a 0 a szélességhez igazít."
+        "help": "Húzással vagy görgetéssel mozgathatod; a {{ctrl}} és a görgő, egy csípés, a + és a − a méretet változtatja; a 0 a szélességhez igazít."
       },
       "list": {
         "title": "Listaként",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} megjegyzés"
       },
       "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit.",
+      "deadEnd": {
+        "here": "Innen egyik billentyű sem vezet vissza a nyugalomba.",
+        "fix": "Adj hozzá egy kimenetet, amely oda vezet.",
+        "missing": "Innen hiányzik egy kimenet: {{state}}.",
+        "from": "Innen egyik billentyű sem vezet vissza a nyugalomba: {{state}}.",
+        "fromSeveral_zero": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
+        "fromSeveral_one": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
+        "fromSeveral_two": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
+        "fromSeveral_few": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
+        "fromSeveral_many": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
+        "fromSeveral_other": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
+        "inside": "A DanyWhere most itt van: {{state}}. A „{{toRest}}” a rendszertálca menüjében kivezet onnan."
+      },
       "withoutEnd": {
         "here": "Innen egyik billentyű sem vezet a felvétel szövegéhez. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
         "commands": "Kívülről ez is befejezi: {{commands}}.",

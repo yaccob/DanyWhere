@@ -6190,6 +6190,32 @@ export type KeyConflictChoice =
  */
 "keep"
 /**
+ * A key that can be down in a state.
+ */
+export type KeyDownAt = { 
+/**
+ * The combination as the exit writes it whose press put it down.
+ */
+keys: string; 
+/**
+ * The main key of `keys`: the key that goes up.
+ */
+main_key: string; 
+/**
+ * Whether it is down on every way there; else only on some.
+ */
+always: boolean; 
+/**
+ * Whether its hold time has passed already on every way there on which
+ * it is down: it can't be held a second time.
+ */
+held: boolean; 
+/**
+ * Whether anybody can press its main key there: not where it is down on
+ * every way there, by this combination or by others.
+ */
+pressable: boolean }
+/**
  * What the overlay says for a moment.
  */
 export type KeyHint = 
@@ -6335,6 +6361,24 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
+/**
+ * One state, rest among them, with the keys down in it.
+ */
+export type KeysAt = { 
+/**
+ * The state's number in the workflow; 0 is rest.
+ */
+circle: number; phase: StatePhase; 
+/**
+ * The keys that are down there on some way at least, in the order the
+ * exits name them; empty where none can be.
+ */
+down: KeyDownAt[]; 
+/**
+ * Whether some row of steps leads from there to rest, however the state
+ * was come to.
+ */
+leads_to_rest: boolean }
 /**
  * An app History's entries were dictated in.
  */
@@ -9575,6 +9619,40 @@ export type StartPage =
  */
 "last_shown"
 /**
+ * What records in a state.
+ */
+export type StatePhase = 
+/**
+ * Nothing.
+ */
+"idle" | 
+/**
+ * The microphone, and nothing shows it yet.
+ */
+"secret" | 
+/**
+ * The text.
+ */
+"text" | 
+/**
+ * The spoken instruction.
+ */
+"instruction"
+/**
+ * A state of the drawing no key leads back to rest from.
+ */
+export type StateWithoutRest = { 
+/**
+ * Its index in the drawing.
+ */
+state: number; 
+/**
+ * The index of the state where an exit to rest can be added that leads
+ * it back: itself, else the nearest it leads to; none where the page
+ * can add none.
+ */
+mend: number | null }
+/**
  * Something a step does that an import takes only with the person's
  * consent, as the value the dialog showed.
  */
@@ -9876,8 +9954,9 @@ export type Told =
  */
 { kind: "unchanged" } | 
 /**
- * The change is in, and these circles went with the exits only they
- * reached (undo brings them back).
+ * The change is in, and with it went these circles, with the exits only
+ * they reached, and the exits that can never happen any more (undo
+ * brings them back).
  */
 { kind: "removed_with"; circles: number[]; exits: string[] }
 /**
@@ -10699,6 +10778,10 @@ circles: number[];
  */
 circle_names: CircleName[]; exits: EditableExit[]; 
 /**
+ * Every circle, rest included, with the keys down in it.
+ */
+keys_at: KeysAt[]; 
+/**
  * The workflow's defaults of its own as they are, and as the factory
  * has them.
  */
@@ -10906,6 +10989,12 @@ unreached_transitions: number[];
  * menu does ([`super::without_end`]).
  */
 without_end: CircleWithoutEnd[]; 
+/**
+ * The states of [`Self::diagram`] no key that comes to DanyWhere here
+ * leads back to rest from, also over others ([`super::dead_ends`]), each
+ * with where an exit can be added that does ([`super::mend`]).
+ */
+no_way_to_rest: StateWithoutRest[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */

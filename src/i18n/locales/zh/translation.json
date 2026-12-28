@@ -2996,12 +2996,7 @@
         "finishText": "完成文本录音",
         "startInstruction": "开始指令录音",
         "finishInstruction": "完成指令录音",
-        "textRuns": "文本录音继续",
-        "instructionRuns": "指令录音继续",
         "postProcess": "后处理",
-        "postProcessWith": "使用“{{prompt}}”后处理",
-        "postProcessInstruction": "按指令后处理",
-        "postProcessInstructionWith": "按指令和“{{prompt}}”后处理",
         "withEarlier": "带上之前的听写",
         "withoutEarlier": "不带之前的听写",
         "insert": "插入",
@@ -3034,7 +3029,7 @@
         "larger": "放大",
         "fit": "适应宽度",
         "percent": "{{percent}}%",
-        "help": "拖动或滚动以移动；Ctrl 加滚轮、双指捏合、+ 和 − 可调整大小；0 适应宽度。"
+        "help": "拖动或滚动以移动；{{ctrl}} 加滚轮、双指捏合、+ 和 − 可调整大小；0 适应宽度。"
       },
       "list": {
         "title": "列表形式",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} 条提示"
       },
       "greyBox": "目前没有任何按键通向这里。这个方框不起作用。",
+      "deadEnd": {
+        "here": "从这里没有按键能回到空闲。",
+        "fix": "添加一个通往空闲的出口。",
+        "missing": "{{state}}缺少一个出口。",
+        "from": "从{{state}}没有按键能回到空闲。",
+        "fromSeveral_zero": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_one": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_two": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_few": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_many": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_other": "从 {{count}} 个状态没有按键能回到空闲。",
+        "inside": "DanyWhere 目前在这里：{{state}}。托盘菜单中的“{{toRest}}”可带你离开。"
+      },
       "withoutEnd": {
         "here": "从这里没有按键能得到录音的文本。悬浮窗和托盘菜单中的“{{insert}}”会结束录音，并在不使用语言模型的情况下插入文本。",
         "commands": "来自外部的 {{commands}} 也能结束录音。",

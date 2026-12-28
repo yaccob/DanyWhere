@@ -8,12 +8,16 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useOsType } from "@/hooks/useOsType";
+import { formatWindowKeys } from "@/lib/utils/keyboard";
 import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
-import { atOf, type Chosen } from "./followPicture";
+import { circleWithName } from "./addPlace";
+import { atOf, circleOf, type Chosen } from "./followPicture";
 import { AddExitMark } from "./AddExitMark";
 import { OneOf } from "./OneOf";
 import { AsideHeads } from "./AsideHeads";
+import { roomsOf, type AddedBranch } from "./addedBranch";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
@@ -21,6 +25,7 @@ import {
   meantNow,
   partAt,
   samePart,
+  waysAt,
   waysOf,
   type Meant,
 } from "./belongingLines";
@@ -139,7 +144,7 @@ interface Props {
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
-  /** The circles in which no key ends the recording with its text. */
+  /** The circles the page warns of. */
   warned?: ReadonlySet<number>;
   /** The part of the picture the keyboard is at in the list below: its ways
    * stay while the rest recedes, unless the pointer is on another. */
@@ -179,6 +184,8 @@ interface Props {
   /** The box or circle wasn't clicked (it was opened from the list, or was
    * just added), so it may lie out of sight and is then brought in. */
   bring?: boolean;
+  /** What was just added, which comes in sight. */
+  added?: AddedBranch | null;
 }
 
 interface Point {
@@ -238,10 +245,10 @@ interface Left {
  * the picture grows with the page, past its frame, from the size at which it
  * was fitted, and shows in its middle what it showed there before; made
  * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
- * size, and it is never drawn otherwise: what one can click, what is chosen
- * and what changed lies over it (`PictureMarks`), and so does the "+" at a
- * circle (`AddExitMark`); what isn't on the ways of the part one is on recedes
- * by a mark (`restAside.ts`).
+ * size, and it is never drawn otherwise: what one can click and what is
+ * chosen lie over it (`PictureMarks`), and so does the "+" at a circle
+ * (`AddExitMark`); what isn't on the ways of the part one is on, or wasn't
+ * changed just now, recedes by a mark (`restAside.ts`).
  *
  * The field of the chosen box or circle lies over the picture beside it
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
@@ -278,8 +285,10 @@ export const WorkflowPicture: React.FC<Props> = ({
   opened = "",
   narrow = false,
   bring = false,
+  added = null,
 }) => {
   const { t } = useTranslation();
+  const os = useOsType();
   const { svg, width, height } = drawn;
   const ownFrame = useRef<HTMLDivElement>(null);
   const frame = frameRef ?? ownFrame;
@@ -594,10 +603,15 @@ export const WorkflowPicture: React.FC<Props> = ({
     pointed,
     stand: keyed ? stand : null,
     listed: focused,
-    // Not while a target is chosen: every circle may be the one.
-    chosen: open && takes !== "circles" ? chosen : null,
+    chosen: open ? chosen : null,
   });
-  const ways = useMemo(() => waysOf(drawn, meant), [drawn, meant]);
+  // While a target is chosen nothing recedes: every circle may be the one.
+  const stays = takes === "circles" ? null : meant;
+  const justChanged = takes !== "circles" && !pointed && changed.size > 0;
+  const ways = useMemo(
+    () => (justChanged ? waysAt(drawn, changed) : waysOf(drawn, stays)),
+    [drawn, stays, justChanged, changed],
+  );
   const headId = useId();
   const headIds = useMemo(
     () => ({ line: `${headId}line`, dead: `${headId}dead` }),
@@ -692,7 +706,8 @@ export const WorkflowPicture: React.FC<Props> = ({
   const sizes = () => {
     const el = frame.current;
     const card = box.current;
-    const at = atOf(drawn, chosen);
+    const state = circleOf(drawn, chosen);
+    const at = state ? circleWithName(state) : atOf(drawn, chosen);
     if (!el || !card || !at) return null;
     // The scroll bar's room isn't the field's.
     if (el.clientWidth > 2 * EDGE)
@@ -770,6 +785,12 @@ export const WorkflowPicture: React.FC<Props> = ({
       ...sized,
       stays,
       bring,
+      branch:
+        bring && added?.drawn === drawn
+          ? roomsOf(added)
+              .map(inFrame)
+              .map((r) => ({ ...r, y: r.y - from }))
+          : [],
       spot: narrow ? spots.current.line : spots.current.field,
       parts: () =>
         partsOf(drawn, chosen, narrow).map((part) => {
@@ -1233,7 +1254,11 @@ export const WorkflowPicture: React.FC<Props> = ({
         >
           {/* One place for both, so that the picture stays where it is. */}
           <OneOf shown={keyed && keys ? 1 : 0}>
-            <span>{t("settings.workflow.picture.help")}</span>
+            <span>
+              {t("settings.workflow.picture.help", {
+                ctrl: formatWindowKeys("ctrl", os, t),
+              })}
+            </span>
             <span id={`${saysId}keys`} data-testid="workflow-keys">
               {keys}
             </span>
@@ -1374,7 +1399,6 @@ export const WorkflowPicture: React.FC<Props> = ({
                 scale={scale}
                 takes={takes}
                 chosen={chosen}
-                changed={changed}
                 warned={warned}
                 stand={framed}
               />
@@ -1386,6 +1410,7 @@ export const WorkflowPicture: React.FC<Props> = ({
             from={{ left: room.left, up: height * scale + room.bottom }}
             takes={takes}
             at={[pointed, chosen, framed]}
+            warned={warned}
             onAdd={onAdd}
           />
         </div>

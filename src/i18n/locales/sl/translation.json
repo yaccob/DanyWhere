@@ -2996,12 +2996,7 @@
         "finishText": "dokončaj snemanje besedila",
         "startInstruction": "začni snemanje navodila",
         "finishInstruction": "dokončaj snemanje navodila",
-        "textRuns": "snemanje besedila teče naprej",
-        "instructionRuns": "snemanje navodila teče naprej",
         "postProcess": "naknadno obdelaj",
-        "postProcessWith": "naknadno obdelaj z „{{prompt}}“",
-        "postProcessInstruction": "naknadno obdelaj z navodilom",
-        "postProcessInstructionWith": "naknadno obdelaj z navodilom in „{{prompt}}“",
         "withEarlier": "s prejšnjimi narekovanji",
         "withoutEarlier": "brez prejšnjih narekovanj",
         "insert": "vstavi",
@@ -3034,7 +3029,7 @@
         "larger": "Večje",
         "fit": "Prilagodi širini",
         "percent": "{{percent}} %",
-        "help": "Povleci ali drsi za premik; Ctrl in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
+        "help": "Povleci ali drsi za premik; {{ctrl}} in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
       },
       "list": {
         "title": "Kot seznam",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} opomb"
       },
       "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
+      "deadEnd": {
+        "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
+        "fix": "Dodaj izhod, ki vodi tja.",
+        "missing": "Manjka izhod od tu: {{state}}.",
+        "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
+        "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_two": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_few": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_many": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_other": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "inside": "DanyWhere je zdaj tukaj: {{state}}. „{{toRest}}“ v meniju v sistemski vrstici te popelje ven."
+      },
       "withoutEnd": {
         "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
         "commands": "Od zunaj ga konča tudi: {{commands}}.",

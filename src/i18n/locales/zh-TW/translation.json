@@ -2996,12 +2996,7 @@
         "finishText": "完成文字錄音",
         "startInstruction": "開始指令錄音",
         "finishInstruction": "完成指令錄音",
-        "textRuns": "文字錄音繼續",
-        "instructionRuns": "指令錄音繼續",
         "postProcess": "後處理",
-        "postProcessWith": "使用「{{prompt}}」後處理",
-        "postProcessInstruction": "依指令後處理",
-        "postProcessInstructionWith": "依指令和「{{prompt}}」後處理",
         "withEarlier": "帶上之前的聽寫",
         "withoutEarlier": "不帶之前的聽寫",
         "insert": "插入",
@@ -3034,7 +3029,7 @@
         "larger": "放大",
         "fit": "符合寬度",
         "percent": "{{percent}}%",
-        "help": "拖曳或捲動以移動；Ctrl 加滾輪、雙指縮放、+ 和 − 可調整大小；0 符合寬度。"
+        "help": "拖曳或捲動以移動；{{ctrl}} 加滾輪、雙指縮放、+ 和 − 可調整大小；0 符合寬度。"
       },
       "list": {
         "title": "清單形式",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} 則提示"
       },
       "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。",
+      "deadEnd": {
+        "here": "從這裡沒有按鍵能回到閒置。",
+        "fix": "新增一個通往閒置的出口。",
+        "missing": "{{state}}缺少一個出口。",
+        "from": "從{{state}}沒有按鍵能回到閒置。",
+        "fromSeveral_zero": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_one": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_two": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_few": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_many": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "fromSeveral_other": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
+        "inside": "DanyWhere 目前在這裡：{{state}}。系統匣選單中的「{{toRest}}」可帶你離開。"
+      },
       "withoutEnd": {
         "here": "從這裡沒有按鍵能得到錄音的文字。懸浮窗和系統匣選單中的「{{insert}}」會結束錄音，並在不使用語言模型的情況下插入文字。",
         "commands": "來自外部的 {{commands}} 也能結束錄音。",

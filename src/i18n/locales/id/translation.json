@@ -2996,12 +2996,7 @@
         "finishText": "selesaikan rekaman teks",
         "startInstruction": "mulai rekaman instruksi",
         "finishInstruction": "selesaikan rekaman instruksi",
-        "textRuns": "rekaman teks terus berjalan",
-        "instructionRuns": "rekaman instruksi terus berjalan",
         "postProcess": "pascaproses",
-        "postProcessWith": "pascaproses dengan “{{prompt}}”",
-        "postProcessInstruction": "pascaproses dengan instruksi",
-        "postProcessInstructionWith": "pascaproses dengan instruksi dan “{{prompt}}”",
         "withEarlier": "dengan dikte sebelumnya",
         "withoutEarlier": "tanpa dikte sebelumnya",
         "insert": "sisipkan",
@@ -3034,7 +3029,7 @@
         "larger": "Lebih besar",
         "fit": "Sesuaikan Lebar",
         "percent": "{{percent}}%",
-        "help": "Seret atau gulir untuk menggeser; Ctrl dan roda, cubitan, + dan − mengubah ukuran; 0 menyesuaikan lebar."
+        "help": "Seret atau gulir untuk menggeser; {{ctrl}} dan roda, cubitan, + dan − mengubah ukuran; 0 menyesuaikan lebar."
       },
       "list": {
         "title": "Sebagai Daftar",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} catatan"
       },
       "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun.",
+      "deadEnd": {
+        "here": "Dari sini tidak ada tombol yang membawa kembali ke diam.",
+        "fix": "Tambahkan jalur keluar yang menuju ke sana.",
+        "missing": "Kurang satu jalur keluar dari {{state}}.",
+        "from": "Dari {{state}} tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_two": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_few": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_many": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "fromSeveral_other": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
+        "inside": "DanyWhere sedang di sini: {{state}}. “{{toRest}}” di menu baki membawamu keluar."
+      },
       "withoutEnd": {
         "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
         "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",

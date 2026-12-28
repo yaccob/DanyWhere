@@ -2996,12 +2996,7 @@
         "finishText": "zakończ nagrywanie tekstu",
         "startInstruction": "rozpocznij nagrywanie instrukcji",
         "finishInstruction": "zakończ nagrywanie instrukcji",
-        "textRuns": "nagrywanie tekstu trwa dalej",
-        "instructionRuns": "nagrywanie instrukcji trwa dalej",
         "postProcess": "przetwórz końcowo",
-        "postProcessWith": "przetwórz końcowo z „{{prompt}}”",
-        "postProcessInstruction": "przetwórz końcowo z instrukcją",
-        "postProcessInstructionWith": "przetwórz końcowo z instrukcją i „{{prompt}}”",
         "withEarlier": "z wcześniejszymi dyktandami",
         "withoutEarlier": "bez wcześniejszych dyktand",
         "insert": "wstaw",
@@ -3034,7 +3029,7 @@
         "larger": "Większy",
         "fit": "Dopasuj do szerokości",
         "percent": "{{percent}}%",
-        "help": "Przeciągnij lub przewiń, aby się przesunąć; Ctrl i kółko, uszczypnięcie, + i − zmieniają rozmiar; 0 dopasowuje do szerokości."
+        "help": "Przeciągnij lub przewiń, aby się przesunąć; {{ctrl}} i kółko, uszczypnięcie, + i − zmieniają rozmiar; 0 dopasowuje do szerokości."
       },
       "list": {
         "title": "Jako lista",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} uwagi"
       },
       "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi.",
+      "deadEnd": {
+        "here": "Stąd żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fix": "Dodaj wyjście, które tam prowadzi.",
+        "missing": "Brakuje wyjścia stąd: {{state}}.",
+        "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_two": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_few": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_many": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_other": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "inside": "DanyWhere jest teraz tutaj: {{state}}. „{{toRest}}” w menu w zasobniku wyprowadzi cię stamtąd."
+      },
       "withoutEnd": {
         "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
         "commands": "Z zewnątrz kończy je też: {{commands}}.",

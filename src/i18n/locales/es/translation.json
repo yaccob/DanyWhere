@@ -2996,12 +2996,7 @@
         "finishText": "completar la grabación del texto",
         "startInstruction": "iniciar la grabación de la instrucción",
         "finishInstruction": "completar la grabación de la instrucción",
-        "textRuns": "la grabación del texto continúa",
-        "instructionRuns": "la grabación de la instrucción continúa",
         "postProcess": "postprocesar",
-        "postProcessWith": "postprocesar con «{{prompt}}»",
-        "postProcessInstruction": "postprocesar con la instrucción",
-        "postProcessInstructionWith": "postprocesar con la instrucción y «{{prompt}}»",
         "withEarlier": "con dictados anteriores",
         "withoutEarlier": "sin dictados anteriores",
         "insert": "insertar",
@@ -3034,7 +3029,7 @@
         "larger": "Más grande",
         "fit": "Ajustar al ancho",
         "percent": "{{percent}} %",
-        "help": "Arrastra o desplaza para moverte; Ctrl y la rueda, un pellizco, + y − cambian el tamaño; 0 ajusta al ancho."
+        "help": "Arrastra o desplaza para moverte; {{ctrl}} y la rueda, un pellizco, + y − cambian el tamaño; 0 ajusta al ancho."
       },
       "list": {
         "title": "Como lista",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} avisos"
       },
       "greyBox": "Ahora mismo ninguna tecla lleva aquí: este recuadro no hace nada.",
+      "deadEnd": {
+        "here": "Desde aquí ninguna tecla lleva de vuelta al reposo.",
+        "fix": "Añade una salida que lleve allí.",
+        "missing": "Falta una salida desde {{state}}.",
+        "from": "Desde {{state}} ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_zero": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_one": "Desde {{count}} estado ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_two": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_few": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_many": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "fromSeveral_other": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
+        "inside": "DanyWhere está ahora aquí: {{state}}. «{{toRest}}», en el menú de la bandeja, te saca de ahí."
+      },
       "withoutEnd": {
         "here": "Desde aquí ninguna tecla lleva al texto de la grabación. «{{insert}}», en la superposición y en el menú de la bandeja, termina la grabación e inserta el texto sin un modelo de lenguaje.",
         "commands": "Desde fuera también la termina: {{commands}}.",

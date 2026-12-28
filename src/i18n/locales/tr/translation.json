@@ -2996,12 +2996,7 @@
         "finishText": "metin kaydını tamamla",
         "startInstruction": "talimat kaydını başlat",
         "finishInstruction": "talimat kaydını tamamla",
-        "textRuns": "metin kaydı sürüyor",
-        "instructionRuns": "talimat kaydı sürüyor",
         "postProcess": "son işle",
-        "postProcessWith": "“{{prompt}}” ile son işle",
-        "postProcessInstruction": "talimatla son işle",
-        "postProcessInstructionWith": "talimat ve “{{prompt}}” ile son işle",
         "withEarlier": "önceki diktelerle",
         "withoutEarlier": "önceki dikteler olmadan",
         "insert": "ekle",
@@ -3034,7 +3029,7 @@
         "larger": "Büyüt",
         "fit": "Genişliğe Sığdır",
         "percent": "%{{percent}}",
-        "help": "Taşımak için sürükle veya kaydır; Ctrl ve tekerlek, bir kıstırma, + ve − boyutu değiştirir; 0 genişliğe sığdırır."
+        "help": "Taşımak için sürükle veya kaydır; {{ctrl}} ve tekerlek, bir kıstırma, + ve − boyutu değiştirir; 0 genişliğe sığdırır."
       },
       "list": {
         "title": "Liste Olarak",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} not"
       },
       "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
+      "deadEnd": {
+        "here": "Buradan hiçbir tuş beklemeye döndürmüyor.",
+        "fix": "Oraya götüren bir çıkış ekle.",
+        "missing": "Buradan bir çıkış eksik: {{state}}.",
+        "from": "Hiçbir tuş buradan beklemeye döndürmüyor: {{state}}.",
+        "fromSeveral_zero": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_one": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_two": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_few": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_many": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_other": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "inside": "DanyWhere şu anda burada: {{state}}. Tepsi menüsündeki “{{toRest}}” seni oradan çıkarır."
+      },
       "withoutEnd": {
         "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
         "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",

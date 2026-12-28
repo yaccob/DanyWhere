@@ -20,7 +20,8 @@ import {
   type Renamed,
 } from "./followPicture";
 import { renumberDrafts } from "./newExitDrafts";
-import type { AddedExit } from "./NewExitField";
+import type { AddedExit } from "./NewCommandField";
+import { addedBranch, type AddedBranch } from "./addedBranch";
 import { atRest, standThere, type Stand } from "./pictureWalk";
 import { stepsNow, stepsOf } from "./stepsOfExit";
 import type { Moved } from "./WorkflowPicture";
@@ -111,7 +112,8 @@ const firstMoved = (
  * DanyWhere: the workflow of the page's layer, read from the program and
  * drawn, again after each change of it or of the settings; and what is
  * chosen in the picture, followed from one picture into the next
- * (`followPicture.ts`), with the boxes the last change changed, and where
+ * (`followPicture.ts`), with the boxes the last change changed, until the
+ * person goes on, and where
  * the keyboard stands in it (`pictureWalk.ts`).
  */
 export const useDrawnWorkflow = (
@@ -130,6 +132,8 @@ export const useDrawnWorkflow = (
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [changed, setChanged] = useState<ReadonlySet<number>>(NOTHING);
+  /** What the last change added, in the picture that came with it. */
+  const [addedNow, setAddedNow] = useState<AddedBranch | null>(null);
   const [stand, setStand] = useState<Stand | null>(null);
   /** From which round of reads on the picture is another workflow's, in
    * which the keyboard begins at rest. */
@@ -175,6 +179,17 @@ export const useDrawnWorkflow = (
 
   /** Another workflow took the place of this one: no box of it changed. */
   const unmark = useCallback(() => setChanged(NOTHING), []);
+  // What changed stays as it is while the rest recedes until the person goes
+  // on, wherever they press (`WorkflowPicture`).
+  const marks = changed.size > 0;
+  useEffect(() => {
+    if (!marks) return;
+    const heard = ["pointerdown", "keydown"] as const;
+    for (const type of heard) window.addEventListener(type, unmark, true);
+    return () => {
+      for (const type of heard) window.removeEventListener(type, unmark, true);
+    };
+  }, [marks, unmark]);
   /** The person put another workflow in its place, a template's or an
    * earlier one: the keyboard begins at rest in it. */
   const toRest = useCallback(() => {
@@ -293,7 +308,10 @@ export const useDrawnWorkflow = (
               state.circles.some((circle) => added.from.includes(circle)),
           ),
       );
-      if (box) next = addedAt = { kind: "box", k: box.k };
+      const state =
+        added.thenState && drawn.states.find((one) => one.number === box?.to);
+      if (state) next = addedAt = { kind: "circle", id: state.id };
+      else if (box) next = addedAt = { kind: "box", k: box.k };
     }
     const stepsIn = (editing: WorkflowEditing | null, box?: DrawnBox) => {
       const exit = editing?.exits.find(({ id }) => box?.exits.includes(id));
@@ -334,6 +352,7 @@ export const useDrawnWorkflow = (
           }),
         );
     setChanged(changedNow);
+    setAddedNow(addedAt && addedBranch(drawn, addedAt, changedNow));
     const fresh = restFrom.current !== null && read.round >= restFrom.current;
     if (fresh) restFrom.current = null;
     setStand(
@@ -418,6 +437,7 @@ export const useDrawnWorkflow = (
     chosen,
     setChosen,
     changed,
+    addedNow,
     stand,
     setStand,
     goTo,

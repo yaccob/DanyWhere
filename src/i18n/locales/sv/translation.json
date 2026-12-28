@@ -2996,12 +2996,7 @@
         "finishText": "slutför textinspelningen",
         "startInstruction": "starta instruktionsinspelningen",
         "finishInstruction": "slutför instruktionsinspelningen",
-        "textRuns": "textinspelningen fortsätter",
-        "instructionRuns": "instruktionsinspelningen fortsätter",
         "postProcess": "efterbearbeta",
-        "postProcessWith": "efterbearbeta med ”{{prompt}}”",
-        "postProcessInstruction": "efterbearbeta med instruktionen",
-        "postProcessInstructionWith": "efterbearbeta med instruktionen och ”{{prompt}}”",
         "withEarlier": "med tidigare diktat",
         "withoutEarlier": "utan tidigare diktat",
         "insert": "infoga",
@@ -3034,7 +3029,7 @@
         "larger": "Större",
         "fit": "Anpassa till bredd",
         "percent": "{{percent}} %",
-        "help": "Dra eller scrolla för att flytta; Ctrl och hjulet, ett nyp, + och − ändrar storleken; 0 anpassar till bredden."
+        "help": "Dra eller scrolla för att flytta; {{ctrl}} och hjulet, ett nyp, + och − ändrar storleken; 0 anpassar till bredden."
       },
       "list": {
         "title": "Som lista",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} anmärkningar"
       },
       "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting.",
+      "deadEnd": {
+        "here": "Härifrån leder ingen tangent tillbaka till vila.",
+        "fix": "Lägg till en utgång som leder dit.",
+        "missing": "Det saknas en utgång från {{state}}.",
+        "from": "Ingen tangent leder tillbaka till vila från {{state}}.",
+        "fromSeveral_zero": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_one": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_two": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_few": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_many": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "fromSeveral_other": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
+        "inside": "DanyWhere är här just nu: {{state}}. ”{{toRest}}” i menyn i systemfältet tar dig ut."
+      },
       "withoutEnd": {
         "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
         "commands": "Utifrån avslutar även detta den: {{commands}}.",

@@ -2996,12 +2996,7 @@
         "finishText": "テキスト録音を完了",
         "startInstruction": "指示録音を開始",
         "finishInstruction": "指示録音を完了",
-        "textRuns": "テキスト録音は続く",
-        "instructionRuns": "指示録音は続く",
         "postProcess": "後処理",
-        "postProcessWith": "「{{prompt}}」で後処理",
-        "postProcessInstruction": "指示で後処理",
-        "postProcessInstructionWith": "指示と「{{prompt}}」で後処理",
         "withEarlier": "以前の音声入力を含める",
         "withoutEarlier": "以前の音声入力を含めない",
         "insert": "挿入",
@@ -3034,7 +3029,7 @@
         "larger": "拡大",
         "fit": "幅に合わせる",
         "percent": "{{percent}}%",
-        "help": "ドラッグまたはスクロールで移動、Ctrl とホイール・ピンチ・+ と − でサイズ変更、0 で幅に合わせます。"
+        "help": "ドラッグまたはスクロールで移動、{{ctrl}} とホイール・ピンチ・+ と − でサイズ変更、0 で幅に合わせます。"
       },
       "list": {
         "title": "リストで見る",
@@ -3522,6 +3517,19 @@
         "count_other": "お知らせ {{count}} 件"
       },
       "greyBox": "今はどのキーを押してもここには進みません。この四角は何もしません。",
+      "deadEnd": {
+        "here": "ここから待機に戻るキーはありません。",
+        "fix": "待機に至る出口を追加してください。",
+        "missing": "{{state}} からの出口がありません。",
+        "from": "{{state}} から待機に戻るキーはありません。",
+        "fromSeveral_zero": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_one": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_two": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_few": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_many": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_other": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "inside": "DanyWhere は現在この状態です：{{state}}。トレイメニューの「{{toRest}}」で抜け出せます。"
+      },
       "withoutEnd": {
         "here": "ここから録音のテキストに至るキーはありません。オーバーレイとトレイメニューの「{{insert}}」で録音を終え、言語モデルを使わずにテキストを挿入できます。",
         "commands": "外部からは {{commands}} でも終えられます。",

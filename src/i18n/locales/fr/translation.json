@@ -2996,12 +2996,7 @@
         "finishText": "achever l'enregistrement du texte",
         "startInstruction": "démarrer l'enregistrement de l'instruction",
         "finishInstruction": "achever l'enregistrement de l'instruction",
-        "textRuns": "l'enregistrement du texte continue",
-        "instructionRuns": "l'enregistrement de l'instruction continue",
         "postProcess": "post-traiter",
-        "postProcessWith": "post-traiter avec « {{prompt}} »",
-        "postProcessInstruction": "post-traiter avec l'instruction",
-        "postProcessInstructionWith": "post-traiter avec l'instruction et « {{prompt}} »",
         "withEarlier": "avec les dictées précédentes",
         "withoutEarlier": "sans les dictées précédentes",
         "insert": "insérer",
@@ -3034,7 +3029,7 @@
         "larger": "Plus grand",
         "fit": "Ajuster à la largeur",
         "percent": "{{percent}} %",
-        "help": "Faites glisser ou défiler pour vous déplacer ; Ctrl et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
+        "help": "Faites glisser ou défiler pour vous déplacer ; {{ctrl}} et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
       },
       "list": {
         "title": "En liste",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} remarques"
       },
       "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
+      "deadEnd": {
+        "here": "D'ici, aucune touche ne ramène au repos.",
+        "fix": "Ajoutez une sortie qui y mène.",
+        "missing": "Il manque une sortie depuis {{state}}.",
+        "from": "Aucune touche ne ramène au repos depuis {{state}}.",
+        "fromSeveral_zero": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_one": "Aucune touche ne ramène au repos depuis {{count}} état.",
+        "fromSeveral_two": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_few": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_many": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_other": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "inside": "DanyWhere est ici en ce moment : {{state}}. « {{toRest}} », dans le menu de la barre système, permet d'en sortir."
+      },
       "withoutEnd": {
         "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
         "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",

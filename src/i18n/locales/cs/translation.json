@@ -2996,12 +2996,7 @@
         "finishText": "dokončit nahrávání textu",
         "startInstruction": "spustit nahrávání pokynu",
         "finishInstruction": "dokončit nahrávání pokynu",
-        "textRuns": "nahrávání textu běží dál",
-        "instructionRuns": "nahrávání pokynu běží dál",
         "postProcess": "následně zpracovat",
-        "postProcessWith": "následně zpracovat s „{{prompt}}“",
-        "postProcessInstruction": "následně zpracovat s pokynem",
-        "postProcessInstructionWith": "následně zpracovat s pokynem a „{{prompt}}“",
         "withEarlier": "s dřívějšími diktáty",
         "withoutEarlier": "bez dřívějších diktátů",
         "insert": "vložit",
@@ -3034,7 +3029,7 @@
         "larger": "Větší",
         "fit": "Přizpůsobit šířce",
         "percent": "{{percent}} %",
-        "help": "Posun tažením nebo posouváním; Ctrl a kolečko, štípnutí, + a − mění velikost; 0 přizpůsobí šířce."
+        "help": "Posun tažením nebo posouváním; {{ctrl}} a kolečko, štípnutí, + a − mění velikost; 0 přizpůsobí šířce."
       },
       "list": {
         "title": "Jako seznam",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} upozornění"
       },
       "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá.",
+      "deadEnd": {
+        "here": "Odtud žádná klávesa nevede zpět do klidu.",
+        "fix": "Přidej výstup, který tam vede.",
+        "missing": "Chybí výstup odsud: {{state}}.",
+        "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_two": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_few": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_many": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_other": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "inside": "DanyWhere je právě tady: {{state}}. „{{toRest}}“ v nabídce v oznamovací oblasti tě dostane ven."
+      },
       "withoutEnd": {
         "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
         "commands": "Zvenčí ho ukončí i: {{commands}}.",

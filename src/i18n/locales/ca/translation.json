@@ -2996,12 +2996,7 @@
         "finishText": "completa l'enregistrament del text",
         "startInstruction": "inicia l'enregistrament de la instrucció",
         "finishInstruction": "completa l'enregistrament de la instrucció",
-        "textRuns": "l'enregistrament del text continua",
-        "instructionRuns": "l'enregistrament de la instrucció continua",
         "postProcess": "postprocessa",
-        "postProcessWith": "postprocessa amb «{{prompt}}»",
-        "postProcessInstruction": "postprocessa amb la instrucció",
-        "postProcessInstructionWith": "postprocessa amb la instrucció i «{{prompt}}»",
         "withEarlier": "amb dictats anteriors",
         "withoutEarlier": "sense dictats anteriors",
         "insert": "insereix",
@@ -3034,7 +3029,7 @@
         "larger": "Més gran",
         "fit": "Ajusta a l'amplada",
         "percent": "{{percent}} %",
-        "help": "Arrossega o desplaça per moure't; Ctrl i la roda, un pessic, + i − canvien la mida; 0 ajusta a l'amplada."
+        "help": "Arrossega o desplaça per moure't; {{ctrl}} i la roda, un pessic, + i − canvien la mida; 0 ajusta a l'amplada."
       },
       "list": {
         "title": "Com a llista",
@@ -3522,6 +3517,19 @@
         "count_other": "{{count}} avisos"
       },
       "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res.",
+      "deadEnd": {
+        "here": "Des d'aquí cap tecla no porta de tornada al repòs.",
+        "fix": "Afegeix una sortida que hi porti.",
+        "missing": "Falta una sortida des de {{state}}.",
+        "from": "Des de {{state}} cap tecla no porta de tornada al repòs.",
+        "fromSeveral_zero": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "fromSeveral_one": "Des de {{count}} estat cap tecla no porta de tornada al repòs.",
+        "fromSeveral_two": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "fromSeveral_few": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "fromSeveral_many": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "fromSeveral_other": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "inside": "Ara DanyWhere és aquí: {{state}}. «{{toRest}}», al menú de la safata, te'n treu."
+      },
       "withoutEnd": {
         "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
         "commands": "Des de fora també l'acaba: {{commands}}.",

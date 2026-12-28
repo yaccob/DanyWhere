@@ -5,6 +5,7 @@
 mod by_hand;
 mod checks;
 mod commands;
+mod dead_ends;
 mod decide;
 mod diagram;
 mod drawn_templates;
@@ -12,6 +13,7 @@ mod ends;
 mod file_form;
 mod from_lists;
 mod kept;
+mod keys_at;
 pub(crate) mod many_keys;
 pub(crate) mod random_lists;
 mod registration;

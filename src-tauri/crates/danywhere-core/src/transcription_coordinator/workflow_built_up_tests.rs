@@ -709,7 +709,7 @@ impl Drawn {
         self.exits.iter().find(|exit| {
             self.phases.get(&exit.from) == Some(&Phase::Instruction)
                 && exit.on == On::Press
-                && exit.to == REST
+                && crate::workflow::complete::testing::rests(&self.exits, exit.to)
                 && exit.keys.as_deref() == Some(FIRST)
         })
     }
@@ -1284,11 +1284,11 @@ fn an_end_may_lead_into_a_state_without_a_recording() {
 // ---- What the page refuses ---------------------------------------------------
 
 /// The page takes every box away, the commands' too, and the settings then
-/// hold a workflow without any; but it puts no key back that ends a
-/// recording, since such a key has to do what one that is there does. Undo
-/// brings the last box back, and a template makes a workflow anew.
+/// hold a workflow without any. A recording is built up from there with an
+/// end that says itself what it does, but not with one like a box that is
+/// gone. Undo brings the last box back, and a template makes a workflow anew.
 #[test]
-fn the_page_puts_no_key_that_ends_into_an_empty_workflow() {
+fn a_workflow_is_built_up_from_nothing() {
     for on in machines() {
         let platform = on.0;
         let first = first_keys(on, false);
@@ -1303,7 +1303,8 @@ fn the_page_puts_no_key_that_ends_into_an_empty_workflow() {
         }
         assert_eq!(plain(&empty).exits, []);
         let onto_nothing = |like: Option<&Exit>| {
-            let mut ends = adds(Target::New(1), On::Press, FIRST, HOME, Some(drawn.finish()));
+            let new = Target::New;
+            let mut ends = adds(new(2), On::Press, FIRST, new(3), Some(drawn.finish()));
             if let Edit::AddExit { like: of, .. } = &mut ends {
                 *of = like.map(|exit| exit.id.clone());
             }
@@ -1314,16 +1315,16 @@ fn the_page_puts_no_key_that_ends_into_an_empty_workflow() {
                 Target::New(1),
                 Action::StartRecording,
             );
-            changed(&empty, &together(vec![begins, ends]), platform).map(|_| ())
+            let up = |from: Target, to: Target| adds(from, On::Release, FIRST, to, None);
+            let edits = vec![begins, up(new(1), new(2)), ends, up(new(3), HOME)];
+            changed(&empty, &together(edits), platform).map(|(next, _)| next)
         };
-        let refused = |kind: &str, result: Result<(), Refused>| {
-            let code = result.expect_err("refused").code;
-            assert!(code.starts_with(kind), "{code}");
-        };
-        // "… has to do what one of the existing keys does …"
-        refused("unnamed:", onto_nothing(None));
+        let from_nothing = onto_nothing(None).expect("an end of its own");
         // "That part of the workflow isn't there any more …"
-        refused("exit-not-found:", onto_nothing(Some(drawn.finish())));
+        let gone = onto_nothing(Some(drawn.finish()))
+            .expect_err("refused")
+            .code;
+        assert!(gone.starts_with("exit-not-found:"), "{gone}");
         let (back, _) = changed(&empty, &undo.expect("the last one's"), platform).expect("undo");
         assert!(!plain(&back).exits.is_empty());
         let mut anew = empty.clone();
@@ -1339,12 +1340,15 @@ fn the_page_puts_no_key_that_ends_into_an_empty_workflow() {
         let shown = Shown::of(&anew, platform, on.1);
         as_drawn(&mut looks, "a template onto nothing", &shown, &[FIRST], on);
         looks.finish("a template onto nothing");
+        let mut looks = Looks::default();
+        let shown = Shown::of(&from_nothing, platform, on.1);
+        as_drawn(&mut looks, "built up from nothing", &shown, &[FIRST], on);
+        looks.finish("built up from nothing");
     }
 }
 
-/// The page's own refusals while building up, each with its code: an end
-/// without a box it does like, an end of another's entry that alone
-/// post-processes, and an end that leaves the recording running.
+/// The page's own refusals while building up, each with its code: an end of
+/// another's entry that alone post-processes, and an end that leaves the recording running.
 #[test]
 fn the_page_refuses_what_the_app_can_t_carry_out() {
     for on in machines() {
@@ -1363,12 +1367,14 @@ fn the_page_refuses_what_the_app_can_t_carry_out() {
             like: like.map(|exit| exit.id.clone()),
         };
         let cases = [
-            ("unnamed", end(&finish.steps, None)),
             ("end-steps-differ", end(&post_processed, Some(finish))),
             ("breaks:recording-left-running", end(&[], None)),
             (
                 "breaks:no-way-to-rest",
-                adds(HOME, On::Press, SWITCH, Target::New(1), None),
+                together(vec![
+                    adds(HOME, On::Press, SWITCH, Target::New(1), None),
+                    adds(Target::New(1), On::Release, SWITCH, Target::New(2), None),
+                ]),
             ),
             (
                 "breaks:key-twice",
@@ -1568,7 +1574,10 @@ fn a_key_held_while_a_dictation_is_at_work_ends_as_its_box_says() {
         let text = drawn.begin().to;
         let ends = drawn.exits.iter().filter(|exit| {
             let stops = exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording);
-            exit.from == text && exit.on == On::Press && exit.to == REST && stops
+            exit.from == text
+                && exit.on == On::Press
+                && crate::workflow::complete::testing::rests(&drawn.exits, exit.to)
+                && stops
         });
         for finish in ends {
             let (new, long, keys) = (Target::New(1), Target::New(2), "ctrl+f12");
