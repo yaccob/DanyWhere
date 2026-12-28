@@ -29,46 +29,46 @@
   "reports": [
     {"rule": "repeat", "step": 2, "workflow": "factory-macos", "why": "The release is lost before 1000 while a recording runs: the key counts as still held, and one text comes out.",
       "way": [
-        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 300, "hears": ["time"], "state": 5, "recording": "text", "texts": 0},
-        {"at_ms": 1000, "report": "down", "keys": "ctrl+space", "repeat": "no", "hears": [], "state": 5, "recording": "text", "texts": 0},
-        {"at_ms": 1100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 5, "recording": "text", "texts": 0},
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 300, "hears": ["time"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 1000, "report": "down", "keys": "ctrl+space", "repeat": "no", "hears": [], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 1100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
         {"at_ms": 1150, "hears": ["release"], "state": 0, "recording": "none", "texts": 1}
       ]},
     {"rule": "repeat", "step": 2, "workflow": "factory-macos", "why": "The release of a short press is lost before 200: the key counts as still held, and its release leaves the recording running, as after a tap.",
       "way": [
-        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 200, "report": "down", "keys": "ctrl+space", "repeat": "no", "hears": [], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 250, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 300, "hears": ["release"], "state": 1, "recording": "text", "texts": 0}
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 200, "report": "down", "keys": "ctrl+space", "repeat": "no", "hears": [], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 250, "report": "up", "keys": "ctrl+space", "hears": [], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 300, "hears": ["release"], "state": 3, "recording": "text", "texts": 0}
       ]},
     {"rule": "repeat", "step": 2, "workflow": "factory-macos", "why": "The release of the end key is lost before 3000, and nothing is recorded: it comes first, and the press starts a dictation.", "today": "The press at 3000 does nothing; only the next one starts.",
       "way": [
-        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 150, "hears": ["release"], "state": 1, "recording": "text", "texts": 0},
-        {"at_ms": 1000, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 14, "recording": "none", "texts": 1},
-        {"at_ms": 3000, "report": "down", "keys": "ctrl+space", "repeat": "no", "hears": ["release", "press"], "state": 2, "recording": "text", "texts": 1},
-        {"at_ms": 3100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 1},
-        {"at_ms": 3150, "hears": ["release"], "state": 1, "recording": "text", "texts": 1}
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 150, "hears": ["release"], "state": 3, "recording": "text", "texts": 0},
+        {"at_ms": 1000, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 13, "recording": "none", "texts": 1},
+        {"at_ms": 3000, "report": "down", "keys": "ctrl+space", "repeat": "no", "hears": ["release", "press"], "state": 1, "recording": "text", "texts": 1},
+        {"at_ms": 3100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 1, "recording": "text", "texts": 1},
+        {"at_ms": 3150, "hears": ["release"], "state": 3, "recording": "text", "texts": 1}
       ]},
     {"rule": "bounce", "step": 2, "workflow": "factory-macos", "why": "Pressed again 40 ms after its release, the key never went up: one press, one release.",
       "way": [
-        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 20, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 60, "report": "down", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 80, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 130, "hears": ["release"], "state": 1, "recording": "text", "texts": 0}
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 20, "report": "up", "keys": "ctrl+space", "hears": [], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 60, "report": "down", "keys": "ctrl+space", "hears": [], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 80, "report": "up", "keys": "ctrl+space", "hears": [], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 130, "hears": ["release"], "state": 3, "recording": "text", "texts": 0}
       ]},
     {"rule": "bounce", "step": 3, "workflow": "factory-macos", "why": "The press of another key makes the release count at once, before the press.",
       "way": [
-        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 120, "report": "down", "keys": "tab", "hears": ["release", "press"], "state": 3, "recording": "instruction", "texts": 0}
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 100, "report": "up", "keys": "ctrl+space", "hears": [], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 120, "report": "down", "keys": "tab", "hears": ["release", "press"], "state": 9, "recording": "instruction", "texts": 0}
       ]},
     {"rule": "bounce", "step": 3, "workflow": "factory-macos", "why": "Another key pressed within 30 ms of the first one counts.", "today": "The press at 20 does nothing.",
       "way": [
-        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 1, "recording": "text", "texts": 0},
         {"at_ms": 20, "report": "down", "keys": "tab", "hears": ["press"], "state": 4, "recording": "instruction", "texts": 0}
       ]},
     {"rule": "let_go", "step": 4, "workflow": "f9-and-t", "why": "Another start key lets go of the end key that is still down: its repeats and its release are no event.",
@@ -85,12 +85,12 @@
       ]},
     {"rule": "let_go_all", "step": 4, "workflow": "factory-macos", "why": "A cancel lets go of the key that holds the recording: its repeats start nothing, its next press does.",
       "way": [
-        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0},
-        {"at_ms": 300, "hears": ["time"], "state": 5, "recording": "text", "texts": 0},
+        {"at_ms": 0, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 1, "recording": "text", "texts": 0},
+        {"at_ms": 300, "hears": ["time"], "state": 2, "recording": "text", "texts": 0},
         {"at_ms": 1000, "report": "cancel", "lets_go": ["ctrl+space"], "hears": ["cancel"], "state": 0, "recording": "none", "texts": 0},
         {"at_ms": 1100, "report": "down", "keys": "ctrl+space", "hears": [], "state": 0, "recording": "none", "texts": 0},
         {"at_ms": 1200, "report": "up", "keys": "ctrl+space", "hears": [], "state": 0, "recording": "none", "texts": 0},
-        {"at_ms": 2000, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 2, "recording": "text", "texts": 0}
+        {"at_ms": 2000, "report": "down", "keys": "ctrl+space", "hears": ["press"], "state": 1, "recording": "text", "texts": 0}
       ]},
     {"rule": "let_go_all", "step": 4, "workflow": "secret", "why": "A cancel with an exit of its own lets go of none: the key stays down until its release.",
       "way": [
@@ -385,15 +385,15 @@
       "at_work": true,
       "names": ["tap", "second tap", "held too short", "tab while it waits", "cut", "cancel while it waits", "cancel at rest", "its key takes the start of a command back", "cut that fails"],
       "ways": [
-        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "worked", "down": [], "state": 1, "recorder": "records", "texts": 1}],
-        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "press", "keys": "space", "down": ["space"], "state": 14, "recorder": "nothing", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
-        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "time", "keys": "space", "down": ["space"], "state": 5, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
-        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "press", "keys": "tab", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "tab", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "worked", "down": [], "state": 1, "recorder": "records", "texts": 1}],
-        [{"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}, {"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "records", "texts": 1}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "records", "texts": 1}, {"on": "press", "keys": "tab", "down": ["tab"], "state": 3, "recorder": "records", "texts": 1}, {"on": "release", "keys": "tab", "down": [], "state": 6, "recorder": "records", "texts": 1}],
-        [{"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "cancel", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 0}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 1, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 3, "recorder": "waits", "texts": 0}, {"on": "worked", "down": [], "state": 3, "recorder": "records", "texts": 1}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 1, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 3, "recorder": "waits", "texts": 0}, {"on": "press", "keys": "space", "down": ["space"], "state": 13, "recorder": "nothing", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 1, "recorder": "waits", "texts": 0}, {"on": "time", "keys": "space", "down": ["space"], "state": 2, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 1, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 3, "recorder": "waits", "texts": 0}, {"on": "press", "keys": "tab", "down": [], "state": 3, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "tab", "down": [], "state": 3, "recorder": "waits", "texts": 0}, {"on": "worked", "down": [], "state": 3, "recorder": "records", "texts": 1}],
+        [{"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}, {"on": "press", "keys": "space", "down": ["space"], "state": 1, "recorder": "records", "texts": 1}, {"on": "release", "keys": "space", "down": [], "state": 3, "recorder": "records", "texts": 1}, {"on": "press", "keys": "tab", "down": ["tab"], "state": 9, "recorder": "records", "texts": 1}, {"on": "release", "keys": "tab", "down": [], "state": 11, "recorder": "records", "texts": 1}],
+        [{"on": "press", "keys": "space", "down": ["space"], "state": 1, "recorder": "waits", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 3, "recorder": "waits", "texts": 0}, {"on": "cancel", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 0}],
         [{"on": "cancel", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 0}],
-        [{"on": "command", "keys": "toggle", "down": [], "state": 1, "recorder": "waits", "texts": 0}, {"on": "press", "keys": "space", "down": ["space"], "state": 14, "recorder": "nothing", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
-        [{"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}, {"on": "press", "keys": "space", "down": ["space"], "state": 2, "recorder": "records", "texts": 1}, {"on": "release", "keys": "space", "down": [], "state": 1, "recorder": "records", "texts": 1}, {"on": "press", "keys": "tab", "down": [], "state": 1, "recorder": "records", "texts": 1, "cut": "fails"}, {"on": "release", "keys": "tab", "down": [], "state": 1, "recorder": "records", "texts": 1}, {"on": "press", "keys": "space", "down": ["space"], "state": 14, "recorder": "nothing", "texts": 1}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 1}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 2}]
+        [{"on": "command", "keys": "toggle", "down": [], "state": 3, "recorder": "waits", "texts": 0}, {"on": "press", "keys": "space", "down": ["space"], "state": 13, "recorder": "nothing", "texts": 0}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 0}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}],
+        [{"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 1}, {"on": "press", "keys": "space", "down": ["space"], "state": 1, "recorder": "records", "texts": 1}, {"on": "release", "keys": "space", "down": [], "state": 3, "recorder": "records", "texts": 1}, {"on": "press", "keys": "tab", "down": [], "state": 3, "recorder": "records", "texts": 1, "cut": "fails"}, {"on": "release", "keys": "tab", "down": [], "state": 3, "recorder": "records", "texts": 1}, {"on": "press", "keys": "space", "down": ["space"], "state": 13, "recorder": "nothing", "texts": 1}, {"on": "release", "keys": "space", "down": [], "state": 0, "recorder": "nothing", "texts": 1}, {"on": "worked", "down": [], "state": 0, "recorder": "nothing", "texts": 2}]
       ]
     },
     {

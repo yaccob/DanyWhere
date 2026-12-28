@@ -11,10 +11,9 @@ import {
   spokenSymbols,
   type OSType,
 } from "@/lib/utils/keyboard";
-import { drawnIn, drawnName } from "./circleNames";
+import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { boxesFrom } from "./pictureWalk";
-import { withoutEndSentence } from "./withoutEnd";
 
 const phases = new WeakMap<WorkflowView, Map<number, Phase>>();
 
@@ -70,6 +69,19 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
   };
 };
 
+/** Where `box` leads once its key is up: one that leads into a circle where
+ * that is all there is to wait for is heard as leading on from there. */
+const onceUp = (box: DrawnBox, drawn: Drawn): DrawnBox => {
+  const [next, ...others] = box.to === null ? [] : boxesFrom(drawn, box.to);
+  return next?.on === "release" &&
+    next.key === box.key &&
+    !others.length &&
+    !next.steps.length &&
+    !next.text
+    ? { ...box, to: next.to }
+    : box;
+};
+
 /** The circle one stands on, where no recording runs in it: a state, in
  * which keys mean something else. Rest is none. */
 const stateAt = (
@@ -95,7 +107,7 @@ export const doingThere = (
   const state = stateAt(drawn, view, at);
   return (state ? boxesFrom(drawn, state.number) : [])
     .map((box) => {
-      const { event, does, leads } = boxWords(box, drawn, os, t);
+      const { event, does, leads } = boxWords(onceUp(box, drawn), drawn, os, t);
       return upper(
         t("settings.workflow.stand.doing", {
           event,
@@ -127,7 +139,7 @@ export const standSentence = (
         leads,
         n: all.indexOf(box) + 1,
         all: all.length,
-        circle: drawnIn(box.from, drawn, t),
+        circle: drawnName(box.from, drawn, t, "in"),
       }),
     );
   }
@@ -140,7 +152,7 @@ export const standSentence = (
   });
   if (circle.number === 0)
     return upper(say("rest", { rest: nameOf(0, drawn, t), boxes }));
-  const said = upper(
+  return upper(
     say("circle", {
       circle: nameOf(circle.number, drawn, t),
       state: [
@@ -158,5 +170,4 @@ export const standSentence = (
         .join(between),
     }),
   );
-  return [said, withoutEndSentence(view, circle, t)].filter(Boolean).join(" ");
 };

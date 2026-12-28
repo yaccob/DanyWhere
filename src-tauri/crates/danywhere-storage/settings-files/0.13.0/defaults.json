@@ -1268,7 +1268,7 @@
         "supports_structured_output": false
       }
     ],
-    "post_process_request_id": "ayn3re",
+    "post_process_request_id": "ti6dlv",
     "post_process_selected_prompt_id": null,
     "post_process_setup": {
       "answers": null,
@@ -1310,6 +1310,7 @@
     "show_whats_new_on_update": true,
     "signed_in_server": "",
     "sound_theme": "marimba",
+    "speech_model_places_known": true,
     "speech_models_chosen_by_person": {},
     "spoken_languages": [
       "en"

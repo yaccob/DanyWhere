@@ -142,6 +142,9 @@ fn what_is_drawn_twice_after_a_template_leaves_the_built_one_offered() {
     assert!(same(&one_press(&memory, &Scope::Defaults), &own));
 }
 
+/// What a template drew takes a new end of the defaults in, so the profile's
+/// own comes back with that end, the only thing that is new in it: once the
+/// defaults lose the end, it is as the person left it.
 #[test]
 fn lists_of_its_own_the_defaults_changed_come_back_before_older_ones() {
     let mut lost = Vec::new();
@@ -151,14 +154,22 @@ fn lists_of_its_own_the_defaults_changed_come_back_before_older_ones() {
             end_in_the_list(&memory, &profile_scope(), "end_own", "f5");
             template(&memory, &profile_scope(), chosen);
             end_in_the_list(&memory, &profile_scope(), "end_own", "f7");
-            let own = workflow_in(&memory, &profile_scope());
+            let as_left = workflow_in(&memory, &profile_scope());
             end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f8");
+            let own = workflow_in(&memory, &profile_scope());
+            assert!(!same(&own, &as_left), "{chosen:?}: the end isn't in it");
             match again {
                 Some(again) => drop(template(&memory, &profile_scope(), again)),
                 None => started_over(&memory, &profile_scope()),
             }
-            if !to_and_fro(&restarted(&memory), &profile_scope(), &own, "lists") {
-                lost.push(format!("{chosen:?}, {again:?}"));
+            let memory = restarted(&memory);
+            let comes_back = to_and_fro(&memory, &profile_scope(), &own, "lists");
+            end_gone(&memory, &Scope::Defaults, SECOND_END);
+            let but_the_end = same(&workflow_in(&memory, &profile_scope()), &as_left);
+            if !(comes_back && but_the_end) {
+                lost.push(format!(
+                    "{chosen:?}, {again:?}, {comes_back}, {but_the_end}"
+                ));
             }
         }
     }

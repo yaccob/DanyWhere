@@ -730,6 +730,11 @@ fn a_hint_lets_the_workflow_run_and_an_error_doesn_t() {
             step: 4,
         },
         Problem::PiecesInPart,
+        // A person may take every box away; "Back to Rest" leads out.
+        Problem::NoWayToRest { circle: 1 },
+        Problem::TimeNotAlways {
+            exit: "x4".to_string(),
+        },
     ];
     for hint in &hints {
         assert_eq!(hint.severity(), Severity::Hint, "{hint:?}");
@@ -740,7 +745,10 @@ fn a_hint_lets_the_workflow_run_and_an_error_doesn_t() {
             circle: 1,
             exits: ["a".to_string(), "b".to_string()],
         },
-        Problem::NoWayToRest { circle: 1 },
+        Problem::Unreachable { circle: 1 },
+        Problem::TimeWhereNoneRuns {
+            exit: "x4".to_string(),
+        },
         Problem::UnknownStep {
             exit: "x4".to_string(),
             step: 0,

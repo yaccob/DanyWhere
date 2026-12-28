@@ -94,6 +94,7 @@ const editingOf = (
     own_entries: 0,
     circles: [...new Set([0, ...all.flatMap(({ from, to }) => [from, to])])],
     circle_names: [],
+    keys_at: [],
     exits: all,
     defaults: DEFAULTS,
     factory: DEFAULTS,
@@ -245,7 +246,7 @@ describe("the row in a circle's field", () => {
     await openRow();
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(
-      row().getByRole("combobox", { name: "Command in rest" }).textContent,
+      row().getByRole("combobox", { name: "Command in rest (0)" }).textContent,
     ).toContain("--toggle-transcription");
     expect(rawTextIn()).toEqual([]);
   });
@@ -308,14 +309,19 @@ describe("the row in a circle's field", () => {
     expectSame(row().queryByRole("button", { name: "Add a Command" }), null);
   });
 
-  test("the form for a key at rest asks for no event: it is a press", async () => {
+  test("the form for a key at rest offers no event of a key that is down", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
     expect(screen.queryAllByTestId("workflow-add")).toHaveLength(1);
+    await press(
+      screen.getByRole("combobox", { name: "Event of the new exit" }),
+    );
     expect(
-      screen.queryAllByRole("combobox", { name: "Event of the new exit" }),
-    ).toHaveLength(0);
+      screen
+        .getAllByRole("option")
+        .map((one) => document.getElementById(`${one.id}-label`)!.textContent),
+    ).toEqual(["tap", "press down"]);
   });
 
   test("a refused change says why and leaves what is stored", async () => {
@@ -487,7 +493,7 @@ describe("the sentence under the closed row", () => {
 
   test("a circle of the picture that stands for several says it only where it holds for all of them", async () => {
     const two = viewOf("factory-macos");
-    // Circle 1 twice, the same to look at: the picture draws it once.
+    // Circle 2 twice, the same to look at: the picture draws it once.
     const twin = two.diagram.states.length;
     const like = two.diagram.states[1];
     two.diagram.states.push({ ...like, circle: 98 });
@@ -544,7 +550,7 @@ describe("the sentence under the closed row", () => {
     expect(commandsStored().length).toBe(1);
     expect(said()).toBe(CONTROLS);
     // Added as the form proposes it, it does what an end of the circle does.
-    await clickCircle("3");
+    await clickCircle("2");
     expect(said()).toBe(ENDS_NOTHING);
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
@@ -606,7 +612,7 @@ describe("where no key is heard", () => {
     await clickCircle("0");
     expect(note()).toContain("On Wayland the desktop hands out the shortcuts");
     await openRow();
-    await choose("Command in rest", "--toggle-post-process");
+    await choose("Command in rest (0)", "--toggle-post-process");
     expect(commandsStored()[0].keys).toBe("toggle_post_process");
   });
 
@@ -681,9 +687,9 @@ test("a key is still added at the circle beside the commands", async () => {
       name: "Add",
     }),
   );
-  const pressed = { op: "add_exit", on: "press", keys: "ctrl+e" };
+  const goes = (on: string) => ({ op: "add_exit", on, keys: "ctrl+e" });
   expect(edits()[0]).toMatchObject({
     op: "several",
-    edits: [pressed, pressed],
+    edits: [goes("press"), goes("release"), goes("press"), goes("release")],
   });
 });

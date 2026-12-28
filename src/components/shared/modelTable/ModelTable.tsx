@@ -100,7 +100,8 @@ interface ModelTableProps {
   setFilters: Dispatch<SetStateAction<Filters>>;
   /** Sections in order; the caller drops empty ones. */
   sections: TableSection[];
-  renderRow: (entry: TableModel) => React.ReactNode;
+  /** `section`: the key of the section the row stands in. */
+  renderRow: (entry: TableModel, section: string) => React.ReactNode;
   /** Head for the delete/stop column; omit for no such column. */
   actionsHead?: React.ReactNode;
   /** After the last section, under a rule. */
@@ -462,7 +463,7 @@ export const ModelTable: React.FC<ModelTableProps> = ({
                     data-note={typeof s.note === "string" ? s.note : undefined}
                     className="flex flex-col gap-[4px]"
                   >
-                    {s.rows.map(renderRow)}
+                    {s.rows.map((entry) => renderRow(entry, s.key))}
                   </div>
                   {s.after}
                 </section>

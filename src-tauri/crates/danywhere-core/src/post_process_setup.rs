@@ -396,12 +396,13 @@ pub fn make_usable(settings: &mut AppSettings) -> Result<(), String> {
 }
 
 /// [`make_usable`] where nobody is there to ask: the defaults keep their
-/// mode where another one would replace a workflow a person changed
-/// (`workflow::stored::replaced_by`).
+/// mode where another one would change a workflow a person changed, whether
+/// it goes into that or can't (`workflow::stored::replaced_by`)
+/// (a text must never go to a language model from it unasked).
 pub fn make_usable_unasked(settings: &mut AppSettings) -> Result<(), String> {
     let platform = settings::system_platform();
     let replaced = crate::workflow::stored::replaced_by(settings, platform, &[], make_usable);
-    if replaced.is_empty() {
+    if replaced.leaves_every_drawing() {
         make_usable(settings)
     } else {
         activate_a_prompt(settings)

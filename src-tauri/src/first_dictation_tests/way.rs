@@ -207,6 +207,47 @@ fn a_refused_renewal_leaves_the_dictation_waiting_in_history() {
     assert_eq!(service.seen_at("/v1/chat/completions").len(), 0);
 }
 
+/// The person takes the very model for this computer, and it doesn't run
+/// here: its files are missing, or they are here and don't load. The server
+/// that offers it gets no byte, and the recording waits in History.
+#[test]
+fn a_model_for_this_computer_that_does_not_run_leaves_the_dictation_in_history() {
+    use danywhere_core::server_model_choice::{put_back, put_in_use};
+    for files in [false, true] {
+        let service = Service::start(true);
+        let app = App::new(&service);
+        assert_eq!(sign_in(&app), None);
+        assert!(app.connected());
+        let model = app.choose_the_servers_models().expect("the server's model");
+        if files {
+            let models = app.inner.data.path().join("models");
+            std::fs::create_dir_all(&models).unwrap();
+            let name = model.rsplit('/').next().unwrap();
+            std::fs::write(models.join(name), b"no model").unwrap();
+        }
+        let manager = app.manager();
+        // As the page Models and the tray take it
+        // (`commands::models::switch_active_model`).
+        let here = danywhere_core::model_choice::on_this_computer(&model);
+        let mut replaced = None;
+        app.inner
+            .change(|s| replaced = Some(put_in_use(s, &here, true)));
+        assert!(manager.load_model(&here).is_err(), "files: {files}");
+        app.inner.change(|s| put_back(s, &replaced.unwrap()));
+        assert_eq!(app.settings().selected_model, here);
+
+        let dictated = app.dictate(|| ());
+        assert_eq!(dictated.inserted(), Vec::<String>::new());
+        assert_eq!(dictated.notices().len(), 1, "files: {files}");
+        let entries = dictated.entries();
+        assert_eq!(entries.len(), 1, "the dictation waits in History");
+        assert_eq!(entries[0].transcription_text, "");
+        assert!(!entries[0].recording_not_saved, "with its recording");
+        assert_eq!(service.seen_at("/v1/audio/transcriptions").len(), 0);
+        assert_eq!(service.seen_at("/v1/chat/completions").len(), 0);
+    }
+}
+
 /// The server takes its token back while the app still takes it for valid
 /// (a server started anew, a token withdrawn): the first request it refuses
 /// has the sign-in renew the token, once for every request refused at the
