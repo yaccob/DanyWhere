@@ -84,13 +84,11 @@ const THE_SHAPE = [
 /** What says something about the way back from a new state. */
 const WAY_BACK = [
   "backKey",
-  "backKeyTo",
   "noBackKeyYet",
   "chooseOtherKey",
   "newStateWhy",
   "newCircleWaits",
   "backDoes",
-  "thenBackTo",
 ];
 
 for (const { locale, tree } of locales) {
