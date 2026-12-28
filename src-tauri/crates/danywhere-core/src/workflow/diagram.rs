@@ -10,6 +10,8 @@
 //!   nothing, isn't drawn;
 //! - a key down for which its circle has no release goes up all the same,
 //!   back to the same circle without it, and does nothing;
+//! - a key still down in a circle without a recording is followed where that
+//!   circle, or one further on, waits for it;
 //! - a key handed on to the app in front (a step, or the exit for any other
 //!   key) is that app's from then on, and the drawing follows it no further;
 //! - a way back to rest ends there (the drawing's ball), whatever keys are
@@ -37,6 +39,7 @@ use specta::Type;
 use super::evaluator::{Down, Evaluator, Happening, Origin, Place};
 use super::keys::{kinds, same_key};
 use super::model::{Exit, On, Step, Workflow, OTHER_KEY, REST};
+use super::walk::WaitedFor;
 use crate::key_combo::{Hotkey, Modifiers};
 
 /// At most this many keys down at once, and this many runs played: a
@@ -198,28 +201,34 @@ fn name_of(down: &Down) -> String {
     }
 }
 
+/// What says which keys down the drawing follows ([`drawn_on`]).
+struct Follows {
+    /// The circles without a recording.
+    idle: HashSet<u32>,
+    waited_for: WaitedFor,
+}
+
 /// `place` at `now_ms` as the drawing goes on from it. In a circle without a
 /// recording other than rest a key still down is followed only where the
-/// circle waits for its release or its hold time, as at rest, where none is:
-/// else each such circle would be drawn once per key that may still be down
-/// from the box that led there. Any other key is followed nowhere else
-/// either. And its moments are moved so that two runs that differ only in
-/// when their keys went down are one: the running hold times keep their
-/// order, and one that passed by now, in a circle that doesn't wait for it,
-/// stays passed.
-fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, idle: &HashSet<u32>) -> Place {
+/// circle, or one further on, waits for its release or its hold time: else
+/// each such circle would be drawn once per key that may still be down from
+/// the box that led there. Any other key is followed only where its own
+/// circle waits for it. And its moments are moved so that two runs that differ
+/// only in when their keys went down are one: the running hold times keep
+/// their order, and one that passed by now, in a circle that doesn't wait for
+/// it, stays passed.
+fn drawn_on(mut place: Place, now_ms: u64, workflow: &Workflow, follows: &Follows) -> Place {
     let circle = place.state;
-    let waited_for = |down: &Down| {
+    let other_waited_for = || {
         workflow.exits_from(circle).any(|exit| {
-            let keys = exit.keys.as_deref().unwrap_or_default();
-            matches!(exit.on, On::Release | On::Time)
-                && (keys == name_of(down) || !down.other && same_key(keys, &down.keys))
+            matches!(exit.on, On::Release | On::Time) && exit.keys.as_deref() == Some(OTHER_KEY)
         })
     };
-    let without = circle != REST && idle.contains(&circle);
-    place
-        .down
-        .retain(|down| !(without || down.other) || waited_for(down));
+    let without = circle != REST && follows.idle.contains(&circle);
+    place.down.retain(|down| match down.other {
+        true => other_waited_for(),
+        false => !without || follows.waited_for.is(circle, &down.keys),
+    });
     // The modifiers no press can come without, and not where a cancel would
     // lead.
     place.modifiers = kinds(modifiers_alone(&place));
@@ -369,7 +378,10 @@ struct Runs {
 /// (`registration::heard`).
 fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     let evaluator = Evaluator::of(workflow);
-    let idle = super::without_recording(workflow);
+    let follows = Follows {
+        idle: super::without_recording(workflow),
+        waited_for: WaitedFor::of(workflow),
+    };
     let named = |key: &&str| {
         let mut keys = workflow
             .exits
@@ -385,7 +397,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
             && exit.keys.as_deref() != Some(OTHER_KEY)
             && heard.is_some_and(|heard| !heard.contains(&exit.id))
     };
-    let rest = drawn_on(Place::rest(), NOW_MS, workflow, &idle);
+    let rest = drawn_on(Place::rest(), NOW_MS, workflow, &follows);
     let mut index: HashMap<Place, usize> = HashMap::from([(rest.clone(), 0)]);
     let mut runs = vec![rest];
     let mut ways: Vec<Vec<Way>> = Vec::new();
@@ -408,7 +420,7 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
             let Some(label) = label_of(workflow, taken, up) else {
                 continue;
             };
-            let after = drawn_on(answer.place, now_ms.max(NOW_MS), workflow, &idle);
+            let after = drawn_on(answer.place, now_ms.max(NOW_MS), workflow, &follows);
             let to = match index.get(&after) {
                 _ if after.state == REST => None,
                 Some(to) => Some(*to),

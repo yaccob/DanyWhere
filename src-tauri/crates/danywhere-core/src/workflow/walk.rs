@@ -194,6 +194,36 @@ impl Walk {
     }
 }
 
+/// The keys a circle, or one further on before rest, waits for the release or
+/// the hold time of: down in a circle, they still matter there.
+pub(super) struct WaitedFor {
+    keys: Vec<Keys>,
+    circles: Awaited,
+}
+
+impl WaitedFor {
+    pub fn of(workflow: &Workflow) -> Self {
+        let ways = Ways::of(workflow, &[]);
+        let circles = ways.waited_for_until(Some(REST), |_, way, key| {
+            matches!(way.exit.on, On::Release | On::Time)
+                && way.keys.as_ref().is_some_and(|keys| keys.same_key(key))
+        });
+        Self {
+            keys: ways.pressed,
+            circles,
+        }
+    }
+
+    /// Whether the key `down` is one of `circle`'s.
+    pub fn is(&self, circle: u32, down: &str) -> bool {
+        let Some((awaited, down)) = self.circles.get(&circle).zip(Keys::of(down)) else {
+            return false;
+        };
+        let mut keys = self.keys.iter().zip(awaited);
+        keys.any(|(keys, awaited)| *awaited && keys.same_key(&down))
+    }
+}
+
 /// Which circle of `among`, states of [`Walk::with_keys`] with `asked`, is
 /// come to first from rest, letting go of a key being an event too: by the
 /// fewest events, then in the order of the exits. `None` for none.
@@ -449,6 +479,15 @@ impl<'w> Ways<'w> {
     /// circle that is reached from there before the key would be pressed
     /// anew.
     fn waited_for(&self, waits: impl Fn(u32, &Way, &Keys) -> bool) -> Awaited {
+        self.waited_for_until(None, waits)
+    }
+
+    /// [`Self::waited_for`], but not beyond the circle `end`.
+    fn waited_for_until(
+        &self,
+        end: Option<u32>,
+        waits: impl Fn(u32, &Way, &Keys) -> bool,
+    ) -> Awaited {
         let mut awaited: Awaited = self
             .circles()
             .into_iter()
@@ -466,6 +505,9 @@ impl<'w> Ways<'w> {
         }
         let mut queue: VecDeque<u32> = awaited.keys().copied().collect();
         while let Some(circle) = queue.pop_front() {
+            if end == Some(circle) {
+                continue;
+            }
             let there = awaited[&circle].clone();
             for way in into.get(&circle).into_iter().flatten() {
                 let here = awaited.get_mut(&way.exit.from).expect("its circle");

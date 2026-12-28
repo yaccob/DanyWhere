@@ -3,6 +3,7 @@
 //! file holds after each, and undo gives every state before back.
 
 use std::collections::BTreeSet;
+use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
@@ -570,11 +571,13 @@ fn any_workflow(orders: usize) {
 }
 
 /// Keys at random, every third in a profile of its own; only workflows of
-/// `most` exits, since a large one takes minutes to go box by box.
-fn random_keys(cases: usize, most: usize) {
-    let mut numbers = Numbers(0x5eed_0786);
+/// so many exits as `sizes` says, since a large one takes minutes to go box by
+/// box. Each case has numbers of its own, so any part of them can be played.
+fn random_keys(cases: Range<usize>, sizes: Range<usize>) {
     let mut played = 0;
-    for (case, &platform) in (0..cases).zip(SYSTEMS.iter().cycle()) {
+    for case in cases {
+        let mut numbers = Numbers(0x5eed_0786 + 7919 * case as u64);
+        let platform = SYSTEMS[case % 3];
         let library = LIBRARIES[numbers.below(2)];
         let mut page = Page::new(platform, library);
         let base = page.settings.default_values.clone().unwrap();
@@ -593,11 +596,13 @@ fn random_keys(cases: usize, most: usize) {
             };
         }
         built_up(&mut page, &mut numbers);
-        if page.reads().exits.len() > most {
+        let exits = page.reads().exits.len();
+        if !sizes.contains(&exits) {
             continue;
         }
-        let what = format!("case {case} on {platform:?} {library:?}");
+        let what = format!("case {case} on {platform:?} {library:?}, {exits} exits");
         down_to_rest(&mut page, Order::Any, &mut numbers, &what);
+        eprintln!("{what}: down to rest and back");
         played += 1;
     }
     assert!(played > 2, "{played} played");
@@ -610,12 +615,25 @@ fn any_workflow_goes_box_by_box_in_any_order_and_comes_back() {
 
 #[test]
 fn random_keys_and_a_profile_of_its_own_go_box_by_box_too() {
-    random_keys(12, 60);
+    random_keys(0..12, 0..60);
 }
 
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn any_workflow_goes_box_by_box_at_length() {
     any_workflow(6);
-    random_keys(60, usize::MAX);
 }
+
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn random_keys_go_box_by_box_at_length() {
+    random_keys(12..60, 0..120);
+}
+
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn random_keys_with_many_exits_go_box_by_box_at_length() {
+    random_keys(0..30, 120..usize::MAX);
+}
+
+mod read_again;
