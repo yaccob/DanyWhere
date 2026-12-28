@@ -161,7 +161,11 @@ pub(super) fn part(events: &[Event], today: &[Moment]) -> Part {
             Seen::Ends(outcome) if outcome.post.is_some() => Part::Instruction,
             Seen::Begins(Recorded::Text) | Seen::Ends(_) | Seen::Dropped => Part::Text,
             Seen::ToApp(_) => Part::Keys,
-            Seen::NotOpened | Seen::Cancelled { .. } | Seen::BrokeOff => Part::Rest,
+            Seen::NotOpened
+            | Seen::Cancelled { .. }
+            | Seen::BrokeOff
+            | Seen::StartHeld
+            | Seen::WouldEnd(_) => Part::Rest,
         });
     }
     part
@@ -188,6 +192,8 @@ fn ended_and_still_down(events: &[Event], today: &[Moment], nr: usize) -> bool {
 pub(super) enum Of {
     /// What happens to a recording, and what shows.
     Dictation,
+    /// Whether a key is said to hold the recording, and the state's name.
+    Said,
     /// The keys taken from the app in front, and those it gets.
     Keys,
 }
@@ -203,25 +209,39 @@ pub(super) struct Difference {
     pub meant: Option<&'static Meant>,
 }
 
+fn nothing() -> Stands {
+    Stands {
+        records: None,
+        microphone: false,
+        shown: super::Shown::Nothing,
+        held: false,
+        offers: false,
+        state: None,
+        keys: Vec::new(),
+    }
+}
+
 fn side(moment: &Moment, of: Of) -> Moment {
     let mut moment = moment.clone();
     match of {
         Of::Dictation => {
             moment.seen.retain(|one| !matches!(one, Seen::ToApp(_)));
             moment.stands.keys.clear();
+            moment.stands.held = false;
+            moment.stands.state = None;
+        }
+        Of::Said => {
+            moment.seen.clear();
+            moment.stands = Stands {
+                held: moment.stands.held,
+                state: moment.stands.state.take(),
+                ..nothing()
+            };
         }
         Of::Keys => {
             moment.seen.retain(|one| matches!(one, Seen::ToApp(_)));
             let keys = std::mem::take(&mut moment.stands.keys);
-            moment.stands = Stands {
-                records: None,
-                microphone: false,
-                shown: super::Shown::Nothing,
-                held: false,
-                offers: false,
-                state: None,
-                keys,
-            };
+            moment.stands = Stands { keys, ..nothing() };
         }
     }
     moment
@@ -256,7 +276,7 @@ pub(super) fn differences(
         return Vec::new();
     }
     let mut found = Vec::new();
-    for of in [Of::Dictation, Of::Keys] {
+    for of in [Of::Dictation, Of::Said, Of::Keys] {
         let differs = (0..today.len().max(new.len())).find(|at| {
             let one = |moments: &[Moment]| moments.get(*at).map(|moment| side(moment, of));
             one(today) != one(new)

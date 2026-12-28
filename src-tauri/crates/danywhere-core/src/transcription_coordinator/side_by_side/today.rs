@@ -12,9 +12,12 @@
 //! - the microphone is the recorder's: open from a start on until a stop, a
 //!   discard or any cancel, whatever the coordinator takes it to be.
 //!
-//! Left out: another app that holds the keys (Secure Input), an update that
-//! holds starts off, a key's bouncing in the keyboard library, and the time
-//! the app itself takes.
+//! - an update holds starts off on the coordinator's own board, and while
+//!   another app holds the keys (Secure Input) they come through the system's
+//!   shortcuts, those left out as `secure_input` leaves them out.
+//!
+//! Left out: a key's bouncing in the keyboard library, and the time the app
+//! itself takes.
 
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -26,12 +29,15 @@ use super::super::workflow_states::app::{worked_out, App};
 use super::super::*;
 use super::{Flow, Recorded, Seen, Setup, Shown, Stands, What, HOLD_MS};
 use crate::app_profiles::HeldKey;
+use crate::append_text::KeyPlatform;
 use crate::end_keys::Followed as FollowedEnd;
+use crate::key_combo::rules::heard_under_secure_input;
 use crate::key_sides::identical_press;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
-use crate::settings::{AppSettings, ShortcutBinding};
+use crate::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 use crate::tray_state::TrayIconState;
 use crate::workflow::edit::Edit;
+use crate::workflow::registration::registered_now;
 use crate::workflow::{stored, Followed, Kept, REST, TOGGLE_POST_PROCESS};
 
 /// The ends worked out already, by all that decides them: one takes far
@@ -105,8 +111,9 @@ struct Side {
     /// they change.
     applied: HashMap<Option<String>, Arc<AppSettings>>,
     outcomes: Outcomes,
-    /// The layer the recording began in.
+    /// The layer the recording began in, and the binding it runs under.
     began: String,
+    binding: String,
     opens: bool,
     /// Whether a recording can be cut for its instruction.
     cuts: bool,
@@ -116,6 +123,8 @@ struct Side {
     phase: DictationPhase,
     /// The next question for the workflow panics.
     breaks: bool,
+    /// Another app holds the keys.
+    locked: bool,
     now: u64,
     seen: Vec<(u64, Seen)>,
 }
@@ -177,11 +186,12 @@ impl Side {
         self.hears(Told::Holds(keys.to_string(), values, layer));
     }
 
-    fn starts(&mut self, keys: &str, what: Recorded) -> bool {
+    fn starts(&mut self, binding_id: &str, keys: &str, what: Recorded) -> bool {
         if !self.opens {
             self.sees(Seen::NotOpened);
             return false;
         }
+        self.binding = binding_id.to_string();
         self.microphone = true;
         self.instruction = what == Recorded::Instruction;
         self.key_holds(keys);
@@ -208,6 +218,25 @@ impl Side {
         outcome
     }
 
+    /// Whether a press of `binding_id` ends the recording while another app
+    /// holds the keys (`coordinator_effects::roles`).
+    fn way_out(&self, kept: &Kept, keys: &AppSettings, binding_id: &str) -> bool {
+        if !self.locked {
+            return false;
+        }
+        let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
+        let starting = crate::start_keys::bindings_to_register(&keys.start_keys, &keys.hold_keys);
+        let wanted = registered_now(starting, keys, true, REST, platform, library, kept);
+        let circle = self.app.standing.circle_of(kept);
+        let does = crate::key_lock::Does::of(&wanted, kept, Some(circle));
+        let uncovered: Vec<String> = wanted
+            .iter()
+            .filter(|(_, one)| !heard_under_secure_input(&one.current_binding))
+            .map(|(id, _)| id.clone())
+            .collect();
+        crate::key_lock::way_out(&uncovered, &does, binding_id)
+    }
+
     fn ends(&mut self) {
         self.microphone = false;
         self.secret = false;
@@ -216,15 +245,16 @@ impl Side {
 }
 
 impl EffectRunner for Side {
-    fn start(&mut self, _binding_id: &str, hotkey: &str) -> bool {
-        self.starts(hotkey, Recorded::Text)
+    fn start(&mut self, binding_id: &str, hotkey: &str) -> bool {
+        self.starts(binding_id, hotkey, Recorded::Text)
     }
-    fn start_instruction(&mut self, _binding_id: &str, hotkey: &str) -> bool {
-        self.starts(hotkey, Recorded::Instruction)
+    fn start_instruction(&mut self, binding_id: &str, hotkey: &str) -> bool {
+        self.starts(binding_id, hotkey, Recorded::Instruction)
     }
     /// It counts as begun even where the microphone failed: that is told
     /// once it shows (`coordinator_effects`).
-    fn start_secret(&mut self, _binding_id: &str, hotkey: &str) -> bool {
+    fn start_secret(&mut self, binding_id: &str, hotkey: &str) -> bool {
+        self.binding = binding_id.to_string();
         self.microphone = self.opens;
         self.secret = true;
         self.key_holds(hotkey);
@@ -307,7 +337,13 @@ impl EffectRunner for Side {
     }
     fn roles(&mut self, binding_id: &str) -> Roles {
         let (kept, keys) = (self.app.kept(), self.app.keys());
-        crate::workflow::roles::roles(&kept, &keys, binding_id)
+        Roles {
+            way_out: self.way_out(&kept, &keys, binding_id),
+            ..crate::workflow::roles::roles(&kept, &keys, binding_id)
+        }
+    }
+    fn start_held(&mut self, _binding_id: &str) {
+        self.sees(Seen::StartHeld);
     }
     fn workflow(&mut self) -> Option<Arc<Kept>> {
         assert!(!std::mem::take(&mut self.breaks), "it breaks, as asked");
@@ -360,6 +396,9 @@ pub(super) struct Today {
     side: Side,
     state: CoordinatorState,
     reported: Reported,
+    /// The board the coordinator publishes on; a copy of the flow shares it,
+    /// so what an update holds off is played without copies.
+    board: PhaseBoard,
     t0: Instant,
     down: Vec<Down>,
     /// The layer whose keys applied when the coordinator was told last.
@@ -442,7 +481,7 @@ impl Today {
     /// The same app and keyboard, with the run by the rules deciding.
     pub(super) fn by_rules(mut self, setup: &Setup) -> Self {
         self.side.app = setup.app_by_rules.clone();
-        let control = Control::new(self.side.clone(), PhaseBoard::default());
+        let control = Control::new(self.side.clone(), self.board.clone());
         self.rules = Some(Box::new(control));
         // The app's start makes a first pass.
         self.take_by_rules(Step::Command(Command::WorkflowChanged));
@@ -639,6 +678,18 @@ impl Today {
         self.workflow_changed();
     }
 
+    /// What the overlay's pill asks (`overlay::follow::name_profile`).
+    fn looks(&mut self) {
+        let keys = KeysNow {
+            workflow: Some(self.side.app.kept()),
+            layer: Some(self.side.layer()),
+            hold_threshold: Duration::from_millis(HOLD_MS),
+        };
+        let end = self.board.end_if_let_go(|| keys, self.at());
+        let end = end.map(|end| self.side.outcome(&self.side.binding, &end));
+        self.side.sees(Seen::WouldEnd(end));
+    }
+
     fn workflow_changed(&mut self) {
         self.told = self.side.app.layer_name();
         self.command(Command::WorkflowChanged);
@@ -655,6 +706,7 @@ impl Today {
 
 impl Flow for Today {
     fn begin(setup: &Setup) -> Self {
+        let board = PhaseBoard::default();
         Self {
             side: Side {
                 app: setup.app.clone(),
@@ -663,6 +715,7 @@ impl Flow for Today {
                 applied: HashMap::new(),
                 outcomes: setup.outcomes.clone(),
                 began: DEFAULT_PROFILE_ID.to_string(),
+                binding: String::new(),
                 opens: true,
                 cuts: true,
                 microphone: false,
@@ -670,11 +723,13 @@ impl Flow for Today {
                 instruction: false,
                 phase: DictationPhase::Idle,
                 breaks: false,
+                locked: false,
                 now: 0,
                 seen: Vec::new(),
             },
             state: CoordinatorState::new(),
-            reported: Reported::default(),
+            reported: Reported::on(board.clone()),
+            board,
             // Behind the real clock, which some steps still read.
             t0: Instant::now() - Duration::from_secs(1800),
             down: Vec::new(),
@@ -772,6 +827,33 @@ impl Flow for Today {
                 self.side.breaks = true;
                 self.command(Command::ToRest);
             }
+            What::ServiceEnds => {
+                let (_, values) = self.in_front();
+                let end = crate::start_keys::service_end(&values, false);
+                self.command(Command::Finish { end });
+            }
+            What::ServiceStarts => {
+                let (_, values) = self.in_front();
+                if let Some(binding_id) = crate::start_keys::service_start_binding(&values, false) {
+                    self.command(Command::StartLocked { binding_id });
+                }
+            }
+            What::CopyLast => self.command(Command::Finish { end: None }),
+            What::Button => self.command(Command::Finish {
+                end: Some(EndChoice::InsertOnly),
+            }),
+            What::PostProcesses => self.command(Command::FlowStep(FlowStep::PostProcessing)),
+            What::Inserting => self.command(Command::Inserting),
+            What::Inserted => self.command(Command::Inserted),
+            What::StartsHeld(true) => {
+                self.board.hold_starts_if_idle();
+            }
+            What::StartsHeld(false) => self.board.release_starts(),
+            What::Locked(locked) => {
+                self.side.locked = *locked;
+                self.side.app.locks(*locked);
+            }
+            What::Looks => self.looks(),
             What::Away | What::Waits => {}
         }
     }

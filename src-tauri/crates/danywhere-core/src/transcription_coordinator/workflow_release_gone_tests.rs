@@ -34,8 +34,7 @@ fn a_start_and_a_hold(platform: KeyPlatform, library: KeyboardImplementation) ->
 }
 
 fn exits_of(settings: &AppSettings, platform: KeyPlatform) -> Vec<Exit> {
-    KeptWorkflows::default()
-        .of(settings, platform, settings.keyboard_implementation)
+    workflow_for(false, settings, platform, settings.keyboard_implementation)
         .made
         .workflow
         .exits
