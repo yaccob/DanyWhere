@@ -689,7 +689,7 @@ impl CoordinatorState {
                 press,
             ) {
                 (BusyAction::Remember, Some(mut press)) => {
-                    if let Some(mode) = self.follow.drives_instruction(&input.hotkey_string) {
+                    if let Some(mode) = self.follow.drives_by_its_box(&input.hotkey_string) {
                         press.mode = mode;
                     }
                     debug!(
