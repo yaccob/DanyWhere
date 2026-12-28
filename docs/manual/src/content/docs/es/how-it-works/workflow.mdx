@@ -90,7 +90,7 @@ Un recuadro o un círculo se cambia allí donde está: haz clic en él y al lado
    - **El tiempo de pulsación,** en un recuadro con **mantener pulsado**: cuánto tiene que estar pulsada la tecla. **para todos** lo cambia en todos esos recuadros, **solo aquí** le da a este recuadro un tiempo propio.
    - **Los pasos:** están en el campo como en el recuadro, uno por línea. **×** quita un paso, las flechas lo mueven y **Añadir un paso** añade uno. Haz clic en un paso para ver qué hace y qué puedes ajustar en él.
    - **Adónde lleva:** elige otro estado en **Adónde lleva**, o haz clic en **Elegir en el diagrama** y luego en su círculo. Mientras eliges, el campo es una sola línea, para no tapar ningún círculo.
-   - **El recuadro mismo:** **Quitar salida** lo quita. Puedes quitar cualquier recuadro, también el último que termina una grabación. Sin el recuadro **soltar** de una tecla que mantienes pulsada, la grabación sigue después de soltarla, hasta que otra tecla la termina. Donde ya no lo hace ninguna tecla, el estado recibe un triángulo de advertencia, e **Insertar**, en el overlay y en el menú de la bandeja, termina la grabación con su texto.
+   - **El recuadro mismo:** **Quitar salida** lo quita. Puedes quitar cualquier recuadro, también el último de una rama o el último que termina una grabación. Lo que después ya no puede ocurrir desaparece con él, y la página lo nombra. Si ya ningún camino lleva fuera de un estado, **Volver al reposo** en el menú de la bandeja te saca de él; antes, cancela con <kbd>Esc</kbd> la grabación en curso. Sin el recuadro **soltar** de una tecla que mantienes pulsada, la grabación sigue después de soltarla, hasta que otra tecla la termina. Donde ya no lo hace ninguna tecla, el estado recibe un triángulo de advertencia, e **Insertar**, en el overlay y en el menú de la bandeja, termina la grabación con su texto.
    - En **Más** está lo que necesitas menos a menudo: el **Evento**, el nombre, los pasos que no están en ningún recuadro y las piezas.
 3. Cierra el campo con su cruz, con <kbd>Esc</kbd> o con un clic junto a los recuadros. Lo que hayas escrito en él se guarda.
 
@@ -100,16 +100,28 @@ El diagrama se queda donde está mientras trabajas: un cambio no mueve el recuad
 
 Apunta a un círculo y aparece un «+». Añade una salida a ese estado: una tecla y lo que hace. Lo mismo hacen el botón **Añadir una salida desde el estado …** en el campo de un recuadro y la tecla <kbd>N</kbd> en el diagrama.
 
-Para añadir un camino desde un estado, haz clic en su círculo, o en **Añadir una salida** junto al estado en la lista. Elige la tecla, qué hace y adónde lleva; con **Elegir en el diagrama** haces clic en el destino en el diagrama. **Añadir** guarda la salida. Lo que ofrece **Hace** depende del estado:
+Para añadir un camino desde un estado, haz clic en su círculo, o en **Añadir una salida** junto al estado en la lista. Elige la tecla, qué hace y adónde lleva; con **Elegir en el diagrama** haces clic en el destino en el diagrama. **Añadir** guarda la salida.
+
+En **Evento** eliges qué pasa con la tecla:
+
+- **tocar** significa pulsarla y soltarla enseguida; las dos cosas se añaden a la vez.
+- **pulsar** es solo el momento de pulsarla. Elígelo cuando mantener la tecla y soltarla deban hacer cosas distintas. Si lleva a un estado nuevo, allí decides qué pasa al soltarla.
+- **mantener pulsado** y **soltar** existen para una tecla que ya está pulsada en este estado. No se puede volver a pulsar; primero hay que soltarla.
+
+El reposo no empieza hasta que se sueltan todas las teclas. Si algo de lo que eliges no es posible, el formulario dice por qué y ofrece lo que puedes elegir en su lugar.
+
+Lo que ofrece **Hace** depende del estado:
 
 - **Mientras no se graba nada**, en reposo o en un estado al que una tecla solo cambia, la tecla cambia a otro estado o inicia una grabación de texto o de instrucción. Más en [Cambiar de estado con una tecla](#cambiar-de-estado-con-una-tecla).
-- **Durante una grabación** la salida no hace nada o hace lo que hace otra salida de ese estado. Si allí eliges **a un estado nuevo** en **Adónde lleva**, una parte propia debajo pide el camino del estado nuevo de vuelta al reposo; sin una tecla para ello, la página no guarda la salida. Una tecla que corta o termina una grabación tiene que hacer lo que hace una de las teclas existentes; si no, la página no la guarda. Desde entonces las dos comparten sus pasos: un paso o un prompt que cambies en una vale también para la otra.
+- **Durante una grabación** la salida la termina, solo lleva a otro estado o hace lo que hace otra tecla durante una grabación así. Los primeros finales de la lista son los habituales: insertar el texto tal como lo dictaste, o posprocesarlo antes. Son solo de esta salida. Si eliges un final que ya existe en el flujo de trabajo, los dos comparten desde entonces sus pasos: un paso o un prompt que cambies en uno vale también para el otro.
+
+Un **estado nuevo** en el que no hay ninguna tecla pulsada recibe a la vez su camino de vuelta: tocar la misma tecla, si no eliges otra.
 
 **Tiempo de pulsación (ms)** es cuánto tiene que estar pulsada una tecla antes de que cuente un recuadro con **mantener pulsado**. Admite de 50 a 3000 ms. Está en el campo de cada uno de esos recuadros y, para todo el flujo de trabajo, como **Umbral de pulsación** en **Valores predeterminados…**, en la pestaña **Tiempo**.
 
 Con los **comandos desde fuera**, otro programa o un script controla DanyWhere sin ninguna tecla, por ejemplo un atajo de tu escritorio o un botón de otro dispositivo. Inicia DanyWhere con `--toggle-transcription` o `--toggle-post-process`; en reposo eso inicia una grabación del texto, y en un estado donde se vea una grabación, la completa. Solo ocurre en los estados que tienen el comando. Un estado que añadas no tiene ninguno al principio: allí el comando no hace nada y la grabación continúa, hasta que añadas el comando o pulses una tecla que la complete. Su campo dice entonces «Un comando desde fuera no termina la grabación aquí.» El diagrama no los dibuja. Haz clic en un círculo y abre **Comandos desde fuera** al final de su campo: allí eliges el comando y adónde lleva, lo quitas o añades otro con **Añadir un comando**. Los comandos en estados que el diagrama no muestra están en el campo del estado 0, en una fila propia.
 
-Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual ni una tecla ni un comando externo lleva de vuelta al reposo, o una tecla haría dos cosas en un mismo estado. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
+Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual una tecla haría dos cosas en un mismo estado. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
 
 **Deshacer**, encima del diagrama, o <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) revierte tus cambios uno a uno, mientras sigas en la página. En cuanto eliges otra opción en **Post procesamiento**, Deshacer ya no revierte lo que cambiaste antes. **Imagen inicial**, en **Plantilla…**, vuelve al principio:
 
@@ -137,13 +149,13 @@ Para añadir un estado:
 1. Haz clic en el círculo **0** del diagrama, que es el reposo.
 2. Haz clic en **Elegir tecla** y pulsa la tecla que debe cambiar de estado, por ejemplo <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> en Windows y Linux). **Hace** ya dice **solo cambiar a otro estado**, y **Adónde lleva** dice **a un estado nuevo**.
 3. Ponle un nombre al estado en **Nombre del estado nuevo** si quieres, por ejemplo «Instrucciones».
-4. Haz clic en **Añadir**. Así se crean dos caminos: uno de ida y otro del estado nuevo de vuelta al reposo, con la misma tecla. Con **Elegir otra tecla** eliges antes otra para la vuelta.
+4. Haz clic en **Añadir**. Así se crean dos caminos: uno de ida y otro del estado nuevo de vuelta al reposo, con la misma tecla. Con **Elegir otra tecla**, junto a **Salir con**, eliges antes otra para la vuelta, y **De vuelta** dice adónde lleva.
 
 </Steps>
 
-Después dices qué hacen allí tus teclas: haz clic en el círculo del estado nuevo y añade una salida. Elige la tecla y, en **Hace**, **iniciar la grabación del texto** o **iniciar la grabación de la instrucción**. Adónde lleva la grabación decide qué rige después:
+Después dices qué hacen allí tus teclas: haz clic en el círculo del estado nuevo y añade una salida. Elige la tecla y, en **Hace**, **iniciar la grabación del texto** o **iniciar la grabación de la instrucción**. Por ejemplo, toca en reposo <kbd>⌥ Espacio</kbd> (<kbd>Ctrl+F8</kbd> en Windows y Linux) y llama «Dictar» al estado nuevo. Añade allí la barra espaciadora con **iniciar la grabación del texto**. Ahora la barra espaciadora dicta, pero solo allí. Adónde lleva la grabación decide qué rige después:
 
-- **a un estado nuevo**: la grabación termina con la misma tecla, y vuelves a tu estado. Así se mantiene durante varios dictados. **Termina como** dice qué pasa con el texto. Una rama así aún no puede tener un final propio: termina exactamente como uno de los que hay, y si cambias los pasos de ese final, cambian en los dos sitios.
+- **a un estado nuevo**: en el mismo formulario dices con qué termina la grabación (**Terminar con**), qué pasa después con el texto (**Después**) y dónde estás entonces (**De vuelta**). Se proponen la misma tecla, insertar y tu estado. Así se mantiene durante varios dictados.
 - a un estado existente: la grabación sigue como cualquier otra que lleva allí y termina como ella, casi siempre en reposo. Si ese estado supone una tecla mantenida, el campo lo dice y propone el estado donde la grabación sigue sin ella.
 
 **Como prefijo** usas un estado cuando cada una de sus teclas lleva fuera de él: primero <kbd>⌃F9</kbd>, luego <kbd>T</kbd>, y empieza una grabación de texto que termina en reposo. En un estado, una tecla puede ser también una sola letra; en reposo, en Windows y Linux, no. Mientras rige el estado no puedes escribir esa letra; el campo te dice cuál.

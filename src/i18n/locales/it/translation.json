@@ -3528,6 +3528,53 @@
         "commands": "Dall'esterno la termina anche: {{commands}}.",
         "note": "Negli stati contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
       },
+      "possible": {
+        "events": {
+          "tap": "toccare",
+          "press": "premere",
+          "time": "tenere premuto",
+          "release": "rilasciare"
+        },
+        "eventIs": {
+          "tap": "Premere il tasto e rilasciarlo subito.",
+          "press": "Solo il momento in cui si preme, quando tenere premuto il tasto e rilasciarlo devono fare cose diverse.",
+          "time": "Il tasto resta premuto finché non scade il tempo di pressione.",
+          "release": "Il tasto torna su."
+        },
+        "whichKey": "Tasto",
+        "stillDown": "{{keys}} è già premuto in questo stato e non si può premere di nuovo. Prima va rilasciato.",
+        "stillDownInstead": "Usa «rilasciare»",
+        "stillDownTaken": "{{keys}} è già premuto in questo stato e non si può premere di nuovo. Qui anche «rilasciare» ha già un riquadro.",
+        "openBox": "Apri quel riquadro",
+        "taken": "{{keys}} ha già un riquadro per questo in questo stato. Scegli un altro tasto o modifica quel riquadro.",
+        "restPress": "Il riposo inizia solo quando {{keys}} è stato rilasciato. Con «toccare» il rilascio è compreso.",
+        "restPressInstead": "Usa «toccare»",
+        "restKeys": "Il riposo inizia solo quando anche {{keys}} è stato rilasciato. Porta prima l'uscita a un nuovo stato e aggiungi lì il rilascio.",
+        "restKeysInstead": "Porta a un nuovo stato",
+        "tapped": "Pressione e rilascio di {{keys}} vengono aggiunti insieme.",
+        "newAfterTap": "Vale appena {{keys}} è stato premuto e rilasciato. Entrambe le cose vengono aggiunte insieme allo stato, e così anche il percorso di ritorno.",
+        "newState": "Il percorso di ritorno viene aggiunto insieme allo stato. Le altre uscite le aggiungi dopo, al cerchio del nuovo stato.",
+        "needsRelease": "Vale finché {{keys}} è premuto. Che cosa succede al rilascio lo decidi subito dopo.",
+        "leftBy": "Esci con: toccare {{keys}}",
+        "endedBy": "Termina con: toccare {{keys}}",
+        "thenText": "Poi",
+        "backTo": "Ritorno",
+        "textOnlyHistory": "solo nella cronologia",
+        "earlier": "con le dettature precedenti",
+        "asThere": "Come per «{{exit}}» {{circle}}",
+        "nameHere": "Nome di questo stato",
+        "severalNumbers": "Il diagramma mostra questo stato più volte, a seconda dei tasti che vi sono premuti.",
+        "nameWaits": "Non ancora salvato: esci dal campo o premi Invio.",
+        "nameStored": "Nome salvato.",
+        "rest": "Riposo",
+        "quoted": "«{{text}}»",
+        "removedWith": "Salvato. È sparito anche ciò che non può più succedere: {{exits}}. «Annulla modifica» lo ripristina.",
+        "refused": {
+          "keyStillDown": "Non salvato: {{keys}} è già premuto in quello stato e lì non si può premere di nuovo. Prima va rilasciato.",
+          "keyAlreadyHeld": "Non salvato: il tempo di pressione di {{keys}} è già scaduto in quello stato. Lì si può solo rilasciare.",
+          "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato."
+        }
+      },
       "addHere": {
         "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un'uscita, cioè un tasto e ciò che fa."
       }

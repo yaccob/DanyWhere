@@ -3528,6 +3528,53 @@
         "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
         "note": "Di keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
       },
+      "possible": {
+        "events": {
+          "tap": "ketuk",
+          "press": "tekan",
+          "time": "tahan",
+          "release": "lepas"
+        },
+        "eventIs": {
+          "tap": "Tekan tombol, lalu langsung lepas.",
+          "press": "Hanya saat ditekan, jika menahan dan melepas tombol harus melakukan hal yang berbeda.",
+          "time": "Tombol tetap ditekan sampai waktu tahan habis.",
+          "release": "Tombol naik kembali."
+        },
+        "whichKey": "Tombol",
+        "stillDown": "{{keys}} sudah ditekan dalam keadaan ini dan tidak bisa ditekan lagi. Tombol itu harus dilepas dulu.",
+        "stillDownInstead": "Pilih “lepas”",
+        "stillDownTaken": "{{keys}} sudah ditekan dalam keadaan ini dan tidak bisa ditekan lagi. Di sini “lepas” juga sudah punya kotak.",
+        "openBox": "Buka Kotak Itu",
+        "taken": "{{keys}} sudah punya kotak untuk itu dalam keadaan ini. Pilih tombol lain atau ubah kotak itu.",
+        "restPress": "Diam baru dimulai setelah {{keys}} dilepas. Pada “ketuk”, melepas sudah termasuk.",
+        "restPressInstead": "Pilih “ketuk”",
+        "restKeys": "Diam baru dimulai setelah {{keys}} juga dilepas. Arahkan dulu jalur keluar ke keadaan baru dan tambahkan pelepasannya di sana.",
+        "restKeysInstead": "Arahkan ke Keadaan Baru",
+        "tapped": "Menekan dan melepas {{keys}} ditambahkan sekaligus.",
+        "newAfterTap": "Berlaku setelah {{keys}} ditekan lalu dilepas. Keduanya ikut ditambahkan, begitu juga jalan kembalinya.",
+        "newState": "Jalan kembalinya ikut ditambahkan. Jalur keluar lain kamu tambahkan setelah itu pada lingkaran keadaan baru.",
+        "needsRelease": "Berlaku selama {{keys}} ditekan. Apa yang terjadi saat tombol dilepas kamu tentukan tepat setelah ini.",
+        "leftBy": "Keluar dengan: ketuk {{keys}}",
+        "endedBy": "Akhiri dengan: ketuk {{keys}}",
+        "thenText": "Setelah itu",
+        "backTo": "Kembali ke",
+        "textOnlyHistory": "hanya ke Riwayat",
+        "earlier": "dengan dikte sebelumnya",
+        "asThere": "Seperti pada “{{exit}}” di {{circle}}",
+        "nameHere": "Nama keadaan ini",
+        "severalNumbers": "Diagram menampilkan keadaan ini beberapa kali: menurut tombol mana yang sedang ditekan di sana.",
+        "nameWaits": "Belum tersimpan: tinggalkan kolom ini atau tekan Enter.",
+        "nameStored": "Nama tersimpan.",
+        "rest": "Diam",
+        "quoted": "“{{text}}”",
+        "removedWith": "Tersimpan. Yang tidak mungkin terjadi lagi ikut hilang: {{exits}}. “Urungkan” mengembalikannya.",
+        "refused": {
+          "keyStillDown": "Tidak disimpan: {{keys}} sudah ditekan dalam keadaan itu dan tidak bisa ditekan lagi di sana. Tombol itu harus dilepas dulu.",
+          "keyAlreadyHeld": "Tidak disimpan: waktu tahan {{keys}} sudah habis dalam keadaan itu. Di sana tombol itu hanya bisa dilepas.",
+          "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas."
+        }
+      },
       "addHere": {
         "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."
       }

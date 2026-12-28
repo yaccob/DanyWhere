@@ -3528,6 +3528,53 @@
         "commands": "Kívülről ez is befejezi: {{commands}}.",
         "note": "A figyelmeztető háromszöggel jelölt állapotokban egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
       },
+      "possible": {
+        "events": {
+          "tap": "koppintás",
+          "press": "lenyomás",
+          "time": "nyomva tartás",
+          "release": "felengedés"
+        },
+        "eventIs": {
+          "tap": "A billentyű lenyomása és azonnali felengedése.",
+          "press": "Csak a lenyomás, ha nyomva tartáskor és felengedéskor más-más dolognak kell történnie.",
+          "time": "A billentyű lenyomva marad, amíg a tartási idő le nem telik.",
+          "release": "A billentyű újra felemelkedik."
+        },
+        "whichKey": "Billentyű",
+        "stillDown": "A(z) {{keys}} ebben az állapotban már le van nyomva, és nem lehet még egyszer lenyomni. Előbb fel kell engedni.",
+        "stillDownInstead": "Felengedés",
+        "stillDownTaken": "A(z) {{keys}} ebben az állapotban már le van nyomva, és nem lehet még egyszer lenyomni. Itt már a „felengedés” is kapott dobozt.",
+        "openBox": "A doboz megnyitása",
+        "taken": "A(z) {{keys}} billentyűnek ebben az állapotban már van erre doboza. Válassz másik billentyűt, vagy módosítsd azt a dobozt.",
+        "restPress": "A nyugalom csak akkor kezdődik, amikor a(z) {{keys}} fel van engedve. A „koppintás” a felengedést is magában foglalja.",
+        "restPressInstead": "Koppintás",
+        "restKeys": "A nyugalom csak akkor kezdődik, amikor a(z) {{keys}} is fel van engedve. Vezesd a kimenetet előbb egy új állapotba, és ott add hozzá a felengedést.",
+        "restKeysInstead": "Új állapotba vezetés",
+        "tapped": "A(z) {{keys}} lenyomása és felengedése együtt kerül be.",
+        "newAfterTap": "Akkor lép érvénybe, amikor a(z) {{keys}} billentyűt lenyomták és felengedték. Mindkettő vele együtt kerül be, és a visszaút is.",
+        "newState": "A visszaút vele együtt kerül be. További kimeneteket ezután az új állapot körénél adsz hozzá.",
+        "needsRelease": "Addig érvényes, amíg a(z) {{keys}} le van nyomva. Hogy felengedéskor mi történjen, azt rögtön ezután adod meg.",
+        "leftBy": "Kilépés: koppintás erre: {{keys}}",
+        "endedBy": "Befejezés: koppintás erre: {{keys}}",
+        "thenText": "Utána",
+        "backTo": "Vissza ide:",
+        "textOnlyHistory": "csak az előzményekbe",
+        "earlier": "korábbi diktálásokkal",
+        "asThere": "Mint itt: „{{exit}}”, {{circle}}",
+        "nameHere": "Az állapot neve",
+        "severalNumbers": "Az ábra többször is mutatja ezt az állapotot: aszerint, hogy ott mely billentyűk vannak lenyomva.",
+        "nameWaits": "Még nincs mentve: lépj ki a mezőből, vagy nyomd meg az Entert.",
+        "nameStored": "A név mentve.",
+        "rest": "Nyugalom",
+        "quoted": "„{{text}}”",
+        "removedWith": "Mentve. Vele ment az is, ami már nem fordulhat elő: {{exits}}. A „Visszavonás” visszahozza.",
+        "refused": {
+          "keyStillDown": "Nincs mentve: a(z) {{keys}} abban az állapotban már le van nyomva, és ott nem lehet még egyszer lenyomni. Előbb fel kell engedni.",
+          "keyAlreadyHeld": "Nincs mentve: a(z) {{keys}} tartási ideje abban az állapotban már letelt. Ott már csak felengedni lehet.",
+          "restWithKeyDown": "Nincs mentve: a nyugalom csak akkor kezdődik, amikor a(z) {{keys}} fel van engedve. Vezesd a kimenetet előbb egy olyan állapotba, ahol felengedik."
+        }
+      },
       "addHere": {
         "hint": "Mutass egy körre, és megjelenik egy „+”: ott egy kimenetet ad hozzá, vagyis egy billentyűt és azt, amit az tesz."
       }

@@ -90,7 +90,7 @@ Einen Kasten oder Kreis änderst du dort, wo er ist: Klick ihn an, und daneben �
    - **Die Haltezeit,** an einem Kasten mit **festhalten**: wie lange die Taste unten bleiben muss. **für alle** ändert sie für jeden solchen Kasten, **nur hier** gibt diesem Kasten eine eigene.
    - **Die Schritte:** Sie stehen im Feld wie im Kasten, einer pro Zeile. **×** nimmt einen Schritt weg, die Pfeile verschieben ihn, und **Einen Schritt hinzufügen** fügt einen hinzu. Klick auf einen Schritt, und du siehst, was er tut und was du für ihn einstellen kannst.
    - **Das Ziel:** Wähl unter **Führt zu** einen anderen Zustand, oder klick auf **Im Diagramm wählen** und dann auf seinen Kreis. Solange du wählst, ist das Feld nur eine Zeile, damit es keinen Kreis verdeckt.
-   - **Den Kasten selbst:** **Ausgang entfernen** nimmt ihn weg. Du kannst jeden Kasten entfernen, auch den letzten, der eine Aufnahme beendet. Ohne den Kasten **loslassen** einer Haltetaste läuft die Aufnahme nach dem Loslassen weiter, bis eine andere Taste sie beendet. Wo das keine Taste mehr tut, bekommt der Zustand ein Warndreieck, und **Einfügen** im Overlay und im Tray-Menü beendet die Aufnahme mit ihrem Text.
+   - **Den Kasten selbst:** **Ausgang entfernen** nimmt ihn weg. Du kannst jeden Kasten entfernen, auch den letzten eines Zweigs oder den letzten, der eine Aufnahme beendet. Was danach nicht mehr vorkommen kann, verschwindet mit, und die Seite nennt es. Führt aus einem Zustand kein Weg mehr hinaus, bringt dich **Zurück in die Ruhe** im Tray-Menü heraus; eine laufende Aufnahme brichst du vorher mit <kbd>Esc</kbd> ab. Ohne den Kasten **loslassen** einer Haltetaste läuft die Aufnahme nach dem Loslassen weiter, bis eine andere Taste sie beendet. Wo das keine Taste mehr tut, bekommt der Zustand ein Warndreieck, und **Einfügen** im Overlay und im Tray-Menü beendet die Aufnahme mit ihrem Text.
    - Unter **Mehr** steht, was du seltener brauchst: das **Ereignis**, der Name, die Schritte, die in keinem Kasten stehen, und die Bausteine.
 3. Schließ das Feld mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick neben die Kästen. Was du darin getippt hast, wird gespeichert.
 
@@ -100,16 +100,28 @@ Das Diagramm bleibt beim Ändern, wo es ist: Weder rückt der Kasten, an dem du 
 
 Zeig auf einen Kreis, und ein „+“ erscheint. Damit fügst du dem Zustand einen Ausgang hinzu: eine Taste und was sie bewirkt. Denselben Weg gehen der Knopf **Ausgang von Zustand … hinzufügen** im Feld eines Kastens und die Taste <kbd>N</kbd> im Diagramm.
 
-Um einen Weg aus einem Zustand hinzuzufügen, klick auf seinen Kreis oder in der Liste auf **Ausgang hinzufügen** neben dem Zustand. Wähl die Taste, was sie bewirkt und wohin sie führt; mit **Im Diagramm wählen** klickst du das Ziel dort an. **Hinzufügen** speichert den Ausgang. Was unter **Bewirkt** steht, hängt vom Zustand ab:
+Um einen Weg aus einem Zustand hinzuzufügen, klick auf seinen Kreis oder in der Liste auf **Ausgang hinzufügen** neben dem Zustand. Wähl die Taste, was sie bewirkt und wohin sie führt; mit **Im Diagramm wählen** klickst du das Ziel dort an. **Hinzufügen** speichert den Ausgang.
+
+Unter **Ereignis** wählst du, was mit der Taste geschieht:
+
+- **antippen** heißt drücken und gleich wieder loslassen; beides wird zusammen angelegt.
+- **niederdrücken** ist das Drücken allein. Nimm es, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll. Führt es zu einem neuen Zustand, legst du dort fest, was beim Loslassen geschieht.
+- **festhalten** und **loslassen** gibt es für eine Taste, die in diesem Zustand schon unten ist. Noch einmal drücken lässt sie sich nicht; zuerst muss sie losgelassen werden.
+
+Die Ruhe beginnt erst, wenn alle Tasten losgelassen sind. Geht etwas nicht, was du gewählt hast, sagt das Formular, warum, und bietet an, was du stattdessen nehmen kannst.
+
+Was unter **Bewirkt** steht, hängt vom Zustand ab:
 
 - **Ohne laufende Aufnahme**, also in der Ruhe oder in einem Zustand, zu dem eine Taste nur umschaltet, wechselt die Taste den Zustand oder startet eine Text- oder Anweisungsaufnahme. Mehr dazu steht unter [Mit einer Taste umschalten](#mit-einer-taste-umschalten).
-- **Während einer Aufnahme** tut der Ausgang nichts oder das, was ein anderer Ausgang dieses Zustands tut. Wählst du dort unter **Führt zu** **einem neuen Zustand**, fragt ein abgesetzter Teil darunter nach dem Weg vom neuen Zustand zurück in die Ruhe; ohne eine Taste dafür speichert die Seite ihn nicht. Eine Taste, die eine Aufnahme schneidet oder beendet, muss tun, was eine der vorhandenen Tasten tut; sonst speichert die Seite sie nicht. Beide teilen sich von da an ihre Schritte: Ein Schritt oder ein Prompt, den du an der einen änderst, gilt auch für die andere.
+- **Während einer Aufnahme** beendet der Ausgang sie, führt nur in einen anderen Zustand oder tut, was eine andere Taste während einer solchen Aufnahme tut. Vorn in der Liste stehen die gewöhnlichen Enden: den Text einfügen, wie du ihn gesprochen hast, oder ihn vorher nachbearbeiten. Sie gelten nur für diesen Ausgang. Wählst du ein Ende, das es im Workflow schon gibt, teilen sich beide von da an ihre Schritte: Ein Schritt oder ein Prompt, den du an dem einen änderst, gilt auch für das andere.
+
+Ein **neuer Zustand**, in dem keine Taste unten ist, bekommt seinen Weg zurück gleich mit: Antippen derselben Taste, wenn du keine andere wählst.
 
 **Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow als **Halte-Schwellenwert** unter **Vorgaben …** im Reiter **Zeit**.
 
 Mit **Befehlen von außen** steuert ein anderes Programm oder ein Skript DanyWhere ohne Taste, etwa ein Tastenkürzel deines Desktops oder ein Knopf an einem anderen Gerät. Es startet DanyWhere mit `--toggle-transcription` oder `--toggle-post-process`; in der Ruhe beginnt damit eine Textaufnahme, und in einem Zustand, in dem eine Aufnahme zu sehen ist, wird sie abgeschlossen. Das gilt nur in Zuständen, die den Befehl haben. Ein Zustand, den du hinzufügst, hat zuerst keinen: Dort bewirkt der Befehl nichts und die Aufnahme läuft weiter, bis du den Befehl hinzufügst oder eine Taste drückst, die sie beendet. In seinem Feld steht dann „Ein Befehl von außen beendet die Aufnahme hier nicht.“ Das Diagramm zeichnet sie nicht. Klick auf einen Kreis und öffne am Ende seines Feldes **Befehle von außen**: Dort wählst du den Befehl und wohin er führt, entfernst ihn oder fügst mit **Befehl hinzufügen** einen hinzu. Befehle in Zuständen, die das Diagramm nicht zeigt, stehen im Feld von Zustand 0 in einer eigenen Zeile.
 
-Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der weder eine Taste noch ein Befehl von außen zurück zur Ruhe führt oder eine Taste in einem Zustand zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
+Die Schritte, die jedes Ende ausmachen, bleiben grau und lassen sich nicht wegnehmen. Die Seite lehnt eine Änderung ab, nach der eine Taste in einem Zustand zwei Dinge täte. Ein Schritt **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
 
 **Rückgängig** über dem Diagramm oder <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. Triffst du unter **Nachbearbeitung** eine andere Wahl, nimmt Rückgängig nicht mehr zurück, was du davor geändert hast. **Ausgangsbild**, unter **Vorlage …**, geht zum Anfang zurück:
 
@@ -137,13 +149,13 @@ So legst du einen Zustand an:
 1. Klick im Diagramm auf den Kreis **0**, die Ruhe.
 2. Klick auf **Taste wählen** und drück die Taste, die umschalten soll, etwa <kbd>⌃F9</kbd> (<kbd>Strg+F9</kbd> unter Windows und Linux). **Bewirkt** steht schon auf **nur in einen anderen Zustand wechseln** und **Führt zu** auf **einem neuen Zustand**.
 3. Gib dem Zustand unter **Name des neuen Zustands** einen Namen, wenn du magst, etwa „Anweisungen“.
-4. Klick auf **Hinzufügen**. Damit entstehen zwei Wege: einer hin und einer vom neuen Zustand zurück in die Ruhe, mit derselben Taste. Mit **Andere Taste wählen** nimmst du für den Rückweg vorher eine andere.
+4. Klick auf **Hinzufügen**. Damit entstehen zwei Wege: einer hin und einer vom neuen Zustand zurück in die Ruhe, mit derselben Taste. Mit **Andere Taste wählen** neben **Verlassen mit** nimmst du für den Rückweg vorher eine andere, und **Zurück zu** sagt, wohin er führt.
 
 </Steps>
 
-Dann sagst du, was deine Tasten dort tun: Klick auf den Kreis des neuen Zustands und füg einen Ausgang hinzu. Wähl die Taste und unter **Bewirkt** **Textaufnahme starten** oder **Anweisungsaufnahme starten**. Wohin die Aufnahme führt, entscheidet, was danach gilt:
+Dann sagst du, was deine Tasten dort tun: Klick auf den Kreis des neuen Zustands und füg einen Ausgang hinzu. Wähl die Taste und unter **Bewirkt** **Textaufnahme starten** oder **Anweisungsaufnahme starten**. Ein Beispiel: Tipp in der Ruhe <kbd>⌥ Leertaste</kbd> (<kbd>Strg+F8</kbd> unter Windows und Linux) an und nenn den neuen Zustand „Diktieren“. Füg dort die Leertaste mit **Textaufnahme starten** hinzu. Nun diktiert die Leertaste, aber nur dort. Wohin die Aufnahme führt, entscheidet, was danach gilt:
 
-- zu **einem neuen Zustand**: Die Aufnahme endet mit derselben Taste, und du bist wieder in deinem Zustand. So bleibt er über mehrere Diktate. **Endet wie** sagt, was mit dem Text geschieht. Einen eigenen Schluss kann so ein Zweig noch nicht haben: Er endet genau wie einer der vorhandenen, und wenn du dessen Schritte änderst, ändern sie sich an beiden Stellen.
+- zu **einem neuen Zustand**: Im selben Formular sagst du, womit die Aufnahme endet (**Beenden mit**), was danach mit dem Text geschieht (**Danach**) und wo du dann bist (**Zurück zu**). Vorgeschlagen sind dieselbe Taste, das Einfügen und dein Zustand. So bleibt er über mehrere Diktate.
 - zu einem vorhandenen Zustand: Die Aufnahme läuft weiter wie jede andere, die dorthin führt, und endet wie sie, meist in der Ruhe. Setzt er eine gehaltene Taste voraus, sagt das Feld es und schlägt den Zustand vor, in dem die Aufnahme ohne sie weiterläuft.
 
 **Als Präfix** benutzt du einen Zustand, wenn jede seiner Tasten aus ihm hinausführt: erst <kbd>⌃F9</kbd>, dann <kbd>T</kbd>, und eine Textaufnahme beginnt, die in der Ruhe endet. In einem Zustand darf eine Taste auch ein einzelner Buchstabe sein, in der Ruhe unter Windows und Linux nicht. Solange der Zustand gilt, kannst du diesen Buchstaben nicht tippen; das Feld sagt dir, welchen.

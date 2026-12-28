@@ -3528,6 +3528,53 @@
         "commands": "Od zunaj ga konča tudi: {{commands}}.",
         "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
       },
+      "possible": {
+        "events": {
+          "tap": "kratek pritisk",
+          "press": "pritisk",
+          "time": "držanje",
+          "release": "spustitev"
+        },
+        "eventIs": {
+          "tap": "Tipko pritisneš in takoj spustiš.",
+          "press": "Samo pritisk, kadar naj se ob držanju in ob spustitvi tipke zgodi vsakič kaj drugega.",
+          "time": "Tipka ostane pritisnjena, dokler ne mine čas držanja.",
+          "release": "Tipka se spet dvigne."
+        },
+        "whichKey": "Tipka",
+        "stillDown": "{{keys}} je v tem stanju že pritisnjena in je ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
+        "stillDownInstead": "Spustitev",
+        "stillDownTaken": "{{keys}} je v tem stanju že pritisnjena in je ni mogoče pritisniti še enkrat. Tudi »spustitev« tu že ima okvir.",
+        "openBox": "Odpri ta okvir",
+        "taken": "{{keys}} ima v tem stanju za to že okvir. Izberi drugo tipko ali spremeni tisti okvir.",
+        "restPress": "Mirovanje se začne šele, ko je {{keys}} spuščena. »kratek pritisk« spustitev že vključuje.",
+        "restPressInstead": "Kratek pritisk",
+        "restKeys": "Mirovanje se začne šele, ko je spuščena tudi {{keys}}. Izhod najprej spelji v novo stanje in tam dodaj spustitev.",
+        "restKeysInstead": "Vodi v novo stanje",
+        "tapped": "Pritisk in spustitev tipke {{keys}} se dodata skupaj.",
+        "newAfterTap": "Velja, ko je tipka {{keys}} pritisnjena in spet spuščena. Oboje se doda zraven, prav tako pot nazaj.",
+        "newState": "Pot nazaj se doda zraven. Druge izhode dodaš potem pri krogu novega stanja.",
+        "needsRelease": "Velja, dokler je {{keys}} pritisnjena. Kaj se zgodi ob spustitvi, določiš takoj zatem.",
+        "leftBy": "Zapusti s: kratek pritisk na {{keys}}",
+        "endedBy": "Končaj s: kratek pritisk na {{keys}}",
+        "thenText": "Nato",
+        "backTo": "Nazaj v",
+        "textOnlyHistory": "samo v zgodovino",
+        "earlier": "s prejšnjimi narekovanji",
+        "asThere": "Kot pri »{{exit}}« v {{circle}}",
+        "nameHere": "Ime tega stanja",
+        "severalNumbers": "Diagram kaže to stanje večkrat: glede na to, katere tipke so tam pritisnjene.",
+        "nameWaits": "Še ni shranjeno: zapusti polje ali pritisni Enter.",
+        "nameStored": "Ime je shranjeno.",
+        "rest": "Mirovanje",
+        "quoted": "»{{text}}«",
+        "removedWith": "Shranjeno. Odstranjeno je bilo tudi tisto, kar se ne more več zgoditi: {{exits}}. »Razveljavi« to vrne.",
+        "refused": {
+          "keyStillDown": "Ni shranjeno: {{keys}} je v tistem stanju že pritisnjena in je tam ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
+          "keyAlreadyHeld": "Ni shranjeno: čas držanja tipke {{keys}} je v tistem stanju že minil. Tam jo je mogoče samo še spustiti.",
+          "restWithKeyDown": "Ni shranjeno: mirovanje se začne šele, ko je {{keys}} spuščena. Izhod najprej spelji v stanje, v katerem se spusti."
+        }
+      },
       "addHere": {
         "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
       }

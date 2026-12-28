@@ -3528,6 +3528,53 @@
         "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
         "note": "Ở các trạng thái có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
       },
+      "possible": {
+        "events": {
+          "tap": "nhấn nhanh",
+          "press": "nhấn",
+          "time": "giữ",
+          "release": "nhả"
+        },
+        "eventIs": {
+          "tap": "Nhấn phím rồi nhả ra ngay.",
+          "press": "Chỉ riêng lúc nhấn, khi giữ phím và nhả phím cần làm những việc khác nhau.",
+          "time": "Phím vẫn được nhấn cho đến khi hết thời gian giữ.",
+          "release": "Phím bật lên trở lại."
+        },
+        "whichKey": "Phím",
+        "stillDown": "{{keys}} đang được nhấn sẵn trong trạng thái này nên không thể nhấn thêm lần nữa. Trước tiên phải nhả phím ra.",
+        "stillDownInstead": "Chọn “nhả”",
+        "stillDownTaken": "{{keys}} đang được nhấn sẵn trong trạng thái này nên không thể nhấn thêm lần nữa. Ở đây “nhả” cũng đã có một ô.",
+        "openBox": "Mở ô đó",
+        "taken": "{{keys}} đã có một ô cho việc đó trong trạng thái này. Hãy chọn phím khác hoặc thay đổi ô đó.",
+        "restPress": "Trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Với “nhấn nhanh”, việc nhả phím đã được tính vào.",
+        "restPressInstead": "Chọn “nhấn nhanh”",
+        "restKeys": "Trạng thái nghỉ chỉ bắt đầu khi đã nhả cả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mới rồi thêm việc nhả phím ở đó.",
+        "restKeysInstead": "Dẫn đến trạng thái mới",
+        "tapped": "Việc nhấn và nhả {{keys}} được thêm cùng nhau.",
+        "newAfterTap": "Trạng thái này có hiệu lực sau khi {{keys}} được nhấn rồi nhả ra. Cả hai được thêm cùng với nó, và cả đường quay về.",
+        "newState": "Đường quay về được thêm cùng với nó. Sau đó bạn thêm các lối ra khác tại vòng tròn của trạng thái mới.",
+        "needsRelease": "Trạng thái này có hiệu lực khi {{keys}} đang được nhấn. Điều gì xảy ra khi nhả phím, bạn đặt ngay sau đây.",
+        "leftBy": "Rời đi bằng: nhấn nhanh {{keys}}",
+        "endedBy": "Kết thúc bằng: nhấn nhanh {{keys}}",
+        "thenText": "Sau đó",
+        "backTo": "Quay về",
+        "textOnlyHistory": "chỉ vào Lịch sử",
+        "earlier": "kèm các lần đọc trước",
+        "asThere": "Như ở “{{exit}}” trong {{circle}}",
+        "nameHere": "Tên của trạng thái này",
+        "severalNumbers": "Sơ đồ hiển thị trạng thái này nhiều lần, tùy theo những phím nào đang được nhấn ở đó.",
+        "nameWaits": "Chưa lưu: hãy rời khỏi ô nhập hoặc nhấn Enter.",
+        "nameStored": "Đã lưu tên.",
+        "rest": "Nghỉ",
+        "quoted": "“{{text}}”",
+        "removedWith": "Đã lưu. Những gì không thể xảy ra nữa cũng mất theo: {{exits}}. “Hoàn tác” sẽ đưa chúng trở lại.",
+        "refused": {
+          "keyStillDown": "Chưa lưu: {{keys}} đang được nhấn sẵn trong trạng thái đó nên không thể nhấn thêm lần nữa ở đó. Trước tiên phải nhả phím ra.",
+          "keyAlreadyHeld": "Chưa lưu: thời gian giữ của {{keys}} đã hết trong trạng thái đó. Ở đó chỉ còn có thể nhả phím.",
+          "restWithKeyDown": "Chưa lưu: trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mà ở đó phím được nhả ra."
+        }
+      },
       "addHere": {
         "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một lối ra ở đó, tức là một phím và việc phím đó làm."
       }

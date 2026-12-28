@@ -3528,6 +3528,53 @@
         "commands": "Des de fora també l'acaba: {{commands}}.",
         "note": "Als estats marcats amb un triangle d'avís cap tecla no acaba l'enregistrament amb el seu text. «{{insert}}», a la finestra superposada i al menú de la safata, sí."
       },
+      "possible": {
+        "events": {
+          "tap": "tocar",
+          "press": "prémer",
+          "time": "mantenir premut",
+          "release": "deixar anar"
+        },
+        "eventIs": {
+          "tap": "Prémer la tecla i deixar-la anar de seguida.",
+          "press": "Només el moment de prémer, quan mantenir la tecla premuda i deixar-la anar han de fer coses diferents.",
+          "time": "La tecla queda premuda fins que s'acaba el temps de manteniment.",
+          "release": "La tecla torna a pujar."
+        },
+        "whichKey": "Tecla",
+        "stillDown": "{{keys}} ja està premuda en aquest estat i no es pot tornar a prémer. Primer cal deixar-la anar.",
+        "stillDownInstead": "Tria «deixar anar»",
+        "stillDownTaken": "{{keys}} ja està premuda en aquest estat i no es pot tornar a prémer. Aquí «deixar anar» també té ja un requadre.",
+        "openBox": "Obre el requadre",
+        "taken": "{{keys}} ja té un requadre per a això en aquest estat. Tria una altra tecla o canvia aquell requadre.",
+        "restPress": "El repòs no comença fins que es deixa anar {{keys}}. Amb «tocar», deixar-la anar ja hi va inclòs.",
+        "restPressInstead": "Tria «tocar»",
+        "restKeys": "El repòs no comença fins que també es deixa anar {{keys}}. Porta primer la sortida a un estat nou i afegeix-hi l'acció de deixar anar.",
+        "restKeysInstead": "Porta a un estat nou",
+        "tapped": "Prémer {{keys}} i deixar-la anar s'afegeixen alhora.",
+        "newAfterTap": "Val quan s'ha premut {{keys}} i s'ha deixat anar. Totes dues coses s'afegeixen amb ell, i també el camí de tornada.",
+        "newState": "El camí de tornada s'afegeix amb ell. Les altres sortides les afegeixes després al cercle de l'estat nou.",
+        "needsRelease": "Val mentre {{keys}} està premuda. Què passa en deixar-la anar ho decideixes tot seguit.",
+        "leftBy": "Surt amb: tocar {{keys}}",
+        "endedBy": "Acaba amb: tocar {{keys}}",
+        "thenText": "Després",
+        "backTo": "De tornada",
+        "textOnlyHistory": "només a l'historial",
+        "earlier": "amb dictats anteriors",
+        "asThere": "Com a «{{exit}}» a {{circle}}",
+        "nameHere": "Nom d'aquest estat",
+        "severalNumbers": "El diagrama mostra aquest estat diverses vegades, segons quines tecles hi estan premudes.",
+        "nameWaits": "Encara no desat: surt del camp o prem Retorn.",
+        "nameStored": "Nom desat.",
+        "rest": "Repòs",
+        "quoted": "«{{text}}»",
+        "removedWith": "Desat. Amb això ha desaparegut el que ja no pot passar: {{exits}}. «Desfés» ho recupera.",
+        "refused": {
+          "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
+          "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
+          "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar."
+        }
+      },
       "addHere": {
         "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
       }
