@@ -311,6 +311,38 @@ describe("what can happen to a key", () => {
     ).toBe(1);
   });
 
+  test("led with a key down to a state that doesn't let go of it, it is the program that says no, before one adds it", async () => {
+    const asked: string[] = [];
+    for (const answer of ["rest-with-key-down:f9", "breaks:no-way-to-rest"]) {
+      await show(made(TAPPED, DICTATE));
+      mockCommand("checkWorkflowEdit", async (_scope, edit) => {
+        asked.push(JSON.stringify(edit));
+        return answer;
+      });
+      await openAt(0);
+      await key("F9");
+      // Tapped it is up again there, and into a new state its release comes
+      // next: neither has to be asked.
+      await choose(TARGET, "state 2 · Dictate");
+      await settle();
+      expect(says()).toEqual([]);
+      expect(addButton().disabled).toBe(false);
+      await choose(EVENT, "press down");
+      expect(asked.length).toBe(0);
+      await choose(TARGET, "state 2 · Dictate");
+      await settle();
+      expect(asked.length).toBe(1);
+      expect(says()).toEqual([
+        "Rest begins only once F9 is let go of too. Lead to a new state first and add the letting go there.",
+      ]);
+      expect(addButton().disabled).toBe(true);
+      await click(form().getByRole("button", { name: "Lead to a New State" }));
+      expect(says()).toEqual([]);
+      expect(addButton().disabled).toBe(false);
+      asked.length = 0;
+    }
+  });
+
   test("of several keys that are down exactly those are offered", async () => {
     await show(
       made(

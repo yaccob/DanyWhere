@@ -32,8 +32,10 @@ import {
   NOTHING_CHOSEN,
   targetsOf,
   waysBackTo,
+  type Impossible,
   type StateExit,
 } from "./stateExit";
+import { useRefusal } from "./useRefusal";
 import { TakesFromTyping } from "./TakesFromTyping";
 
 const P = "settings.workflow.possible";
@@ -56,6 +58,7 @@ export const StateExitField: React.FC<
   circle,
   editing,
   drawn,
+  scope,
   os,
   onEdit,
   picking,
@@ -100,7 +103,16 @@ export const StateExitField: React.FC<
   const now = filled(editing, from, form);
   const { on, keys, back } = now;
   const { name } = form;
-  const why = impossible(editing, from, form);
+  const edit = addingOf(editing, from, form);
+  // A key that stays down where there is a state already: what lets go of it
+  // from there on, the program knows.
+  const leads = now.to !== NEW && now.to !== "0" && now.down.length > 0;
+  const refused = useRefusal(scope, leads ? edit : null);
+  const why: Impossible | null =
+    impossible(editing, from, form) ??
+    (refused === null || !RESTLESS.test(refused)
+      ? null
+      : { kind: "restKeys", keys: now.down });
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
   const choosesKey = on === "tap" || on === "press";
@@ -111,9 +123,8 @@ export const StateExitField: React.FC<
     setForm(NOTHING_CHOSEN);
     onClose();
   };
-  const edit = addingOf(editing, from, form);
   const add = async () => {
-    if (!edit || !(await onEdit(edit))) return;
+    if (!edit || why || !(await onEdit(edit))) return;
     onAdded({
       from,
       on: on === "tap" ? "press" : on,
@@ -341,7 +352,11 @@ export const StateExitField: React.FC<
       )}
       {/* In sight however long the form is and wherever one scrolled it. */}
       <div className="sticky bottom-0 z-10 -mb-2 flex flex-wrap gap-2 bg-background pt-1 pb-2">
-        <Button size="sm" disabled={!edit} onClick={() => void add()}>
+        <Button
+          size="sm"
+          disabled={!edit || why !== null}
+          onClick={() => void add()}
+        >
           {t("settings.workflow.edit.addConfirm")}
         </Button>
         <Button variant="secondary" size="sm" onClick={over}>
@@ -351,5 +366,8 @@ export const StateExitField: React.FC<
     </div>
   );
 };
+
+/** The refusals of a way on which a key stays down for good. */
+const RESTLESS = /^(rest-with-key-down:|breaks:.*no-way-to-rest)/;
 
 const NO_PROMPTS: { id: string; name: string }[] = [];

@@ -93,9 +93,13 @@ fn is_to_be_continued(
     let states = keys_at(&on_the_way);
     let is_begun = |circle: u32| {
         let a_key_down = |state: &KeysAt| state.circle == circle && !state.down.is_empty();
+        // The walk forgets a key nothing waits for: one held into the state
+        // is down in it all the same.
+        let mut into = changed.exits.iter().filter(|exit| exit.to == circle);
+        let held_into = into.any(|exit| exit.on == On::Time);
         !known.contains(&circle)
             && changed.exits_from(circle).next().is_none()
-            && states.iter().any(a_key_down)
+            && (held_into || states.iter().any(a_key_down))
     };
     let (mut seen, mut open) = (HashSet::from([*circle]), vec![*circle]);
     while let Some(from) = open.pop() {

@@ -246,6 +246,7 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     cancel_keys: "escape",
     keys_unheard: null,
     without_end: [],
+    no_way_to_rest: [],
   } as unknown as WorkflowView;
 };
 
