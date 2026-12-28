@@ -48,7 +48,7 @@ src-tauri/crates/danywhere-storage/settings-files/*/defaults.json
 # Requests as the app sends them, held byte for byte by a test
 src-tauri/src/sharplight_post_process/instruction_alone_*body.json
 
-# The rules of a workflow, the factory's workflow and their cases: one line each
+# The rules of a workflow, the factories' workflows and their cases: one line each
 src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json
 src-tauri/crates/danywhere-core/src/workflow/workflow-rules.schema.json
 src-tauri/crates/danywhere-core/src/workflow/factory-macos.json

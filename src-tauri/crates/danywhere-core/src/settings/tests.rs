@@ -698,10 +698,9 @@ fn salvage_of_non_object_store_falls_back_to_defaults() {
         serde_json::json!([1, 2, 3]),
     ] {
         let salvaged = salvage_settings(&stored);
-        assert_eq!(
-            serde_json::to_value(&salvaged).unwrap(),
-            default_settings_json()
-        );
+        let mut expected = default_settings_json();
+        delete_nothing_in(&mut expected);
+        assert_eq!(serde_json::to_value(&salvaged).unwrap(), expected);
     }
 }
 

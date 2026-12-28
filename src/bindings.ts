@@ -1239,6 +1239,15 @@ async editWorkflow(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowEdite
 }
 },
 /**
+ * DanyWhere: why `edit_workflow` wouldn't take `edit` now, by the refusal's
+ * code, `None` where it would; nothing is stored
+ * (`danywhere_core::workflow::page::refusal`). Async and on a thread for
+ * blocking work, as `get_workflow_view` is.
+ */
+async checkWorkflowEdit(scope: Scope, edit: JsonValue) : Promise<string | null> {
+    return await TAURI_INVOKE("check_workflow_edit", { scope, edit });
+},
+/**
  * DanyWhere: the circle without a recording the workflow whose keys apply
  * is in now, for a window that opens (`WorkflowCircleChanged` tells every
  * later change).
@@ -8319,8 +8328,8 @@ total_bytes: number;
  */
 protected_bytes: number }
 /**
- * What a storage limit would delete now, for the question before it is
- * chosen.
+ * What a storage limit would delete now if every clearing under way were
+ * taken back, for the question before it is chosen.
  */
 export type RecordingsOverLimit = { 
 /**

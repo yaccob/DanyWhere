@@ -90,7 +90,10 @@ fn dead_in(drawing: &Drawing) -> Vec<u32> {
 /// Whether `state` is one without a way to rest in `after`, where it has to
 /// be drawn still.
 fn is_dead_in(state: &WorkflowState, after: &Drawing) -> bool {
-    let same = |other: &WorkflowState| other.circle == state.circle && other.held == state.held;
+    // A key the added exit waits for is named there only since.
+    let same = |other: &WorkflowState| {
+        other.circle == state.circle && state.held.iter().all(|key| other.held.contains(key))
+    };
     !after.diagram.states.iter().any(same)
         || dead_in(after)
             .iter()

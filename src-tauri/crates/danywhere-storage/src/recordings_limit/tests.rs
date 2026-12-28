@@ -202,20 +202,79 @@ fn a_recording_under_way_is_neither_counted_nor_deleted() {
     assert!(h.files().contains("handy-under-way.opus"));
 }
 
-/// Hidden by a deletion that "Undo" can still take back.
+/// Hidden by a deletion that "Undo" can still take back: the question counts
+/// it, choosing the limit leaves it alone, and what the next dictation
+/// deletes after the "Undo" was counted.
 #[test]
-fn a_hidden_entry_is_neither_counted_nor_loses_its_recording() {
+fn a_hidden_entry_is_counted_but_keeps_its_recording_while_it_is_hidden() {
     let h = open();
     let hidden = h.dictation(T0, 60 * MB);
     let old = h.dictation(T0 + 1, 60 * MB);
-    h.dictation(T0 + 2, 60 * MB);
+    let newest = h.dictation(T0 + 2, 60 * MB);
     let batch = h.hide(hidden);
-    assert_eq!(h.count(RecordingStorageLimit::Mb100), over(1, T0 + 1));
+    let (files, rows) = (h.files(), h.rows());
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), over(2, T0));
+    assert_eq!(
+        (h.files(), h.rows()),
+        (files, rows),
+        "counting touches nothing"
+    );
     h.choose(RecordingStorageLimit::Mb100);
     assert!(h.has_file(hidden) && !h.has_file(old));
-    // Back again, it counts again.
     h.history.undo_clearing(batch).unwrap();
     assert_eq!(h.count(RecordingStorageLimit::Mb100), over(1, T0));
+    h.history.apply_limits();
+    assert!(!h.has_file(hidden) && h.has_file(newest));
+}
+
+/// The limit would delete nothing now, only once the entry is back.
+#[test]
+fn a_hidden_entry_alone_makes_the_question_come() {
+    let h = open();
+    let hidden = h.dictation(T0, 60 * MB);
+    h.dictation(T0 + 1, 60 * MB);
+    let batch = h.hide(hidden);
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), over(1, T0));
+    // Over for good, it counts no more.
+    h.history.finish_clearing(batch).unwrap();
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), NOTHING);
+}
+
+/// A clearing of recordings only marks them removed until its end.
+#[test]
+fn hidden_recordings_of_entries_that_stay_are_counted_too() {
+    let h = open();
+    h.dictation(T0, 60 * MB);
+    let both = h.dictation(T0 + 1, 60 * MB);
+    h.dictation(T0 + 2, 60 * MB);
+    let recordings = h
+        .history
+        .hide_for_clearing(&ClearRequest {
+            scope: ClearScope::All,
+            include_saved: true,
+            recordings_only: true,
+            counted_up_to: None,
+        })
+        .unwrap()
+        .expect("hidden")
+        .batch;
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), over(2, T0));
+    // An entry hidden after its recording counts once.
+    h.hide(both);
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), over(2, T0));
+    h.history.finish_clearing(recordings).unwrap();
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), NOTHING);
+}
+
+/// One with ★ takes its space but doesn't go, hidden or not.
+#[test]
+fn a_hidden_starred_entry_only_takes_its_space() {
+    let h = open();
+    let starred = h.entry(T0, 90 * MB, true, None);
+    h.dictation(T0 + 1, 60 * MB);
+    h.dictation(T0 + 2, 5 * MB);
+    h.hide(starred);
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), over(1, T0 + 1));
 }
 
 /// Why the settings count before a larger limit too: what "Undo" brings back
@@ -226,7 +285,7 @@ fn a_larger_limit_deletes_what_an_undo_brought_back_over_it() {
     let old: Vec<i64> = (0..3).map(|n| h.dictation(T0 + n, 200 * MB)).collect();
     let newest = h.dictation(T0 + 9, 50 * MB);
     let batches: Vec<i64> = old.iter().map(|id| h.hide(*id)).collect();
-    assert_eq!(h.count(RecordingStorageLimit::Mb100), NOTHING);
+    assert_eq!(h.count(RecordingStorageLimit::Mb100), over(3, T0));
     h.choose(RecordingStorageLimit::Mb100);
     for batch in batches {
         h.history.undo_clearing(batch).unwrap();
@@ -296,9 +355,11 @@ impl Numbers {
     }
 }
 
-/// Whatever happened before, exactly the counted recordings go.
+/// Whatever happened before, exactly the counted recordings go where nothing
+/// is hidden; where something is, none goes that wasn't counted, now or at
+/// the next dictation after every "Undo".
 #[test]
-fn in_any_sequence_exactly_the_counted_recordings_go() {
+fn in_any_sequence_no_recording_goes_uncounted() {
     const LIMITS: [RecordingStorageLimit; 5] = [
         RecordingStorageLimit::Mb100,
         RecordingStorageLimit::Mb500,
@@ -306,7 +367,7 @@ fn in_any_sequence_exactly_the_counted_recordings_go() {
         RecordingStorageLimit::Gb5,
         RecordingStorageLimit::Unlimited,
     ];
-    let mut gone_in_all = 0;
+    let (mut gone_in_all, mut gone_after_undo) = (0, 0);
     for seed in 1..=20u64 {
         let mut n = Numbers(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let h = open();
@@ -353,23 +414,40 @@ fn in_any_sequence_exactly_the_counted_recordings_go() {
                     let counted = h.count(limit);
                     assert_eq!(h.files(), before, "seed {seed}, step {step}");
                     h.choose(limit);
-                    let after = h.files();
-                    let gone: Vec<i64> = times
-                        .iter()
-                        .filter(|(id, _)| {
-                            before.contains(&file_of(**id)) && !after.contains(&file_of(**id))
-                        })
-                        .map(|(_, time)| *time)
-                        .collect();
-                    assert_eq!(
-                        (counted.recordings as usize, counted.oldest),
-                        (gone.len(), gone.iter().min().copied()),
-                        "seed {seed}, step {step}, {limit:?}"
-                    );
-                    gone_in_all += gone.len();
+                    let gone = |after: BTreeSet<String>| -> Vec<i64> {
+                        let missing = |id: &i64| {
+                            before.contains(&file_of(*id)) && !after.contains(&file_of(*id))
+                        };
+                        let gone = times.iter().filter(|(id, _)| missing(id));
+                        gone.map(|(_, time)| *time).collect()
+                    };
+                    let now = gone(h.files());
+                    let case = format!("seed {seed}, step {step}, {limit:?}");
+                    if hidden.is_empty() {
+                        let gone = (now.len(), now.iter().min().copied());
+                        assert_eq!(
+                            (counted.recordings as usize, counted.oldest),
+                            gone,
+                            "{case}"
+                        );
+                    } else {
+                        for batch in hidden.drain(..) {
+                            h.history.undo_clearing(batch).unwrap();
+                        }
+                        h.choose(limit);
+                        let then = gone(h.files());
+                        assert!(then.len() <= counted.recordings as usize, "{case}");
+                        assert!(
+                            then.iter().all(|time| Some(*time) >= counted.oldest),
+                            "{case}"
+                        );
+                        gone_after_undo += then.len() - now.len();
+                    }
+                    gone_in_all += now.len();
                 }
             }
         }
     }
     assert!(gone_in_all > 50, "the sequences delete: {gone_in_all}");
+    assert!(gone_after_undo > 2, "also after an Undo: {gone_after_undo}");
 }

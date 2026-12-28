@@ -400,6 +400,18 @@ pub fn factory_values() -> ProfileValues {
         .unwrap_or_else(|| ProfileValues::from_settings(&factory))
 }
 
+/// Why [`edit`] wouldn't take `change` of `scope`'s workflow as it is stored
+/// now, by the refusal's code; `None` where it would. Nothing is changed: the
+/// form of a new exit asks before the person adds it.
+pub fn refusal(
+    settings: &AppSettings,
+    scope: &Scope,
+    change: &Value,
+    platform: KeyPlatform,
+) -> Option<String> {
+    edit(&mut settings.clone(), scope, change, platform).err()
+}
+
 /// The starting picture of `scope` (`stored::start_over`): the defaults'
 /// in a profile, the factory's in the defaults, whose values `factory`
 /// are.

@@ -70,6 +70,19 @@ interface Pending {
   undoes: boolean;
 }
 
+/** A state with its latest value, also before that is rendered: a store the
+ * page reads renders it at once, without what was only set (React's lanes),
+ * and the next picture may come in between. */
+const useLatest = <T>(first: T) => {
+  const [value, put] = useState(first);
+  const latest = useRef(first);
+  const set = useCallback((next: T) => {
+    latest.current = next;
+    put(next);
+  }, []);
+  return [value, set, latest] as const;
+};
+
 /** After how long the page says that a picture is still being drawn, in
  * milliseconds: a small one is there before that. */
 const SLOW = 400;
@@ -128,13 +141,14 @@ export const useDrawnWorkflow = (
   const scopeKey = JSON.stringify(scope);
   const [read, setRead] = useState<Read | undefined>(undefined);
   const [viewFailed, setViewFailed] = useState(false);
-  const [shown, setShown] = useState<Shown | null>(null);
+  const [shown, setShown, shownNow] = useLatest<Shown | null>(null);
   const [failed, setFailed] = useState(false);
-  const [chosen, setChosen] = useState<Chosen | null>(null);
-  const [changed, setChanged] = useState<ReadonlySet<number>>(NOTHING);
+  const [chosen, setChosen, chosenNow] = useLatest<Chosen | null>(null);
+  const [changed, setChanged, changedNow] =
+    useLatest<ReadonlySet<number>>(NOTHING);
   /** What the last change added, in the picture that came with it. */
   const [addedNow, setAddedNow] = useState<AddedBranch | null>(null);
-  const [stand, setStand] = useState<Stand | null>(null);
+  const [stand, setStand, standNow] = useLatest<Stand | null>(null);
   /** From which round of reads on the picture is another workflow's, in
    * which the keyboard begins at rest. */
   const restFrom = useRef<number | null>(null);
@@ -142,8 +156,8 @@ export const useDrawnWorkflow = (
   const pending = useRef<Pending | null>(null);
   const last = useRef<Last | null>(null);
   // As they are now, for the answers that come later.
-  const now = useRef({ read, shown, chosen, changed, stand, scopeKey });
-  now.current = { read, shown, chosen, changed, stand, scopeKey };
+  const now = useRef({ read, shown, scopeKey });
+  now.current = { read, shown, scopeKey };
 
   // An edit names the steps or pieces of an exit as a whole, as the page
   // shows them: until it has read what the last change left, or the layer it
@@ -163,7 +177,7 @@ export const useDrawnWorkflow = (
 
   /** A change goes out from the picture shown. */
   const begin = useCallback((renamed: Renamed | null, undoes = false) => {
-    const { shown, chosen } = now.current;
+    const [shown, chosen] = [shownNow.current, chosenNow.current];
     pending.current = shown?.drawn
       ? { drawn: shown.drawn, chosen, renamed, round: null, undoes }
       : null;
@@ -194,13 +208,13 @@ export const useDrawnWorkflow = (
    * earlier one: the keyboard begins at rest in it. */
   const toRest = useCallback(() => {
     restFrom.current = rounds.current;
-    const { shown } = now.current;
+    const shown = shownNow.current;
     if (shown?.drawn) setStand(atRest(shown.drawn));
   }, []);
 
   /** The keyboard goes back to the box or circle the field is open at. */
   const standAtChosen = useCallback(() => {
-    const { chosen } = now.current;
+    const chosen = chosenNow.current;
     if (chosen) setStand({ at: chosen, came: [] });
   }, []);
 
@@ -250,7 +264,8 @@ export const useDrawnWorkflow = (
 
   /** Puts `drawn` in the place of the picture before. */
   const put = useCallback((read: Read, drawn: Drawn | null) => {
-    const { shown: before, chosen, changed, stand } = now.current;
+    const [before, chosen] = [shownNow.current, chosenNow.current];
+    const [changed, stand] = [changedNow.current, standNow.current];
     const change = pending.current;
     if (change?.round != null && read.round >= change.round)
       pending.current = null;
@@ -275,16 +290,13 @@ export const useDrawnWorkflow = (
         );
     }
     if (!drawn || !before?.drawn || before.scopeKey !== scopeKey) {
+      const next = drawn
+        ? was &&
+          chosenThere(chosen, followPicture(was.drawn, drawn, change?.renamed))
+        : chosen;
       setShown({ ...read, drawn });
+      setChosen(next);
       setStand(drawn && atRest(drawn));
-      if (drawn)
-        setChosen(
-          was &&
-            chosenThere(
-              chosen,
-              followPicture(was.drawn, drawn, change?.renamed),
-            ),
-        );
       return;
     }
     const arrived = change?.round != null && read.round >= change.round;
@@ -337,7 +349,7 @@ export const useDrawnWorkflow = (
       },
     });
     setChosen(next);
-    const changedNow = change
+    const marks = change
       ? changedBoxes(
           change.drawn,
           drawn,
@@ -351,8 +363,11 @@ export const useDrawnWorkflow = (
             return box ? [box.k] : [];
           }),
         );
-    setChanged(changedNow);
-    setAddedNow(addedAt && addedBranch(drawn, addedAt, changedNow));
+    setChanged(marks);
+    // The same picture read once more, as after each stored change, still
+    // shows what was added.
+    if (addedAt) setAddedNow(addedBranch(drawn, addedAt, marks));
+    else if (before.drawn !== drawn) setAddedNow(null);
     const fresh = restFrom.current !== null && read.round >= restFrom.current;
     if (fresh) restFrom.current = null;
     setStand(
@@ -364,7 +379,7 @@ export const useDrawnWorkflow = (
               before: before.drawn,
               after: drawn,
               followed: follow,
-              undone: change?.undoes && arrived ? changedNow : null,
+              undone: change?.undoes && arrived ? marks : null,
             }),
     );
   }, []);

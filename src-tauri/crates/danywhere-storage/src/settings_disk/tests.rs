@@ -94,6 +94,16 @@ fn settings(marker: &str) -> Value {
     json!({ "selected_model": marker, "post_process_api_keys": { "invented": "sk-invented" } })
 }
 
+/// [`settings`] as they come back from a backup: with limits of History
+/// that delete nothing.
+fn restored(marker: &str) -> Value {
+    let mut settings = settings(marker);
+    settings["recording_storage_limit"] = json!("unlimited");
+    settings["recording_retention_period"] = json!("never");
+    settings["history_keep_for"] = json!("forever");
+    settings
+}
+
 /// Contents no settings can be read from, with a name each.
 fn unreadable_contents() -> Vec<(&'static str, Vec<u8>)> {
     vec![
@@ -206,10 +216,10 @@ fn the_settings_come_back_from_the_backup_of_the_last_run() {
             backup: backups[0].clone()
         }
     );
-    assert_eq!(disk.read(), Some(settings("model-b")));
+    assert_eq!(disk.read(), Some(restored("model-b")));
     assert_eq!(
         folder.stored(),
-        settings("model-b"),
+        restored("model-b"),
         "the restored settings are the file again"
     );
 
@@ -240,7 +250,7 @@ fn a_run_that_did_not_end_leaves_the_backup_of_its_start() {
 
     let disk = folder.open();
     assert!(matches!(disk.opened(), Opened::Restored { .. }));
-    assert_eq!(disk.read(), Some(settings("model-a")));
+    assert_eq!(disk.read(), Some(restored("model-a")));
 }
 
 #[test]
@@ -256,7 +266,7 @@ fn an_unreadable_backup_is_passed_over() {
 
     let disk = folder.open();
 
-    assert_eq!(disk.read(), Some(settings("model-a")));
+    assert_eq!(disk.read(), Some(restored("model-a")));
     assert!(
         matches!(disk.opened(), Opened::Restored { backup, .. } if backup == &backups[1]),
         "{:?}",
@@ -803,4 +813,39 @@ fn the_outcome_is_told_after_the_writer_let_go_of_the_file() {
     done.store(true, std::sync::atomic::Ordering::SeqCst);
     assert!(written.is_err());
     main_thread.join().unwrap();
+}
+
+/// Only where nothing of an earlier run is there, a missing file tells of a
+/// new installation; the backup an open makes itself is no trace of one.
+#[test]
+fn an_earlier_run_is_told_from_a_new_installation() {
+    let brought = Folder::new();
+    let contents = json!({ "settings": settings("model-a") });
+    std::fs::write(brought.file(), contents.to_string()).unwrap();
+    let disk = brought.open();
+    assert_eq!(disk.backups().len(), 1);
+    assert!(!disk.earlier_run(), "a file and nothing beside it");
+    assert!(!disk.new_installation());
+
+    let folder = Folder::new();
+    let new = folder.open();
+    assert!(!new.earlier_run() && new.new_installation());
+    new.write(settings("model-a"));
+    new.finish().unwrap();
+    assert!(
+        folder.open().earlier_run(),
+        "a readable file and its backup"
+    );
+
+    std::fs::write(folder.file(), b"{").unwrap();
+    assert!(folder.open_passive().earlier_run(), "a passive run");
+    assert!(folder.open().earlier_run(), "from the backup");
+
+    std::fs::remove_dir_all(folder.dir.path().join(BACKUP_FOLDER)).unwrap();
+    std::fs::write(folder.file(), b"{").unwrap();
+    assert!(folder.open().earlier_run(), "without a backup");
+    assert!(!folder.file().exists());
+    let next = folder.open();
+    assert_eq!(next.opened(), &Opened::Fresh);
+    assert!(next.earlier_run(), "set aside and not written anew");
 }

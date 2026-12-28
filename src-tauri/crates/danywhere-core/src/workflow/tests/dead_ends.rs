@@ -471,9 +471,9 @@ fn a_key_kept_down_past_its_hold_time_may_be_stuck_where_it_led_on_before() {
     assert_eq!(run_to(&workflow, &events), 1);
 }
 
-/// Here the drawing is right: with the right Option key down, F3 comes as
-/// another combination, which no exit names, while the rules go by the main
-/// key alone.
+/// With the right Option key down F3 takes its exit by the rules, which let
+/// a modifier of an earlier combination go; today's run still takes it for
+/// another combination, which no exit names.
 #[test]
 fn a_press_beside_a_modifier_that_is_a_key_of_its_own_counts_for_the_rules_alone() {
     let workflow = made_of(&[
@@ -482,14 +482,8 @@ fn a_press_beside_a_modifier_that_is_a_key_of_its_own_counts_for_the_rules_alone
         (1, On::Press, "f3", 0, ending()),
     ]);
     let without_ways = (2, Vec::new());
-    let held = (1, vec!["option_right".to_string()]);
-    assert_eq!(
-        both(&workflow),
-        [
-            BTreeSet::from([without_ways.clone()]),
-            BTreeSet::from([held, without_ways]),
-        ]
-    );
+    let only = BTreeSet::from([without_ways]);
+    assert_eq!(both(&workflow), [only.clone(), only]);
     let pressed = [
         Event::Press("option_right"),
         Event::Press("option_right+f3"),

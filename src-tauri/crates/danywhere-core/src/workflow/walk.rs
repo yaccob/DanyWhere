@@ -192,6 +192,19 @@ impl Walk {
         walk
     }
 
+    /// The states as they are come to: rest as it begins, and every one an
+    /// exit leads to. One only a key brings that goes up where no exit waits
+    /// for it is what became of a state while it lasted.
+    pub fn come_to(&self) -> HashSet<usize> {
+        let ways = self.edges.iter().zip(&self.by);
+        let by_exits = ways.flat_map(|(tos, by)| tos.iter().zip(by));
+        by_exits
+            .filter(|(_, exit)| exit.is_some())
+            .map(|(to, _)| *to)
+            .chain([0])
+            .collect()
+    }
+
     /// The states from which rest is reached by the ways that count alone,
     /// each asked for by the place of its state and the exit it takes (`by`);
     /// [`Self::reaching`] where every one does.
@@ -221,6 +234,36 @@ impl Walk {
             }
         }
         reaching
+    }
+}
+
+/// The keys a circle, or one further on before rest, waits for the release or
+/// the hold time of: down in a circle, they still matter there.
+pub(super) struct WaitedFor {
+    keys: Vec<Keys>,
+    circles: Awaited,
+}
+
+impl WaitedFor {
+    pub fn of(workflow: &Workflow) -> Self {
+        let ways = Ways::of(workflow, &[]);
+        let circles = ways.waited_for_until(Some(REST), |_, way, key| {
+            matches!(way.exit.on, On::Release | On::Time)
+                && way.keys.as_ref().is_some_and(|keys| keys.same_key(key))
+        });
+        Self {
+            keys: ways.pressed,
+            circles,
+        }
+    }
+
+    /// Whether the key `down` is one of `circle`'s.
+    pub fn is(&self, circle: u32, down: &str) -> bool {
+        let Some((awaited, down)) = self.circles.get(&circle).zip(Keys::of(down)) else {
+            return false;
+        };
+        let mut keys = self.keys.iter().zip(awaited);
+        keys.any(|(keys, awaited)| *awaited && keys.same_key(&down))
     }
 }
 
@@ -503,6 +546,15 @@ impl<'w> Ways<'w> {
     /// circle that is reached from there before the key would be pressed
     /// anew.
     fn waited_for(&self, waits: impl Fn(u32, &Way, &Keys) -> bool) -> Awaited {
+        self.waited_for_until(None, waits)
+    }
+
+    /// [`Self::waited_for`], but not beyond the circle `end`.
+    fn waited_for_until(
+        &self,
+        end: Option<u32>,
+        waits: impl Fn(u32, &Way, &Keys) -> bool,
+    ) -> Awaited {
         let mut awaited: Awaited = self
             .circles()
             .into_iter()
@@ -520,6 +572,9 @@ impl<'w> Ways<'w> {
         }
         let mut queue: VecDeque<u32> = awaited.keys().copied().collect();
         while let Some(circle) = queue.pop_front() {
+            if end == Some(circle) {
+                continue;
+            }
             let there = awaited[&circle].clone();
             for way in into.get(&circle).into_iter().flatten() {
                 let here = awaited.get_mut(&way.exit.from).expect("its circle");
@@ -623,13 +678,14 @@ impl<'w> Ways<'w> {
             }
         }
         for name in self.untaken.get(&state.circle).into_iter().flatten() {
-            let up = self.found(state, self.keys(name)).is_none();
-            if state.held.len() < MOST_HELD && up {
+            let keys = self.keys(name);
+            if state.held.len() < MOST_HELD && self.found(state, keys).is_none() {
                 let held = state.held_with(name, KeyIs::Down);
                 let circle = state.circle;
                 next.push((None, WalkState { circle, held }));
             }
         }
+        // A key goes up where no exit waits for it all the same.
         for (name, held) in &state.held {
             let keys = self.keys(name);
             let waited_for = self.out_of(state.circle).iter().any(|way| {

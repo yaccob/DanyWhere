@@ -212,7 +212,7 @@ pub enum Told {
     /// Nothing changed.
     Unchanged,
     /// The change is in, and with it went these circles, with the exits only
-    /// they reached, and the exits that can never happen any more (undo
+    /// they reached, if any, and the exits that can never happen any more (undo
     /// brings them back).
     RemovedWith {
         circles: Vec<u32>,
@@ -290,7 +290,12 @@ fn applied(
     };
     change(&mut changed, edit, &mut news)?;
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
-    let before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
+    // Also a circle without an exit, which only the removed box led to; an undo
+    // takes away what the change brought.
+    let mut before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
+    if !matches!(edit, Edit::Replace { .. }) {
+        before_prune.extend(workflow.circle_numbers());
+    }
     let mut pruned_exits = prune(&mut changed);
     let over = taken_away::never_again(workflow, &mut changed, edit, &context.checks);
     let along = !over.is_empty();
@@ -322,7 +327,7 @@ fn applied(
     }
     let told = if changed == *workflow {
         Told::Unchanged
-    } else if pruned_exits.is_empty() {
+    } else if pruned_exits.is_empty() && pruned_circles.is_empty() {
         Told::Changed
     } else {
         Told::RemovedWith {

@@ -10,6 +10,8 @@ use crate::workflow::templates::Template;
 use crate::workflow::tests::{ending, exit};
 use crate::workflow::{make, Exit, On, REST};
 
+mod built;
+
 /// The systems a template can be applied for here: it takes the keys the
 /// system it runs on takes.
 fn systems_changed_here() -> Vec<KeyPlatform> {
