@@ -258,7 +258,7 @@ fn every_one(
         let from = begins.last().map_or(0, |event| event.at + 500);
         for lost in &keys {
             for held in [60, 700] {
-                for (gap, done) in [(240, false), (240, true), (300_000, false), (300_000, true)] {
+                for (gap, done) in [(400, false), (400, true), (300_000, false), (300_000, true)] {
                     for next in &keys {
                         for then in keys.iter().chain([next]) {
                             for next_held in [60, 700] {
