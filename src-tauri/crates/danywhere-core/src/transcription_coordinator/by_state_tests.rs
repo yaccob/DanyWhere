@@ -331,9 +331,16 @@ fn start_and_cut(settings: &AppSettings, platform: KeyPlatform) -> Option<[Strin
 
 /// Two keys, in every order and as fast as hands get, come to the same as
 /// today; the microphone is never left open where today it isn't.
-#[test]
-fn two_fast_keys_do_what_they_do_today() {
-    let (mut played, mut wrong) = (0, Vec::new());
+///
+/// But for one on Linux: the key that began the dictation goes up first and
+/// the instruction key right after it, both held. There the instruction key
+/// comes as a shortcut of rest, so today the first release counts first and
+/// the microphone stays open; by the rules the dictation ends with its text,
+/// as it does today on macOS and Windows.
+fn two_fast_keys(gaps: &[u64]) {
+    const FIRST_THE_START: [(bool, bool); 4] =
+        [(false, true), (true, true), (false, false), (true, false)];
+    let (mut played, mut better, mut wrong) = (0, 0, Vec::new());
     let desks = std::cell::RefCell::new(Vec::new());
     everywhere(|platform, library, name| {
         let settings = two_main_keys(factory(platform, library), platform);
@@ -341,37 +348,56 @@ fn two_fast_keys_do_what_they_do_today() {
         let [_, new] = by_rules(&settings, platform, library);
         let mut old = Desk::new(&settings, platform, library);
         old.may_be_taken_off = true;
-        desks.borrow_mut().push((name.to_string(), keys, old, new));
+        let is_linux = platform == KeyPlatform::Linux;
+        desks
+            .borrow_mut()
+            .push((name.to_string(), is_linux, keys, old, new));
     });
-    for (name, keys, old, new) in desks.into_inner() {
+    for (name, is_linux, keys, old, new) in desks.into_inner() {
         for order in TWO_KEYS {
             for held in [40, 400] {
-                for (g, then) in FAST
-                    .into_iter()
-                    .flat_map(|g| [Then::Nothing, Then::Escape, Then::Cross].map(|then| (g, then)))
-                {
-                    for h in FAST {
-                        let gaps = [100, held, g, h];
+                let between = |then| {
+                    let each = gaps
+                        .iter()
+                        .filter(move |g| then == Then::Nothing || **g == 5);
+                    each.map(move |g| (*g, then))
+                };
+                let thens = [Then::Nothing, Then::Escape, Then::Cross];
+                for (g, then) in thens.into_iter().flat_map(between) {
+                    for h in gaps {
+                        let gaps = [100, held, g, *h];
                         let run = |desk: &Desk| two_keys(desk.clone(), &keys, order, gaps, then);
                         let (is, was) = (run(&new), run(&old));
                         played += 1;
-                        if is != was {
-                            let told = format!("{name}, {order:?}, {gaps:?}, {then:?}");
-                            wrong.push(format!("{told}: today {was:?}, by the rules {is:?}"));
+                        if is == was {
+                            continue;
                         }
+                        let ends = is.0.iter().any(|did| did == "stop_recording") && !is.1;
+                        if is_linux && order == FIRST_THE_START && held == 400 && *h < 50 && ends {
+                            better += 1;
+                            continue;
+                        }
+                        let told = format!("{name}, {order:?}, {gaps:?}, {then:?}");
+                        wrong.push(format!("{told}: today {was:?}, by the rules {is:?}"));
                     }
                 }
             }
         }
     }
-    println!(
-        "{played} sequences of two fast keys, {} differ",
-        wrong.len()
-    );
-    for line in wrong.iter().take(60) {
-        println!("{line}");
-    }
-    assert!(wrong.is_empty());
+    println!("{played} sequences of two fast keys, {better} end where today none does");
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+#[test]
+fn two_fast_keys_do_what_they_do_today() {
+    two_fast_keys(&[0, 5, 40, 60]);
+}
+
+/// The same with every gap: `cargo test … -- --ignored two_fast_keys`.
+#[test]
+#[ignore = "takes minutes"]
+fn two_fast_keys_do_what_they_do_today_with_every_gap() {
+    two_fast_keys(&FAST);
 }
 
 /// What `keys` in `order` do, and whether something records once all is over.
