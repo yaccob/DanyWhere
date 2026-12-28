@@ -442,7 +442,7 @@ fn form(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
 }
 
 /// Whether `a` and `b` wait for the same event.
-fn same_event(a: &Exit, b: &Exit) -> bool {
+pub(super) fn same_event(a: &Exit, b: &Exit) -> bool {
     if a.on != b.on {
         return false;
     }

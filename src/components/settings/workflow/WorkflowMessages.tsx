@@ -18,14 +18,14 @@ export const Said: React.FC<{
     .join(" ");
   const end = onOneLine ? message?.end : undefined;
   const colour = message?.refused ? "text-error" : "text-ink-2";
-  if (end !== undefined) {
-    const list = message!.text.slice(0, -end.length);
-    return (
+  const list = end !== undefined && message!.text.slice(0, -end.length);
+  const said =
+    end !== undefined ? (
       <p
         role="status"
         data-testid="workflow-message"
         title={text}
-        className={`flex text-sm ${colour}`}
+        className={`flex min-w-0 text-sm ${colour}`}
       >
         {list && (
           <span className="min-w-0 truncate whitespace-pre">{list}</span>
@@ -34,17 +34,42 @@ export const Said: React.FC<{
           {end + text.slice(message!.text.length)}
         </span>
       </p>
+    ) : (
+      <p
+        role="status"
+        data-testid="workflow-message"
+        title={onOneLine ? text : undefined}
+        className={`text-sm ${onOneLine ? "min-w-0 truncate " : ""}${colour}`}
+      >
+        {text}
+      </p>
     );
-  }
+  if (!message?.thereToo) return said;
   return (
-    <p
-      role="status"
-      data-testid="workflow-message"
-      title={onOneLine ? text : undefined}
-      className={`text-sm ${onOneLine ? "truncate " : ""}${colour}`}
+    <div
+      className={`flex items-baseline gap-x-2 ${onOneLine ? "" : "flex-wrap"}`}
     >
-      {text}
-    </p>
+      {said}
+      <ThereToo message={message} />
+    </div>
+  );
+};
+
+/** Beside what was said of a box's new key: the way to put the others on it
+ * too. A line high, as the text it stands beside. */
+export const ThereToo: React.FC<{ message: Message | null }> = ({
+  message,
+}) => {
+  const { t } = useTranslation();
+  if (!message?.thereToo) return null;
+  return (
+    <button
+      type="button"
+      className="shrink-0 cursor-pointer rounded text-sm font-medium text-text underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+      onClick={message.thereToo}
+    >
+      {t("settings.workflow.onlyThisKey.thereToo")}
+    </button>
   );
 };
 

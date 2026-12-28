@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
+      },
+      "onlyThisKey": {
+        "start": "Začetek ostane na {{keys}}.",
+        "others_zero": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "others_one": "{{keys}} ostane na {{count}} drugem okviru.",
+        "others_two": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "others_few": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "others_many": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "others_other": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "thereToo": "Spremeni tudi tam",
+        "there": "Ni shranjeno: v tem stanju ima to tipko že {{box}}."
       }
     }
   },

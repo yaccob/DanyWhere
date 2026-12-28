@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."
+      },
+      "onlyThisKey": {
+        "start": "The start stays on {{keys}}.",
+        "others_zero": "{{keys}} stays on {{count}} other boxes.",
+        "others_one": "{{keys}} stays on {{count}} other box.",
+        "others_two": "{{keys}} stays on {{count}} other boxes.",
+        "others_few": "{{keys}} stays on {{count}} other boxes.",
+        "others_many": "{{keys}} stays on {{count}} other boxes.",
+        "others_other": "{{keys}} stays on {{count}} other boxes.",
+        "thereToo": "Change There Too",
+        "there": "Not saved: in this state, {{box}} already has that key."
       }
     }
   },

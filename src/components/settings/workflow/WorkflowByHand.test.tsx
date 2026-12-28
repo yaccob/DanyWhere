@@ -721,12 +721,21 @@ bothWays(
       way.choose("Does", STARTING),
     );
     expect(rows().length).toBe(rest + 8);
-    // Its key is changed at one of its boxes, for all four.
-    await changeAt(way, { from: state(), event: "press Space" }, async () => {
-      await way.button("Change Key: Space");
-      await pressKeys("ControlLeft", "KeyM");
-    });
-    expect(rows().filter(({ event }) => event.includes("⌃M")).length).toBe(4);
+    // Its key is changed at the box that starts, whose release goes along,
+    // and then at the one that ends.
+    const starts = theRow({ from: state(), event: "press Space" });
+    const records = theRow({ from: starts.to, event: "release Space" }).to;
+    for (const [from, on] of [
+      [state(), 2],
+      [records, 4],
+    ]) {
+      await changeAt(way, { from, event: "press Space" }, async () => {
+        await way.button("Change Key: Space");
+        await pressKeys("ControlLeft", "KeyM");
+      });
+      const there = rows().filter(({ event }) => event.includes("⌃M"));
+      expect(there.length).toBe(on);
+    }
     // Down again to the last box, and all of it back.
     await takeDown(way);
     const kept = steps().slice(0, made);

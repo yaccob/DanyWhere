@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en udgang der, altså en tast og hvad den gør."
+      },
+      "onlyThisKey": {
+        "start": "Starten bliver på {{keys}}.",
+        "others_zero": "{{keys}} bliver på {{count}} andre bokse.",
+        "others_one": "{{keys}} bliver på {{count}} anden boks.",
+        "others_two": "{{keys}} bliver på {{count}} andre bokse.",
+        "others_few": "{{keys}} bliver på {{count}} andre bokse.",
+        "others_many": "{{keys}} bliver på {{count}} andre bokse.",
+        "others_other": "{{keys}} bliver på {{count}} andre bokse.",
+        "thereToo": "Skift også der",
+        "there": "Ikke gemt: I denne tilstand har {{box}} allerede den tast."
       }
     }
   },

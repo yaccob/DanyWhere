@@ -225,7 +225,7 @@ test("a state is the target of another box by keyboard, by its name in the list 
   const there = sentence().includes("Letters:");
   expect([there, there ? [] : heard]).toEqual([true, []]);
   await key("Enter");
-  const { circle } = STATES[4].editing.circle_names[0];
+  const { circle } = STATES[5].editing.circle_names[0];
   expect(edits().length).toBe(1);
   expect(JSON.stringify(edits()[0])).toContain(`{"circle":${circle}}`);
 });

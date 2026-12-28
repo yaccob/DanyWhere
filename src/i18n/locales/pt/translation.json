@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Aponte para um círculo e aparece um “+”: ele adiciona ali uma saída, ou seja, uma tecla e o que ela faz."
+      },
+      "onlyThisKey": {
+        "start": "O início continua em {{keys}}.",
+        "others_zero": "{{keys}} continua em outras {{count}} caixas.",
+        "others_one": "{{keys}} continua em {{count}} outra caixa.",
+        "others_two": "{{keys}} continua em outras {{count}} caixas.",
+        "others_few": "{{keys}} continua em outras {{count}} caixas.",
+        "others_many": "{{keys}} continua em outros {{count}} de caixas.",
+        "others_other": "{{keys}} continua em outras {{count}} caixas.",
+        "thereToo": "Alterar lá também",
+        "there": "Não salvo: neste estado, {{box}} já tem essa tecla."
       }
     }
   },

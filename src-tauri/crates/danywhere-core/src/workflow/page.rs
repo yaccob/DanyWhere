@@ -10,6 +10,7 @@ use serde_json::Value;
 use specta::Type;
 
 use super::checks::Phase;
+use super::complete::changing::puts_back;
 use super::edit::taken_away::only_removes;
 use super::edit::{Edit, Told};
 use super::from_lists::Origin;
@@ -29,6 +30,49 @@ use crate::settings::AppSettings;
 pub struct WorkflowEdited {
     pub told: Told,
     pub undo: Option<Value>,
+    /// After another key for one box: where the one it had still is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stays: Option<KeyStays>,
+}
+
+/// A key other boxes are still on, once one box got another.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct KeyStays {
+    /// The key.
+    pub keys: String,
+    /// The boxes on it, by the ids they had before the change.
+    pub exits: Vec<String>,
+    /// The boxes that went to the other key, by those ids.
+    pub moved: Vec<String>,
+    /// The change that puts them on the new key, too, in place of the one just
+    /// made (handed back as it is, `Edit::RenameInstead`).
+    pub there_too: Value,
+}
+
+impl KeyStays {
+    /// After `edit`, which `undo` takes back, where its key `stays`; `None`
+    /// where that was no box's key, or no other box is on it.
+    fn after(edit: &Edit, stays: Option<stored::KeyStays>, undo: Option<&Value>) -> Option<Self> {
+        let (Edit::ChangeKey { keys: to, .. }, Some(undo)) = (edit, undo) else {
+            return None;
+        };
+        let stored::KeyStays { keys, exits, moved } = stays?;
+        let mut there_too = serde_json::json!({
+            "op": "rename_instead",
+            "undo": undo,
+            "from": keys,
+            "to": to.trim(),
+        });
+        // It takes the change back as the undo does, and so holds as long
+        // (`since::holds`).
+        there_too[since::LEFT] = undo[since::LEFT].clone();
+        Some(Self {
+            keys,
+            exits,
+            moved,
+            there_too,
+        })
+    }
 }
 
 /// One exit of the stored workflow as the page offers it to be changed.
@@ -162,7 +206,7 @@ fn layer_id(scope: &Scope) -> &str {
 }
 
 /// The values of `scope`'s layer with the workflow it holds or follows.
-fn values_of(settings: &AppSettings, scope: &Scope) -> Option<ProfileValues> {
+pub(crate) fn values_of(settings: &AppSettings, scope: &Scope) -> Option<ProfileValues> {
     let values = match scope {
         Scope::Defaults => settings
             .default_values
@@ -355,17 +399,9 @@ fn change(
     *settings = next;
     Ok(WorkflowEdited {
         told: done.told,
+        stays: KeyStays::after(&edit, done.stays, undo.as_ref()),
         undo,
     })
-}
-
-/// Whether `edit` is an undo, or holds one.
-fn puts_back(edit: &Edit) -> bool {
-    match edit {
-        Edit::Replace { .. } => true,
-        Edit::Several { edits } => edits.iter().any(puts_back),
-        _ => false,
-    }
 }
 
 /// The key of an end `edit` brought into `scope`'s workflow, from `before`

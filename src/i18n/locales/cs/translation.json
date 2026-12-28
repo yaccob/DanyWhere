@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Ukaž na kruh a objeví se „+“: přidá tam výstup, tedy klávesu a to, co dělá."
+      },
+      "onlyThisKey": {
+        "start": "Začátek zůstává na {{keys}}.",
+        "others_zero": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_one": "{{keys}} zůstává u {{count}} dalšího pole.",
+        "others_two": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_few": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_many": "{{keys}} zůstává u {{count}} dalšího pole.",
+        "others_other": "{{keys}} zůstává u {{count}} dalších polí.",
+        "thereToo": "Změnit i tam",
+        "there": "Neuloženo: v tomto stavu už tuto klávesu má {{box}}."
       }
     }
   },

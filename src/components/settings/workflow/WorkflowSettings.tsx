@@ -51,6 +51,7 @@ import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
+import { isStart } from "./circleFacts";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { endDrafts, FieldOpening } from "./newExitDrafts";
 import { OneOf } from "./OneOf";
@@ -214,6 +215,7 @@ export const WorkflowSettings: React.FC = () => {
     standAtChosen,
     behind,
     begin,
+    renamedAs,
     refuse,
     added,
     unmark,
@@ -302,6 +304,7 @@ export const WorkflowSettings: React.FC = () => {
     picture: {
       behind,
       begin,
+      renamedAs,
       refuse,
       unmark,
       readAgain,
@@ -314,6 +317,17 @@ export const WorkflowSettings: React.FC = () => {
     close,
     nameAlong: (circles, exits) =>
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
+    boxesOf: (ids) => {
+      const boxes = (drawn?.boxes ?? []).filter((box) =>
+        box.exits.some((id) => ids.includes(id)),
+      );
+      const [first] = boxes;
+      return {
+        boxes: boxes.length,
+        keys: first?.key ?? null,
+        isStart: boxes.length === 1 && isStart(first, editing),
+      };
+    },
   });
   /** The person closes the field: with it goes what of a key was added before
    * the page asked in it for what comes next. */

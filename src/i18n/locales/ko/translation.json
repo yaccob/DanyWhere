@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "원을 가리키면 ‘+’가 나타나며, 거기에 출구, 즉 키와 그 키가 하는 일을 추가합니다."
+      },
+      "onlyThisKey": {
+        "start": "시작은 계속 {{keys}}입니다.",
+        "others_zero": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_one": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_two": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_few": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_many": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_other": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "thereToo": "거기도 바꾸기",
+        "there": "저장하지 않음: 이 상태에서는 {{box}}에서 이미 그 키를 씁니다."
       }
     }
   },

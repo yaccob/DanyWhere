@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en utgång där, alltså en tangent och vad den gör."
+      },
+      "onlyThisKey": {
+        "start": "Starten ligger kvar på {{keys}}.",
+        "others_zero": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "others_one": "{{keys}} ligger kvar på {{count}} annan ruta.",
+        "others_two": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "others_few": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "others_many": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "others_other": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "thereToo": "Ändra där också",
+        "there": "Inte sparat: i det här tillståndet har {{box}} redan den tangenten."
       }
     }
   },

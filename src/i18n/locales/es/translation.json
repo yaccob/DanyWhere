@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Apunta a un círculo y aparece un «+»: añade ahí una salida, es decir, una tecla y lo que hace."
+      },
+      "onlyThisKey": {
+        "start": "El inicio sigue con {{keys}}.",
+        "others_zero": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_one": "{{keys}} sigue en {{count}} recuadro más.",
+        "others_two": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_few": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_many": "{{keys}} sigue en otros {{count}} de recuadros.",
+        "others_other": "{{keys}} sigue en otros {{count}} recuadros.",
+        "thereToo": "Cambiar también allí",
+        "there": "No guardado: en este estado, {{box}} ya tiene esa tecla."
       }
     }
   },

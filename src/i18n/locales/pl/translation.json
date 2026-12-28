@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Wskaż koło, a pojawi się „+”: dodaje tam wyjście, czyli klawisz i to, co robi."
+      },
+      "onlyThisKey": {
+        "start": "Start pozostaje na {{keys}}.",
+        "others_zero": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_one": "{{keys}} pozostaje w {{count}} innym polu.",
+        "others_two": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_few": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_many": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_other": "{{keys}} pozostaje w {{count}} innego pola.",
+        "thereToo": "Zmień też tam",
+        "there": "Nie zapisano: w tym stanie {{box}} ma już ten klawisz."
       }
     }
   },

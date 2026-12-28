@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir çıkış, yani bir tuş ve yaptığı işi ekler."
+      },
+      "onlyThisKey": {
+        "start": "Başlangıç {{keys}} olarak kalıyor.",
+        "others_zero": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_one": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_two": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_few": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_many": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_other": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "thereToo": "Orada da değiştir",
+        "there": "Kaydedilmedi: bu durumda o tuş zaten {{box}} kutusunda."
       }
     }
   },

@@ -6379,6 +6379,27 @@ export type KeyLockRemedy =
  */
 "lock_screen"
 /**
+ * A key other boxes are still on, once one box got another.
+ */
+export type KeyStays = { 
+/**
+ * The key.
+ */
+keys: string; 
+/**
+ * The boxes on it, by the ids they had before the change.
+ */
+exits: string[]; 
+/**
+ * The boxes that went to the other key, by those ids.
+ */
+moved: string[]; 
+/**
+ * The change that puts them on the new key, too, in place of the one just
+ * made (handed back as it is, `Edit::RenameInstead`).
+ */
+there_too: JsonValue }
+/**
  * The reason the step says, and when.
  */
 export type KeyTestReason = { unheard: Unheard; 
@@ -10818,7 +10839,11 @@ transitions: WorkflowTransition[] }
  * What a change did, for the window: what to tell, and the change that
  * undoes it (handed back as it is, `Edit::Replace`).
  */
-export type WorkflowEdited = { told: Told; undo: JsonValue | null }
+export type WorkflowEdited = { told: Told; undo: JsonValue | null; 
+/**
+ * After another key for one box: where the one it had still is.
+ */
+stays?: KeyStays | null }
 /**
  * The stored workflow of one layer, as the page changes it.
  */

@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Mutass egy körre, és megjelenik egy „+”: ott egy kimenetet ad hozzá, vagyis egy billentyűt és azt, amit az tesz."
+      },
+      "onlyThisKey": {
+        "start": "Az indítás továbbra is: {{keys}}.",
+        "others_zero": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_one": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_two": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_few": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_many": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_other": "{{count}} másik dobozon marad: {{keys}}.",
+        "thereToo": "Ott is módosítom",
+        "there": "Nincs mentve: ebben az állapotban ez a billentyű már foglalt: {{box}}."
       }
     }
   },

@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một lối ra ở đó, tức là một phím và việc phím đó làm."
+      },
+      "onlyThisKey": {
+        "start": "Phần bắt đầu vẫn là {{keys}}.",
+        "others_zero": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_one": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_two": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_few": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_many": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_other": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "thereToo": "Đổi cả ở đó",
+        "there": "Chưa lưu: trong trạng thái này, {{box}} đã dùng phím đó."
       }
     }
   },

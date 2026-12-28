@@ -108,6 +108,10 @@ const clickBox = (starts: string, circle?: string) => {
     box[circle === undefined ? 0 : box.length - 1].querySelector("rect")!,
   );
 };
+const boxesOn = (starts: string) =>
+  [...svg().querySelectorAll("[data-box]")].filter((one) =>
+    textOf(one).startsWith(starts),
+  ).length;
 const field = () => within(screen.getByTestId("workflow-field"));
 const button = (name: string) => field().getByRole("button", { name });
 const choose = async (name: string, option: string | RegExp) => {
@@ -363,13 +367,20 @@ describe("a state on the page", () => {
     expect(field().getAllByLabelText(NEW_NAME).length).toBe(1);
   });
 
-  test("its key is changed at its box, for both ways", async () => {
+  test("its key is changed at its box, there and back each at its own", async () => {
     const n = at("another key");
     await show(n);
     await clickBox("press Ctrl+F9");
     await press(button("Change Key: Ctrl+F9"));
     await pressKeys("ControlLeft", "F8");
     expect(edits()).toEqual([change(n)]);
+    // The key back is on the old one still, and so is its box.
+    await drawn(() => boxesOn("press Ctrl+F8") === 1);
+    expect(boxesOn("press Ctrl+F9")).toBe(1);
+    await clickBox("press Ctrl+F9");
+    await press(button("Change Key: Ctrl+F9"));
+    await pressKeys("ControlLeft", "F8");
+    expect(edits()).toEqual([change(n), change(n + 1)]);
   });
 
   test("a circle clicked in the picture says what the key does there", async () => {

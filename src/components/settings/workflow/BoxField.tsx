@@ -158,11 +158,14 @@ export const BoxField: React.FC<
     );
 
   const key = formatKeyCombination(first.keys ?? "", os, t);
-  // Its key changes wherever it is one; at rest a letter alone could never
-  // be typed again.
-  const atRest = editing.exits.some(
-    (exit) => exit.from === 0 && exit.keys === first.keys,
-  );
+  // At rest a letter alone could never be typed again; a hold time and a
+  // release change the press they belong to, which may be one there.
+  const atRest =
+    first.on === "press"
+      ? first.from === 0
+      : editing.exits.some(
+          (exit) => exit.from === 0 && exit.keys === first.keys,
+        );
   const ways = otherWays(exits, editing, drawn, os, t, i18n.language);
   /** A change of the steps or pieces goes for the other ways too. */
   const onEditEnd = (edit: WorkflowEdit) =>
@@ -199,7 +202,8 @@ export const BoxField: React.FC<
           })}
           pressKeys={t("settings.workflow.edit.pressKeys")}
           onAdd={async (keys) => {
-            await onEdit({ op: "rename_key", from: first.keys!, to: keys });
+            const boxes = exits.map((exit) => exit.id);
+            await onEdit({ op: "change_key", exits: boxes, keys });
           }}
           onCapturingChange={onCapturing}
         />

@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un'uscita, cioè un tasto e ciò che fa."
+      },
+      "onlyThisKey": {
+        "start": "L’avvio resta su {{keys}}.",
+        "others_zero": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_one": "{{keys}} resta su {{count}} altro riquadro.",
+        "others_two": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_few": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_many": "{{keys}} resta su altri {{count}} di riquadri.",
+        "others_other": "{{keys}} resta su altri {{count}} riquadri.",
+        "thereToo": "Cambia anche lì",
+        "there": "Non salvato: in questo stato {{box}} ha già quel tasto."
       }
     }
   },

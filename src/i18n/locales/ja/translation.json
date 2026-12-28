@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "丸にポインタを合わせると「+」が表示され、そこに出口（キーとその動作）を追加できます。"
+      },
+      "onlyThisKey": {
+        "start": "開始は {{keys}} のままです。",
+        "others_zero": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_one": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_two": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_few": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_many": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_other": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "thereToo": "そこも変更",
+        "there": "保存されませんでした: この状態では {{box}} がすでにそのキーを使っています。"
       }
     }
   },

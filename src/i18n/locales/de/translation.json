@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
+      },
+      "onlyThisKey": {
+        "start": "Der Start bleibt auf {{keys}}.",
+        "others_zero": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_one": "An {{count}} anderen Kasten bleibt {{keys}}.",
+        "others_two": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_few": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_many": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_other": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "thereToo": "Dort auch ändern",
+        "there": "Nicht gespeichert: In diesem Zustand hat {{box}} die Taste schon."
       }
     }
   },

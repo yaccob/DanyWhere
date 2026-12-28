@@ -8,6 +8,8 @@ import { Button } from "../../ui/Button";
 import { FloatingMenus } from "../../ui/Dropdown";
 import { MoreRows } from "../../ui/MoreRows";
 import { FIELD_BUTTON } from "./fieldStyle";
+import type { Message } from "./useWorkflowChanges";
+import { ThereToo } from "./WorkflowMessages";
 
 /** What takes the focus as the field opens by keyboard. */
 const FOCUSABLE =
@@ -32,7 +34,7 @@ export const WorkflowField: React.FC<{
   capturing: boolean;
   /** Whether it was opened by keyboard and so takes the focus. */
   takesFocus: boolean;
-  message: { text: string; refused: boolean } | null;
+  message: Message | null;
   /** Said while the diagram is still being drawn after a change. */
   busy?: string | null;
   children: React.ReactNode;
@@ -106,6 +108,7 @@ export const WorkflowField: React.FC<{
       field.current?.focus({ preventScroll: true });
   });
 
+  const lowHides = !message?.refused && !message?.thereToo;
   return (
     <section
       ref={field}
@@ -185,15 +188,22 @@ export const WorkflowField: React.FC<{
         {more.below && <MoreRows edge="below" />}
       </div>
       {(message || busy) && (
-        <p
-          role="status"
-          data-testid="workflow-message"
+        <div
           // In a low window the field has no line to spare for what the picture
-          // shows as well.
-          className={`border-t border-line px-3 py-1.5 ${message?.refused ? "text-error" : "text-ink-2 low:sr-only"}`}
+          // shows as well; what one can still do there no picture shows, so
+          // that stands on one line.
+          className={`flex flex-wrap items-baseline gap-x-2 border-t border-line px-3 py-1.5 ${lowHides ? "low:contents" : "low:flex-nowrap"}`}
         >
-          {[message?.text, busy].filter(Boolean).join(" ")}
-        </p>
+          <p
+            role="status"
+            data-testid="workflow-message"
+            className={`${message?.refused ? "text-error" : "text-ink-2"} ${lowHides ? "low:sr-only" : message?.thereToo ? "low:min-w-0 low:truncate" : ""}`}
+            title={message?.thereToo && message.text}
+          >
+            {[message?.text, busy].filter(Boolean).join(" ")}
+          </p>
+          <ThereToo message={message} />
+        </div>
       )}
     </section>
   );

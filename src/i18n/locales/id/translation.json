@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."
+      },
+      "onlyThisKey": {
+        "start": "Awal tetap memakai {{keys}}.",
+        "others_zero": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_one": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_two": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_few": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_many": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_other": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "thereToo": "Ubah Juga di Sana",
+        "there": "Tidak disimpan: dalam keadaan ini, {{box}} sudah memakai tombol itu."
       }
     }
   },

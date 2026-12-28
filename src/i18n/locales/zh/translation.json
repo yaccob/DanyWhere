@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "指向一个圆，就会出现“+”：它会在那里添加一个出口，即一个按键及其作用。"
+      },
+      "onlyThisKey": {
+        "start": "开始仍使用 {{keys}}。",
+        "others_zero": "另外 {{count}} 个方框仍使用 {{keys}}。",
+        "others_one": "另外 {{count}} 个方框仍使用 {{keys}}。",
+        "others_two": "另外 {{count}} 个方框仍使用 {{keys}}。",
+        "others_few": "另外 {{count}} 个方框仍使用 {{keys}}。",
+        "others_many": "另外 {{count}} 个方框仍使用 {{keys}}。",
+        "others_other": "另外 {{count}} 个方框仍使用 {{keys}}。",
+        "thereToo": "那里也更改",
+        "there": "未保存：在此状态中，{{box}} 已使用该按键。"
       }
     }
   },

@@ -3593,6 +3593,17 @@
       },
       "addHere": {
         "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
+      },
+      "onlyThisKey": {
+        "start": "L’inici continua amb {{keys}}.",
+        "others_zero": "{{keys}} continua en {{count}} requadres més.",
+        "others_one": "{{keys}} continua en {{count}} requadre més.",
+        "others_two": "{{keys}} continua en {{count}} requadres més.",
+        "others_few": "{{keys}} continua en {{count}} requadres més.",
+        "others_many": "{{keys}} continua en {{count}} requadres més.",
+        "others_other": "{{keys}} continua en {{count}} requadres més.",
+        "thereToo": "Canvia-ho també allà",
+        "there": "No desat: en aquest estat, {{box}} ja té aquesta tecla."
       }
     }
   },
