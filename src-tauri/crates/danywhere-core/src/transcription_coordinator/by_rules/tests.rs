@@ -1326,6 +1326,54 @@ fn a_start_that_waits_goes_by_the_profile_in_front_if_that_knows_its_key() {
     assert_eq!(differ, 0);
 }
 
+/// A key holds the recording, and an app of another profile comes to the front:
+/// of the combinations on that key's main key those are taken that are today,
+/// so that Space, which only the profile before ends with, stays the app's.
+#[test]
+fn in_another_profile_the_held_key_takes_no_other_combination_with_it() {
+    const HELD: [&str; 2] = ["ctrl+space", "ctrl+return"];
+    const LINES: [&str; 4] = [
+        "+held wait switch",
+        "+held switch",
+        "held switch",
+        "+held wait",
+    ];
+    let made = |settings: AppSettings, platform: KeyPlatform| {
+        let mut settings = the_user_s(settings, platform);
+        let other = |values: &mut ProfileValues| {
+            values.end_keys = vec![crate::end_keys::EndKey {
+                id: "other_end".to_string(),
+                shortcut: "f6".to_string(),
+                ..Default::default()
+            }];
+        };
+        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", other);
+        settings.profiles.push(work);
+        stored::settle(&mut settings, platform, None);
+        settings
+    };
+    let differ = on_each("on the key held", made, |desk, found| {
+        for held in HELD {
+            for line in LINES {
+                let mut both = Both::at(desk, KEYS_ALONE);
+                let done = read(&line.replace("held", held));
+                done.iter().for_each(|does| both.does(does));
+                found.sequences += 1;
+                let on_it = |desk: &Desk| {
+                    let mut keys = desk.keys();
+                    keys.retain(|keys| crate::workflow::keys::same_key(keys, held));
+                    keys
+                };
+                let (today, new) = (on_it(&both.old), on_it(&both.new));
+                if today != new {
+                    found.differs(format!("{held}, {line}: {today:?}, then {new:?}"), &done);
+                }
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
 /// Another app holds the keys, and no end key gets through: a start shortcut
 /// ends the recording and inserts the text (`key_lock`), whether the workflow
 /// draws the key there as one it ignores or not at all; not while a key holds
