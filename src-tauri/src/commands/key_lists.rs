@@ -341,7 +341,11 @@ pub async fn get_previous_workflow(
                     || danywhere_core::server_dictation::keeps_selection_without_files(
                         &settings, id,
                     ),
-                name: info.map(|model| model.name),
+                // One nobody knows by a name goes by its id, never by the
+                // choice as it is stored (`model_choice`).
+                name: info
+                    .map(|model| model.name)
+                    .or_else(|| Some(danywhere_core::model_choice::model_of(id).to_string())),
             }
         };
         previous::previous(

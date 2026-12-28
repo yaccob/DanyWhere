@@ -33,7 +33,9 @@ pub fn detector_needed(settings: &AppSettings, models: &[ModelInfo]) -> bool {
             let mut chosen = settings.clone();
             values.apply_to(&mut chosen);
             downloaded()
-                .find(|model| model.id == chosen.selected_model)
+                .find(|model| {
+                    model.id == danywhere_core::model_choice::model_of(&chosen.selected_model)
+                })
                 .is_some_and(|model| {
                     plan_for(&chosen, Some(model), model.supports_streaming, false).detects()
                 })
