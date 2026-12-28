@@ -11,70 +11,76 @@
 32 sequences, sha256 9444ad3135f8065ad01a465a65d8562cb91c102693f67200f453f5522c22fdd8
 
 ## byHand.json factory, after change 2 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
-
-## byHand.json factory, after change 3 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
-
-## byHand.json factory, after change 4 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
-
-## byHand.json factory, after change 5 on macos with handy-keys
 32 sequences, sha256 9444ad3135f8065ad01a465a65d8562cb91c102693f67200f453f5522c22fdd8
 
+## byHand.json factory, after change 3 on macos with handy-keys
+32 sequences, sha256 9444ad3135f8065ad01a465a65d8562cb91c102693f67200f453f5522c22fdd8
+
+## byHand.json factory, after change 4 on macos with handy-keys
+32 sequences, sha256 9444ad3135f8065ad01a465a65d8562cb91c102693f67200f453f5522c22fdd8
+
+## byHand.json factory, after change 5 on macos with handy-keys
+32 sequences, sha256 a4fcd83de6bc9cb0dfa6992058c77df45609d152b9f14b4296582f7cbc31bcf0
+
 ## byHand.json factory, after change 6 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
+32 sequences, sha256 a4fcd83de6bc9cb0dfa6992058c77df45609d152b9f14b4296582f7cbc31bcf0
 
 ## byHand.json factory, after change 7 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
+32 sequences, sha256 a4fcd83de6bc9cb0dfa6992058c77df45609d152b9f14b4296582f7cbc31bcf0
 
 ## byHand.json factory, after change 8 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 9 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 10 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 11 on macos with handy-keys
-32 sequences, sha256 41a3da9e8d12bf4794f625155b650d16535e2bbf52a548394dd842b8c8a4326a
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 12 on macos with handy-keys
-32 sequences, sha256 ec30db28b1bafc92e8dcc0321c713f9917c34447f214da243077436524e96dd0
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 13 on macos with handy-keys
-32 sequences, sha256 92022230cff58aa97810ed55ebdfac3a32b4770f5474c8648da304f3fea0b161
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 14 on macos with handy-keys
-32 sequences, sha256 92022230cff58aa97810ed55ebdfac3a32b4770f5474c8648da304f3fea0b161
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 15 on macos with handy-keys
-32 sequences, sha256 92022230cff58aa97810ed55ebdfac3a32b4770f5474c8648da304f3fea0b161
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 16 on macos with handy-keys
-32 sequences, sha256 92022230cff58aa97810ed55ebdfac3a32b4770f5474c8648da304f3fea0b161
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 17 on macos with handy-keys
-32 sequences, sha256 92022230cff58aa97810ed55ebdfac3a32b4770f5474c8648da304f3fea0b161
+32 sequences, sha256 a942ec2ba01ab126f1ca100338ba9657499fbf362cebde7f651dbe7495fe9b52
 
 ## byHand.json factory, after change 18 on macos with handy-keys
-32 sequences, sha256 92022230cff58aa97810ed55ebdfac3a32b4770f5474c8648da304f3fea0b161
+32 sequences, sha256 dc343e1ab85388c55564c7553474e8b356a3f0a6cfd3da889768312f32754f16
 
 ## byHand.json factory, after change 19 on macos with handy-keys
-32 sequences, sha256 d52c47f39705dc89053337b2c6f097a4c46ebbd1e4a423a1da2fc7ad7672f072
+32 sequences, sha256 70ecfcaf4162287eb7c59e516eeaf83623726cb7db16cff5dacb68f188d148ec
 
 ## byHand.json factory, after change 20 on macos with handy-keys
-32 sequences, sha256 84630a721c9375ffc508cae647c8c3307aab97ea7bcd3334e229d3b9fdcee5bd
+32 sequences, sha256 362f035350ebbbfa2b407db9ca266eba50fc58b7a75372549992c33046e4face
 
 ## byHand.json factory, after change 21 on macos with handy-keys
-32 sequences, sha256 80a8d4c900f4f3c51fd68d27e8f57fd577b1849a88638ce32b421d50e5106c4d
+32 sequences, sha256 4e226b37a63fff0ebe8f8870fa1f41ab588c34aa6c297de56e218d381607f274
 
 ## byHand.json factory, after change 22 on macos with handy-keys
-32 sequences, sha256 936c4e0b0c1e69c2bf1123205b06a708cf2c8a37624a262b2043ffe053837161
+32 sequences, sha256 26ead1c1ce4901366b0ad1521f31f1d41ea922f8bf0712d51670f2bf837b1464
 
 ## byHand.json factory, after change 23 on macos with handy-keys
-32 sequences, sha256 dbd68914b10959c95bf390826b50118178d1571cb3fc007923cd09b5076c9f4a
+32 sequences, sha256 a35df8278d0c448adc41e7ec5307bbc212125c9c7e8228791f4d7a965862beda
+
+## byHand.json factory, after change 24 on macos with handy-keys
+32 sequences, sha256 a35df8278d0c448adc41e7ec5307bbc212125c9c7e8228791f4d7a965862beda
+
+## byHand.json factory, after change 25 on macos with handy-keys
+22 sequences, sha256 ab310a6ede72703f6576fc92cff296b05ac24bd957d98254bb6dab8aeb066325
 
 ## byHand.json large, before the changes on macos with handy-keys
 32 sequences, sha256 c54a540ed980a444fc7e9a5d0b86aa9c16020ff57456c1aee4e12497fa35281b
@@ -93,6 +99,12 @@
 
 ## byHand.json large, after change 5 on macos with handy-keys
 32 sequences, sha256 da21f008f645c3364701552da5da4f23c3de70ad2702d9bb3840a53ccedc137b
+
+## byHand.json named, after change 1 on macos with handy-keys
+32 sequences, sha256 9444ad3135f8065ad01a465a65d8562cb91c102693f67200f453f5522c22fdd8
+
+## byHand.json named, after change 2 on macos with handy-keys
+32 sequences, sha256 442afb77eb490070e6fdc16ad0118249282b38dbb1b8d150a0c2d345011cfefa
 
 ## byHand.json small, before the changes on macos with handy-keys
 32 sequences, sha256 02268113a50b797c7f91ddd265b8c9ed6f9035ff5beb10b2734c2ed546481e99

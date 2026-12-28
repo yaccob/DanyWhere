@@ -247,7 +247,13 @@ pub(super) fn exactly(
             // One pressed during the recording and still down is taken until it
             // goes up, today. Escape is no key of the workflow, and what
             // cancels stays taken.
-            let known = |keys: &String| keys != "escape" && (during || still(keys));
+            // Its release changes nothing until the shortcuts are gone through
+            // again.
+            let was_down = |keys: &str| {
+                let up = hands.just_up.filter(|_| hands.up_since_the_end);
+                still(keys) || up.is_some_and(|one| main_key(one) == main_key(keys))
+            };
+            let known = |keys: &String| keys != "escape" && (during || was_down(keys));
             if !less.iter().all(known) {
                 return None;
             }
