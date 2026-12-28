@@ -254,7 +254,7 @@ impl InputEvent {
 /// A side effect decided by [`CoordinatorState`]; the coordinator thread is
 /// the only executor. Keeping decisions pure lets tests drive the exact
 /// production transitions without a Tauri `AppHandle` or real timers.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Effect {
     Start {
         binding_id: String,

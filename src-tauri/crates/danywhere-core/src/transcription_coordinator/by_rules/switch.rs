@@ -48,6 +48,12 @@ impl Homes {
         self.before = None;
     }
 
+    /// Where each of them is.
+    pub(super) fn places(&mut self) -> impl Iterator<Item = &mut Place> {
+        let before = self.before.iter_mut().map(|(_, _, place)| place);
+        self.homes.iter_mut().map(|(_, place)| place).chain(before)
+    }
+
     pub(super) fn all(&self) -> impl Iterator<Item = (&Arc<Ready>, &Place)> {
         self.homes.iter().map(|(ready, place)| (ready, place))
     }
@@ -93,7 +99,7 @@ impl ByRules {
     /// The keys of `kept`, the workflow of `layer`, apply from `at` on. What
     /// happened by then happened in the workflow before: what that carries
     /// out.
-    pub(in super::super) fn follows(
+    pub(super) fn follow(
         &mut self,
         kept: Option<&Arc<Kept>>,
         layer: Option<&str>,

@@ -990,6 +990,9 @@ mod registered_today;
 #[path = "by_state_tests.rs"]
 mod by_state;
 
+#[path = "by_rules/late_tests.rs"]
+mod late;
+
 #[path = "by_rules/start_time_tests.rs"]
 mod start_time;
 
