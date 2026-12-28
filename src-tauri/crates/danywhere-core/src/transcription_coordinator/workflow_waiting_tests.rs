@@ -17,7 +17,7 @@ use super::workflow_states::{
 };
 use super::Command;
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::workflow::complete::testing::switched_on;
+use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::{Action, On, REST};
 
@@ -43,13 +43,16 @@ fn played(
     play: impl Fn(&dyn Fn() -> Desk, &Factory, &str),
 ) {
     everywhere(|platform, library, name| {
-        let settings = factory(platform, library);
-        let known = known(&settings, platform);
-        let edits = edits(&known);
-        let settings = match edits.is_empty() {
-            true => settings,
-            false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
-        };
+        let (known, settings) = switched_off(|| {
+            let settings = factory(platform, library);
+            let known = known(&settings, platform);
+            let edits = edits(&known);
+            let settings = match edits.is_empty() {
+                true => settings,
+                false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
+            };
+            (known, settings)
+        });
         let desk = || {
             let mut desk = Desk::new(&settings, platform, library);
             desk.busy = true;
@@ -57,7 +60,7 @@ fn played(
         };
         match complete {
             true => switched_on(|| play(&desk, &known, name)),
-            false => play(&desk, &known, name),
+            false => switched_off(|| play(&desk, &known, name)),
         }
     });
 }
