@@ -16,11 +16,11 @@ pub(super) const LIBRARIES: [KeyboardImplementation; 2] = [
     KeyboardImplementation::HandyKeys,
     KeyboardImplementation::Tauri,
 ];
-const DEFAULTS: Scope = Scope::Defaults;
+pub(super) const DEFAULTS: Scope = Scope::Defaults;
 
 /// The page on `platform` with a new installation's settings.
 pub(super) struct Page {
-    settings: AppSettings,
+    pub(super) settings: AppSettings,
     scope: Scope,
     platform: KeyPlatform,
 }

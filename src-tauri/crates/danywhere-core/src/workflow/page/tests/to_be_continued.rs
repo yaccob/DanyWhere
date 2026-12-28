@@ -3,8 +3,9 @@
 //! next (user, 2026-12-27). That holds for a key held as for one pressed, and
 //! for one let go of while another stays down.
 
-use super::taking_away::{Page, LIBRARIES, SYSTEMS};
+use super::taking_away::{Page, DEFAULTS, LIBRARIES, SYSTEMS};
 use super::*;
+use crate::workflow::view::view;
 
 #[test]
 fn a_key_held_leads_to_a_new_state_wherever_its_hold_time_runs() {
@@ -52,6 +53,26 @@ fn a_key_let_go_of_leads_to_a_new_state_while_another_is_down() {
             // With none down a state nothing leads out of is refused.
             let done = page.make(&leads(down, "release", first));
             assert!(done.is_err(), "{platform:?} {library:?}: {done:?}");
+        }
+    }
+}
+
+/// The page warns there and says that an exit can be added in this very state:
+/// the key's release leads to rest.
+#[test]
+fn a_state_only_a_press_leads_to_is_mended_in_itself() {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let mut page = Page::new(platform, library);
+            page.made(leads(0, "press", "ctrl+alt+f9"));
+            let begun = newest(&page);
+            let view = view(&page.settings, &DEFAULTS, platform, false).unwrap();
+            let at = |state: u32| view.diagram.states[state as usize].circle;
+            let warned = view.no_way_to_rest.iter();
+            let warned: Vec<_> = warned
+                .map(|one| (at(one.state), one.mend.map(at)))
+                .collect();
+            assert_eq!(warned, [(begun, Some(begun))], "{platform:?} {library:?}");
         }
     }
 }
