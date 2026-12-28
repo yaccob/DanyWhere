@@ -297,6 +297,34 @@ fn every_one(
     }
 }
 
+/// Keys pressed within the time a release waits, or together with one that is
+/// told late.
+const FAST: [(&str, &str); 12] = [
+    ("the start key with the release that ends the instruction", "0 press f1, 700 press f3, 760 release f3, 1000 release f1, 1000 press ctrl+f1, 1400 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished, 3500 finished"),
+    ("the start key with the release that ends the text", "0 press f1, 1000 release f1, 1000 press ctrl+f1, 1400 release ctrl+f1, 2000 press shift+f2, 2060 release shift+f2, 3000 finished, 3500 finished"),
+    ("the key that switches with the release of a start that waits", "0 press f1, 700 release f1, 1000 press f1, 1350 release f1, 1350 press alt+f1, 1700 release alt+f1, 2200 press shift+f2, 2260 release shift+f2, 3000 finished, 3300 press f2, 4000 release f2, 4300 finished"),
+    ("the start key told late, and at once again", "0 press f2, 700 release f2, 1000 press ctrl+f1, 1080 release ctrl+f1, 1080 press ctrl+f1, 1140 release ctrl+f1, 1500 press shift+f1, 1560 release shift+f1, 3000 finished, 3500 finished"),
+    ("the start key right after the release that ends the instruction", "0 press f2, 700 press f3, 760 release f3, 1000 release f2, 1020 press ctrl+f1, 1040 release ctrl+f1, 1500 press shift+f2, 1560 release shift+f2, 2500 finished, 3000 finished"),
+    ("the start key right after the release that ends the text", "0 press f2, 700 release f2, 720 press ctrl+f1, 740 release ctrl+f1, 1500 press shift+f1, 1560 release shift+f1, 2500 finished, 3000 finished"),
+    ("the start key right after a tap", "0 press f2, 60 release f2, 80 press ctrl+f1, 140 release ctrl+f1, 1500 press shift+f1, 1560 release shift+f1, 2500 finished"),
+    ("a hold key tapped at work", "0 press f2, 700 release f2, 1000 press f2, 1060 release f2, 1080 finished, 3000 finished"),
+    ("the hold key bounces after the instruction key", "0 press f2, 700 press f3, 760 release f3, 1000 release f2, 1020 press f2, 1800 release f2, 2500 finished"),
+    ("a start taken back with a key the end let go of", "0 press ctrl+f1, 700 press f2, 760 release f2, 900 command toggle, 1500 release ctrl+f1, 1501 press ctrl+f1, 1560 release ctrl+f1, 2500 finished, 3000 finished"),
+    ("a start with a key a cancel let go of", "0 press ctrl+f1, 700 cancel, 1500 release ctrl+f1, 1501 press ctrl+f1, 1560 release ctrl+f1, 2500 press shift+f2, 2560 release shift+f2, 3000 finished"),
+    ("an end key on one a cancel let go of", "0 press ctrl+f1, 700 cancel, 900 command toggle, 1500 release ctrl+f1, 1501 press shift+f1, 1560 release shift+f1, 3000 finished"),
+];
+
+#[test]
+fn fast_keys_around_a_release_do_what_they_do_today() {
+    let on_each = |(platform, library)| all(platform, library);
+    let setups = computers().into_iter().flat_map(on_each);
+    let sequences = setups.flat_map(|setup| {
+        let each = FAST.iter();
+        each.map(move |(name, words)| on(&setup, name, words))
+    });
+    all_are_right("fast keys around a release", sequences);
+}
+
 /// Every key's release heard only with the next press of its main key, at the
 /// very same moment, as our library makes up for one it missed: whatever that
 /// press is, and whatever comes after it.

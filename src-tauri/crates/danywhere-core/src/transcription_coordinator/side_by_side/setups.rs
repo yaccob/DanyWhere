@@ -231,16 +231,22 @@ pub(super) fn many_keys_with_ctrl(
     setup("many-keys-with-ctrl", platform, library, settings)
 }
 
-/// `of` with a state a key switches into and back: its workflow has more
-/// states without a recording than rest.
+/// `of` with a state a key switches into and back, another combination on the
+/// main key of one that holds: its workflow has more states without a
+/// recording than rest.
 pub(super) fn and_a_state(of: &Setup) -> Arc<Setup> {
+    let name = of.name.split(" on ").next().unwrap_or_default();
+    let switches = match name {
+        "many-keys" => "alt+f1",
+        "many-keys-with-ctrl" => "ctrl+alt+f2",
+        _ => "alt+space",
+    };
     let edits = vec![
-        exit(REST_, On::Press, "ctrl+alt+f9", TWO),
-        exit(TWO, On::Press, "ctrl+alt+f9", REST_),
+        exit(REST_, On::Press, switches, TWO),
+        exit(TWO, On::Press, switches, REST_),
         named(TWO, "Another state"),
     ];
     let settings = edited(&of.settings, DEFAULT_PROFILE_ID, edits, of.platform);
-    let name = of.name.split(" on ").next().unwrap_or_default();
     let name = format!("{name}-and-a-state");
     setup(name, of.platform, of.library, settings)
 }
