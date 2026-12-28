@@ -2,8 +2,9 @@
 //! workflow is in, whether a key holds the recording, whether one ends it.
 
 use super::*;
+use crate::append_text::KeyPlatform;
 use crate::transcription_coordinator::standing::KeysOf;
-use crate::workflow::registration::by_state::KeysNow;
+use crate::workflow::registration::by_state::{with_more, KeysNow};
 use crate::workflow::{Followed, REST};
 
 impl ByRules {
@@ -108,16 +109,20 @@ impl ByRules {
             .as_ref()
             .is_some_and(|own| own.binding_id().is_some())
         {
-            let ends = |keys: &&str| {
+            let ends = |keys: &String| {
                 let (mut run, mut effects) = (self.clone(), Vec::new());
                 let press = Happening::Press(keys.to_string());
                 run.key_in_own(&press, self.now_ms, &mut effects);
                 !effects.is_empty()
             };
-            let names = evaluator.press_names().into_iter().filter(ends);
+            let names = ready
+                .presses_with_more(platform)
+                .into_iter()
+                .map(|(name, _)| name);
+            let names = names.filter(ends);
             // Those of rest stay, though they do nothing now, as today.
             let rests = KeysNow::at(evaluator, &Place::rest(), &[], platform);
-            return KeysNow::ending(names.map(str::to_string), held, &rests);
+            return KeysNow::ending(names, held, &rests);
         }
         // While a start waits nothing is recorded yet: whoever types is where
         // it was asked for.
@@ -236,6 +241,23 @@ impl ByRules {
 }
 
 impl Ready {
+    /// The combinations its press exits name, each with its exit, and those
+    /// with the modifiers more with which one goes on to the instruction.
+    pub(super) fn presses_with_more(&self, platform: KeyPlatform) -> Vec<(String, &Exit)> {
+        let exits = self.whole.workflow.exits.iter();
+        let presses = exits.filter(|exit| exit.on == On::Press);
+        let named = presses.filter_map(|exit| Some((exit.keys.clone()?, exit)));
+        let (mut all, mut more): (Vec<_>, Vec<_>) = (named.collect(), Vec::new());
+        for (name, exit) in &all {
+            let added = self.evaluator.holding_more(exit).unwrap_or_default();
+            let combos = with_more(name, &added, platform);
+            more.extend(combos.into_iter().map(|combo| (combo, *exit)));
+        }
+        // One drawn by that very name goes first.
+        all.extend(more);
+        all
+    }
+
     /// What can happen at `place`: the exits there that `comes` takes, and
     /// each key that is down goes up, also where nothing is drawn for it.
     pub(super) fn events_at(&self, place: &Place, comes: impl Fn(&Exit) -> bool) -> Vec<Happening> {

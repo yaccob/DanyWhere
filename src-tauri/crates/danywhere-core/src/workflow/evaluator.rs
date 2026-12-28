@@ -721,19 +721,28 @@ impl Evaluator {
     pub fn modifiers_more(&self, place: &Place, exit: &Exit) -> Vec<u8> {
         let named = exit.keys.as_deref().and_then(|keys| self.read(keys));
         let own = named.map_or(0, |keys| keys.modifiers());
-        if self.cuts_with_a_holding_key_s(place, exit) {
-            let more = self.holding.iter().map(|held| held & !own);
-            return more.filter(|more| *more != 0).collect();
+        if self.recording(place.state) == Recording::Text {
+            if let Some(more) = self.holding_more(exit) {
+                return more;
+            }
         }
         let free = self.modifiers_from_before(place) & !own;
         (1..=free).filter(|some| some & !free == 0).collect()
     }
 
-    fn cuts_with_a_holding_key_s(&self, place: &Place, exit: &Exit) -> bool {
-        let cuts = |step: &Step| step.action == Action::StartInstruction;
-        self.cut_with == CutWith::ModifiersOfAHoldingKey
-            && matches!(self.recording(place.state), Recording::Text)
-            && exit.steps.iter().any(cuts)
+    /// The same in any recording of the text, for the press `exit` that goes on
+    /// to the instruction, where a key's that holds a recording count
+    /// (`cut_with`); none for any other exit.
+    pub fn holding_more(&self, exit: &Exit) -> Option<Vec<u8>> {
+        let mut steps = exit.steps.iter();
+        let cuts = steps.any(|step| step.action == Action::StartInstruction);
+        if !cuts || self.cut_with != CutWith::ModifiersOfAHoldingKey {
+            return None;
+        }
+        let named = exit.keys.as_deref().and_then(|keys| self.read(keys));
+        let own = named.map_or(0, |keys| keys.modifiers());
+        let more = self.holding.iter().map(|held| held & !own);
+        Some(more.filter(|more| *more != 0).collect())
     }
 
     /// The modifiers, by kind, that count at `place` as down from an earlier
