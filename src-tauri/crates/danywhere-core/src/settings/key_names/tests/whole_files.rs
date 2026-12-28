@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::settings::migrations::loaded_keeping;
+use crate::workflow::numbers_of_the_picture;
 use crate::workflow::stored::{changed_that_runs, followed, of_layer};
 
 const HOME: &str = "profile_1795300000002";
@@ -62,26 +63,6 @@ fn combination_has_to_be(
 /// The field that notes the numbers of a workflow's picture.
 const DRAWN: &str = "drawn_numbers";
 
-/// The number of each state in the picture of `workflow`, by its circle and
-/// how many keys are down in it. Where the lists make the workflow, without
-/// those that wait for a release: with a key by a name nobody could read they
-/// waited for other keys.
-fn states_called(workflow: &Value) -> std::collections::BTreeSet<(u32, usize, u32)> {
-    let workflow = Workflow::from_json(workflow).unwrap();
-    let states = crate::workflow::diagram::diagram(&workflow).states;
-    let waits = match workflow.extra["from_lists"]["lossless"] == json!(true) {
-        true => crate::workflow::complete::changing::waits(&workflow),
-        false => Vec::new(),
-    };
-    let states = states.into_iter();
-    let states = states.filter(|state| !waits.contains(&state.circle));
-    let called = states.map(|state| {
-        let number = state.number.unwrap_or(state.circle);
-        (state.circle, state.held.len(), number)
-    });
-    called.collect()
-}
-
 /// Compares every value of `was` with the one of `is` at the same place:
 /// the combinations are what they have to be, the note of a changed
 /// workflow may differ, and nothing else does. Counts the renamed ones.
@@ -97,7 +78,8 @@ fn only_the_names_differ(
             // others too: what counts is that each state is called what it was.
             // More are shown than before: a key by an older name couldn't be read.
             if was.contains_key("exits") {
-                let [was, is] = [was, is].map(|one| states_called(&Value::Object(one.clone())));
+                let [was, is] =
+                    [was, is].map(|one| numbers_of_the_picture(&Value::Object(one.clone())));
                 assert!(was.is_subset(&is), "{at}: {was:?} is {is:?}");
             }
             let names = |map: &serde_json::Map<String, Value>| {

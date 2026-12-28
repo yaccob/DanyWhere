@@ -169,6 +169,8 @@ pub use model::{
     RuleOverride, Step, Stored, Workflow, FORMAT, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
 #[cfg(test)]
+pub(crate) use numbers::drawn::testing::numbers_of_the_picture;
+#[cfg(test)]
 pub(crate) use numbers::same_but_for_numbers;
 pub(crate) use states::drives;
 pub use states::{without_recording, Drives};
