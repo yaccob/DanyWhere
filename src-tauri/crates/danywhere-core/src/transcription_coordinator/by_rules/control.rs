@@ -3,6 +3,7 @@
 //! phase, circles and workflow as the coordinator's own ([`handle_step`]),
 //! so nobody around it needs to know which of the two runs.
 
+use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -403,7 +404,9 @@ impl<R: EffectRunner> Control<R> {
     }
 
     fn publish_standing(&mut self, why: CircleChange) {
-        let (circles, held, keys) = self.rules.stands();
+        let (circles, held, _) = self.rules.stands();
+        // What is registered is for the next key.
+        let (.., keys) = self.met_by_the_next_key().stands();
         let before = self.standing.why;
         let mut standing = Standing::now(circles, held, before).with_keys(keys);
         if standing != self.standing {
@@ -415,17 +418,23 @@ impl<R: EffectRunner> Control<R> {
         }
     }
 
-    /// "Insert" is offered while no key ends the recording with its text.
-    fn publish_offer(&mut self, before: bool) {
-        let keys_heard = self.runner.keys_are_heard();
-        let ends = match &self.ahead {
+    /// The run as the next key meets it: another workflow whose keys apply is
+    /// taken up only with that key while something is recorded.
+    fn met_by_the_next_key(&self) -> Cow<'_, ByRules> {
+        match &self.ahead {
             Some((kept, layer)) if self.rules.records() => {
                 let mut ahead = self.rules.clone();
                 ahead.follows(kept.as_ref(), layer.as_deref(), self.now);
-                ahead.ends_by_a_key(keys_heard)
+                Cow::Owned(ahead)
             }
-            _ => self.rules.ends_by_a_key(keys_heard),
-        };
+            _ => Cow::Borrowed(&self.rules),
+        }
+    }
+
+    /// "Insert" is offered while no key ends the recording with its text.
+    fn publish_offer(&mut self, before: bool) {
+        let keys_heard = self.runner.keys_are_heard();
+        let ends = self.met_by_the_next_key().ends_by_a_key(keys_heard);
         let offers = self.rules.is_on_purpose() && !ends;
         if offers == self.offer.is_some() {
             return;

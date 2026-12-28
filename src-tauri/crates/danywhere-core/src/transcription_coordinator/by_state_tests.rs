@@ -5,7 +5,7 @@
 
 use super::workflow_states::{
     doing, edited, ending, everywhere, exit, exits, factory, known, letting_go, Desk, Factory,
-    REST_, THREE, TWO,
+    REST_, THREE, TWO, WORK,
 };
 use super::*;
 use crate::append_text::KeyPlatform;
@@ -793,4 +793,45 @@ fn a_key_down_as_it_is_registered_anew_is_read_or_pressed_again() {
     assert_eq!(report(&mut elsewhere, 100, What::Unheard), []);
     assert_eq!(look(&mut elsewhere, 200, None), [KeyOn::Release]);
     assert_eq!(report(&mut elsewhere, 400, press), [KeyOn::Press]);
+}
+
+// ---- Another profile in front ------------------------------------------------
+
+/// The application in front changes to one of another profile during a
+/// recording: from then on its keys are registered, though the run takes its
+/// workflow up only with the next one; the key that is down stays until it is
+/// up.
+#[test]
+fn another_profile_in_front_registers_its_keys_at_once() {
+    let made = |platform, library| {
+        let settings = factory(platform, library);
+        let values = ProfileValues::from_settings(&settings);
+        let mut settings = users_keys(settings, platform);
+        let other = |of: &mut ProfileValues| *of = values.clone();
+        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", other);
+        settings.profiles.push(work);
+        stored::settle(&mut settings, platform, None);
+        settings
+    };
+    let wrong = on_each(made, |desk, platform, _| {
+        desk.press("ctrl+space");
+        is("⌃Space", heard(desk), &["start_recording"], &[])?;
+        desk.profile(Some(WORK));
+        if !desk.keys().iter().any(|keys| keys == "ctrl+space") {
+            return Err(format!("⌃Space is down: {:?}", desk.keys()));
+        }
+        desk.tap("ctrl+return");
+        is(
+            "⌃↩ of the profile before",
+            heard(desk),
+            &[],
+            &["ctrl+return"],
+        )?;
+        if platform != KeyPlatform::Linux {
+            desk.press("tab");
+            is("⇥ of both", heard(desk), &["start_instruction"], &[])?;
+        }
+        Ok(())
+    });
+    assert_eq!(wrong, Vec::<String>::new());
 }
