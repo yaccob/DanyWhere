@@ -122,6 +122,13 @@ fn a_key_still_down_after_an_end_covers_no_other_key_and_nothing_once_it_is_up()
     both.finds(2, |one| one.stands.keys.clear());
     both.finds(3, takes("ctrl+space"));
     both.finds(3, begins);
+    // The same of a key whose release was lost before the end, until heard.
+    let words = "0 press ctrl+space, 60 release ctrl+space, 500 press tab, \
+                 1000 lose the release of tab, 2000 press ctrl+space, 2060 release ctrl+space, \
+                 3000 finished";
+    let both = Both::playing(&both.sequence.setup, words);
+    both.shows("29");
+    both.finds(6, takes("f12"));
 }
 
 #[test]
@@ -136,6 +143,17 @@ fn the_keys_of_a_recording_cover_no_other_key_and_nothing_else() {
 }
 
 #[test]
+fn another_combination_on_a_key_down_covers_no_other_key() {
+    let both = Both::showing("33");
+    let numbers = both.numbers();
+    assert!(numbers.contains(&Some("33")), "{numbers:?}");
+    both.finds(0, takes("f12"));
+    both.finds(0, takes("ctrl+alt+return"));
+    both.finds(1, takes("shift+f6"));
+    both.finds(0, ends_by_itself);
+}
+
+#[test]
 fn insert_offered_covers_only_what_a_command_began() {
     let both = Both::showing("30");
     both.shows("30");
@@ -147,6 +165,64 @@ fn insert_offered_covers_only_what_a_command_began() {
     let both = Both::playing(&both.sequence.setup, words);
     assert_eq!(both.numbers(), []);
     both.finds(0, |one| one.stands.offers = !one.stands.offers);
+}
+
+/// The instruction's key ends its own instruction today only where the start
+/// had waited, and only while that key's release still waits.
+#[test]
+fn an_instruction_right_after_a_release_covers_no_other_one() {
+    let both = Both::showing("32");
+    let numbers = both.numbers();
+    assert!(numbers.contains(&Some("32")), "{numbers:?}");
+    assert!(numbers.iter().all(Option::is_some), "{numbers:?}");
+    let setup = &both.sequence.setup;
+    let at_work = "0 press $key, 60 release $key, 1000 press $ends, 1060 release $ends, 1200 press $key, 2000 finished";
+    let later = format!("{at_work}, 3000 release $key, 3060 press tab, 3120 release tab");
+    let at_rest = "0 press $key, 1000 release $key, 1019 press tab, 1080 release tab";
+    for words in [later.as_str(), at_rest] {
+        let numbers = Both::playing(setup, words).numbers();
+        assert!(!numbers.contains(&Some("32")), "{words}: {numbers:?}");
+        assert!(numbers.iter().all(Option::is_some), "{words}: {numbers:?}");
+    }
+    let both = Both::playing(setup, &later);
+    both.finds(7, |one| one.stands.records = Some(Recorded::Secret));
+}
+
+/// A recording that begins without a press of a start key is never meant, nor
+/// one the new flow loses.
+#[test]
+fn a_start_that_is_kept_covers_none_that_begins_by_itself() {
+    let both = Both::showing("34");
+    let numbers = both.numbers();
+    assert!(numbers.contains(&Some("34")), "{numbers:?}");
+    assert!(numbers.iter().all(Option::is_some), "{numbers:?}");
+    let users = &both.sequence.setup;
+    // The same without the start key: nothing asked for it.
+    let words = "0 press return, 700 release return, 1000 press return, 1700 release return, \
+                 2200 press shift+return, 2260 release shift+return, 3000 finished";
+    let other = Both::playing(users, words);
+    assert!(!other.numbers().contains(&Some("34")));
+    other.finds(6, begins);
+    // And with a moment between.
+    let words = words.replace(
+        "2200 press",
+        "1900 press ctrl+space, 1960 release ctrl+space, 2200 press",
+    );
+    let other = Both::playing(users, &words);
+    assert!(!other.numbers().contains(&Some("34")));
+    other.finds(8, |one| {
+        begins(one);
+        one.seen.push(Seen::Dropped);
+    });
+    // Nor a start in a state the new flow stayed in though the key that leads
+    // out of it was pressed.
+    let states = super::setups::and_a_state(users);
+    let words = "0 press return, 700 release return, 1000 press space, 1140 release space, \
+                 1141 press alt+space, 1300 release alt+space, 2500 finished, \
+                 3000 press ctrl+space";
+    assert!(!Both::playing(&states, words)
+        .numbers()
+        .contains(&Some("34")));
 }
 
 /// 4 has the end key on the key whose release was lost, and no other key.

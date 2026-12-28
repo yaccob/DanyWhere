@@ -21,7 +21,7 @@ use super::exact::main_key;
 use super::play::{Moment, Of};
 use super::{Event, Recorded, Seen, Setup, What};
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::workflow::{Action, Kept, KeptWorkflows, On};
+use crate::workflow::{Action, Kept, KeptWorkflows, On, REST};
 
 /// Today a press within this of another counts for nothing.
 const BOUNCES_MS: u64 = 30;
@@ -45,7 +45,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 22] = [
+pub(super) const MEANT: [Meant; 25] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -108,7 +108,7 @@ pub(super) const MEANT: [Meant; 22] = [
     },
     Meant {
         nr: "19",
-        name: "a recording begun at a release that is cancelled, or doesn't open",
+        name: "a recording begun at a release that is cancelled, doesn't open, or goes on in another profile",
         today: "back in the state that waits for that release: no key does anything any more",
         then: "back in the last state in which nothing was recorded and no key was down",
     },
@@ -161,6 +161,24 @@ pub(super) const MEANT: [Meant; 22] = [
         then: "it ends the recording",
     },
     Meant {
+        nr: "32",
+        name: "the instruction's key right after the release of the key whose start had waited",
+        today: "the instruction ends as soon as it began: that release still counts",
+        then: "it goes on until its end key",
+    },
+    Meant {
+        nr: "33",
+        name: "another combination on the key that is down in a recording",
+        today: "it is the app's in front",
+        then: "it is taken: it can only come where nobody heard that key go up",
+    },
+    Meant {
+        nr: "34",
+        name: "a start key pressed right after another key's release",
+        today: "the start is lost: that release hasn't counted yet",
+        then: "it begins, as asked for",
+    },
+    Meant {
         nr: "28",
         name: "a state that waits only for a release",
         today: "no key does anything until that key is up",
@@ -168,7 +186,7 @@ pub(super) const MEANT: [Meant; 22] = [
     },
     Meant {
         nr: "29",
-        name: "a key that ended a dictation, or was down as it ended, and still is",
+        name: "a key that ended a dictation, or was down as it ended, until its release is heard",
         today: "it is the app's in front again at once, where the workflow has no use for it",
         then: "it stays taken until it goes up, or the app would get its repeats",
     },
@@ -288,6 +306,31 @@ pub(super) fn ends_at_release(kept: &Kept, keys: &str) -> bool {
     })
 }
 
+/// Whether a box at the press of `keys`, that very combination, begins a
+/// recording in some state.
+fn starts_at_a_press(kept: &Kept, keys: &str) -> bool {
+    kept.made.workflow.exits.iter().any(|exit| {
+        let begins =
+            |action: &Action| matches!(action, Action::StartRecording | Action::StartSecret);
+        exit.on == On::Press
+            && exit.keys.as_deref().is_some_and(|one| one.trim() == keys)
+            && exit.steps.iter().any(|step| begins(&step.action))
+    })
+}
+
+/// Whether a box at the press of `keys` goes on to the instruction.
+fn instructs_at_a_press(kept: &Kept, keys: &str) -> bool {
+    kept.made.workflow.exits.iter().any(|exit| {
+        let mut steps = exit.steps.iter();
+        exit.on == On::Press
+            && exit
+                .keys
+                .as_deref()
+                .is_some_and(|one| main_key(one) == main_key(keys))
+            && steps.any(|step| step.action == Action::StartInstruction)
+    })
+}
+
 /// Whether a box at the press of `keys` ends a recording, by that very
 /// combination.
 fn ends_at_a_press(kept: &Kept, keys: &str) -> bool {
@@ -361,6 +404,12 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
     let mut at_a_release = false;
     // The key whose press began the recording that runs.
     let mut begun_with: Option<&str> = None;
+    // A start asked for while the release before it hadn't counted: 34.
+    let mut asked_early = false;
+    // The key whose release began it.
+    let mut begun_at: Option<&str> = None;
+    // Whether that start had waited for the last dictation.
+    let mut had_waited = false;
     // The keys whose release was lost, until they are pressed again.
     let mut lost: Vec<&str> = Vec::new();
     // The key that asked last for the start that waits.
@@ -383,6 +432,13 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                     waits = true;
                     asked_with = Some(keys);
                 }
+                let let_go = events[..nr].last().and_then(|last| match &last.what {
+                    What::Release(up) if up != keys => Some(event.at - last.at),
+                    _ => None,
+                });
+                if recorded.is_none() && starts_at_a_press(&workflow(setup, layer), keys) {
+                    asked_early = at_work > 0 && let_go.is_some_and(|ago| ago < WAITS_MS);
+                }
                 // An end key on the key whose release was lost: today it ends
                 // at its second press, or never.
                 let of = workflow(setup, layer);
@@ -400,6 +456,17 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 let just_up = |event: &Event| matches!(&event.what, What::Release(up) if main_key(up) == main_key(keys));
                 let last = events[..nr].iter().rfind(|one| just_up(one));
                 let apart = last.map(|last| event.at - last.at);
+                let soon = events[..nr].last().is_some_and(|last| {
+                    let start = begun_with.map(|keys| What::Release(keys.to_string()));
+                    Some(&last.what) == start.as_ref() && event.at - last.at < WAITS_MS
+                });
+                if recorded == Some(Recorded::Text)
+                    && had_waited
+                    && soon
+                    && instructs_at_a_press(&workflow(setup, layer), keys)
+                {
+                    add("32", None, nr..nr + 1);
+                }
                 let since_the_start = begun_with.is_some_and(|start: &str| {
                     let late = nr > 0 && last.is_some_and(|last| *last == events[nr - 1]);
                     let on_it = start != keys && main_key(start) == main_key(keys);
@@ -469,8 +536,22 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 }
                 if let Some(at) = down.iter().rposition(|(one, _)| one == keys) {
                     let (_, pressed) = down.remove(at);
-                    let theirs = |moment: &Moment| moment.seen.contains(&Seen::ToApp(keys.clone()));
-                    if of_event(pressed).any(theirs) {
+                    // Its press did nothing, whoever had it, and a box waits
+                    // for its release.
+                    let theirs = Seen::ToApp(keys.clone());
+                    let mut seen = of_event(pressed).flat_map(|moment| &moment.seen);
+                    let of = workflow(setup, layer);
+                    let mut exits = of.made.workflow.exits.iter();
+                    let waits = exits.any(|exit| {
+                        let own = exit.keys.as_deref();
+                        exit.on == On::Release
+                            && own.is_some_and(|one| main_key(one) == main_key(keys))
+                    });
+                    let stands = |one: &Moment| (one.circle, one.stands.records);
+                    let after = of_event(pressed).next_back().map(stands);
+                    let was = before(pressed).map_or((REST, None), stands);
+                    let stayed = after == Some(was);
+                    if waits && stayed && seen.all(|one| *one == theirs) {
                         add("8", None, nr..nr + 1);
                     }
                 }
@@ -505,6 +586,12 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
             }
             What::Profile(front) => {
                 layer = front.unwrap_or(DEFAULT_PROFILE_ID);
+                // The state that waits for that release is none of the other's.
+                let of = workflow(setup, layer);
+                let there = begun_at.is_some_and(|keys| starts_at_release(&of, keys));
+                if at_a_release && recorded.is_some() && !there {
+                    add("19", None, nr..end);
+                }
                 if let Some(what) = recorded {
                     let over = (nr..end).find(|at| {
                         of_event(*at)
@@ -538,6 +625,13 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
             What::Breaks => add("20", None, nr..end),
             What::Finished | What::Failed => {
                 at_work = at_work.saturating_sub(1);
+                let begins = |one: &Seen| matches!(one, Seen::Begins(_));
+                let begun = of_event(nr).any(|moment| moment.seen.iter().any(begins));
+                if std::mem::take(&mut asked_early) && !begun {
+                    add("34", Some(Of::Dictation), nr..nr + 1);
+                    add("34", Some(Of::Said), nr..end);
+                    add("34", Some(Of::Keys), nr..end);
+                }
                 // It asked for a start, and holds nothing any more.
                 let gone = asked_with.filter(|keys| waits && lost.contains(keys));
                 let kept = workflow(setup, layer);
@@ -555,6 +649,11 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
         }
         if of_event(nr).any(|moment| moment.seen.iter().any(|one| matches!(one, Seen::Begins(_)))) {
             at_a_release = matches!(event.what, What::Release(_));
+            begun_at = match &event.what {
+                What::Release(keys) => Some(keys),
+                _ => None,
+            };
+            had_waited = matches!(event.what, What::Finished | What::Failed);
             begun_with = match &event.what {
                 What::Press(keys) => Some(keys),
                 What::Finished | What::Failed => asked_with,

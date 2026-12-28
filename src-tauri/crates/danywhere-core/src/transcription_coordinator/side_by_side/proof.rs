@@ -463,9 +463,9 @@ fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
 }
 
 /// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
-/// keys ("Users", "Example", "ShiftEnds", "ByRelease", "F9AndT", "Secret",
-/// "Many" or
-/// "Factory") and the events, as the files have them, on the computer of `DANYWHERE_COMPUTER`.
+/// keys ("Users", "UsersState", "Example", "ShiftEnds", "ByRelease", "F9AndT", "Secret",
+/// "Many", "Factory", or one of the tests' files without its spaces) and the
+/// events, as the files have them, on the computer of `DANYWHERE_COMPUTER`.
 #[test]
 #[ignore = "plays what DANYWHERE_PLAY says"]
 fn one_sequence_is_told_in_full() {
@@ -479,8 +479,21 @@ fn one_sequence_is_told_in_full() {
             "ByRelease" => setups::starts_at_release(platform, library),
             "F9AndT" => setups::f9_and_t(platform, library),
             "Secret" => setups::secret(platform, library),
+            "UsersState" => setups::and_a_state(&setups::users(platform, library)),
             "Many" => setups::many_keys(platform, library),
-            _ => setups::as_new(platform, library),
+            "Factory" => setups::as_new(platform, library),
+            // One of the tests' files, by its name without its spaces.
+            name => {
+                let mut all = files::workflows_of_files().into_iter();
+                let there = |one: &Arc<Setup>| {
+                    let same = (one.platform, one.library) == (platform, library);
+                    same && one.name.replace(' ', "").starts_with(name)
+                };
+                match all.find(there) {
+                    Some(setup) => setup,
+                    None => continue,
+                }
+            }
         };
         let sequence = sequences::sequence(&setup, "", words);
         let events = &sequence.events;
@@ -984,24 +997,22 @@ fn every_short_sequence_of_the_user_s_keys_comes_out_alike() {
 fn the_user_s_keys_and_another_profile_come_out_alike() {
     let mut compared = Compared::default();
     let comes = |event: &Event| matches!(event.what, What::Profile(Some(_)));
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            let setup = setups::users_and_factory(platform, library);
-            let other = Some(setups::FACTORY.1);
-            let new = New::begin(&setup);
-            every_short(
-                &setup,
-                new,
-                other,
-                3,
-                usize::MAX,
-                &mut |events, today, new| {
-                    if events.iter().any(comes) {
-                        compared.takes("another profile", &setup, events, [today, new]);
-                    }
-                },
-            );
-        }
+    for (platform, library) in computers() {
+        let setup = setups::users_and_factory(platform, library);
+        let other = Some(setups::FACTORY.1);
+        let new = New::begin(&setup);
+        every_short(
+            &setup,
+            new,
+            other,
+            3,
+            usize::MAX,
+            &mut |events, today, new| {
+                if events.iter().any(comes) {
+                    compared.takes("another profile", &setup, events, [today, new]);
+                }
+            },
+        );
     }
     compared.ends("the user's keys and another profile");
 }

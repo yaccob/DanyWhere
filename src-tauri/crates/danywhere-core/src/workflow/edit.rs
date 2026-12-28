@@ -62,10 +62,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::checks::{check, CheckContext, Problem};
-use super::complete::changing::Older;
+use super::complete::changing::{puts_back, Older};
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
+use super::numbers::drawn;
 use super::stored::NotedInProfiles;
 use crate::end_keys::EndChoice;
 use crate::key_sides::identical_press;
@@ -276,13 +277,20 @@ pub struct EditContext<'a> {
 /// release to the exits that lead there.
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
     let workflow = &with_origins(workflow, context.lists);
-    match Older::of(workflow, edit) {
-        None => applied(workflow, edit, context, &[]),
+    let shown = drawn::beside_circles(workflow);
+    let mut edited = match Older::of(workflow, edit) {
+        None => applied(workflow, edit, context, &shown)?,
         Some(older) => {
-            let edited = applied(&older.workflow, &older.edit, context, &older.numbers())?;
-            Ok(older.completed(edited))
+            let taken = [older.numbers(), shown].concat();
+            let edited = applied(&older.workflow, &older.edit, context, &taken)?;
+            older.completed(edited)
         }
+    };
+    // An undo brings back the numbers of its workflow with it.
+    if edited.told != Told::Unchanged && !puts_back(edit) {
+        drawn::keep_seen(workflow, &mut edited.workflow);
     }
+    Ok(edited)
 }
 
 /// [`apply`] to `workflow` as it is; a new circle gets none of the numbers
@@ -411,13 +419,14 @@ pub(super) fn keep_origins_of_its_exits(workflow: &mut Workflow) {
 }
 
 /// `workflow` without what it notes beside its exits: what it was made
-/// from, the entries they stand for and what a choice changed in them; to compare two workflows by what
-/// they do.
+/// from, the entries they stand for, what a choice changed in them and which
+/// numbers their states had; to compare two workflows by what they do.
 pub fn bare(workflow: &Workflow) -> Workflow {
     let mut workflow = workflow.clone();
     workflow.extra.remove(super::stored::FROM_LISTS);
     workflow.extra.remove(STANDS_FOR);
     workflow.extra.remove(super::stored::BESIDE_CHOICE);
+    workflow.extra.remove(drawn::DRAWN);
     workflow
 }
 

@@ -39,6 +39,7 @@ use specta::Type;
 use super::evaluator::{Down, Evaluator, Happening, Origin, Place};
 use super::keys::{kinds, same_key};
 use super::model::{Exit, On, Step, Workflow, OTHER_KEY, REST};
+use super::numbers::drawn;
 use super::walk::WaitedFor;
 use crate::key_combo::{Hotkey, Modifiers};
 
@@ -67,6 +68,10 @@ pub struct WorkflowDiagram {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct WorkflowState {
     pub circle: u32,
+    /// The number it is called by, where that isn't its circle's
+    /// (`numbers/drawn.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<u32>,
     /// The keys down, as the workflow names them, in their order.
     pub held: Vec<String>,
     /// The main keys of `held`, in the same order: what is down for the
@@ -448,7 +453,9 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
 
 /// `workflow` unfolded by the keys down, from rest.
 pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
-    drawn_from(runs_of(workflow, None))
+    let mut drawn = drawn_from(runs_of(workflow, None));
+    drawn::give(workflow, &mut drawn.states);
+    drawn
 }
 
 /// The drawing the runs of a workflow make.
@@ -551,6 +558,7 @@ fn drawn_from(Runs { runs, ways, .. }: Runs) -> WorkflowDiagram {
                 let (circle, held) = seen(&runs[at]);
                 WorkflowState {
                     circle,
+                    number: None,
                     main_keys: held.iter().map(|keys| main_key(keys)).collect(),
                     held,
                 }

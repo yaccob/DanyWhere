@@ -107,6 +107,18 @@ impl Wire {
         assert!(wait_until(|| !self.connected()));
     }
 
+    /// Bytes of audio and recordings that went out so far, counted once every
+    /// stream to the server is over. A recording's end here is no end there:
+    /// what was written into the connection before may still be on its way,
+    /// and only the connection's end says that all of it arrived.
+    fn arrived(&self) -> (usize, usize) {
+        assert!(
+            wait_until(|| self.stub.live().iter().all(|live| live.over)),
+            "a stream to the server goes on"
+        );
+        (streamed(&self.stub), posted(&self.stub))
+    }
+
     /// The dictation begins and is spoken, as the app does it; whether its
     /// words were to show beside its model.
     fn speak(&self, dictation: &AppSettings) -> bool {
@@ -140,27 +152,24 @@ impl Wire {
 
     /// One dictation with `settings`.
     fn dictate(&self, settings: &AppSettings) -> Went {
-        let before = (
-            self.stub.live().len(),
-            streamed(&self.stub),
-            posted(&self.stub),
-            self.own.samples(),
-        );
+        let before = self.arrived();
+        let (streams, shown) = (self.stub.live().len(), self.own.samples());
         let planned = self.speak(settings);
         // The words' audio reaches the one or the other while the person
         // speaks.
         assert!(
             !planned
                 || wait_until(
-                    || self.own.samples() == before.3 + RECORDED || streamed(&self.stub) > before.1
+                    || self.own.samples() == shown + RECORDED || streamed(&self.stub) > before.0
                 )
         );
         let text = self.stop(settings).expect("a text");
+        let after = self.arrived();
         let went = Went {
-            streams: self.stub.live().len() - before.0,
-            streamed: streamed(&self.stub) - before.1,
-            posted: posted(&self.stub) - before.2,
-            shown_here: self.own.samples() - before.3,
+            streams: self.stub.live().len() - streams,
+            streamed: after.0 - before.0,
+            posted: after.1 - before.1,
+            shown_here: self.own.samples() - shown,
             by_server: text == FROM_THE_STUB,
         };
         println!("on the wire: {} {went:?}", settings.selected_model);

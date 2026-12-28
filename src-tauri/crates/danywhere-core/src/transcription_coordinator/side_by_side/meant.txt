@@ -154,7 +154,7 @@ the cross while the key is down, and another app, factory on macos with handy-ke
   1000 release ctrl+space        => nothing
 
 
-# 19. a recording begun at a release that is cancelled, or doesn't open
+# 19. a recording begun at a release that is cancelled, doesn't open, or goes on in another profile
 # today: back in the state that waits for that release: no key does anything any more
 # then:  back in the last state in which nothing was recorded and no key was down
 
@@ -297,6 +297,59 @@ the start key's release told right before the end key on it, the user's keys on 
   2500 finished                  => nothing
 
 
+# 32. the instruction's key right after the release of the key whose start had waited
+# today: the instruction ends as soon as it began: that release still counts
+# then:  it goes on until its end key
+
+a start that waited, held, its key up and Tab right after, the user's keys on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+    60 release ctrl+space        => [records]
+  1000 press return              => ends: post-processed, inserted, then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1060 release return            => nothing
+  1200 press ctrl+space          => nothing
+  2000 finished                  => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+  3000 release ctrl+space        => nothing
+  3019 press tab                 => goes on to the instruction; ends: post-processed by the instruction, inserted, then " ", then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  3080 release tab               => nothing
+  4000 press return              => nothing
+  4060 release return            => the app gets return
+  5000 finished                  => [nothing]
+
+
+# 33. another combination on the key that is down in a recording
+# today: it is the app's in front
+# then:  it is taken: it can only come where nobody heard that key go up
+
+return held, and another combination on it, the user's keys on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+  1000 release return            => ends: post-processed, inserted, then "\n\n"; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1500 finished                  => [nothing]
+
+
+# 34. a start key pressed right after another key's release
+# today: the start is lost: that release hasn't counted yet
+# then:  it begins, as asked for
+
+a start key right after the release of the one that waited, the user's keys on macos with handy-keys
+  from part 4
+     0 press return              => records secretly; [nothing, held]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+       later                     => the recording shows; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
+   700 release return            => ends: post-processed, inserted, then "\n\n"; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
+  1000 press return              => nothing
+  1700 release return            => nothing
+  1715 press ctrl+space          => nothing
+  1760 release ctrl+space        => nothing
+  2200 press shift+return        => the app gets shift+return
+  2260 release shift+return      => nothing
+  3000 finished                  => [nothing]
+  4000 press ctrl+return         => records secretly; [nothing, held]
+  4060 release ctrl+return       => the recording is dropped; the app gets ctrl+return; [nothing]
+  5000 finished                  => nothing
+
+
 # 28. a state that waits only for a release
 # today: no key does anything until that key is up
 # then:  the keys of the state behind it work already, so that a quick next one isn't lost
@@ -312,7 +365,7 @@ a key of the state behind, before the first is up, waits-for-a-release on macos 
   2000 finished                  => nothing
 
 
-# 29. a key that ended a dictation, or was down as it ended, and still is
+# 29. a key that ended a dictation, or was down as it ended, until its release is heard
 # today: it is the app's in front again at once, where the workflow has no use for it
 # then:  it stays taken until it goes up, or the app would get its repeats
 

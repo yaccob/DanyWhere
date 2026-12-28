@@ -52,6 +52,9 @@ struct Hands<'e> {
     /// Of the keys that ended a dictation, or were down as it ended, those
     /// whose release nobody heard since.
     since_the_end: Vec<&'e str>,
+    /// The keys whose release was lost, until it is heard or they are pressed
+    /// again.
+    lost: Vec<&'e str>,
     /// The recording that runs was begun by a command or a service.
     by_a_command: bool,
     /// [`Self::just_up`] was one of [`Self::since_the_end`].
@@ -84,17 +87,22 @@ impl<'e> Hands<'e> {
                         behind.iter().any(|one| names(one, keys, &hands.down))
                     });
                     hands.went_ahead |= waits;
+                    hands.lost.retain(|one| main_key(one) != main_key(keys));
                     hands.down.push(keys);
                 }
                 What::Release(keys) => {
                     let another = |one: &&str| main_key(one) != main_key(keys);
                     hands.down.retain(another);
+                    hands.lost.retain(another);
                     let before = hands.since_the_end.len();
                     hands.since_the_end.retain(another);
                     hands.up_since_the_end = hands.since_the_end.len() < before;
                     hands.just_up = Some(keys);
                 }
-                What::ReleaseLost(keys) => hands.down.retain(|one| one != keys),
+                What::ReleaseLost(keys) => {
+                    hands.down.retain(|one| one != keys);
+                    hands.lost.push(keys);
+                }
                 What::Command(_) | What::ServiceStarts => asked_by_a_command = true,
                 What::Profile(front) => hands.layer = front.unwrap_or(DEFAULT_PROFILE_ID),
                 _ => {}
@@ -112,6 +120,7 @@ impl<'e> Hands<'e> {
                     Seen::Ends(_) => {
                         hands.by_a_command = false;
                         hands.since_the_end.extend(&hands.down);
+                        hands.since_the_end.extend(&hands.lost);
                     }
                     _ => {}
                 }
@@ -228,18 +237,6 @@ pub(super) fn exactly(
                 less.cloned().collect()
             };
             let (less, more) = (missing(today, new), missing(new, today));
-            // One pressed during the recording and still down is taken until it
-            // goes up, today. Escape is no key of the workflow, and what
-            // cancels stays taken.
-            let still_down = |keys: &str| {
-                let mut down = hands.since_the_end.iter();
-                down.any(|one| main_key(one) == main_key(keys))
-            };
-            let known = |keys: &String| keys != "escape" && (during || still_down(keys));
-            if !less.iter().all(known) {
-                return None;
-            }
-            let behind = behind(setup, hands.layer, today, &down);
             let still = |keys: &str| {
                 let up = hands
                     .just_up
@@ -247,6 +244,20 @@ pub(super) fn exactly(
                 let mut down = hands.since_the_end.iter().copied().chain(up);
                 down.any(|one| main_key(one) == main_key(keys))
             };
+            // One pressed during the recording and still down is taken until it
+            // goes up, today. Escape is no key of the workflow, and what
+            // cancels stays taken.
+            // Its release changes nothing until the shortcuts are gone through
+            // again.
+            let was_down = |keys: &str| {
+                let up = hands.just_up.filter(|_| hands.up_since_the_end);
+                still(keys) || up.is_some_and(|one| main_key(one) == main_key(keys))
+            };
+            let known = |keys: &String| keys != "escape" && (during || was_down(keys));
+            if !less.iter().all(known) {
+                return None;
+            }
+            let behind = behind(setup, hands.layer, today, &down);
             let ahead = |keys: &str| behind.iter().any(|one| names(one, keys, &down));
             // One of a box, with the modifiers of a key that is down.
             let layers = [hands.layer, hands.began];
@@ -258,7 +269,14 @@ pub(super) fn exactly(
                 let more = |one: &&&str| modifiers(one).len() < modifiers(keys).len();
                 during && named.iter().filter(more).any(|one| names(one, keys, &down))
             };
-            let known = |keys: &&String| still(keys) || ahead(keys) || with_its(keys);
+            // Another box's on the main key of one that is down.
+            let on_a_key_down = |keys: &str| {
+                let on_it = down.iter().any(|one| main_key(one) == main_key(keys));
+                during && on_it && named.iter().any(|one| names(one, keys, &down))
+            };
+            let known = |keys: &&String| {
+                still(keys) || ahead(keys) || with_its(keys) || on_a_key_down(keys)
+            };
             if !more.iter().all(|keys| known(&keys)) {
                 return None;
             }
@@ -282,8 +300,10 @@ pub(super) fn exactly(
                 "29"
             } else if more.iter().all(|keys| still(keys) || ahead(keys)) {
                 "28"
-            } else {
+            } else if more.iter().any(|keys| with_its(keys)) {
                 "11"
+            } else {
+                "33"
             };
             Some(here(nr))
         }

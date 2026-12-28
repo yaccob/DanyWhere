@@ -413,6 +413,7 @@ export function graphOf(
     states: view.diagram.states.map((state, index) => ({
       held: state.held,
       circle: state.circle,
+      ...(state.number == null ? {} : { called: state.number }),
       name: named.get(index),
       dead: deadStates.has(index),
     })),

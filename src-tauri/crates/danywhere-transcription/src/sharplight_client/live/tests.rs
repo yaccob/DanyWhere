@@ -282,6 +282,36 @@ fn a_dropped_stream_closes_its_websocket_without_confirming_the_rest() {
     assert_eq!(updates(&got), vec![final_("Das ist"), partial(" ein")]);
 }
 
+/// More audio waits for a slow server than the connection holds: with the
+/// stream dropped, what hasn't gone out by then never does.
+#[test]
+fn a_dropped_stream_sends_nothing_of_what_still_waits() {
+    let stub = Stub::start();
+    let client = client_of(&stub, MODELS, vec![Answer::live(&[])]);
+    let (sink, _) = kept();
+    let mut stream = client
+        .streams(PREVIEW)
+        .begin_stream(&german(), sink)
+        .expect("a stream");
+    stub.read_slowly(Duration::from_secs(1));
+    let piece = vec![0.1; 100_000];
+    let fed = 100 * 2 * piece.len();
+    for _ in 0..100 {
+        stream.feed(&piece);
+    }
+    until("some of it there", || {
+        stub.live()
+            .first()
+            .is_some_and(|live| !live.audio.is_empty())
+    });
+    drop(stream);
+    stub.read_slowly(Duration::ZERO);
+    until("over", || stub.live()[0].over);
+    let got = stub.live()[0].audio.len();
+    println!("{got} of {fed} bytes went out before the drop");
+    assert!(got < fed, "all of it went out after the drop");
+}
+
 #[test]
 fn no_stream_begins_where_the_server_shows_no_live_words() {
     let stub = Stub::start();

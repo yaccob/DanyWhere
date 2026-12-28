@@ -922,3 +922,207 @@ fn a_file_without_shortcuts_has_those_of_before_not_the_factory_s() {
         eprintln!("{platform:?} {:?}", ways(&made));
     }
 }
+
+/// The numbers of the picture's states by their circle and the main keys down
+/// in it, which two states may show alike.
+fn called(settings: &AppSettings) -> BTreeMap<(u32, Vec<String>), BTreeSet<u32>> {
+    let states = diagram(&read(&stored_in(settings))).states;
+    let mut called: BTreeMap<_, BTreeSet<u32>> = BTreeMap::new();
+    let mut numbers = BTreeSet::new();
+    for state in states {
+        let mut keys = state.main_keys.clone();
+        keys.sort();
+        let number = state.number.unwrap_or(state.circle);
+        assert!(numbers.insert(number), "{number} is there twice");
+        called
+            .entry((state.circle, keys))
+            .or_default()
+            .insert(number);
+    }
+    called
+}
+
+/// The states `after` calls otherwise than `before` did.
+fn renamed_states(before: &AppSettings, after: &AppSettings) -> Vec<String> {
+    let (before, after) = (called(before), called(after));
+    let states = before.iter().filter_map(|(state, was)| {
+        let is = after.get(state)?;
+        let same = is.is_subset(was) || was.is_subset(is);
+        (!same).then(|| format!("{state:?}: {was:?} is {is:?}"))
+    });
+    states.collect()
+}
+
+fn changed(settings: &AppSettings, change: &Value, platform: KeyPlatform) -> Option<AppSettings> {
+    let mut settings = settings.clone();
+    page::edit(&mut settings, &Scope::Defaults, change, platform).ok()?;
+    settle_after_change(&mut settings, platform, None);
+    Some(settings)
+}
+
+/// A click of the first try (user, 2026-12-28): the release out of state 1
+/// taken away. That state is then drawn a second time, with its key up.
+#[test]
+fn a_box_taken_out_of_the_factory_s_workflow_moves_no_number_in_the_picture() {
+    let (mut taken, mut wrong) = (0, Vec::new());
+    each(|platform, library, on, name| {
+        if library != KeyboardImplementation::HandyKeys {
+            return;
+        }
+        let settings = new_installation(platform, library);
+        for exit in &read(&stored_in(&settings)).exits {
+            let change = json!({ "op": "remove_exit", "exit": exit.id });
+            let Some(now) = changed(&settings, &change, platform) else {
+                continue;
+            };
+            taken += 1;
+            let moved = renamed_states(&settings, &now);
+            if !moved.is_empty() {
+                wrong.push(format!(
+                    "{name} {on}, {} of {}: {moved:?}",
+                    exit.id, exit.from
+                ));
+            }
+        }
+    });
+    let count = wrong.len();
+    assert!(
+        wrong.is_empty(),
+        "{count} of {taken}:\n{}",
+        wrong.join("\n")
+    );
+    assert!(taken > 200, "{taken}");
+}
+
+/// Five changes one after the other, of every kind, each read from its file
+/// again, with an undo and a state brought back.
+#[test]
+fn no_change_after_another_moves_a_number_in_the_picture() {
+    let mut random = Numbers(819);
+    let (mut changes, mut undone, mut noted, mut wrong) = (0, 0, 0, Vec::new());
+    each(|platform, library, on, name| {
+        if library != KeyboardImplementation::HandyKeys {
+            return;
+        }
+        for chain in 0..12 {
+            let mut settings = match chain % 2 {
+                0 => new_installation(platform, library),
+                _ => with_an_end_of_ones_own(platform, library),
+            };
+            let mut done = 0;
+            for _ in 0..40 {
+                let now = read(&stored_in(&settings));
+                let exit = now.exits[random.below(now.exits.len())].clone();
+                let circles = now.circle_numbers();
+                let to = json!({ "circle": circles[random.below(circles.len())] });
+                let from = json!({ "circle": exit.from });
+                let change = match random.below(7) {
+                    0..=2 => json!({ "op": "remove_exit", "exit": exit.id }),
+                    3 => json!({ "op": "set_target", "exit": exit.id, "to": to }),
+                    4 => json!({ "op": "add_exit", "from": from, "on": "press",
+                        "keys": "ctrl+f9", "to": to }),
+                    5 => json!({ "op": "rename_key", "from": exit.keys, "to": "ctrl+f7" }),
+                    _ => json!({ "op": "several", "edits": [
+                        { "op": "add_exit", "from": from, "on": "press",
+                            "keys": "ctrl+f8", "to": { "new": 0 } },
+                        { "op": "add_exit", "from": { "new": 0 }, "on": "release",
+                            "keys": "ctrl+f8", "to": to },
+                    ] }),
+                };
+                let mut next = settings.clone();
+                let Ok(made) = page::edit(&mut next, &Scope::Defaults, &change, platform) else {
+                    continue;
+                };
+                settle_after_change(&mut next, platform, None);
+                changes += 1;
+                done += 1;
+                let at = format!("{name} {on} {chain}: {change}");
+                let moved = renamed_states(&settings, &next);
+                if !moved.is_empty() {
+                    wrong.push(format!("{at}: {moved:?}"));
+                }
+                // The next start, and what runs.
+                let file = serde_json::to_value(&next).unwrap();
+                let mut read_again = crate::settings::loaded_for(&facts(platform), file);
+                settle(&mut read_again, platform, None);
+                assert_eq!(called(&read_again), called(&next), "read again, {at}");
+                if stored_in(&next).get(drawn::DRAWN).is_some() {
+                    noted += 1;
+                    assert_eq!(runs(&next, platform).1, Source::Stored, "{at}");
+                }
+                if let Some(undo) = made.undo {
+                    let mut back = next.clone();
+                    if page::edit(&mut back, &Scope::Defaults, &undo, platform).is_ok() {
+                        settle_after_change(&mut back, platform, None);
+                        assert_eq!(called(&back), called(&settings), "undone, {at}");
+                        undone += 1;
+                    }
+                }
+                settings = next;
+                if done == 5 {
+                    break;
+                }
+            }
+        }
+    });
+    println!("{changes} changes, {undone} undone, {noted} with numbers noted");
+    let count = wrong.len();
+    assert!(
+        wrong.is_empty(),
+        "{count} of {changes}:\n{}",
+        wrong.join("\n")
+    );
+    assert!(
+        changes > 300 && undone > 200 && noted > 20,
+        "{changes}, {undone}, {noted}"
+    );
+}
+
+/// A file with the numbers noted, read and written with the run by the rules
+/// switched off and on again: the workflow in it stays as it is, runs, and its
+/// circles are called the same.
+#[test]
+fn the_numbers_noted_stay_in_the_file_on_the_way_back_to_the_older_form() {
+    let mut noted = 0;
+    for platform in SYSTEMS {
+        let library = KeyboardImplementation::HandyKeys;
+        let factory = switched_on(|| new_installation(platform, library));
+        for exit in &read(&stored_in(&factory)).exits {
+            let change = json!({ "op": "remove_exit", "exit": exit.id });
+            let Some(settings) = switched_on(|| changed(&factory, &change, platform)) else {
+                continue;
+            };
+            if stored_in(&settings).get(drawn::DRAWN).is_none() {
+                continue;
+            }
+            noted += 1;
+            let mut file = serde_json::to_value(&settings).unwrap();
+            for on in [false, true] {
+                let check = || {
+                    let mut settings = crate::settings::loaded_for(&facts(platform), file.clone());
+                    settle(&mut settings, platform, None);
+                    assert_eq!(stored_in(&settings), stored_in_file(&file), "{on}");
+                    let (runs, source) = runs(&settings, platform);
+                    assert_eq!(source, Source::Stored, "{on} {}", exit.id);
+                    let states = diagram(&runs).states;
+                    let first = &states[1];
+                    assert_eq!((first.circle, first.number), (1, None), "{on} {}", exit.id);
+                    serde_json::to_value(&settings).unwrap()
+                };
+                file = match on {
+                    true => switched_on(check),
+                    false => switched_off(check),
+                };
+            }
+            if let Some(to) = std::env::var_os("DUMP_819") {
+                let name = format!("{platform:?}-{}.json", exit.id);
+                std::fs::write(Path::new(&to).join(name), file.to_string()).unwrap();
+            }
+        }
+    }
+    assert!(noted > 20, "{noted}");
+}
+
+fn stored_in_file(file: &Value) -> Value {
+    file["default_values"]["workflow"].clone()
+}

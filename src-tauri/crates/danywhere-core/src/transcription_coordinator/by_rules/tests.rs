@@ -1115,23 +1115,14 @@ fn another_combination_on_the_key_that_holds_ends_nothing() {
 
 /// ⌥F9 leads to a state that waits for its release, which leads on to a named
 /// one, so ⌥F9 is held where nothing is recorded.
-fn a_switch_with_its_own_release(settings: &AppSettings, platform: KeyPlatform) -> Vec<Edit> {
+fn a_switch_with_its_own_release(_: &AppSettings, _: KeyPlatform) -> Vec<Edit> {
     const KEY: &str = "alt+f9";
-    let known = known(settings, platform);
     vec![
         exit(REST_, On::Press, KEY, TWO),
         exit(TWO, On::Release, KEY, THREE),
         exit(THREE, On::Press, KEY, REST_),
-        doing(
-            exit(THREE, On::Press, "f8", FOUR),
-            &[Action::StartRecording],
-        ),
-        ending(FOUR, "f8", THREE, &known.end),
     ]
 }
-
-/// The recording [`a_switch_with_its_own_release`] has in its named state.
-const FOUR: Target = Target::New(3);
 
 /// The user's keys with [`a_switch_with_its_own_release`].
 fn the_user_s_with_a_switch(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
@@ -1148,7 +1139,7 @@ fn the_modifier_of_a_key_that_only_switches_goes_with_no_instruction() {
         "ctrl+space alt+tab space",
         "ctrl+return alt+tab wait return",
         "ctrl+space ctrl+tab space",
-        "alt+f9 f8 alt+tab f8",
+        "alt+f9 alt+tab alt+f9",
     ];
     let made = the_user_s_with_a_switch;
     let differ = on_each("the modifier of a switch", made, |desk, found| {
@@ -1187,7 +1178,6 @@ fn a_recording_registers_no_combination_nobody_drew() {
     let same = crate::key_sides::identical_press;
     for made in [
         |settings: AppSettings, _| settings,
-        the_user_s,
         the_user_s_with_a_switch,
     ] {
         let differ = on_each("nobody drew", made, |desk, found| {
@@ -1202,7 +1192,7 @@ fn a_recording_registers_no_combination_nobody_drew() {
                     let mut known = drawn.iter().chain(&today);
                     known.any(|one| same(one, combo))
                 };
-                let foreign: Vec<String> = both.new.keys().into_iter().collect();
+                let foreign = both.new.keys();
                 let foreign = foreign.iter().filter(|combo| {
                     let mut plain = down
                         .iter()
@@ -1216,10 +1206,7 @@ fn a_recording_registers_no_combination_nobody_drew() {
             for first in &drawn {
                 let begins = [
                     (format!("+{first}"), vec![first.as_str()]),
-                    (format!("+{first} wait"), vec![first.as_str()]),
                     (first.clone(), vec![]),
-                    (format!("+{first} wait -{first}"), vec![]),
-                    (format!("toggle +{first}"), vec![first.as_str()]),
                     (format!("toggle {first}"), vec![]),
                 ];
                 for (begin, down) in begins {
@@ -1333,6 +1320,54 @@ fn a_start_that_waits_goes_by_the_profile_in_front_if_that_knows_its_key() {
             found.sequences += 1;
             if let Some(what) = both.differ() {
                 found.differs(what, &done);
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
+/// A key holds the recording, and an app of another profile comes to the front:
+/// of the combinations on that key's main key those are taken that are today,
+/// so that Space, which only the profile before ends with, stays the app's.
+#[test]
+fn in_another_profile_the_held_key_takes_no_other_combination_with_it() {
+    const HELD: [&str; 2] = ["ctrl+space", "ctrl+return"];
+    const LINES: [&str; 4] = [
+        "+held wait switch",
+        "+held switch",
+        "held switch",
+        "+held wait",
+    ];
+    let made = |settings: AppSettings, platform: KeyPlatform| {
+        let mut settings = the_user_s(settings, platform);
+        let other = |values: &mut ProfileValues| {
+            values.end_keys = vec![crate::end_keys::EndKey {
+                id: "other_end".to_string(),
+                shortcut: "f6".to_string(),
+                ..Default::default()
+            }];
+        };
+        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", other);
+        settings.profiles.push(work);
+        stored::settle(&mut settings, platform, None);
+        settings
+    };
+    let differ = on_each("on the key held", made, |desk, found| {
+        for held in HELD {
+            for line in LINES {
+                let mut both = Both::at(desk, KEYS_ALONE);
+                let done = read(&line.replace("held", held));
+                done.iter().for_each(|does| both.does(does));
+                found.sequences += 1;
+                let on_it = |desk: &Desk| {
+                    let mut keys = desk.keys();
+                    keys.retain(|keys| crate::workflow::keys::same_key(keys, held));
+                    keys
+                };
+                let (today, new) = (on_it(&both.old), on_it(&both.new));
+                if today != new {
+                    found.differs(format!("{held}, {line}: {today:?}, then {new:?}"), &done);
+                }
             }
         }
     });
