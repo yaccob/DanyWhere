@@ -71,8 +71,8 @@ fn nothing_in_the_factory_s_workflow_can_t_be() {
 
 #[test]
 fn a_key_that_is_down_is_not_pressed_once_more() {
-    // 2 is come to with Space down, 14 as well, with nothing recorded.
-    for from in [2, 14] {
+    // 1 is come to with Space down, 13 as well, with nothing recorded.
+    for from in [1, 13] {
         let again = add(from, On::Press, "alt+space", 12, vec![]);
         assert_eq!(refused(&factory(), again), "key-still-down:alt+space");
     }
@@ -101,16 +101,16 @@ fn a_box_is_not_changed_into_one_that_can_t_be() {
 
 #[test]
 fn a_key_that_was_held_is_not_held_once_more() {
-    // 5 is come to once Space was held.
-    let again = add(5, On::Time, "ctrl+space", 9, vec![]);
+    // 2 is come to once Space was held.
+    let again = add(2, On::Time, "ctrl+space", 5, vec![]);
     assert_eq!(refused(&factory(), again), "key-already-held:ctrl+space");
 }
 
 #[test]
 fn rest_is_not_come_to_with_a_key_down() {
-    let end = add(1, On::Press, "f9", REST, ending());
+    let end = add(3, On::Press, "f9", REST, ending());
     assert_eq!(refused(&factory(), end), "rest-with-key-down:f9");
-    let command = add(2, On::Command, "toggle", REST, vec![]);
+    let command = add(1, On::Command, "toggle", REST, vec![]);
     let mut workflow = factory();
     workflow.exits.retain(|exit| exit.id != "x8");
     assert_eq!(refused(&workflow, command), "rest-with-key-down:ctrl+space");
@@ -140,7 +140,7 @@ fn what_an_older_file_has_keeps_nobody_from_changing_it() {
 #[test]
 fn an_undo_is_never_turned_down_for_it() {
     let mut broken = factory();
-    let again: Exit = exit("again", 2, On::Press, Some("space"), 12, vec![]);
+    let again: Exit = exit("again", 1, On::Press, Some("space"), 12, vec![]);
     broken.exits.push(again);
     let undo = Edit::Replace {
         workflow: broken.to_json(),

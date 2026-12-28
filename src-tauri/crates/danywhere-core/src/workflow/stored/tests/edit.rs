@@ -287,10 +287,8 @@ fn a_key_renamed_is_written_along_into_the_lists_which_say_all_of_it() {
     .unwrap();
     let defaults = layer(&settings, DEFAULT_PROFILE_ID);
     assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
-    assert_eq!(
-        body(&workflow_of(&defaults)),
-        made(&settings, &defaults, platform())
-    );
+    let lists_make = made(&settings, &defaults, platform());
+    is_made(&body(&workflow_of(&defaults)), &lists_make, renamed);
     let lists = serde_json::to_string(&(
         &defaults.start_keys,
         &defaults.hold_keys,

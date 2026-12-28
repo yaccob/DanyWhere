@@ -10,6 +10,7 @@ use crate::workflow::complete::whole;
 use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
 use crate::workflow::model::{Defaults, Stored, Workflow};
+use crate::workflow::numbers::same_but_for_numbers;
 
 /// Where the workflow that runs came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,7 +28,7 @@ pub enum Source {
 ///
 /// - One the lists say all of runs where it is noted as made from these
 ///   very values, this system and this library, and is what they make in
-///   this build (else it is stale, and [`super::settle`] makes it anew).
+///   this build, whatever its circles' numbers (else it is stale, and [`super::settle`] makes it anew).
 /// - One they can't say (a person changed it, W10) runs where it was
 ///   changed beside these lists ([`beside_lists_of`]), no check finds an
 ///   error in it and the app can carry out every exit
@@ -61,7 +62,7 @@ pub fn runs(
     };
     let workflow = whole(&body(&workflow));
     if lossless(stored) {
-        if workflow == made.workflow {
+        if same_but_for_numbers(&workflow, &made.workflow) {
             return (Made { workflow, ..made }, Source::Stored);
         }
         log::info!("The stored workflow is not what the lists make in this build; the lists' runs");
