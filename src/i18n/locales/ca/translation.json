@@ -3441,11 +3441,11 @@
         "yes": "Substitueix"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Canvieu-ho al flux de treball",
+        "detail": "Aquest canvi no encaixa en un flux de treball que heu modificat vós mateix, per això no s'ha canviat res. Canvieu-ho allà, al requadre que correspongui. Afecta: {{layers}}.",
+        "never": "«Mai» no està disponible: el flux de treball que heu modificat continua cap a una instrucció parlada, i amb «Mai» no n'hi ha. Primer traieu aquests requadres del flux de treball.",
+        "modes": "No disponible amb el flux de treball que heu modificat: {{modes}}. Trieu-ho al flux de treball, amb el pas «postprocessa» als requadres de les vostres tecles.",
+        "holds": "Sense canvis, perquè el canvi no encaixa en un flux de treball propi: {{profiles}}. Les dreceres i l'elecció de quan fer el postprocessament hi continuen com estaven."
       },
       "followsNow": {
         "title": "Voleu seguir el flux de treball de la configuració bàsica?",

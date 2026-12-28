@@ -14,6 +14,8 @@
 //!   ([`setups`]).
 //! - [`told`]: what today's flow does with it, as text files beside this
 //!   one (`side_by_side/*.txt`), a paragraph per sequence.
+//! - [`reached`]: sequences that lead to the lines of today's flow no other
+//!   reaches, found with `scripts/flow-coverage.ts`.
 //! - [`always`]: what holds at the end of every step of every sequence,
 //!   whichever flow plays it.
 //! - [`meant`]: where the new flow is meant to differ, each with its reason
@@ -53,6 +55,8 @@ mod places;
 mod play;
 #[path = "side_by_side/proof.rs"]
 mod proof;
+#[path = "side_by_side/reached.rs"]
+mod reached;
 #[path = "side_by_side/sequences.rs"]
 mod sequences;
 #[path = "side_by_side/setups.rs"]
@@ -109,6 +113,30 @@ enum What {
     Breaks,
     /// Nothing, for this time.
     Waits,
+    /// "Insert Last Dictation" ends the recording, as the first key that
+    /// starts would, or nothing where none runs.
+    ServiceEnds,
+    /// The same service, called while nothing is recorded, begins one.
+    ServiceStarts,
+    /// "Copy Last Transcript" ends the recording, as its own key would.
+    CopyLast,
+    /// The button on the overlay that ends the recording while its end key
+    /// doesn't get through.
+    Button,
+    /// The dictation at work goes on to its post-processing.
+    PostProcesses,
+    /// A text goes in from now on, whatever becomes of its dictation.
+    Inserting,
+    /// It is in.
+    Inserted,
+    /// Whether an update holds every new start off from now on.
+    StartsHeld(bool),
+    /// Whether another app holds the keys from now on (macOS Secure Input):
+    /// they come through the system's shortcuts then.
+    Locked(bool),
+    /// The overlay asks which end the key that holds the recording would
+    /// make if it went up now: its pill names the profile of that one.
+    Looks,
 }
 
 /// Something that goes in, and when, in ms since the beginning.
@@ -150,6 +178,11 @@ enum Seen {
     BrokeOff,
     /// The app in front gets the combination.
     ToApp(String),
+    /// The person is told that an update holds the start off.
+    StartHeld,
+    /// How the recording would end if the key that holds it went up now;
+    /// none: it wouldn't.
+    WouldEnd(Option<Outcome>),
 }
 
 /// What the overlay and the tray show.

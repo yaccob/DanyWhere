@@ -3441,11 +3441,11 @@
         "yes": "替换"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "请在工作流中更改",
+        "detail": "此更改不适合你自己更改过的工作流，因此未做任何更改。请在那里相应的方框中更改。受影响的有：{{layers}}。",
+        "never": "无法选择“从不”：你更改过的工作流会继续到一条口述指令，而“从不”下没有口述指令。请先从工作流中移除那些方框。",
+        "modes": "在你更改过的工作流中无法使用：{{modes}}。请改为在工作流中选择，在你的按键的方框中使用“后处理”步骤。",
+        "holds": "未更改，因为此更改不适合自有的工作流：{{profiles}}。那里的快捷键和何时进行后处理的选择保持原样。"
       },
       "followsNow": {
         "title": "遵循基本设置的工作流？",

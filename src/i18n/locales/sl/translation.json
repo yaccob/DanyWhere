@@ -3441,11 +3441,11 @@
         "yes": "Zamenjaj"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Spremenite to v poteku dela",
+        "detail": "Ta sprememba ne ustreza poteku dela, ki ste ga spremenili sami, zato ni bilo nič spremenjeno. Spremenite to tam, v okviru, za katerega gre. Zadeva: {{layers}}.",
+        "never": "»Nikoli« ni na voljo: potek dela, ki ste ga spremenili, se nadaljuje k izgovorjenemu navodilu, tega pa pri »Nikoli« ni. Najprej odstranite te okvire iz poteka dela.",
+        "modes": "Ni na voljo s potekom dela, ki ste ga spremenili: {{modes}}. Namesto tega to izberite v poteku dela, s korakom »naknadno obdelaj« v okvirih svojih tipk.",
+        "holds": "Nespremenjeno, ker sprememba ne ustreza lastnemu poteku dela: {{profiles}}. Bližnjice in izbira, kdaj naknadno obdelati, tam ostanejo, kot so bile."
       },
       "followsNow": {
         "title": "Slediti poteku dela osnovnih nastavitev?",

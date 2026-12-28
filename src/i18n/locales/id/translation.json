@@ -3441,11 +3441,11 @@
         "yes": "Ganti"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Ubah ini di alur kerja",
+        "detail": "Perubahan ini tidak cocok dengan alur kerja yang Anda ubah sendiri, jadi tidak ada yang diubah. Ubah di sana, di kotak yang bersangkutan. Yang terdampak: {{layers}}.",
+        "never": "“Tidak pernah” tidak tersedia: alur kerja yang Anda ubah berlanjut ke instruksi lisan, yang tidak ada pada “Tidak pernah”. Hapus dulu kotak-kotak itu dari alur kerja.",
+        "modes": "Tidak tersedia dengan alur kerja yang Anda ubah: {{modes}}. Pilih saja di alur kerja, dengan langkah “pascaproses” di kotak-kotak tombol Anda.",
+        "holds": "Tidak diubah, karena perubahan ini tidak cocok dengan alur kerja sendiri: {{profiles}}. Pintasan dan pilihan kapan pascaproses dilakukan di sana tetap seperti sebelumnya."
       },
       "followsNow": {
         "title": "Ikuti alur kerja pengaturan dasar?",

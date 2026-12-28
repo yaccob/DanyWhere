@@ -3441,11 +3441,11 @@
         "yes": "Yenisini koy"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Bunu iş akışında değiştir",
+        "detail": "Bu değişiklik, kendiniz değiştirdiğiniz bir iş akışına uymadığı için hiçbir şey değiştirilmedi. Orada, ilgili kutuda değiştir. Etkilenen: {{layers}}.",
+        "never": "“Asla” seçilemiyor: Değiştirdiğiniz iş akışı sözlü bir talimata devam ediyor, “Asla” ile ise sözlü talimat yoktur. Önce o kutuları iş akışından kaldır.",
+        "modes": "Değiştirdiğiniz iş akışıyla kullanılamıyor: {{modes}}. Bunun yerine iş akışında, tuşlarının kutularındaki “son işle” adımıyla seç.",
+        "holds": "Değişiklik kendine ait bir iş akışına uymadığı için değiştirilmedi: {{profiles}}. Kısayollar ve ne zaman son işleme yapılacağı seçimi orada olduğu gibi kalır."
       },
       "followsNow": {
         "title": "Temel ayarların iş akışı izlensin mi?",

@@ -2345,29 +2345,29 @@
       "states": [
         { "circle": 0, "held": [], "main_keys": [] },
         {
-          "circle": 2,
+          "circle": 1,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         },
-        { "circle": 3, "held": ["ctrl+alt+space"], "main_keys": ["space"] },
+        { "circle": 2, "held": ["ctrl+alt+space"], "main_keys": ["space"] },
         { "circle": 9, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
-          "circle": 5,
+          "circle": 3,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         },
-        { "circle": 1, "held": [], "main_keys": [] },
-        { "circle": 6, "held": ["ctrl+alt+space"], "main_keys": ["space"] },
+        { "circle": 5, "held": [], "main_keys": [] },
+        { "circle": 4, "held": ["ctrl+alt+space"], "main_keys": ["space"] },
         { "circle": 10, "held": [], "main_keys": [] },
         { "circle": 11, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
-          "circle": 4,
+          "circle": 6,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         },
-        { "circle": 7, "held": [], "main_keys": [] },
+        { "circle": 8, "held": [], "main_keys": [] },
         {
-          "circle": 8,
+          "circle": 7,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         }
@@ -2924,29 +2924,29 @@
     "diagram": {
       "states": [
         { "circle": 0, "held": [], "main_keys": [] },
-        { "circle": 2, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 1, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 12, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
           "circle": 4,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 1, "held": [], "main_keys": [] },
-        { "circle": 5, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 3, "held": [], "main_keys": [] },
+        { "circle": 2, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 13, "held": [], "main_keys": [] },
         { "circle": 14, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
-        { "circle": 3, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 8, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 9, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 6, "held": ["ctrl+space"], "main_keys": ["space"] },
         {
-          "circle": 9,
+          "circle": 5,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 6, "held": [], "main_keys": [] },
-        { "circle": 7, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 10, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 11, "held": [], "main_keys": [] },
+        { "circle": 10, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 8, "held": ["ctrl+space"], "main_keys": ["space"] },
         {
-          "circle": 11,
+          "circle": 7,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         }
@@ -3856,29 +3856,29 @@
     "diagram": {
       "states": [
         { "circle": 0, "held": [], "main_keys": [] },
-        { "circle": 2, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 1, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 12, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
           "circle": 4,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 1, "held": [], "main_keys": [] },
-        { "circle": 5, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 3, "held": [], "main_keys": [] },
+        { "circle": 2, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 13, "held": [], "main_keys": [] },
         { "circle": 14, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
-        { "circle": 3, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 8, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 9, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 6, "held": ["ctrl+space"], "main_keys": ["space"] },
         {
-          "circle": 9,
+          "circle": 5,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 6, "held": [], "main_keys": [] },
-        { "circle": 7, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 10, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 11, "held": [], "main_keys": [] },
+        { "circle": 10, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 8, "held": ["ctrl+space"], "main_keys": ["space"] },
         {
-          "circle": 11,
+          "circle": 7,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         }
