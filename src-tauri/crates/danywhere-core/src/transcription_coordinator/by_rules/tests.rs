@@ -19,7 +19,7 @@ use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::edit::Edit;
 use crate::workflow::tests::random_lists::Numbers;
-use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE};
+use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS};
 
 impl Desk {
     /// The same desk, still at rest, where the run by the rules decides.
@@ -81,6 +81,8 @@ enum Does {
 struct With {
     escape: bool,
     command: bool,
+    /// The other command as well.
+    commands: bool,
     field: bool,
     /// Every dictation is worked on until it is said to be done.
     busy: bool,
@@ -280,6 +282,9 @@ fn go(
     if with.command {
         next.push(Does::Command(TOGGLE));
     }
+    if with.commands {
+        next.push(Does::Command(TOGGLE_POST_PROCESS));
+    }
     if with.switch {
         next.push(Does::Switch);
     }
@@ -467,6 +472,9 @@ fn compare(
     })
 }
 
+/// How many desks play beside each other.
+const AT_ONCE: usize = 3;
+
 /// `plays` on the desk of each system with each library, beside each other;
 /// how many sequences went apart. With `DANYWHERE_ON` set only where the name
 /// holds it: "macos with handy-keys", or "linux" for both.
@@ -478,18 +486,24 @@ fn on_each(
     let only = std::env::var("DANYWHERE_ON").unwrap_or_default();
     let mut desks = desks(made);
     desks.retain(|(name, _)| name.contains(&only));
-    let all: Vec<(String, Compared)> = std::thread::scope(|scope| {
-        let plays = &plays;
-        let each = desks.into_iter().map(|(name, desk)| {
-            scope.spawn(move || {
-                let mut found = Compared::default();
-                plays(&desk, &mut found);
-                (name, found)
-            })
-        });
-        let each: Vec<_> = each.collect();
-        each.into_iter().map(|one| one.join().unwrap()).collect()
-    });
+    let mut all: Vec<(String, Compared)> = Vec::new();
+    while !desks.is_empty() {
+        let few: Vec<_> = desks.drain(..desks.len().min(AT_ONCE)).collect();
+        all.extend(std::thread::scope(|scope| {
+            let plays = &plays;
+            let each = few.into_iter().map(|(name, desk)| {
+                scope.spawn(move || {
+                    let mut found = Compared::default();
+                    plays(&desk, &mut found);
+                    (name, found)
+                })
+            });
+            let each: Vec<_> = each.collect();
+            each.into_iter()
+                .map(|one| one.join().unwrap())
+                .collect::<Vec<_>>()
+        }));
+    }
     let mut told = String::new();
     let (mut played, mut differ) = (0, 0);
     for (name, found) in &all {
@@ -513,6 +527,7 @@ fn on_the_defaults(
 const KEYS_ALONE: With = With {
     escape: false,
     command: false,
+    commands: false,
     field: false,
     busy: false,
     switch: false,
@@ -699,6 +714,23 @@ fn step_4_while_a_dictation_is_worked_on() {
         ..KEYS_ALONE
     };
     assert_eq!(compare(4, with, |settings, _| settings), 0);
+}
+
+/// Step 4: only commands from outside, while the last dictation is worked on.
+#[test]
+fn step_4_commands_while_a_dictation_is_worked_on() {
+    let with = With {
+        command: true,
+        commands: true,
+        busy: true,
+        ..KEYS_ALONE
+    };
+    let differ = on_each(
+        "commands alone",
+        |settings, _| settings,
+        |desk, found| every(desk, &[], 7, with, found),
+    );
+    assert_eq!(differ, 0);
 }
 
 /// Step 4: another profile's keys, the same ones and others.

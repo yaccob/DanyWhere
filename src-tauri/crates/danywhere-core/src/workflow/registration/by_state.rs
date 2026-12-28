@@ -94,14 +94,11 @@ impl KeysNow {
             phase: evaluator.records(place.state),
         };
         for keys in held {
-            found.put(KeyNow {
-                combo: keys.clone(),
-                exit: None,
-                secret_ms: None,
-                ends: false,
-                cuts: false,
-                types: false,
-            });
+            found.put(KeyNow::only_down(keys));
+        }
+        // Down again, they bring back the state that lasts while they are.
+        for keys in evaluator.keys_of_the_origin(place) {
+            found.put(KeyNow::only_down(keys));
         }
         let names = evaluator.press_names();
         let mut add = |place: &Place, combo: &str| {
@@ -220,6 +217,18 @@ impl KeyNow {
             ends: does(Action::StopRecording) && !cuts,
             cuts,
             types: exit.from == REST,
+        }
+    }
+
+    /// One whose press does nothing by itself.
+    fn only_down(combo: &str) -> Self {
+        Self {
+            combo: combo.to_string(),
+            exit: None,
+            secret_ms: None,
+            ends: false,
+            cuts: false,
+            types: false,
         }
     }
 
