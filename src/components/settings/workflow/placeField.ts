@@ -91,6 +91,10 @@ export interface Asked {
   /** Whether a box out of sight is brought in, the diagram moving as little
    * as it must. */
   bring?: boolean;
+  /** What was just added with the box, which then comes in sight with it and
+   * isn't covered: the whole room first, then less and less of it, of which
+   * the first one goes that has room beside the field. */
+  branch?: Rect[];
   /** What the picture shows, asked only where a new place is looked for. */
   parts?: () => Part[];
   /** Where it lay before. */
@@ -361,6 +365,49 @@ const moveInSight = (
   return alone;
 };
 
+/** The least move that shows the most of `branch` with the whole field beside
+ * it, and where the field lies then; null where not even the box has that. */
+const besideBranch = (
+  branch: Rect[],
+  field: Size,
+  height: number,
+  frame: Size,
+): { dx: number; dy: number; rect: Rect } | null => {
+  for (const room of branch) {
+    const found = SIDES.flatMap((side) => {
+      const move = moveFor(side, room, field, height, frame);
+      return move ? [{ side, ...move }] : [];
+    });
+    if (!found.length) continue;
+    const { side, dx, dy } = found.reduce((a, b) =>
+      Math.abs(b.dx) + Math.abs(b.dy) < Math.abs(a.dx) + Math.abs(a.dy) ? b : a,
+    );
+    const x = room.x + dx;
+    const y = room.y + dy;
+    return {
+      dx,
+      dy,
+      rect: {
+        x:
+          side === "right"
+            ? x + room.width + GAP
+            : side === "left"
+              ? x - GAP - field.width
+              : clamp(x, EDGE, frame.width - EDGE - field.width),
+        y:
+          side === "below"
+            ? y + room.height + GAP
+            : side === "above"
+              ? y - GAP - height
+              : clamp(y, EDGE, frame.height - EDGE - height),
+        width: field.width,
+        height,
+      },
+    };
+  }
+  return null;
+};
+
 /** Places a field at its box in the frame. */
 export const placeField = ({
   box,
@@ -368,11 +415,25 @@ export const placeField = ({
   frame,
   stays,
   bring = false,
+  branch = [],
   parts = () => [],
   spot,
 }: Asked): Placed => {
   const whole = Math.min(field.height, frame.height - 2 * EDGE);
 
+  const beyond = bring ? besideBranch(branch, field, whole, frame) : null;
+  if (beyond) {
+    const { dx, dy, rect } = beyond;
+    const there = { ...box, x: box.x + dx, y: box.y + dy };
+    const spot = spotOf(rect, there);
+    return {
+      spot,
+      ...at(spot, there, field, frame),
+      covers: false,
+      dx,
+      dy,
+    };
+  }
   if (bring) {
     // Its frame comes in sight with it, and where it goes the field has room.
     const { dx, dy } = moveInSight(box, field, whole, frame);

@@ -455,8 +455,10 @@ fn the_defaults_starting_picture_comes_back_whatever_keys_the_lists_hold_now() {
 mod beside;
 mod defaults;
 mod no_library;
+mod numbers;
 mod previous;
 mod taking_away;
+mod to_be_continued;
 mod unheard_ends;
 
 /// The entry of the lists an exit of `page` stands for, by list and id.

@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{entries, find, list_key, to_fields, OwnEntries, LIST_FIELDS};
+use super::{entries, find, list_key, own_keys, to_fields, EntryKey, OwnEntries, LIST_FIELDS};
 use crate::profiles::{Profile, ProfileValues, WORKFLOW_FIELD};
 
 /// The API keys, of which a file brings one at most.
@@ -28,12 +28,16 @@ pub struct HeldOwn {
     values: BTreeSet<String>,
     #[serde(default)]
     entries: BTreeMap<String, OwnEntries>,
+    /// The defaults' shortcuts it followed but didn't have, since one of its
+    /// own had their keys (`own_keys`), by list. An older app reads past it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    covered: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl HeldOwn {
-    /// What `profile` holds, as its file names it: an entry it had switched
-    /// off when the defaults lost it is one it switched off.
-    pub fn of(profile: &Profile) -> Self {
+    /// What `profile` holds beside `defaults`, as its file names it: an entry
+    /// it had switched off when the defaults lost it is one it switched off.
+    pub fn of(profile: &Profile, defaults: &ProfileValues) -> Self {
         let mut values = profile.own.clone();
         values.remove(WORKFLOW_FIELD);
         let entries = profile.own_entries.iter().map(|(list, held)| {
@@ -47,6 +51,7 @@ impl HeldOwn {
         Self {
             values,
             entries: entries.collect(),
+            covered: own_keys::covered_in(profile, defaults),
         }
     }
 
@@ -93,7 +98,9 @@ impl HeldOwn {
     /// value or an entry it has as the file has it (`in_file`). What the
     /// import settled otherwise (`profile_import_trust`) goes on following
     /// the defaults. An entry switched off there that the defaults here
-    /// don't have is noted as [`OwnEntries::gone`].
+    /// don't have is noted as [`OwnEntries::gone`]. One of the defaults' that
+    /// a shortcut of its own covered there and covers here isn't switched
+    /// off: like the original it has that one again once the keys differ.
     pub fn hold(&self, profile: &mut Profile, in_file: &ProfileValues, here: &ProfileValues) {
         let (mine, theirs) = (to_fields(&profile.values), to_fields(in_file));
         let here = to_fields(here);
@@ -127,6 +134,19 @@ impl HeldOwn {
             let held = profile.own_entries.entry(field.clone()).or_default();
             held.own.extend(own);
             held.gone.extend(gone);
+        }
+        for (field, named) in &self.covered {
+            let Some(held) = profile.own_entries.get_mut(field) else {
+                continue;
+            };
+            let id = EntryKey::Property("id");
+            let theirs = entries(id, here.get(field));
+            let mut own = entries(id, mine.get(field));
+            own.retain(|(id, _)| held.own.contains(id));
+            held.off.retain(|id| {
+                let covered = |entry| own_keys::covered(entry, &own);
+                !(named.contains(id) && find(&theirs, id).is_some_and(covered))
+            });
         }
     }
 }

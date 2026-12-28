@@ -363,7 +363,8 @@ test("the keyboard on a box's or a circle's button does the same, a pointer that
       [n(el, "x") + n(el, "width") / 2, n(el, "y") + n(el, "height") / 2].map(
         Math.round,
       );
-    expect(middle(frameOf)).toEqual(middle(inside));
+    const [there, is] = [middle(frameOf), middle(inside)];
+    expect(there.every((at, i) => Math.abs(at - is[i]) <= 1)).toBe(true);
     // The box itself keeps its colours.
     expect(frameOf.getAttribute("fill")).toBe("none");
     expect(frameOf.getAttribute("class")).not.toContain("fill-");

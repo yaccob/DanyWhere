@@ -2996,12 +2996,7 @@
         "finishText": "hoàn tất ghi âm văn bản",
         "startInstruction": "bắt đầu ghi âm chỉ dẫn",
         "finishInstruction": "hoàn tất ghi âm chỉ dẫn",
-        "textRuns": "ghi âm văn bản tiếp tục",
-        "instructionRuns": "ghi âm chỉ dẫn tiếp tục",
         "postProcess": "xử lý sau",
-        "postProcessWith": "xử lý sau với “{{prompt}}”",
-        "postProcessInstruction": "xử lý sau với chỉ dẫn",
-        "postProcessInstructionWith": "xử lý sau với chỉ dẫn và “{{prompt}}”",
         "withEarlier": "kèm các lần đọc trước",
         "withoutEarlier": "không kèm các lần đọc trước",
         "insert": "chèn",
@@ -3034,7 +3029,7 @@
         "larger": "Lớn hơn",
         "fit": "Vừa chiều rộng",
         "percent": "{{percent}}%",
-        "help": "Kéo hoặc cuộn để di chuyển; Ctrl và con lăn, thao tác chụm, + và − đổi kích thước; 0 vừa chiều rộng."
+        "help": "Kéo hoặc cuộn để di chuyển; {{ctrl}} và con lăn, thao tác chụm, + và − đổi kích thước; 0 vừa chiều rộng."
       },
       "list": {
         "title": "Dạng danh sách",
@@ -3146,7 +3141,6 @@
         "noKeyYet": "Chưa chọn phím",
         "noBackKeyYet": "Từ trạng thái mới quay về nghỉ: chưa chọn phím",
         "backKey": "Từ trạng thái mới quay về nghỉ: bằng {{keys}}",
-        "backKeyTo": "Từ trạng thái mới quay về {{circle}}: bằng {{keys}}",
         "backDoes": "Trên đường quay về, nó làm",
         "event": "Sự kiện",
         "newEvent": "Sự kiện của lối ra mới",
@@ -3177,7 +3171,6 @@
         "addConfirm": "Thêm",
         "from": "Từ",
         "does": "Làm",
-        "doesNothing": "không có gì",
         "command": "Lệnh",
         "commandOf": "Lệnh trong {{circle}}",
         "commandIn": "{{command}} trong {{circle}}",
@@ -3210,11 +3203,6 @@
         "circleName": "Tên",
         "circleNameShown": "Hiện cạnh vòng tròn trong sơ đồ, và trong lớp phủ cùng biểu tượng DanyWhere khi trạng thái này có hiệu lực. Không có tên thì hiện số.",
         "circleNameInPicture": "Hiện cạnh vòng tròn trong sơ đồ.",
-        "endKey": "Phím kết thúc: {{keys}}",
-        "chooseEndKey": "Chọn phím kết thúc",
-        "endsLike": "Kết thúc như",
-        "noOwnEnd": "Nhánh mới chưa thể có phần kết thúc riêng: nó kết thúc y hệt một phần kết thúc đang có. Nếu bạn đổi các bước của phần kết thúc đó, ở đây cũng đổi theo.",
-        "thenBackTo": "Sau đó quay về",
         "takesFromTyping": "Khi trạng thái này có hiệu lực, bạn không thể gõ “{{keys}}”.",
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
@@ -3522,10 +3510,70 @@
         "count_other": "{{count}} lưu ý"
       },
       "greyBox": "Hiện không có phím nào dẫn tới đây: ô này không làm gì cả.",
+      "deadEnd": {
+        "here": "Từ đây không phím nào đưa về nghỉ.",
+        "fix": "Hãy thêm một lối ra dẫn tới đó.",
+        "missing": "Thiếu một lối ra từ {{state}}.",
+        "from": "Từ {{state}} không phím nào đưa về nghỉ.",
+        "fromSeveral_zero": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_one": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_two": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_few": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_many": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "fromSeveral_other": "Từ {{count}} trạng thái không phím nào đưa về nghỉ.",
+        "inside": "DanyWhere đang ở đây: {{state}}. “{{toRest}}” trong menu khay hệ thống đưa bạn ra ngoài."
+      },
       "withoutEnd": {
         "here": "Từ đây không phím nào dẫn tới văn bản của bản ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
         "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
         "note": "Ở các trạng thái có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
+      },
+      "possible": {
+        "events": {
+          "tap": "nhấn nhanh",
+          "press": "nhấn",
+          "time": "giữ",
+          "release": "nhả"
+        },
+        "eventIs": {
+          "tap": "Nhấn phím rồi nhả ra ngay.",
+          "press": "Chỉ riêng lúc nhấn, khi giữ phím và nhả phím cần làm những việc khác nhau.",
+          "time": "Phím vẫn được nhấn cho đến khi hết thời gian giữ.",
+          "release": "Phím bật lên trở lại."
+        },
+        "whichKey": "Phím",
+        "stillDown": "{{keys}} đang được nhấn sẵn trong trạng thái này nên không thể nhấn thêm lần nữa. Trước tiên phải nhả phím ra.",
+        "stillDownInstead": "Chọn “nhả”",
+        "stillDownTaken": "{{keys}} đang được nhấn sẵn trong trạng thái này nên không thể nhấn thêm lần nữa. Ở đây “nhả” cũng đã có một ô.",
+        "openBox": "Mở ô đó",
+        "taken": "{{keys}} đã có một ô cho việc đó trong trạng thái này. Hãy chọn phím khác hoặc thay đổi ô đó.",
+        "restPress": "Trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Với “nhấn nhanh”, việc nhả phím đã được tính vào.",
+        "restPressInstead": "Chọn “nhấn nhanh”",
+        "restKeys": "Trạng thái nghỉ chỉ bắt đầu khi đã nhả cả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mới rồi thêm việc nhả phím ở đó.",
+        "restKeysInstead": "Dẫn đến trạng thái mới",
+        "tapped": "Việc nhấn và nhả {{keys}} được thêm cùng nhau.",
+        "newAfterTap": "Trạng thái này có hiệu lực sau khi {{keys}} được nhấn rồi nhả ra. Cả hai được thêm cùng với nó, và cả đường quay về.",
+        "newState": "Đường quay về được thêm cùng với nó. Sau đó bạn thêm các lối ra khác tại vòng tròn của trạng thái mới.",
+        "needsRelease": "Trạng thái này có hiệu lực khi {{keys}} đang được nhấn. Điều gì xảy ra khi nhả phím, bạn đặt ngay sau đây.",
+        "leftBy": "Rời đi bằng: nhấn nhanh {{keys}}",
+        "endedBy": "Kết thúc bằng: nhấn nhanh {{keys}}",
+        "thenText": "Sau đó",
+        "backTo": "Quay về",
+        "textOnlyHistory": "chỉ vào Lịch sử",
+        "earlier": "kèm các lần đọc trước",
+        "asThere": "Như ở “{{exit}}” trong {{circle}}",
+        "nameHere": "Tên của trạng thái này",
+        "severalNumbers": "Sơ đồ hiển thị trạng thái này nhiều lần, tùy theo những phím nào đang được nhấn ở đó.",
+        "nameWaits": "Chưa lưu: hãy rời khỏi ô nhập hoặc nhấn Enter.",
+        "nameStored": "Đã lưu tên.",
+        "rest": "Nghỉ",
+        "quoted": "“{{text}}”",
+        "removedWith": "Đã lưu. Những gì không thể xảy ra nữa cũng mất theo: {{exits}}. “Hoàn tác” sẽ đưa chúng trở lại.",
+        "refused": {
+          "keyStillDown": "Chưa lưu: {{keys}} đang được nhấn sẵn trong trạng thái đó nên không thể nhấn thêm lần nữa ở đó. Trước tiên phải nhả phím ra.",
+          "keyAlreadyHeld": "Chưa lưu: thời gian giữ của {{keys}} đã hết trong trạng thái đó. Ở đó chỉ còn có thể nhả phím.",
+          "restWithKeyDown": "Chưa lưu: trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mà ở đó phím được nhả ra."
+        }
       },
       "addHere": {
         "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một lối ra ở đó, tức là một phím và việc phím đó làm."

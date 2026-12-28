@@ -14,13 +14,13 @@
 //! a sideless `alt+q` would catch AltGr+Q, which types @ on a German
 //! keyboard.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use crate::key_combo::{Hotkey, Modifiers};
 
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
-use crate::profiles::ProfileValues;
+use crate::profiles::{Profile, ProfileValues};
 use crate::settings::{AppSettings, ShortcutBinding};
 use crate::start_keys::StartKey;
 
@@ -156,6 +156,86 @@ pub fn identical_press(a: &str, b: &str) -> bool {
     }
 }
 
+/// A start, hold or end shortcut's list and id.
+type Name = (&'static str, String);
+
+/// What [`resolve`] goes by between a profile's own shortcuts and those of
+/// the defaults it follows. Reading a file leaves the two as they are there:
+/// neither goes for the other, and the defaults' keeps its side where it has
+/// a press in the profile that it would else lose to an own one of its list.
+/// Which of them has a press they share is settled by
+/// `profile_layers::own_keys`.
+#[derive(Default)]
+struct Layered {
+    /// The profile's own.
+    own: BTreeSet<Name>,
+    /// The defaults' combinations that keep their side, in every layer.
+    kept: BTreeSet<String>,
+}
+
+fn named(values: &ProfileValues) -> Vec<(Name, String)> {
+    let starts = values.start_keys.iter();
+    let starts = starts.map(|key| ("start_keys", &key.id, &key.shortcut));
+    let ends = |list, keys: &'_ [EndKey]| -> Vec<(Name, String)> {
+        keys.iter()
+            .map(|key| ((list, key.id.clone()), key.shortcut.trim().to_string()))
+            .collect()
+    };
+    starts
+        .map(|(list, id, keys)| ((list, id.clone()), keys.trim().to_string()))
+        .chain(ends("hold_keys", &values.hold_keys))
+        .chain(ends("end_keys", &values.end_keys))
+        .collect()
+}
+
+impl Layered {
+    fn own_of(profile: &Profile) -> BTreeSet<Name> {
+        let own = |(list, id): &Name| {
+            let held = profile.own_entries.get(*list);
+            held.is_some_and(|held| held.own.contains(id))
+        };
+        let names = named(&profile.values).into_iter().map(|(name, _)| name);
+        names.filter(own).collect()
+    }
+
+    /// For the defaults, and what a profile adds to it: [`Self::of`].
+    fn of_defaults(settings: &AppSettings, platform: KeyPlatform) -> Self {
+        let would_lose = |(name, keys): &(Name, String)| {
+            let Some(target) = without_sides(keys, platform) else {
+                return false;
+            };
+            settings.profiles.iter().any(|profile| {
+                let own = Self::own_of(profile);
+                let mut there = named(&profile.values);
+                there.retain(|((list, _), _)| *list == name.0);
+                let at = there.iter().position(|(other, _)| other == name);
+                let Some(at) = at.filter(|_| !own.contains(name)) else {
+                    return false;
+                };
+                let own_meets = |there: &[(Name, String)], keys: &str| {
+                    let mut own = there.iter().filter(|(name, _)| own.contains(name));
+                    own.any(|(_, theirs)| same_press(theirs, keys))
+                };
+                // Behind an own one on a press of both it has none left.
+                !own_meets(&there[..at], keys) && own_meets(&there, &target)
+            })
+        };
+        let theirs = settings.default_values.as_ref().map(named);
+        let kept = theirs.into_iter().flatten().filter(would_lose);
+        Self {
+            own: BTreeSet::new(),
+            kept: kept.map(|(_, keys)| keys).collect(),
+        }
+    }
+
+    fn of(&self, profile: &Profile) -> Self {
+        Self {
+            own: Self::own_of(profile),
+            kept: self.kept.clone(),
+        }
+    }
+}
+
 /// The shortcuts, start, hold and end shortcuts of the settings, the
 /// defaults and every profile without their sides ([`resolve`]). Returns
 /// whether anything changed, so a store without sides is never written.
@@ -168,7 +248,27 @@ pub fn identical_press(a: &str, b: &str) -> bool {
 /// with them beside its own, as they stand, so that its own shortcuts
 /// keep a side that tells them apart from one of them. A second read
 /// finds nothing to change.
+///
+/// So too for the defaults' start, hold and end shortcuts against those a
+/// profile that follows them has of its own ([`Layered`]).
 pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
+    let of_defaults = Layered::of_defaults(settings, platform);
+    let of_profiles: Vec<Layered> = settings
+        .profiles
+        .iter()
+        .map(|p| of_defaults.of(p))
+        .collect();
+    let in_use = settings
+        .profiles
+        .iter()
+        .position(|p| p.id == settings.active_profile_id);
+    let of_flat = in_use.map_or(&of_defaults, |at| &of_profiles[at]);
+    let of_layers: Vec<&Layered> = settings
+        .default_values
+        .iter()
+        .map(|_| &of_defaults)
+        .chain(&of_profiles)
+        .collect();
     // Which of the whole app's shortcuts every set of values lets go of
     // their side.
     let app_ids: Vec<String> = settings
@@ -189,20 +289,18 @@ pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
     let mut keep_side: Vec<String> = Vec::new();
     {
         let mut trial = Keys::copy_of_flat(settings);
-        resolve(trial.as_keys(), platform, &[]);
+        resolve(trial.as_keys(), platform, &[], of_flat);
         let mut sets: Vec<OwnedKeys> = vec![trial];
-        for values in settings
-            .default_values
-            .iter()
-            .chain(settings.profiles.iter().map(|profile| &profile.values))
-        {
+        let layers = settings.default_values.iter();
+        let layers = layers.chain(settings.profiles.iter().map(|profile| &profile.values));
+        for (values, layered) in layers.zip(&of_layers) {
             let mut trial = OwnedKeys::of(values);
             for id in lent_from(&values.bindings, &settings.bindings) {
                 trial
                     .bindings
                     .insert(id.clone(), settings.bindings[&id].clone());
             }
-            resolve(trial.as_keys(), platform, &[]);
+            resolve(trial.as_keys(), platform, &[], layered);
             sets.push(trial);
         }
         for id in &app_ids {
@@ -225,6 +323,7 @@ pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
         },
         platform,
         &keep_side,
+        of_flat,
     );
     let flat = settings.bindings.clone();
     let layers = settings.default_values.iter_mut().chain(
@@ -233,12 +332,12 @@ pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
             .iter_mut()
             .map(|profile| &mut profile.values),
     );
-    for values in layers {
+    for (values, layered) in layers.zip(&of_layers) {
         let lent = lent_from(&values.bindings, &flat);
         for id in &lent {
             values.bindings.insert(id.clone(), flat[id].clone());
         }
-        changed |= resolve(Keys::of(values), platform, &lent);
+        changed |= resolve(Keys::of(values), platform, &lent, layered);
         for id in &lent {
             values.bindings.remove(id);
         }
@@ -249,7 +348,8 @@ pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
 /// For an import: the profile's shortcuts, start, hold and end shortcuts
 /// without sides.
 pub fn prepare_import(values: &mut ProfileValues) {
-    resolve(Keys::of(values), crate::settings::system_platform(), &[]);
+    let platform = crate::settings::system_platform();
+    resolve(Keys::of(values), platform, &[], &Layered::default());
 }
 
 /// The key combinations of one set of values.
@@ -338,6 +438,8 @@ struct Item {
     target: String,
     /// The combination without any side: what it can collide with.
     group: Hotkey,
+    /// Whether it is the profile's own ([`Layered`]).
+    own: bool,
 }
 
 /// One set of values (the flat settings, the defaults or a profile): its
@@ -354,8 +456,8 @@ struct Item {
 ///   both; otherwise each keeps its side, as each fired on its own side.
 ///
 /// The shortcuts named in `fixed` keep their combination as it is; the
-/// others are settled against it.
-fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String]) -> bool {
+/// others are settled against it; so are those `layered` names.
+fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String], layered: &Layered) -> bool {
     let Keys {
         bindings,
         start_keys,
@@ -395,7 +497,20 @@ fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String]) -> bool {
             let original = keys.trim().to_string();
             let hotkey: Hotkey = original.parse().ok()?;
             hotkey.key?;
-            let stays = matches!(&slot, Slot::Binding(id) if fixed.contains(id));
+            let own = match &slot {
+                Slot::Binding(_) => false,
+                Slot::Start(i) => layered
+                    .own
+                    .contains(&("start_keys", start_keys[*i].id.clone())),
+                Slot::Hold(i) => layered
+                    .own
+                    .contains(&("hold_keys", hold_keys[*i].id.clone())),
+                Slot::End(i) => layered.own.contains(&("end_keys", end_keys[*i].id.clone())),
+            };
+            let stays = match &slot {
+                Slot::Binding(id) => fixed.contains(id),
+                _ => !own && layered.kept.contains(&original),
+            };
             let target = if stays {
                 original.clone()
             } else {
@@ -403,6 +518,7 @@ fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String]) -> bool {
             };
             Some(Item {
                 slot,
+                own,
                 group: widened(hotkey, |_| true),
                 original,
                 hotkey,
@@ -418,6 +534,11 @@ fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String]) -> bool {
         matches!((one.slot.list(), other.slot.list()), (Some(x), Some(y)) if x != y)
             && covers(&one.hotkey, &other.hotkey)
             && covers(&other.hotkey, &one.hotkey)
+    };
+    // Settled by `profile_layers::own_keys`.
+    let of_two_layers = |a: usize, b: usize| {
+        let (one, other) = (&items[a], &items[b]);
+        one.own != other.own && one.slot.list().is_some() && other.slot.list().is_some()
     };
     let mut changed = false;
     let mut gone: Vec<usize> = Vec::new();
@@ -440,6 +561,7 @@ fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String]) -> bool {
                 && group.iter().any(|&other| {
                     other != end
                         && !twins(other, end)
+                        && !of_two_layers(other, end)
                         && covers(&items[other].hotkey, &items[end].hotkey)
                         && (!matches!(items[other].slot, Slot::End(_))
                             || !covers(&items[end].hotkey, &items[other].hotkey)

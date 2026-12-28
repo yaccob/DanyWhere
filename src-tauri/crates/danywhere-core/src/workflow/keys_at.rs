@@ -12,7 +12,7 @@ use specta::Type;
 use super::diagram::main_key;
 use super::evaluator::Evaluator;
 use super::keys::same_key;
-use super::model::{On, Workflow, OTHER_KEY, REST};
+use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
 use super::rules::Recording;
 use super::walk::Walk;
 use crate::key_sides::identical_press;
@@ -81,11 +81,13 @@ impl From<Recording> for StatePhase {
     }
 }
 
-/// Every state of `workflow`, rest first, with the keys down in it.
+/// Every state of `workflow`, rest first, with the keys down in it as it is
+/// come to: one whose release has no exit there yet is down there all the
+/// same, so that its release is what the page proposes next.
 pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
     let evaluator = Evaluator::of(workflow);
     let walk = Walk::of(workflow);
-    let mut stuck = without_way_to_rest(workflow);
+    let mut stuck = without_way_to_rest(workflow, |_| true);
     for (at, state) in walk.states.iter().enumerate() {
         if walk.reaching.contains(&at) {
             continue;
@@ -111,7 +113,9 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
     for (keys, walk) in walks(workflow) {
         let mut times: HashMap<u32, usize> = HashMap::new();
         let mut found: HashMap<(u32, usize), Found> = HashMap::new();
-        for state in &walk.states {
+        let come_to = walk.come_to();
+        let walked = walk.states.iter().enumerate();
+        for (_, state) in walked.filter(|(at, _)| come_to.contains(at)) {
             *times.entry(state.circle).or_default() += 1;
             for (name, passed) in &state.held {
                 if !same_key(name, keys) {
@@ -177,14 +181,19 @@ fn pressed_keys(workflow: &Workflow) -> Vec<&str> {
     pressed
 }
 
-/// The states no row of exits leads to rest from, whatever keys are down:
-/// the one answer for a state nothing leads to, where no walk comes.
-fn without_way_to_rest(workflow: &Workflow) -> HashSet<u32> {
+/// The states no row of exits that count leads to rest from, whatever keys
+/// are down: the one answer for a state nothing leads to, where no walk
+/// comes.
+pub(super) fn without_way_to_rest(
+    workflow: &Workflow,
+    counts: impl Fn(&Exit) -> bool,
+) -> HashSet<u32> {
     let mut stuck: HashSet<u32> = workflow.circle_numbers().into_iter().collect();
     let mut todo = vec![REST];
     stuck.remove(&REST);
     while let Some(circle) = todo.pop() {
-        for exit in workflow.exits.iter().filter(|exit| exit.to == circle) {
+        let into = workflow.exits.iter().filter(|exit| exit.to == circle);
+        for exit in into.filter(|exit| counts(exit)) {
             if stuck.remove(&exit.from) {
                 todo.push(exit.from);
             }

@@ -11,22 +11,23 @@ use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
 
-const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
-const LIBRARIES: [KeyboardImplementation; 2] = [
+pub(super) const SYSTEMS: [KeyPlatform; 3] =
+    [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
+pub(super) const LIBRARIES: [KeyboardImplementation; 2] = [
     KeyboardImplementation::HandyKeys,
     KeyboardImplementation::Tauri,
 ];
-const DEFAULTS: Scope = Scope::Defaults;
+pub(super) const DEFAULTS: Scope = Scope::Defaults;
 
 /// The page on `platform` with a new installation's settings.
-struct Page {
-    settings: AppSettings,
+pub(super) struct Page {
+    pub(super) settings: AppSettings,
     scope: Scope,
     platform: KeyPlatform,
 }
 
 impl Page {
-    fn new(platform: KeyPlatform, library: KeyboardImplementation) -> Self {
+    pub(super) fn new(platform: KeyPlatform, library: KeyboardImplementation) -> Self {
         let facts = SystemFacts {
             platform: Some(platform),
             ..SystemFacts::default()
@@ -41,22 +42,22 @@ impl Page {
         }
     }
 
-    fn reads(&self) -> WorkflowEditing {
+    pub(super) fn reads(&self) -> WorkflowEditing {
         editing(&self.settings, &self.scope, self.platform).unwrap()
     }
 
-    fn make(&mut self, change: &Value) -> Result<WorkflowEdited, String> {
+    pub(super) fn make(&mut self, change: &Value) -> Result<WorkflowEdited, String> {
         let done = edit(&mut self.settings, &self.scope, change, self.platform)?;
         stored::settle(&mut self.settings, self.platform, None);
         Ok(done)
     }
 
-    fn made(&mut self, change: Value) -> WorkflowEdited {
+    pub(super) fn made(&mut self, change: Value) -> WorkflowEdited {
         self.make(&change)
             .unwrap_or_else(|code| panic!("{change}: {code}"))
     }
 
-    fn remove(&mut self, exit: &str) -> Result<WorkflowEdited, String> {
+    pub(super) fn remove(&mut self, exit: &str) -> Result<WorkflowEdited, String> {
         self.make(&json!({ "op": "remove_exit", "exit": exit }))
     }
 
@@ -632,6 +633,44 @@ fn random_keys_and_a_profile_of_its_own_go_box_by_box_too() {
 #[ignore = "long: run on purpose, with --ignored"]
 fn any_workflow_goes_box_by_box_at_length() {
     any_workflow(6);
+}
+
+/// A key the state has a box for already is turned down, and the box that had
+/// it stays with all behind it, whichever change brings the key there.
+#[test]
+fn a_key_given_to_two_boxes_of_a_state_takes_none_of_them_away() {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let mut page = Page::new(platform, library);
+            let way = |from: Value, on: &str, to: Value| {
+                json!({ "op": "add_exit", "from": from, "on": on, "keys": "ctrl+alt+f9",
+                    "to": to, "steps": [], "like": null })
+            };
+            let (rest, new) = (json!({ "circle": 0 }), json!({ "new": 0 }));
+            page.made(json!({ "op": "several", "edits": [
+                way(rest.clone(), "press", new.clone()),
+                way(new, "release", rest),
+            ] }));
+            let before = page.holds();
+            let exits = page.reads().exits;
+            let start = exits
+                .iter()
+                .find(|exit| exit.from == 0 && exit.on == "press")
+                .unwrap();
+            for change in [
+                json!({ "op": "set_event", "exit": start.id, "on": "press", "keys": "ctrl+alt+f9" }),
+                json!({ "op": "rename_key", "from": start.keys, "to": "ctrl+alt+f9" }),
+            ] {
+                let refused = page.make(&change);
+                assert_eq!(
+                    refused.map(|done| done.told),
+                    Err("breaks:key-twice".to_string()),
+                    "{platform:?} {library:?}: {change}"
+                );
+                assert_eq!(page.holds(), before);
+            }
+        }
+    }
 }
 
 #[test]
