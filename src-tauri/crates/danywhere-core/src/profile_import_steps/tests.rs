@@ -53,7 +53,12 @@ fn file(mode: PostProcessMode, change: impl Fn(&mut Value)) -> String {
     let end = workflow
         .exits
         .iter()
-        .find(|exit| exit.on == On::Press && exit.from != REST && inserts(exit) && exit.to == REST)
+        .find(|exit| {
+            exit.on == On::Press
+                && exit.from != REST
+                && inserts(exit)
+                && crate::workflow::complete::testing::rests(&workflow.exits, exit.to)
+        })
         .unwrap();
     let exit = |from: Target, keys: &str, to: Target, steps: Vec<Step>, like: Option<&str>| {
         let (keys, like) = (Some(keys.to_string()), like.map(str::to_string));

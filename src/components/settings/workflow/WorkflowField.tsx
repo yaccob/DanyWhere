@@ -188,7 +188,9 @@ export const WorkflowField: React.FC<{
         <p
           role="status"
           data-testid="workflow-message"
-          className={`border-t border-line px-3 py-1.5 ${message?.refused ? "text-error" : "text-ink-2"}`}
+          // In a low window the field has no line to spare for what the picture
+          // shows as well.
+          className={`border-t border-line px-3 py-1.5 ${message?.refused ? "text-error" : "text-ink-2 low:sr-only"}`}
         >
           {[message?.text, busy].filter(Boolean).join(" ")}
         </p>

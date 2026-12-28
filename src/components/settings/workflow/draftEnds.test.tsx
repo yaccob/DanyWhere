@@ -25,6 +25,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { openPanel } from "@/test/workflowPanels";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
+import { keysUp } from "./testdata/stateWorkflows";
 
 setDefaultTimeout(60_000);
 afterEach(() => {
@@ -36,7 +37,7 @@ interface State {
   view: WorkflowView;
   editing: WorkflowEditing;
 }
-const STATES = states as unknown as State[];
+const STATES = (states as unknown as State[]).map(keysUp);
 /** The workflow without a state of one's own. */
 const PLAIN = STATES[0];
 /** The one with the state "Letters" beside it, circle 9 by Ctrl+F9. */
@@ -314,7 +315,7 @@ describe("a new exit begun and not added", () => {
   test("Undo takes it along, with its state there and the field open", async () => {
     await show(LETTERS, RENAMED, LETTERS);
     await clickCircle("Letters");
-    const name = field().getByLabelText("Name");
+    const name = field().getByLabelText("Name of this state");
     await act(async () => {
       name.focus();
       fireEvent.change(name, { target: { value: "Other" } });
@@ -370,7 +371,7 @@ describe("a new exit begun and not added", () => {
     await show(LETTERS, RENAMED);
     await clickCircle("Letters");
     await chooseF12();
-    const name = field().getByLabelText("Name");
+    const name = field().getByLabelText("Name of this state");
     await act(async () => {
       name.focus();
       fireEvent.change(name, { target: { value: "Other" } });

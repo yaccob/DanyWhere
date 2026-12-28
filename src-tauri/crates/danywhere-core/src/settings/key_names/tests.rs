@@ -184,12 +184,13 @@ fn a_workflow_a_person_changed_is_kept_with_its_keys() {
                         settle(&mut before, platform, None);
                     }
                     let stored = crate::workflow::stored::of_layer(&before, layer).unwrap();
-                    let end = Workflow::from_json(stored)
-                        .unwrap()
-                        .exits
-                        .into_iter()
-                        .find(|exit| exit.from != REST && exit.to == REST && exit.on == On::Press)
-                        .expect("an end");
+                    let exits = Workflow::from_json(stored).unwrap().exits;
+                    let mut ends = exits.iter().filter(|exit| {
+                        exit.from != REST
+                            && exit.on == On::Press
+                            && crate::workflow::complete::testing::rests(&exits, exit.to)
+                    });
+                    let end = ends.next().expect("an end").clone();
                     let edit = Edit::AddExit {
                         from: Target::Circle(REST),
                         on: On::Press,

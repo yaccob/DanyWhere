@@ -64,7 +64,10 @@ fn changed(layer: &str, end_keys: &str, added: &str) -> AppSettings {
         .collect();
     let ends = before
         .iter()
-        .find(|exit| exit.to == REST && exit.keys.as_deref() == Some("ctrl+return"))
+        .find(|exit| {
+            crate::workflow::complete::testing::rests(&before, exit.to)
+                && exit.keys.as_deref() == Some("ctrl+return")
+        })
         .expect("the end's box")
         .clone();
     edits.push(Edit::RemoveExit {
