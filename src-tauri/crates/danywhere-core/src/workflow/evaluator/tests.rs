@@ -286,6 +286,41 @@ fn a_secret_recording_no_exit_ends_is_dropped_and_its_key_handed_on() {
     assert_eq!(run.place.state, 1);
 }
 
+/// Two keys typed one after the other, the second before the first is up and
+/// both with Shift: the modifiers went with the first one to the app in front,
+/// so the second is no combination of the workflow's without them.
+#[test]
+fn the_modifiers_of_a_key_that_was_typed_name_no_other_combination() {
+    let secret = || vec![Step::of(Action::StartSecret)];
+    let mut both = secret();
+    both.insert(0, Step::of(Action::DiscardRecording));
+    let mut drawn = vec![
+        exit("space", 0, On::Press, Some("shift+space"), 1, secret()),
+        exit("return", 0, On::Press, Some("return"), 2, secret()),
+        exit("held", 1, On::Time, Some("shift+space"), 3, vec![Step::of(Action::RevealRecording)]),
+        exit("ends", 3, On::Press, Some("return"), 0, vec![Step::of(Action::StopRecording)]),
+    ];
+    // Also where the other key has an exit of its own there.
+    for own_exit in [false, true] {
+        if own_exit {
+            drawn.push(exit("anew", 1, On::Press, Some("return"), 2, both.clone()));
+        }
+        let workflow = workflow_of(drawn.clone());
+        let mut run = Run::of(&workflow);
+        run.press("shift+space");
+        let other = run.press("shift+return");
+        assert!(other.taken.is_empty() && other.to_app, "{:?}", other.taken);
+        assert_eq!(acts(&other), ["discard_recording", "pass_key"]);
+        assert_eq!(run.place.state, 0);
+
+        // Once it was held it is the workflow's, and so is what follows.
+        let mut run = Run::of(&workflow);
+        run.press("shift+space");
+        run.hold("shift+space");
+        assert_eq!(run.press("shift+return").taken, ["ends"]);
+    }
+}
+
 /// The library that holds a key back says itself whether it was a tap.
 #[test]
 fn no_clock_counts_for_a_key_that_is_held_back() {

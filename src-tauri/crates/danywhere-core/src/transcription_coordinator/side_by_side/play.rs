@@ -172,7 +172,7 @@ pub(super) fn part(events: &[Event], today: &[Moment]) -> Part {
 fn ended_and_still_down(events: &[Event], today: &[Moment], nr: usize) -> bool {
     let ends = |moment: &&Moment| moment.seen.iter().any(|one| matches!(one, Seen::Ends(_)));
     let ended = today.iter().filter(|moment| moment.event < nr);
-    let Some(ended) = ended.filter(ends).last() else {
+    let Some(ended) = ended.filter(ends).next_back() else {
         return false;
     };
     let What::Press(keys) = &events[ended.event].what else {

@@ -271,8 +271,11 @@ impl Both {
         if dropped {
             return Some(format!("dropped though it showed: {:?}", did.1));
         }
+        // The rules take only what does something now, today every key that
+        // does something in some recording: more reaches the app, never less.
         let reached = (old.reached(), new.reached());
-        if reached.0 != reached.1 {
+        let mut more = reached.1.iter();
+        if !reached.0.iter().all(|key| more.any(|one| one == key)) {
             return Some(format!(
                 "reached the app: the coordinator {:?}, the rules {:?}",
                 reached.0, reached.1

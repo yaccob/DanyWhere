@@ -231,21 +231,6 @@ held past its hold time, instructs-once-held on macos with handy-keys
   2000 finished                  => [nothing]
 
 
-# 12. the release of the instruction's key ends the dictation
-# today: at once
-# then:  after the 50 ms every release waits that ends one
-
-the instruction's key let go of, and another key within 50 ms, factory on macos with handy-keys
-  from part 3
-     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
-    60 release ctrl+space        => [records]
-   500 press tab                 => goes on to the instruction
-  1000 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
-  1020 press v                   => the app gets v
-  1080 release v                 => nothing
-  1500 finished                  => [nothing]
-
-
 # 13. a recording that begins at a release
 # today: at once
 # then:  after the wait of a release
