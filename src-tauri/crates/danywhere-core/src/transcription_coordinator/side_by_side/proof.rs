@@ -27,7 +27,7 @@ use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
 /// What a comparison came to.
 #[derive(Default)]
-pub(super) struct Compared {
+struct Compared {
     sequences: usize,
     /// How many there are from each part on.
     from_part: BTreeMap<Part, usize>,
@@ -146,7 +146,7 @@ impl Compared {
         }
     }
 
-    pub(super) fn plays(&mut self, sequence: &Sequence) -> Vec<Moment> {
+    fn plays(&mut self, sequence: &Sequence) -> Vec<Moment> {
         let today = played::<Today>(sequence);
         if told::writes() {
             // The files hold what today's flow does, and nothing else.
@@ -158,7 +158,7 @@ impl Compared {
         today
     }
 
-    pub(super) fn ends(self, what: &str) {
+    fn ends(self, what: &str) {
         eprintln!(
             "{what}: {} sequences, from part {:?}, meant {:?}",
             self.sequences, self.from_part, self.meant

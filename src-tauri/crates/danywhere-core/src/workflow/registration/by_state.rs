@@ -22,8 +22,8 @@
 //! Beyond the exits of the state are registered:
 //! - the combinations on a main key that is down, by what they do once it is
 //!   up: whoever types the same key again quickly may be faster than the
-//!   release, which waits for a bounce (`key_reports`), and by what they do
-//!   where the key is only taken to be down, since nobody heard it go up;
+//!   release, which waits for a bounce (`key_reports`), and during a
+//!   recording whatever they do, since nobody may have heard that key go up;
 //! - during a recording one that brings back the state it leads back to;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
@@ -123,28 +123,18 @@ impl KeysNow {
                 add(place, &recorded_string(with_them, platform));
             }
         }
-        for (at, down) in place.down.iter().enumerate() {
+        for down in &place.down {
             let after = evaluator.let_go(place, &down.keys);
-            // Its release may have been lost: then it is the press that does
-            // something here, where the key only counts as down.
-            let mut unheard = place.clone();
-            unheard.down.remove(at);
             for name in names.iter().filter(|name| same_key(name, &down.keys)) {
-                add(&unheard, name);
                 add(&after, name);
             }
         }
-        // Whatever a press of that key does, its release may be the one that
-        // ends the recording (`key_reports`).
+        // Nobody may have heard that key go up: then the press of whatever
+        // combination on it is for the recording, which its release may end.
         if found.phase != StatePhase::Idle {
             for down in &place.down {
                 let on_it = names.iter().filter(|name| same_key(name, &down.keys));
-                on_it.for_each(|name| {
-                    found.put(KeyNow {
-                        on_a_key_down: true,
-                        ..KeyNow::only_down(name)
-                    })
-                });
+                on_it.for_each(|name| found.put_on_a_key_down(name));
             }
         }
         found
@@ -170,6 +160,18 @@ impl KeysNow {
             });
         }
         found
+    }
+
+    /// `combo`, on the main key of one that is down: no key a person types.
+    fn put_on_a_key_down(&mut self, combo: &str) {
+        let mut keys = self.keys.iter_mut();
+        match keys.find(|one| identical_press(&one.combo, combo)) {
+            Some(there) => there.types = false,
+            None => self.keys.push(KeyNow {
+                on_a_key_down: true,
+                ..KeyNow::only_down(combo)
+            }),
+        }
     }
 
     /// The first one of a combination stays.

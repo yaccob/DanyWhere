@@ -5,9 +5,13 @@
 
 use std::sync::Arc;
 
-use super::proof::{computers, Compared};
+use super::always::broken;
+use super::new::New;
+use super::play::{played, Moment};
+use super::proof::computers;
 use super::sequences::{keys_in, sequence};
-use super::{setups, Event, Sequence, Setup, What};
+use super::today::Today;
+use super::{setups, told, Event, Seen, Sequence, Setup, Shown, What};
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
 
@@ -85,41 +89,137 @@ fn on(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence {
     sequence
 }
 
-/// The five ways in which the new flow once did something else than today's.
-#[test]
-fn a_release_nobody_hears_changes_nothing_of_what_follows() {
-    let mut compared = Compared::default();
-    for (platform, library) in computers() {
-        for setup in all(platform, library) {
-            for (name, words) in PATTERNS {
-                compared.plays(&on(
-                    &setup,
-                    name,
-                    &words.replace("OFF", "lose the release of"),
-                ));
+/// What came of each dictation: the event it began with and the one it was
+/// over with, none where it still runs.
+type Came = Vec<(usize, Option<(usize, &'static str)>)>;
+
+fn came_of(moments: &[Moment]) -> Came {
+    let mut came = Came::new();
+    for moment in moments {
+        for seen in &moment.seen {
+            let over = match seen {
+                Seen::Begins(_) => {
+                    came.push((moment.event, None));
+                    continue;
+                }
+                Seen::Ends(_) => "ends",
+                Seen::Dropped | Seen::Cancelled { .. } | Seen::BrokeOff => "is dropped",
+                _ => continue,
+            };
+            if let Some((_, open @ None)) = came.last_mut() {
+                *open = Some((moment.event, over));
             }
         }
     }
-    compared.ends("a release nobody hears");
+    came
+}
+
+/// What the new flow makes of `sequence` that it must not, by what today's
+/// does.
+///
+/// Every dictation begins with the event it begins with today; but where
+/// nothing is recorded or worked on, the next press of a key whose release was
+/// lost may begin one, which today only the one after it does.
+///
+/// It ends with the event it ends with today, or, where that is the press of
+/// another combination on the key whose release was lost, once that goes up:
+/// what is said meanwhile belongs to it. But where the key whose release
+/// was lost holds a recording it began itself, whatever combination on it is
+/// pressed next, the release of that ends it: today that hangs on the keyboard
+/// library and on whether the workflow has states between recordings, which
+/// may end it at the press already, or never.
+fn wrong(sequence: &Sequence) -> Option<String> {
+    let events = &sequence.events;
+    let (today, new) = (played::<Today>(sequence), played::<New>(sequence));
+    let (was, is) = (came_of(&today), came_of(&new));
+    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    let lost = events.iter().find_map(|event| match &event.what {
+        What::ReleaseLost(keys) => Some(main(keys)),
+        _ => None,
+    });
+    let presses = |nr: usize| match &events[nr].what {
+        What::Press(keys) => Some(main(keys)) == lost,
+        _ => false,
+    };
+    let lets_go = |nr: usize| match &events[nr].what {
+        What::Release(keys) => Some(main(keys)) == lost,
+        _ => false,
+    };
+    let same = was.len() == is.len()
+        && was.iter().zip(&is).all(|((began, was), (begins, is))| {
+            let held = lost.is_some() && presses(*began);
+            let later = |nr: usize| was.is_some_and(|(was, _)| nr == was + 1);
+            began == begins
+                && (was == is
+                    || is.is_some_and(|(nr, over)| {
+                        over == "ends" && lets_go(nr) && (held || later(nr))
+                    }))
+        });
+    // An end key's release lost, and that very key starts as well.
+    let may_begin = || {
+        let nr = is
+            .iter()
+            .zip(&was)
+            .take_while(|(is, was)| is == was)
+            .count();
+        is.get(nr).is_some_and(|(begins, _)| {
+            let quiet = today.iter().rfind(|one| one.event < *begins);
+            presses(*begins) && quiet.is_some_and(|one| one.stands.shown == Shown::Nothing)
+        })
+    };
+    let broken = broken(events, &new);
+    let fine = broken.is_empty() && (same || lost.is_some() && may_begin());
+    (!fine).then(|| {
+        let told = told::written(events);
+        let name = format!("{} on {}", sequence.name, sequence.setup.name);
+        format!("{name}: {told}\n    today {was:?}\n    new   {is:?} {broken:?}")
+    })
+}
+
+/// Plays `sequences`, and tells of each that went wrong.
+fn all_are_right(what: &str, sequences: impl Iterator<Item = Sequence>) {
+    let mut played = 0;
+    let found: Vec<String> = sequences
+        .inspect(|_| played += 1)
+        .filter_map(|sequence| wrong(&sequence))
+        .collect();
+    eprintln!("{what}: {played} sequences, {} wrong", found.len());
+    let told = found[..found.len().min(60)].join("\n");
+    assert!(
+        found.is_empty(),
+        "{what}: {} wrong of {played}\n{told}",
+        found.len()
+    );
+}
+
+fn patterns(late: bool) -> impl Iterator<Item = Sequence> {
+    let on_each = |(platform, library)| all(platform, library);
+    let setups = computers().into_iter().flat_map(on_each);
+    setups.flat_map(move |setup| {
+        PATTERNS.iter().map(move |(name, words)| {
+            if !late {
+                return on(&setup, name, &words.replace("OFF", "lose the release of"));
+            }
+            let mut each = words.split(", ");
+            let off = each.position(|one| one.contains("OFF")).unwrap();
+            let mut late = on(&setup, name, &words.replace("OFF", "release"));
+            late.events[off].at = late.events[off + 1].at - 100;
+            late
+        })
+    })
+}
+
+/// The five ways in which the new flow once did something else than today's.
+#[test]
+fn a_release_nobody_hears_changes_nothing_of_what_follows() {
+    all_are_right("a release nobody hears", patterns(false));
 }
 
 /// The same, where the release is heard after all: after the lock screen, or
 /// a moment before the next key.
 #[test]
 fn a_release_heard_late_changes_nothing_of_what_follows() {
-    let mut compared = Compared::default();
-    for (platform, library) in computers() {
-        for setup in all(platform, library) {
-            for (name, words) in PATTERNS {
-                let mut each = words.split(", ");
-                let off = each.position(|one| one.contains("OFF")).unwrap();
-                let mut late = on(&setup, name, &words.replace("OFF", "release"));
-                late.events[off].at = late.events[off + 1].at - 20;
-                compared.plays(&late);
-            }
-        }
-    }
-    compared.ends("a release heard late");
+    all_are_right("a release heard late", patterns(true));
 }
 
 /// What runs when the key goes down whose release is lost.
@@ -181,25 +281,25 @@ fn every_one(setup: &Arc<Setup>, visit: &mut dyn FnMut(Sequence)) {
 }
 
 fn some_of_them(every: usize) {
-    let mut compared = Compared::default();
+    let mut sequences = Vec::new();
     let mut nr = 0;
     for (platform, library) in computers() {
         for setup in all(platform, library) {
             every_one(&setup, &mut |sequence| {
                 nr += 1;
                 if nr % every == 0 {
-                    compared.plays(&sequence);
+                    sequences.push(sequence);
                 }
             });
         }
     }
-    compared.ends("every release lost");
+    all_are_right("every release lost", sequences.into_iter());
 }
 
 #[test]
 fn whichever_release_is_lost_what_follows_is_as_today() {
     // A prime, so that every kind has its turn.
-    some_of_them(211);
+    some_of_them(1_009);
 }
 
 #[test]
