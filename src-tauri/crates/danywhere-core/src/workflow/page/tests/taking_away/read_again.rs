@@ -490,6 +490,11 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     if let Some(unknown) = drawn.iter().find(|id| !left(id)) {
         say(format!("shown and not stored: {unknown}"));
     }
+    let can = happening(&after).expect("few places");
+    let never: Vec<&String> = drawn.iter().filter(|id| !can.contains(*id)).collect();
+    if !never.is_empty() {
+        say(format!("shown, though it never happens: {never:?}"));
+    }
     // What goes along could never happen any more.
     went_too_far(&before, &after, &went)
         .into_iter()

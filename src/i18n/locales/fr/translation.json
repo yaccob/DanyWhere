@@ -3441,11 +3441,11 @@
         "yes": "Remplacer"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Changez cela dans le flux de travail",
+        "detail": "Ce changement ne s'intègre pas à un flux de travail que vous avez modifié vous-même, rien n'a donc été changé. Changez-le là, dans la boîte concernée. Concerné : {{layers}}.",
+        "never": "« Jamais » n'est pas possible : le flux de travail que vous avez modifié continue vers une instruction parlée, qui n'existe pas avec « Jamais ». Retirez d'abord ces boîtes du flux de travail.",
+        "modes": "Impossible avec le flux de travail que vous avez modifié : {{modes}}. Choisissez-le plutôt dans le flux de travail, avec l'étape « post-traiter » dans les boîtes de vos touches.",
+        "holds": "Inchangé, car le changement ne s'intègre pas à un flux de travail propre : {{profiles}}. Les raccourcis et le choix du moment du post-traitement y restent comme avant."
       },
       "followsNow": {
         "title": "Suivre le flux de travail des paramètres de base ?",

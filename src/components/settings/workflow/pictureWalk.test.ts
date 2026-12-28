@@ -67,7 +67,7 @@ const where = (steps: Step[]) => name(factory, go(factory, steps).at);
 // Along the lines and back the way one came.
 assert.equal(where([]), "circle 0");
 assert.equal(where(["right"]), "0: press ⌃ Space");
-assert.equal(where(["right", "right"]), "circle 2");
+assert.equal(where(["right", "right"]), "circle 1");
 assert.equal(where(["right", "right", "left"]), "0: press ⌃ Space");
 assert.equal(where(["right", "right", "left", "left"]), "circle 0");
 // Nothing leads on from the ends: one stays, on the very same stand.
@@ -80,7 +80,7 @@ assert.equal(walk(factory, rest, "up"), rest);
 // Up and down: the circle's boxes from the top of the picture down, and
 // from circle to circle as they lie, whatever their numbers.
 {
-  const all = boxesFrom(factory, 2);
+  const all = boxesFrom(factory, 1);
   assert.equal(all.length, 3);
   assert.ok(all.every((b, i) => !i || b.at.y > all[i - 1].at.y));
   const at = (steps: Step[]) => go(factory, ["right", "right", ...steps]).at;
@@ -93,8 +93,8 @@ assert.equal(walk(factory, rest, "up"), rest);
     kind: "box",
     k: all[0].k,
   });
-  assert.equal(name(factory, at(["down", "down"])), "circle 5");
-  assert.equal(name(factory, at(["down", "up"])), "circle 2");
+  assert.equal(name(factory, at(["down", "down"])), "circle 2");
+  assert.equal(name(factory, at(["down", "up"])), "circle 1");
 }
 // A way back to rest ends there, and ← takes it back.
 {
@@ -181,7 +181,7 @@ const without = (view: WorkflowView, exits: string[]): WorkflowView => ({
 const boxNamed = (drawn: Drawn, from: number, event: string) =>
   drawn.boxes.find((b) => b.from === from && b.event === event)!;
 {
-  const gone = boxNamed(factory, 2, "press ⇥");
+  const gone = boxNamed(factory, 1, "press ⇥");
   const after = await drawnOf(without(VIEWS["factory-macos"], gone.exits));
   const followed = followPicture(factory, after);
   const redrawn = { before: factory, after, followed };
@@ -192,14 +192,14 @@ const boxNamed = (drawn: Drawn, from: number, event: string) =>
   // The box is gone: at the circle it left.
   const left = standThere(at(gone.k), redrawn)!;
   assert.deepEqual(left, {
-    at: { kind: "circle", id: circleNumbered(after, 2)!.id },
+    at: { kind: "circle", id: circleNumbered(after, 1)!.id },
     came: [],
   });
   // Another one: at that one still, and the way back too.
-  const tap = boxNamed(factory, 2, "release ⌃ Space");
+  const tap = boxNamed(factory, 1, "release ⌃ Space");
   const start = boxNamed(factory, 0, "press ⌃ Space");
   const stays = standThere(at(tap.k, [start.k]), redrawn)!;
-  assert.equal(name(after, stays.at), "2: release ⌃ Space");
+  assert.equal(name(after, stays.at), "1: release ⌃ Space");
   assert.deepEqual(stays.came, [boxNamed(after, 0, "press ⌃ Space").k]);
 
   // Taken back, one stands at the box that is back, wherever one was.
@@ -213,13 +213,13 @@ const boxNamed = (drawn: Drawn, from: number, event: string) =>
     ...redrawn,
     undone: new Set(),
   })!;
-  assert.equal(name(after, added.at), "circle 2");
+  assert.equal(name(after, added.at), "circle 1");
   // Drawn anew without a change taken back, one stays.
   const plain = standThere(atRest(factory)!, redrawn)!;
   assert.equal(name(after, plain.at), "circle 0");
   // Its circle gone as well: at rest.
   const empty = await drawnOf(VIEWS["one-start-key"]);
-  const away = standThere(at(factory.boxes.find((b) => b.from === 11)!.k), {
+  const away = standThere(at(factory.boxes.find((b) => b.from === 7)!.k), {
     before: factory,
     after: empty,
     followed: { boxes: new Map(), circles: new Map(), merged: new Map() },
@@ -342,10 +342,10 @@ const inGerman = await drawView(
   });
   const all = (of: Chosen[]) =>
     of.map((at) => says("factory-macos", inGerman, at));
-  assert.deepEqual(all([circle(0), circle(2), circle(1)]), [
+  assert.deepEqual(all([circle(0), circle(1), circle(3)]), [
     "Ruhe (0), 1 Kasten.",
-    "Zustand 2: Textaufnahme läuft, gehalten: Control+Leertaste, 3 Kästen.",
-    "Zustand 1: Textaufnahme läuft, 2 Kästen.",
+    "Zustand 1: Textaufnahme läuft, gehalten: Control+Leertaste, 3 Kästen.",
+    "Zustand 3: Textaufnahme läuft, 2 Kästen.",
   ]);
   const box = (from: number, event: string): Chosen => ({
     kind: "box",
@@ -353,14 +353,14 @@ const inGerman = await drawView(
   });
   assert.deepEqual(
     all([
-      box(2, "⌃ Leertaste festhalten"),
-      box(1, "⌃ Leertaste drücken"),
-      box(2, "⇥ drücken"),
+      box(1, "⌃ Leertaste festhalten"),
+      box(3, "⌃ Leertaste drücken"),
+      box(1, "⇥ drücken"),
     ]).map((text) => text.replace(/\d (von \d)/, "n $1")),
     [
-      "Control+Leertaste festhalten: nichts. Führt zu Zustand 5. Kasten n von 3 in Zustand 2.",
-      "Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe. Kasten n von 2 in Zustand 1.",
-      "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 4. Kasten n von 3 in Zustand 2.",
+      "Control+Leertaste festhalten: nichts. Führt zu Zustand 2. Kasten n von 3 in Zustand 1.",
+      "Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe. Kasten n von 2 in Zustand 3.",
+      "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 4. Kasten n von 3 in Zustand 1.",
     ],
   );
 }

@@ -83,7 +83,6 @@ fn line(event: &KeyEvent) -> String {
         KeyOn::Press => "press",
         KeyOn::Hold => "hold",
         KeyOn::Release => "release",
-        KeyOn::Gone => "gone",
         KeyOn::Again => "again",
     };
     let lost = if event.lost { " (lost)" } else { "" };

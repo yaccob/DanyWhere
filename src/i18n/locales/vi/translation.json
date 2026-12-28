@@ -3441,11 +3441,11 @@
         "yes": "Thay thế"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Hãy thay đổi trong quy trình",
+        "detail": "Thay đổi này không khớp với quy trình do chính bạn đã sửa, nên không có gì được thay đổi. Hãy thay đổi ở đó, trong ô liên quan. Áp dụng cho: {{layers}}.",
+        "never": "Không chọn được “Không bao giờ”: quy trình bạn đã sửa đi tiếp đến một chỉ dẫn bằng lời nói, mà “Không bao giờ” thì không có chỉ dẫn đó. Trước tiên hãy bỏ các ô đó khỏi quy trình.",
+        "modes": "Không dùng được với quy trình bạn đã sửa: {{modes}}. Thay vào đó, hãy chọn trong quy trình, bằng bước “xử lý sau” trong các ô của phím của bạn.",
+        "holds": "Không thay đổi, vì thay đổi này không khớp với một quy trình riêng: {{profiles}}. Các phím tắt và lựa chọn khi nào xử lý sau ở đó vẫn như cũ."
       },
       "followsNow": {
         "title": "Theo quy trình của cài đặt cơ bản?",

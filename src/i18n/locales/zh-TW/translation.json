@@ -3441,11 +3441,11 @@
         "yes": "取代"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "請在工作流程中變更",
+        "detail": "此變更不適合你自己變更過的工作流程，因此未做任何變更。請在那裡相應的方框中變更。受影響的有：{{layers}}。",
+        "never": "無法選擇「從不」：你變更過的工作流程會繼續到一則口述指令，而「從不」下沒有口述指令。請先從工作流程中移除那些方框。",
+        "modes": "在你變更過的工作流程中無法使用：{{modes}}。請改為在工作流程中選擇，在你的按鍵的方框中使用「後處理」步驟。",
+        "holds": "未變更，因為此變更不適合自有的工作流程：{{profiles}}。那裡的快速鍵和何時進行後處理的選擇保持原樣。"
       },
       "followsNow": {
         "title": "要遵循基本設定的工作流程嗎？",

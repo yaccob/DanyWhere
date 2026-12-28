@@ -1573,7 +1573,7 @@ describe("the picture stays where it is", () => {
     ).toBeTruthy();
   });
 
-  test("a long answer takes the place of the sentence above the diagram, on one line, so it moves nothing", async () => {
+  test("a long answer takes the place of the sentence above the diagram, whole and in its height, so it moves nothing", async () => {
     await atWork();
     mockCommand("editWorkflow", async (_scope, edit) => {
       const before = structuredClone(view);
@@ -1592,7 +1592,9 @@ describe("the picture stays where it is", () => {
     expect(isClosed()).toBe(true);
     const said = screen.getByTestId("workflow-message");
     expect(message()).toContain("Undo brings it back.");
-    expect(said.className).toContain("truncate");
+    // How it comes back is never cut off.
+    expect(said.querySelector(".truncate") === null).toBe(true);
+    expect(said.className).not.toContain("truncate");
     expect(said.title).toBe(message());
     expect(visibleText()).not.toContain(hint);
     // It keeps the sentence's height, which may be two lines.
@@ -1706,14 +1708,14 @@ describe("the picture stays where it is", () => {
     await click(boxOf("release ⌃ Space"));
     const before = drawing();
     const size = scale();
-    const at = circle("2");
+    const at = circle("1");
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     expect(isClosed()).toBe(true);
     await drawnAgain(before);
     expect(isClosed()).toBe(true);
     expect(scale().toFixed(5)).toBe(size.toFixed(5));
     // Whole pixels of the scrolling apart.
-    circle("2").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
+    circle("1").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
   });
 
   test("only “0”, the button and another profile's workflow fit it", async () => {
@@ -1884,7 +1886,7 @@ describe("below the diagram, and without a mouse", () => {
     await show();
     await press(screen.getByText("As a List"));
     await press(
-      list().getByRole("button", { name: "Add an exit from state 2" }),
+      list().getByRole("button", { name: "Add an exit from state 1" }),
     );
     expect(screen.getByTestId("workflow-add")).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
@@ -1895,7 +1897,7 @@ describe("below the diagram, and without a mouse", () => {
     await press(screen.getByText("As a List"));
     await press(
       list().getByRole("button", {
-        name: "Change “press ⌃ Space” in state 1",
+        name: "Change “press ⌃ Space” in state 3",
       }),
     );
     const remove = inField().getByRole("button", { name: "Remove “space”" });

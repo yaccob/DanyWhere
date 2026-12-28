@@ -59,7 +59,7 @@ use super::template::{put_state, TemplateUndo};
 use super::whose::{self, ChangedIn, Seen, Templates, Whose};
 use super::{
     bare, body, changed_form, check_names, from_lists_of, holds_own, keys_beside_layers,
-    layer_values, lists_checksum, lists_make, lists_read_by, lossless, noted_origins, of_layer,
+    layer_values, lists_checksum, lists_read_by, lossless, noted_origins, of_layer,
     put_as_lists_say, same_shape, settle, with_origins, Kept, KeptLayer, Making, Refused,
     FROM_LISTS, LISTS, OLDER_KEPT,
 };
@@ -70,6 +70,7 @@ use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::complete::whole;
 use crate::workflow::model::{Extra, On, Stored, Workflow, OTHER_KEY};
+use crate::workflow::numbers::same_but_for_numbers;
 use crate::workflow::registration::library_takes;
 
 /// How many states before a change a layer keeps.
@@ -1089,7 +1090,7 @@ fn with_workflow(
     let making = Making::of(&settings, platform);
     let values = layer_values(&settings, id)?;
     let sha256 = making.changed_checksum(&values);
-    let made = lists_make(&values, making.hold_ms, platform, making.library);
+    let made = making.made_after(&values, Some(earlier));
     // The switch stays as it is, and its ends follow it (`put_state`).
     let switch = values.word_list_llm_check;
     let stored = check_names::brought_back(earlier.clone(), switch);
@@ -1098,7 +1099,7 @@ fn with_workflow(
         Err(_) => return Err(Refused::new("previous-of-a-newer-version")),
     };
     let more = super::told_by_lists::remembers(&workflow);
-    if !more && whole(&bare(&workflow)) == whole(&bare(&made.workflow)) {
+    if !more && same_but_for_numbers(&whole(&bare(&workflow)), &whole(&bare(&made.workflow))) {
         put_as_lists_say(&mut settings, id, &made, &making)?;
         return Ok(settings);
     }

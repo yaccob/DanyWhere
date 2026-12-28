@@ -138,6 +138,7 @@ mod meaning;
 mod mend;
 mod merge;
 mod model;
+mod numbers;
 pub mod orders;
 pub mod page;
 pub mod planned;
@@ -167,6 +168,8 @@ pub use model::{
     skipped_fields, Action, After, Defaults, Exit, On, PieceRule, Pieces, PiecesOverride,
     RuleOverride, Step, Stored, Workflow, FORMAT, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
+#[cfg(test)]
+pub(crate) use numbers::same_but_for_numbers;
 pub(crate) use states::drives;
 pub use states::{without_recording, Drives};
 pub use step_values::{ExitValues, Parameter, PARAMETERS};

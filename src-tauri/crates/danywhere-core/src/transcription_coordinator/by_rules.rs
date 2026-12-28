@@ -487,10 +487,6 @@ impl ByRules {
                 KeyOn::Press => Happening::Press(keys),
                 KeyOn::Hold => Happening::Hold(keys),
                 KeyOn::Release => Happening::Release(keys),
-                KeyOn::Gone => {
-                    self.is_gone(&keys);
-                    continue;
-                }
                 KeyOn::Again => {
                     self.counts_anew(&keys, at_ms);
                     continue;

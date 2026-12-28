@@ -3441,11 +3441,11 @@
         "yes": "Reemplazar"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Cámbialo en el flujo de trabajo",
+        "detail": "Este cambio no encaja en un flujo de trabajo que has modificado tú, así que no se ha cambiado nada. Cámbialo allí, en el recuadro correspondiente. Afecta a: {{layers}}.",
+        "never": "«Nunca» no está disponible: el flujo de trabajo que has modificado continúa hacia una instrucción hablada, y con «Nunca» no la hay. Quita primero esos recuadros del flujo de trabajo.",
+        "modes": "No disponible con el flujo de trabajo que has modificado: {{modes}}. Elígelo en el flujo de trabajo, con el paso «postprocesar» en los recuadros de tus teclas.",
+        "holds": "Sin cambios, porque el cambio no encaja en un flujo de trabajo propio: {{profiles}}. Los atajos y la elección de cuándo hacer el posprocesamiento siguen allí como estaban."
       },
       "followsNow": {
         "title": "¿Seguir el flujo de trabajo de la configuración básica?",
