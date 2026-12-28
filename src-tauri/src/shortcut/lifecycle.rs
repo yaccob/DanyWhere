@@ -421,7 +421,11 @@ pub(crate) fn reconcile_cancel(
         return;
     }
     if requested {
-        match super::backend::register_once_more_if_given_up(backend, cancel) {
+        match super::backend::register_once_more_if_given_up(
+            backend,
+            cancel,
+            danywhere_core::workflow::registration::by_state::How::ByName,
+        ) {
             Ok(()) => *registered = true,
             Err(e) => error!("Failed to register cancel shortcut: {}", e),
         }

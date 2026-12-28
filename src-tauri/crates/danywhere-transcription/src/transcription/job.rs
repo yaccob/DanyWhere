@@ -151,7 +151,7 @@ impl TranscriptionManager {
             text: paragraphs.join("\n\n"),
             language: Some(language),
             word_replacements,
-            model_id: Some(active_model),
+            model_id: Some(danywhere_core::model_choice::model_of(&active_model).to_string()),
             takes_vocabulary: setup.takes_vocabulary,
             server,
         }))

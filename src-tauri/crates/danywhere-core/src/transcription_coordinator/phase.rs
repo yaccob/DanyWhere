@@ -125,7 +125,7 @@ impl PhaseChange {
 #[derive(Debug, Clone, Default)]
 pub struct PhaseBoard(Arc<Mutex<Published>>);
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct Published {
     phase: DictationPhase,
     /// Counts the starts: each `Starting` published after another phase.
@@ -193,6 +193,14 @@ impl StartsHolders {
             StartsHolder::Reset => !self.update && !self.replaced,
             StartsHolder::Update | StartsHolder::Replaced => !self.reset,
         }
+    }
+}
+
+#[cfg(test)]
+impl PhaseBoard {
+    /// Another board with the same on it.
+    pub(super) fn copy(&self) -> Self {
+        Self(Arc::new(Mutex::new(self.published().clone())))
     }
 }
 

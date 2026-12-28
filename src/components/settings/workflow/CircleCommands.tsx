@@ -5,7 +5,7 @@ import { useScopedDraft } from "@/hooks/useScopedDraft";
 import { Button } from "../../ui/Button";
 import { noCommandEnds } from "./circleFacts";
 import { commandsOf, CommandRows } from "./CommandRows";
-import { NewExitField } from "./NewExitField";
+import { NewCommandField, type NewExitProps } from "./NewCommandField";
 import { useNewExitName } from "./newExitDrafts";
 import { COMMANDS } from "./workflowEdits";
 
@@ -68,10 +68,7 @@ export type CommandRow = "here" | "elsewhere";
  * doesn't show stand in rest's field, in a row of their own.
  */
 export const CircleCommands: React.FC<
-  Omit<
-    React.ComponentProps<typeof NewExitField>,
-    "by" | "onAdded" | "onClose"
-  > & {
+  Omit<NewExitProps, "onAdded" | "onClose"> & {
     open: readonly CommandRow[];
     onOpen: (open: CommandRow[]) => void;
   }
@@ -122,9 +119,8 @@ export const CircleCommands: React.FC<
           </>
         )}
         {adding ? (
-          <NewExitField
+          <NewCommandField
             {...props}
-            by="command"
             onAdded={() => {}}
             onClose={() => setAdding(false)}
           />

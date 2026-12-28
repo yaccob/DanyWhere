@@ -35,8 +35,10 @@ const MENU_WIDTH = "min-w-full w-max max-w-[min(20rem,calc(100vw-16px))]";
  * (the one at a box of the workflow's diagram) they would be cut off. */
 export const FloatingMenus = React.createContext(false);
 
-/** The height a floating menu takes at most (`max-h-60`). */
+/** The height a floating menu takes at most (`max-h-60`), and one whose
+ * entries say more than their names, so that a few of them are whole. */
 const FLOAT_HEIGHT = 240;
+const FLOAT_HEIGHT_SAYING = 480;
 
 /** DanyWhere: what a screen reader names the field and its list by: the
  * text of the label already on the screen beside it (`ariaLabel`), or the
@@ -167,7 +169,9 @@ export const Dropdown: React.FC<DropdownProps> = ({
     isOpen && !disabled && floats,
     triggerRef,
     menuRef,
-    FLOAT_HEIGHT,
+    options.some((one) => one.description || detailLines(one).length > 0)
+      ? FLOAT_HEIGHT_SAYING
+      : FLOAT_HEIGHT,
     placement === "above",
     options,
     selectedValue,

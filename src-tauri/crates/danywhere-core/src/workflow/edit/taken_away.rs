@@ -1,0 +1,190 @@
+//! Taking boxes away (user, 2026-12-27): every box goes, in any order, the
+//! last of a branch too, whose state then has no way back to rest. The
+//! workflow runs all the same: the picture warns at such a state, and "Back
+//! to Rest" in the tray's menu leads out of it, out of a recording Escape.
+//!
+//! So a change that only takes away, or that brings an earlier state back, is
+//! never refused for a way it leaves missing. Everything else keeps the old
+//! rule ([`refused_by_the_checks`]): what is added or led elsewhere leaves
+//! every state a way to rest, unless it takes that way along itself or only
+//! begins a new state with a key down ([`is_to_be_continued`]).
+//!
+//! What happened before and can never happen any more once a box is gone or
+//! changed (the release of a key that is down nowhere there now, the press of
+//! one that is down on every way there) goes with it ([`never_again`]), as what
+//! only a removed box reached always has, and is told with it: left in the file
+//! it would stand in no picture, and come back unasked with a later change. For
+//! the same reason one that could never happen before goes where it now would.
+//! What can still happen stays, also where only a command leads there.
+
+use std::collections::{BTreeSet, HashSet};
+
+use super::{check, prune, CheckContext, Edit, Problem, Refused};
+use crate::workflow::happening::happening;
+use crate::workflow::keys::same_key;
+use crate::workflow::model::{On, Workflow, REST};
+use crate::workflow::walk::Walk;
+
+/// Whether `edit` only takes boxes away.
+pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
+    match edit {
+        Edit::RemoveExit { .. } => true,
+        Edit::Several { edits } => edits.iter().all(only_removes),
+        _ => false,
+    }
+}
+
+/// Whether `problem` is only what is missing without being wrong: the
+/// workflow runs with it, but nothing added or changed may bring it.
+fn is_missing(problem: &Problem) -> bool {
+    matches!(problem, Problem::NoWayToRest { .. })
+}
+
+/// Refuses `edit`, which made `changed` of `workflow` and took `along` what
+/// can't happen any more, where it brings a problem the checks find. A way
+/// that is missing since it went along is told, not refused.
+pub(super) fn refused_by_the_checks(
+    workflow: &Workflow,
+    changed: &Workflow,
+    edit: &Edit,
+    along: bool,
+    context: &CheckContext,
+) -> Result<(), Refused> {
+    let lenient = along || only_removes(edit) || matches!(edit, Edit::Replace { .. });
+    let counts = |problem: &Problem| problem.is_error() || (!lenient && is_missing(problem));
+    let had: Vec<Problem> = check(workflow, context)
+        .into_iter()
+        .filter(counts)
+        .collect();
+    let mut codes: Vec<&str> = check(changed, context)
+        .iter()
+        .filter(|problem| counts(problem) && !had.contains(problem))
+        .filter(|problem| !is_to_be_continued(workflow, changed, &had, problem))
+        .map(Problem::code)
+        .collect();
+    codes.dedup();
+    if codes.is_empty() {
+        return Ok(());
+    }
+    Err(Refused::new(format!("breaks:{}", codes.join(","))))
+}
+
+/// Whether `problem` is of a state `changed` has and `workflow` hadn't, which
+/// is to be continued: from it a new state is reached without any exit so
+/// far in which a key is down, which is let go of or held next (user,
+/// 2026-12-27), or one that had no way to rest before. The way is missing
+/// there, and once it is added this state has it too.
+fn is_to_be_continued(
+    workflow: &Workflow,
+    changed: &Workflow,
+    had: &[Problem],
+    problem: &Problem,
+) -> bool {
+    let Problem::NoWayToRest { circle } = problem else {
+        return false;
+    };
+    let known = workflow.circle_numbers();
+    if known.contains(circle) {
+        return false;
+    }
+    // Without the exits to rest, which may be left there with a key down that
+    // has nothing to do with this branch.
+    let mut on_the_way = changed.clone();
+    on_the_way.exits.retain(|exit| exit.to != REST);
+    let is_begun = |circle: u32| {
+        !known.contains(&circle)
+            && changed.exits_from(circle).next().is_none()
+            && a_key_is_down(&on_the_way, circle)
+    };
+    let (mut seen, mut open) = (HashSet::from([*circle]), vec![*circle]);
+    while let Some(from) = open.pop() {
+        if is_begun(from) || had.contains(&Problem::NoWayToRest { circle: from }) {
+            return true;
+        }
+        let further = changed.exits_from(from).map(|exit| exit.to);
+        open.extend(further.filter(|to| seen.insert(*to)));
+    }
+    false
+}
+
+/// Whether a key is down in `circle`: one was held into it, or can be on some
+/// way there. Asked for each key by itself: a walk
+/// forgets one nothing waits for, and in a state that has only begun nothing
+/// waits yet.
+fn a_key_is_down(workflow: &Workflow, circle: u32) -> bool {
+    let mut into = workflow.exits.iter().filter(|exit| exit.to == circle);
+    if into.any(|exit| exit.on == On::Time) {
+        return true;
+    }
+    let presses = workflow.exits.iter().filter(|exit| exit.on == On::Press);
+    let keys: BTreeSet<&str> = presses.filter_map(|exit| exit.keys.as_deref()).collect();
+    keys.into_iter().any(|keys| {
+        let walk = Walk::of_key(workflow, keys);
+        let mut there = walk.states.iter().filter(|state| state.circle == circle);
+        there.any(|state| state.held.iter().any(|(held, _)| same_key(held, keys)))
+    })
+}
+
+/// Takes out of `changed`, which `edit` made of `workflow`, every exit that
+/// happened before and can't happen any more, or only now could, and what only
+/// it reached; their ids. What can happen the evaluator says, and nobody else
+/// ([`happening`]). The exits the change itself added or changed are never
+/// dropped: refusing one is for the checks. An undo takes nothing along, nor
+/// does a change that gives a circle a key it has already: the run takes one of
+/// the two only, and the checks turn the change down.
+pub(super) fn never_again(
+    workflow: &Workflow,
+    changed: &mut Workflow,
+    edit: &Edit,
+    context: &CheckContext,
+) -> Vec<String> {
+    let mut gone = Vec::new();
+    if matches!(edit, Edit::Replace { .. }) || moves_alike(workflow, changed) {
+        return gone;
+    }
+    let had = check(workflow, context);
+    let twice = |one: &Problem| matches!(one, Problem::KeyTwice { .. }) && !had.contains(one);
+    if check(changed, context).iter().any(twice) {
+        return gone;
+    }
+    let left_alone: HashSet<String> = changed
+        .exits
+        .iter()
+        .filter(|exit| workflow.exits.contains(exit))
+        .map(|exit| exit.id.clone())
+        .collect();
+    let Some(before) = happening(workflow) else {
+        return gone;
+    };
+    while let Some(now) = happening(changed) {
+        let count = changed.exits.len();
+        changed.exits.retain(|exit| {
+            let turned = before.contains(&exit.id) != now.contains(&exit.id);
+            let goes = turned && left_alone.contains(&exit.id);
+            if goes {
+                gone.push(exit.id.clone());
+            }
+            !goes
+        });
+        if changed.exits.len() == count {
+            break;
+        }
+        gone.extend(prune(changed));
+    }
+    gone
+}
+
+/// Whether the two have the same exits by what moves them and where they
+/// lead, whatever they do and are called.
+fn moves_alike(a: &Workflow, b: &Workflow) -> bool {
+    let of = |workflow: &Workflow| -> Vec<_> {
+        let exits = workflow.exits.iter();
+        exits
+            .map(|exit| {
+                let moved = (exit.on.clone(), exit.keys.clone(), exit.ms);
+                (exit.id.clone(), exit.from, exit.to, moved)
+            })
+            .collect()
+    };
+    a.hold_ms == b.hold_ms && of(a) == of(b)
+}
