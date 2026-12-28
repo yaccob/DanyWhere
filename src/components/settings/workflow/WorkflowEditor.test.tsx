@@ -402,9 +402,9 @@ describe("changing the workflow", () => {
       return ok({ told: { kind: "changed" as const }, undo: UNDO });
     });
     const steps = () => within(screen.getByTestId("box-steps"));
-    const toTheClipboard = async () => {
-      await press(steps().getByRole("combobox", { name: "Add a step" }));
-      await press(screen.getByRole("option", { name: "to the clipboard" }));
+    const add = async (action: string) => {
+      await press(steps().getByRole("combobox", { name: "Add an action" }));
+      await press(screen.getByRole("option", { name: action }));
     };
     const storedSteps = () => {
       const { exit } = editCalls()[0][1] as unknown as { exit: string };
@@ -415,14 +415,14 @@ describe("changing the workflow", () => {
 
     await press(steps().getByRole("button", { name: "Remove “insert”" }));
     // The page still shows the steps as they were.
-    await toTheClipboard();
+    await add("append a text");
     expect(storedSteps()).not.toContain("insert");
 
     while (reads.length > 0) {
       await act(async () => reads.splice(0).forEach((read) => read()));
       await act(async () => {});
     }
-    await toTheClipboard();
+    await add("to the clipboard");
     expect(storedSteps()).not.toContain("insert");
     expect(storedSteps()).toContain("clipboard");
   });
@@ -744,7 +744,7 @@ describe("the sentences", () => {
         "end-not-on-linux:ctrl+f12",
         /on Linux Ctrl\+F12 would never end .* Use the same key to start and to end\./,
       ],
-      ["steps-not-carried-out:x3", /can't carry out these steps/],
+      ["steps-not-carried-out:x3", /can't carry out these actions/],
       ["post-process-place:x3", /right after the text is recognized/],
       ["post-process-never:x3", /never post-processes/],
       ["delivery-not-carried-out:x3", /can't deliver the text/],

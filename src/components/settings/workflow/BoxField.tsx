@@ -20,10 +20,11 @@ import { canBeLedTo } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
-import { menuFor } from "./fieldStyle";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
+import { LeadsTo } from "./LeadsTo";
+import type { AddedExit } from "./NewCommandField";
 import { downAfter, eventsOf, keysDownAt, surelyDownAt } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
 import { TakesFromTyping } from "./TakesFromTyping";
@@ -56,33 +57,6 @@ export interface Opened {
   commands: CommandRow[];
 }
 
-/** Where an exit leads: the list, and the way to click it in the picture. */
-export const LeadsTo: React.FC<{
-  ariaLabel: string;
-  options: { value: string; label: string; description?: string }[];
-  selected: string;
-  onSelect: (value: string) => void;
-  onPick: () => void;
-}> = ({ ariaLabel, options, selected, onSelect, onPick }) => {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span>{t("settings.workflow.edit.target")}</span>
-      <Dropdown
-        ariaLabel={ariaLabel}
-        compact
-        options={options}
-        menuClassName={menuFor(options)}
-        selectedValue={selected}
-        onSelect={onSelect}
-      />
-      <Button variant="secondary" size="sm" onClick={onPick}>
-        {t("settings.workflow.edit.pickTarget")}
-      </Button>
-    </div>
-  );
-};
-
 /**
  * DanyWhere: what the field at a box changes, for every exit the box stands
  * for: its key first, what is to be said of it alone, the hold time where it
@@ -103,6 +77,9 @@ export const BoxField: React.FC<
     onOpened: (opened: Opened) => void;
     /** Opens the field at that circle to add an exit there. */
     onAdd: React.ComponentProps<typeof AddFromBox>["onAdd"];
+    /** An action went in that leads to a new state with a key down: its
+     * release is the next thing to add there. */
+    onAdded: (added: AddedExit) => void;
   }
 > = ({
   box,
@@ -122,6 +99,7 @@ export const BoxField: React.FC<
   opened,
   onOpened,
   onAdd,
+  onAdded,
 }) => {
   const { t, i18n } = useTranslation();
   const settings = useSettingsStore((s) => s.settings);
@@ -174,6 +152,8 @@ export const BoxField: React.FC<
       only={only}
       drawn={box.actions}
       ways={ways}
+      editing={editing}
+      picture={drawn}
       parameters={editing.parameters}
       prompts={prompts}
       valueWords={valueWords}
@@ -183,6 +163,7 @@ export const BoxField: React.FC<
       onOpened={(next) => onOpened({ ...opened, steps: next })}
       onEdit={onEditEnd}
       onCapturing={onCapturing}
+      onAdded={onAdded}
     />
   );
   return (

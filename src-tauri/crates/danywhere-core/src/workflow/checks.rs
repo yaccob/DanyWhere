@@ -905,3 +905,6 @@ fn phases(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     );
     problems
 }
+
+#[cfg(test)]
+mod box_actions_tests;

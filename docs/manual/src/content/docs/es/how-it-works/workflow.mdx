@@ -1,6 +1,6 @@
 ---
 title: "Flujo de trabajo"
-description: "Ver en un solo diagrama qué hace cada una de tus teclas durante un dictado, empezar con una plantilla y cambiar una tecla, sus pasos o adónde lleva."
+description: "Ver en un solo diagrama qué hace cada una de tus teclas durante un dictado, empezar con una plantilla y cambiar una tecla, sus acciones o adónde lleva."
 sidebar:
   order: 10
 ---
@@ -17,7 +17,7 @@ La página está en **Configuración básica › Flujo de trabajo**, y para cada
 
 Cada **círculo** es un estado: el círculo **0** es el reposo, donde no corre ninguna grabación, y cada otro círculo tiene su propio número. Cada **recuadro** en una línea entre dos círculos es una tecla que se mueve y, debajo, lo que sigue. La línea lleva al estado en el que estás después.
 
-Un recuadro nombra su tecla y lo que hace: **pulsar**, **soltar**, **mantener pulsado** durante el tiempo de pulsación, o **pulsar otra tecla**. Debajo vienen los pasos, uno por línea, como **iniciar la grabación del texto**, **completar la grabación del texto**, **postprocesar** e **insertar**. Un recuadro sin pasos solo lleva al estado siguiente.
+Un recuadro nombra su tecla y lo que hace: **pulsar**, **soltar**, **mantener pulsado** durante el tiempo de pulsación, o **pulsar otra tecla**. Debajo vienen las acciones, una por línea, como **iniciar la grabación del texto**, **completar la grabación del texto**, **postprocesar** e **insertar**. Un recuadro sin acciones solo lleva al estado siguiente.
 
 Aquí tienes algunos recuadros de un Mac con los atajos de una instalación nueva, tal como los muestra la lista bajo el diagrama:
 
@@ -88,10 +88,11 @@ Un recuadro o un círculo se cambia allí donde está: haz clic en él y al lado
 2. Cambia en el campo lo que quieras:
    - **La tecla:** haz clic en su botón, arriba, y pulsa las teclas nuevas.
    - **El tiempo de pulsación,** en un recuadro con **mantener pulsado**: cuánto tiene que estar pulsada la tecla. **para todos** lo cambia en todos esos recuadros, **solo aquí** le da a este recuadro un tiempo propio.
-   - **Los pasos:** están en el campo como en el recuadro, uno por línea. **×** quita un paso, las flechas lo mueven y **Añadir un paso** añade uno. Haz clic en un paso para ver qué hace y qué puedes ajustar en él.
+   - **Las acciones:** están en el campo como en el recuadro, una por línea. **×** quita una acción, las flechas la mueven. Haz clic en una acción para ver qué hace y qué puedes ajustar en ella.
+   - **Añadir una acción** está en cada recuadro, también en uno que hasta ahora solo lleva más allá: soltar una tecla puede, por ejemplo, iniciar una grabación. Lo que allí no es posible está en gris y dice por qué. Si el estado al que lleva el recuadro no encaja con la nueva acción, el campo pregunta adónde lleva en su lugar y propone un estado nuevo; nada cambia hasta que pulses **Añadir**.
    - **Adónde lleva:** elige otro estado en **Adónde lleva**, o haz clic en **Elegir en el diagrama** y luego en su círculo. Mientras eliges, el campo es una sola línea, para no tapar ningún círculo.
    - **El recuadro mismo:** **Quitar salida** lo quita. Puedes quitar cualquier recuadro, también el último de una rama o el último que termina una grabación. Lo que después ya no puede ocurrir desaparece con él, y la página lo nombra. Si ya ningún camino lleva fuera de un estado, **Volver al reposo** en el menú de la bandeja te saca de él; antes, cancela con <kbd>Esc</kbd> la grabación en curso. Sin el recuadro **soltar** de una tecla que mantienes pulsada, la grabación sigue después de soltarla, hasta que otra tecla la termina. Donde ya no lo hace ninguna tecla, el estado recibe un triángulo de advertencia, e **Insertar**, en el overlay y en el menú de la bandeja, termina la grabación con su texto.
-   - En **Más** está lo que necesitas menos a menudo: el **Evento**, el nombre, los pasos que no están en ningún recuadro y las piezas.
+   - En **Más** está lo que necesitas menos a menudo: el **Evento**, el nombre, las acciones que no están en ningún recuadro y las piezas.
 3. Cierra el campo con su cruz, con <kbd>Esc</kbd> o con un clic junto a los recuadros. Lo que hayas escrito en él se guarda.
 
 </Steps>
@@ -113,7 +114,7 @@ El reposo no empieza hasta que se sueltan todas las teclas. Si algo de lo que el
 Lo que ofrece **Hace** depende del estado:
 
 - **Mientras no se graba nada**, en reposo o en un estado al que una tecla solo cambia, la tecla cambia a otro estado o inicia una grabación de texto o de instrucción. Más en [Cambiar de estado con una tecla](#cambiar-de-estado-con-una-tecla).
-- **Durante una grabación** la salida la termina, solo lleva a otro estado o hace lo que hace otra tecla durante una grabación así. Los primeros finales de la lista son los habituales: insertar el texto tal como lo dictaste, o posprocesarlo antes. Son solo de esta salida. Si eliges un final que ya existe en el flujo de trabajo, los dos comparten desde entonces sus pasos: un paso o un prompt que cambies en uno vale también para el otro.
+- **Durante una grabación** la salida la termina, solo lleva a otro estado o hace lo que hace otra tecla durante una grabación así. Los primeros finales de la lista son los habituales: insertar el texto tal como lo dictaste, o posprocesarlo antes. Son solo de esta salida. Si eliges un final que ya existe en el flujo de trabajo, los dos comparten desde entonces sus acciones: una acción o un prompt que cambies en uno vale también para el otro.
 
 Un **estado nuevo** en el que no hay ninguna tecla pulsada recibe a la vez su camino de vuelta: tocar la misma tecla, si no eliges otra.
 
@@ -121,7 +122,7 @@ Un **estado nuevo** en el que no hay ninguna tecla pulsada recibe a la vez su ca
 
 Con los **comandos desde fuera**, otro programa o un script controla DanyWhere sin ninguna tecla, por ejemplo un atajo de tu escritorio o un botón de otro dispositivo. Inicia DanyWhere con `--toggle-transcription` o `--toggle-post-process`; en reposo eso inicia una grabación del texto, y en un estado donde se vea una grabación, la completa. Solo ocurre en los estados que tienen el comando. Un estado que añadas no tiene ninguno al principio: allí el comando no hace nada y la grabación continúa, hasta que añadas el comando o pulses una tecla que la complete. Su campo dice entonces «Un comando desde fuera no termina la grabación aquí.» El diagrama no los dibuja. Haz clic en un círculo y abre **Comandos desde fuera** al final de su campo: allí eliges el comando y adónde lleva, lo quitas o añades otro con **Añadir un comando**. Los comandos en estados que el diagrama no muestra están en el campo del estado 0, en una fila propia.
 
-Los pasos que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual una tecla haría dos cosas en un mismo estado. Un paso **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
+Las acciones que hacen de cada final lo que es se quedan en gris y no se pueden quitar. La página rechaza un cambio tras el cual una tecla haría dos cosas en un mismo estado. Una acción **postprocesar** tiene un **Prompt**: **Predeterminado** posprocesa con los prompts de los valores predeterminados, o eliges para este final un prompt de tu biblioteca. Un recuadro que termina una grabación tiene un **Nombre** en **Más**; el historial lo muestra, y sin nombre el recuadro se llama como su tecla.
 
 **Deshacer**, encima del diagrama, o <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> en Windows y Linux) revierte tus cambios uno a uno, mientras sigas en la página. En cuanto eliges otra opción en **Post procesamiento**, Deshacer ya no revierte lo que cambiaste antes. **Imagen inicial**, en **Plantilla…**, vuelve al principio:
 
@@ -132,7 +133,7 @@ Deshacer no puede revertir **Imagen inicial**, pero **Estado anterior** sí. Tam
 
 **Estado anterior**, a su lado, recupera el flujo de trabajo tal como estaba antes del último cambio, también después de reiniciar o de actualizar, en la configuración básica y en cada perfil. El botón solo aparece si hay algo que recuperar. Un clic muestra cuándo se hizo ese cambio y qué será distinto; nada cambia hasta que elijas **Recuperar**. Si una plantilla o un cambio en la configuración básica ha sustituido un flujo de trabajo que habías creado tú en el perfil, vuelve el último que creaste, por muchas veces que haya cambiado después la configuración básica. El estado sustituido se guarda en su lugar: **Deshacer** u otro clic en **Estado anterior** te devuelve a él. Un dictado en curso termina con el flujo de trabajo con el que empezó.
 
-Un estado vuelve entero o no vuelve. Si, por ejemplo, una de sus teclas pertenece ahora a otro atajo, la página lo dice y no cambia nada. Si sus pasos nombran un prompt o un modelo que ya no existe, la página lo indica antes de que decidas.
+Un estado vuelve entero o no vuelve. Si, por ejemplo, una de sus teclas pertenece ahora a otro atajo, la página lo dice y no cambia nada. Si sus acciones nombran un prompt o un modelo que ya no existe, la página lo indica antes de que decidas.
 
 :::note
 Un flujo de trabajo que escribió un DanyWhere más nuevo, o que no se puede leer, no se puede cambiar aquí; la página lo dice. Si un flujo de trabajo cambiado no se ejecuta aquí, porque tiene un error o se hizo con otros ajustes, la página lo dice en rojo, y hasta entonces se ejecutan los atajos de las listas.
@@ -204,7 +205,7 @@ Mientras se graba en macOS o Windows, <kbd>Esc</kbd> cancela la grabación y <kb
 
 ## Los valores predeterminados del flujo de trabajo
 
-**Valores predeterminados…**, encima del diagrama, abre los **Valores predeterminados del flujo de trabajo**: aquello con lo que trabaja cada paso cuando su recuadro no dice otra cosa, en seis pestañas: **Grabación**, **Reconocimiento**, **Posprocesamiento**, **Inserción**, **Piezas** y **Tiempo**. Lo que difiere de fábrica va primero; el resto aparece con un clic. Son los mismos valores que en las otras páginas, así que un cambio aquí se ve también allí. Un recuadro puede diferir de ellos: haz clic en el paso en su campo y, en **Diferir en**, le das un valor propio, y **Predeterminado** lo retira.
+**Valores predeterminados…**, encima del diagrama, abre los **Valores predeterminados del flujo de trabajo**: aquello con lo que trabaja cada acción cuando su recuadro no dice otra cosa, en seis pestañas: **Grabación**, **Reconocimiento**, **Posprocesamiento**, **Inserción**, **Piezas** y **Tiempo**. Lo que difiere de fábrica va primero; el resto aparece con un clic. Son los mismos valores que en las otras páginas, así que un cambio aquí se ve también allí. Un recuadro puede diferir de ellos: haz clic en la acción en su campo y, en **Diferir en**, le das un valor propio, y **Predeterminado** lo retira.
 
 **Posprocesar: A petición…**, encima del diagrama, abre la elección **Post procesamiento**: si un dictado va a un modelo de lenguaje nunca, a petición o siempre. Si otra elección reemplazara un flujo de trabajo que cambiaste en el diagrama, la página pregunta antes; **Deshacer** recupera tu flujo de trabajo junto con la elección anterior.
 

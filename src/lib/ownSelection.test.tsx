@@ -227,7 +227,7 @@ const OPEN = [
   "components/settings/profiles/ProfileNameDialog.tsx {draft}",
   "components/settings/workflow/CircleNameField.tsx {draft}",
   "components/settings/workflow/EntryName.tsx {name}",
-  "components/settings/workflow/StateExitField.tsx {name}",
+  "components/settings/workflow/NewStateForm.tsx {form.name}",
   "components/settings/workflow/StepDetails.tsx {text.draft}",
   "components/settings/workflow/WorkflowDefaults.tsx {typed}",
   "components/settings/workflow/WorkflowDefaults.tsx {typed}",
