@@ -93,6 +93,15 @@ impl ByRules {
     pub(super) fn needs(&self) -> Option<KeysOf> {
         let held = self.reports.down();
         let held: Vec<String> = held.into_iter().map(str::to_string).collect();
+        // While a start waits nothing is recorded yet: whoever types is where
+        // it was asked for, or in the workflow in front since.
+        if let Some((ready, place)) = self.typed_in() {
+            let platform = platform_of(&ready);
+            return Some(KeysOf {
+                kept: ready.kept.clone(),
+                now: KeysNow::at(&ready.evaluator, &place, &held, platform),
+            });
+        }
         self.ready.as_ref().map(|ready| KeysOf {
             kept: ready.kept.clone(),
             now: self.keys_now(ready, &held),
@@ -101,9 +110,7 @@ impl ByRules {
 
     fn keys_now(&self, ready: &Ready, held: &[String]) -> KeysNow {
         let evaluator = &ready.evaluator;
-        let made_with = ready.kept.made_with;
-        let platform =
-            made_with.map_or_else(crate::append_text::KeyPlatform::current, |with| with.1);
+        let platform = platform_of(ready);
         if self
             .own
             .as_ref()
@@ -124,16 +131,7 @@ impl ByRules {
             let rests = KeysNow::at(evaluator, &Place::rest(), &[], platform);
             return KeysNow::ending(names, held, &rests);
         }
-        // While a start waits nothing is recorded yet: whoever types is where
-        // it was asked for.
-        let there = matches!(self.orders.recorder(), Recorder::Waits(_));
-        let there = there.then(|| at_the_origin(&self.place));
-        KeysNow::at(
-            evaluator,
-            there.as_ref().unwrap_or(&self.place),
-            held,
-            platform,
-        )
+        KeysNow::at(evaluator, &self.place, held, platform)
     }
 
     /// Whether a person knows of the recording that runs: it shows, or its
@@ -238,6 +236,12 @@ impl ByRules {
     pub(in super::super) fn key_holds(&self) -> bool {
         self.phase().records_shown() && self.is_held()
     }
+}
+
+/// The system `ready` was made for.
+fn platform_of(ready: &Ready) -> KeyPlatform {
+    let made_with = ready.kept.made_with;
+    made_with.map_or_else(KeyPlatform::current, |with| with.1)
 }
 
 impl Ready {
