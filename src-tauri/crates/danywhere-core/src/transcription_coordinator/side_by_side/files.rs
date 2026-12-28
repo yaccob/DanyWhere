@@ -266,15 +266,25 @@ pub(super) fn kept_sequences() -> Vec<Kept> {
     kept
 }
 
+/// The workflows of `byHand.json`, which were drawn on macOS, as they run on a
+/// computer that opens their settings: those whose name `is_asked_for`.
+pub(super) fn by_hand_on(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    is_asked_for: impl Fn(&str) -> bool,
+) -> Vec<Arc<Setup>> {
+    let all = crate::workflow::tests::by_hand::settings_after_each_change().into_iter();
+    all.map(|(name, settings)| (format!("byHand.json {name}"), settings))
+        .filter(|(name, _)| is_asked_for(name))
+        .map(|(name, settings)| setup(name, platform, library, settings))
+        .collect()
+}
+
 /// Every workflow of the tests' files: those of `byHand.json` and
 /// `states.json`, and the lists of the proof's cases, among them each
 /// settings file of an earlier version, which `views.json` shows.
 pub(super) fn workflows_of_files() -> Vec<Arc<Setup>> {
-    let mut all = Vec::new();
-    for (name, settings) in crate::workflow::tests::by_hand::settings_after_each_change() {
-        let name = format!("byHand.json {name}");
-        all.push(setup(name, KeyPlatform::Macos, HandyKeys, settings));
-    }
+    let mut all = by_hand_on(KeyPlatform::Macos, HandyKeys, |_| true);
     let states = super::super::workflow_page::settings_after_each_change;
     for (name, settings) in states(KeyPlatform::Linux, HandyKeys) {
         let name = format!("states.json {name}");

@@ -22,6 +22,8 @@
 //!   and where it may; a difference anywhere else is a failure.
 //! - [`exact`]: those of them that change nothing about a dictation, told by
 //!   their cause and by exactly what differs.
+//! - [`faults`]: known faults of the new flow, each a test that fails until it
+//!   is put right.
 //! - [`places`]: every line of the rules that is about a dictation, and every
 //!   rule of today's flow that has none, with what was played there
 //!   (`side_by_side/places.tsv`).
@@ -47,6 +49,8 @@ mod always;
 mod exact;
 #[path = "side_by_side/exact_tests.rs"]
 mod exact_tests;
+#[path = "side_by_side/faults.rs"]
+mod faults;
 #[path = "side_by_side/files.rs"]
 mod files;
 #[path = "side_by_side/lost.rs"]
