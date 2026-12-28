@@ -168,8 +168,8 @@ fn the_fallback_registers_what_the_state_waits_for_and_what_is_down() {
     let run = two_circles();
     run.edge("ctrl+f9", true);
     let circle = run.fallback(&[]);
-    // F7 comes with the ⌃ that is still down.
-    let down = ["ctrl+f7", "ctrl+f9", "f7"];
+    // ⌃F7 with the ⌃ that is still down is another combination, as today.
+    let down = ["ctrl+f9", "f7"];
     assert_eq!(combos(&circle), down, "⌃F9 is down");
     run.edge("ctrl+f9", false);
     assert_eq!(combos(&run.fallback(&[])), ["ctrl+f9", "f7"]);

@@ -146,6 +146,11 @@ impl<R: EffectRunner> Control<R> {
             } else {
                 self.ahead = None;
                 let effects = self.rules.follows(kept.as_ref(), layer.as_deref(), at);
+                // Worked out before its keys are registered, not as the first
+                // of them starts a recording.
+                kept.iter().filter(|kept| kept.runs).for_each(|kept| {
+                    kept.heard_by_state();
+                });
                 self.carries_out(effects, at, CircleChange::Dictation);
             }
         }
@@ -453,9 +458,11 @@ impl<R: EffectRunner> Control<R> {
 
     /// "Insert" is offered while no key ends the recording with its text.
     fn publish_offer(&mut self, before: bool) {
-        let keys_heard = self.runner.keys_are_heard();
-        let ends = self.met_by_the_next_key().ends_by_a_key(keys_heard);
-        let offers = self.rules.is_on_purpose() && !ends;
+        let ends = |control: &mut Self| {
+            let keys_heard = control.runner.keys_are_heard();
+            control.met_by_the_next_key().ends_by_a_key(keys_heard)
+        };
+        let offers = self.rules.is_on_purpose() && !ends(self);
         if offers == self.offer.is_some() {
             return;
         }
