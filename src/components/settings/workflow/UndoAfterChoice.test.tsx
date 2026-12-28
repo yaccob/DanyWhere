@@ -86,6 +86,7 @@ const EDITING: WorkflowEditing = {
   own_entries: 0,
   circles: [...new Set([0, ...EXITS.flatMap(({ from, to }) => [from, to])])],
   circle_names: [],
+  keys_at: [],
   exits: EXITS,
   defaults: FACTORY,
   factory: FACTORY,

@@ -18,6 +18,7 @@ use std::sync::{Arc, OnceLock};
 
 use super::today::HOLD_MS;
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES, SYSTEMS};
+use super::workflow_states::app::workflow_for;
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -31,7 +32,7 @@ use crate::workflow::edit::Edit;
 use crate::workflow::registration::{library_takes, registered_now};
 use crate::workflow::templates::Template;
 use crate::workflow::view::{view, WorkflowView};
-use crate::workflow::{stored, Kept, KeptWorkflows, On, OTHER_KEY, REST};
+use crate::workflow::{stored, Kept, KeptWorkflows, On, Workflow, OTHER_KEY, REST};
 
 /// A key no list names.
 pub(super) const ANOTHER_KEY: &str = "f20";
@@ -122,11 +123,12 @@ impl Keyboard {
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        let kept = KeptWorkflows::default().of(settings, platform, library);
+        let kept = workflow_for(false, settings, platform, library);
         Self::with(settings, kept, platform, library)
     }
 
-    /// [`Self::new`] with the workflow of `settings`, worked out before.
+    /// [`Self::new`] with the workflow of `settings`, worked out before as
+    /// this app has it.
     pub(super) fn with(
         settings: &AppSettings,
         kept: Arc<Kept>,
@@ -134,6 +136,11 @@ impl Keyboard {
         library: KeyboardImplementation,
     ) -> Self {
         assert!(kept.runs, "the workflow runs");
+        // One that was worked out where the rules decide is not this app's.
+        let kept = match crate::workflow::complete::is_marked(&kept.made.workflow) {
+            true => workflow_for(false, settings, platform, library),
+            false => kept,
+        };
         let on = |recording| Rc::new(registered(settings, &kept, platform, library, recording));
         Self {
             at_rest: on(false),
@@ -757,8 +764,12 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
             }
         }
     }
-    // What no key leads to is grey, circles and boxes, and nothing else.
-    for index in 0..diagram.states.len() as u32 {
+    // What no key leads to is grey, circles and boxes, and nothing else. Not a
+    // state that waits for a release before rest and that a command from
+    // outside leads to while the key is down: none of the keys played gives one.
+    let by_command = waiting_after_commands(&start.kept.made.workflow, diagram);
+    let unsure = |state: &u32| by_command.contains(state) && !reached.contains_key(state);
+    for index in (0..diagram.states.len() as u32).filter(|index| !unsure(index)) {
         if reached.contains_key(&index) == unreached_states.contains(&index) {
             let state = &diagram.states[index as usize];
             out.wrong.push(format!(
@@ -780,7 +791,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
     }
     for (transition, index) in diagram.transitions.iter().zip(0u32..) {
         let works = reached.contains_key(&transition.from) && !grey(transition);
-        if works == unreached_transitions.contains(&index) {
+        if !unsure(&transition.from) && works == unreached_transitions.contains(&index) {
             out.wrong.push(format!(
                 "{} {}, but {} grey",
                 named(diagram, transition),
@@ -791,6 +802,28 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         out.out_of_reach += usize::from(!reached.contains_key(&transition.from));
     }
     out
+}
+
+/// The states of `diagram` that only wait for keys to go up before rest and
+/// that a command from outside leads to, or one of these.
+fn waiting_after_commands(workflow: &Workflow, diagram: &WorkflowDiagram) -> BTreeSet<u32> {
+    let waits = crate::workflow::complete::changing::waits(workflow);
+    let commands = workflow.exits.iter().filter(|exit| exit.on == On::Command);
+    let led: BTreeSet<u32> = commands.map(|exit| exit.to).collect();
+    let states = (0u32..).zip(&diagram.states);
+    let waiting = states.filter(|(_, state)| waits.contains(&state.circle));
+    let found = waiting.filter(|(_, state)| led.contains(&state.circle));
+    let mut found: BTreeSet<u32> = found.map(|(index, _)| index).collect();
+    loop {
+        let ways = diagram.transitions.iter();
+        let on = ways.filter(|way| found.contains(&way.from));
+        let further: Vec<u32> = on.filter_map(|way| way.to).collect();
+        let before = found.len();
+        found.extend(further);
+        if found.len() == before {
+            return found;
+        }
+    }
 }
 
 pub(super) fn end(id: &str, shortcut: &str) -> EndKey {

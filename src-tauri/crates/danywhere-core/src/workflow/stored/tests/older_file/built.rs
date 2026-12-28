@@ -128,7 +128,7 @@ fn completing_makes_no_chosen_workflow_a_built_one_nor_the_other_way_round() {
                 let name = format!("{template:?} on {platform:?} in {id}, {completed}");
                 let mut rig = Rig::on(platform);
                 if !completed {
-                    apply(&mut rig, id, template);
+                    switched_off(|| apply(&mut rig, id, template));
                 }
                 switched_on(|| {
                     rig.restart();

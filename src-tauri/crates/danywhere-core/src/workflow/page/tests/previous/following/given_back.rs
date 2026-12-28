@@ -305,7 +305,9 @@ fn a_key_that_goes_on_doing_the_same_is_not_named() {
     let ours = page_of(&memory, &Scope::Defaults);
     let end = |page: &crate::workflow::page::WorkflowEditing| {
         let mut ends = page.exits.iter().filter(|exit| {
-            exit.on == "press" && exit.to == 0 && exit.steps[0]["do"] == json!("stop_recording")
+            exit.on == "press"
+                && rests(&page.exits, exit.to)
+                && exit.steps[0]["do"] == json!("stop_recording")
         });
         let end = ends.next().expect("an end by a key");
         (end.id.clone(), end.keys.clone().unwrap(), end.steps.clone())

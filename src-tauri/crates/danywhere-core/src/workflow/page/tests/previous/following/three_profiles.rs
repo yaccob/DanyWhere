@@ -252,7 +252,7 @@ impl Run {
                     .filter(|exit| {
                         exit.on == "press"
                             && exit.from != 0
-                            && exit.to == 0
+                            && rests(&page.exits, exit.to)
                             && exit.steps[0]["do"] == json!("stop_recording")
                     })
                     .cloned()

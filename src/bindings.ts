@@ -1239,6 +1239,15 @@ async editWorkflow(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowEdite
 }
 },
 /**
+ * DanyWhere: why `edit_workflow` wouldn't take `edit` now, by the refusal's
+ * code, `None` where it would; nothing is stored
+ * (`danywhere_core::workflow::page::refusal`). Async and on a thread for
+ * blocking work, as `get_workflow_view` is.
+ */
+async checkWorkflowEdit(scope: Scope, edit: JsonValue) : Promise<string | null> {
+    return await TAURI_INVOKE("check_workflow_edit", { scope, edit });
+},
+/**
  * DanyWhere: the circle without a recording the workflow whose keys apply
  * is in now, for a window that opens (`WorkflowCircleChanged` tells every
  * later change).
@@ -4040,11 +4049,19 @@ speech_models_chosen_by_person?: Partial<{ [key in string]: string }>;
 /**
  * DanyWhere: the Sharplight server the person signed in to last, by
  * its host, also after they signed out (`server_model_choice::signed_in`):
- * signing in there again moves nothing. Empty while nobody has signed
+ * signing in there again moves nothing, and signing in elsewhere no
+ * choice for this computer. "?" once they asked for the server anew
+ * (`server_model_choice::asked_anew`). Empty while nobody has signed
  * in, and in a store from before this was noted
  * (`server_model_choice::signed_in_before`).
  */
 signed_in_server?: string; 
+/**
+ * DanyWhere: the speech models chosen say the place they are chosen for
+ * (`model_choice`). Not so in a store from before they did, whose
+ * choices get theirs once (`server_model_choice::places_from_before`).
+ */
+speech_model_places_known?: boolean; 
 /**
  * DanyWhere: whether the one-time offer to dictate on DanyWhere's
  * server was shown (`server_offer`; the user's 298 b, point 2). A new
@@ -5053,13 +5070,14 @@ export type DictationPlace =
  */
 { kind: "waits_in_history"; reason: ServerNeeded } | 
 /**
- * Nothing transcribes it now: no server is in use, and the files of
- * the model of this shown name aren't on this computer.
+ * Nothing transcribes it now: no server is in use, or the model is
+ * chosen for this computer, and the files of the model of this shown
+ * name aren't here.
  */
 { kind: "no_server_no_files"; model: string } | 
 /**
- * Nothing transcribes it now: no server is in use, and the model of
- * this shown name has its files here, but speech models don't run on
+ * Nothing transcribes it now: no server is in use, or the model is
+ * chosen for this computer, and the model of this shown name has its files here, but speech models don't run on
  * this computer (`speech_here`).
  */
 { kind: "no_server_does_not_run_here"; model: string }
@@ -6204,6 +6222,33 @@ export type KeyConflictChoice =
  */
 "keep"
 /**
+ * A key that can be down in a state.
+ */
+export type KeyDownAt = { 
+/**
+ * The combination as the exit writes it whose press put it down.
+ */
+keys: string; 
+/**
+ * The main key of `keys`: the key that goes up.
+ */
+main_key: string; 
+/**
+ * Whether it is down on every way there, as the state is come to; else
+ * only on some. Where no exit waits for its release it may go up later.
+ */
+always: boolean; 
+/**
+ * Whether its hold time has passed already on every way there on which
+ * it is down: it can't be held a second time.
+ */
+held: boolean; 
+/**
+ * Whether anybody can press its main key there: not where it is down as
+ * long as the state lasts, by this combination or by others.
+ */
+pressable: boolean }
+/**
  * What the overlay says for a moment.
  */
 export type KeyHint = 
@@ -6349,6 +6394,24 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
+/**
+ * One state, rest among them, with the keys down in it.
+ */
+export type KeysAt = { 
+/**
+ * The state's number in the workflow; 0 is rest.
+ */
+circle: number; phase: StatePhase; 
+/**
+ * The keys that are down there on some way at least, in the order the
+ * exits name them; empty where none can be.
+ */
+down: KeyDownAt[]; 
+/**
+ * Whether some row of steps leads from there to rest, however the state
+ * was come to.
+ */
+leads_to_rest: boolean }
 /**
  * An app History's entries were dictated in.
  */
@@ -6830,7 +6893,13 @@ profiles: string[];
  * Deleting the model's files keeps it chosen, for the server the
  * settings use to hold (`server_dictation::keeps_selection_at_delete`).
  */
-server_keeps: boolean }
+server_keeps: boolean; 
+/**
+ * Some of them chose it for this computer (`model_choice`): it stays
+ * their choice, and they can't dictate until it is here again or they
+ * choose another.
+ */
+here: boolean }
 /**
  * The check of the model's downloaded files is over.
  */
@@ -8834,7 +8903,8 @@ export type ServerKind =
  */
 export type ServerModel = { 
 /**
- * The model, by the id the app knows it under.
+ * The choice: the model by the id the app knows it under, with the place
+ * it is chosen for (`model_choice`).
  */
 model: string; 
 /**
@@ -8867,7 +8937,12 @@ export type ServerModelPlace =
  * This computer: the server isn't asked, since the model is no model of
  * the catalog (a file of the user's).
  */
-"not_asked"
+"not_asked" | 
+/**
+ * This computer: the server isn't asked, since the model is chosen for
+ * this computer (`model_choice`).
+ */
+"chosen_here"
 /**
  * Why the server in use can't take a dictation whose model has no files
  * on this computer. Its [`id`](Self::id) is the notice's detail, which the
@@ -8879,6 +8954,11 @@ export type ServerNeeded =
  * The settings use no server.
  */
 "no_server" | 
+/**
+ * The model is chosen for this computer (`model_choice`), and its files
+ * aren't here: no server steps in, whichever offers it.
+ */
+"not_here" | 
 /**
  * A Sharplight server, and nobody is signed in to it, and no key is
  * pasted.
@@ -9603,6 +9683,40 @@ export type StartPage =
  */
 "last_shown"
 /**
+ * What records in a state.
+ */
+export type StatePhase = 
+/**
+ * Nothing.
+ */
+"idle" | 
+/**
+ * The microphone, and nothing shows it yet.
+ */
+"secret" | 
+/**
+ * The text.
+ */
+"text" | 
+/**
+ * The spoken instruction.
+ */
+"instruction"
+/**
+ * A state of the drawing no key leads back to rest from.
+ */
+export type StateWithoutRest = { 
+/**
+ * Its index in the drawing.
+ */
+state: number; 
+/**
+ * The index of the state where an exit to rest can be added that leads
+ * it back: itself, else the nearest it leads to; none where the page
+ * can add none.
+ */
+mend: number | null }
+/**
  * Something a step does that an import takes only with the person's
  * consent, as the value the dialog showed.
  */
@@ -9904,8 +10018,9 @@ export type Told =
  */
 { kind: "unchanged" } | 
 /**
- * The change is in, and these circles went with the exits only they
- * reached (undo brings them back).
+ * The change is in, and with it went these circles, with the exits only
+ * they reached, and the exits that can never happen any more (undo
+ * brings them back).
  */
 { kind: "removed_with"; circles: number[]; exits: string[] }
 /**
@@ -10727,6 +10842,10 @@ circles: number[];
  */
 circle_names: CircleName[]; exits: EditableExit[]; 
 /**
+ * Every circle, rest included, with the keys down in it.
+ */
+keys_at: KeysAt[]; 
+/**
  * The workflow's defaults of its own as they are, and as the factory
  * has them.
  */
@@ -10934,6 +11053,12 @@ unreached_transitions: number[];
  * menu does ([`super::without_end`]).
  */
 without_end: CircleWithoutEnd[]; 
+/**
+ * The states of [`Self::diagram`] no key that comes to DanyWhere here
+ * leads back to rest from, also over others ([`super::dead_ends`]), each
+ * with where an exit can be added that does ([`super::mend`]).
+ */
+no_way_to_rest: StateWithoutRest[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */

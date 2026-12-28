@@ -112,6 +112,8 @@ interface Asked {
     ReturnType<typeof useDrawnWorkflow>,
     "behind" | "begin" | "refuse" | "unmark" | "readAgain" | "toRest"
   >;
+  /** The exits of these ids in words, as they stood before a change. */
+  nameExits: (ids: string[]) => string[];
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
 }
@@ -121,8 +123,13 @@ export const useWorkflowChanges = ({
   os,
   picture: { behind, begin, refuse, unmark, readAgain, toRest },
   close,
+  nameExits,
 }: Asked) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { language } = i18n;
+  // As the page shows them when a change is made.
+  const nameNow = useRef(nameExits);
+  nameNow.current = nameExits;
   const [message, setMessage] = useState<Message | null>(null);
   // Undo for the page's session, per layer: each entry the change that
   // undoes one (`Done.undo`), or what takes a template back, newest last.
@@ -241,13 +248,14 @@ export const useWorkflowChanges = ({
           edit,
         });
         if (beside === null) return false;
+        const named = nameNow.current;
         begin(renamed, from === "undo");
         const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
         if (answer.status === "error") {
           refuse();
           if (from === "undo" && overtaken(answer.error)) return false;
           say(
-            refusalSentence(answer.error, t, of.kind === "defaults"),
+            refusalSentence(answer.error, t, of.kind === "defaults", os),
             true,
             inCommands,
           );
@@ -272,7 +280,8 @@ export const useWorkflowChanges = ({
         say(
           from === "undo"
             ? t("settings.workflow.edit.told.undone")
-            : (told.kind === "changed" && saved) || toldSentence(told, t),
+            : (told.kind === "changed" && saved) ||
+                toldSentence(told, t, language, named),
           false,
           inCommands,
         );
@@ -283,7 +292,18 @@ export const useWorkflowChanges = ({
         return false;
       }
     },
-    [scopeKey, t, say, setUndos, begin, refuse, readAgain, overtaken],
+    [
+      scopeKey,
+      t,
+      language,
+      os,
+      say,
+      setUndos,
+      begin,
+      refuse,
+      readAgain,
+      overtaken,
+    ],
   );
   /** Makes a change of the page. An edit names what stood on the page as a
    * whole (`useDrawnWorkflow`, `behind`): one made before the page shows
@@ -457,7 +477,7 @@ export const useWorkflowChanges = ({
     try {
       const answer = await commands.startWorkflowOver(of);
       if (answer.status === "error") {
-        say(refusalSentence(answer.error, t, of.kind === "defaults"), true);
+        say(refusalSentence(answer.error, t, of.kind === "defaults", os), true);
         return false;
       }
       sayWhoHolds(beside);

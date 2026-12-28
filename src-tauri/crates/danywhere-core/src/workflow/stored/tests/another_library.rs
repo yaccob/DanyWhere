@@ -61,7 +61,10 @@ fn changed(platform: KeyPlatform, layer: &str, end_keys: &str, added: &str) -> A
         .expect("the second start's box");
     let ends = before
         .iter()
-        .find(|exit| exit.to == REST && exit.keys.as_deref() == Some("ctrl+return"))
+        .find(|exit| {
+            crate::workflow::complete::testing::rests(&before, exit.to)
+                && exit.keys.as_deref() == Some("ctrl+return")
+        })
         .expect("the end's box");
     let mut edits = vec![Edit::RemoveExit {
         exit: gone.id.clone(),
@@ -468,7 +471,7 @@ fn a_change_made_with_another_library_keeps_what_the_exits_stand_for() {
             edit_layer(&mut there, layer, &hold, platform).expect("the hold time");
             // Steps no end carries out are refused as at home.
             let stops = |exit: &&crate::workflow::Exit| {
-                exit.to == REST
+                crate::workflow::complete::testing::rests(&before.exits, exit.to)
                     && exit.on == On::Press
                     && exit
                         .steps

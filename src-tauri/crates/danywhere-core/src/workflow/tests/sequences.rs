@@ -25,6 +25,18 @@ pub(crate) enum Key {
 pub(crate) struct Taken {
     pub steps: Vec<Step>,
     pub to: u32,
+    /// Whether that is rest, or waits only for keys to go up before it.
+    pub to_rest: bool,
+}
+
+impl Taken {
+    fn by(workflow: &Workflow, exit: &Exit) -> Self {
+        Taken {
+            steps: exit.steps.clone(),
+            to: exit.to,
+            to_rest: crate::workflow::complete::testing::rests(&workflow.exits, exit.to),
+        }
+    }
 }
 
 /// Plays `keys` through `workflow` from rest, as the app will: each event
@@ -41,18 +53,12 @@ pub(crate) fn play1(workflow: &Workflow, keys: &[Key]) -> Vec<Taken> {
         while let Some(due) = next_due(workflow, &position).filter(|due| *due < at) {
             let ran = step(workflow, &position, Event::Tick, due);
             assert_eq!(ran.refused, None);
-            taken.extend(ran.taken.iter().map(|exit| Taken {
-                steps: exit.steps.clone(),
-                to: exit.to,
-            }));
+            taken.extend(ran.taken.iter().map(|exit| Taken::by(workflow, exit)));
             position = ran.position;
         }
         let ran = step(workflow, &position, event, at);
         assert_eq!(ran.refused, None);
-        taken.extend(ran.taken.iter().map(|exit| Taken {
-            steps: exit.steps.clone(),
-            to: exit.to,
-        }));
+        taken.extend(ran.taken.iter().map(|exit| Taken::by(workflow, exit)));
         position = ran.position;
     }
     taken
@@ -63,7 +69,7 @@ pub(crate) fn end_of(taken: &[Taken]) -> Option<Vec<Step>> {
     taken
         .iter()
         .find(|taken| {
-            taken.to == REST
+            taken.to_rest
                 && taken
                     .steps
                     .iter()

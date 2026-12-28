@@ -6,7 +6,8 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::model::{Workflow, REST};
+use super::kept::Kept;
+use super::model::REST;
 
 /// The circle without a recording the workflow whose keys apply is in.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
@@ -15,17 +16,21 @@ pub struct WorkflowCircleNow {
     pub layer: String,
     /// The circle's number in that layer's workflow; 0 is rest.
     pub circle: u32,
-    /// The name a person gave it ([`Workflow::circle_name`]).
+    /// The name a person gave it ([`super::Workflow::circle_name`]).
     pub name: Option<String>,
 }
 
 impl WorkflowCircleNow {
-    /// Circle `circle` of `workflow`, that of `layer`.
-    pub fn of(layer: &str, workflow: &Workflow, circle: u32) -> Self {
+    /// Circle `circle` of `kept`, the workflow of `layer`; rest where it only
+    /// waits for a release on the way there ([`Kept::only_waits`]).
+    pub fn of(layer: &str, kept: &Kept, circle: u32) -> Self {
+        if kept.only_waits(circle) {
+            return Self::at_rest(layer);
+        }
         Self {
             layer: layer.to_string(),
             circle,
-            name: workflow.circle_name(circle).map(str::to_string),
+            name: kept.made.workflow.circle_name(circle).map(str::to_string),
         }
     }
 

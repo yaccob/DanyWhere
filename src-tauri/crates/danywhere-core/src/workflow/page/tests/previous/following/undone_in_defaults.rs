@@ -276,11 +276,13 @@ fn without_second_end() -> PlannedChange {
 
 /// The exit of the defaults' second end, on F6.
 fn second_exit(memory: &MemoryFile, scope: &Scope) -> EditableExit {
-    let exits = page_of(memory, scope).exits.into_iter();
+    let exits = page_of(memory, scope).exits;
     exits
+        .iter()
         .filter(|exit| exit.on == "press" && exit.keys.as_deref() == Some("f6"))
-        .find(|exit| exit.to == 0)
+        .find(|exit| rests(&exits, exit.to))
         .unwrap()
+        .clone()
 }
 
 /// Takes the check of the names from one end of `scope`, whose switch stays
@@ -766,7 +768,7 @@ pub(super) fn any_change(
     let ends: Vec<&EditableExit> = page
         .exits
         .iter()
-        .filter(|exit| exit.on == "press" && exit.from != 0 && exit.to == 0)
+        .filter(|exit| exit.on == "press" && exit.from != 0 && rests(&page.exits, exit.to))
         .filter(|exit| exit.steps[0]["do"] == json!("stop_recording"))
         .collect();
     let field = "end_keys".to_string();
