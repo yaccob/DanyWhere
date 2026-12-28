@@ -797,24 +797,33 @@ fn step_4_commands_while_a_dictation_is_worked_on() {
     assert_eq!(differ, 0);
 }
 
-/// F1 held and let go of: a dictation, which is worked on from then on.
+/// A dictation, which is worked on from then on: F1 held and let go of, or,
+/// where the system can't hand a held key back that types, ⌃F1 and a command.
 fn after_a_dictation(desk: &Desk, with: With) -> Both {
     let mut both = Both::at(desk, with);
-    both.does(&Does::Press("f1".into()));
-    both.does(&Does::Wait);
-    both.does(&Does::Release("f1".into()));
-    let mut at_work = [&both.old, &both.new].into_iter();
-    assert!(at_work.all(|desk| matches!(desk.phase(), DictationPhase::Processing { .. })));
+    let ways: [&str; 2] = ["+f1 wait -f1", "ctrl+f1 toggle"];
+    for does in read(ways[usize::from(!holds_f_keys(desk))]) {
+        both.does(&does);
+    }
+    both.each(|desk| assert!(matches!(desk.phase(), DictationPhase::Processing { .. })));
     both
 }
 
+/// Whether F1 and F2 alone are hold shortcuts at `desk`.
+fn holds_f_keys(desk: &Desk) -> bool {
+    let app = desk.shared.app();
+    let mut registered = app.registered.values();
+    registered.any(|one| one.current_binding == "f1")
+}
+
 /// How `line`, words apart by blanks, is played: a key goes down (`+f1`), up
-/// (`-f1`) or is tapped, or `wait`, `toggle` and `worked`.
+/// (`-f1`) or is tapped, or `wait`, `toggle`, `worked` and `switch`.
 fn read(line: &str) -> Vec<Does> {
     let one = |word: &str| match word {
         "wait" => vec![Does::Wait],
         "toggle" => vec![Does::Command(TOGGLE)],
         "worked" => vec![Does::Worked],
+        "switch" => vec![Does::Switch],
         word if word.starts_with('+') => vec![Does::Press(word[1..].into())],
         word if word.starts_with('-') => vec![Does::Release(word[1..].into())],
         word => vec![Does::Press(word.into()), Does::Release(word.into())],
@@ -824,10 +833,11 @@ fn read(line: &str) -> Vec<Does> {
 
 /// While a dictation is worked on, a start waits, and what asks for it again
 /// takes it back: its key, which ends nothing in this workflow, as well as the
-/// command. Each with how many recordings begin.
+/// command. And the recording that began ends with that key's release, where it
+/// was held. Each with how many recordings begin.
 #[test]
 fn a_start_that_waits_is_taken_back_by_what_asks_for_it_again() {
-    const LINES: [(&str, usize); 15] = [
+    const LINES: [(&str, usize); 21] = [
         ("ctrl+f1 worked", 1),
         ("ctrl+f1 ctrl+f1 worked", 0),
         ("ctrl+f1 +ctrl+f1 worked", 0),
@@ -843,27 +853,86 @@ fn a_start_that_waits_is_taken_back_by_what_asks_for_it_again() {
         ("+f2 wait -f2 worked", 0),
         ("+f2 wait worked", 1),
         ("ctrl+f1 +f2 wait -f2 worked", 1),
+        // The last dictation's key is on the same main key.
+        ("worked +ctrl+f1 ctrl+f3 wait -ctrl+f1", 1),
+        ("worked +ctrl+f1 f3 wait -ctrl+f1", 1),
+        ("worked +ctrl+f1 wait -ctrl+f1", 1),
+        ("+ctrl+f1 wait worked -ctrl+f1", 1),
+        ("+ctrl+f1 wait worked ctrl+f3 -ctrl+f1", 1),
+        ("+ctrl+f1 wait -ctrl+f1 worked", 1),
     ];
-    let differ = on_each("a start that waits", super::by_state::many_keys, |desk, found| {
+    let differ = on_each(
+        "a start that waits",
+        super::by_state::many_keys,
+        |desk, found| {
+            let with = With {
+                busy: true,
+                ..KEYS_ALONE
+            };
+            for (line, begins) in LINES {
+                let mut both = after_a_dictation(desk, with);
+                both.each(|desk| {
+                    desk.did();
+                });
+                let done = read(line);
+                done.iter().for_each(|does| both.does(does));
+                found.sequences += 1;
+                let began = |desk: &Desk| {
+                    let did = desk.clone().did();
+                    let starts =
+                        |did: &&String| matches!(did.as_str(), "start_recording" | "start_secret");
+                    did.iter().filter(starts).count()
+                };
+                if holds_f_keys(desk) || !line.contains("+f2") {
+                    assert_eq!(began(&both.old), begins, "today: {line}");
+                }
+                if let Some(what) = both.differ() {
+                    found.differs(what, &done);
+                }
+            }
+        },
+    );
+    assert_eq!(differ, 0);
+}
+
+/// The user's keys: a dictation held on Space, or where the system can't hand
+/// that back on ⌃Space, then one on ⌃Space with an instruction, which ends as
+/// it goes up. The key of the one before is on the same main key.
+#[test]
+fn a_dictation_held_on_the_main_key_of_the_one_before_ends_with_its_release() {
+    let ends = "+ctrl+space tab wait -ctrl+space worked";
+    let lines = [
+        format!("worked {ends}"),
+        format!("worked {}", ends.replace("tab", "ctrl+tab")),
+        format!("worked {}", ends.replace(" tab", "")),
+        format!("worked {}", ends.replace("tab wait", "wait tab")),
+        "+ctrl+space wait worked tab wait -ctrl+space worked".to_string(),
+        "+ctrl+space worked tab wait -ctrl+space worked".to_string(),
+        "+ctrl+space tab wait worked -ctrl+space worked".to_string(),
+        "+ctrl+space wait worked -ctrl+space worked".to_string(),
+        "+ctrl+space worked wait -ctrl+space worked".to_string(),
+        "worked +ctrl+return tab wait -ctrl+return worked".to_string(),
+    ];
+    let differ = on_each("held on the same main key", the_user_s, |desk, found| {
         let with = With {
             busy: true,
             ..KEYS_ALONE
         };
-        for (line, begins) in LINES {
-            let mut both = after_a_dictation(desk, with);
-            both.each(|desk| {
-                desk.did();
-            });
-            let done = read(line);
-            done.iter().for_each(|does| both.does(does));
-            found.sequences += 1;
-            let began = |desk: &Desk| {
-                let did = desk.clone().did();
-                did.iter().filter(|did| did.starts_with("start")).count()
-            };
-            assert_eq!(began(&both.old), begins, "today: {line}");
-            if let Some(what) = both.differ() {
-                found.differs(what, &done);
+        for before in [
+            "+space wait -space",
+            "+return wait -return",
+            "ctrl+space space",
+        ] {
+            for line in &lines {
+                let mut both = Both::at(desk, with);
+                read(before).iter().for_each(|does| both.does(does));
+                let done = read(line);
+                done.iter().for_each(|does| both.does(does));
+                found.sequences += 1;
+                if let Some(what) = both.differ() {
+                    let done = [read(before), done].concat();
+                    found.differs(what, &done);
+                }
             }
         }
     });
@@ -890,7 +959,15 @@ fn step_4_whatever_follows_a_dictation() {
             };
             let mut plays = |keys: Vec<String>, longest, with| {
                 let (mut done, mut down) = (Vec::new(), Vec::new());
-                go(&start, &keys, longest, with, &mut done, &mut down, found);
+                go(
+                    start.clone(),
+                    &keys,
+                    longest,
+                    with,
+                    &mut done,
+                    &mut down,
+                    found,
+                );
             };
             plays(keys(&["ctrl+f1", "f2", "ctrl+f9"]), 5, with);
             let alone = With {

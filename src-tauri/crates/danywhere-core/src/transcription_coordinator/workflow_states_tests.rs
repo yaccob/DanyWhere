@@ -168,7 +168,6 @@ impl Desk {
     fn take(&mut self, step: Step) {
         let at = self.at();
         self.shared.app().told.now = self.now;
-        let layer = self.shared.app().layer.clone();
         let breaks = self.shared.app().breaks.is_some();
         let steps = catch_unwind(AssertUnwindSafe(|| self.steps(step, at)));
         match steps {
@@ -176,10 +175,19 @@ impl Desk {
             Err(_) => self.recovers(),
             Ok(()) => {}
         }
-        // The held key went, and other keys apply: the rules hear of it
-        // (`profile_sync::tell_the_rules`).
-        if self.control.is_some() && self.shared.app().layer != layer {
-            self.command(Command::WorkflowChanged);
+        // A pass of the shortcuts that finds another workflow's keys to apply
+        // than the run's says so (`profile_sync::tell_the_rules`), as once the
+        // held key went; a run that stays in its own for now asks for no other.
+        while self.control.is_some() {
+            let kept = self.shared.app().kept();
+            let before = self.shared.app().standing.clone();
+            if before.keys_are_of(&kept) {
+                break;
+            }
+            self.steps(Step::Command(Command::WorkflowChanged), at);
+            if self.shared.app().standing == before {
+                break;
+            }
         }
         if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
             self.finish();
