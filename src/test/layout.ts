@@ -1,8 +1,7 @@
 // DanyWhere: sizes for component tests of what a component does with a
 // layout. happy-dom lays nothing out: every size is 0, so everything fits.
 // `withSizes` gives the elements a selector names the sizes a browser would
-// have measured, until the test ends.
-import { afterEach } from "bun:test";
+// have measured, until the test ends (`putBack.ts`).
 
 /** The sizes a test may give, as the DOM names them; `top`, `width` and
  * `height` are those of `getBoundingClientRect`. */
@@ -84,8 +83,9 @@ export const withSizes = (sizes: Record<string, Sizes>): void => {
   restore ??= install();
 };
 
-afterEach(() => {
+/** Every element has the sizes happy-dom gives it again. */
+export const forgetSizes = (): void => {
   given = [];
   restore?.();
   restore = null;
-});
+};

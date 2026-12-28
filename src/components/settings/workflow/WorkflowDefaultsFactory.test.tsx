@@ -120,6 +120,7 @@ const show = async (
     own_entries: 0,
     circles: [0],
     circle_names: [],
+    keys_at: [],
     exits: [],
     defaults: changed ? WORKFLOW_OTHER : WORKFLOW_FACTORY,
     factory: WORKFLOW_FACTORY,

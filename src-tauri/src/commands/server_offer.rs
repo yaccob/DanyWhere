@@ -42,7 +42,8 @@ pub fn get_server_offer(app: AppHandle) -> Option<ServerOffer> {
         return None;
     }
     let models = app.try_state::<Arc<ModelManager>>()?;
-    let removable = server_offer::removable(&settings, &downloaded(&models), false);
+    let of_steps = danywhere_core::step_models::of_every_layer(&settings);
+    let removable = server_offer::removable(&settings, &downloaded(&models), &of_steps, false);
     let bytes: u64 = removable
         .iter()
         .filter_map(|id| models.get_model_path(id).ok())

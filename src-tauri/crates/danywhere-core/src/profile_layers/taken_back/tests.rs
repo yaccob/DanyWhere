@@ -461,7 +461,15 @@ fn a_changed_workflow_comes_back_with_the_last_of_two_values_in_either_order() {
         put_entry(&memory, &work(), "end_keys", "end_1", end("f6"));
         set(&memory, &work(), "post_process_mode", json!("always"));
         set_hold(&memory, &work(), 444);
-        let before = memory.stored();
+        // What the profile holds, and its workflow however it is numbered.
+        let held = |memory: &MemoryFile| {
+            let mut settings = now(memory);
+            let mut profiles = settings.profiles.iter_mut();
+            let profile = profiles.find(|profile| profile.id == WORK).unwrap();
+            let workflow = profile.values.workflow.take().unwrap();
+            (serde_json::to_value(&settings).unwrap(), workflow)
+        };
+        let before = held(&memory);
         let taken = [
             reset(&memory, "post_process_mode"),
             take(&memory, &|s| reset_entry(s, WORK, "end_keys", "end_1"), &[]),
@@ -472,7 +480,9 @@ fn a_changed_workflow_comes_back_with_the_last_of_two_values_in_either_order() {
             take_back(s, &taken[1 - first], owed, system_platform())
         });
         assert_eq!(hold_of(&memory, &work()), json!(444));
-        assert!(memory.stored() == before);
+        let after = held(&memory);
+        assert!(after.0 == before.0);
+        assert!(crate::workflow::stored::same_workflow(&after.1, &before.1));
     }
 }
 

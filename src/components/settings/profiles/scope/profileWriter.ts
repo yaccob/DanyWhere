@@ -19,6 +19,7 @@ import { guardWorkflows, makesWorkflow } from "@/stores/workflowGuardStore";
 import { saving } from "@/lib/fieldSaves";
 import { inTurn } from "@/lib/inTurn";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
+import { staysRefusal } from "@/lib/workflowStays";
 import { storeKeyRefLabel, storeLayerName } from "../../end-keys/keyRefLabel";
 import {
   becomesOwn,
@@ -81,11 +82,12 @@ const writeNow = async (
   try {
     const result = await command();
     if (result.status === "error") {
-      const title = describe?.(result.error);
+      const stays = staysRefusal(result.error);
+      const title = stays?.title ?? describe?.(result.error);
       notify({
         cause: title ? "person" : { app: "SettingsNotChanged" },
         title: title ?? i18n.t("settings.profileView.errors.save"),
-        detail: title ? undefined : result.error,
+        detail: title ? stays?.detail : result.error,
         level: "warning",
       });
       return false;
@@ -323,6 +325,11 @@ const tellRefused = (
   planned: readonly PlannedChange[],
 ) => {
   const reason = typeof error === "string" ? error : error.reason;
+  const stays = staysRefusal(reason);
+  if (stays) {
+    notify({ cause: "person", ...stays, level: "warning" });
+    return;
+  }
   const why = describeShortcutRefusal(reason);
   const change = planned.length === 1 ? planned[0] : undefined;
   const value =

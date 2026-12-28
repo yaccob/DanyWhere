@@ -245,9 +245,10 @@ fn a_profile_that_comes_to_follow_a_changed_workflow_keeps_its_cancel_off_its_ke
     for way in ["reset_values", "reset_entry"] {
         let memory = fresh();
         with_profile(&memory);
+        // Its own before the defaults' is changed: it has no copy of that.
+        let own_end = own_end_in_profile(&memory, "f7");
         let end = press_end(&page_of(&memory, &Scope::Defaults));
         change(&memory, &Scope::Defaults, end_on(&end, "ctrl+f10")).unwrap();
-        let own_end = own_end_in_profile(&memory, "f7");
         // Its own workflow has nothing on ctrl+f10, so cancel may go there.
         crate::settings::update(&memory, |settings| {
             cancel_on(settings, &profile_scope(), "ctrl+f10")
@@ -334,17 +335,16 @@ fn a_change_of_the_defaults_lists_or_mode_beside_a_profile_with_its_own_changed_
             refused.push(format!("{field}: {code}"));
             continue;
         }
-        // Nothing that runs now has an exit on the profile's cancel.
-        for scope in [Scope::Defaults, profile_scope()] {
-            let page = page_of(&memory, &scope);
-            assert!(
-                !page
-                    .exits
-                    .iter()
-                    .any(|exit| exit.keys.as_deref() == Some("ctrl+f10")),
-                "{field}: {scope:?} runs an exit on ctrl+f10"
-            );
-        }
+        // Its own workflow stays, without an exit on its cancel.
+        let page = page_of(&memory, &profile_scope());
+        assert!(page.changed, "{field}");
+        assert!(
+            !page
+                .exits
+                .iter()
+                .any(|exit| exit.keys.as_deref() == Some("ctrl+f10")),
+            "{field}: the profile runs an exit on ctrl+f10"
+        );
     }
     assert!(refused.is_empty(), "{refused:?}");
 }

@@ -16,6 +16,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useModelStore } from "@/stores/modelStore";
 import { useLookAtServer } from "@/lib/serverLook";
+import { modelOf, staysHere } from "@/lib/modelChoice";
 
 interface PlacesState {
   /** The backend's answer; `null` until it came. */
@@ -110,7 +111,7 @@ export const useWorksNow = (): boolean => {
   const chosen = useModelPlaces((s) => s.chosen);
   const runsHere = useModelPlaces((s) => s.runsHere);
   const filesHere = useModelStore(
-    (s) => !!s.models.find((m) => m.id === chosen)?.is_downloaded,
+    (s) => !!s.models.find((m) => m.id === modelOf(chosen))?.is_downloaded,
   );
   // The page's settings (its scope's) and the flat ones, which are those
   // in use; both of the same moment.
@@ -125,9 +126,11 @@ export const useWorksNow = (): boolean => {
 /**
  * The models the server's group shows, by their ids, in the server's
  * order with the chosen one first: those the server writes text with now;
- * while nobody knows that (no session), only the chosen model, where this
- * computer doesn't transcribe with it: its files aren't here, or speech
- * models don't run here (`runsHere`), so that only the server would.
+ * while nobody knows that (no session), only the model chosen for the
+ * server, so that the choice stays where it was made while the server is
+ * away. Signed out, a model whose files are here and can run (`runsHere`)
+ * stands with this computer, which then writes. A model chosen for this
+ * computer (`staysHere`) never stands with the server for being chosen.
  * `null` without a server in use.
  */
 export const serverIds = (
@@ -138,8 +141,9 @@ export const serverIds = (
 ): string[] | null => {
   const server = places?.server;
   if (!server) return null;
-  const ids =
-    server.models ?? (chosen && !(runsHere && onDisk(chosen)) ? [chosen] : []);
+  const here = runsHere && onDisk(chosen) && server.down === "not_signed_in";
+  const alone = chosen && !staysHere(chosen) && !here ? [chosen] : [];
+  const ids = server.models ?? alone;
   return ids.includes(chosen)
     ? [chosen, ...ids.filter((id) => id !== chosen)]
     : ids;
