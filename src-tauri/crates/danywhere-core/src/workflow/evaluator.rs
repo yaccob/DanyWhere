@@ -630,7 +630,8 @@ impl Evaluator {
 
     /// The exit a press of `keys` would take at `place`, one for that very
     /// key and none for any other: what [`Self::step_without`] makes of it,
-    /// for whoever registers the keys. None where it goes to the app in
+    /// for whoever registers the keys. Where it leaves the state as any other
+    /// key, the one it takes where that leads ([`Self::behind`]). None where it goes to the app in
     /// front, also by an exit that says so, and for a key that is down.
     pub fn pressed_exit(
         &self,
@@ -796,7 +797,8 @@ impl Evaluator {
         answer.place.modifiers &= reported;
         loop {
             if let Some(exit) = self.find_or_defer(answer, &On::Press, find) {
-                return Some(exit);
+                let behind = is_other(exit).then(|| self.behind(answer, exit, find));
+                return behind.flatten().or(Some(exit));
             }
             let recording = self.recorded_at(&answer.place);
             let row = rules().unanswered(event_id(&On::Press), recording, false)?;
@@ -806,6 +808,29 @@ impl Evaluator {
                 return None;
             }
         }
+    }
+
+    /// The exit a press takes that leaves the state by `exit`, the one for any
+    /// other key, and has one of its own where that leads: it leaves the state,
+    /// is handed on to nobody and does there what it does there.
+    fn behind<'e>(
+        &self,
+        answer: &mut Answer,
+        exit: &Exit,
+        find: impl Fn(&Place) -> Option<&'e Exit>,
+    ) -> Option<&'e Exit> {
+        let mut left = answer.clone();
+        self.take(&mut left, exit);
+        let own = find(&left.place).filter(|own| !is_other(own))?;
+        if left.refused.is_some() || left.place.state == answer.place.state {
+            return None;
+        }
+        let hands_it_on = |act: &Act| {
+            act.step.action == Action::PassKey && act.step.key.as_deref() == Some(OTHER_KEY)
+        };
+        left.acts.retain(|act| !hands_it_on(act));
+        *answer = left;
+        Some(own)
     }
 
     fn press(&self, answer: &mut Answer, keys: &str, at_ms: u64, left_out: &dyn Fn(&Exit) -> bool) {

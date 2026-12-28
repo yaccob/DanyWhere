@@ -631,6 +631,57 @@ fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
     }
 }
 
+/// ⌃F1 records secretly, and any other key says that it was typed. ⌃F2 starts a
+/// recording at rest: pressed meanwhile it does that, and what is registered
+/// says so; F3, which does nothing anywhere, goes to the app in front.
+#[test]
+fn a_key_that_leaves_a_state_as_any_other_does_what_it_does_behind_it() {
+    let starts = |action| vec![Step::of(action)];
+    let typed = |keys: &str| Step::with_key(Action::PassKey, keys);
+    let discards = Step::of(Action::DiscardRecording);
+    let typed_up = vec![discards.clone(), typed("ctrl+f1")];
+    let other = vec![discards, typed("ctrl+f1"), typed(OTHER_KEY)];
+    let secret = starts(Action::StartSecret);
+    let starting = starts(Action::StartRecording);
+    let workflow = workflow_of(vec![
+        exit("secret", 0, On::Press, Some("ctrl+f1"), 1, secret),
+        exit("typed", 1, On::Release, Some("ctrl+f1"), 0, typed_up),
+        exit("other", 1, On::Press, Some(OTHER_KEY), 0, other),
+        exit("starts", 0, On::Press, Some("ctrl+f2"), 2, starting),
+        exit("ends", 2, On::Press, Some("ctrl+f2"), 0, ending()),
+    ]);
+    let evaluator = Evaluator::of(&workflow);
+    let mut run = Run::of(&workflow);
+    run.press("ctrl+f1");
+    let secret = run.place.clone();
+    let taken = |keys: &str| {
+        let exit = evaluator.pressed_exit(&secret, keys, |_| false);
+        exit.map(|exit| exit.id.clone())
+    };
+    assert_eq!(taken("ctrl+f2").as_deref(), Some("starts"));
+    let answer = run.press("ctrl+f2");
+    assert_eq!(answer.taken, ["other", "starts"]);
+    let actions: Vec<&Action> = answer.acts.iter().map(|act| &act.step.action).collect();
+    let done = [
+        &Action::DiscardRecording,
+        &Action::PassKey,
+        &Action::StartRecording,
+    ];
+    assert_eq!(actions, done);
+    assert!(!answer.to_app);
+    let down: Vec<&str> = run.place.down.iter().map(|down| &*down.keys).collect();
+    assert_eq!((run.place.state, &down[..]), (2, &["ctrl+f2"][..]));
+
+    assert_eq!(taken("f3"), None);
+    run.place = secret.clone();
+    let answer = run.press("f3");
+    assert_eq!(
+        (&answer.taken[..], answer.acts.len()),
+        (&["other".to_string()][..], 3)
+    );
+    assert_eq!(run.place.state, 0);
+}
+
 /// `cut_with`, by either value: ⇥ goes on to the instruction, ⌃F1 holds a
 /// recording, F5 starts one and F2 ends it. ⌃⇥ pressed anew is ⇥ by the first,
 /// by the second only while ⌃ may still be down from ⌃F1; the same is
