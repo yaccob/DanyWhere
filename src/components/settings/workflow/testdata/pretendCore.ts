@@ -9,6 +9,7 @@ import type {
   JsonValue,
   KeyDownAt,
   KeysAt,
+  StateWithoutRest,
   WorkflowEditing,
   WorkflowMoves,
   WorkflowTransition,
@@ -16,7 +17,8 @@ import type {
 } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
 import { phaseThrough, stands } from "../boxActions";
-import type { CirclePhase } from "../circleFacts";
+import { phaseOfCircle, type CirclePhase } from "../circleFacts";
+import { hasAnEnd } from "../stateExit";
 import { asDrawn, stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
 
@@ -178,6 +180,30 @@ export const editingOf = ({ exits, names }: Pretended): WorkflowEditing => {
   } as WorkflowEditing;
 };
 
+/** The states drawn, `drawn`, that no key leads back to rest from, each with the
+ * nearest where an exit can be added that does: one where no key is down, or
+ * one alone that has no release yet. */
+const withoutRest = (
+  drawn: Place[],
+  transitions: WorkflowTransition[],
+): StateWithoutRest[] => {
+  const takesOne = (at: number) => {
+    const [first, ...others] = drawn[at].down;
+    const letGo = ({ from, on, keys }: WorkflowTransition) =>
+      from === at && on === "release" && same(keys, first.keys);
+    return !first || (!others.length && !transitions.some(letGo));
+  };
+  return drawn.flatMap(({ circle }, state) => {
+    const reached = new Set([state]);
+    for (const at of reached)
+      for (const { from, to } of transitions)
+        if (from === at) reached.add(to ?? 0);
+    return circle === 0 || reached.has(0)
+      ? []
+      : [{ state, mend: [...reached].find(takesOne) ?? null }];
+  });
+};
+
 /** What the page reads of `workflow` to draw it. */
 export const viewOf = ({ exits }: Pretended): WorkflowView => {
   // The hold time alone tells no two states of a circle apart.
@@ -221,6 +247,7 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
       ];
     }),
   );
+  const editing = editingOf({ exits, names: [] });
   return {
     follows_defaults: false,
     hold_ms: 300,
@@ -242,8 +269,12 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     left_out: [],
     cancel_keys: "escape",
     keys_unheard: null,
-    without_end: [],
-    no_way_to_rest: [],
+    without_end: drawn.flatMap(({ circle }, state) =>
+      phaseOfCircle(editing, circle) === "idle" || hasAnEnd(editing, circle)
+        ? []
+        : [{ state, commands: [] }],
+    ),
+    no_way_to_rest: withoutRest(drawn, transitions),
   } as unknown as WorkflowView;
 };
 

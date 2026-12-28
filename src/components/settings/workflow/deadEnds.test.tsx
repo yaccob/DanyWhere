@@ -169,12 +169,16 @@ const proposed = () =>
     name: "Where the new exit leads",
   }).textContent;
 
-test("where the page asks for an exit that leads to rest, the form proposes rest, except where a key stays down", async () => {
-  for (const shown of [without(1, "w2"), tapped()]) {
+test("where the page asks for an exit that leads to rest, the form proposes rest, except where a key stays down or is let go of", async () => {
+  // In the first a key is down, whose release the form begins with.
+  for (const [shown, leadsTo] of [
+    [without(1, "w2"), "a new state"],
+    [tapped(), "rest (0)"],
+  ] as const) {
     await show(shown);
     await press(line());
     expect(field()).toBe(`${HERE} ${FIX}`);
-    expect(proposed()).toBe("rest (0)");
+    expect(proposed()).toBe(leadsTo);
     cleanup();
   }
   // A key that stays down can't lead to rest.
