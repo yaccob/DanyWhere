@@ -33,6 +33,8 @@ import { setRestAside } from "./restAside";
 import { usePointedPart } from "./usePointedPart";
 import {
   EDGE,
+  hides,
+  keepInSight,
   LEAST,
   placeField,
   placePinned,
@@ -241,7 +243,8 @@ interface Left {
  * the person zooms or changes the workflow; it is made larger and smaller
  * with its buttons, with Ctrl (⌘ on macOS) and the wheel, a pinch on the
  * trackpad or + and −, and moved by dragging, the wheel, the trackpad or
- * Shift and the arrow keys; 0 fits it again. Where the whole window is made larger (⌘+),
+ * Shift and the arrow keys; 0 fits it again. Whatever its size, the chosen
+ * box or circle stays in sight (`keep`, `hold`). Where the whole window is made larger (⌘+),
  * the picture grows with the page, past its frame, from the size at which it
  * was fitted, and shows in its middle what it showed there before; made
  * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
@@ -354,7 +357,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   const open = field != null && chosen !== null;
   /** What puts the field in its place, as of the last drawing. */
   const placing = useRef<{
-    place: (stays: Stays, bring?: boolean) => void;
+    place: (stays: Stays, bring?: boolean, makeRoom?: boolean) => void;
     bringIn: () => void;
   }>({ place: () => {}, bringIn: () => {} });
   /** Keeps the box one works at in its place as what stands above the frame
@@ -501,6 +504,40 @@ export const WorkflowPicture: React.FC<Props> = ({
       true,
     );
   };
+  /** Shows the picture at `scale` with the chosen box or circle in the
+   * middle, as far as its edges and the open field allow, which needs room
+   * beside it; false where nothing is chosen. */
+  const keep = (scale: number): boolean => {
+    const at = atOf(drawn, chosen);
+    if (!at) return false;
+    around({ x: at.x + at.width / 2, y: at.y + at.height / 2 }, scale);
+    placing.current.place("least", false, true);
+    return true;
+  };
+  /** The corner for the picture at `scale`, moved from `x`, `y` as little as
+   * keeps the chosen box or circle in sight, where it is now. */
+  const hold = ({ x, y }: Point, scale: number): Point => {
+    const el = frame.current;
+    const at = atOf(drawn, chosen);
+    if (!el || !at) return { x, y };
+    const { dx, dy } = keepInSight(
+      inFrame(at),
+      {
+        x: x + at.x * scale,
+        y: y + at.y * scale,
+        width: at.width * scale,
+        height: at.height * scale,
+      },
+      { width: el.clientWidth, height: el.clientHeight },
+    );
+    return { x: x + dx, y: y + dy };
+  };
+  /** Fits the picture again: what is chosen in it is in sight, else its top. */
+  const fitAgain = () => {
+    fit();
+    // Also where the field moved it: it follows the frame's width.
+    if (keep(now.current.scale)) fitted.current = true;
+  };
   /** A workflow's picture as it is first shown: fitted, in a larger window
    * as large as one that was fitted before the window grew. */
   const start = () => {
@@ -515,7 +552,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   /** The window has another width: a fitted picture follows. */
   const refit = () => {
     const larger = stageNow.current / (fittedAt.current ?? 1);
-    if (larger <= 1 || !settled.current) fit();
+    if (larger <= 1 || !settled.current) fitAgain();
     else around(middleOf(settled.current.frame), fitScale(larger));
   };
   /** The window has another size (⌘+, ⌘−, ⌘0). The browser enlarges the
@@ -561,8 +598,8 @@ export const WorkflowPicture: React.FC<Props> = ({
     }
     around(point, scale);
   };
-  const sizing = useRef({ start, refit, restage });
-  sizing.current = { start, refit, restage };
+  const sizing = useRef({ start, refit, restage, keep, hold });
+  sizing.current = { start, refit, restage, keep, hold };
 
   /** What lies there, of the picture as it is shown now. */
   const partThere = (on: { clientX: number; clientY: number }) => {
@@ -734,8 +771,9 @@ export const WorkflowPicture: React.FC<Props> = ({
   };
 
   /** Puts the field at its box, where it has room; `bring`: a box out of
-   * sight comes in, else nothing moves for it. */
-  const place = (stays: Stays, bring = false) => {
+   * sight comes in, `makeRoom`: one without room for the field gets some, else
+   * nothing moves for it. */
+  const place = (stays: Stays, bring = false, makeRoom = false) => {
     const asked = sizes();
     if (!asked) return;
     const { top: from, ...sized } = asked;
@@ -774,17 +812,21 @@ export const WorkflowPicture: React.FC<Props> = ({
       );
     };
     if (pinned.current && !narrow) {
-      put(
-        within(
-          placePinned(sized.box, pinned.current, sized.field, sized.frame),
-        ),
-      );
-      return;
+      const { box, field, frame } = sized;
+      const next = placePinned(box, pinned.current, field, frame);
+      const height = Math.min(field.height, next.maxHeight);
+      const rect = { x: next.left, y: next.top, width: field.width, height };
+      if (!makeRoom || !hides(rect, box, frame)) {
+        put(within(next));
+        return;
+      }
+      pinned.current = null;
     }
     const next = placeField({
       ...sized,
       stays,
       bring,
+      makeRoom,
       branch:
         bring && added?.drawn === drawn
           ? roomsOf(added)
@@ -1037,25 +1079,29 @@ export const WorkflowPicture: React.FC<Props> = ({
     return () => observer.disconnect();
   }, [open, at]);
 
-  /** Scales to `next`, keeping `point` of the picture at `at` in the frame:
-   * without one what lies there now, without a place the middle's. Made
+  /** Scales to `next`, keeping `point` of the picture at `at` in the frame,
+   * or as near to it as what is chosen stays in sight: without one what lies
+   * there now, without a place what is chosen, else the middle's. Made
    * smaller the picture stops at its own edges, but not while fingers are on
-   * it (`held`); made larger it never leaves more free beside them than
+   * it (`fingers`); made larger it never leaves more free beside them than
    * there was. */
   const zoomTo = useCallback(
-    (next: number, at?: Point, point?: Point, held = false) => {
+    (next: number, at?: Point, point?: Point, fingers = false) => {
       fitted.current = false;
       fittedAt.current = null;
       way.current.clear();
       const el = frame.current;
       const { scale: from, x: left, y: top } = now.current;
       const to = clamp(next);
+      if (!at && sizing.current.keep(to)) return;
       const { x, y } = at ?? {
         x: (el?.clientWidth ?? 0) / 2,
         y: (el?.clientHeight ?? 0) / 2,
       };
       const kept = point ?? { x: (x - left) / from, y: (y - top) / from };
-      lay(x - kept.x * to, y - kept.y * to, to, !open && !held && to < from);
+      const corner = { x: x - kept.x * to, y: y - kept.y * to };
+      const held = sizing.current.hold(corner, to);
+      lay(held.x, held.y, to, !open && !fingers && to < from);
       placing.current.place("some");
     },
     [lay, open],
@@ -1120,11 +1166,11 @@ export const WorkflowPicture: React.FC<Props> = ({
     };
   }, [zoomTo, settle]);
 
-  /** Scales by `factor` around the part the keyboard stands on, else around
-   * the middle. */
+  /** Scales by `factor` around the part the keyboard stands on where none is
+   * chosen. */
   const zoomBy = (factor: number) => {
     const el = frame.current;
-    const at = keyed && atOf(drawn, stand);
+    const at = keyed && !chosen && atOf(drawn, stand);
     if (!el || !at) return zoomTo(now.current.scale * factor);
     const lies = inFrame(at);
     const within = (x: number, long: number) => Math.max(0, Math.min(x, long));
@@ -1172,7 +1218,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     } else if (event.key === "-" || event.key === "_") {
       zoomBy(1 / STEP);
     } else if (event.key === "0") {
-      fit();
+      fitAgain();
       setFits((n) => n + 1);
       placing.current.place("least");
     } else {
@@ -1246,7 +1292,7 @@ export const WorkflowPicture: React.FC<Props> = ({
           type="button"
           className={button}
           onClick={() => {
-            fit();
+            fitAgain();
             placing.current.place("least");
           }}
         >
