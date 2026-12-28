@@ -562,12 +562,10 @@ impl ByRules {
             let exit = ready.exit(id);
             exit.is_some_and(|exit| self.orders.meets(&self.actions(exit)) == Meets::BreaksOff)
         };
-        if answer.taken.iter().any(breaks_off) {
-            self.orders.give_up_waiting();
-            answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
-        } else if answer.acts.is_empty()
-            && answer.place.state == self.place.state
-            && pressed(event).is_some_and(|keys| self.takes_back(&ready, keys))
+        if answer.taken.iter().any(breaks_off)
+            || (answer.acts.is_empty()
+                && answer.place.state == self.place.state
+                && pressed(event).is_some_and(|keys| self.takes_back(&ready, keys)))
         {
             self.orders.give_up_waiting();
             answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
