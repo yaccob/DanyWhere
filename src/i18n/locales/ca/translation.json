@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Només on es descarta una gravació començada per endavant, i només al Mac.",
           "standsAlready": "Ja és en aquest requadre.",
           "takeAwayFirst": "No va amb «{{action}}». Primer traieu això.",
-          "addFirst": "Primer cal «{{action}}»."
+          "addFirst": "Primer cal «{{action}}».",
+          "wholeBox": "Forma part d'aquest requadre i només desapareix amb ell («{{remove}}»).",
+          "neededBy": "«{{action}}» la necessita. Primer traieu això.",
+          "noBoxThere": "La tecla encara no té cap requadre per a això aquí.",
+          "busyThere": "Aquell requadre ja fa alguna cosa: «{{exit}}».",
+          "liesBetween": "Entremig hi ha «{{exit}}» i ja no encaixaria. Primer traieu això."
         },
         "text": "Text",
         "keyOf": "Tecla: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Un text afegit.",
           "send_key": "Una pulsació de tecla a l'aplicació de davant.",
           "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada."
-        }
+        },
+        "applies": "S'aplica",
+        "appliesOf": "Quan s'aplica «{{step}}»",
+        "moments": {
+          "press": "en prémer la tecla",
+          "time": "després de mantenir la tecla",
+          "release": "en deixar anar la tecla"
+        },
+        "leadsWithout": "Sense aquesta acció, els requadres següents ja no tenen gravació. Trieu on porta llavors aquest requadre.",
+        "removeConfirm": "Elimina l'acció"
       },
       "templates": {
         "heading": "Començar amb una plantilla",

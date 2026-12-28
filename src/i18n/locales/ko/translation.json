@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "미리 시작한 녹음을 버리는 곳에서만, Mac에서만 쓸 수 있습니다.",
           "standsAlready": "이미 이 상자에 있습니다.",
           "takeAwayFirst": "“{{action}}”와(과) 함께 쓸 수 없습니다. 먼저 그것을 제거하세요.",
-          "addFirst": "먼저 “{{action}}”이(가) 필요합니다."
+          "addFirst": "먼저 “{{action}}”이(가) 필요합니다.",
+          "wholeBox": "이 상자의 일부이며 상자와 함께만 사라집니다(“{{remove}}”).",
+          "neededBy": "“{{action}}”에 필요합니다. 먼저 그것을 제거하세요.",
+          "noBoxThere": "여기에는 이 키의 해당 동작 상자가 아직 없습니다.",
+          "busyThere": "그 상자는 이미 무언가를 합니다: “{{exit}}”.",
+          "liesBetween": "사이에 “{{exit}}”이(가) 있어 더는 맞지 않습니다. 먼저 그것을 제거하세요."
         },
         "text": "텍스트",
         "keyOf": "키: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "덧붙인 텍스트.",
           "send_key": "맨 앞의 앱으로 키 입력.",
           "check_names": "어떤 단어가 단어 목록의 항목과 비슷하면, 전체 텍스트가 언어 모델로 보내져 그 항목을 의도했는지 판단합니다."
-        }
+        },
+        "applies": "적용",
+        "appliesOf": "“{{step}}”이(가) 적용되는 때",
+        "moments": {
+          "press": "키를 누를 때",
+          "time": "키를 길게 누른 뒤",
+          "release": "키를 뗄 때"
+        },
+        "leadsWithout": "이 동작이 없으면 그다음 상자들에 녹음이 없습니다. 그때 이 상자가 이어질 곳을 고르세요.",
+        "removeConfirm": "동작 제거"
       },
       "templates": {
         "heading": "템플릿으로 시작",

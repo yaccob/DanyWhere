@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Bara där en inspelning som startats i förväg kastas, och bara på Mac.",
           "standsAlready": "Finns redan i den här rutan.",
           "takeAwayFirst": "Går inte ihop med ”{{action}}”. Ta bort det först.",
-          "addFirst": "Kräver först ”{{action}}”."
+          "addFirst": "Kräver först ”{{action}}”.",
+          "wholeBox": "Hör till den här rutan och försvinner bara med den (”{{remove}}”).",
+          "neededBy": "”{{action}}” behöver den. Ta bort det först.",
+          "noBoxThere": "Tangenten har ingen ruta för det här än.",
+          "busyThere": "Den rutan gör redan något: ”{{exit}}”.",
+          "liesBetween": "”{{exit}}” ligger emellan och skulle inte passa längre. Ta bort det först."
         },
         "text": "Text",
         "keyOf": "Tangent: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "En tillagd text.",
           "send_key": "Ett tangenttryck till appen längst fram.",
           "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd."
-        }
+        },
+        "applies": "Gäller",
+        "appliesOf": "När ”{{step}}” gäller",
+        "moments": {
+          "press": "när tangenten trycks ned",
+          "time": "när tangenten har hållits ned",
+          "release": "när tangenten släpps"
+        },
+        "leadsWithout": "Utan den här åtgärden har rutorna efter den ingen inspelning längre. Välj vart den här rutan leder då.",
+        "removeConfirm": "Ta bort åtgärd"
       },
       "templates": {
         "heading": "Börja från en mall",

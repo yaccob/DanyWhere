@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Seulement là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
           "standsAlready": "Déjà dans cette boîte.",
           "takeAwayFirst": "Ne va pas avec « {{action}} ». Supprimez d'abord cela.",
-          "addFirst": "Il faut d'abord « {{action}} »."
+          "addFirst": "Il faut d'abord « {{action}} ».",
+          "wholeBox": "Elle fait partie de cette boîte et ne disparaît qu'avec elle (« {{remove}} »).",
+          "neededBy": "« {{action}} » en a besoin. Supprimez d'abord cela.",
+          "noBoxThere": "La touche n'a pas encore de boîte pour cela ici.",
+          "busyThere": "Cette boîte fait déjà quelque chose : « {{exit}} ».",
+          "liesBetween": "Entre les deux se trouve « {{exit}} », qui n'irait plus. Supprimez d'abord cela."
         },
         "text": "Texte",
         "keyOf": "Touche : {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Un texte ajouté.",
           "send_key": "Un appui de touche vers l'application au premier plan.",
           "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
-        }
+        },
+        "applies": "S'applique",
+        "appliesOf": "Quand « {{step}} » s'applique",
+        "moments": {
+          "press": "à l'appui sur la touche",
+          "time": "après le maintien de la touche",
+          "release": "au relâchement de la touche"
+        },
+        "leadsWithout": "Sans cette action, les boîtes suivantes n'ont plus d'enregistrement. Choisissez où mène alors cette boîte.",
+        "removeConfirm": "Supprimer l'action"
       },
       "templates": {
         "heading": "Partir d'un modèle",

@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Chỉ ở nơi bỏ một bản ghi âm đã bắt đầu trước, và chỉ trên máy Mac.",
           "standsAlready": "Đã có trong ô này.",
           "takeAwayFirst": "Không đi cùng “{{action}}”. Hãy xóa cái đó trước.",
-          "addFirst": "Trước hết cần “{{action}}”."
+          "addFirst": "Trước hết cần “{{action}}”.",
+          "wholeBox": "Thuộc về ô này và chỉ mất cùng với nó (“{{remove}}”).",
+          "neededBy": "“{{action}}” cần nó. Hãy xóa cái đó trước.",
+          "noBoxThere": "Phím này chưa có ô cho việc đó ở đây.",
+          "busyThere": "Ô đó đã làm một việc: “{{exit}}”.",
+          "liesBetween": "Ở giữa có “{{exit}}” và nó sẽ không còn phù hợp. Hãy xóa cái đó trước."
         },
         "text": "Văn bản",
         "keyOf": "Phím: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Một văn bản được nối thêm.",
           "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước.",
           "check_names": "Khi một từ giống một mục trong danh sách từ, toàn bộ văn bản được gửi đến một mô hình ngôn ngữ để quyết định có phải mục đó được nhắc đến không."
-        }
+        },
+        "applies": "Áp dụng",
+        "appliesOf": "Khi nào “{{step}}” áp dụng",
+        "moments": {
+          "press": "khi nhấn phím",
+          "time": "sau khi giữ phím",
+          "release": "khi nhả phím"
+        },
+        "leadsWithout": "Không có hành động này, các ô sau nó không còn bản ghi âm. Hãy chọn nơi ô này dẫn đến khi đó.",
+        "removeConfirm": "Xóa hành động"
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",

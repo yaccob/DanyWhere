@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Csak ott, ahol egy előre elindított felvételt vet el, és csak Macen.",
           "standsAlready": "Már ebben a dobozban van.",
           "takeAwayFirst": "Nem fér össze ezzel: „{{action}}”. Előbb azt távolítsa el.",
-          "addFirst": "Előbb ez kell: „{{action}}”."
+          "addFirst": "Előbb ez kell: „{{action}}”.",
+          "wholeBox": "Ehhez a dobozhoz tartozik, és csak vele együtt tűnik el („{{remove}}”).",
+          "neededBy": "Szüksége van rá ennek: „{{action}}”. Előbb azt távolítsa el.",
+          "noBoxThere": "A billentyűnek itt még nincs erre doboza.",
+          "busyThere": "Az a doboz már csinál valamit: „{{exit}}”.",
+          "liesBetween": "Közöttük van ez: „{{exit}}”, és már nem illene oda. Előbb azt távolítsa el."
         },
         "text": "Szöveg",
         "keyOf": "Billentyű: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Egy hozzáfűzött szöveg.",
           "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak.",
           "check_names": "Ha egy szó hasonlít a szólisták egy bejegyzésére, a teljes szöveg egy nyelvi modellhez kerül, amely eldönti, hogy azt a bejegyzést jelentette-e."
-        }
+        },
+        "applies": "Érvényes",
+        "appliesOf": "Mikor érvényes: „{{step}}”",
+        "moments": {
+          "press": "a billentyű lenyomásakor",
+          "time": "a billentyű nyomva tartása után",
+          "release": "a billentyű felengedésekor"
+        },
+        "leadsWithout": "E művelet nélkül az utána következő dobozoknak már nincs felvételük. Válassza ki, hová vezessen akkor ez a doboz.",
+        "removeConfirm": "Művelet eltávolítása"
       },
       "templates": {
         "heading": "Kezdés sablonból",

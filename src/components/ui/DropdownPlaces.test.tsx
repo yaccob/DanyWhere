@@ -298,6 +298,10 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     tested: "here",
   },
   "components/settings/profiles/ProfileApps.tsx": { count: 1, tested: "here" },
+  "components/settings/workflow/ActionMoment.tsx": {
+    count: 1,
+    tested: "components/settings/workflow/addAction.test.tsx",
+  },
   "components/settings/workflow/AddAction.tsx": {
     count: 1,
     tested: "components/settings/workflow/addAction.test.tsx",

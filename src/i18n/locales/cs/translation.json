@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Jen tam, kde se zahazuje předem spuštěné nahrávání, a jen na Macu.",
           "standsAlready": "V tomto poli už je.",
           "takeAwayFirst": "Nejde dohromady s „{{action}}“. Nejdřív to odeberte.",
-          "addFirst": "Nejdřív potřebuje „{{action}}“."
+          "addFirst": "Nejdřív potřebuje „{{action}}“.",
+          "wholeBox": "Patří k tomuto poli a zmizí jen s ním („{{remove}}“).",
+          "neededBy": "Potřebuje ji „{{action}}“. Nejdřív to odeberte.",
+          "noBoxThere": "Klávesa tu pro to ještě nemá pole.",
+          "busyThere": "To pole už něco dělá: „{{exit}}“.",
+          "liesBetween": "Mezi nimi je „{{exit}}“ a už by se nehodilo. Nejdřív to odeberte."
         },
         "text": "Text",
         "keyOf": "Klávesa: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Připojený text.",
           "send_key": "Stisk klávesy do aplikace v popředí.",
           "check_names": "Když se slovo podobá položce seznamů slov, celý text jde do jazykového modelu, který rozhodne, zda byla položka myšlena."
-        }
+        },
+        "applies": "Platí",
+        "appliesOf": "Kdy platí „{{step}}“",
+        "moments": {
+          "press": "při stisknutí klávesy",
+          "time": "po podržení klávesy",
+          "release": "při puštění klávesy"
+        },
+        "leadsWithout": "Bez této akce už pole za ní nemají nahrávání. Vyberte, kam pak toto pole povede.",
+        "removeConfirm": "Odebrat akci"
       },
       "templates": {
         "heading": "Začít ze šablony",

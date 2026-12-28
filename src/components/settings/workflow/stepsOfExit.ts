@@ -3,10 +3,10 @@
  * the rules the core holds them to (`edit::carried_out`): the steps that
  * deliver the text may be removed, added and moved among themselves,
  * post-processing and "Check names" removed and added right after the
- * recognition; the others are always part of the exit. What may be added
- * where says `boxActions.ts`. A dictation's end
- * reads every exit of the same end alike, so each change goes for the whole
- * end (`set_steps_of_end`). On the page a step is called an action (user,
+ * recognition; the others are always part of an end. What may be added
+ * where, and what may go, says `boxActions.ts`. A dictation's end reads every
+ * exit of the same end alike, so each change goes for the whole end
+ * (`set_steps_of_end`). On the page a step is called an action (user,
  * 2026-12-28).
  */
 import type { EditableExit, WorkflowStep } from "@/bindings";
@@ -16,8 +16,7 @@ import type { Phase } from "@/lib/workflowDiagram/fromView";
 /** A step as the file writes it. */
 export type Step = Record<string, unknown> & { do: string };
 
-/** The steps that deliver the text: removed, added and moved freely among
- * themselves. */
+/** The steps that deliver the text: moved freely among themselves. */
 const DELIVERING = ["insert", "clipboard", "type_text", "send_key"];
 const delivers = (step: Step | undefined) =>
   step !== undefined && DELIVERING.includes(step.do);
@@ -33,9 +32,6 @@ export const ownOf = (step: Step): Record<string, unknown> =>
   step.values && typeof step.values === "object"
     ? (step.values as Record<string, unknown>)
     : {};
-
-export const removable = (step: Step) =>
-  delivers(step) || step.do === POST_PROCESS || step.do === CHECK_NAMES;
 
 /** Whether the step at `at` may change places with the one `by` on. */
 export const moves = (steps: Step[], at: number, by: number) =>
