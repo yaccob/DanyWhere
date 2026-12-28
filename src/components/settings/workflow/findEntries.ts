@@ -21,6 +21,7 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import { drawnName } from "./circleNames";
 import type { Chosen } from "./followPicture";
 import { standSentence } from "./pictureSentence";
+import { landingOf, landsIn } from "./landing";
 import { boxesFrom } from "./pictureWalk";
 
 export interface FindEntry {
@@ -187,7 +188,7 @@ export const findEntries = (
               value: prompts,
             })
           : undefined;
-      const place = `${circleName(box.from)} → ${circleName(box.to)}`;
+      const place = `${circleName(box.from)} → ${landsIn(landingOf(drawn, box), drawn, t, circleName)}`;
       return {
         id: `box-${box.k}`,
         at: { kind: "box", k: box.k },

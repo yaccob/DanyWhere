@@ -3170,6 +3170,8 @@
         "newStatePart": "新狀態",
         "newStateWhy": "每個狀態都需要一條回到閒置的路徑。之後可在圖表中新狀態的圓上新增其他出口。",
         "newStateName": "新狀態的名稱",
+        "whileDown": "按住按鍵期間",
+        "whileDownAt": "按住按鍵期間：{{circle}}",
         "pickTarget": "在圖表中選擇",
         "picking": "點一下它要通向的圓；圓 0 是閒置。",
         "remove": "移除出口",

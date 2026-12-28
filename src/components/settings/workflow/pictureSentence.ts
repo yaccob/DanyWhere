@@ -13,6 +13,7 @@ import {
 } from "@/lib/utils/keyboard";
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
+import { landingOf, landsIn } from "./landing";
 import { boxesFrom } from "./pictureWalk";
 
 const phases = new WeakMap<WorkflowView, Map<number, Phase>>();
@@ -42,6 +43,14 @@ const lower = (text: string) =>
 const nameOf = (n: number, drawn: Drawn, t: T) =>
   n === 0 ? t("settings.workflow.list.rest") : drawnName(n, drawn, t);
 
+/** That a box leads to the circle `to`, null for rest. */
+export const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
+  to === null
+    ? t("settings.workflow.stand.leadsToRest")
+    : t("settings.workflow.stand.leadsTo", {
+        circle: drawnName(to, drawn, t, "to"),
+      });
+
 /** A box in words: what moves it, what it does (empty where it does nothing
  * but lead on) and where it leads. */
 const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
@@ -60,26 +69,10 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
       .filter(Boolean)
       .map((line) => (/^[⌃⌥⌘⇧]/u.test(line) ? spokenSymbols(line, t) : line))
       .join(t("settings.workflow.steps.separator")),
-    leads:
-      box.to === null
-        ? t("settings.workflow.stand.leadsToRest")
-        : t("settings.workflow.stand.leadsTo", {
-            circle: drawnName(box.to, drawn, t, "to"),
-          }),
+    leads: landsIn(landingOf(drawn, box), drawn, t, (to) =>
+      leadsSentence(to, drawn, t),
+    ),
   };
-};
-
-/** Where `box` leads once its key is up: one that leads into a circle where
- * that is all there is to wait for is heard as leading on from there. */
-const onceUp = (box: DrawnBox, drawn: Drawn): DrawnBox => {
-  const [next, ...others] = box.to === null ? [] : boxesFrom(drawn, box.to);
-  return next?.on === "release" &&
-    next.key === box.key &&
-    !others.length &&
-    !next.steps.length &&
-    !next.text
-    ? { ...box, to: next.to }
-    : box;
 };
 
 /** The circle one stands on, where no recording runs in it: a state, in
@@ -107,7 +100,7 @@ export const doingThere = (
   const state = stateAt(drawn, view, at);
   return (state ? boxesFrom(drawn, state.number) : [])
     .map((box) => {
-      const { event, does, leads } = boxWords(onceUp(box, drawn), drawn, os, t);
+      const { event, does, leads } = boxWords(box, drawn, os, t);
       return upper(
         t("settings.workflow.stand.doing", {
           event,

@@ -150,6 +150,60 @@ test("one is marked, and one line above the diagram names it, leads to it and op
   expect(rawTextIn()).toEqual([]);
 });
 
+/** Clicks the state with a name of its own. */
+const openOwn = async (shown: Shown) => {
+  const there = [
+    ...screen.getByTestId("workflow-svg").querySelectorAll("[data-state]"),
+  ].find((one) =>
+    one.textContent!.includes(shown.editing.circle_names[0].name),
+  )!;
+  await click(
+    screen
+      .getByTestId("workflow-marks")
+      .querySelector(`[data-state="${there.getAttribute("data-state")}"]`)!,
+  );
+};
+/** Where the form of a new exit proposes to lead. */
+const proposed = () =>
+  within(screen.getByTestId("workflow-add")).getByRole("combobox", {
+    name: "Where the new exit leads",
+  }).textContent;
+
+test("where the page asks for an exit that leads to rest, the form proposes rest, except where a key stays down", async () => {
+  for (const shown of [without(1, "w2"), tapped()]) {
+    await show(shown);
+    await press(line());
+    expect(field()).toBe(`${HERE} ${FIX}`);
+    expect(proposed()).toBe("rest (0)");
+    cleanup();
+  }
+  // A key that stays down can't lead to rest.
+  await show(tapped());
+  await press(line());
+  const form = within(screen.getByTestId("workflow-add"));
+  const event = () =>
+    form.getByRole("combobox", { name: "Event of the new exit" });
+  const choose = async (name: string) => {
+    await press(event());
+    await press(
+      screen
+        .getAllByRole("option")
+        .find((one) => one.textContent!.startsWith(name))!,
+    );
+  };
+  await choose("press");
+  expect(proposed()).toBe("a new state");
+  await choose("tap");
+  expect(proposed()).toBe("rest (0)");
+});
+
+test("a state that has a way back proposes a new state as before", async () => {
+  await show(STATES[1]);
+  await openOwn(STATES[1]);
+  expect(screen.queryByTestId("workflow-without-end") === null).toBe(true);
+  expect(proposed()).toBe("a new state");
+});
+
 test("of several each press goes on to the next, and round again", async () => {
   await show(without(4, "w2"));
   expect(marks()).toBe(3);

@@ -3170,6 +3170,8 @@
         "newStatePart": "새 상태",
         "newStateWhy": "모든 상태에는 대기로 돌아가는 길이 필요합니다. 다른 출구는 그다음에 다이어그램에서 새 상태의 원에 추가합니다.",
         "newStateName": "새 상태의 이름",
+        "whileDown": "키를 누르고 있는 동안",
+        "whileDownAt": "키를 누르고 있는 동안: {{circle}}",
         "pickTarget": "다이어그램에서 선택",
         "picking": "이어질 원을 클릭하세요. 원 0은 대기입니다.",
         "remove": "출구 제거",

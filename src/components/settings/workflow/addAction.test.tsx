@@ -715,3 +715,84 @@ test("in German, with no raw text", async () => {
       5,
   ).toBe(true);
 });
+
+// ---- where a box leads once its key is up ------------------------------------------
+
+/** What the field and the list say of where the open box leads. */
+const lands = () =>
+  field().queryByTestId("workflow-lands")?.textContent ?? null;
+const listed = (event: string) =>
+  [...screen.getByTestId("workflow-list").querySelectorAll("tbody tr")]
+    .map((row) => [...row.querySelectorAll("td")].map((td) => td.textContent))
+    .filter(([key]) => key === event)
+    .map((cells) => cells[2]);
+
+test("a box added as a tap names the state one lands in first, in its field, the list and the sentence above the diagram", async () => {
+  await show(HIS);
+  await openBox("press ⌥ Space");
+  expect(lands()).toBe("Leads to state 2 · Off");
+  // What the list there changes is the state in between.
+  expect(
+    field().getByRole("combobox", { name: "While the key is down" })
+      .textContent,
+  ).toBe("state 1");
+  expect(field().queryByRole("combobox", { name: "Leads to" }) === null).toBe(
+    true,
+  );
+  expect(listed("press ⌥ Space")[0]).toBe(
+    "state 2 · Off, while the key is down: state 1",
+  );
+  expect(listed("press ⌥ Space")[1]).toBe(
+    "back to rest, while the key is down: state 3",
+  );
+  expect(screen.getByTestId("workflow-stand").textContent).toContain(
+    "Leads to state 2 · Off, while the key is down: state 1.",
+  );
+  expect(rawTextIn()).toEqual([]);
+});
+
+test("so does one whose key does something as it goes up; a key let go of leads where it leads", async () => {
+  await show(
+    made([
+      [0, "press", "f9", 1, "start_recording"],
+      [1, "release", "f9", 0, INSERTS],
+    ]),
+  );
+  await openBox("press F9");
+  expect(lands()).toBe("Leads back to rest");
+  expect(
+    field().getByRole("combobox", { name: "While the key is down" })
+      .textContent,
+  ).toBe("state 1");
+  expect(listed("press F9")).toEqual([
+    "back to rest, while the key is down: state 1",
+  ]);
+  await openBox("release F9");
+  expect(lands()).toBe(null);
+  expect(listed("release F9")).toEqual(["back to rest"]);
+});
+
+test("where the hold time leads out of the state too, the box leads to that state, and the key held to what its release does", async () => {
+  // Tapped it does nothing; held it leads on.
+  await show(
+    made([
+      [0, "press", "f9", 1],
+      [1, "release", "f9", 0],
+      [1, "time", "f9", 2],
+      [2, "release", "f9", 3],
+      [3, "press", "f8", 4],
+      [4, "release", "f8", 0],
+    ]),
+  );
+  await openBox("press F9");
+  expect(lands()).toBe(null);
+  expect(field().getByRole("combobox", { name: "Leads to" }).textContent).toBe(
+    "state 1",
+  );
+  expect(listed("press F9")).toEqual(["state 1"]);
+  await openBox("hold F9");
+  expect(lands()).toBe("Leads to state 3");
+  expect(listed("hold F9")).toEqual([
+    "state 3, while the key is down: state 2",
+  ]);
+});

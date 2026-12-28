@@ -77,6 +77,18 @@ export const circlesWarnedOf = (
       .map((circle) => circle.id),
   );
 
+/** Whether the page asks for an exit out of `circle` that leads back to rest:
+ * no key leads there, and one can be added here. */
+export const asksForRest = (
+  drawn: Drawn,
+  view: WorkflowView,
+  circle: Circle,
+): boolean =>
+  commandsWithoutEnd(view, circle) === null &&
+  !!missingAt(drawn, view, circle)?.circles.some((nr) =>
+    circle.circles.includes(nr),
+  );
+
 const insert = (t: T) => ({ insert: t("overlay.keyLock.insert") });
 
 /** What is said at `circle`, null where there is nothing to warn of: that no
@@ -104,7 +116,7 @@ export const warningSentence = (
   const here = t("settings.workflow.deadEnd.here");
   const missing = editable ? missingAt(drawn, view, circle) : null;
   if (!missing) return here;
-  const what = missing.circles.some((nr) => circle.circles.includes(nr))
+  const what = asksForRest(drawn, view, circle)
     ? t("settings.workflow.deadEnd.fix")
     : t("settings.workflow.deadEnd.missing", {
         state: drawnName(missing.number, drawn, t, "from"),

@@ -3170,6 +3170,8 @@
         "newStatePart": "Den nye tilstand",
         "newStateWhy": "Hver tilstand har brug for en vej tilbage til hvile. Flere udgange tilføjer du bagefter i diagrammet, ved den nye tilstands cirkel.",
         "newStateName": "Navn på den nye tilstand",
+        "whileDown": "Så længe tasten er nede",
+        "whileDownAt": "så længe tasten er nede: {{circle}}",
         "pickTarget": "Vælg i diagrammet",
         "picking": "Klik på den cirkel, den skal føre til; cirkel 0 er hvile.",
         "remove": "Fjern udgang",

@@ -49,6 +49,8 @@ const P = "settings.workflow.possible";
  */
 export const StateExitField: React.FC<
   NewExitProps & {
+    /** The page asks for a way back to rest here, so it is proposed. */
+    toRest: boolean;
     /** Closes the field without an exit added; `onClose`: once one was. */
     onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */
@@ -69,6 +71,7 @@ export const StateExitField: React.FC<
   onCancel,
   onAdded,
   onOpen,
+  toRest,
 }) => {
   const { t } = useTranslation();
   const prompts = useSettingsStore(
@@ -79,7 +82,8 @@ export const StateExitField: React.FC<
   const [form, setForm] = useNewExitDraft<StateExit>(
     isIdle(editing, circle) ? "state" : "key",
     NOTHING_CHOSEN,
-    (form) => hasBegun(chosenOf(editing, from, form), NOTHING_CHOSEN),
+    (form) =>
+      hasBegun(chosenOf(editing, from, form, { toRest }), NOTHING_CHOSEN),
   );
   const put = (part: Partial<StateExit>) =>
     setForm((now) => ({ ...now, ...part }));
@@ -90,7 +94,7 @@ export const StateExitField: React.FC<
         ? (to) => {
             setForm((now) => ({
               ...now,
-              does: effectInto(editing, from, now, to),
+              does: effectInto(editing, from, now, to, { toRest }),
               to: String(to),
             }));
             onPicking(false);
@@ -100,9 +104,9 @@ export const StateExitField: React.FC<
     return () => onTarget(null);
   });
 
-  const now = filled(editing, from, form);
+  const now = filled(editing, from, form, { toRest });
   const { on, keys } = now;
-  const edit = addingOf(editing, from, form);
+  const edit = addingOf(editing, from, form, { toRest });
   // Whatever the lists offer, the program has the last word, before one adds.
   const code = useRefusal(scope, edit);
   // A key that stays down where nothing lets go of it can go to a new state.
@@ -112,7 +116,7 @@ export const StateExitField: React.FC<
     code !== null &&
     RESTLESS.test(code);
   const why: Impossible | null =
-    impossible(editing, from, form) ??
+    impossible(editing, from, form, { toRest }) ??
     (stays ? { kind: "restKeys", keys: now.down } : null);
   const refused =
     why === null && code !== null
@@ -246,7 +250,7 @@ export const StateExitField: React.FC<
       />
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
-        options={targetsOf(editing, from, form).map((value) =>
+        options={targetsOf(editing, from, form, { toRest }).map((value) =>
           value === NEW
             ? { value, label: t("settings.workflow.edit.newCircle") }
             : stateOption(Number(value), drawn, t),
@@ -274,7 +278,10 @@ export const StateExitField: React.FC<
           with the buttons why one of them can't be pressed. A low window has
           no room for both beside the form: there the buttons stay, and the
           reason is brought above them as it comes. */}
-      <div className="sticky bottom-0 z-10 -mb-2 space-y-1 bg-background pt-1 pb-2 low:contents">
+      <div
+        data-form-foot=""
+        className="sticky bottom-0 z-10 -mb-2 space-y-1 bg-background pt-1 pb-2 low:contents"
+      >
         <div ref={reasons} className="space-y-1">
           {!keys && (
             <p className="text-ink-2">{t("settings.workflow.edit.noKeyYet")}</p>
@@ -300,7 +307,10 @@ export const StateExitField: React.FC<
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2 low:sticky low:bottom-0 low:z-10 low:-mb-2 low:bg-background low:pt-1 low:pb-2">
+        <div
+          data-form-foot=""
+          className="flex flex-wrap gap-2 low:sticky low:bottom-0 low:z-10 low:-mb-2 low:bg-background low:pt-1 low:pb-2"
+        >
           <Button
             size="sm"
             disabled={!edit || why !== null || refused !== null}

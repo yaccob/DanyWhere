@@ -3170,6 +3170,8 @@
         "newStatePart": "The new state",
         "newStateWhy": "Every state needs a way back to rest. You add further exits afterwards in the diagram, at the circle of the new state.",
         "newStateName": "Name of the new state",
+        "whileDown": "While the key is down",
+        "whileDownAt": "while the key is down: {{circle}}",
         "pickTarget": "Choose in the Picture",
         "picking": "Click the circle it should lead to; circle 0 is rest.",
         "remove": "Remove Exit",

@@ -3170,6 +3170,8 @@
         "newStatePart": "Novo stanje",
         "newStateWhy": "Vsako stanje potrebuje pot nazaj v mirovanje. Druge izhode dodaš potem v diagramu, pri krogu novega stanja.",
         "newStateName": "Ime novega stanja",
+        "whileDown": "Dokler je tipka pritisnjena",
+        "whileDownAt": "dokler je tipka pritisnjena: {{circle}}",
         "pickTarget": "Izberi na sliki",
         "picking": "Klikni krog, kamor naj vodi; krog 0 je mirovanje.",
         "remove": "Odstrani izhod",

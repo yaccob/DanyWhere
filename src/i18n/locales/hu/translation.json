@@ -3170,6 +3170,8 @@
         "newStatePart": "Az új állapot",
         "newStateWhy": "Minden állapotnak szüksége van egy útra vissza a nyugalomba. További kimeneteket ezután az ábrán, az új állapot körénél adsz hozzá.",
         "newStateName": "Az új állapot neve",
+        "whileDown": "Amíg a billentyű le van nyomva",
+        "whileDownAt": "amíg a billentyű le van nyomva: {{circle}}",
         "pickTarget": "Választás az ábrán",
         "picking": "Kattints arra a körre, ahová vezetnie kell; a 0. kör a nyugalom.",
         "remove": "Kimenet eltávolítása",

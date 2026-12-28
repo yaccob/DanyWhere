@@ -3170,6 +3170,8 @@
         "newStatePart": "新しい状態",
         "newStateWhy": "どの状態にも、待機に戻る経路が必要です。ほかの出口は、このあと図の中の新しい状態の丸で追加します。",
         "newStateName": "新しい状態の名前",
+        "whileDown": "キーを押している間",
+        "whileDownAt": "キーを押している間：{{circle}}",
         "pickTarget": "図で選択",
         "picking": "行き先にする丸をクリックしてください。丸 0 は待機です。",
         "remove": "出口を削除",

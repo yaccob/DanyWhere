@@ -23,6 +23,8 @@ export const CircleField: React.FC<
   NewExitProps & {
     /** What the page warns of here (`warningSentence`); null: nothing. */
     warning: string | null;
+    /** It asks for an exit that leads back to rest (`asksForRest`). */
+    toRest: boolean;
     /** The workflow is in this state and no key leads out of it: the way back
      * to rest stands here. */
     stuck: boolean;
@@ -37,6 +39,7 @@ export const CircleField: React.FC<
   }
 > = ({
   warning,
+  toRest,
   stuck,
   adding,
   onCancel,
@@ -78,10 +81,11 @@ export const CircleField: React.FC<
       <FieldSection
         title={adding ? undefined : t("settings.workflow.edit.add")}
       >
-        <ReadyToFill now={adding}>
+        <ReadyToFill now={adding} asked={toRest}>
           <StateExitField
             {...props}
             {...pickingFor("key")}
+            toRest={toRest}
             onCancel={onCancel}
             onOpen={onOpen}
           />
