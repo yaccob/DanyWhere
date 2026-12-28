@@ -159,7 +159,7 @@ fn behind(setup: &Setup, layer: &str, moment: &Moment, down: &[&str]) -> Vec<Str
                 let own = exit.keys.as_deref();
                 own.is_some_and(|own| main_key(own) == main_key(keys))
             };
-            if !down.iter().any(|keys| goes_up(keys)) {
+            if !down.iter().any(&goes_up) {
                 continue;
             }
             let left: Vec<&str> = down.iter().copied().filter(|keys| !goes_up(keys)).collect();
