@@ -1246,8 +1246,28 @@ export const WorkflowPicture: React.FC<Props> = ({
     point();
   };
 
+  /** What a press on the frame itself is on. A scroll bar macOS lays over the
+   * picture, for a while after it scrolled, has the browser give every press
+   * there to the frame: it is on the "+", the box or the circle one sees. */
+  const underBar = (el: HTMLElement, press: React.PointerEvent): Element => {
+    const { clientX: x, clientY: y } = press;
+    for (const plus of el.querySelectorAll("[data-add-exit]")) {
+      const lies = plus.getBoundingClientRect();
+      if (x >= lies.left && x < lies.right && y >= lies.top && y < lies.bottom)
+        return plus;
+    }
+    const part = partThere(press);
+    const mark =
+      part?.kind === "box"
+        ? `[data-box="${part.k}"]`
+        : part?.kind === "circle" && `[data-state="${part.id}"]`;
+    return (mark && el.querySelector(mark)) || el;
+  };
+
   /** What `target` is a place of: a box, a circle or neither. */
   const pickAt = (target: EventTarget | null) => {
+    if (target instanceof HTMLElement && target.dataset.addExit !== undefined)
+      return target.click();
     if (!onPick || !(target instanceof Element)) return;
     const marked = target.closest("[data-box],[data-state]");
     const k = marked?.getAttribute("data-box");
@@ -1383,7 +1403,7 @@ export const WorkflowPicture: React.FC<Props> = ({
               y: event.clientY,
               left: el.scrollLeft,
               top: el.scrollTop,
-              target: event.target,
+              target: event.target === el ? underBar(el, event) : event.target,
               moved: false,
             };
             pointerPresses();
