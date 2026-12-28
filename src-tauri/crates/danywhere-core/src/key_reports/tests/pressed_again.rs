@@ -26,7 +26,7 @@ fn held_on_the_release_is_the_one_that_was_missing() {
         up(5_060, "shift+f2"),
     ];
     assert_eq!(
-        events(Again::HeldOn, &given),
+        events(Again::TheMissingRelease, &given),
         [F2[0], F2[1], "5060 release f2"]
     );
 }
@@ -57,6 +57,7 @@ fn the_lost_release_comes_first_once_the_key_was_quiet() {
 fn a_repeat_is_no_press_however_long_the_key_is_held() {
     for again in [
         Again::HeldOn,
+        Again::TheMissingRelease,
         Again::ReleaseFirst { after_ms: QUIET_MS },
         Again::AtItsRelease,
         Again::Anew,
@@ -175,9 +176,10 @@ fn a_release_noticed_with_the_next_press_is_one() {
         assert_eq!(told(true, Waits::Short, next), both(next));
         assert_eq!(told(true, Waits::No, next), both(next));
     }
-    // Pressed again, the key that holds the recording holds it on.
+    // Pressed again, the key that holds the recording holds it on; another
+    // combination on it was pressed for that recording, which is over.
     assert_eq!(told(true, Waits::Long, "ctrl+f1"), held_on);
-    assert_eq!(told(true, Waits::Long, "f1"), both("f1"));
+    assert_eq!(told(true, Waits::Long, "f1"), alone);
 }
 
 /// A key let go of, by a cancel or an end, goes up as any other: a press right
