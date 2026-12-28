@@ -269,3 +269,23 @@ fn where_each_press_counts_none_takes_a_release_back() {
         }
     }
 }
+
+#[test]
+fn before_its_hold_time_too_a_key_can_go_up_only_by_itself() {
+    for (only, ends) in [(true, "250"), (false, "120")] {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.only_its_own_release(only);
+        reports.set_waits([("ctrl+space", Waits::Short)]);
+        for report in [
+            down(0, "ctrl+space"),
+            down(60, "ctrl+shift+space"),
+            up(120, "ctrl+shift+space"),
+            up(250, "ctrl+space"),
+        ] {
+            reports.report(report);
+        }
+        let events = take(&mut reports, 1_000, None);
+        assert_eq!(events[1], format!("{ends} release ctrl+space"));
+        assert_eq!(events.len(), 2, "{events:?}");
+    }
+}

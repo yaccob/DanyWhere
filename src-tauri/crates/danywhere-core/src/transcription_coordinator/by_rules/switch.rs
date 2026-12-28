@@ -246,7 +246,9 @@ impl ByRules {
             // only slips; one that only asks for it is let go of and pressed.
             let waiting = matches!(self.orders.recorder(), Recorder::Waits(_));
             self.reports.passes_over_noticed(instructs || waiting);
-            let holds = waiting && self.is_held();
+            let held = self.records() && self.is_held();
+            self.reports.only_its_own_release(held);
+            let holds = waiting && held;
             self.reports.each_press_counts(waiting && !holds);
             let goes_on = |keys: &str| {
                 let mut down = self.place.down.iter();
