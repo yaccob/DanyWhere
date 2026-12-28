@@ -56,7 +56,7 @@ mod sequences;
 #[path = "side_by_side/setups.rs"]
 mod setups;
 #[path = "side_by_side/today.rs"]
-mod today;
+pub(super) mod today;
 #[path = "side_by_side/told.rs"]
 mod told;
 #[path = "side_by_side/way_back.rs"]

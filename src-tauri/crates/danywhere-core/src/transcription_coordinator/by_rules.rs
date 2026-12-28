@@ -42,7 +42,7 @@ pub(super) mod decided_by;
 mod outside;
 use outside::Own;
 mod switch;
-use switch::Homes;
+use switch::{at_the_origin, Homes};
 mod tells;
 
 /// Before the first moment it counts from, so that a key's stamp a little
@@ -309,7 +309,9 @@ impl ByRules {
         match heard {
             Heard::Key { keys, what } => {
                 if let What::Down(down) = what {
-                    let is_it = |held: &String| crate::key_sides::same_press(held, &keys);
+                    // Also as part of another combination, which the library
+                    // may not hold back.
+                    let is_it = |held: &String| crate::workflow::keys::same_key(held, &keys);
                     self.held_back.retain(|held| !is_it(held));
                     if down.hold_reported {
                         self.held_back.push(keys.clone());
@@ -386,7 +388,7 @@ impl ByRules {
     fn is_locked(&self) -> bool {
         let held = self.runs.as_ref().is_some_and(|runs| runs.held);
         let is_down = self.place.down.iter().any(|down| down.began);
-        !(held && is_down && self.is_held())
+        !(held && is_down)
     }
 
     /// Whether a key holds the recording: letting go of the keys down, now
@@ -515,6 +517,10 @@ impl ByRules {
                     self.happens(&Happening::Fail, now, effects);
                 }
             }
+            Heard::NotCut if self.own.is_some() => {
+                let nr = self.own.as_mut().and_then(Own::not_cut);
+                nr.into_iter().for_each(|nr| self.orders.not_cut(nr));
+            }
             Heard::NotCut => {
                 if let Some(runs) = &self.runs {
                     self.orders.not_cut(runs.nr);
@@ -557,6 +563,12 @@ impl ByRules {
             exit.is_some_and(|exit| self.orders.meets(&self.actions(exit)) == Meets::BreaksOff)
         };
         if answer.taken.iter().any(breaks_off) {
+            self.orders.give_up_waiting();
+            answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
+        } else if answer.acts.is_empty()
+            && answer.place.state == self.place.state
+            && pressed(event).is_some_and(|keys| self.takes_back(&ready, keys))
+        {
             self.orders.give_up_waiting();
             answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
         }
@@ -616,6 +628,20 @@ impl ByRules {
                 }
         };
         exits.find(same).and_then(|exit| ready.starts(exit))
+    }
+
+    /// Whether a press of `keys`, which does nothing where the run is, takes
+    /// the start back that waits: where that was asked for, the press asks for
+    /// the same one (`heard_while_waiting`).
+    fn takes_back(&self, ready: &Ready, keys: &str) -> bool {
+        if !matches!(self.orders.recorder(), Recorder::Waits(_)) {
+            return false;
+        }
+        let there = at_the_origin(&self.place);
+        let exit = ready.evaluator.pressed_exit(&there, keys, |_| false);
+        exit.is_some_and(|exit| {
+            ready.starts(exit).is_some() && self.orders.meets(&self.actions(exit)) == Meets::Taken
+        })
     }
 
     /// `exit` with its steps, as the queue takes it.

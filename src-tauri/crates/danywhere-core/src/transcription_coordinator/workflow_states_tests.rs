@@ -8,6 +8,7 @@
 //! library, or with the rules of one where the others differ.
 
 use std::collections::BTreeMap;
+use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 
 use super::today::HOLD_MS;
@@ -43,81 +44,24 @@ impl Shared {
     pub(super) fn app(&self) -> std::sync::MutexGuard<'_, App> {
         self.0.lock().unwrap()
     }
-    fn did(&self, what: String) {
-        self.app().did.push(what);
+    pub(super) fn did(&self, what: String) {
+        self.app().does(&what);
+        self.app().did.push(what.clone());
+        self.breaks_at(&what);
+    }
+    /// Panics where a test says so, once.
+    pub(super) fn breaks_at(&self, what: &str) {
+        let breaks = self.app().breaks.take_if(|at| what.starts_with(*at));
+        assert!(breaks.is_none(), "as the test asked: {what}");
     }
     /// A start: whether the microphone opens.
-    fn opens(&self, what: &str) -> bool {
+    pub(super) fn opens(&self, what: &str) -> bool {
         self.did(what.to_string());
         let opens = self.app().opens;
         if !opens {
             self.did(REFUSED.to_string());
         }
         opens
-    }
-}
-
-impl EffectRunner for Shared {
-    fn start(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
-        self.opens("start_recording")
-    }
-    fn start_instruction(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
-        self.opens("start_instruction")
-    }
-    fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
-        self.did("start_instruction".into());
-        true
-    }
-    fn start_secret(&mut self, _binding_id: &str, _hotkey: &str) -> bool {
-        self.opens("start_secret")
-    }
-    fn reveal(&mut self, _binding_id: &str) -> bool {
-        self.did("reveal_recording".into());
-        true
-    }
-    fn stop(&mut self, _binding_id: &str, _hotkey: &str, end: &EndChoice) {
-        self.did(format!("stop_recording as {end:?}"));
-    }
-    fn discard(&mut self, _binding_id: &str) {
-        self.did("discard_recording".into());
-    }
-    fn cancel(&mut self, cancelling: &Cancelling) {
-        self.did(if cancelling.recording {
-            "cancel the recording".into()
-        } else {
-            "cancel".into()
-        });
-    }
-    fn phase(&mut self, _phase: RecordingPhase) {}
-    fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
-        if let Some(shown) = PhaseChange::between(from, to).recording_shown {
-            let mut app = self.app();
-            app.recording = shown;
-            app.sync();
-        }
-    }
-    fn roles(&mut self, binding_id: &str) -> Roles {
-        let mut app = self.app();
-        let (kept, keys) = (app.kept(), app.keys());
-        crate::workflow::roles::roles(&kept, &keys, binding_id)
-    }
-    fn workflow(&mut self) -> Option<Arc<Kept>> {
-        Some(self.app().kept())
-    }
-    fn workflow_layer(&mut self) -> Option<String> {
-        Some(self.app().layer_name())
-    }
-    fn workflow_followed(&mut self, followed: Option<Followed>) {
-        let mut app = self.app();
-        if app.followed != followed {
-            app.followed = followed;
-            app.sync();
-        }
-    }
-    fn stands(&mut self, standing: &Standing) {
-        let mut app = self.app();
-        app.standing = standing.clone();
-        app.sync();
     }
 }
 
@@ -152,6 +96,8 @@ pub(super) struct Desk {
     pub shared: Shared,
     pub state: CoordinatorState,
     pub reported: Reported,
+    /// The board of whichever decides, for whoever asks from outside.
+    pub board: PhaseBoard,
     /// The run by the rules, where it decides instead of the coordinator.
     pub control: Option<Box<super::super::by_rules::control::Control<Shared>>>,
     t0: Instant,
@@ -178,10 +124,12 @@ impl Desk {
         let mut app = App::new(settings, platform, library);
         assert!(app.kept().runs, "the workflow runs");
         let shared = Shared::of(app);
+        let board = PhaseBoard::default();
         let desk = Self {
             shared,
             state: CoordinatorState::new(),
-            reported: Reported::default(),
+            reported: Reported::on(board.clone()),
+            board,
             control: None,
             // Behind the real clock, which some steps still read.
             t0: Instant::now() - Duration::from_secs(1800),
@@ -213,13 +161,41 @@ impl Desk {
         desk
     }
 
-    fn at(&self) -> Instant {
+    pub(super) fn at(&self) -> Instant {
         self.t0 + Duration::from_millis(self.now)
     }
 
     fn take(&mut self, step: Step) {
-        let mut runner = Shared(self.shared.0.clone());
         let at = self.at();
+        self.shared.app().told.now = self.now;
+        let breaks = self.shared.app().breaks.is_some();
+        let steps = catch_unwind(AssertUnwindSafe(|| self.steps(step, at)));
+        match steps {
+            Err(panic) if !breaks => resume_unwind(panic),
+            Err(_) => self.recovers(),
+            Ok(()) => {}
+        }
+        // A pass of the shortcuts that finds another workflow's keys to apply
+        // than the run's says so (`profile_sync::tell_the_rules`), as once the
+        // held key went; a run that stays in its own for now asks for no other.
+        while self.control.is_some() {
+            let kept = self.shared.app().kept();
+            let before = self.shared.app().standing.clone();
+            if before.keys_are_of(&kept) {
+                break;
+            }
+            self.steps(Step::Command(Command::WorkflowChanged), at);
+            if self.shared.app().standing == before {
+                break;
+            }
+        }
+        if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
+            self.finish();
+        }
+    }
+
+    fn steps(&mut self, step: Step, at: Instant) {
+        let mut runner = Shared(self.shared.0.clone());
         if let Some(control) = &mut self.control {
             control.runner = runner;
             let command = match step {
@@ -231,8 +207,14 @@ impl Desk {
             self.reported.beside.clock = Some(at);
             handle_step(&mut runner, &mut self.state, &mut self.reported, step);
         }
-        if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
-            self.finish();
+    }
+
+    /// As the thread does after a step that panicked.
+    fn recovers(&mut self) {
+        let mut runner = Shared(self.shared.0.clone());
+        match &mut self.control {
+            Some(control) => control.recover(),
+            None => recover_after_panic(&mut runner, &mut self.state, &mut self.reported),
         }
     }
 
@@ -454,8 +436,8 @@ impl Desk {
     pub(super) fn profile(&mut self, layer: Option<&str>) {
         {
             let mut app = self.shared.app();
-            app.layer = layer.map(str::to_string);
-            app.sync();
+            app.front = layer.map(str::to_string);
+            app.follow_keys();
         }
         self.command(Command::WorkflowChanged);
         self.until(self.now);
@@ -1772,7 +1754,7 @@ fn any_order_of_the_keys(rounds: usize) {
                             desk.until(desk.now + HOLD_MS + 10);
                         }
                         14 => {
-                            let to = desk.shared.app().layer.is_none().then_some(WORK);
+                            let to = desk.shared.app().front.is_none().then_some(WORK);
                             said.push(format!("profile {to:?}"));
                             desk.profile(to);
                         }

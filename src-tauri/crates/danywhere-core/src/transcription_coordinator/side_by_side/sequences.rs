@@ -230,6 +230,7 @@ pub(super) fn fast(
             Whose::Users => {
                 let mut groups = fast_with(&setup);
                 groups.insert(1, fast_with_another_app(&setup));
+                groups.insert(2, end_keys_once_more(&setup));
                 groups
             }
             Whose::Example => fast_at_the_example(&setup),
@@ -428,6 +429,30 @@ fn fast_with_another_app(setup: &Arc<Setup>) -> Group {
     }
 }
 
+/// The user's end keys, each pressed again right after it ended a dictation:
+/// with a modifier held on, the plain key must not start one by itself.
+fn end_keys_once_more(setup: &Arc<Setup>) -> Group {
+    let mut sequences = Vec::new();
+    for keys in ["return", "shift+return", "shift+space", "ctrl+return"] {
+        for gap in GAPS {
+            for finished in ["", "1061 finished, "] {
+                let when = if finished.is_empty() {
+                    "at work"
+                } else {
+                    "worked through"
+                };
+                let name = format!("{keys} ends, and once more {gap} ms later, {when}");
+                let words = format!("0 press $key, 60 release $key, 1000 press {keys}, 1060 release {keys}, {finished}{} press {keys}, {} release {keys}, 2000 finished", 1062 + gap, 1100 + gap);
+                sequences.push(sequence(setup, &name, &words));
+            }
+        }
+    }
+    Group {
+        name: "an end key once more",
+        sequences,
+    }
+}
+
 fn fast_at_the_example(example: &Arc<Setup>) -> Vec<Group> {
     let mut switching = Vec::new();
     let mut overlapping = Vec::new();
@@ -475,6 +500,20 @@ fn fast_at_the_example(example: &Arc<Setup>) -> Vec<Group> {
             format!("0 press alt+space, 100 release alt+space, 500 press space, {} release space, {} press space, 600 release space, {} press space, {} release space, 1500 press space, 1530 release space, 2000 finished", 500 + ms, 500 + 2 * ms, 600 + ms, 600 + 2 * ms),
         );
     }
+    let ends = shift_space_ends(example.platform, example.library);
+    let mut again = Vec::new();
+    for gap in GAPS {
+        for finished in ["", "1061 finished, "] {
+            let when = if finished.is_empty() {
+                "at work"
+            } else {
+                "worked through"
+            };
+            let name = format!("Shift+Space ends, and once more {gap} ms later, {when}");
+            let words = format!("0 press alt+space, 60 release alt+space, 500 press space, 560 release space, 1000 press shift+space, 1060 release shift+space, {finished}{} press shift+space, {} release shift+space, 2000 finished", 1062 + gap, 1100 + gap);
+            again.push(sequence(&ends, &name, &words));
+        }
+    }
     let at_work = switching.iter().map(behind_another).collect();
     vec![
         Group {
@@ -484,6 +523,10 @@ fn fast_at_the_example(example: &Arc<Setup>) -> Vec<Group> {
         Group {
             name: "the same while the last dictation is worked on",
             sequences: at_work,
+        },
+        Group {
+            name: "the end key once more",
+            sequences: again,
         },
         Group {
             name: "the modifier goes up first",
@@ -831,7 +874,7 @@ pub(super) fn meant(
         one("20", &new, "it breaks while one is worked on, and the next is begun before that one's end", &format!("{AT_WORK}, 1200 breaks, 1500 press $key, 1560 release $key, 2000 finished, 3000 press $key, 3060 release $key, 4000 press $key, 4060 release $key")),
         one("16", &undrawn, "held on, and let go of", "0 press ctrl+x, 1000 release ctrl+x, 5000 press v, 5060 release v, 6000 press ctrl+space, 6060 release ctrl+space, 7000 finished"),
         one("18", &new, "a tap, and another 20 ms after it", "0 press $key, 30 release $key, 50 press $key, 80 release $key, 1000 cancel"),
-        one("F", &option_and_space(platform, library), "the key that switches is reported again 5 ms after its release", "0 press alt+space, 100 release alt+space, 105 press alt+space, 110 release alt+space"),
+        one("24", &option_and_space(platform, library), "the key that switches is reported again 5 ms after its release", "0 press alt+space, 100 release alt+space, 105 press alt+space, 110 release alt+space"),
         one("21", &option_and_space(platform, library), "Option goes up first, and Space is reported", "0 press alt+space, 100 press space, 700 release space, 1500 press space, 1530 release space, 2000 finished"),
         one("17", &once_held, "held past its hold time", "0 press ctrl+f8, 1000 release ctrl+f8, 1500 press $key, 1560 release $key, 2000 finished"),
         one("13", &release, "a start at a release, and its end key within 50 ms", "0 press ctrl+f8, 500 release ctrl+f8, 520 press $key, 580 release $key, 1500 finished"),

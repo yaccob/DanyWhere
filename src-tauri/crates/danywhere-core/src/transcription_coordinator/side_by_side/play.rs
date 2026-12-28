@@ -262,6 +262,9 @@ pub(super) fn differences(
             one(today) != one(new)
         });
         let Some(at) = differs else { continue };
+        let records = today
+            .get(at)
+            .is_some_and(|one| one.stands.records.is_some());
         let (today_s, new_s) = (today.get(at).cloned(), new.get(at).cloned());
         let event = today_s
             .as_ref()
@@ -272,7 +275,7 @@ pub(super) fn differences(
             event,
             today: today_s,
             new: new_s,
-            meant: meant::meant(setup, events, today, event, of),
+            meant: meant::meant(setup, events, today, (event, records), of),
         });
     }
     found
