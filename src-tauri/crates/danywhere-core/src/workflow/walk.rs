@@ -181,6 +181,19 @@ impl Walk {
         walk
     }
 
+    /// The states as they are come to: rest as it begins, and every one an
+    /// exit leads to. One only a key brings that goes up where no exit waits
+    /// for it is what became of a state while it lasted.
+    pub fn come_to(&self) -> HashSet<usize> {
+        let ways = self.edges.iter().zip(&self.by);
+        let by_exits = ways.flat_map(|(tos, by)| tos.iter().zip(by));
+        by_exits
+            .filter(|(_, exit)| exit.is_some())
+            .map(|(to, _)| *to)
+            .chain([0])
+            .collect()
+    }
+
     /// The states from which rest is reached by the ways that count alone,
     /// each asked for by the place of its state and the exit it takes (`by`);
     /// [`Self::reaching`] where every one does.

@@ -81,7 +81,9 @@ impl From<Recording> for StatePhase {
     }
 }
 
-/// Every state of `workflow`, rest first, with the keys down in it.
+/// Every state of `workflow`, rest first, with the keys down in it as it is
+/// come to: one whose release has no exit there yet is down there all the
+/// same, so that its release is what the page proposes next.
 pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
     let evaluator = Evaluator::of(workflow);
     let walk = Walk::of(workflow);
@@ -111,7 +113,9 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
     for (keys, walk) in walks(workflow) {
         let mut times: HashMap<u32, usize> = HashMap::new();
         let mut found: HashMap<(u32, usize), Found> = HashMap::new();
-        for state in &walk.states {
+        let come_to = walk.come_to();
+        let walked = walk.states.iter().enumerate();
+        for (_, state) in walked.filter(|(at, _)| come_to.contains(at)) {
             *times.entry(state.circle).or_default() += 1;
             for (name, passed) in &state.held {
                 if !same_key(name, keys) {
