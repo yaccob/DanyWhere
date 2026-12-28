@@ -243,6 +243,8 @@ pub struct KeyReports {
     passes_over_noticed: bool,
     /// [`Self::each_press_counts`].
     each_press_counts: bool,
+    /// [`Self::only_its_own_release`].
+    only_its_own_release: bool,
     /// What the releases of the keys down wait for in the state the workflow
     /// is in. Until somebody says it, each waits [`GRACE_MS`] or for the press
     /// of another key.
@@ -371,6 +373,7 @@ impl KeyReports {
             waits_though_held_back: false,
             passes_over_noticed: false,
             each_press_counts: false,
+            only_its_own_release: false,
             waits: None,
             waiting: VecDeque::new(),
             down: Vec::new(),
@@ -418,6 +421,13 @@ impl KeyReports {
     /// takes it back. One too few would begin a dictation nobody wants any more.
     pub fn each_press_counts(&mut self, each: bool) {
         self.each_press_counts = each;
+    }
+
+    /// Whether a key that is down goes up only with its own combination, and not
+    /// with one with modifiers more reported meanwhile, also where its release
+    /// ends nothing yet: before the hold time of a key that holds a recording.
+    pub fn only_its_own_release(&mut self, only: bool) {
+        self.only_its_own_release = only;
     }
 
     /// Whether a press at `at_ms` came with such a release, at `up_ms`, of a key
@@ -862,7 +872,8 @@ impl KeyReports {
                 // reported meanwhile.
                 let key = &self.down[index];
                 let other = key.others.iter().position(|other| *other == keys);
-                if let Some(other) = other.filter(|_| self.waits(key) == Some(Waits::Long)) {
+                let only = self.only_its_own_release || self.waits(key) == Some(Waits::Long);
+                if let Some(other) = other.filter(|_| only) {
                     let key = &mut self.down[index];
                     key.others.remove(other);
                     key.passes_over = None;
