@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::*;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
+use crate::workflow::keys::same_key;
 use crate::workflow::model::{Exit, OTHER_KEY};
 
 /// Every row of so many events is played, fewer in a large workflow, where
@@ -99,7 +100,8 @@ fn workflows(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(Str
     let end = exits
         .iter()
         .find(|exit| {
-            exit.phase == "text" && exit.on == "press" && exit.to == 0 && exit.end.is_some()
+            let ends = exit.on == "press" && rests(&exits, exit.to);
+            exit.phase == "text" && ends && exit.end.is_some()
         })
         .unwrap()
         .clone();
@@ -234,12 +236,24 @@ fn first_difference(
             if did.taken.iter().any(|exit| removed.contains(exit)) {
                 continue;
             }
-            let does = other.step(&place, &event, at);
+            let mut does = other.step(&place, &event, at);
             // A circle whose only exits left are releases lets go of its keys
             // for a press it has no exit for (`waits_for_releases_only`).
             let its_own = |exit: &Exit| removed.contains(&exit.id) && exit.from == place.state;
             if does.let_go != did.let_go && before.exits.iter().any(its_own) {
                 continue;
+            }
+            // A key a state ignores belongs to the app in front once no box
+            // does anything with it any more.
+            let presses_it = |exit: &Exit| {
+                let keys = exit.keys.as_deref().unwrap_or_default();
+                let pressed =
+                    matches!(&event, Happening::Press(pressed) if same_key(pressed, keys));
+                exit.on == On::Press && removed.contains(&exit.id) && pressed
+            };
+            let ignored = did.acts.is_empty() && did.place.state == place.state;
+            if ignored && does.to_app && before.exits.iter().any(presses_it) {
+                does.to_app = did.to_app;
             }
             // Where a cancel leads goes by the releases of the circle the
             // recording began in, and one of those is gone.
@@ -343,11 +357,14 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     if next.read_again() != serde_json::to_value(&next.settings).unwrap() {
         say("read again, it is another".to_string());
     }
+    // What only waited for the keys of an end goes with its box, untold.
+    let waiting = waits(&before);
     let left = |id: &String| after.exits.iter().any(|exit| exit.id == *id);
     let went: Vec<&Exit> = before
         .exits
         .iter()
         .filter(|exit| !removed.contains(&exit.id) && !left(&exit.id))
+        .filter(|exit| !waiting.contains(&exit.from))
         .collect();
     let ids: BTreeSet<String> = went.iter().map(|exit| exit.id.clone()).collect();
     let says: BTreeSet<String> = match &done.told {
@@ -363,7 +380,7 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     };
     let mut lost = before.circle_numbers();
     lost.sort_unstable();
-    lost.retain(|circle| !after.circle_numbers().contains(circle));
+    lost.retain(|circle| !after.circle_numbers().contains(circle) && !waiting.contains(circle));
     if circles != lost {
         say(format!("told the circles {circles:?}, went {lost:?}"));
     }
