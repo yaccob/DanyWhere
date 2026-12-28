@@ -939,6 +939,41 @@ fn a_dictation_held_on_the_main_key_of_the_one_before_ends_with_its_release() {
     assert_eq!(differ, 0);
 }
 
+/// A service starts a dictation, which belongs to no workflow: ⌃⇥ goes on to
+/// its instruction as ⇥ does, where ⌃Space holds one, and the keys end it that
+/// end any.
+#[test]
+fn a_service_s_dictation_hears_the_keys_of_one_in_the_workflow() {
+    const LINES: [&str; 8] = [
+        "ctrl+tab space",
+        "+ctrl+tab wait -ctrl+tab",
+        "tab ctrl+tab return",
+        "shift+tab shift+return",
+        "alt+tab space",
+        "ctrl+space ctrl+f7 space",
+        "ctrl+return space",
+        "return worked ctrl+space ctrl+tab space",
+    ];
+    let differ = on_each("a service's dictation", the_user_s, |desk, found| {
+        for line in LINES {
+            let mut both = Both::at(desk, KEYS_ALONE);
+            both.each(|desk| {
+                desk.until(desk.now + 90);
+                desk.command(Command::StartLocked {
+                    binding_id: "start_key:start".to_string(),
+                });
+            });
+            let done = read(line);
+            done.iter().for_each(|does| both.does(does));
+            found.sequences += 1;
+            if let Some(what) = both.differ() {
+                found.differs(format!("{what}, {line}"), &done);
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
 /// Two start keys while a dictation is worked on, the factory's and one drawn:
 /// the first one's start waits, and the other one does nothing.
 #[test]
