@@ -274,13 +274,18 @@ fn the_keys_in_use(found: &mut Found, longest: usize, most: usize, by_chance: us
     }
 }
 
-/// The dangerous places on one computer.
-fn the_dangerous_places(found: &mut Found, platform: KeyPlatform, library: KeyboardImplementation) {
+/// The dangerous places on one computer, or each `nth` of them.
+fn the_dangerous_places(
+    found: &mut Found,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    nth: usize,
+) {
     // Beside each other, those of one workflow made once.
     let mut known: Vec<(Arc<Setup>, Both)> = Vec::new();
     let first = sequences::first(platform, library).iter();
     let places = first.chain(sequences::dangerous(platform, library));
-    for sequence in places.flat_map(|one| &one.sequences) {
+    for sequence in places.flat_map(|one| &one.sequences).step_by(nth) {
         let setup = &sequence.setup;
         let at = known.iter().position(|(of, _)| Arc::ptr_eq(of, setup));
         let at = at.unwrap_or_else(|| {
@@ -298,9 +303,9 @@ fn the_keys_in_use_and_the_dangerous_places_do_as_before() {
     found.are_alike("the keys in use", 700);
     let mut found = Found::default();
     for (platform, library) in SYSTEMS.into_iter().zip(LIBRARIES.into_iter().cycle()) {
-        the_dangerous_places(&mut found, platform, library);
+        the_dangerous_places(&mut found, platform, library, NTH);
     }
-    found.are_alike("the dangerous places", 300);
+    found.are_alike("the dangerous places", 300 / NTH);
 }
 
 /// ⌃F1 begins a dictation, ⌃F2 is a hold key and ends one that runs on, as
@@ -365,7 +370,7 @@ fn every_workflow_does_as_before_at_length() {
     let mut found = Found::default();
     for platform in SYSTEMS {
         for library in LIBRARIES {
-            the_dangerous_places(&mut found, platform, library);
+            the_dangerous_places(&mut found, platform, library, 1);
         }
     }
     found.are_alike("the dangerous places", 1_000);
@@ -382,8 +387,9 @@ fn every_workflow_does_as_before_at_length() {
     assert!(own > 500 && of_lists > 100, "{own}, {of_lists}");
 }
 
-/// Of the workflows of the tests, every so many are read in every run, the
-/// others at length only; no system and no library comes round with it.
+/// Of the dangerous places and of the workflows of the tests, every so many
+/// are played or read in every run, the others at length only; no system and
+/// no library comes round with it.
 const NTH: usize = 5;
 
 /// Whether the lists of the defaults of `settings` say all of its workflow.
