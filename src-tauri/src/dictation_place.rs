@@ -320,7 +320,9 @@ fn ask<T>(
         chosen.as_ref().map(|chosen| chosen.link()),
         &SelectedModel {
             id,
-            name: name.as_deref().unwrap_or(id),
+            name: name
+                .as_deref()
+                .unwrap_or(danywhere_core::model_choice::model_of(id)),
             files_here,
             files_idle: files && !runs_here,
         },

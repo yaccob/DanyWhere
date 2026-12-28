@@ -1,0 +1,65 @@
+# A key goes down at 0, another app comes to the front, the key goes up. What
+# today's flow makes of it, as side_by_side/proof.rs plays it, which writes this
+# file anew with DANYWHERE_WRITE_SEQUENCES=1. The hold time is 300 ms, that of
+# the profile "longer hold time" 1500 ms. "text": the dictation ends with its
+# text; "runs on": it still records a second later; "dropped": nothing comes of it.
+
+## the factory's key, the change at 1000, up after it by
+profile there                                     20     100     200     199     201     299     301     600
+other end, macos                                text    text    text    text    text    text    text    text
+other end, windows                              text    text    text    text    text    text    text    text
+other end, linux                                text    text    text    text    text    text    text    text
+other keys, macos                               text    text    text    text    text    text    text    text
+other keys, windows                             text    text    text    text    text    text    text    text
+other keys, linux                               text    text    text    text    text    text    text    text
+same workflow, macos                            text    text    text    text    text    text    text    text
+same workflow, windows                          text    text    text    text    text    text    text    text
+same workflow, linux                            text    text    text    text    text    text    text    text
+longer hold time, macos                         text    text    text    text    text    text    text    text
+longer hold time, windows                       text    text    text    text    text    text    text    text
+longer hold time, linux                         text    text    text    text    text    text    text    text
+
+## the factory's key, the change at 100, up after it by
+profile there                                     20     100     200     199     201     299     301     600
+other end, macos                             runs on runs on    text runs on    text    text    text    text
+other end, windows                           runs on runs on    text runs on    text    text    text    text
+other end, linux                             runs on runs on    text runs on    text    text    text    text
+other keys, macos                            runs on runs on    text runs on    text    text    text    text
+other keys, windows                          runs on runs on    text runs on    text    text    text    text
+other keys, linux                            runs on runs on    text runs on    text    text    text    text
+same workflow, macos                         runs on runs on    text runs on    text    text    text    text
+same workflow, windows                       runs on runs on    text runs on    text    text    text    text
+same workflow, linux                         runs on runs on    text runs on    text    text    text    text
+longer hold time, macos                      runs on runs on    text runs on    text    text    text    text
+longer hold time, windows                    runs on runs on    text runs on    text    text    text    text
+longer hold time, linux                      runs on runs on    text runs on    text    text    text    text
+
+## a key that only holds, the change at 1000, up after it by
+profile there                                     20     100     200     199     201     299     301     600
+other end, macos                                text    text    text    text    text    text    text    text
+other end, windows                              text    text    text    text    text    text    text    text
+other end, linux                                text    text    text    text    text    text    text    text
+other keys, macos                               text    text    text    text    text    text    text    text
+other keys, windows                             text    text    text    text    text    text    text    text
+other keys, linux                               text    text    text    text    text    text    text    text
+same workflow, macos                            text    text    text    text    text    text    text    text
+same workflow, windows                          text    text    text    text    text    text    text    text
+same workflow, linux                            text    text    text    text    text    text    text    text
+longer hold time, macos                         text    text    text    text    text    text    text    text
+longer hold time, windows                       text    text    text    text    text    text    text    text
+longer hold time, linux                         text    text    text    text    text    text    text    text
+
+## a key that only holds, the change at 100, up after it by
+profile there                                     20     100     200     199     201     299     301     600
+other end, macos                             dropped dropped    text dropped    text    text    text    text
+other end, windows                           dropped dropped    text dropped    text    text    text    text
+other end, linux                             dropped dropped    text dropped    text    text    text    text
+other keys, macos                            dropped dropped    text dropped    text    text    text    text
+other keys, windows                          dropped dropped    text dropped    text    text    text    text
+other keys, linux                            dropped dropped    text dropped    text    text    text    text
+same workflow, macos                         dropped dropped    text dropped    text    text    text    text
+same workflow, windows                       dropped dropped    text dropped    text    text    text    text
+same workflow, linux                         dropped dropped    text dropped    text    text    text    text
+longer hold time, macos                      dropped dropped    text dropped    text    text    text    text
+longer hold time, windows                    dropped dropped    text dropped    text    text    text    text
+longer hold time, linux                      dropped dropped    text dropped    text    text    text    text

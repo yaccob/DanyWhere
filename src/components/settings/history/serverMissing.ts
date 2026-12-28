@@ -7,7 +7,7 @@
 // does now: an entry from before has none, and none is guessed.
 import type { HistoryEntry } from "@/bindings";
 import type { Translate } from "@/lib/displayNames";
-import { reasonSentence, signInHelps } from "@/lib/serverNeeded";
+import { reasonPage, reasonSentence } from "@/lib/serverNeeded";
 
 /** Why the server didn't write the entry's text, by the reason's id; a kind
  * this app doesn't know reads as unknown where it is said. */
@@ -24,8 +24,11 @@ export const missingText = (t: Translate, missing: ServerMissing): string =>
     reason: reasonSentence(t, missing),
   });
 
-/** Its button's label: it opens the page Server, where one signs in. */
+/** Its button's label. */
 export const missingButton = (missing: ServerMissing): string =>
-  signInHelps(missing)
-    ? "errors.serverNeededSignIn"
-    : "errors.serverDidNotTranscribeOpen";
+  reasonPage(missing).label;
+
+/** The page the button opens: Server, where one signs in, or Models where
+ * the model chosen for this computer isn't on it. */
+export const missingPage = (missing: ServerMissing) =>
+  reasonPage(missing).location;

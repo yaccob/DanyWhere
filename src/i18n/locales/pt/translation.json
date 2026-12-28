@@ -8,6 +8,8 @@
     "openHistory": "Abrir Histórico",
     "unloadModel": "Descarregar modelo",
     "model": "Modelo",
+    "modelOnServer": "{{model}} (no servidor)",
+    "modelHere": "{{model}} (neste computador)",
     "quit": "Sair",
     "cancel": "Cancelar",
     "secureInputWarning": "⚠ Atalhos bloqueados pelo Secure Input",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}: ditado neste computador (modelo {{model}})",
     "waitsInHistory": "⚠ {{reason}}: os ditados aguardam no Histórico",
     "reasonNoServer": "Nenhum servidor configurado",
+    "reasonNotHere": "Modelo de fala não está neste computador",
     "reasonNotSignedIn": "Sessão do servidor encerrada",
     "reasonSignInExpired": "Login no servidor expirado",
     "reasonSignInMisconfigured": "Login no servidor mal configurado",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}. Os modelos que ele oferece aparecem aqui assim que voltar a responder.",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "Também neste computador. Se o servidor não responder, este computador transcreve.",
+      "staysHere": "Sua voz fica neste computador.",
       "downloadAlso": "Baixar {{name}} também neste computador",
       "serverOnlyHere": "Os modelos de fala que já estão neste computador não funcionam mais aqui. Você pode excluí-los.",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}} ({{chosenBy}}): este computador transcreve, porque não há conexão com o servidor.",
           "notOffered": "{{model}} ({{chosenBy}}): este computador transcreve, porque o servidor não oferece este modelo.",
           "notAsked": "{{model}} ({{chosenBy}}): este computador transcreve, porque é um arquivo de modelo seu, que nenhum servidor conhece.",
+          "chosenHere": "{{model}} ({{chosenBy}}): este computador transcreve, porque o modelo foi escolhido para este computador.",
           "profile": "perfil “{{name}}”"
         },
         "lastTitle": "Último ditado",
@@ -2996,12 +3001,9 @@
         "finishText": "concluir a gravação do texto",
         "startInstruction": "iniciar a gravação da instrução",
         "finishInstruction": "concluir a gravação da instrução",
-        "textRuns": "a gravação do texto continua",
-        "instructionRuns": "a gravação da instrução continua",
         "postProcess": "pós-processar",
-        "postProcessWith": "pós-processar com “{{prompt}}”",
-        "postProcessInstruction": "pós-processar com a instrução",
-        "postProcessInstructionWith": "pós-processar com a instrução e “{{prompt}}”",
+        "withInstruction": "com a instrução",
+        "withPrompt": "com “{{prompt}}”",
         "withEarlier": "com ditados anteriores",
         "withoutEarlier": "sem ditados anteriores",
         "insert": "inserir",
@@ -3034,7 +3036,7 @@
         "larger": "Maior",
         "fit": "Ajustar à largura",
         "percent": "{{percent}} %",
-        "help": "Arrasta ou desloca para mover; Ctrl e a roda, um gesto de pinça, + e − mudam o tamanho; 0 ajusta à largura."
+        "help": "Arrasta ou desloca para mover; {{ctrl}} e a roda, um gesto de pinça, + e − mudam o tamanho; 0 ajusta à largura."
       },
       "list": {
         "title": "Como lista",
@@ -3146,7 +3148,6 @@
         "noKeyYet": "Ainda nenhuma tecla escolhida",
         "noBackKeyYet": "Do novo estado de volta ao repouso: nenhuma tecla escolhida ainda",
         "backKey": "Do novo estado de volta ao repouso: com {{keys}}",
-        "backKeyTo": "Do novo estado de volta {{circle}}: com {{keys}}",
         "backDoes": "Na volta, faz",
         "event": "Evento",
         "newEvent": "Evento da nova saída",
@@ -3177,7 +3178,6 @@
         "addConfirm": "Adicionar",
         "from": "De onde",
         "does": "Faz",
-        "doesNothing": "nada",
         "command": "Comando",
         "commandOf": "Comando {{circle}}",
         "commandIn": "{{command}} {{circle}}",
@@ -3210,11 +3210,6 @@
         "circleName": "Nome",
         "circleNameShown": "Aparece junto ao círculo no diagrama e, enquanto este estado vale, na sobreposição e no ícone do DanyWhere. Sem nome, é o número.",
         "circleNameInPicture": "Aparece junto ao círculo no diagrama.",
-        "endKey": "Tecla que a termina: {{keys}}",
-        "chooseEndKey": "Escolher tecla de fim",
-        "endsLike": "Termina como",
-        "noOwnEnd": "Um novo ramo ainda não pode ter um fim próprio: termina exatamente como um dos que existem. Se você mudar as etapas desse fim, elas mudam aqui também.",
-        "thenBackTo": "Depois, de volta",
         "takesFromTyping": "Enquanto este estado vale, você não pode digitar “{{keys}}”.",
         "needsHeld": "A gravação {{circle}} pressupõe que {{keys}} esteja pressionada.",
         "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
@@ -3445,6 +3440,13 @@
         "ask": "Esta alteração substitui um fluxo de trabalho que você mesmo alterou, e as suas alterações nele são perdidas. Afeta:",
         "yes": "Substituir"
       },
+      "stays": {
+        "title": "Altere isto no fluxo de trabalho",
+        "detail": "Esta alteração não se encaixa em um fluxo de trabalho que você mesmo alterou, por isso nada foi alterado. Altere lá, na caixa correspondente. Afeta: {{layers}}.",
+        "never": "“Nunca” não está disponível: o fluxo de trabalho que você alterou segue para uma instrução falada, que não existe com “Nunca”. Primeiro remova essas caixas do fluxo de trabalho.",
+        "modes": "Indisponível com o fluxo de trabalho que você alterou: {{modes}}. Em vez disso, escolha no fluxo de trabalho, com o passo “pós-processar” nas caixas das suas teclas.",
+        "holds": "Sem alteração, porque a mudança não se encaixa em um fluxo de trabalho próprio: {{profiles}}. Os atalhos e a escolha de quando pós-processar continuam lá como estavam."
+      },
       "followsNow": {
         "title": "Seguir o fluxo de trabalho das configurações básicas?",
         "ask": "Esta alteração retira do perfil “{{profile}}” a última coisa que lhe dava um fluxo de trabalho próprio. Depois disso, ele segue o das configurações básicas, e de lá vêm:",
@@ -3522,10 +3524,70 @@
         "count_other": "{{count}} avisos"
       },
       "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada.",
+      "deadEnd": {
+        "here": "Daqui nenhuma tecla leva de volta ao repouso.",
+        "fix": "Adicione uma saída que leve até lá.",
+        "missing": "Falta uma saída a partir de {{state}}.",
+        "from": "Nenhuma tecla leva de volta ao repouso a partir de {{state}}.",
+        "fromSeveral_zero": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_one": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estado.",
+        "fromSeveral_two": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_few": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_many": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "fromSeveral_other": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
+        "inside": "O DanyWhere está aqui agora: {{state}}. “{{toRest}}”, no menu da bandeja, tira você de lá."
+      },
       "withoutEnd": {
         "here": "Daqui nenhuma tecla leva ao texto da gravação. “{{insert}}”, na sobreposição e no menu da bandeja, termina a gravação e insere o texto sem um modelo de linguagem.",
         "commands": "De fora, isto também a termina: {{commands}}.",
         "note": "Nos estados marcados com um triângulo de aviso, nenhuma tecla termina a gravação com o texto. “{{insert}}”, na sobreposição e no menu da bandeja, termina."
+      },
+      "possible": {
+        "events": {
+          "tap": "tocar",
+          "press": "pressionar",
+          "time": "segurar",
+          "release": "soltar"
+        },
+        "eventIs": {
+          "tap": "Pressionar a tecla e soltá-la logo em seguida.",
+          "press": "Só o momento de pressionar, quando segurar a tecla e soltá-la devem fazer coisas diferentes.",
+          "time": "A tecla fica pressionada até o tempo de segurar acabar.",
+          "release": "A tecla volta a subir."
+        },
+        "whichKey": "Tecla",
+        "stillDown": "{{keys}} já está pressionada neste estado e não pode ser pressionada de novo. Primeiro é preciso soltá-la.",
+        "stillDownInstead": "Usar “soltar”",
+        "stillDownTaken": "{{keys}} já está pressionada neste estado e não pode ser pressionada de novo. Aqui “soltar” também já tem uma caixa.",
+        "openBox": "Abrir essa caixa",
+        "taken": "{{keys}} já tem uma caixa para isso neste estado. Escolha outra tecla ou altere essa caixa.",
+        "restPress": "O repouso só começa quando {{keys}} é solta. Com “tocar”, soltar já faz parte.",
+        "restPressInstead": "Usar “tocar”",
+        "restKeys": "O repouso só começa quando {{keys}} também é solta. Leve primeiro a saída a um novo estado e adicione ali a ação de soltar.",
+        "restKeysInstead": "Levar a um novo estado",
+        "tapped": "As ações de pressionar e soltar {{keys}} são adicionadas juntas.",
+        "newAfterTap": "Ele vale assim que {{keys}} é pressionada e solta. As duas ações são adicionadas junto com ele, e o caminho de volta também.",
+        "newState": "O caminho de volta é adicionado junto com ele. As outras saídas você adiciona depois, no círculo do novo estado.",
+        "needsRelease": "Ele vale enquanto {{keys}} está pressionada. O que acontece ao soltar você define logo em seguida.",
+        "leftBy": "Sair com: tocar em {{keys}}",
+        "endedBy": "Terminar com: tocar em {{keys}}",
+        "thenText": "Depois",
+        "backTo": "De volta",
+        "textOnlyHistory": "só para o histórico",
+        "earlier": "com ditados anteriores",
+        "asThere": "Como em “{{exit}}” {{circle}}",
+        "nameHere": "Nome deste estado",
+        "severalNumbers": "O diagrama mostra este estado várias vezes, conforme as teclas que estão pressionadas nele.",
+        "nameWaits": "Ainda não salvo: saia do campo ou pressione Enter.",
+        "nameStored": "Nome salvo.",
+        "rest": "Repouso",
+        "quoted": "“{{text}}”",
+        "removedWith": "Salvo. O que não pode mais acontecer foi junto: {{exits}}. “Desfazer” traz de volta.",
+        "refused": {
+          "keyStillDown": "Não salvo: {{keys}} já está pressionada naquele estado e não pode ser pressionada ali de novo. Primeiro é preciso soltá-la.",
+          "keyAlreadyHeld": "Não salvo: o tempo de segurar de {{keys}} já acabou naquele estado. Ali só é possível soltá-la.",
+          "restWithKeyDown": "Não salvo: o repouso só começa quando {{keys}} é solta. Leve primeiro a saída a um estado em que ela seja solta."
+        }
       },
       "addHere": {
         "hint": "Aponte para um círculo e aparece um “+”: ele adiciona ali uma saída, ou seja, uma tecla e o que ela faz."
@@ -3647,12 +3709,14 @@
     "serverNeededForDictationTitle": "Servidor necessário para ditar",
     "serverNeededForDictation": "Este computador não tem um modelo de fala próprio, então este ditado não pode ser transcrito agora. A gravação fica salva no Histórico: transcreva-a de novo lá quando o servidor funcionar, ou baixe um modelo de fala em Modelos.",
     "serverNeededForDictationServerOnly": "Os modelos de fala do DanyWhere não funcionam neste computador, então este ditado não pode ser transcrito agora. A gravação fica salva no Histórico: transcreva-a de novo lá quando o servidor funcionar.",
+    "recordingKeptModelNotHere": "A gravação fica no Histórico: depois, transcreva-a de novo lá.",
     "serverNeededForDictationSignIn": "Este computador não tem um modelo de fala próprio, então este ditado não pode ser transcrito agora. Abra as configurações do servidor e entre; a gravação fica no Histórico, onde você pode transcrevê-la de novo depois.",
     "serverNeededSignIn": "Entrar",
     "modelNoLongerSupportedTitle": "Modelo de voz não é mais compatível",
     "modelNoLongerSupported": "O DanyWhere não executa mais {{models}}, que você tinha escolhido: algumas famílias de modelos e os arquivos do Whisper no antigo formato .bin não são mais compatíveis. Confira sua escolha em Modelos.",
     "serverNeededReason": {
       "noServer": "Nenhum servidor está configurado.",
+      "notHere": "O modelo de fala escolhido para este computador não está nele: baixe-o em Modelos ou escolha outro lá.",
       "notSignedIn": "Você não entrou no servidor: entre de novo.",
       "notUnlocked": "O servidor não deixa esta conta entrar: entre com a conta que foi convidada ou peça um convite a quem convidou você.",
       "signInExpired": "Seu login no servidor expirou: entre de novo.",
@@ -3666,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "Sessão do servidor encerrada",
+      "notHere": "Modelo de fala fora deste computador",
       "signInExpired": "Login no servidor expirado",
       "notUnlocked": "Servidor não deixou você entrar",
       "signInMisconfigured": "Login no servidor mal configurado",

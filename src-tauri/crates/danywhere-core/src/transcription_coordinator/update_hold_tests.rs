@@ -39,7 +39,7 @@ fn a_running_dictation_is_not_held_and_the_next_start_goes_on() {
         !board.hold_starts_if_idle(),
         "a recording runs: nothing is held"
     );
-    run.coordinator.finish_with_end_key("send");
+    run.end_key("send");
     run.next(3);
     run.flow_finished();
     assert_eq!(run.settled_phase(), DictationPhase::Idle);
@@ -55,16 +55,12 @@ fn a_running_dictation_is_not_held_and_the_next_start_goes_on() {
 #[test]
 fn a_hold_shortcuts_secret_start_is_held_and_told_only_once_it_is_a_hold() {
     let run = running(&[], &[]);
-    *run.mode
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = ShortcutActivation::PushToTalk;
+    run.holds_back();
     let board = run.coordinator.phase_board();
     assert!(board.hold_starts_if_idle());
 
-    run.coordinator
-        .send_tap_through(TRANSCRIBE, "space", TapThroughPhase::Pressed);
-    run.coordinator
-        .send_tap_through(TRANSCRIBE, "space", TapThroughPhase::Held);
+    run.tap_through(TapThroughPhase::Pressed);
+    run.tap_through(TapThroughPhase::Held);
     assert_eq!(
         run.next(1),
         vec![Did::Held {
@@ -72,16 +68,13 @@ fn a_hold_shortcuts_secret_start_is_held_and_told_only_once_it_is_a_hold() {
         }],
         "told at the hold"
     );
-    run.coordinator
-        .send_tap_through(TRANSCRIBE, "space", TapThroughPhase::Released);
+    run.tap_through(TapThroughPhase::Released);
     assert_eq!(run.next(0), vec![], "nothing more at the release");
     assert_eq!(run.settled_phase(), DictationPhase::Idle);
     assert!(run.phases().is_empty());
 
-    run.coordinator
-        .send_tap_through(TRANSCRIBE, "space", TapThroughPhase::Pressed);
-    run.coordinator
-        .send_tap_through(TRANSCRIBE, "space", TapThroughPhase::Tapped);
+    run.tap_through(TapThroughPhase::Pressed);
+    run.tap_through(TapThroughPhase::Tapped);
     assert_eq!(run.next(0), vec![], "a tap says nothing");
     assert!(run.phases().is_empty(), "a tap says nothing");
 }

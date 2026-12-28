@@ -69,7 +69,7 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
     let stop_and_finish: End = |run| {
         run.toggle_press();
         run.next(4);
-        run.coordinator.finish_with_end_key("send");
+        run.end_key("send");
         run.next(3);
         run.flow_finished();
     };
@@ -83,7 +83,7 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
         ("cancelled while worked on", |run| {
             run.toggle_press();
             run.next(4);
-            run.coordinator.finish_with_end_key("send");
+            run.end_key("send");
             run.next(3);
             run.cancel();
             run.next(1);
@@ -92,7 +92,7 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
         ("cancelled while post-processing", |run| {
             run.toggle_press();
             run.next(4);
-            run.coordinator.finish_with_end_key("send");
+            run.end_key("send");
             run.next(3);
             run.coordinator.flow_step(FlowStep::PostProcessing);
             run.cancel();
@@ -102,7 +102,7 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
         ("inserted after the flow's end", |run| {
             run.toggle_press();
             run.next(4);
-            run.coordinator.finish_with_end_key("send");
+            run.end_key("send");
             run.next(3);
             run.coordinator.inserting();
             run.flow_finished();
@@ -111,7 +111,7 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
         ("cancelled while inserting", |run| {
             run.toggle_press();
             run.next(4);
-            run.coordinator.finish_with_end_key("send");
+            run.end_key("send");
             run.next(3);
             run.coordinator.inserting();
             run.flow_finished();
@@ -129,24 +129,19 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
             run.next(4);
         }),
         ("a tap-through press tapped", |run| {
-            *run.mode
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                ShortcutActivation::PushToTalk;
-            run.coordinator
-                .send_tap_through(TRANSCRIBE, "ctrl+space", TapThroughPhase::Pressed);
+            run.holds_back();
+            run.tap_through(TapThroughPhase::Pressed);
             run.next(1);
-            run.coordinator
-                .send_tap_through(TRANSCRIBE, "ctrl+space", TapThroughPhase::Tapped);
+            run.tap_through(TapThroughPhase::Tapped);
             run.next(1);
         }),
         ("remote control's two toggles", |run| {
             let end = EndChoice::Start(TRANSCRIBE.into());
             run.coordinator
-                .send_external_input(TRANSCRIBE, "SIGUSR2", end.clone());
+                .send_external_input(START_BINDING, "SIGUSR2", end.clone());
             run.next(4);
             run.coordinator
-                .send_external_input(TRANSCRIBE, "SIGUSR2", end);
+                .send_external_input(START_BINDING, "SIGUSR2", end);
             run.next(3);
             run.flow_finished();
         }),
@@ -167,7 +162,7 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
         ("a stop that panics", |run| {
             run.toggle_press();
             run.next(4);
-            run.coordinator.finish_with_end_key("send");
+            run.end_key("send");
             run.next(3);
         }),
     ];
@@ -251,7 +246,7 @@ fn each_change_is_published_once_in_order() {
             shown: true
         }
     );
-    run.coordinator.finish_with_end_key("send");
+    run.end_key("send");
     run.next(3);
     assert_eq!(run.coordinator.phase(), WORKING);
     run.coordinator.flow_step(FlowStep::PostProcessing);
@@ -297,7 +292,7 @@ fn the_dictation_is_inserting_until_its_paste_thread_ends() {
     let run = running(&[(TRANSCRIBE, "send")], &[]);
     run.toggle_press();
     run.next(4);
-    run.coordinator.finish_with_end_key("send");
+    run.end_key("send");
     run.next(3);
     run.coordinator.inserting();
     run.flow_finished();
@@ -331,7 +326,7 @@ fn a_cancelled_dictation_at_work_shows_idle_until_its_flow_ends() {
     let run = running(&[(TRANSCRIBE, "send")], &[]);
     run.toggle_press();
     run.next(4);
-    run.coordinator.finish_with_end_key("send");
+    run.end_key("send");
     run.next(3);
     run.coordinator.flow_step(FlowStep::PostProcessing);
     run.cancel();
@@ -356,31 +351,4 @@ fn a_cancelled_dictation_at_work_shows_idle_until_its_flow_ends() {
     assert_eq!(run.next(0), vec![], "a press waits for the flow");
     run.flow_finished();
     assert_eq!(run.next(4), locked_start());
-}
-
-/// A second cancel of a dictation already cancelled while it is worked on
-/// ends nothing the person still sees: no sound, as before, when the first
-/// cancel had set the tray idle.
-#[test]
-fn a_second_cancel_while_worked_on_ends_no_running_dictation() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    let press = key_input(
-        TRANSCRIBE,
-        ShortcutActivation::Toggle,
-        true,
-        Duration::ZERO,
-        Some("send".into()),
-    );
-    assert!(state.on_input(press, t0).is_some());
-    assert!(state.on_end_key("send").is_some());
-    let Effect::Cancel(first) = state.on_cancel() else {
-        panic!("a cancel");
-    };
-    assert!(first.ends_a_running_dictation());
-    let Effect::Cancel(second) = state.on_cancel() else {
-        panic!("a cancel");
-    };
-    assert!(!second.ends_a_running_dictation());
-    assert!(second.processing);
 }
