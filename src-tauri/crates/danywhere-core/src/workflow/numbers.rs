@@ -210,6 +210,9 @@ fn key_of(exit: &Exit) -> String {
     normalized(exit.keys.as_deref().unwrap_or_default())
 }
 
+/// Whether an exit is, in some way, one of before.
+type Alike<'a> = dyn Fn(&Exit, &Exit) -> bool + 'a;
+
 /// The exits of `circle` in `made`, each with the one of `there` in `was` it
 /// is: by its event and key, by the key it took the place of (`instead`),
 /// then by what it does.
@@ -223,10 +226,9 @@ fn pairs<'a>(
     let stays = |exit: &Exit| exit.to == exit.from;
     let leads_alike = |a: &Exit, b: &Exit| stays(a) == stays(b) && (a.to == REST) == (b.to == REST);
     let took_its_place = |a: &Exit, b: &Exit| instead.get(&key_of(a)) == Some(&key_of(b));
-    let ways: [&dyn Fn(&Exit, &Exit) -> bool; 3] =
-        [&|a, b| key_of(a) == key_of(b), &took_its_place, &|a, b| {
-            leads_alike(a, b) && a.steps == b.steps
-        }];
+    let ways: [&Alike; 3] = [&|a, b| key_of(a) == key_of(b), &took_its_place, &|a, b| {
+        leads_alike(a, b) && a.steps == b.steps
+    }];
     let mut open: Vec<&Exit> = made.exits_from(circle).collect();
     let mut left: Vec<&Exit> = was.exits_from(there).collect();
     let mut pairs = Vec::new();

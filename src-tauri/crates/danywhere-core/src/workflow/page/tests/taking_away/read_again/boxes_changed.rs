@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 
 use super::*;
 use crate::key_sides::identical_press;
+use crate::workflow::complete::changing::{older, Older};
 use crate::workflow::diagram::WorkflowMoves;
 use crate::workflow::edit::{as_carried_out, delivers, STANDS_FOR};
 use crate::workflow::model::{Action, Step};
@@ -460,6 +461,16 @@ fn without_notes(workflow: &Workflow) -> Value {
     all
 }
 
+/// `workflow` as `change` is made to it ([`Older`]), and the change as it is
+/// made there.
+fn drawn(workflow: &Workflow, change: &Value) -> (Workflow, Value) {
+    let edit = serde_json::from_value(change.clone()).unwrap();
+    match Older::of(workflow, &edit) {
+        Some(older) => (older.workflow, serde_json::to_value(older.edit).unwrap()),
+        None => (workflow.clone(), change.clone()),
+    }
+}
+
 /// Makes `offer` at the box of `exits` on a copy of `page` and holds all
 /// against what was meant. The page after it, with what takes it back, where
 /// it went in.
@@ -489,11 +500,14 @@ fn changed(
             return None;
         }
     };
-    let (before, after) = (page.workflow(), next.workflow());
+    // A change is made to what is drawn: a circle that waits for a release
+    // belongs to the boxes that lead there.
+    let (before, change) = drawn(&page.workflow(), &offer.change);
+    let after = older(&next.workflow());
     let (had, has) = (page.reads(), next.reads());
     let ends = had.exits.iter();
     let ends = ends.filter_map(|exit| Some((exit.id.clone(), exit.end.clone()?)));
-    let mut expected = meant(&before, &ends.collect(), &offer.change);
+    let mut expected = meant(&before, &ends.collect(), &change);
     if done.told == Told::Unchanged {
         tally.unchanged += 1;
         if next.bytes() != page.bytes() || done.undo.is_some() {
