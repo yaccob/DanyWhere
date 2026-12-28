@@ -18,14 +18,15 @@ use danywhere_core::events::testing::RecordingSink;
 use danywhere_core::events::CoreEvent;
 use danywhere_core::live_preview::testing::RecordingPreview;
 use danywhere_core::live_preview::PreviewEngine;
+use danywhere_core::recognition::testing::RecordingRuns;
 use danywhere_core::settings::{AppSettings, OverlayStyle};
 use danywhere_core::speech_engine::SpeechEngine;
-use danywhere_core::speech_server::{PreviewThroughServer, ServerLink};
+use danywhere_core::speech_server::{PreviewThroughServer, ServerLink, ServerRecognition};
 use danywhere_core::transcription_coordinator::{
     Cancelling, DictationPhase, EffectRunner, RecordingPhase, TranscriptionCoordinator,
 };
 
-use super::testing::manager_with_preview;
+use super::testing::manager_previewed_and_transcribed_by;
 use super::TranscriptionManager;
 
 /// One frame as the recorder hands them out: 32 ms at 16 kHz.
@@ -52,10 +53,13 @@ pub(crate) fn frame(k: u32) -> [f32; FRAME] {
 }
 
 /// A dictation whose live overlay shows the preview's words beside a model
-/// that doesn't stream, in German.
+/// that doesn't stream, in German: Parakeet Ultra, which the tests' servers
+/// offer for whole recordings, so the recording goes to them anyway.
 pub(crate) fn previewed() -> AppSettings {
     let mut settings = danywhere_core::settings::get_default_settings();
-    settings.selected_model = "a-model-that-does-not-stream".to_string();
+    settings.selected_model = danywhere_core::catalog::app_model_id("parakeet-ultra")
+        .expect("a model of the catalog")
+        .to_string();
     settings.overlay_style = OverlayStyle::Live;
     settings.selected_language = "de-DE".to_string();
     settings.long_form_chunking = false;
@@ -63,17 +67,22 @@ pub(crate) fn previewed() -> AppSettings {
     settings
 }
 
-/// A manager whose preview runs in the server `server` behind `link`, and
-/// on this computer (`own`) where that server shows no words.
+/// A manager whose preview runs in the server `server` behind `link`, which
+/// transcribes its recordings too, and on this computer (`own`) where that
+/// server shows no words.
 pub(crate) fn manager_previewed_in(
     server: Arc<dyn SpeechEngine>,
     link: Arc<dyn ServerLink>,
     own: RecordingPreview,
 ) -> Previewed {
     let data = tempfile::tempdir().unwrap();
+    let recognition = Arc::new(ServerRecognition::new(
+        Arc::new(RecordingRuns::default()),
+        Arc::clone(&link),
+    ));
     let preview: Arc<dyn PreviewEngine> =
         Arc::new(PreviewThroughServer::new(server, link, Arc::new(own)));
-    let (manager, fakes) = manager_with_preview(data.path(), Some(preview));
+    let (manager, fakes) = manager_previewed_and_transcribed_by(data.path(), recognition, preview);
     Previewed {
         _data: data,
         manager,

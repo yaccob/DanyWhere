@@ -68,14 +68,14 @@ When the text goes out as well, the same line says to whom, such as **Speech on 
 
 DanyWhere also works with a Sharplight server, which offers its speech models through OpenAI's interface. Choose **Sharplight Server** under **Server Type** on the same page. It has an address and an access key of its own: those of a DanyWhere server stay stored for when you switch back. As it comes, the address is `https://api.danywhere.net/v1`, DanyWhere's own Sharplight server, and you need an access key from whoever runs it.
 
-Where the server offers it, you sign in instead: **Sign in with Google** or **Sign in with GitHub** opens the browser, and once you are back, the page names the account and offers **Sign out**. If you're invited to DanyWhere's server, you're in right away. Any other new account must be unlocked on the server first; until then the page says so. Without a sign-in, the access key still works. DanyWhere keeps it outside its settings, so after you paste it the field stays empty and shows **Access key stored**.
+Where the server offers it, you sign in instead: **Sign in with Google** or **Sign in with GitHub** opens the browser, and once you are back, the page names the account and offers **Sign out**. If you're invited to DanyWhere's server, you're in right away. Any other new account must be unlocked on the server first; until then the page says so. Once the server lets you in, DanyWhere switches to its speech model, in **Defaults** and in every profile, even where a model on your computer was selected. A model you choose yourself after signing in stays, in the profile you chose it for, also while you wait to be let in. Signing in to the same server again changes no model. Without a sign-in, the access key still works. DanyWhere keeps it outside its settings, so after you paste it the field stays empty and shows **Access key stored**.
 
 Everything in this chapter holds for a Sharplight server too, with these differences:
 
 - **Connected to …** names the server's host, without a version.
 - When the server is busy, the page says **The server is busy right now. DanyWhere keeps trying; until then this computer transcribes.**
 - Word lists and **Translate to English** go along with Whisper only.
-- A Sharplight server post-processes with its own models, as the next section describes. Once it lets you in, DanyWhere chooses Gemma 4 26B there, or its first model, unless you chose yourself. It hands nothing on to your provider, so **The provider set in the profile, through the server** isn't offered.
+- A Sharplight server post-processes with its own models, as the next section describes. Once it lets you in, DanyWhere chooses Gemma 4 26B there, or its first model, unless you chose yourself. It hands nothing on to your provider, so **The configured provider, through the server** isn't offered.
 
 An address that starts with `http://` isn't encrypted. Use `https://` or a VPN.
 
@@ -87,17 +87,17 @@ A server can post-process as well. The group **Post-Processing on the Server**, 
 
 | Choice | Who post-processes | What leaves this computer |
 |---|---|---|
-| **The provider set in the profile, from this computer** | Your own provider, as without a server. This is the factory setting, except with a Sharplight server (see above). | The dictation goes to your provider. |
+| **The configured provider, from this computer** | Your own provider, as without a server. This is the factory setting, except with a Sharplight server (see above). | The dictation goes to your provider. |
 | A model of the server, shown as **… on the server** | The server, with this model, in every profile. | The dictation goes to the server; no other provider gets it. |
-| **The provider set in the profile, through the server** | Your own provider, asked by the server. | The dictation and the profile's API key go to the server, which asks the provider. |
+| **The configured provider, through the server** | Your own provider, asked by the server. | The dictation and your API key for the provider go to the server, which asks that provider. |
 
-Under the choices, one sentence says whom the server passes the text to, such as **The dictation and the profile's API key go to the server, which passes the dictation on to OpenAI (United States).**, and to whom this computer sends it when the server doesn't post-process. DanyWhere's own server stands in Germany; for any other server no country is named, since DanyWhere doesn't know where it stands. Where the check of the names from your word lists goes through the server, one more sentence says so: the server checks them when it post-processes your dictations, or got their speech and no provider is set up.
+Under the choices, one sentence says whom the server passes the text to, such as **The dictation and your API key for the provider go to the server, which passes the dictation on to OpenAI (United States).**, and to whom this computer sends it when the server doesn't post-process. DanyWhere's own server stands in Germany; for any other server no country is named, since DanyWhere doesn't know where it stands. Where the check of the names from your word lists goes through the server, one more sentence says so: the server checks them when it post-processes your dictations, or got their speech and no provider is set up.
 
 With a model on the server, post-processing counts as set up even without a provider of your own. The page **Post Process** then says **On the server: …**, and what your own provider is still for: it steps in when the server doesn't post-process, or it isn't asked to post-process dictations while the server does.
 
 Which dictations are post-processed doesn't change: **Post Processing** above the diagram on **Defaults › Workflow** still decides. The hint there names the server, such as **The server post-processes every dictation; an instruction shortcut adds an instruction.**
 
-**If the server doesn't post-process** says what happens when the server can't: **Insert the text as dictated**, or **Use the provider set in the profile, with a warning**. A new installation inserts the text as dictated. Either way a notice tells you.
+**If the server doesn't post-process** says what happens when the server can't: **Insert the text as dictated**, or **Use the configured provider, with a warning**. A new installation inserts the text as dictated. Either way a notice tells you.
 
 While no server is in use, the group stays visible and its choices are locked. Without an address it says **No server is set.**
 
@@ -105,9 +105,9 @@ While no server is in use, the group stays visible and its choices are locked. W
 
 The **History** says for every dictation made with a server where its text was computed. Right after an entry's time stands a small sign: a cloud for the server, a laptop for this computer, in the warning colour when the server didn't answer or couldn't do it. Point at it for the sentence: **Transcribed with Parakeet Ultra on the server …**, or **… on this computer, because the server didn't answer**, couldn't do it, or doesn't offer this model. The line under a post-processed version says it the same way.
 
-An open entry also says what left this computer, such as **Sent to the server …: recording**. When the server asked your provider, the entry names both, and says that the profile's API key went to the server with it. When the server didn't post-process and your provider did instead, the entry says that too: the server got the same contents first, and what it got wasn't kept.
+An open entry also says what left this computer, such as **Sent to the server …: recording**. When the server asked your provider, the entry names both, and says that your API key went to the server with it. When the server didn't post-process and your provider did instead, the entry says that too: the server got the same contents first, and what it got wasn't kept.
 
-A post-processing that failed leaves no step in the History, but the entry names whom its request went to, the server and the provider it handed the job on to, and whether the profile's API key went along. Where no answer came, it says the request may have reached them. The request itself isn't kept.
+A post-processing that failed leaves no step in the History, but the entry names whom its request went to, the server and the provider it handed the job on to, and whether your API key went along. Where no answer came, it says the request may have reached them. The request itself isn't kept.
 
 ## Next
 

@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikace",
-        "output": "Výstup",
         "transcription": "Přepis",
         "history": "Historie",
         "experimental": "Experimentální"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "Následné zpracování na serveru",
-        "description": "Kdo následně zpracuje diktát, když se používá server. Ve výchozím stavu to dělá poskytovatel nastavený v každém profilu, z tohoto počítače.",
+        "description": "Kdo následně zpracuje diktát, když se používá server. Ve výchozím stavu to dělá nastavený poskytovatel, z tohoto počítače.",
         "who": {
           "label": "Následně zpracovává",
-          "off": "Poskytovatel nastavený v profilu, z tohoto počítače",
+          "off": "Nastavený poskytovatel, z tohoto počítače",
           "model": "{{model}} na serveru",
           "modelNotOffered": "{{model}} na serveru (teď není v nabídce)",
-          "forward": "Poskytovatel nastavený v profilu, přes server",
-          "forwardNotOffered": "Poskytovatel nastavený v profilu, přes server (teď není v nabídce)"
+          "forward": "Nastavený poskytovatel, přes server",
+          "forwardNotOffered": "Nastavený poskytovatel, přes server (teď není v nabídce)"
         },
         "modelNote": "Diktát jde na server; žádný jiný poskytovatel ho nedostane.",
-        "forwardNote": "Diktát a API klíč profilu jdou na server, který se zeptá poskytovatele.",
-        "forwardHeldBack": "Předávání poskytovateli nastavenému v profilu je vypnuté: bylo zvoleno přes šifrované připojení a adresa serveru je nyní nešifrovaná, takže klíč API profilu by odešel nešifrovaně. Zvolte je znovu, chcete-li přesto předávat, nebo dejte serveru šifrovanou adresu (wss:// nebo https://) a vrátí se.",
-        "forwardsTo": "Diktát a klíč API profilu jdou na server, který diktát předá k: {{recipient}}.",
+        "forwardNote": "Diktát a váš API klíč pro poskytovatele jdou na server, který se zeptá poskytovatele.",
+        "forwardHeldBack": "Předávání nastavenému poskytovateli je vypnuté: bylo zvoleno přes šifrované připojení a adresa serveru je nyní nešifrovaná, takže váš klíč API pro poskytovatele by odešel nešifrovaně. Zvolte je znovu, chcete-li přesto předávat, nebo dejte serveru šifrovanou adresu (wss:// nebo https://) a vrátí se.",
+        "forwardsTo": "Diktát a váš klíč API pro poskytovatele jdou na server, který diktát předá k: {{recipient}}.",
         "notHandedOn": "Server nic nepředává: tento počítač se ptá {{recipient}} sám.",
         "fallbackTo": "Pokud server diktát nezpracuje, pošle ho tento počítač k: {{recipient}}.",
         "fallback": {
           "label": "Když server následně nezpracuje",
           "keepText": "Vložit text tak, jak byl nadiktován",
-          "profileProvider": "Použít poskytovatele nastaveného v profilu, s upozorněním"
+          "profileProvider": "Použít nastaveného poskytovatele, s upozorněním"
         },
         "noServer": "Není nastaven žádný server.",
         "noSession": "Se serverem teď není žádné připojení.",
@@ -1305,6 +1304,7 @@
           "title": "Živý náhled s jakýmkoli modelem",
           "description": "Zobrazuje vaše slova v překryvu „Živě“ už během mluvení, ať jste zvolili jakýkoli model. Druhý model, Nemotron Streaming 3.5, poslouchá jen kvůli náhledu; vložený text dál pochází z vašeho modelu. Pro diktování v kterémkoli z 28 jazyků, které Nemotron Streaming 3.5 zná. Při diktování používá asi 1 GB paměti.",
           "needsModel": "Vyžaduje model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
+          "needsModelHere": "Když přepisuje tento počítač, potřebuje náhled model Nemotron Streaming 3.5. Stažením zde se váš model nezmění.",
           "download": "Stáhnout ({{size}})",
           "preparing": "DanyWhere připravuje náhled pro tento počítač. Do té doby překryv nezobrazuje žádná slova.",
           "unavailable": "Na tomto počítači to není možné.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje k „{{provider}}“.",
         "llmCheckDescriptionServer": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje k jazykovému modelu serveru {{server}}.",
         "llmCheckDescriptionOwnServer": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje k jazykovému modelu serveru DanyWhere.",
-        "llmCheckDescriptionServerForward": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje na server {{server}}, který ho s API klíčem profilu předá poskytovateli „{{provider}}“.",
-        "llmCheckDescriptionServerForwardInDefaults": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje na server {{server}}, který ho s API klíčem základního nastavení předá poskytovateli „{{provider}}“.",
+        "llmCheckDescriptionServerForward": "Jen v diktátech se slovem, které se podobá položce ze seznamů slov. Celý diktát pak putuje na server {{server}}, který ho s vaším API klíčem předá poskytovateli „{{provider}}“.",
         "llmCheckNeedsModel": "Vyžaduje poskytovatele následného zpracování s modelem, nebo server s jazykovým modelem, který přepisuje vaše diktáty.",
         "llmCheckServerTooOld": "Teď ne: {{server}} běží ve starší verzi, která neumí kontrolovat jména, a kde server nezpracuje text, ponecháváte text tak, jak byl nadiktován. Aktualizujte server, nebo na stránce {{page}} nastavte „{{fallback}}“ na „{{choice}}“: pak je zkontroluje „{{provider}}“.",
         "llmCheckNever": "Ne, dokud je následné zpracování nastaveno na „{{mode}}“: pak se nic neposílá žádnému poskytovateli.",
@@ -1509,7 +1508,7 @@
           "title": "Obnovit všechna nastavení na výchozí?",
           "text": "DanyWhere bude nastaveno jako nové a znovu se spustí. Nejprve se vytvoří záloha, ze které můžete vše obnovit.",
           "goes": "Vrací se do výchozího stavu",
-          "goesList": "Klávesové zkratky, profily, pracovní postup, volba modelu řeči, mikrofon, zvuky, overlay, následné zpracování, nastavení aplikace",
+          "goesList": "Klávesové zkratky, profily, pracovní postup, volba modelu řeči, mikrofon, zvuky, překryv, následné zpracování, nastavení aplikace",
           "stays": "Zůstává",
           "staysList": "Klíče API, server a přihlášení, historie a nahrávky s jejich limity „{{storage}}“ a „{{keep}}“, modely, kousky, seznamy slov a vaše vlastní prompty",
           "earlierKept": "Záloha z {{date}} zůstává: obnovení vrátí nastavení z té doby.",
@@ -1559,16 +1558,16 @@
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} je předává dalším poskytovatelům.",
             "ownAddress": "Vaše diktáty jdou k následnému zpracování na server {{host}}.",
-            "localNetwork": "Tvé diktáty jdou ke zpracování na server {{host}} v tvé místní síti.",
+            "localNetwork": "Vaše diktáty jdou ke zpracování na server {{host}} ve vaší místní síti.",
             "stays": "Vaše diktáty zůstávají k následnému zpracování na tomto počítači.",
             "nameCheckServer": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty k: {{server}}.",
             "nameCheckServerOnTo": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty k: {{server}}, a odtud k: {{provider}}.",
             "nameCheckService": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty na server DanyWhere ({{country}}).",
             "nameCheckServiceOnTo": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty na server DanyWhere ({{country}}) a odtud k: {{provider}}.",
-            "serverDoes": "Zpracování teď provádí tvůj server {{server}}.",
+            "serverDoes": "Zpracování teď provádí váš server {{server}}.",
             "serviceDoes": "Zpracování teď provádí server DanyWhere ({{country}}).",
-            "serverHandsOn": "Tvé diktáty jdou na tvůj server {{server}}, který je ke zpracování předá {{provider}}.",
-            "serviceHandsOn": "Tvé diktáty jdou na server DanyWhere ({{country}}), který je ke zpracování předá {{provider}}.",
+            "serverHandsOn": "Vaše diktáty jdou na váš server {{server}}, který je ke zpracování předá {{provider}}.",
+            "serviceHandsOn": "Vaše diktáty jdou na server DanyWhere ({{country}}), který je ke zpracování předá {{provider}}.",
             "ifItCant": "Pokud to nejde: {{recipient}}.",
             "notOffered": "Vaše diktáty se teď následně nezpracovávají: váš server {{server}} nenabízí model, který je k tomu vybraný.",
             "notOfferedService": "Vaše diktáty se teď následně nezpracovávají: server DanyWhere nenabízí model, který je k tomu vybraný.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "„{{name}}“ je aktivní zde: {{profiles}}. Smazáním zmizí ze všech.",
           "runsAlone": "Tento prompt stále obsahuje ${output}, proto běží sám: dokud je aktivní, ostatní aktivní prompty se vynechají.",
           "runsAloneBadge": "Běží sám",
+          "unsaved": "Neuloženo",
           "length_zero": "{{count}} znaků",
           "length_one": "{{count}} znak",
           "length_two": "{{count}} znaky",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Zatím neměřeno: {{languages}}",
             "cleansUpBadly": "Diktáty spolehlivě neuhlazuje: {{languages}}",
             "suggestedFor": "Navrženo pro tento počítač; jazyky diktování: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potřebuje {{need}} paměti a tento počítač má pro model {{have}}. Na tento počítač je příliš velký.",
+            "graphics": "{{name}} potřebuje {{need}} grafické paměti a grafika tohoto počítače má {{have}}. Na tento počítač je příliš velký.",
+            "graphicsUnknown": "{{name}} potřebuje {{need}} grafické paměti. DanyWhere nemohl ověřit, že jí tento počítač tolik má.",
+            "plain": "{{name}} je na tento počítač příliš velký.",
+            "stays": "Je stažený a zůstává v provozu; může být pomalý nebo se nenačíst.",
+            "unusable": "Je stažený, ale DanyWhere ho na tomto počítači nemůže použít. Soubor zůstane, dokud ho nesmažete.",
+            "noneFits": "Na tento počítač se nevejde žádný místní model.",
+            "useInstead": "Použít místo toho {{name}}",
+            "downloadAnyway": "Přesto stáhnout …",
+            "downloadConfirm": "Stáhnout {{size}}, i když je příliš velký"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} na tomto počítači; server nebyl dotázán",
           "viaServer": "{{step}} přes server {{server}}",
           "viaServerUnnamed": "{{step}} přes server",
-          "providerUnreachable": "{{step}} poskytovatelem nastaveným v profilu, protože server neodpověděl",
-          "providerFailed": "{{step}} poskytovatelem nastaveným v profilu, protože to server nezvládl",
-          "providerNotOffered": "{{step}} poskytovatelem nastaveným v profilu, protože server zvolené následné zpracování nenabízí",
+          "providerUnreachable": "{{step}} tehdy nastaveným poskytovatelem, protože server neodpověděl",
+          "providerFailed": "{{step}} tehdy nastaveným poskytovatelem, protože to server nezvládl",
+          "providerNotOffered": "{{step}} tehdy nastaveným poskytovatelem, protože server zvolené následné zpracování nenabízí",
           "ai": "Následně zpracováno",
           "aiPrompt": "Následně zpracováno pomocí „{{prompt}}“",
           "user": "Upraveno vámi",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Odesláno na server: {{items}}",
         "viaServer": "Odesláno na server {{server}} a přes něj poskytovateli {{provider}}: {{items}}",
         "viaServerUnnamed": "Odesláno na server a přes něj poskytovateli {{provider}}: {{items}}",
-        "keyToServer": "Spolu s tím šel na server i API klíč profilu pro poskytovatele {{provider}}.",
+        "keyToServer": "Spolu s tím šel na server i váš API klíč pro poskytovatele {{provider}}.",
         "failedTo": "Odesláno poskytovateli {{provider}}, bez výsledku: {{items}}",
         "failedMaybeTo": "Možná dorazilo k poskytovateli {{provider}}; nepřišla odpověď: {{items}}",
         "failedToUnknown": "Odesláno poskytovateli následného zpracování, bez výsledku: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Možná dorazilo na server; nepřišla odpověď: {{items}}",
         "failedPassedOn": "Server to předal poskytovateli {{provider}}.",
         "failedMaybePassedOn": "Server to možná předal poskytovateli {{provider}}.",
-        "keyMaybeToServer": "Spolu s tím šel na server možná i API klíč profilu pro poskytovatele {{provider}}.",
+        "keyMaybeToServer": "Spolu s tím šel na server možná i váš API klíč pro poskytovatele {{provider}}.",
         "fromHistory": "Z historie: {{sent}}",
         "unknownWhetherSent": "Následné zpracování nepřineslo výsledek. Není známo, zda byl diktát kvůli němu odeslán.",
         "notCertain": "Nejisté, nepřišla odpověď: {{sent}}",
@@ -2457,7 +2469,7 @@
       "instructionField": {
         "label": "Váš pokyn pro toto následné zpracování",
         "placeholder": "např. Přelož to do angličtiny",
-        "hint": "Spustí se s aktivními pokyny, stejně jako mluvený pokyn při diktování. Výsledek se přidá jako nová verze.",
+        "hint": "Spustí se s aktivními prompty, stejně jako mluvený pokyn při diktování. Výsledek se přidá jako nová verze.",
         "run": "Následně zpracovat",
         "cancel": "Zrušit",
         "dictate": "Nadiktovat pokyn",
@@ -2610,7 +2622,17 @@
         "description": "Když všechny nahrávky dohromady zaberou víc místa, nejstarší se smažou. Jejich přepisy zůstanou v historii. Nahrávky ponechané natrvalo (★) a přepsané soubory se nikdy nemažou automaticky.",
         "unlimited": "Neomezeně",
         "usage": "Nahrávky zabírají {{size}}",
-        "protectedOverLimit": "Samotné nahrávky ponechané natrvalo a přepsané soubory zabírají {{size}}, víc než tento limit. Z ostatních nahrávek zůstane jen ta nejnovější."
+        "protectedOverLimit": "Samotné nahrávky ponechané natrvalo a přepsané soubory zabírají {{size}}, víc než tento limit. Z ostatních nahrávek zůstane jen ta nejnovější.",
+        "deletes": "Tím se teď smaže: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} nahrávek",
+        "recordingsCount_one": "{{count, number}} nahrávka",
+        "recordingsCount_two": "{{count, number}} nahrávky",
+        "recordingsCount_few": "{{count, number}} nahrávky",
+        "recordingsCount_many": "{{count, number}} nahrávky",
+        "recordingsCount_other": "{{count, number}} nahrávek",
+        "oldest": "Nejstarší je z {{date}}.",
+        "textsStay": "Texty zůstanou v historii.",
+        "cantUndo": "Tohle nejde vrátit zpět."
       },
       "alwaysOnMicrophone": {
         "label": "Vždy zapnutý mikrofon",
@@ -2974,12 +2996,7 @@
         "finishText": "dokončit nahrávání textu",
         "startInstruction": "spustit nahrávání pokynu",
         "finishInstruction": "dokončit nahrávání pokynu",
-        "textRuns": "nahrávání textu běží dál",
-        "instructionRuns": "nahrávání pokynu běží dál",
         "postProcess": "následně zpracovat",
-        "postProcessWith": "následně zpracovat s „{{prompt}}“",
-        "postProcessInstruction": "následně zpracovat s pokynem",
-        "postProcessInstructionWith": "následně zpracovat s pokynem a „{{prompt}}“",
         "withEarlier": "s dřívějšími diktáty",
         "withoutEarlier": "bez dřívějších diktátů",
         "insert": "vložit",
@@ -3012,17 +3029,17 @@
         "larger": "Větší",
         "fit": "Přizpůsobit šířce",
         "percent": "{{percent}} %",
-        "help": "Posun tažením nebo posouváním; Ctrl a kolečko, štípnutí, + a − mění velikost; 0 přizpůsobí šířce."
+        "help": "Posun tažením nebo posouváním; {{ctrl}} a kolečko, štípnutí, + a − mění velikost; 0 přizpůsobí šířce."
       },
       "list": {
         "title": "Jako seznam",
-        "caption": "Každé pole diagramu: kruh, ze kterého vychází, jeho klávesa, co se děje a kam vede.",
-        "circle": "Kruh",
+        "caption": "Každé pole diagramu: stav, ze kterého vychází, jeho klávesa, co se děje a kam vede.",
+        "circle": "Stav",
         "key": "Klávesa",
         "does": "Co se děje",
         "to": "Vede do",
         "rest": "Klid (0)",
-        "circleNumber": "kruh {{n}}",
+        "circleNumber": "stav {{n}}",
         "toRest": "zpět do klidu",
         "nothing": "nic",
         "notHere": "(tady nefunguje)"
@@ -3030,9 +3047,9 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}}, {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}} {{circle}}.",
         "doing": "{{event}}: {{does}}.",
-        "leadsTo": "Vede do: {{circle}}",
+        "leadsTo": "Vede do {{circle}}",
         "leadsToRest": "Vede zpět do klidu",
         "held": "drženo: {{keys}}",
         "phase": {
@@ -3049,12 +3066,12 @@
         "boxes_other": "{{count}} polí",
         "keys": {
           "along": "Šipky: po čarách",
-          "over": "Šipky: od kruhu ke kruhu",
+          "over": "Šipky: od stavu ke stavu",
           "change": "{{key}}: změnit",
           "add": "{{key}}: nové pole",
           "remove": "{{key}}: smazat",
           "rest": "{{key}}: do klidu",
-          "take": "{{key}}: vybrat tento kruh",
+          "take": "{{key}}: vybrat tento stav",
           "pan": "{{key}} a šipky: posunout diagram",
           "find": "{{key}}: najít"
         }
@@ -3073,13 +3090,13 @@
       },
       "hints": {
         "other": "Pracovní postup má problém, který tato verze neumí pojmenovat ({{code}}).",
-        "key-twice": "Dvě pole jednoho kruhu reagují na {{keys}}.",
+        "key-twice": "Dvě pole jednoho stavu reagují na {{keys}}.",
         "release-without-press": "Pole pouští {{keys}}, která tam není stisknutá.",
         "time-where-none-runs": "Pole čeká na čas pro {{keys}}, který tam neběží.",
-        "no-way-to-rest": "Z jednoho kruhu nevede žádná cesta zpět do klidu.",
-        "unreachable": "Jeden kruh není z klidu dosažitelný.",
+        "no-way-to-rest": "Z jednoho stavu nevede žádná cesta zpět do klidu.",
+        "unreachable": "Jeden stav není z klidu dosažitelný.",
         "step-needs": "Kroku pro {{keys}} chybí, co potřebuje.",
-        "phase-conflict": "Dvě cesty do jednoho kruhu nechají nahrávání v různých stavech.",
+        "phase-conflict": "Po dvou cestách do jednoho stavu pak neběží stejné nahrávání.",
         "recording-left-running": "Pole pro {{keys}} se vrací do klidu, zatímco nahrávání stále běží.",
         "exit-twice": "Dvě pole mají stejný název.",
         "missing-key": "Pole neuvádí žádnou klávesu.",
@@ -3112,18 +3129,19 @@
         "close": "Zavřít",
         "holdMs": "Doba držení (ms)",
         "change": "Změnit",
-        "changeBox": "Změnit „{{event}}“ v {{circle}}",
-        "boxIn": "„{{event}}“ v {{circle}}",
+        "changeBox": "Změnit „{{event}}“ {{circle}}",
+        "boxIn": "„{{event}}“ {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Toto pole je klávesa, která se pustí tam, kde na ni nic nečeká; není to vlastní výstup. Přidej místo toho výstup z jeho kruhu.",
+        "notAnExit": "Toto pole je klávesa, která se pustí tam, kde na ni nic nečeká; není to vlastní výstup. Přidej místo toho výstup z jeho stavu.",
         "key": "Klávesa: {{keys}}",
         "changeKey": "Změnit klávesu",
         "chooseKey": "Vybrat klávesu",
-        "chooseBackKey": "Vybrat zpětnou klávesu",
+        "chooseOtherKey": "Vybrat jinou klávesu",
         "pressKeys": "Stiskni klávesy …",
         "noKeyYet": "Zatím není vybrána žádná klávesa",
-        "noBackKeyYet": "Klávesa zpět do klidu: zatím nevybrána",
-        "backKey": "Klávesa zpět do klidu: {{keys}}",
+        "noBackKeyYet": "Z nového stavu zpět do klidu: klávesa zatím nevybrána",
+        "backKey": "Z nového stavu zpět do klidu: klávesou {{keys}}",
+        "backKeyTo": "Z nového stavu zpět do {{circle}}: klávesou {{keys}}",
         "backDoes": "Na cestě zpět provede",
         "event": "Událost",
         "newEvent": "Událost nového výstupu",
@@ -3135,20 +3153,29 @@
         "target": "Vede do",
         "newTarget": "Kam nový výstup vede",
         "rest": "klid",
-        "circleNotDrawn": "kruh {{n}} pracovního postupu (není v diagramu)",
-        "newCircle": "nový kruh",
+        "stateTo": "stavu {{n}}",
+        "stateFrom": "ze stavu {{n}}",
+        "stateIn": "ve stavu {{n}}",
+        "restTo": "klidu",
+        "restFrom": "z klidu",
+        "restIn": "v klidu",
+        "circleNotDrawn": "{{circle}} pracovního postupu (není v diagramu)",
+        "newCircle": "nového stavu",
+        "newStatePart": "Nový stav",
+        "newStateWhy": "Každý stav potřebuje cestu zpět do klidu. Další výstupy přidáš potom v diagramu, u kruhu nového stavu.",
+        "newStateName": "Název nového stavu",
         "pickTarget": "Vybrat v diagramu",
         "picking": "Klikni na kruh, do kterého má vést; kruh 0 je klid.",
         "remove": "Odebrat výstup",
         "add": "Přidat výstup",
-        "addFrom": "Přidat výstup: {{circle}}",
+        "addFrom": "Přidat výstup {{circle}}",
         "addConfirm": "Přidat",
-        "from": "Z",
+        "from": "Odkud",
         "does": "Provede",
         "doesNothing": "nic",
         "command": "Příkaz",
-        "commandOf": "Příkaz v {{circle}}",
-        "commandIn": "{{command}} v {{circle}}",
+        "commandOf": "Příkaz {{circle}}",
+        "commandIn": "{{command}} {{circle}}",
         "removeCommand": "Odebrat {{command}}",
         "notEditable": "Tento pracovní postup napsal novější DanyWhere nebo se nedá přečíst, proto ho tady nelze změnit.",
         "notRunning": "Tento změněný pracovní postup tady neběží (má chybu nebo vznikl s jiným nastavením); do té doby platí zkratky ze seznamů.",
@@ -3163,7 +3190,7 @@
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
           "broughtBack": "Předchozí stav je zpátky; tlačítko „Zpět“ to zruší."
         },
-        "newCircleWaits": "Nový kruh se uloží jen spolu s cestou zpět do klidu: nejdřív zvol klávesu zpět.",
+        "newCircleWaits": "Nový stav se uloží jen spolu s cestou zpět do klidu: nejdřív pro ni zvol klávesu.",
         "commandsCount": "Příkazy zvenčí ({{n}})",
         "holdForAll": "pro všechny",
         "holdForAllMs": "pro všechny ({{ms}} ms)",
@@ -3171,34 +3198,33 @@
         "commandsWhy": "Jiný program nebo skript tu může DanyWhere ovládat i bez klávesy.",
         "commandsDontEnd": "Příkaz zvenčí tady nahrávání neukončí.",
         "commandsHow": "Spustí DanyWhere s jedním z těchto příkazů:",
-        "noCommandsHere": "Tento kruh nepřijímá žádný příkaz zvenčí.",
-        "commandsElsewhere": "Příkazy v kruzích, které diagram neukazuje ({{n}})",
+        "noCommandsHere": "Tento stav nepřijímá žádný příkaz zvenčí.",
+        "commandsElsewhere": "Příkazy ve stavech, které diagram neukazuje ({{n}})",
         "addCommand": "Přidat příkaz",
         "onlySwitches": "jen přepnout do jiného stavu",
         "circleName": "Název",
         "circleNameShown": "Stojí u kruhu v diagramu, a dokud tento stav platí, také v překryvu a u ikony DanyWhere. Bez názvu je to číslo.",
         "circleNameInPicture": "Stojí u kruhu v diagramu.",
-        "keyBack": "Klávesa zpět: {{keys}}",
         "endKey": "Klávesa pro ukončení: {{keys}}",
         "chooseEndKey": "Vybrat koncovou klávesu",
         "endsLike": "Končí jako",
         "noOwnEnd": "Nová větev zatím nemůže mít vlastní konec: končí přesně jako jeden ze stávajících. Změníš-li jeho kroky, změní se i tady.",
-        "thenBackTo": "Potom zpět na:",
+        "thenBackTo": "Potom zpět do",
         "takesFromTyping": "Dokud tento stav platí, nemůžeš napsat „{{keys}}“.",
-        "needsHeld": "Zde ({{circle}}) nahrávání předpokládá, že je {{keys}} podržena.",
-        "runsOnFree": "Tady běží dál bez podržené klávesy: {{circle}}.",
-        "leadToFree": "Vést sem: {{circle}}"
+        "needsHeld": "Nahrávání {{circle}} předpokládá, že je {{keys}} podržena.",
+        "runsOnFree": "Bez podržené klávesy běží dál {{circle}}.",
+        "leadToFree": "Vést do {{circle}}"
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
         "breaks": {
-          "keyTwice": "Neuloženo: ta klávesa by pak v jednom kruhu dělala dvě věci.",
+          "keyTwice": "Neuloženo: ta klávesa by pak v jednom stavu dělala dvě věci.",
           "releaseWithoutPress": "Neuloženo: klávesa by se pustila tam, kde nemůže být stisknutá.",
           "timeWhereNoneRuns": "Neuloženo: nic se tam nedrží, takže nemůže běžet žádná doba držení.",
-          "noWayToRest": "Neuloženo: z jednoho kruhu by nevedla žádná cesta zpět do klidu.",
+          "noWayToRest": "Neuloženo: z jednoho stavu by nevedla žádná cesta zpět do klidu.",
           "recordingLeftRunning": "Neuloženo: nahrávání by zůstalo běžet bez možnosti ho ukončit.",
           "stepNeeds": "Neuloženo: krok by běžel tam, kde chybí, co potřebuje.",
-          "phaseConflict": "Neuloženo: dvě cesty do jednoho kruhu by nechaly nahrávání v různých stavech, například běžící a neběžící.",
+          "phaseConflict": "Neuloženo: po dvou cestách do jednoho stavu by pak neběželo stejné nahrávání, například jednou nějaké a jednou žádné.",
           "missingKey": "Neuloženo: výstup potřebuje klávesu.",
           "unreadableKey": "Neuloženo: DanyWhere tu klávesu nepřečte.",
           "checkNamesPlace": "Neuloženo: jména se kontrolují jednou, hned po rozpoznání textu.",
@@ -3219,7 +3245,7 @@
         "postProcessNever": "Tento profil nikdy nezpracovává následně. Nejprve pro něj zapněte následné zpracování.",
         "postProcessNeverInDefaults": "Následné zpracování je v základním nastavení vypnuté. Nejprve ho zapněte.",
         "deliveryNotCarriedOut": "Těmito kroky text nemůže dorazit: klávesa potřebuje vložený text a text jde jen na jedno místo.",
-        "endStepsDiffer": "Tento konec vychází i z jiných kruhů a konec nahrávky pro všechny provede stejné kroky. Změňte je stejně."
+        "endStepsDiffer": "Tento konec vychází i z jiných stavů a konec nahrávky pro všechny provede stejné kroky. Změňte je stejně."
       },
       "keyOfWorkflow": "Tuto zkratku už používá klávesa pracovního postupu",
       "keyOfWorkflowIn": "Tuto zkratku už používá klávesa pracovního postupu profilu „{{profile}}“",
@@ -3474,13 +3500,13 @@
         "find": "Najít"
       },
       "find": {
-        "search": "Klávesa, krok, prompt nebo kruh",
+        "search": "Klávesa, krok, prompt nebo stav",
         "press": "Stisknout klávesu",
         "boxesOf": "Pole s {{keys}}",
         "noBox": "Žádné pole nemá {{keys}}.",
         "all": "Zobrazit vše",
         "appKey": "{{keys}} je „{{name}}“, zkratka pro celou aplikaci.",
-        "cancelKey": "{{keys}} zruší nahrávání, v každém kruhu."
+        "cancelKey": "{{keys}} zruší nahrávání, v každém stavu."
       },
       "notes": {
         "count_zero": "{{count}} upozornění",
@@ -3490,7 +3516,28 @@
         "count_many": "{{count}} upozornění",
         "count_other": "{{count}} upozornění"
       },
-      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá."
+      "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá.",
+      "deadEnd": {
+        "here": "Odtud žádná klávesa nevede zpět do klidu.",
+        "fix": "Přidej výstup, který tam vede.",
+        "missing": "Chybí výstup odsud: {{state}}.",
+        "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_two": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_few": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_many": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
+        "fromSeveral_other": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
+        "inside": "DanyWhere je právě tady: {{state}}. „{{toRest}}“ v nabídce v oznamovací oblasti tě dostane ven."
+      },
+      "withoutEnd": {
+        "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
+        "commands": "Zvenčí ho ukončí i: {{commands}}.",
+        "note": "Ve stavech označených výstražným trojúhelníkem žádná klávesa neukončí nahrávání s textem. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti ano."
+      },
+      "addHere": {
+        "hint": "Ukaž na kruh a objeví se „+“: přidá tam výstup, tedy klávesu a to, co dělá."
+      }
     }
   },
   "footer": {
@@ -3516,6 +3563,7 @@
     "updateWaitsForDictation": "Nainstaluje se po diktátu",
     "updateInstallsAtQuit": "Nainstaluje se při ukončení DanyWhere",
     "restarting": "Restartuje se...",
+    "installing": "Instaluje se...",
     "checkForUpdates": "Zkontrolovat aktualizace",
     "skippedHint": "Tuto verzi jste vynechali. Kliknutím zobrazíte, co je nového; v části Aktualizace ji „Znovu zobrazit“ nabídne znovu."
   },
@@ -3688,7 +3736,7 @@
     "postProcessEffortRefusedTitle": "Úsilí odmítnuto",
     "postProcessEffortRefused": "{{model}} odmítl zvolené úsilí, proto text přišel s výchozím nastavením modelu. Zvolte jiné úsilí nebo „Výchozí modelu“ vedle modelu následného zpracování.",
     "serverDidNotPostProcessTitle": "Server následně nezpracoval",
-    "serverDidNotPostProcess": "Server neodpověděl nebo to nezvládl, proto následné zpracování provedl poskytovatel nastavený v profilu z tohoto počítače.",
+    "serverDidNotPostProcess": "Server neodpověděl nebo to nezvládl, proto následné zpracování provedl nastavený poskytovatel z tohoto počítače.",
     "wordListCheckFailedTitle": "Kontrola jmen selhala",
     "wordListCheckFailed": {
       "provider": "Kontrola seznamů slov neproběhla: poskytovatel ji odmítl nebo se k němu nešlo připojit. Tvůj text byl vložen bez kontroly. Zkontroluj poskytovatele a klíč v Následné zpracování.",
@@ -3838,6 +3886,10 @@
       "passwordManager": "Odemkněte {{name}} nebo zavřete jeho okno.",
       "lockScreen": "Zamkněte obrazovku (⌃⌘Q) a odemkněte ji heslem."
     },
+    "previewHint": {
+      "missing": "Bez živého náhledu: model {{model}} není stažený.",
+      "download": "Stáhnout: {{place}}"
+    },
     "serverPartlySent": "Část tohoto diktátu šla na server {{server}}; tento počítač ho přepisuje",
     "danywhereServerPartlySent": "Část tohoto diktátu šla na server DanyWhere; tento počítač ho přepisuje",
     "partAlreadySent": "Část už šla na server",
@@ -3853,7 +3905,7 @@
       "mayCheckNamesService": "Text může jít na server DanyWhere ({{country}}) ke kontrole jmen z tvých seznamů slov.",
       "via": "Jde přes {{server}}.",
       "viaService": "Jde přes server DanyWhere ({{country}}).",
-      "fallback": "Server text nezpracoval, proto se tento počítač ptá poskytovatele profilu.",
+      "fallback": "Server text nezpracoval, proto se tento počítač ptá nastaveného poskytovatele.",
       "withAudio": {
         "postProcessing": "Text jde i tam, k následnému zpracování.",
         "mayCheckNames": "Text může jít i tam, ke kontrole jmen z tvých seznamů slov."
@@ -3865,7 +3917,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text s tímto diktátem: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontext: {{what}}"
+    "contextPiecesSign": "Kontext: {{what}}",
+    "noEnd": "Žádná klávesa neukončí toto nahrávání s textem. „{{insert}}“ ano."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",
@@ -3929,12 +3982,13 @@
       "loading": "Stahuje se … {{percent}} %",
       "loadingNoSize": "Stahuje se …",
       "keepDictating": "Toto okno můžete zavřít a diktovat dál. DanyWhere se restartuje, až se vše stáhne.",
+      "keepDictatingAtQuit": "Toto okno můžete zavřít a diktovat dál. Až se vše stáhne, {{version}} se nainstaluje při ukončení DanyWhere.",
       "waits": "Staženo. Právě probíhá diktování: DanyWhere se restartuje, jakmile se vloží jeho text.",
-      "atNextStart": "Až při příštím spuštění",
+      "atNextStart": "Nainstalovat při příštím spuštění",
+      "choices": "„{{atNextStart}}“ stáhne {{version}} hned a nainstaluje ji, až ukončíte DanyWhere. Volba „{{later}}“ nic nestahuje.",
       "atQuit": "Verze {{version}} je stažená a nainstaluje se, až ukončíte DanyWhere.",
       "failed": "Nenainstalováno.",
       "keepsRunning": "Vaše verze {{installed}} běží dál jako dosud.",
-      "tryAgain": "Zkusit znovu",
       "password": "Systém se při instalaci zeptá na heslo, protože se balíček instaluje pro všechny uživatele tohoto počítače.",
       "homebrew": "Nainstalováno přes Homebrew? Aktualizovat můžete také v Terminálu:",
       "copyCommand": "Kopírovat příkaz",
@@ -3944,7 +3998,8 @@
       "packageManager": "Tuto kopii udržuje aktuální váš systém, ne DanyWhere samotný. Jakmile správce balíčků nabídne verzi {{version}}, přijde s další aktualizací systému.",
       "gotIt": "Rozumím",
       "openReleases": "Otevřít GitHub Releases",
-      "installing": "Instaluje se {{version}} … DanyWhere se za chvíli znovu spustí."
+      "installing": "Instaluje se {{version}} … DanyWhere se za chvíli znovu spustí.",
+      "installingAtQuit": "Instaluje se {{version}} … Potom se DanyWhere ukončí."
     },
     "settings": {
       "checks": {

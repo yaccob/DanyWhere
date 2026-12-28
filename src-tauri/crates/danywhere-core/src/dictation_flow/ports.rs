@@ -813,8 +813,8 @@ pub trait Session {
     /// default.
     fn work_step(&self, _session: u64, _limit: std::time::Duration) {}
     /// DanyWhere: the dictation's wait for a language model, which "Insert"
-    /// on the overlay and in the tray's menu ends (`insert_now`). Asked once
-    /// per dictation. By default one that nobody can end.
+    /// on the overlay and in the tray's menu ends (`insert_now`), the same
+    /// each time. By default one that nobody can end.
     fn insert_waiting(&self) -> Arc<crate::insert_now::Waiting> {
         crate::insert_now::Waiting::never_offered()
     }

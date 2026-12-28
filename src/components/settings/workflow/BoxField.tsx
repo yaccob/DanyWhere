@@ -12,15 +12,18 @@ import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
+import { AddFromBox } from "./AddFromBox";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { BoxSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
-import { circleName } from "./circleNames";
+import { stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
+import { menuFor } from "./fieldStyle";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
+import { downAfter, eventsOf, keysDownAt, surelyDownAt } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
 import { TakesFromTyping } from "./TakesFromTyping";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
@@ -55,7 +58,7 @@ export interface Opened {
 /** Where an exit leads: the list, and the way to click it in the picture. */
 export const LeadsTo: React.FC<{
   ariaLabel: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; description?: string }[];
   selected: string;
   onSelect: (value: string) => void;
   onPick: () => void;
@@ -68,6 +71,7 @@ export const LeadsTo: React.FC<{
         ariaLabel={ariaLabel}
         compact
         options={options}
+        menuClassName={menuFor(options)}
         selectedValue={selected}
         onSelect={onSelect}
       />
@@ -81,10 +85,11 @@ export const LeadsTo: React.FC<{
 /**
  * DanyWhere: what the field at a box changes, for every exit the box stands
  * for: its key first, what is to be said of it alone, the hold time where it
- * waits for one, then its steps, where it leads and its removal; below
- * "More" its event, the name of the shortcut it ends as, the steps that
- * stand in no box and what becomes of the pieces at it. It only calls the
- * core's operations (`edit_workflow`), which check and store each change.
+ * waits for one, then its steps, where it leads, the way to a new exit there
+ * (`AddFromBox`) and its removal; below "More" its event, the name of the
+ * shortcut it ends as, the steps that stand in no box and what becomes of the
+ * pieces at it. It only calls the core's operations (`edit_workflow`), which
+ * check and store each change.
  */
 export const BoxField: React.FC<
   FieldProps & {
@@ -95,6 +100,8 @@ export const BoxField: React.FC<
     valueWords?: ValueWords;
     opened: Opened;
     onOpened: (opened: Opened) => void;
+    /** Opens the field at that circle to add an exit there. */
+    onAdd: React.ComponentProps<typeof AddFromBox>["onAdd"];
   }
 > = ({
   box,
@@ -113,6 +120,7 @@ export const BoxField: React.FC<
   valueWords,
   opened,
   onOpened,
+  onAdd,
 }) => {
   const { t, i18n } = useTranslation();
   const settings = useSettingsStore((s) => s.settings);
@@ -142,9 +150,10 @@ export const BoxField: React.FC<
 
   if (!first)
     return (
-      <p className="text-ink-2" data-testid="workflow-box">
-        {t("settings.workflow.edit.notAnExit")}
-      </p>
+      <div className="space-y-2" data-testid="workflow-box">
+        <p className="text-ink-2">{t("settings.workflow.edit.notAnExit")}</p>
+        <AddFromBox drawn={drawn} box={box} onAdd={onAdd} />
+      </div>
     );
 
   const key = formatKeyCombination(first.keys ?? "", os, t);
@@ -161,7 +170,7 @@ export const BoxField: React.FC<
     <BoxSteps
       exit={first}
       only={only}
-      drawn={box.steps}
+      drawn={box.actions}
       ways={ways}
       parameters={editing.parameters}
       prompts={prompts}
@@ -209,10 +218,7 @@ export const BoxField: React.FC<
       {steps("seen")}
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.target")}
-        options={editing.circles.map((circle) => ({
-          value: String(circle),
-          label: circleName(circle, drawn, t),
-        }))}
+        options={editing.circles.map((circle) => stateOption(circle, drawn, t))}
         selected={String(first.to)}
         onSelect={(value) => void lead(Number(value))}
         onPick={() => onPicking(true)}
@@ -223,11 +229,15 @@ export const BoxField: React.FC<
           drawn={drawn}
           os={os}
           circle={turnedDown}
-          from={first.from}
-          keys={first.keys}
+          down={downAfter(
+            surelyDownAt(editing, [first.from]),
+            first.on,
+            first.keys,
+          )}
           onInstead={(free) => void lead(free)}
         />
       )}
+      <AddFromBox drawn={drawn} box={box} onAdd={onAdd} />
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
@@ -256,10 +266,12 @@ export const BoxField: React.FC<
             <Dropdown
               ariaLabel={t("settings.workflow.edit.event")}
               compact
-              options={["press", "release", "time"].map((on) => ({
-                value: on,
-                label: t(`settings.workflow.edit.events.${on}`),
-              }))}
+              options={eventsOf(keysDownAt(editing, [first.from]), first).map(
+                (on) => ({
+                  value: on,
+                  label: t(`settings.workflow.edit.events.${on}`),
+                }),
+              )}
               selectedValue={first.on}
               onSelect={(on) =>
                 void onEdit(

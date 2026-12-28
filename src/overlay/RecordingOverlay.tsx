@@ -8,6 +8,7 @@ import type {
   KeyHint,
   DictationInstruction,
   KeyLockHint,
+  PreviewHint,
   Notice,
   ServerSign,
   TextSign,
@@ -48,7 +49,8 @@ import { LabelPill } from "./LabelPill";
 import { CirclePill } from "./CirclePill";
 import { KeyHintPill, keyHintText } from "./KeyHintPill";
 import { collectedNoticeText } from "./collectedNotice";
-import { InsertButton, KeyLockLines } from "./KeyLockLines";
+import { InsertButton, KeyLockLines, NoEndLine } from "./KeyLockLines";
+import { PreviewHintLines } from "./PreviewHintLines";
 import { ReadyNotice } from "./ReadyNotice";
 import { UndoPill } from "./UndoPill";
 import { ServerSignGlyph } from "./ServerSign";
@@ -202,10 +204,17 @@ const RecordingOverlay: React.FC = () => {
   // the keys (`danywhere_core::key_lock`). The backend sends only changes and
   // takes it away when the recording ends, so a new one doesn't reset it.
   const [keyLock, setKeyLock] = useState<KeyLockHint | null>(null);
+  // DanyWhere: why this recording shows no words
+  // (`danywhere_core::preview_hint`).
+  const [previewHint, setPreviewHint] = useState<PreviewHint | null>(null);
+  // DanyWhere: no key ends the recording with its text where it is
+  // (`danywhere_core::offered_recording`): the number of the offer of "Insert".
+  // The backend takes it back as soon as a key does, or the recording ends.
+  const [recordingOffer, setRecordingOffer] = useState<number | null>(null);
   // DanyWhere: the dictation waits for a language model's answer so long
   // that its text is offered without it (`danywhere_core::insert_now`). The
   // backend takes the offer back when the wait ends, however it does.
-  const [insertOffered, setInsertOffered] = useState(false);
+  const [insertOffer, setInsertOffer] = useState({ offered: false, turn: 0 });
   const [insertWordWidth, setInsertWordWidth] = useState(0);
   const insertProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: the dictation's audio goes to a server
@@ -298,8 +307,18 @@ const RecordingOverlay: React.FC = () => {
         setKeyLock(event.payload.hint),
       );
 
+      const unlistenPreviewHint = await events.previewHintChanged.listen(
+        (event) => setPreviewHint(event.payload.hint),
+      );
+      const unlistenRecordingOffer = await events.recordingInsertOffered.listen(
+        (event) => setRecordingOffer(event.payload.turn),
+      );
+
       const unlistenInsertNow = await events.insertNowOffered.listen((event) =>
-        setInsertOffered(event.payload.offered),
+        // Two may arrive in the wrong order: the later one holds.
+        setInsertOffer((now) =>
+          event.payload.turn < now.turn ? now : event.payload,
+        ),
       );
 
       const unlistenServerSign = await events.serverSignChanged.listen(
@@ -454,6 +473,8 @@ const RecordingOverlay: React.FC = () => {
         unlistenWaitingKeys();
         unlistenPieces();
         unlistenKeyLock();
+        unlistenPreviewHint();
+        unlistenRecordingOffer();
         unlistenInsertNow();
         unlistenServerSign();
         unlistenInsertKeys();
@@ -576,7 +597,7 @@ const RecordingOverlay: React.FC = () => {
     textSign.sent !== null;
   // "Insert" beside the ✕, while post-processing is waited for.
   const insertsNow =
-    insertOffered &&
+    insertOffer.offered &&
     (state === "processing" ||
       (state === "streaming" &&
         phase === "working" &&
@@ -699,20 +720,49 @@ const RecordingOverlay: React.FC = () => {
   );
 
   // DanyWhere: only a recording has keys to miss; what follows needs none.
-  const keyLockHint =
-    state === "recording" || (state === "streaming" && phase !== "working")
-      ? keyLock
+  const records =
+    state === "recording" || (state === "streaming" && phase !== "working");
+  // Where only hold or instruction shortcuts don't work, the ends still do;
+  // and where there is no end, that is what to say.
+  const noEnd =
+    records && (keyLock === null || keyLock.kind === "for_a_moment")
+      ? recordingOffer
       : null;
-  // Where only hold or instruction shortcuts don't work, the ends still do.
-  const insertBtn = keyLockHint && keyLockHint.kind !== "for_a_moment" && (
-    <InsertButton onInsert={() => commands.endRecordingInsertingOnly()} />
-  );
+  const keyLockHint = records && noEnd === null ? keyLock : null;
+  const insertBtn =
+    noEnd !== null ? (
+      <InsertButton onInsert={() => commands.insertRecording(noEnd)} />
+    ) : (
+      keyLockHint &&
+      keyLockHint.kind !== "for_a_moment" && (
+        <InsertButton onInsert={() => commands.endRecordingInsertingOnly()} />
+      )
+    );
   // DanyWhere: the text as it was recognized, without the answer.
   const insertNowBtn = insertsNow && (
-    <InsertButton onInsert={() => commands.insertWithoutWaiting()} />
+    <InsertButton
+      onInsert={() => commands.insertWithoutWaiting(insertOffer.turn)}
+    />
   );
-  const keyLockLines = keyLockHint && <KeyLockLines hint={keyLockHint} />;
-  const lockedClass = keyLockHint ? "locked" : "";
+  // Words that show after all need no reason for their absence; how the
+  // recording ends without its keys matters more.
+  const previewLines =
+    noEnd === null &&
+    keyLockHint === null &&
+    (state === "recording" || (state === "streaming" && phase !== "working")) &&
+    !streamText.committed &&
+    !streamText.tentative
+      ? previewHint
+      : null;
+  const hintLines =
+    noEnd !== null ? (
+      <NoEndLine />
+    ) : keyLockHint ? (
+      <KeyLockLines hint={keyLockHint} />
+    ) : (
+      previewLines && <PreviewHintLines hint={previewLines} />
+    );
+  const lockedClass = hintLines ? "locked" : "";
 
   // DanyWhere: the glyph of choosing the profile by application.
   const glyphElement = (glyph: ProfileGlyph | null) =>
@@ -1201,7 +1251,7 @@ const RecordingOverlay: React.FC = () => {
           className={`scard ${open ? "open" : ""} ${collapsed ? "working" : ""} ${
             isVisible ? "" : "leaving"
           } ${noticeClass} ${lockedClass}`}
-          style={keyLockHint ? undefined : liveStyle}
+          style={hintLines ? undefined : liveStyle}
           onClick={dismissNotice}
         >
           <div className="stext">
@@ -1253,7 +1303,7 @@ const RecordingOverlay: React.FC = () => {
               : instruction
                 ? instructionRow(open, instruction.textReady, liveLayout)
                 : listeningRow(open, true, liveLayout)}
-          {keyLockLines}
+          {hintLines}
         </div>
       </div>
     );
@@ -1413,7 +1463,7 @@ const RecordingOverlay: React.FC = () => {
         style={
           shownNotice
             ? { width: noticeWidth }
-            : (segmentShown || compactInstruction || insertsNow) && !keyLockHint
+            : (segmentShown || compactInstruction || insertsNow) && !hintLines
               ? { width: compactLayout.width }
               : undefined
         }
@@ -1426,7 +1476,7 @@ const RecordingOverlay: React.FC = () => {
             : instruction
               ? instructionRow(false, instruction.textReady, compactLayout)
               : listeningRow(false, true, compactLayout)}
-        {keyLockLines}
+        {hintLines}
       </div>
     </div>
   );

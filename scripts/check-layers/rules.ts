@@ -322,6 +322,8 @@ export const APP_HANDLE_FILES: Record<string, "wiring" | "adapter"> = {
   "src-tauri/src/menu_bar.rs": "adapter",
   "src-tauri/src/overlay.rs": "adapter",
   "src-tauri/src/overlay/follow.rs": "adapter",
+  "src-tauri/src/overlay/lent.rs": "adapter",
+  "src-tauri/src/overlay/needed.rs": "adapter",
   "src-tauri/src/overlay/screen.rs": "adapter",
   "src-tauri/src/portable.rs": "wiring",
   "src-tauri/src/post_process_signin/app_side.rs": "adapter",

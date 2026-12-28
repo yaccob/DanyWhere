@@ -11,7 +11,7 @@
 //! restart doesn't run it again, and answers each with a line (`done`):
 //!
 //!   load now        `load_update("after_dictation")`, as the view's button
-//!   load at_quit    `load_update("at_quit")`, "Only at the next start"
+//!   load at_quit    `load_update("at_quit")`, "Install at the next start"
 //!   quit            the tray's Quit (`danywhere_core::quit::asked`)
 //!   terminate       macOS: the app menu's Quit item on ⌘Q, its action
 //!                   sent as a press of ⌘Q sends it
@@ -839,7 +839,12 @@ mod tests {
 
     #[test]
     fn a_line_is_one_json_object_with_kind_pid_and_time() {
-        let text = line("load", 42, 7, json!({ "load": UpdateLoad::Looking }));
+        let text = line(
+            "load",
+            42,
+            7,
+            json!({ "load": UpdateLoad::Looking { when: danywhere_core::updates::install::InstallWhen::AtQuit } }),
+        );
         assert!(text.ends_with('\n') && text.matches('\n').count() == 1);
         let value: Value = serde_json::from_str(text.trim_end()).unwrap();
         assert_eq!(value["kind"], "load");

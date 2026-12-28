@@ -381,6 +381,8 @@ fn a_profile_imported_meanwhile_does_not_get_it_with_the_defaults() {
         let prompts = stored().post_process_prompts.into_iter();
         let file = ExportedProfile {
             own_workflow: None,
+            held_own: None,
+            speech_model_chosen: None,
             profile: profiles::profile_for_test(&stored(), "file", "Office", |values| {
                 values.post_process_prompt_order = file.to_vec();
             }),
@@ -488,6 +490,8 @@ fn an_imported_profile_names_what_its_file_brought_after_another_comes_back() {
             };
             let file = ExportedProfile {
                 own_workflow: None,
+                held_own: None,
+                speech_model_chosen: None,
                 profile: from_file,
                 prompts: brings.then_some(brought).into_iter().collect(),
             };

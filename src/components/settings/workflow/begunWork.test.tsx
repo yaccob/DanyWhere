@@ -1,8 +1,9 @@
 // DanyWhere: what is begun on the page "Workflow" and not added yet is in no
-// field a restart into a package Homebrew, apt or dnf replaced would find:
-// the page keeps it (`useScopedDraft`). The backend hears of it as of text
-// typed and not saved (`useUnsavedInputNote`): the restart by itself waits
-// for it, and "Restart Now" says that it goes.
+// text field a restart into a package Homebrew, apt or dnf replaced would
+// find: the page keeps it (`useScopedDraft`) as long as its field is open.
+// The backend hears of it as of text typed and not saved
+// (`useUnsavedInputNote`): the restart by itself waits for it, and "Restart
+// Now" says that it goes.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import {
   act,
@@ -14,14 +15,17 @@ import {
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { useUnsavedInputNote } from "@/hooks/useUnsavedInputNote";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import { noteShown, useScopedDrafts } from "@/stores/scopedDraftStore";
+import { useScopedDrafts } from "@/stores/scopedDraftStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
+import { chosenOf, NOTHING_CHOSEN } from "./stateExit";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
+import { keysUp } from "./testdata/stateWorkflows";
 
 setDefaultTimeout(60_000);
 // What a failed test leaves begun or asked is no other test's.
@@ -76,6 +80,7 @@ const doubled = structuredClone(unnamed);
   );
 }
 STATES.push(doubled, unnamed);
+STATES.splice(0, STATES.length, ...STATES.map(keysUp));
 
 const Window = () => {
   useUnsavedInputNote();
@@ -115,6 +120,18 @@ const until = async (ready: () => boolean) => {
       await new Promise((done) => setTimeout(done, 25));
     });
   expect(ready()).toBe(true);
+};
+
+/** The workflow becomes another by a change made elsewhere. */
+const becomes = async (state: number) => {
+  const asked = callsOf("getWorkflowEditing").length;
+  now = state;
+  await act(async () => useSettingsStore.getState().refreshSettings());
+  await until(() => callsOf("getWorkflowEditing").length > asked);
+  // Until it is drawn.
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 1000));
+  });
 };
 
 const svg = () => screen.getByTestId("workflow-picture").querySelector("svg")!;
@@ -160,13 +177,11 @@ const chooseKey = async () => {
 };
 
 describe("begun on the page Workflow and not added", () => {
-  test("a key chosen for a new exit counts, also with its field closed, until it is cancelled", async () => {
+  test("a key chosen for a new exit counts as long as its field is open, also once a restart was asked for", async () => {
     await show(WITHOUT_STATE);
     await clickCircle(rest());
     expect(told()).toEqual(NOTHING);
     await chooseKey();
-    expect(told()).toEqual(HELD);
-    await press(button("Close"));
     expect(told()).toEqual(HELD);
     // A restart asked for has the field left first, which adds nothing.
     await act(async () =>
@@ -175,8 +190,8 @@ describe("begun on the page Workflow and not added", () => {
     await until(() => callsOf("answerUnsavedInput").length > 0);
     expect(callsOf("answerUnsavedInput")).toEqual([[4, true]]);
     expect(callsOf("editWorkflow")).toEqual([]);
-    await clickCircle(rest());
-    await press(button("Cancel"));
+    expect(told()).toEqual(HELD);
+    await press(button("Close"));
     expect(told()).toEqual(NOTHING);
   });
 
@@ -203,27 +218,27 @@ describe("begun on the page Workflow and not added", () => {
   test("what the page proposes anyway, chosen by hand, doesn't count", async () => {
     await show(WITHOUT_STATE);
     await clickCircle(rest());
-    await choose("Where the new exit leads", "a new circle");
+    await choose("Where the new exit leads", "a new state");
     expect(told()).toEqual(NOTHING);
     await chooseKey();
     expect(told()).toEqual(HELD);
   });
 
-  test("nor does the way back of a new circle that is no longer chosen", async () => {
-    await show(WITH_STATE);
-    await clickCircle(recording());
-    await choose("Where the new exit leads", "a new circle");
-    await press(button("Choose Key Back"));
-    await pressKeys("ControlLeft", "F7");
-    expect(told()).toEqual(HELD);
-    await choose("Where the new exit leads", "rest");
-    expect(told()).toEqual(NOTHING);
-    await clickCircle(letters()!);
-    await choose("Where the new exit leads", "a new circle");
-    await choose("After that back to", "rest");
-    expect(told()).toEqual(HELD);
-    await choose("Where the new exit leads", "rest");
-    expect(told()).toEqual(NOTHING);
+  test("nor does the way back of a new state that is no longer chosen", () => {
+    const { editing } = STATES[WITH_STATE];
+    const form = {
+      ...NOTHING_CHOSEN,
+      keys: "ctrl+f7",
+      backKeys: "ctrl+f6",
+      name: "Inner",
+    };
+    const chosen = (to: string) => chosenOf(editing, [9], { ...form, to });
+    expect(chosen("")).toEqual(form);
+    expect(chosen("0")).toEqual({
+      ...NOTHING_CHOSEN,
+      keys: "ctrl+f7",
+      to: "0",
+    });
   });
 
   test("while the picture can't be drawn or its circles aren't known, it still counts", async () => {
@@ -231,9 +246,7 @@ describe("begun on the page Workflow and not added", () => {
       await show(WITH_STATE);
       await clickCircle(letters()!);
       await chooseKey();
-      await press(button("Close"));
       expect(told()).toEqual(HELD);
-      const asked = callsOf("getWorkflowEditing").length;
       if (fails === "editing")
         mockCommand("getWorkflowEditing", async () => {
           throw new Error("no answer");
@@ -244,55 +257,47 @@ describe("begun on the page Workflow and not added", () => {
           view.diagram = null as never;
           return ok(view);
         });
-      await removeWayIn();
-      await until(() => callsOf("getWorkflowEditing").length > asked);
-      await act(async () => {
-        await new Promise((done) => setTimeout(done, 1500));
-      });
+      await becomes(WITH_STATE);
+      expect(screen.queryAllByTestId("workflow-field").length).toBe(0);
       expect([fails, told()]).toEqual([fails, HELD]);
-      await act(async () => useScopedDrafts.setState({ drafts: {} }));
+      // And it is there again with them.
+      mockCommand("getWorkflowView", async () => ok(STATES[now].view));
+      mockCommand("getWorkflowEditing", async () => STATES[now].editing);
+      await becomes(WITH_STATE);
+      expect(field().getByText("Key: Ctrl+F7")).toBeTruthy();
+      expect([fails, told()]).toEqual([fails, HELD]);
     }
   });
 
   test("the picture draws its circle and another as one, or apart again: it is there and counts", async () => {
     await show(WITHOUT_NAME);
-    next = ONE_CIRCLE_FOR_TWO;
-    const state = () => svg().querySelector('[data-state="9"]')!;
-    const drawnBefore = svg().outerHTML;
-    await clickCircle(state());
+    await clickCircle(svg().querySelector('[data-state="9"]')!);
     await chooseKey();
     await press(
       field().getByRole("button", { name: /^Commands from outside/ }),
     );
     await press(button("Add a Command"));
-    const command = () => screen.queryByTestId("workflow-add-command");
-    await press(within(command()!).getByRole("combobox", { name: "Command" }));
+    const command = () => screen.getByTestId("workflow-add-command");
+    await press(within(command()).getByRole("combobox", { name: "Command" }));
     await press(
       screen
         .getAllByRole("option")
         .find((one) => one.textContent === "--toggle-post-process")!,
     );
-    // The second state comes by an exit at rest.
-    await clickCircle(rest());
-    await chooseKey();
-    await press(button("Add"));
-    await until(() => svg().outerHTML !== drawnBefore);
-    expect(told()).toEqual(HELD);
-    const bothThere = async () => {
-      await clickCircle(state());
+    const bothThere = () => {
+      expect(told()).toEqual(HELD);
       expect(field().getByText("Key: Ctrl+F7")).toBeTruthy();
-      if (!command())
-        await press(
-          field().getByRole("button", { name: /^Commands from outside/ }),
-        );
-      expect(command()?.textContent).toContain("--toggle-post-process");
+      expect(command().textContent).toContain("--toggle-post-process");
     };
-    await bothThere();
-    await press(screen.getByRole("button", { name: "Undo" }));
-    await until(() => svg().outerHTML === drawnBefore);
-    expect(told()).toEqual(HELD);
-    await bothThere();
-    await press(within(command()!).getByRole("button", { name: "Cancel" }));
+    bothThere();
+    const alone = svg().outerHTML;
+    await becomes(ONE_CIRCLE_FOR_TWO);
+    expect(svg().outerHTML === alone).toBe(false);
+    bothThere();
+    await becomes(WITHOUT_NAME);
+    expect(svg().outerHTML === alone).toBe(true);
+    bothThere();
+    await press(within(command()).getByRole("button", { name: "Cancel" }));
     expect(told()).toEqual(HELD);
     await press(button("Cancel"));
     expect(told()).toEqual(NOTHING);
@@ -305,9 +310,6 @@ describe("begun on the page Workflow and not added", () => {
     await chooseKey();
     expect(told()).toEqual(HELD);
     await press(button("Close"));
-    expect(told()).toEqual(HELD);
-    await clickCircle(recording());
-    await press(button("Cancel"));
     expect(told()).toEqual(NOTHING);
   });
 
@@ -331,22 +333,17 @@ describe("begun on the page Workflow and not added", () => {
     expect(told()).toEqual(NOTHING);
   });
 
-  test("at a circle that is gone, where nobody can add or cancel it, it holds nothing up, and does again once the circle is back", async () => {
+  test("its circle gone, it goes with it, and isn't there once the circle is back", async () => {
     await show(WITH_STATE);
-    next = WITHOUT_STATE;
     await clickCircle(letters()!);
     await chooseKey();
-    await press(button("Close"));
     expect(told()).toEqual(HELD);
-    await removeWayIn();
-    await until(() => letters() === undefined);
+    await becomes(WITHOUT_STATE);
+    expect(letters() === undefined).toBe(true);
     expect(told()).toEqual(NOTHING);
-    await press(screen.getByRole("button", { name: "Undo" }));
-    await until(() => letters() !== undefined);
-    expect(told()).toEqual(HELD);
+    await becomes(WITH_STATE);
     await clickCircle(letters()!);
-    expect(field().getByText("Key: Ctrl+F7")).toBeTruthy();
-    await press(button("Cancel"));
+    expect(field().getByText("No key chosen yet")).toBeTruthy();
     expect(told()).toEqual(NOTHING);
   });
 });
@@ -364,21 +361,4 @@ test("a change that waits for the answer whose workflow it replaces counts until
   await act(async () => useWorkflowGuard.getState().asked!.answer(false));
   expect(told()).toEqual(NOTHING);
   expect(callsOf("editWorkflow")).toEqual([]);
-});
-
-test("of two forms that come under one name, what is begun wins over what was chosen back, whichever is older", () => {
-  const begun = { value: "begun", unsaved: true };
-  const back = { value: "chosen back", unsaved: false };
-  const cases: Record<string, typeof begun>[] = [
-    { "9": begun, "9,10": back },
-    { "9,10": back, "9": begun },
-    { "9": back, "10": begun },
-  ];
-  for (const names of cases) {
-    useScopedDrafts.setState({ drafts: { defaults: names } });
-    noteShown("defaults", "", () => "9,10");
-    const { drafts } = useScopedDrafts.getState();
-    expect(drafts.defaults["9,10"].value).toBe("begun");
-    expect(drafts.defaults["9,10"].outOfSight ?? false).toBe(false);
-  }
 });

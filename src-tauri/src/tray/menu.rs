@@ -15,11 +15,12 @@ use tauri::AppHandle;
 fn shown_lines(inputs: &MenuInputs, looking_locked: bool) -> tray_menu::Shown {
     tray_menu::Shown {
         busy: inputs.busy,
-        insert_now: inputs.insert_now,
+        insert_now: inputs.insert_now.or(inputs.insert_recording).is_some(),
         update_news: inputs.update.is_some(),
         secure_input: inputs.secure_input.is_some(),
         notice: inputs.notice.is_some(),
         circle: inputs.circle.is_some(),
+        to_rest: inputs.to_rest.is_some(),
         profiles: inputs.profiles.is_some(),
         language: inputs.language.is_some(),
         word_lists: inputs.word_lists.is_some(),
@@ -116,15 +117,24 @@ pub(super) fn build_menu(
                 }
             }
             Line::CircleToRest => {
-                if let Some(circle) = &inputs.circle {
+                if let Some(can_leave) = inputs.to_rest {
                     let label = &strings.circle_to_rest;
-                    add(tray_menu::CIRCLE_TO_REST_ID, label, circle.can_leave)?;
+                    add(tray_menu::CIRCLE_TO_REST_ID, label, can_leave)?;
                 }
             }
             Line::OpenHistory => add(tray_menu::OPEN_HISTORY_ID, &strings.open_history, true)?,
             Line::Cancel => add("cancel", &strings.cancel, true)?,
             // DanyWhere: in the word of the overlay's button.
-            Line::InsertNow => add(tray_menu::INSERT_NOW_ID, &strings.insert_now, true)?,
+            Line::InsertNow => {
+                // The recording that runs before an older dictation's wait.
+                let id = inputs
+                    .insert_recording
+                    .map(tray_menu::insert_recording_id)
+                    .or_else(|| inputs.insert_now.map(tray_menu::insert_now_id));
+                if let Some(id) = id {
+                    add(&id, &strings.insert_now, true)?;
+                }
+            }
             // DanyWhere: both collections with their pieces and the
             // removals (`collected_menu`).
             Line::CollectedPieces => {
@@ -234,7 +244,6 @@ mod tests {
             line: "State 2".to_string(),
             title: None,
             tooltip: None,
-            can_leave: true,
         }
     }
 
@@ -265,9 +274,13 @@ mod tests {
     fn insert_follows_the_offer() {
         let mut waits = inputs(true);
         assert!(!lines_of(&waits).contains(&Line::InsertNow));
-        waits.insert_now = true;
+        waits.insert_now = Some(1);
         assert!(lines_of(&waits).contains(&Line::InsertNow));
         assert_ne!(waits, inputs(true), "the menu is built again");
+        let mut records = inputs(true);
+        records.insert_recording = Some(1);
+        assert!(lines_of(&records).contains(&Line::InsertNow));
+        assert_ne!(records, waits, "each names its own offer");
         // In the word of the overlay's button.
         let strings = get_tray_translations(Some("de".to_string()));
         assert_eq!(strings.insert_now, "Einfügen");
@@ -287,7 +300,7 @@ mod tests {
                 i.notice = Some(danywhere_core::notices::NoticeCode::PasteFailed)
             }),
             (Line::Circle, |i| i.circle = Some(circle())),
-            (Line::CircleToRest, |i| i.circle = Some(circle())),
+            (Line::CircleToRest, |i| i.to_rest = Some(true)),
             (Line::Profile, |i| {
                 i.profiles = Some(ProfileMenu {
                     active: "default".to_string(),

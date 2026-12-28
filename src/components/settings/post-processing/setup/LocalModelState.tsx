@@ -6,6 +6,7 @@ import {
   bytesLabel,
   downloadProblem,
   freeForDownload,
+  hasRoom,
   percentLabel,
   spaceNeeded,
   speedLabel,
@@ -17,32 +18,25 @@ import {
   type LocalModelShown,
 } from "@/lib/postProcessSetup/localModelState";
 import type { Translate } from "@/lib/displayNames";
+import { downloadFailureDetail } from "@/lib/modelDownloadFailure";
+import { localModelTooLarge } from "@/lib/postProcessSetup/localModelOffer";
 import {
   useLocalModel,
   useLocalModelDownload,
+  useLocalModelOffer,
   useLocalModelStore,
 } from "@/stores/localModelStore";
 import { CardLine } from "./SetupCard";
+import { LocalModelTooLarge } from "./LocalModelTooLarge";
 
 const KEY = "settings.postProcessing.setup.local";
 
 /** A download's error as the card says it: what went wrong, in plain words. */
 export const downloadFailureText = (t: Translate, error: string): string => {
-  const problem = downloadProblem(error);
-  const reason = (() => {
-    switch (problem.kind) {
-      case "corrupt":
-        return t(`${KEY}.failedCorrupt`);
-      case "connection":
-        return t(`${KEY}.failedConnection`);
-      case "server":
-        return t(`${KEY}.failedServer`, { status: problem.status });
-      case "disk_full":
-        return t(`${KEY}.failedDiskFull`);
-      case "other":
-        return t(`${KEY}.failedOther`, { error: problem.error });
-    }
-  })();
+  const reason =
+    downloadProblem(error).kind === "other"
+      ? t(`${KEY}.failedOther`, { error })
+      : downloadFailureDetail(t, error);
   return `${t(`${KEY}.failed`)} ${reason}`;
 };
 
@@ -163,11 +157,17 @@ export const LocalModelDownloading: React.FC<{
  * couldn't be loaded. Nothing where it can't run here. It describes the
  * model `modelId` names, the one stored where it is shown, else the
  * suggested one (sidecar qa 2026-12-04_1255).
+ *
+ * A model too large for this computer (`localModelTooLarge`) says so here
+ * instead of a plain download button, also where it can't run at all
+ * (`LocalModelTooLarge`).
  */
 export const LocalModelStateLine: React.FC<{
   inert?: boolean;
   modelId?: string | null;
-}> = ({ inert = false, modelId }) => {
+  /** Chooses another model where this one is chosen. */
+  onUse: (modelId: string) => void;
+}> = ({ inert = false, modelId, onUse }) => {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const shown = useLocalModelShown(true, modelId);
@@ -175,7 +175,14 @@ export const LocalModelStateLine: React.FC<{
   const download = useLocalModelStore((s) => s.download);
   const models = useLocalModelStore((s) => s.models);
   const running = useLocalModelStore((s) => s.running);
+  const offer = useLocalModelOffer(true);
+  const offerRead = useLocalModelStore((s) => s.offerRead);
+  const error = useLocalModelStore((s) =>
+    status ? (s.errors[status.model_id] ?? null) : null,
+  );
+  const { downloading } = useLocalModelDownload(modelId);
   if (!shown || !status) return null;
+  const tooLarge = localModelTooLarge(status, offer, models);
   const size = bytesLabel(status.size_bytes, language);
   // What stays free once the other running downloads are complete.
   const free = freeForDownload(status, models, running);
@@ -187,18 +194,21 @@ export const LocalModelStateLine: React.FC<{
       })}
     </CardLine>
   );
-  const downloadButton = (label: string, room: boolean) => (
-    <div>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={inert || !room}
-        onClick={() => void download(status.model_id)}
-      >
-        {label}
-      </Button>
-    </div>
-  );
+  // No plain button before the offer says whether the model fits, nor for
+  // one that doesn't.
+  const downloadButton = (label: string, room: boolean) =>
+    !offerRead || tooLarge ? null : (
+      <div>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={inert || !room}
+          onClick={() => void download(status.model_id)}
+        >
+          {label}
+        </Button>
+      </div>
+    );
   const quiet = (text: string, busy = false) => (
     <div className="space-y-2" aria-live="polite">
       <CardLine>{text}</CardLine>
@@ -206,61 +216,101 @@ export const LocalModelStateLine: React.FC<{
     </div>
   );
 
-  switch (shown.kind) {
-    case "unavailable":
-      return null;
-    case "not_downloaded":
-      return (
-        <div className="space-y-2">
-          <CardLine>
-            {shown.partialBytes > 0
-              ? t(`${KEY}.partial`, {
-                  done: bytesLabel(shown.partialBytes, language),
-                  total: size,
-                })
-              : t(`${KEY}.state.notDownloaded`, { size })}
-          </CardLine>
-          {!shown.room && noRoom}
-          {downloadButton(
-            shown.partialBytes > 0
-              ? t(`${KEY}.continue`)
-              : t(`${KEY}.state.download`),
-            shown.room,
-          )}
-        </div>
-      );
-    case "download_failed":
-      return (
-        <div className="space-y-2">
+  const doing = (() => {
+    switch (shown.kind) {
+      case "unavailable":
+        if (!tooLarge) return null;
+        if (downloading) {
+          return (
+            <LocalModelDownloading
+              total={status.size_bytes}
+              inert={inert}
+              modelId={status.model_id}
+            />
+          );
+        }
+        return error ? (
+          <CardLine tone="error">{downloadFailureText(t, error)}</CardLine>
+        ) : null;
+      case "not_downloaded":
+        return (
+          <div className="space-y-2">
+            <CardLine>
+              {shown.partialBytes > 0
+                ? t(`${KEY}.partial`, {
+                    done: bytesLabel(shown.partialBytes, language),
+                    total: size,
+                  })
+                : t(`${KEY}.state.notDownloaded`, { size })}
+            </CardLine>
+            {!shown.room && noRoom}
+            {downloadButton(
+              shown.partialBytes > 0
+                ? t(`${KEY}.continue`)
+                : t(`${KEY}.state.download`),
+              shown.room,
+            )}
+          </div>
+        );
+      case "download_failed":
+        return (
+          <div className="space-y-2">
+            <CardLine tone="error">
+              {downloadFailureText(t, shown.error)}
+            </CardLine>
+            {!shown.room && noRoom}
+            {downloadButton(t(`${KEY}.tryAgain`), shown.room)}
+          </div>
+        );
+      case "downloading":
+      case "verifying":
+        return (
+          <LocalModelDownloading
+            total={status.size_bytes}
+            inert={inert}
+            modelId={status.model_id}
+          />
+        );
+      case "preparing":
+        return quiet(t(`${KEY}.state.preparing`), true);
+      case "idle":
+        return quiet(t(`${KEY}.state.idle`));
+      case "loading":
+        return quiet(t(`${KEY}.state.loading`), true);
+      case "ready":
+        return quiet(t(`${KEY}.state.ready`));
+      case "failed":
+        return (
           <CardLine tone="error">
-            {downloadFailureText(t, shown.error)}
+            {t(`${KEY}.state.failed`, { reason: shown.reason })}
           </CardLine>
-          {!shown.room && noRoom}
-          {downloadButton(t(`${KEY}.tryAgain`), shown.room)}
-        </div>
-      );
-    case "downloading":
-    case "verifying":
-      return (
-        <LocalModelDownloading
-          total={status.size_bytes}
-          inert={inert}
-          modelId={status.model_id}
-        />
-      );
-    case "preparing":
-      return quiet(t(`${KEY}.state.preparing`), true);
-    case "idle":
-      return quiet(t(`${KEY}.state.idle`));
-    case "loading":
-      return quiet(t(`${KEY}.state.loading`), true);
-    case "ready":
-      return quiet(t(`${KEY}.state.ready`));
-    case "failed":
-      return (
-        <CardLine tone="error">
-          {t(`${KEY}.state.failed`, { reason: shown.reason })}
-        </CardLine>
-      );
-  }
+        );
+    }
+  })();
+
+  if (!tooLarge) return doing;
+  return (
+    <div className="space-y-2">
+      <LocalModelTooLarge
+        // The first of the two steps counts for this model only.
+        key={status.model_id}
+        status={status}
+        tooLarge={tooLarge}
+        inert={inert}
+        download={
+          status.downloaded ||
+          status.unavailable !== null ||
+          downloading ||
+          !offerRead
+            ? null
+            : {
+                room: hasRoom(status, models, running),
+                start: () => void download(status.model_id),
+              }
+        }
+        onUse={onUse}
+      />
+      {doing}
+    </div>
+  );
 };

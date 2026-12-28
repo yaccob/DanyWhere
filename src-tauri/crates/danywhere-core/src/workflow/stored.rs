@@ -627,8 +627,10 @@ fn made_anew(
 /// The workflows of a stored value, set aside while the settings are
 /// completed and migrated (`settings::migrations`): nothing there reads
 /// them, and parsing, cloning and coupling them took most of a read of
-/// settings that hold several (review of W9, 2026-12-20). [`settle`] alone
-/// decides about them, after they are put back.
+/// settings that hold several (review of W9, 2026-12-20). One the lists
+/// don't say all of leaves a note that says only so, since a profile's
+/// lists stay as they are read beside it (`profile_layers::own_keys`).
+/// [`settle`] alone decides about them, after they are put back.
 #[derive(Debug, Default)]
 pub struct Aside {
     flat: Option<Value>,
@@ -638,11 +640,16 @@ pub struct Aside {
 
 impl Aside {
     /// Takes every `workflow` out of `stored` (the settings as JSON),
-    /// leaving null in its place, so that a key that was there still is.
+    /// leaving null in its place, so that a key that was there still is, or
+    /// the note that the lists don't say all of it.
     pub fn take(stored: &mut Value) -> Self {
         fn take_from(values: Option<&mut Value>) -> Option<Value> {
             let slot = values?.as_object_mut()?.get_mut(FIELD)?;
-            Some(std::mem::take(slot)).filter(|value| !value.is_null())
+            let left = match slot.is_null() || lossless(slot) {
+                true => Value::Null,
+                false => Aside::beside_lists(),
+            };
+            Some(std::mem::replace(slot, left)).filter(|value| !value.is_null())
         }
         let flat = take_from(Some(&mut *stored));
         let defaults = take_from(stored.get_mut("default_values"));
@@ -665,9 +672,21 @@ impl Aside {
         }
     }
 
+    /// What [`take`](Self::take) leaves of a workflow a person changed.
+    fn beside_lists() -> Value {
+        serde_json::json!({ FROM_LISTS: { "lossless": false } })
+    }
+
     /// Puts what [`take`](Self::take) took back into `settings`, each
     /// profile's by its id; what a profile gone since held goes with it.
     pub fn put_back(self, settings: &mut AppSettings) {
+        let note = Self::beside_lists();
+        let layers = settings.profiles.iter_mut().map(|p| &mut p.values);
+        let layers = layers.chain(settings.default_values.as_mut());
+        let slots = layers.map(|values| &mut values.workflow);
+        for slot in slots.chain([&mut settings.workflow]) {
+            slot.take_if(|left| *left == note);
+        }
         if self.flat.is_some() {
             settings.workflow = self.flat;
         }
@@ -1552,6 +1571,24 @@ fn put_entries_back(
             .map_err(|e| Refused::new(format!("unreadable:{e}")))
     };
     let not_back = |reason: String| Refused::new(format!("entries-not-back:{reason}"));
+    // Those who had it off then, and those who remember it themselves, one
+    // imported since among them.
+    let off_in = |settings: &AppSettings, entry: &ListEntry| -> Vec<String> {
+        let entry_id = entry.entry.get("id").and_then(Value::as_str);
+        let had_off = |profile: &&Profile| {
+            entry_id.is_some_and(|id| crate::profile_layers::had_off(profile, &entry.list, id))
+        };
+        let remember = settings.profiles.iter().filter(had_off);
+        let mut all = entry.off_in.clone();
+        if id == DEFAULT_PROFILE_ID {
+            all.extend(remember.map(|profile| profile.id.clone()));
+        }
+        all
+    };
+    let off: Vec<Vec<String>> = entries
+        .iter()
+        .map(|entry| off_in(settings, entry))
+        .collect();
     let values = values_now(settings)?;
     let mut changes: Vec<(&str, Value)> = Vec::new();
     for list in LISTS {
@@ -1580,7 +1617,7 @@ fn put_entries_back(
         let list = values[entry.list.as_str()].as_array();
         list.is_some_and(|list| list.contains(&entry.entry))
     };
-    for entry in entries {
+    for (entry, off) in entries.iter().zip(&off) {
         let Some(entry_id) = entry.entry.get("id").and_then(Value::as_str) else {
             continue;
         };
@@ -1589,7 +1626,7 @@ fn put_entries_back(
             crate::profile_layers::reset_entry(settings, id, &entry.list, entry_id)
                 .map_err(not_back)?;
         }
-        for profile in &entry.off_in {
+        for profile in off {
             let has_it = settings.profiles.iter().any(|p| {
                 &p.id == profile
                     && serde_json::to_value(&p.values).is_ok_and(|values| {
@@ -1795,7 +1832,10 @@ fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
 /// the lists that made `made` as the workflow was: each entry with the
 /// combination its exits have now ([`new_keys::NewKeys`]), and each end or
 /// instruction shortcut whose exits are all gone removed, the lists
-/// together ([`set_lists`]); `None` where that doesn't make `workflow`.
+/// together ([`set_lists`]); `None` where that doesn't make `workflow`, and
+/// where the defaults' keys would meet a profile's own shortcut in a way its
+/// list can't settle (`profile_layers::meets_own`): the profile then keeps
+/// all it has.
 fn written_back(
     settings: &AppSettings,
     id: &str,
@@ -1851,6 +1891,9 @@ fn written_back(
         }
     }
     set_lists(&mut next, id, &changes).ok()?;
+    if id == DEFAULT_PROFILE_ID && crate::profile_layers::meets_own(settings, &next) {
+        return None;
+    }
     let making = Making::of(&next, platform);
     let values = layer_values(&next, id).ok()?;
     let made = from_lists(&values, making.hold_ms, platform, making.library);

@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Transskription",
         "history": "Historik",
         "experimental": "Eksperimentel"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "Efterbehandling på serveren",
-        "description": "Hvem der efterbehandler en diktering, når en server er i brug. Fra start gør den udbyder, der er indstillet i hver profil, det, fra denne computer.",
+        "description": "Hvem der efterbehandler en diktering, når en server er i brug. Fra start gør den indstillede udbyder det, fra denne computer.",
         "who": {
           "label": "Efterbehandles af",
-          "off": "Den udbyder, der er indstillet i profilen, fra denne computer",
+          "off": "Den indstillede udbyder, fra denne computer",
           "model": "{{model}} på serveren",
           "modelNotOffered": "{{model}} på serveren (tilbydes ikke lige nu)",
-          "forward": "Den udbyder, der er indstillet i profilen, via serveren",
-          "forwardNotOffered": "Den udbyder, der er indstillet i profilen, via serveren (tilbydes ikke lige nu)"
+          "forward": "Den indstillede udbyder, via serveren",
+          "forwardNotOffered": "Den indstillede udbyder, via serveren (tilbydes ikke lige nu)"
         },
         "modelNote": "Dikteringen går til serveren; ingen anden udbyder får den.",
-        "forwardNote": "Dikteringen og profilens API-nøgle går til serveren, som spørger udbyderen.",
-        "forwardHeldBack": "Videregivelse til udbyderen, der er angivet i profilen, er slået fra: den blev valgt over en krypteret forbindelse, og serverens adresse er nu ukrypteret, så profilens API-nøgle ville blive sendt ukrypteret. Vælg den igen for at videregive alligevel, eller giv serveren en krypteret adresse (wss:// eller https://), så kommer den tilbage.",
-        "forwardsTo": "Dikteringen og profilens API-nøgle sendes til serveren, som sender dikteringen videre til {{recipient}}.",
+        "forwardNote": "Dikteringen og din API-nøgle til udbyderen går til serveren, som spørger udbyderen.",
+        "forwardHeldBack": "Videregivelse til den indstillede udbyder er slået fra: den blev valgt over en krypteret forbindelse, og serverens adresse er nu ukrypteret, så din API-nøgle til udbyderen ville blive sendt ukrypteret. Vælg den igen for at videregive alligevel, eller giv serveren en krypteret adresse (wss:// eller https://), så kommer den tilbage.",
+        "forwardsTo": "Dikteringen og din API-nøgle til udbyderen sendes til serveren, som sender dikteringen videre til {{recipient}}.",
         "notHandedOn": "Serveren sender intet videre: denne computer spørger selv {{recipient}}.",
         "fallbackTo": "Hvis serveren ikke efterbehandler, sender denne computer dikteringen til {{recipient}}.",
         "fallback": {
           "label": "Hvis serveren ikke efterbehandler",
           "keepText": "Indsæt teksten, som den blev dikteret",
-          "profileProvider": "Brug den udbyder, der er indstillet i profilen, med en advarsel"
+          "profileProvider": "Brug den indstillede udbyder, med en advarsel"
         },
         "noServer": "Der er ikke angivet nogen server.",
         "noSession": "Der er ingen forbindelse til serveren lige nu.",
@@ -1305,6 +1304,7 @@
           "title": "Live-forhåndsvisning med enhver model",
           "description": "Viser dine ord i Live-overlayet, mens du taler, uanset hvilken model du har valgt. En anden model, Nemotron Streaming 3.5, lytter kun med til forhåndsvisningen; den indsatte tekst kommer stadig fra din model. Til diktering på alle 28 sprog, som Nemotron Streaming 3.5 kender. Bruger ca. 1 GB hukommelse, mens du dikterer.",
           "needsModel": "Kræver modellen Nemotron Streaming 3.5. Når du henter den her, ændres din model ikke.",
+          "needsModelHere": "Når denne computer transskriberer, kræver forhåndsvisningen modellen Nemotron Streaming 3.5. Når du henter den her, ændres din model ikke.",
           "download": "Download ({{size}})",
           "preparing": "DanyWhere gør forhåndsvisningen klar til denne computer. Indtil da viser overlayet ingen ord.",
           "unavailable": "Ikke muligt på denne computer.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til »{{provider}}«.",
         "llmCheckDescriptionServer": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til sprogmodellen på {{server}}.",
         "llmCheckDescriptionOwnServer": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til sprogmodellen på DanyWheres server.",
-        "llmCheckDescriptionServerForward": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til {{server}}, som sender den videre til »{{provider}}« med profilens API-nøgle.",
-        "llmCheckDescriptionServerForwardInDefaults": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til {{server}}, som sender den videre til »{{provider}}« med grundindstillingernes API-nøgle.",
+        "llmCheckDescriptionServerForward": "Kun i dikteringer med et ord, der ligner et punkt på dine ordlister. Hele dikteringen sendes så til {{server}}, som sender den videre til »{{provider}}« med din API-nøgle til den.",
         "llmCheckNeedsModel": "Kræver en udbyder til efterbehandling med en model eller en server med en sprogmodel, der skriver dine dikteringer.",
         "llmCheckServerTooOld": "Ikke nu: {{server}} kører en ældre version, der ikke kan tjekke navne, og hvor serveren ikke efterbehandler, beholder du teksten som dikteret. Opdater serveren, eller sæt på siden {{page}} “{{fallback}}” til “{{choice}}”: så tjekker »{{provider}}« dem.",
         "llmCheckNever": "Ikke så længe efterbehandling er sat til »{{mode}}«: så sendes intet til en udbyder.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "»{{name}}« er aktiv her: {{profiles}}. Sletter du den, forsvinder den fra dem alle.",
           "runsAlone": "Denne prompt indeholder stadig ${output}, så den kører alene: mens den er aktiv, udelades de andre aktive prompts.",
           "runsAloneBadge": "Kører alene",
+          "unsaved": "Ikke gemt",
           "length_zero": "{{count}} tegn",
           "length_one": "{{count}} tegn",
           "length_two": "{{count}} tegn",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Endnu ikke målt på {{languages}}",
             "cleansUpBadly": "Pudser ikke dikteringer pålideligt af på {{languages}}",
             "suggestedFor": "Foreslået til denne computer og til diktering på {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} kræver {{need}} hukommelse, og denne computer har {{have}} til en model. Den er for stor til denne computer.",
+            "graphics": "{{name}} kræver {{need}} grafikhukommelse, og denne computers grafik har {{have}}. Den er for stor til denne computer.",
+            "graphicsUnknown": "{{name}} kræver {{need}} grafikhukommelse. DanyWhere kunne ikke bekræfte, at denne computer har så meget.",
+            "plain": "{{name}} er for stor til denne computer.",
+            "stays": "Den er hentet og bliver ved med at blive brugt; den kan være langsom eller ikke kunne indlæses.",
+            "unusable": "Den er hentet, men DanyWhere kan ikke bruge den på denne computer. Filen bliver liggende, indtil du sletter den.",
+            "noneFits": "Ingen lokal model passer til denne computer.",
+            "useInstead": "Brug {{name}} i stedet",
+            "downloadAnyway": "Hent alligevel …",
+            "downloadConfirm": "Hent {{size}}, selvom den er for stor"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} på denne computer; serveren blev ikke spurgt",
           "viaServer": "{{step}} via serveren {{server}}",
           "viaServerUnnamed": "{{step}} via serveren",
-          "providerUnreachable": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke svarede",
-          "providerFailed": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke kunne",
-          "providerNotOffered": "{{step}} af den udbyder, der er indstillet i profilen, fordi serveren ikke tilbyder den valgte efterbehandling",
+          "providerUnreachable": "{{step}} af den dengang indstillede udbyder, fordi serveren ikke svarede",
+          "providerFailed": "{{step}} af den dengang indstillede udbyder, fordi serveren ikke kunne",
+          "providerNotOffered": "{{step}} af den dengang indstillede udbyder, fordi serveren ikke tilbyder den valgte efterbehandling",
           "ai": "Efterbehandlet",
           "aiPrompt": "Efterbehandlet med „{{prompt}}“",
           "user": "Redigeret af dig",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Sendt til serveren: {{items}}",
         "viaServer": "Sendt til serveren {{server}} og via den til {{provider}}: {{items}}",
         "viaServerUnnamed": "Sendt til serveren og via den til {{provider}}: {{items}}",
-        "keyToServer": "Profilens API-nøgle til {{provider}} gik med til serveren.",
+        "keyToServer": "Din API-nøgle til {{provider}} gik med til serveren.",
         "failedTo": "Sendt til {{provider}}, uden resultat: {{items}}",
         "failedMaybeTo": "Nåede måske frem til {{provider}}; der kom intet svar: {{items}}",
         "failedToUnknown": "Sendt til udbyderen af efterbehandlingen, uden resultat: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Nåede måske frem til serveren; der kom intet svar: {{items}}",
         "failedPassedOn": "Serveren gav det videre til {{provider}}.",
         "failedMaybePassedOn": "Serveren har måske givet det videre til {{provider}}.",
-        "keyMaybeToServer": "Profilens API-nøgle til {{provider}} gik måske med til serveren.",
+        "keyMaybeToServer": "Din API-nøgle til {{provider}} gik måske med til serveren.",
         "fromHistory": "Fra historikken: {{sent}}",
         "unknownWhetherSent": "Efterbehandlingen gav intet resultat. Om dikteringen blev sendt til den, vides ikke.",
         "notCertain": "Ikke sikkert, der kom intet svar: {{sent}}",
@@ -2610,7 +2622,17 @@
         "description": "Når alle optagelser tilsammen fylder mere end dette, slettes de ældste. Deres transskriptioner bliver i historikken. Permanent beholdte optagelser (★) og transskriberede filer slettes aldrig automatisk.",
         "unlimited": "Ubegrænset",
         "usage": "Optagelser fylder {{size}}",
-        "protectedOverLimit": "Permanent beholdte optagelser og transskriberede filer fylder alene {{size}}, mere end denne grænse. Af de øvrige optagelser beholdes kun den nyeste."
+        "protectedOverLimit": "Permanent beholdte optagelser og transskriberede filer fylder alene {{size}}, mere end denne grænse. Af de øvrige optagelser beholdes kun den nyeste.",
+        "deletes": "Det sletter {{recordings}} nu.",
+        "recordingsCount_zero": "{{count, number}} optagelser",
+        "recordingsCount_one": "{{count, number}} optagelse",
+        "recordingsCount_two": "{{count, number}} optagelser",
+        "recordingsCount_few": "{{count, number}} optagelser",
+        "recordingsCount_many": "{{count, number}} optagelser",
+        "recordingsCount_other": "{{count, number}} optagelser",
+        "oldest": "Den ældste er fra {{date}}.",
+        "textsStay": "Teksterne bliver i historikken.",
+        "cantUndo": "Det kan ikke fortrydes."
       },
       "alwaysOnMicrophone": {
         "label": "Altid aktiv mikrofon",
@@ -2974,12 +2996,7 @@
         "finishText": "afslut tekstoptagelsen",
         "startInstruction": "start instruktionsoptagelsen",
         "finishInstruction": "afslut instruktionsoptagelsen",
-        "textRuns": "tekstoptagelsen kører videre",
-        "instructionRuns": "instruktionsoptagelsen kører videre",
         "postProcess": "efterbehandl",
-        "postProcessWith": "efterbehandl med »{{prompt}}«",
-        "postProcessInstruction": "efterbehandl med instruktionen",
-        "postProcessInstructionWith": "efterbehandl med instruktionen og »{{prompt}}«",
         "withEarlier": "med tidligere dikteringer",
         "withoutEarlier": "uden tidligere dikteringer",
         "insert": "indsæt",
@@ -3012,17 +3029,17 @@
         "larger": "Større",
         "fit": "Tilpas bredde",
         "percent": "{{percent}} %",
-        "help": "Træk eller rul for at flytte; Ctrl og hjulet, et knib, + og − ændrer størrelsen; 0 tilpasser bredden."
+        "help": "Træk eller rul for at flytte; {{ctrl}} og hjulet, et knib, + og − ændrer størrelsen; 0 tilpasser bredden."
       },
       "list": {
         "title": "Som liste",
-        "caption": "Hver boks i diagrammet: den cirkel, den forlader, dens tast, hvad der sker, og hvor den fører hen.",
-        "circle": "Cirkel",
+        "caption": "Hver boks i diagrammet: den tilstand, den forlader, dens tast, hvad der sker, og hvor den fører hen.",
+        "circle": "Tilstand",
         "key": "Tast",
         "does": "Hvad der sker",
         "to": "Fører til",
         "rest": "Hvile (0)",
-        "circleNumber": "cirkel {{n}}",
+        "circleNumber": "tilstand {{n}}",
         "toRest": "tilbage til hvile",
         "nothing": "ingenting",
         "notHere": "(virker ikke her)"
@@ -3049,12 +3066,12 @@
         "boxes_other": "{{count}} bokse",
         "keys": {
           "along": "Piletaster: langs linjerne",
-          "over": "Piletaster: fra cirkel til cirkel",
+          "over": "Piletaster: fra tilstand til tilstand",
           "change": "{{key}}: ændr",
           "add": "{{key}}: ny boks",
           "remove": "{{key}}: slet",
           "rest": "{{key}}: til hvile",
-          "take": "{{key}}: vælg denne cirkel",
+          "take": "{{key}}: vælg denne tilstand",
           "pan": "{{key}} og piletaster: flyt diagrammet",
           "find": "{{key}}: find"
         }
@@ -3073,13 +3090,13 @@
       },
       "hints": {
         "other": "Arbejdsgangen har et problem, som denne version ikke kan navngive ({{code}}).",
-        "key-twice": "To bokse i én cirkel reagerer på {{keys}}.",
+        "key-twice": "To bokse i én tilstand reagerer på {{keys}}.",
         "release-without-press": "En boks slipper {{keys}}, som ikke er nede dér.",
         "time-where-none-runs": "En boks venter på tiden for {{keys}}, som ikke løber dér.",
-        "no-way-to-rest": "Fra en cirkel fører ingen vej tilbage til hvile.",
-        "unreachable": "En cirkel kan ikke nås fra hvile.",
+        "no-way-to-rest": "Fra en tilstand fører ingen vej tilbage til hvile.",
+        "unreachable": "En tilstand kan ikke nås fra hvile.",
         "step-needs": "Et trin for {{keys}} mangler det, det har brug for.",
-        "phase-conflict": "To veje ind i én cirkel efterlader optagelsen i forskellige tilstande.",
+        "phase-conflict": "Ad to veje ind i én tilstand kører der bagefter ikke den samme optagelse.",
         "recording-left-running": "En boks for {{keys}} går tilbage til hvile, mens optagelsen stadig kører.",
         "exit-twice": "To bokse har samme navn.",
         "missing-key": "En boks nævner ingen tast.",
@@ -3115,15 +3132,16 @@
         "changeBox": "Ændr “{{event}}” i {{circle}}",
         "boxIn": "“{{event}}” i {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Denne boks er en tast, der slippes, hvor intet venter på den; den er ikke en udgang for sig. Tilføj i stedet en udgang fra dens cirkel.",
+        "notAnExit": "Denne boks er en tast, der slippes, hvor intet venter på den; den er ikke en udgang for sig. Tilføj i stedet en udgang fra dens tilstand.",
         "key": "Tast: {{keys}}",
         "changeKey": "Ændr tast",
         "chooseKey": "Vælg tast",
-        "chooseBackKey": "Vælg tast tilbage",
+        "chooseOtherKey": "Vælg en anden tast",
         "pressKeys": "Tryk på tasterne …",
         "noKeyYet": "Ingen tast valgt endnu",
-        "noBackKeyYet": "Tast tilbage til hvile: endnu ingen valgt",
-        "backKey": "Tast tilbage til hvile: {{keys}}",
+        "noBackKeyYet": "Fra den nye tilstand tilbage til hvile: endnu ingen tast valgt",
+        "backKey": "Fra den nye tilstand tilbage til hvile: med {{keys}}",
+        "backKeyTo": "Fra den nye tilstand tilbage til {{circle}}: med {{keys}}",
         "backDoes": "På vej tilbage gør den",
         "event": "Hændelse",
         "newEvent": "Den nye udgangs hændelse",
@@ -3135,13 +3153,22 @@
         "target": "Fører til",
         "newTarget": "Hvor den nye udgang fører hen",
         "rest": "hvile",
-        "circleNotDrawn": "cirkel {{n}} i arbejdsgangen (ikke i diagrammet)",
-        "newCircle": "en ny cirkel",
+        "stateTo": "tilstand {{n}}",
+        "stateFrom": "tilstand {{n}}",
+        "stateIn": "tilstand {{n}}",
+        "restTo": "hvile",
+        "restFrom": "hvile",
+        "restIn": "hvile",
+        "circleNotDrawn": "{{circle}} i arbejdsgangen (ikke i diagrammet)",
+        "newCircle": "en ny tilstand",
+        "newStatePart": "Den nye tilstand",
+        "newStateWhy": "Hver tilstand har brug for en vej tilbage til hvile. Flere udgange tilføjer du bagefter i diagrammet, ved den nye tilstands cirkel.",
+        "newStateName": "Navn på den nye tilstand",
         "pickTarget": "Vælg i diagrammet",
         "picking": "Klik på den cirkel, den skal føre til; cirkel 0 er hvile.",
         "remove": "Fjern udgang",
         "add": "Tilføj en udgang",
-        "addFrom": "Tilføj en udgang: {{circle}}",
+        "addFrom": "Tilføj en udgang fra {{circle}}",
         "addConfirm": "Tilføj",
         "from": "Fra",
         "does": "Gør",
@@ -3163,7 +3190,7 @@
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
           "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage."
         },
-        "newCircleWaits": "Den nye cirkel gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten tilbage.",
+        "newCircleWaits": "Den nye tilstand gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten til det.",
         "commandsCount": "Kommandoer udefra ({{n}})",
         "holdForAll": "for alle",
         "holdForAllMs": "for alle ({{ms}} ms)",
@@ -3171,14 +3198,13 @@
         "commandsWhy": "Et andet program eller et script kan også styre DanyWhere her, uden en tast.",
         "commandsDontEnd": "En kommando udefra afslutter ikke optagelsen her.",
         "commandsHow": "Det starter DanyWhere med en af disse kommandoer:",
-        "noCommandsHere": "Denne cirkel tager ingen kommando udefra.",
-        "commandsElsewhere": "Kommandoer i cirkler, som diagrammet ikke viser ({{n}})",
+        "noCommandsHere": "Denne tilstand tager ingen kommando udefra.",
+        "commandsElsewhere": "Kommandoer i tilstande, som diagrammet ikke viser ({{n}})",
         "addCommand": "Tilføj en kommando",
         "onlySwitches": "skift kun til en anden tilstand",
         "circleName": "Navn",
         "circleNameShown": "Står ved cirklen i diagrammet, og i overlayet og ved DanyWheres ikon, så længe denne tilstand gælder. Uden navn er det nummeret.",
         "circleNameInPicture": "Står ved cirklen i diagrammet.",
-        "keyBack": "Tast tilbage: {{keys}}",
         "endKey": "Tast, der afslutter: {{keys}}",
         "chooseEndKey": "Vælg sluttast",
         "endsLike": "Slutter som",
@@ -3192,13 +3218,13 @@
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
         "breaks": {
-          "keyTwice": "Ikke gemt: Den tast ville så gøre to ting i én cirkel.",
+          "keyTwice": "Ikke gemt: Den tast ville så gøre to ting i én tilstand.",
           "releaseWithoutPress": "Ikke gemt: En tast ville blive sluppet, hvor den ikke kan være nede.",
           "timeWhereNoneRuns": "Ikke gemt: Der holdes ingen tast dér, så ingen holdetid kan løbe.",
-          "noWayToRest": "Ikke gemt: Fra en cirkel ville ingen vej føre tilbage til hvile.",
+          "noWayToRest": "Ikke gemt: Fra en tilstand ville ingen vej føre tilbage til hvile.",
           "recordingLeftRunning": "Ikke gemt: En optagelse ville blive ved med at køre uden mulighed for at afslutte den.",
           "stepNeeds": "Ikke gemt: Et trin ville køre, hvor det, det har brug for, ikke er der.",
-          "phaseConflict": "Ikke gemt: To veje ind i én cirkel ville efterlade optagelsen i forskellige tilstande, for eksempel i gang og ikke i gang.",
+          "phaseConflict": "Ikke gemt: Ad to veje ind i én tilstand ville der bagefter ikke køre den samme optagelse, for eksempel én gang en og én gang ingen.",
           "missingKey": "Ikke gemt: Udgangen har brug for en tast.",
           "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast.",
           "checkNamesPlace": "Ikke gemt: navne tjekkes én gang, lige efter at teksten er genkendt.",
@@ -3219,7 +3245,7 @@
         "postProcessNever": "Denne profil efterbehandler aldrig. Slå først efterbehandling til for den.",
         "postProcessNeverInDefaults": "Efterbehandling er slået fra i grundindstillingerne. Slå den først til.",
         "deliveryNotCarriedOut": "Med disse trin kan teksten ikke nå frem: en tast kræver indsat tekst, og teksten går kun ét sted hen.",
-        "endStepsDiffer": "Denne afslutning går også ud fra andre cirkler, og optagelsens afslutning udfører de samme trin for dem alle. Ændr dem ens."
+        "endStepsDiffer": "Denne afslutning går også ud fra andre tilstande, og optagelsens afslutning udfører de samme trin for dem alle. Ændr dem ens."
       },
       "keyOfWorkflow": "En tast i arbejdsgangen bruger allerede denne genvej",
       "keyOfWorkflowIn": "En tast i arbejdsgangen for “{{profile}}” bruger allerede denne genvej",
@@ -3474,13 +3500,13 @@
         "find": "Find"
       },
       "find": {
-        "search": "Tast, trin, prompt eller cirkel",
+        "search": "Tast, trin, prompt eller tilstand",
         "press": "Tryk på en tast",
         "boxesOf": "Bokse med {{keys}}",
         "noBox": "Ingen boks har {{keys}}.",
         "all": "Vis alle",
         "appKey": "{{keys}} er »{{name}}«, en genvej for hele appen.",
-        "cancelKey": "{{keys}} annullerer optagelsen, i alle cirkler."
+        "cancelKey": "{{keys}} annullerer optagelsen, i alle tilstande."
       },
       "notes": {
         "count_zero": "{{count}} bemærkninger",
@@ -3490,7 +3516,28 @@
         "count_many": "{{count}} bemærkninger",
         "count_other": "{{count}} bemærkninger"
       },
-      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting."
+      "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting.",
+      "deadEnd": {
+        "here": "Ingen tast fører herfra tilbage til hvile.",
+        "fix": "Tilføj en udgang, der fører dertil.",
+        "missing": "Der mangler en udgang fra {{state}}.",
+        "from": "Ingen tast fører tilbage til hvile fra {{state}}.",
+        "fromSeveral_zero": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_one": "Ingen tast fører tilbage til hvile fra {{count}} tilstand.",
+        "fromSeveral_two": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_few": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_many": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "fromSeveral_other": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
+        "inside": "DanyWhere er her lige nu: {{state}}. “{{toRest}}” i bakkemenuen fører dig ud."
+      },
+      "withoutEnd": {
+        "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
+        "commands": "Udefra afslutter dette den også: {{commands}}.",
+        "note": "I tilstandene med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
+      },
+      "addHere": {
+        "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en udgang der, altså en tast og hvad den gør."
+      }
     }
   },
   "footer": {
@@ -3516,6 +3563,7 @@
     "updateWaitsForDictation": "Installeres efter dikteringen",
     "updateInstallsAtQuit": "Installeres når DanyWhere lukkes",
     "restarting": "Genstarter...",
+    "installing": "Installerer...",
     "checkForUpdates": "Tjek for opdateringer",
     "skippedHint": "Du har sprunget denne version over. Klik for at læse, hvad der er nyt; under Opdateringer tilbyder „Vis den igen“ den igen."
   },
@@ -3688,7 +3736,7 @@
     "postProcessEffortRefusedTitle": "Indsats afvist",
     "postProcessEffortRefused": "{{model}} afviste den valgte indsats, så teksten kom med modellens standard. Vælg en anden indsats, eller „Modellens standard“, ved siden af modellen til efterbehandling.",
     "serverDidNotPostProcessTitle": "Serveren efterbehandlede ikke",
-    "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke, så den udbyder, der er indstillet i profilen, efterbehandlede fra denne computer i stedet.",
+    "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke, så den indstillede udbyder efterbehandlede fra denne computer i stedet.",
     "wordListCheckFailedTitle": "Navnetjek mislykkedes",
     "wordListCheckFailed": {
       "provider": "Tjekket af ordlisterne blev ikke kørt: udbyderen afviste det, eller den kunne ikke nås. Din tekst blev indsat uden tjekket. Tjek udbyderen og nøglen under Efterbehandling.",
@@ -3841,6 +3889,10 @@
       "passwordManager": "Lås {{name}} op, eller luk vinduet.",
       "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
     },
+    "previewHint": {
+      "missing": "Ingen live-forhåndsvisning: {{model}} er ikke downloadet.",
+      "download": "Download: {{place}}"
+    },
     "keyHint": {
       "tooShort": "For kort – hold nede for at diktere",
       "elevated": "DanyWhere kan ikke høre dine taster her: dette program kører som administrator."
@@ -3853,7 +3905,7 @@
       "mayCheckNamesService": "Teksten kan gå til DanyWheres server ({{country}}) for at kontrollere navnene i dine ordlister.",
       "via": "Den går via {{server}}.",
       "viaService": "Den går via DanyWheres server ({{country}}).",
-      "fallback": "Serveren efterbehandlede ikke, så denne computer spørger profilens udbyder.",
+      "fallback": "Serveren efterbehandlede ikke, så denne computer spørger den indstillede udbyder.",
       "withAudio": {
         "postProcessing": "Teksten går også dertil, til efterbehandling.",
         "mayCheckNames": "Teksten kan også gå dertil, for at kontrollere navnene i dine ordlister."
@@ -3865,7 +3917,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst med denne diktering: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Ingen tast afslutter denne optagelse med dens tekst. Det gør “{{insert}}”."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",
@@ -3929,12 +3982,13 @@
       "loading": "Downloader … {{percent}} %",
       "loadingNoSize": "Downloader …",
       "keepDictating": "Du kan lukke dette og blive ved med at diktere. DanyWhere genstarter først, når alt er downloadet.",
+      "keepDictatingAtQuit": "Du kan lukke dette og blive ved med at diktere. Når alt er downloadet, installeres {{version}}, når du afslutter DanyWhere.",
       "waits": "Downloadet. En diktering kører: DanyWhere genstarter, så snart teksten er indsat.",
-      "atNextStart": "Først ved næste start",
+      "atNextStart": "Installer ved næste start",
+      "choices": "»{{atNextStart}}« downloader {{version}} nu og installerer den, når du afslutter DanyWhere. Med »{{later}}« downloades intet.",
       "atQuit": "Version {{version}} er downloadet og installeres, når du afslutter DanyWhere.",
       "failed": "Ikke installeret.",
       "keepsRunning": "Din version {{installed}} kører videre som hidtil.",
-      "tryAgain": "Prøv igen",
       "password": "Systemet beder om din adgangskode under installationen, fordi pakken installeres for alle brugere af denne computer.",
       "homebrew": "Installeret med Homebrew? Du kan også opdatere i Terminal:",
       "copyCommand": "Kopiér kommando",
@@ -3944,7 +3998,8 @@
       "packageManager": "Dit system holder denne kopi opdateret, ikke DanyWhere selv. Så snart din pakkehåndtering tilbyder {{version}}, kommer den med systemets næste opdatering.",
       "gotIt": "Forstået",
       "openReleases": "Åbn GitHub Releases",
-      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik."
+      "installing": "Installerer {{version}} … DanyWhere starter igen om et øjeblik.",
+      "installingAtQuit": "Installerer {{version}} … Derefter afsluttes DanyWhere."
     },
     "settings": {
       "checks": {

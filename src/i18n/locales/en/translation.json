@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Output",
         "transcription": "Transcription",
         "history": "History",
         "experimental": "Experimental"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "Post-Processing on the Server",
-        "description": "Who post-processes a dictation when a server is in use. As it comes, the provider set in each profile does, from this computer.",
+        "description": "Who post-processes a dictation when a server is in use. As it comes, the configured provider does, from this computer.",
         "who": {
           "label": "Post-processed by",
-          "off": "The provider set in the profile, from this computer",
+          "off": "The configured provider, from this computer",
           "model": "{{model}} on the server",
           "modelNotOffered": "{{model}} on the server (not offered right now)",
-          "forward": "The provider set in the profile, through the server",
-          "forwardNotOffered": "The provider set in the profile, through the server (not offered right now)"
+          "forward": "The configured provider, through the server",
+          "forwardNotOffered": "The configured provider, through the server (not offered right now)"
         },
         "modelNote": "The dictation goes to the server; no other provider gets it.",
-        "forwardNote": "The dictation and the profile's API key go to the server, which asks the provider.",
-        "forwardHeldBack": "Handing on to the provider set in the profile is off: it was chosen over an encrypted connection, and the server's address has none now, so the profile's API key would go out unencrypted. Choose it again to hand on all the same, or give the server an encrypted address (wss:// or https://), and it comes back.",
-        "forwardsTo": "The dictation and the profile's API key go to the server, which passes the dictation on to {{recipient}}.",
+        "forwardNote": "The dictation and your API key for the provider go to the server, which asks that provider.",
+        "forwardHeldBack": "Handing on to the configured provider is off: it was chosen over an encrypted connection, and the server's address has none now, so your API key for the provider would go out unencrypted. Choose it again to hand on all the same, or give the server an encrypted address (wss:// or https://), and it comes back.",
+        "forwardsTo": "The dictation and your API key for the provider go to the server, which passes the dictation on to {{recipient}}.",
         "notHandedOn": "The server passes nothing on: this computer asks {{recipient}} itself.",
         "fallbackTo": "If the server doesn't post-process, this computer sends the dictation to {{recipient}}.",
         "fallback": {
           "label": "If the server doesn't post-process",
           "keepText": "Insert the text as dictated",
-          "profileProvider": "Use the provider set in the profile, with a warning"
+          "profileProvider": "Use the configured provider, with a warning"
         },
         "noServer": "No server is set.",
         "noSession": "No connection to the server right now.",
@@ -1305,6 +1304,7 @@
           "title": "Live Preview with Any Speech Model",
           "description": "Shows your words in the Live overlay while you talk, whatever speech model you chose. A second model, Nemotron Streaming 3.5, listens along for the preview only; the inserted text still comes from your speech model. For dictations in any of the 28 languages Nemotron Streaming 3.5 knows. Uses about 1 GB of memory while you dictate.",
           "needsModel": "Needs the speech model Nemotron Streaming 3.5. Downloading it here doesn't change your speech model.",
+          "needsModelHere": "When this computer transcribes, the preview needs the speech model Nemotron Streaming 3.5. Downloading it here doesn't change your speech model.",
           "download": "Download ({{size}})",
           "preparing": "DanyWhere is preparing the preview for this computer. Until it is done, the overlay shows no words.",
           "unavailable": "Not possible on this computer.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to “{{provider}}”.",
         "llmCheckDescriptionServer": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to the language model of {{server}}.",
         "llmCheckDescriptionOwnServer": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to the language model of DanyWhere's server.",
-        "llmCheckDescriptionServerForward": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to {{server}}, which passes it on to “{{provider}}” with the profile's API key.",
-        "llmCheckDescriptionServerForwardInDefaults": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to {{server}}, which passes it on to “{{provider}}” with the defaults' API key.",
+        "llmCheckDescriptionServerForward": "Only in dictations with a word that resembles an entry in your word lists. The whole dictation then goes to {{server}}, which passes it on to “{{provider}}” with your API key for it.",
         "llmCheckNeedsModel": "Needs a post-processing provider with a model, or a server with a language model that transcribes your dictations.",
         "llmCheckServerTooOld": "Not now: {{server}} runs an older version that can't check names, and where the server doesn't post-process you keep the text as dictated. Update the server, or on the page {{page}} set “{{fallback}}” to “{{choice}}”: then “{{provider}}” checks them.",
         "llmCheckNever": "Not while post-processing is set to “{{mode}}”: then nothing goes to a provider.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}” is active here: {{profiles}}. Deleting it takes it out of all of them.",
           "runsAlone": "This prompt still contains ${output}, so it runs alone: while it is active, the other active prompts are left out.",
           "runsAloneBadge": "Runs alone",
+          "unsaved": "Not saved",
           "length_zero": "{{count}} characters",
           "length_one": "{{count}} character",
           "length_two": "{{count}} characters",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Not measured in {{languages}} yet",
             "cleansUpBadly": "Cleans up dictations unreliably in {{languages}}",
             "suggestedFor": "Suggested for this computer and for dictating in {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} needs {{need}} of memory, and this computer has {{have}} for a model. It is too large for this computer.",
+            "graphics": "{{name}} needs {{need}} of graphics memory, and this computer's graphics has {{have}}. It is too large for this computer.",
+            "graphicsUnknown": "{{name}} needs {{need}} of graphics memory. DanyWhere couldn't confirm that this computer has that much.",
+            "plain": "{{name}} is too large for this computer.",
+            "stays": "It is downloaded and stays in use; it may be slow or fail to load.",
+            "unusable": "It is downloaded, but DanyWhere can't use it on this computer. The file stays until you delete it.",
+            "noneFits": "No local model fits this computer.",
+            "useInstead": "Use {{name}} instead",
+            "downloadAnyway": "Download anyway …",
+            "downloadConfirm": "Download {{size}} although it is too large"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} on this computer; the server wasn't asked",
           "viaServer": "{{step}} through the server {{server}}",
           "viaServerUnnamed": "{{step}} through the server",
-          "providerUnreachable": "{{step}} by the provider set in the profile, because the server didn't answer",
-          "providerFailed": "{{step}} by the provider set in the profile, because the server couldn't do it",
-          "providerNotOffered": "{{step}} by the provider set in the profile, because the server doesn't offer the chosen post-processing",
+          "providerUnreachable": "{{step}} by the provider set at the time, because the server didn't answer",
+          "providerFailed": "{{step}} by the provider set at the time, because the server couldn't do it",
+          "providerNotOffered": "{{step}} by the provider set at the time, because the server doesn't offer the chosen post-processing",
           "ai": "Post-processed",
           "aiPrompt": "Post-processed with “{{prompt}}”",
           "user": "Edited by you",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Sent to the server: {{items}}",
         "viaServer": "Sent to the server {{server}} and through it to {{provider}}: {{items}}",
         "viaServerUnnamed": "Sent to the server and through it to {{provider}}: {{items}}",
-        "keyToServer": "The profile's API key for {{provider}} went to the server with it.",
+        "keyToServer": "Your API key for {{provider}} went to the server with it.",
         "failedTo": "Sent to {{provider}}, without a result: {{items}}",
         "failedMaybeTo": "May have reached {{provider}}; no answer came: {{items}}",
         "failedToUnknown": "Sent to the post-processing provider, without a result: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "May have reached the server; no answer came: {{items}}",
         "failedPassedOn": "The server passed it on to {{provider}}.",
         "failedMaybePassedOn": "The server may have passed it on to {{provider}}.",
-        "keyMaybeToServer": "The profile's API key for {{provider}} may have gone to the server with it.",
+        "keyMaybeToServer": "Your API key for {{provider}} may have gone to the server with it.",
         "fromHistory": "From History: {{sent}}",
         "unknownWhetherSent": "Post-processing gave no result. Whether the dictation was sent for it isn't known.",
         "notCertain": "Not certain, no answer came: {{sent}}",
@@ -2610,7 +2622,17 @@
         "description": "When all recordings together take more space than this, the oldest are deleted. Their transcripts stay in History. Recordings kept permanently (★) and transcribed files are never deleted automatically.",
         "unlimited": "Unlimited",
         "usage": "Recordings take {{size}}",
-        "protectedOverLimit": "Recordings kept permanently and transcribed files alone take {{size}}, more than this limit. Of the other recordings, only the newest is kept."
+        "protectedOverLimit": "Recordings kept permanently and transcribed files alone take {{size}}, more than this limit. Of the other recordings, only the newest is kept.",
+        "deletes": "This deletes {{recordings}} now.",
+        "recordingsCount_zero": "{{count, number}} recordings",
+        "recordingsCount_one": "{{count, number}} recording",
+        "recordingsCount_two": "{{count, number}} recordings",
+        "recordingsCount_few": "{{count, number}} recordings",
+        "recordingsCount_many": "{{count, number}} recordings",
+        "recordingsCount_other": "{{count, number}} recordings",
+        "oldest": "The oldest is from {{date}}.",
+        "textsStay": "The texts stay in History.",
+        "cantUndo": "This can't be undone."
       },
       "alwaysOnMicrophone": {
         "label": "Always-On Microphone",
@@ -2974,12 +2996,9 @@
         "finishText": "finish text recording",
         "startInstruction": "start instruction recording",
         "finishInstruction": "finish instruction recording",
-        "textRuns": "text recording keeps running",
-        "instructionRuns": "instruction recording keeps running",
         "postProcess": "post-process",
-        "postProcessWith": "post-process with “{{prompt}}”",
-        "postProcessInstruction": "post-process with the instruction",
-        "postProcessInstructionWith": "post-process with the instruction and “{{prompt}}”",
+        "withInstruction": "with the instruction",
+        "withPrompt": "with “{{prompt}}”",
         "withEarlier": "with earlier dictations",
         "withoutEarlier": "without earlier dictations",
         "insert": "insert",
@@ -3012,17 +3031,17 @@
         "larger": "Larger",
         "fit": "Fit Width",
         "percent": "{{percent}} %",
-        "help": "Drag or scroll to move; Ctrl and the wheel, a pinch, + and − change the size; 0 fits the width."
+        "help": "Drag or scroll to move; {{ctrl}} and the wheel, a pinch, + and − change the size; 0 fits the width."
       },
       "list": {
         "title": "As a List",
-        "caption": "Every box of the diagram: the circle it leaves, its key, what happens and where it leads.",
-        "circle": "Circle",
+        "caption": "Every box of the diagram: the state it leaves, its key, what happens and where it leads.",
+        "circle": "State",
         "key": "Key",
         "does": "What happens",
         "to": "Leads to",
         "rest": "Rest (0)",
-        "circleNumber": "circle {{n}}",
+        "circleNumber": "state {{n}}",
         "toRest": "back to rest",
         "nothing": "nothing",
         "notHere": "(doesn't work here)"
@@ -3049,12 +3068,12 @@
         "boxes_other": "{{count}} boxes",
         "keys": {
           "along": "Arrow keys: along the lines",
-          "over": "Arrow keys: from circle to circle",
+          "over": "Arrow keys: from state to state",
           "change": "{{key}}: change",
           "add": "{{key}}: new box",
           "remove": "{{key}}: delete",
           "rest": "{{key}}: to rest",
-          "take": "{{key}}: take this circle",
+          "take": "{{key}}: take this state",
           "pan": "{{key}} and arrow keys: move the diagram",
           "find": "{{key}}: find"
         }
@@ -3073,13 +3092,13 @@
       },
       "hints": {
         "other": "The workflow has a problem this version can't name ({{code}}).",
-        "key-twice": "Two boxes of one circle react to {{keys}}.",
+        "key-twice": "Two boxes of one state react to {{keys}}.",
         "release-without-press": "A box releases {{keys}}, which isn't down there.",
         "time-where-none-runs": "A box waits for the time of {{keys}}, which doesn't run there.",
-        "no-way-to-rest": "From one circle no way leads back to rest.",
-        "unreachable": "One circle can't be reached from rest.",
+        "no-way-to-rest": "From one state no way leads back to rest.",
+        "unreachable": "One state can't be reached from rest.",
         "step-needs": "A step of {{keys}} lacks what it needs.",
-        "phase-conflict": "Two ways into one circle leave the recording in different states.",
+        "phase-conflict": "Two ways into one state don't leave the same recording running.",
         "recording-left-running": "A box of {{keys}} goes back to rest while the recording still runs.",
         "exit-twice": "Two boxes have the same name.",
         "missing-key": "A box names no key.",
@@ -3115,15 +3134,16 @@
         "changeBox": "Change “{{event}}” in {{circle}}",
         "boxIn": "“{{event}}” in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "This box is a key going up where nothing waits for it; it isn't an exit of its own. Add an exit from its circle instead.",
+        "notAnExit": "This box is a key going up where nothing waits for it; it isn't an exit of its own. Add an exit from its state instead.",
         "key": "Key: {{keys}}",
         "changeKey": "Change Key",
         "chooseKey": "Choose Key",
-        "chooseBackKey": "Choose Key Back",
+        "chooseOtherKey": "Choose Another Key",
         "pressKeys": "Press the keys …",
         "noKeyYet": "No key chosen yet",
-        "noBackKeyYet": "Key back to rest: none chosen yet",
-        "backKey": "Key back to rest: {{keys}}",
+        "noBackKeyYet": "From the new state back to rest: no key chosen yet",
+        "backKey": "From the new state back to rest: with {{keys}}",
+        "backKeyTo": "From the new state back to {{circle}}: with {{keys}}",
         "backDoes": "On the way back it does",
         "event": "Event",
         "newEvent": "Event of the new exit",
@@ -3135,8 +3155,17 @@
         "target": "Leads to",
         "newTarget": "Where the new exit leads",
         "rest": "rest",
-        "circleNotDrawn": "circle {{n}} of the workflow (not in the picture)",
-        "newCircle": "a new circle",
+        "stateTo": "state {{n}}",
+        "stateFrom": "state {{n}}",
+        "stateIn": "state {{n}}",
+        "restTo": "rest",
+        "restFrom": "rest",
+        "restIn": "rest",
+        "circleNotDrawn": "{{circle}} of the workflow (not in the picture)",
+        "newCircle": "a new state",
+        "newStatePart": "The new state",
+        "newStateWhy": "Every state needs a way back to rest. You add further exits afterwards in the diagram, at the circle of the new state.",
+        "newStateName": "Name of the new state",
         "pickTarget": "Choose in the Picture",
         "picking": "Click the circle it should lead to; circle 0 is rest.",
         "remove": "Remove Exit",
@@ -3163,7 +3192,7 @@
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",
           "broughtBack": "The previous state is back; Undo takes it back."
         },
-        "newCircleWaits": "The new circle is saved only together with its way back to rest: choose the key back first.",
+        "newCircleWaits": "The new state is saved only together with its way back to rest: choose the key for it first.",
         "commandsCount": "Commands from outside ({{n}})",
         "holdForAll": "for all",
         "holdForAllMs": "for all ({{ms}} ms)",
@@ -3171,14 +3200,13 @@
         "commandsWhy": "Another program or a script can control DanyWhere here too, without a key.",
         "commandsDontEnd": "A command from outside doesn't end the recording here.",
         "commandsHow": "It starts DanyWhere with one of these commands:",
-        "noCommandsHere": "This circle takes no command from outside.",
-        "commandsElsewhere": "Commands in circles the picture doesn't show ({{n}})",
+        "noCommandsHere": "This state takes no command from outside.",
+        "commandsElsewhere": "Commands in states the picture doesn't show ({{n}})",
         "addCommand": "Add a Command",
         "onlySwitches": "only switch to another state",
         "circleName": "Name",
         "circleNameShown": "Stands at the circle in the diagram, and in the overlay and at DanyWhere's icon while this state applies. Without a name it is the number.",
         "circleNameInPicture": "Stands at the circle in the diagram.",
-        "keyBack": "Key back: {{keys}}",
         "endKey": "Key that ends it: {{keys}}",
         "chooseEndKey": "Choose End Key",
         "endsLike": "Ends like",
@@ -3192,13 +3220,13 @@
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
         "breaks": {
-          "keyTwice": "Not saved: that key would then do two things in one circle.",
+          "keyTwice": "Not saved: that key would then do two things in one state.",
           "releaseWithoutPress": "Not saved: a key would be released where it can't be down.",
           "timeWhereNoneRuns": "Not saved: no key is held there, so no hold time can run.",
-          "noWayToRest": "Not saved: from one circle no way would lead back to rest.",
+          "noWayToRest": "Not saved: from one state no way would lead back to rest.",
           "recordingLeftRunning": "Not saved: a recording would be left running with no way to end it.",
           "stepNeeds": "Not saved: a step would run where what it needs isn't there.",
-          "phaseConflict": "Not saved: two ways into one circle would leave the recording in different states, such as running and not running.",
+          "phaseConflict": "Not saved: two ways into one state wouldn't leave the same recording running, such as one and none.",
           "missingKey": "Not saved: the exit needs a key.",
           "unreadableKey": "Not saved: DanyWhere can't read that key.",
           "checkNamesPlace": "Not saved: names are checked once, right after the text is recognized.",
@@ -3219,7 +3247,7 @@
         "postProcessNever": "This profile never post-processes. Switch post-processing on for it first.",
         "postProcessNeverInDefaults": "Post-processing is off in the defaults. Switch it on first.",
         "deliveryNotCarriedOut": "These steps can't deliver the text: a key needs the text inserted, and the text goes to one place only.",
-        "endStepsDiffer": "This end also leaves from other circles, and the recording's end carries out one set of steps for all of them. Change them alike."
+        "endStepsDiffer": "This end also leaves from other states, and the recording's end carries out one set of steps for all of them. Change them alike."
       },
       "keyOfWorkflow": "A key of the workflow already uses this shortcut",
       "keyOfWorkflowIn": "A key of the workflow of “{{profile}}” already uses this shortcut",
@@ -3474,13 +3502,13 @@
         "find": "Find"
       },
       "find": {
-        "search": "Key, step, prompt or circle",
+        "search": "Key, step, prompt or state",
         "press": "Press a Key",
         "boxesOf": "Boxes with {{keys}}",
         "noBox": "No box has {{keys}}.",
         "all": "Show All",
         "appKey": "{{keys}} is “{{name}}”, a shortcut for the whole app.",
-        "cancelKey": "{{keys}} cancels the recording, in every circle."
+        "cancelKey": "{{keys}} cancels the recording, in every state."
       },
       "notes": {
         "count_zero": "{{count}} notices",
@@ -3490,7 +3518,75 @@
         "count_many": "{{count}} notices",
         "count_other": "{{count}} notices"
       },
-      "greyBox": "No key leads here at the moment: this box does nothing."
+      "greyBox": "No key leads here at the moment: this box does nothing.",
+      "deadEnd": {
+        "here": "No key leads back to rest from here.",
+        "fix": "Add an exit that leads there.",
+        "missing": "An exit is missing from {{state}}.",
+        "from": "No key leads back to rest from {{state}}.",
+        "fromSeveral_zero": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_one": "No key leads back to rest from {{count}} state.",
+        "fromSeveral_two": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_few": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_many": "No key leads back to rest from {{count}} states.",
+        "fromSeveral_other": "No key leads back to rest from {{count}} states.",
+        "inside": "DanyWhere is here right now: {{state}}. “{{toRest}}” in the tray menu takes you out."
+      },
+      "withoutEnd": {
+        "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
+        "commands": "From outside, this ends it too: {{commands}}.",
+        "note": "In the states marked with a warning triangle, no key ends the recording with its text. “{{insert}}” in the overlay and in the tray menu does."
+      },
+      "possible": {
+        "events": {
+          "tap": "tap",
+          "press": "press down",
+          "time": "hold",
+          "release": "let go"
+        },
+        "eventIs": {
+          "tap": "Press it and let go again at once.",
+          "press": "Only the press, where holding the key and letting it go are to do different things.",
+          "time": "The key stays down until the hold time is over.",
+          "release": "The key goes up again."
+        },
+        "whichKey": "Key",
+        "stillDown": "{{keys}} is already down in this state and can't be pressed again. It has to be let go of first.",
+        "stillDownInstead": "Take “let go”",
+        "stillDownTaken": "{{keys}} is already down in this state and can't be pressed again. “let go” already has a box here too.",
+        "openBox": "Open That Box",
+        "taken": "{{keys}} already has a box for that in this state. Take another key or change that box.",
+        "restPress": "Rest begins only once {{keys}} is up again. With “tap”, letting go is part of it.",
+        "restPressInstead": "Take “tap”",
+        "restKeys": "Rest begins only once {{keys}} is let go of too. Lead to a new state first and add the letting go there.",
+        "restKeysInstead": "Lead to a New State",
+        "tapped": "Pressing {{keys}} and letting it go are added together.",
+        "newAfterTap": "It applies once {{keys}} has been pressed and let go of. Both are added along with it, and so is the way back.",
+        "newState": "The way back is added along with it. You add further exits afterwards at the circle of the new state.",
+        "needsRelease": "It applies while {{keys}} is down. It still needs a “let go”: its form suggests that next.",
+        "leftBy": "This state is left by: tap {{keys}}",
+        "endedBy": "End with: tap {{keys}}",
+        "thenText": "Then",
+        "backTo": "Back to",
+        "textOnlyHistory": "only into History",
+        "earlier": "with earlier dictations",
+        "asThere": "As at “{{exit}}” in {{circle}}",
+        "nameHere": "Name of this state",
+        "severalNumbers": "The diagram shows this state several times: by which keys are down there.",
+        "nameWaits": "Not saved yet: leave the field or press Enter.",
+        "nameStored": "Name saved.",
+        "rest": "Rest",
+        "quoted": "“{{text}}”",
+        "removedWith": "Saved. Gone with it, since it can't happen any more: {{exits}}. Undo brings it back.",
+        "refused": {
+          "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
+          "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
+          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of."
+        }
+      },
+      "addHere": {
+        "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."
+      }
     }
   },
   "footer": {
@@ -3516,6 +3612,7 @@
     "updateWaitsForDictation": "Installs after the dictation",
     "updateInstallsAtQuit": "Installs when DanyWhere quits",
     "restarting": "Restarting...",
+    "installing": "Installing...",
     "checkForUpdates": "Check for updates",
     "skippedHint": "You skipped this version. Click to read what's new in it; under Updates, “Show it again” offers it again."
   },
@@ -3688,7 +3785,7 @@
     "postProcessEffortRefusedTitle": "Effort Not Accepted",
     "postProcessEffortRefused": "{{model}} refused the chosen effort, so the text came at the model's default. Choose another effort, or Model Default, next to the post-processing model.",
     "serverDidNotPostProcessTitle": "Server Didn't Post-Process",
-    "serverDidNotPostProcess": "The server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
+    "serverDidNotPostProcess": "The server didn't answer or couldn't do it, so the configured provider post-processed from this computer instead.",
     "wordListCheckFailedTitle": "Name Check Failed",
     "wordListCheckFailed": {
       "provider": "The word list check didn't run: the provider refused it or couldn't be reached. Your text was inserted without the check. Check the provider and key under Post Process.",
@@ -3841,6 +3938,10 @@
       "passwordManager": "Unlock {{name}} or close its window.",
       "lockScreen": "Lock the screen (⌃⌘Q) and unlock it with your password."
     },
+    "previewHint": {
+      "missing": "No live preview: {{model}} isn't downloaded.",
+      "download": "Download: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Too short – hold to dictate",
       "elevated": "DanyWhere can't hear your keys here: this program runs as administrator."
@@ -3853,7 +3954,7 @@
       "mayCheckNamesService": "The text may go to DanyWhere's server ({{country}}) to check the names in your word lists.",
       "via": "It goes by way of {{server}}.",
       "viaService": "It goes by way of DanyWhere's server ({{country}}).",
-      "fallback": "The server didn't post-process, so this computer asks the profile's provider.",
+      "fallback": "The server didn't post-process, so this computer asks the configured provider.",
       "withAudio": {
         "postProcessing": "The text goes there too, for post-processing.",
         "mayCheckNames": "The text may go there too, to check the names in your word lists."
@@ -3865,7 +3966,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text with this dictation: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Context: {{what}}"
+    "contextPiecesSign": "Context: {{what}}",
+    "noEnd": "No key ends this recording with its text. “{{insert}}” does."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",
@@ -3929,12 +4031,13 @@
       "loading": "Downloading … {{percent}} %",
       "loadingNoSize": "Downloading …",
       "keepDictating": "You can close this and keep dictating. DanyWhere restarts only once everything is downloaded.",
+      "keepDictatingAtQuit": "You can close this and keep dictating. Once everything is downloaded, {{version}} is installed when you quit DanyWhere.",
       "waits": "Downloaded. A dictation is running: DanyWhere restarts as soon as its text is in.",
-      "atNextStart": "Only at the next start",
+      "atNextStart": "Install at the next start",
+      "choices": "“{{atNextStart}}” downloads {{version}} now and installs it when you quit DanyWhere. With “{{later}}”, nothing is downloaded.",
       "atQuit": "Version {{version}} is downloaded and is installed when you quit DanyWhere.",
       "failed": "Not installed.",
       "keepsRunning": "Your version {{installed}} keeps running as before.",
-      "tryAgain": "Try again",
       "password": "Your system asks for your password while installing, since the package is installed for every user of this computer.",
       "homebrew": "Installed with Homebrew? You can also update in the Terminal:",
       "copyCommand": "Copy command",
@@ -3944,7 +4047,8 @@
       "packageManager": "Your system keeps this copy up to date, not DanyWhere itself. As soon as your package manager offers {{version}}, it comes with your system's next update.",
       "gotIt": "Got it",
       "openReleases": "Open GitHub Releases",
-      "installing": "Installing {{version}} … DanyWhere starts again in a moment."
+      "installing": "Installing {{version}} … DanyWhere starts again in a moment.",
+      "installingAtQuit": "Installing {{version}} … Then DanyWhere quits."
     },
     "settings": {
       "checks": {

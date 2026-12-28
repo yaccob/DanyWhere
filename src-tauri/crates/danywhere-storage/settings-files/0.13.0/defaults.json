@@ -1,0 +1,1981 @@
+{
+  "settings": {
+    "accessibility_skipped": false,
+    "active_profile_id": "default",
+    "active_word_list_id": null,
+    "airpods_mode": false,
+    "always_on_microphone": false,
+    "app_language": "en",
+    "append_trailing_space": false,
+    "audio_feedback": true,
+    "audio_feedback_volume": 1.0,
+    "auto_submit": false,
+    "auto_submit_key": "enter",
+    "autostart_enabled": false,
+    "bindings": {
+      "add_collected_context": {
+        "current_binding": "alt+shift+c",
+        "default_binding": "alt+shift+c",
+        "description": "Adds the selected text to the collected context.",
+        "id": "add_collected_context",
+        "name": "Add Selected Text"
+      },
+      "add_collected_text": {
+        "current_binding": "alt+shift+x",
+        "default_binding": "alt+shift+x",
+        "description": "Adds the selected text to the text of the next dictation.",
+        "id": "add_collected_text",
+        "name": "Add to Text"
+      },
+      "cancel": {
+        "current_binding": "escape",
+        "default_binding": "escape",
+        "description": "Cancels the current recording.",
+        "id": "cancel",
+        "name": "Cancel"
+      },
+      "clear_collected_context": {
+        "current_binding": "",
+        "default_binding": "",
+        "description": "Removes every piece of the context.",
+        "id": "clear_collected_context",
+        "name": "Clear Context"
+      },
+      "clear_collected_text": {
+        "current_binding": "",
+        "default_binding": "",
+        "description": "Removes every piece of the text.",
+        "id": "clear_collected_text",
+        "name": "Clear Text"
+      },
+      "copy_last_transcript": {
+        "current_binding": "",
+        "default_binding": "",
+        "description": "Puts the most recent transcript on the clipboard.",
+        "id": "copy_last_transcript",
+        "name": "End Without Inserting"
+      },
+      "cycle_profile": {
+        "current_binding": "alt+shift+l",
+        "default_binding": "alt+shift+l",
+        "description": "Switches to the next profile.",
+        "id": "cycle_profile",
+        "name": "Switch Profile"
+      },
+      "paste_last_transcript": {
+        "current_binding": "alt+shift+v",
+        "default_binding": "alt+shift+v",
+        "description": "Pastes the most recent transcript again.",
+        "id": "paste_last_transcript",
+        "name": "Paste Last Transcript"
+      },
+      "remove_all_collected_context": {
+        "current_binding": "",
+        "default_binding": "",
+        "description": "Removes every piece of the collected context.",
+        "id": "remove_all_collected_context",
+        "name": "Remove All Pieces"
+      },
+      "remove_newest_collected_context": {
+        "current_binding": "alt+shift+backspace",
+        "default_binding": "alt+shift+backspace",
+        "description": "Removes the newest piece of the collected context.",
+        "id": "remove_newest_collected_context",
+        "name": "Remove Newest Piece"
+      },
+      "toggle_profile_auto": {
+        "current_binding": "alt+shift+a",
+        "default_binding": "alt+shift+a",
+        "description": "Turns choosing the profile by application on or off.",
+        "id": "toggle_profile_auto",
+        "name": "Choose Profile by Application"
+      }
+    },
+    "chatgpt_host_id": null,
+    "chatgpt_signed_in": false,
+    "chinese_script": "as_transcribed",
+    "clamshell_microphone": null,
+    "clipboard_handling": "dont_modify",
+    "clipboard_notice_ms": 2500,
+    "custom_filler_words": null,
+    "custom_words": [],
+    "debug_mode": false,
+    "default_values": {
+      "active_word_list_id": null,
+      "airpods_mode": false,
+      "always_on_microphone": false,
+      "audio_feedback": true,
+      "audio_feedback_volume": 1.0,
+      "bindings": {
+        "cancel": {
+          "current_binding": "escape",
+          "default_binding": "escape",
+          "description": "Cancels the current recording.",
+          "id": "cancel",
+          "name": "Cancel"
+        }
+      },
+      "chinese_script": "as_transcribed",
+      "clamshell_microphone": null,
+      "clipboard_handling": "dont_modify",
+      "clipboard_notice_ms": 2500,
+      "context_age_limit_minutes": 60,
+      "context_char_budget": 4000,
+      "context_excluded_apps": [
+        "1Password",
+        "com.1password.1password",
+        "Bitwarden",
+        "com.bitwarden.desktop",
+        "KeePassXC",
+        "org.keepassxc.keepassxc",
+        "KeePass",
+        "Passwords",
+        "Passwörter",
+        "com.apple.Passwords",
+        "Keychain Access",
+        "Schlüsselbundverwaltung",
+        "com.apple.keychainaccess",
+        "Dashlane",
+        "Enpass",
+        "LastPass",
+        "Proton Pass"
+      ],
+      "context_max_entries": 5,
+      "context_scope": "window",
+      "custom_filler_words": null,
+      "custom_words": [],
+      "done_sound": true,
+      "end_keys": [
+        {
+          "append_text": "",
+          "id": "press",
+          "name": "",
+          "post_processes": true,
+          "prompt_id": "",
+          "send_collected_context": true,
+          "send_context": false,
+          "shortcut": "ctrl+alt+space"
+        }
+      ],
+      "external_script_path": null,
+      "filler_word_removal_enabled": true,
+      "hold_keys": [
+        {
+          "append_text": "",
+          "id": "hold_space",
+          "name": "",
+          "post_processes": false,
+          "prompt_id": "",
+          "send_collected_context": true,
+          "send_context": false,
+          "shortcut": "ctrl+alt+space"
+        },
+        {
+          "append_text": "",
+          "id": "hold_no_space",
+          "name": "",
+          "post_processes": false,
+          "prompt_id": "",
+          "send_collected_context": true,
+          "send_context": false,
+          "shortcut": "ctrl+alt+shift+space"
+        }
+      ],
+      "instruction_keys": [
+        {
+          "append_text": "",
+          "id": "instruction_second",
+          "name": "",
+          "post_processes": false,
+          "prompt_id": "",
+          "send_collected_context": true,
+          "send_context": false,
+          "shortcut": "ctrl+alt+shift+space"
+        }
+      ],
+      "language_detection": "when_needed",
+      "language_detection_window_secs": 5,
+      "live_preview_beside_model": true,
+      "long_form_chunking": true,
+      "mute_while_recording": false,
+      "overlay_position": "bottom",
+      "overlay_style": "none",
+      "paste_method": "shift_insert",
+      "post_process_api_keys": {
+        "anthropic": "",
+        "bedrock_mantle": "",
+        "cerebras": "",
+        "chatgpt": "",
+        "custom": "",
+        "gemini": "",
+        "groq": "",
+        "huggingface": "",
+        "ollama_cloud": "",
+        "openai": "",
+        "openrouter": "",
+        "zai": ""
+      },
+      "post_process_efforts": {},
+      "post_process_mode": "with_instruction_key",
+      "post_process_models": {
+        "anthropic": "",
+        "bedrock_mantle": "",
+        "cerebras": "",
+        "chatgpt": "gpt-6.2-sol",
+        "custom": "",
+        "gemini": "gemini-3.5-flash-lite",
+        "groq": "",
+        "huggingface": "",
+        "ollama_cloud": "",
+        "openai": "",
+        "openrouter": "",
+        "zai": ""
+      },
+      "post_process_prompt_order": [
+        {
+          "active": false,
+          "id": "default_improve_transcriptions"
+        }
+      ],
+      "post_process_provider_id": "openai",
+      "post_process_providers": [
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "id": "openai",
+          "label": "OpenAI",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://api.z.ai/api/paas/v4",
+          "id": "zai",
+          "label": "Z.AI",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://openrouter.ai/api/v1",
+          "id": "openrouter",
+          "label": "OpenRouter",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "anthropic",
+          "base_url": "https://api.anthropic.com/v1",
+          "id": "anthropic",
+          "label": "Anthropic",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://api.groq.com/openai/v1",
+          "id": "groq",
+          "label": "Groq",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://api.cerebras.ai/v1",
+          "id": "cerebras",
+          "label": "Cerebras",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://bedrock-mantle.us-east-1.api.aws/v1",
+          "id": "bedrock_mantle",
+          "label": "AWS Bedrock (Mantle)",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "responses",
+          "base_url": "https://api.openai.com/v1",
+          "id": "chatgpt",
+          "label": "ChatGPT (subscription)",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+          "id": "gemini",
+          "label": "Google Gemini",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://router.huggingface.co/v1",
+          "id": "huggingface",
+          "label": "Hugging Face",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://ollama.com/v1",
+          "id": "ollama_cloud",
+          "label": "Ollama Cloud",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        },
+        {
+          "allow_base_url_edit": true,
+          "api_format": "openai",
+          "base_url": "http://localhost:11434/v1",
+          "id": "custom",
+          "label": "Custom",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        }
+      ],
+      "post_process_timeout_secs": 60,
+      "profile_words": [],
+      "raise_microphone_level": false,
+      "selected_channel": null,
+      "selected_language": "auto",
+      "selected_microphone": null,
+      "selected_model": "",
+      "selected_output_device": null,
+      "sound_theme": "marimba",
+      "spoken_languages": [
+        "en"
+      ],
+      "start_keys": [
+        {
+          "id": "start",
+          "shortcut": "ctrl+alt+space"
+        }
+      ],
+      "translate_to_english": false,
+      "typing_tool": "auto",
+      "vad_enabled": true,
+      "word_list_llm_check": false,
+      "word_lists": [],
+      "workflow": {
+        "defaults": {
+          "earlier_dictations": false,
+          "pieces": {
+            "context": {
+              "after": "kept",
+              "along": true
+            },
+            "text": {
+              "after": "disabled",
+              "along": true
+            }
+          }
+        },
+        "exits": [
+          {
+            "from": 0,
+            "id": "x1",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 1
+          },
+          {
+            "from": 0,
+            "id": "x2",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 1
+          },
+          {
+            "from": 0,
+            "id": "x3",
+            "keys": "ctrl+alt+shift+space",
+            "on": "press",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 2
+          },
+          {
+            "from": 0,
+            "id": "x4",
+            "keys": "ctrl+alt+space",
+            "on": "press",
+            "steps": [
+              {
+                "do": "start_recording"
+              }
+            ],
+            "to": 3
+          },
+          {
+            "from": 1,
+            "id": "x5",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 1,
+            "id": "x6",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 1,
+            "id": "x7",
+            "keys": "ctrl+alt+shift+space",
+            "on": "press",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "start_instruction"
+              }
+            ],
+            "to": 4
+          },
+          {
+            "from": 1,
+            "id": "x8",
+            "keys": "ctrl+alt+space",
+            "on": "press",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 2,
+            "id": "x9",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 2,
+            "id": "x10",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 2,
+            "id": "x11",
+            "keys": "ctrl+alt+shift+space",
+            "on": "release",
+            "steps": [
+              {
+                "do": "discard_recording"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 2,
+            "id": "x12",
+            "keys": "ctrl+alt+shift+space",
+            "on": "time",
+            "steps": [],
+            "to": 5
+          },
+          {
+            "from": 3,
+            "id": "x13",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 3,
+            "id": "x14",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 3,
+            "id": "x15",
+            "keys": "ctrl+alt+space",
+            "on": "release",
+            "steps": [],
+            "to": 1
+          },
+          {
+            "from": 3,
+            "id": "x16",
+            "keys": "ctrl+alt+space",
+            "on": "time",
+            "steps": [],
+            "to": 6
+          },
+          {
+            "from": 4,
+            "id": "x17",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 4,
+            "id": "x18",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 4,
+            "id": "x19",
+            "keys": "ctrl+alt+shift+space",
+            "on": "release",
+            "steps": [],
+            "to": 7
+          },
+          {
+            "from": 4,
+            "id": "x20",
+            "keys": "ctrl+alt+shift+space",
+            "on": "time",
+            "steps": [],
+            "to": 8
+          },
+          {
+            "from": 5,
+            "id": "x21",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 5,
+            "id": "x22",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 5,
+            "id": "x23",
+            "keys": "ctrl+alt+shift+space",
+            "on": "release",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 6,
+            "id": "x24",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 6,
+            "id": "x25",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 6,
+            "id": "x26",
+            "keys": "ctrl+alt+space",
+            "on": "release",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 7,
+            "id": "x27",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 7,
+            "id": "x28",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 7,
+            "id": "x29",
+            "keys": "ctrl+alt+shift+space",
+            "on": "press",
+            "steps": [],
+            "to": 7
+          },
+          {
+            "from": 7,
+            "id": "x30",
+            "keys": "ctrl+alt+space",
+            "on": "press",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 8,
+            "id": "x31",
+            "keys": "toggle",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 8,
+            "id": "x32",
+            "keys": "toggle_post_process",
+            "on": "command",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          },
+          {
+            "from": 8,
+            "id": "x33",
+            "keys": "ctrl+alt+shift+space",
+            "on": "release",
+            "steps": [
+              {
+                "do": "stop_recording"
+              },
+              {
+                "do": "recognize"
+              },
+              {
+                "do": "post_process_with_instruction"
+              },
+              {
+                "do": "history"
+              },
+              {
+                "do": "insert"
+              }
+            ],
+            "to": 0
+          }
+        ],
+        "format": 1,
+        "from_lists": {
+          "lossless": true,
+          "sha256": "f584cb0b4dd9d9bfe685b04d766597ba64968217194bfaae656d30b1874da5d2"
+        },
+        "hold_ms": 300
+      }
+    },
+    "dictation_context": {
+      "age_limit_minutes": 60,
+      "char_budget": 4000,
+      "excluded_apps": [
+        "1Password",
+        "com.1password.1password",
+        "Bitwarden",
+        "com.bitwarden.desktop",
+        "KeePassXC",
+        "org.keepassxc.keepassxc",
+        "KeePass",
+        "Passwords",
+        "Passwörter",
+        "com.apple.Passwords",
+        "Keychain Access",
+        "Schlüsselbundverwaltung",
+        "com.apple.keychainaccess",
+        "Dashlane",
+        "Enpass",
+        "LastPass",
+        "Proton Pass"
+      ],
+      "max_entries": 5,
+      "scope": "window"
+    },
+    "dictation_key_inserts": true,
+    "dictation_service_shortcuts_written_at": null,
+    "dictation_service_when_idle": "start_recording",
+    "done_sound": true,
+    "elevated_programs_told": [],
+    "end_keys": [
+      {
+        "append_text": "",
+        "id": "press",
+        "name": "",
+        "post_processes": true,
+        "prompt_id": "",
+        "send_collected_context": true,
+        "send_context": false,
+        "shortcut": "ctrl+alt+space"
+      }
+    ],
+    "external_script_path": null,
+    "extra_recording_buffer_ms": 0,
+    "filler_word_removal_enabled": true,
+    "forward_typed_keys": true,
+    "history_box_height_newest": null,
+    "history_box_height_other": null,
+    "history_keep_for": "forever",
+    "history_limit": 5,
+    "hold_keys": [
+      {
+        "append_text": "",
+        "id": "hold_space",
+        "name": "",
+        "post_processes": false,
+        "prompt_id": "",
+        "send_collected_context": true,
+        "send_context": false,
+        "shortcut": "ctrl+alt+space"
+      },
+      {
+        "append_text": "",
+        "id": "hold_no_space",
+        "name": "",
+        "post_processes": false,
+        "prompt_id": "",
+        "send_collected_context": true,
+        "send_context": false,
+        "shortcut": "ctrl+alt+shift+space"
+      }
+    ],
+    "hold_threshold_ms": 300,
+    "input_method_guide_seen": false,
+    "insert_service_shortcut_set": false,
+    "instruction_keys": [
+      {
+        "append_text": "",
+        "id": "instruction_second",
+        "name": "",
+        "post_processes": false,
+        "prompt_id": "",
+        "send_collected_context": true,
+        "send_context": false,
+        "shortcut": "ctrl+alt+shift+space"
+      }
+    ],
+    "keeps_running_told": false,
+    "keyboard_implementation": "tauri",
+    "language_detection": "when_needed",
+    "language_detection_window_secs": 5,
+    "last_shown_editor": false,
+    "last_shown_manual": false,
+    "last_shown_page": null,
+    "lazy_stream_close": false,
+    "live_preview_beside_model": true,
+    "log_level": "debug",
+    "long_form_chunking": true,
+    "model_list_timeout_secs": 15,
+    "model_unload_timeout": "min5",
+    "mute_while_recording": false,
+    "news_after_update": true,
+    "not_set_up_told": false,
+    "onboarding_completed": false,
+    "openrouter_connection": null,
+    "overlay_position": "bottom",
+    "overlay_style": "none",
+    "paste_delay_after_ms": 500,
+    "paste_delay_ms": 60,
+    "paste_method": "shift_insert",
+    "post_process_api_keys": {
+      "anthropic": "",
+      "bedrock_mantle": "",
+      "cerebras": "",
+      "chatgpt": "",
+      "custom": "",
+      "gemini": "",
+      "groq": "",
+      "huggingface": "",
+      "ollama_cloud": "",
+      "openai": "",
+      "openrouter": "",
+      "zai": ""
+    },
+    "post_process_efforts": {},
+    "post_process_mode": "with_instruction_key",
+    "post_process_models": {
+      "anthropic": "",
+      "bedrock_mantle": "",
+      "cerebras": "",
+      "chatgpt": "gpt-6.2-sol",
+      "custom": "",
+      "gemini": "gemini-3.5-flash-lite",
+      "groq": "",
+      "huggingface": "",
+      "ollama_cloud": "",
+      "openai": "",
+      "openrouter": "",
+      "zai": ""
+    },
+    "post_process_prompt_order": [
+      {
+        "active": false,
+        "id": "default_improve_transcriptions"
+      }
+    ],
+    "post_process_prompts": [
+      {
+        "id": "default_improve_transcriptions",
+        "name": "Improve Transcriptions",
+        "prompt": "Clean up the transcript:\n1. Fix spelling, capitalization, and punctuation errors\n2. Convert number words to digits (twenty-five → 25, ten percent → 10%, five dollars → $5)\n3. Replace spoken punctuation with symbols (period → ., comma → ,, question mark → ?)\n4. Remove filler words (um, uh, like as filler)\n\nPreserve exact meaning and word order. Do not paraphrase or reorder content.\nIf the transcript contains a question, clean it up — do not answer it. E.g. \"Hey, uhh what is the um time\" → \"Hey, what is the time?\""
+      }
+    ],
+    "post_process_provider_id": "openai",
+    "post_process_providers": [
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://api.openai.com/v1",
+        "id": "openai",
+        "label": "OpenAI",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://api.z.ai/api/paas/v4",
+        "id": "zai",
+        "label": "Z.AI",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://openrouter.ai/api/v1",
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "anthropic",
+        "base_url": "https://api.anthropic.com/v1",
+        "id": "anthropic",
+        "label": "Anthropic",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://api.groq.com/openai/v1",
+        "id": "groq",
+        "label": "Groq",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://api.cerebras.ai/v1",
+        "id": "cerebras",
+        "label": "Cerebras",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://bedrock-mantle.us-east-1.api.aws/v1",
+        "id": "bedrock_mantle",
+        "label": "AWS Bedrock (Mantle)",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "responses",
+        "base_url": "https://api.openai.com/v1",
+        "id": "chatgpt",
+        "label": "ChatGPT (subscription)",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "id": "gemini",
+        "label": "Google Gemini",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://router.huggingface.co/v1",
+        "id": "huggingface",
+        "label": "Hugging Face",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://ollama.com/v1",
+        "id": "ollama_cloud",
+        "label": "Ollama Cloud",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      },
+      {
+        "allow_base_url_edit": true,
+        "api_format": "openai",
+        "base_url": "http://localhost:11434/v1",
+        "id": "custom",
+        "label": "Custom",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      }
+    ],
+    "post_process_request_id": "ayn3re",
+    "post_process_selected_prompt_id": null,
+    "post_process_setup": {
+      "answers": null,
+      "finished": false,
+      "skipped": false
+    },
+    "post_process_timeout_secs": 60,
+    "profile_auto_by_app": true,
+    "profile_words": [],
+    "profiles": [],
+    "raise_microphone_level": false,
+    "recording_retention_period": "preserve_limit",
+    "recording_storage_limit": "mb_500",
+    "reliable_paste": false,
+    "remove_models_on_server": false,
+    "selected_channel": null,
+    "selected_language": "auto",
+    "selected_microphone": null,
+    "selected_model": "",
+    "selected_output_device": null,
+    "server_access_key": "",
+    "server_address": "",
+    "server_enabled": true,
+    "server_kind": "danywhere",
+    "server_model_switch_due": true,
+    "server_offer_seen": true,
+    "server_only_offer_seen": true,
+    "server_post_processing": {
+      "kind": "off"
+    },
+    "server_post_processing_choices": [],
+    "server_post_processing_chosen": false,
+    "server_post_processing_fallback": "keep_text",
+    "settings_schema_version": 5,
+    "sharplight_access_key": "",
+    "sharplight_address": "https://api.danywhere.net/v1",
+    "show_in_dock": "while_window_open",
+    "show_tray_icon": true,
+    "show_whats_new_on_update": true,
+    "signed_in_server": "",
+    "sound_theme": "marimba",
+    "speech_models_chosen_by_person": {},
+    "spoken_languages": [
+      "en"
+    ],
+    "start_hidden": false,
+    "start_keys": [
+      {
+        "id": "start",
+        "shortcut": "ctrl+alt+space"
+      }
+    ],
+    "start_page": "history",
+    "theme": "system",
+    "too_short_hold_told": 0,
+    "transcribe_accelerator": "auto",
+    "translate_to_english": false,
+    "typing_tool": "auto",
+    "update_checks": "daily",
+    "update_checks_enabled": true,
+    "update_notice": {
+      "put_off": {
+        "kind": "open"
+      },
+      "reminded": false,
+      "told": false,
+      "version": ""
+    },
+    "vad_enabled": true,
+    "whats_new_last_seen_version": "0.12.0",
+    "window_zoom": {
+      "last": 100,
+      "windows": {}
+    },
+    "word_list_llm_check": false,
+    "word_lists": [],
+    "workflow": {
+      "defaults": {
+        "earlier_dictations": false,
+        "pieces": {
+          "context": {
+            "after": "kept",
+            "along": true
+          },
+          "text": {
+            "after": "disabled",
+            "along": true
+          }
+        }
+      },
+      "exits": [
+        {
+          "from": 0,
+          "id": "x1",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 1
+        },
+        {
+          "from": 0,
+          "id": "x2",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 1
+        },
+        {
+          "from": 0,
+          "id": "x3",
+          "keys": "ctrl+alt+shift+space",
+          "on": "press",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 2
+        },
+        {
+          "from": 0,
+          "id": "x4",
+          "keys": "ctrl+alt+space",
+          "on": "press",
+          "steps": [
+            {
+              "do": "start_recording"
+            }
+          ],
+          "to": 3
+        },
+        {
+          "from": 1,
+          "id": "x5",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 1,
+          "id": "x6",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 1,
+          "id": "x7",
+          "keys": "ctrl+alt+shift+space",
+          "on": "press",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "start_instruction"
+            }
+          ],
+          "to": 4
+        },
+        {
+          "from": 1,
+          "id": "x8",
+          "keys": "ctrl+alt+space",
+          "on": "press",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 2,
+          "id": "x9",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 2,
+          "id": "x10",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 2,
+          "id": "x11",
+          "keys": "ctrl+alt+shift+space",
+          "on": "release",
+          "steps": [
+            {
+              "do": "discard_recording"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 2,
+          "id": "x12",
+          "keys": "ctrl+alt+shift+space",
+          "on": "time",
+          "steps": [],
+          "to": 5
+        },
+        {
+          "from": 3,
+          "id": "x13",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 3,
+          "id": "x14",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 3,
+          "id": "x15",
+          "keys": "ctrl+alt+space",
+          "on": "release",
+          "steps": [],
+          "to": 1
+        },
+        {
+          "from": 3,
+          "id": "x16",
+          "keys": "ctrl+alt+space",
+          "on": "time",
+          "steps": [],
+          "to": 6
+        },
+        {
+          "from": 4,
+          "id": "x17",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process_with_instruction"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 4,
+          "id": "x18",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process_with_instruction"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 4,
+          "id": "x19",
+          "keys": "ctrl+alt+shift+space",
+          "on": "release",
+          "steps": [],
+          "to": 7
+        },
+        {
+          "from": 4,
+          "id": "x20",
+          "keys": "ctrl+alt+shift+space",
+          "on": "time",
+          "steps": [],
+          "to": 8
+        },
+        {
+          "from": 5,
+          "id": "x21",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 5,
+          "id": "x22",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 5,
+          "id": "x23",
+          "keys": "ctrl+alt+shift+space",
+          "on": "release",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 6,
+          "id": "x24",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 6,
+          "id": "x25",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 6,
+          "id": "x26",
+          "keys": "ctrl+alt+space",
+          "on": "release",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 7,
+          "id": "x27",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process_with_instruction"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 7,
+          "id": "x28",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process_with_instruction"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 7,
+          "id": "x29",
+          "keys": "ctrl+alt+shift+space",
+          "on": "press",
+          "steps": [],
+          "to": 7
+        },
+        {
+          "from": 7,
+          "id": "x30",
+          "keys": "ctrl+alt+space",
+          "on": "press",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process_with_instruction"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 8,
+          "id": "x31",
+          "keys": "toggle",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process_with_instruction"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 8,
+          "id": "x32",
+          "keys": "toggle_post_process",
+          "on": "command",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process_with_instruction"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        },
+        {
+          "from": 8,
+          "id": "x33",
+          "keys": "ctrl+alt+shift+space",
+          "on": "release",
+          "steps": [
+            {
+              "do": "stop_recording"
+            },
+            {
+              "do": "recognize"
+            },
+            {
+              "do": "post_process_with_instruction"
+            },
+            {
+              "do": "history"
+            },
+            {
+              "do": "insert"
+            }
+          ],
+          "to": 0
+        }
+      ],
+      "format": 1,
+      "from_lists": {
+        "lossless": true,
+        "sha256": "f584cb0b4dd9d9bfe685b04d766597ba64968217194bfaae656d30b1874da5d2"
+      },
+      "hold_ms": 300
+    }
+  }
+}

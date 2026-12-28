@@ -196,6 +196,24 @@ pub fn of(
     }
 }
 
+/// Whether the audio of a dictation with `model` goes to the server from now
+/// on, to be transcribed there, asked as [`of`] is before anything went out:
+/// where this says no, the sign shows no cloud but a crossed-out one. The
+/// live preview asks it too: a server shows the words only of a recording
+/// it transcribes (`danywhere_transcription::transcription`).
+pub fn audio_goes_to_server(
+    settings: &AppSettings,
+    link: Option<&dyn ServerLink>,
+    model: &SelectedModel,
+    credential: ServerCredential,
+    holder: &Holder,
+) -> bool {
+    matches!(
+        goes_to(settings, link, model, credential, holder),
+        Some(ServerSign::DanywhereServer | ServerSign::Server { .. })
+    )
+}
+
 /// Where the dictation's audio goes from now on, by what it will do: the
 /// sign of [`of`] before anything went out.
 fn goes_to(

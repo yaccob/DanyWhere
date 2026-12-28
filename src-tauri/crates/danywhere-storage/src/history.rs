@@ -203,7 +203,7 @@ pub type StorageLimit = Arc<dyn Fn() -> RecordingStorageLimit + Send + Sync>;
 pub struct HistoryManager {
     /// Where History tells the frontend that entries changed.
     events: Arc<dyn EventSink>,
-    storage_limit: StorageLimit,
+    pub(crate) storage_limit: StorageLimit,
     recordings_dir: PathBuf,
     /// Decoded WAV copies of Opus recordings for the player.
     playback_dir: PathBuf,
@@ -232,6 +232,9 @@ pub struct HistoryManager {
     /// moments, which a version "Undo" brings back must not bring along
     /// (`history_clear::lately`).
     pub(crate) deleted_lately: crate::history_clear::lately::DeletedLately,
+    /// DanyWhere: the highest number a clearing had in this run; none gets
+    /// one of them again (`history_clear`, `hide_on`).
+    pub(crate) last_clearing: std::sync::atomic::AtomicI64,
     /// DanyWhere: what a dictation stores here, on a thread of its own
     /// beside its text's way (`save_queue`).
     save_queue: crate::save_queue::SaveQueue,
@@ -451,6 +454,7 @@ impl HistoryManager {
             flushes: true,
             write_turn: Default::default(),
             deleted_lately: Default::default(),
+            last_clearing: Default::default(),
             save_queue: Default::default(),
             #[cfg(test)]
             on_connect: std::sync::OnceLock::new(),
@@ -1338,35 +1342,14 @@ impl HistoryManager {
         self.events.send(CoreEvent::History(change));
     }
 
-    /// Keep the recordings within the storage limit: the oldest that are
-    /// neither starred nor transcribed files go first. Their entries and
-    /// transcripts stay; the entries say the recording was removed.
+    /// Keep the entries within the limit by age, which is independent of the
+    /// other one (`history_clear::apply_age_limit`), and the recordings within
+    /// the storage limit (`recordings_limit`).
     pub fn cleanup_old_entries(&self) -> Result<()> {
-        // DanyWhere: and the entries within the limit by age, which is
-        // independent of this one (`history_clear::apply_age_limit`).
         if let Err(e) = self.apply_age_limit() {
             warn!("History's limit by age couldn't be applied now: {e}");
         }
-        let limit = (self.storage_limit)().bytes();
-        let mut conn = self.get_connection()?;
-        let remove = self.write_on(&mut conn, |conn| {
-            let recordings = Self::stored_recordings_with_conn(conn, &self.recordings_dir)?;
-            let remove = recordings_to_remove(&recordings, limit);
-            let now = Utc::now().timestamp();
-            Self::remove_recordings_with_conn(conn, &self.recordings_dir, &remove, now)?;
-            Ok(remove)
-        })?;
-        if remove.is_empty() {
-            return Ok(());
-        }
-        info!(
-            "Removed {} recording(s) to stay within the storage limit",
-            remove.len()
-        );
-        for id in remove {
-            self.emit_updated(&conn, id);
-        }
-        Ok(())
+        self.apply_storage_limit()
     }
 
     /// DanyWhere: the recording of entry `id` couldn't be saved and checked
@@ -1580,7 +1563,10 @@ impl HistoryManager {
         debug!("Toggled saved status for entry {}: {}", id, new_saved);
 
         // Emit history updated event
-        self.announce(HistoryChange::Toggled { id });
+        self.announce(HistoryChange::Toggled {
+            id,
+            saved: new_saved,
+        });
 
         Ok(())
     }
@@ -1631,7 +1617,7 @@ impl HistoryManager {
     /// Every entry whose recording is still there, with its size. A missing
     /// file counts as nothing. DanyWhere: the audio of its spoken
     /// instruction counts with it.
-    fn stored_recordings_with_conn(
+    pub(crate) fn stored_recordings_with_conn(
         conn: &Connection,
         recordings_dir: &Path,
     ) -> Result<Vec<StoredRecording>> {
@@ -1681,7 +1667,7 @@ impl HistoryManager {
     /// entries and their transcripts stay. A recording that can't be deleted
     /// stays marked as present. DanyWhere: the audio of a spoken instruction
     /// goes with its recording; the instruction's text stays.
-    fn remove_recordings_with_conn(
+    pub(crate) fn remove_recordings_with_conn(
         conn: &Connection,
         recordings_dir: &Path,
         ids: &[i64],
@@ -1762,10 +1748,12 @@ impl HistoryManager {
     }
 
     /// Points entry `id` from its recording `wav` at `opus`; `false` when it
-    /// went away meanwhile.
+    /// or its recording went away meanwhile: `opus` would stay on disk, named
+    /// by an entry whose recording counts as removed.
     fn point_at_converted(conn: &Connection, id: i64, wav: &str, opus: &str) -> Result<bool> {
         let updated = conn.execute(
-            "UPDATE transcription_history SET file_name = ?1 WHERE id = ?2 AND file_name = ?3",
+            "UPDATE transcription_history SET file_name = ?1
+             WHERE id = ?2 AND file_name = ?3 AND recording_removed IS NULL",
             params![opus, id, wav],
         )?;
         Ok(updated > 0)

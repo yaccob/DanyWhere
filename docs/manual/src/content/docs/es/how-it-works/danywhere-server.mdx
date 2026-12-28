@@ -68,14 +68,14 @@ Cuando también sale el texto, la misma línea dice a quién, por ejemplo **Voz 
 
 DanyWhere también funciona con un servidor Sharplight, que ofrece sus modelos de voz a través de la interfaz de OpenAI. En la misma página, elige **Servidor Sharplight** en **Tipo de servidor**. Tiene su propia dirección y su propia clave de acceso: las de un servidor DanyWhere quedan guardadas para cuando vuelvas a cambiar. De fábrica, la dirección es `https://api.danywhere.net/v1`, el servidor Sharplight propio de DanyWhere, y la clave de acceso te la da quien lo administra.
 
-Donde el servidor lo ofrece, inicias sesión en su lugar: **Iniciar sesión con Google** o **Iniciar sesión con GitHub** abre el navegador, y al volver la página nombra la cuenta y ofrece **Cerrar sesión**. Con una invitación al servidor de DanyWhere entras enseguida. Cualquier otra cuenta nueva tiene que desbloquearse antes en el servidor; hasta entonces la página lo dice. Sin iniciar sesión, la clave de acceso sigue funcionando. DanyWhere la guarda fuera de sus ajustes: después de pegarla, el campo queda vacío y muestra **Clave de acceso guardada**.
+Donde el servidor lo ofrece, inicias sesión en su lugar: **Iniciar sesión con Google** o **Iniciar sesión con GitHub** abre el navegador, y al volver la página nombra la cuenta y ofrece **Cerrar sesión**. Con una invitación al servidor de DanyWhere entras enseguida. Cualquier otra cuenta nueva tiene que desbloquearse antes en el servidor; hasta entonces la página lo dice. En cuanto el servidor te deja entrar, DanyWhere cambia a su modelo de voz, en **Configuración básica** y en cada perfil, también donde estaba elegido un modelo de tu ordenador. Un modelo que elijas tú después de iniciar sesión se queda en el perfil para el que lo elegiste, también mientras esperas a que te dejen entrar. Si vuelves a iniciar sesión en el mismo servidor, ningún modelo cambia. Sin iniciar sesión, la clave de acceso sigue funcionando. DanyWhere la guarda fuera de sus ajustes: después de pegarla, el campo queda vacío y muestra **Clave de acceso guardada**.
 
 Todo este capítulo vale también para un servidor Sharplight, con estas diferencias:
 
 - **Conectado a …** nombra el host del servidor, sin versión.
 - Cuando el servidor está ocupado, la página dice **El servidor está ocupado ahora mismo. DanyWhere lo sigue intentando; hasta entonces transcribe este equipo.**
 - Las listas de palabras y **Traducir al inglés** solo funcionan con Whisper.
-- Un servidor Sharplight posprocesa con sus propios modelos, como describe la sección siguiente. En cuanto te da acceso, DanyWhere elige allí Gemma 4 26B, o su primer modelo, salvo que hayas elegido tú. No pasa nada a tu proveedor, así que **El proveedor configurado en el perfil, a través del servidor** no aparece como opción.
+- Un servidor Sharplight posprocesa con sus propios modelos, como describe la sección siguiente. En cuanto te da acceso, DanyWhere elige allí Gemma 4 26B, o su primer modelo, salvo que hayas elegido tú. No pasa nada a tu proveedor, así que **El proveedor configurado, a través del servidor** no aparece como opción.
 
 Una dirección que empieza por `http://` no está cifrada. Usa `https://` o una VPN.
 
@@ -87,17 +87,17 @@ Un servidor también puede posprocesar. El grupo **Post proceso en el servidor**
 
 | Opción | Quién posprocesa | Qué sale de este equipo |
 |---|---|---|
-| **El proveedor configurado en el perfil, desde este equipo** | Tu propio proveedor, como sin servidor. Es la configuración de fábrica, salvo con un servidor Sharplight (ver arriba). | El dictado va a tu proveedor. |
+| **El proveedor configurado, desde este equipo** | Tu propio proveedor, como sin servidor. Es la configuración de fábrica, salvo con un servidor Sharplight (ver arriba). | El dictado va a tu proveedor. |
 | Un modelo del servidor, que aparece como **… en el servidor** | El servidor, con ese modelo, en todos los perfiles. | El dictado va al servidor; ningún otro proveedor lo recibe. |
-| **El proveedor configurado en el perfil, a través del servidor** | Tu propio proveedor, al que pregunta el servidor. | El dictado y la clave API del perfil van al servidor, que pregunta al proveedor. |
+| **El proveedor configurado, a través del servidor** | Tu propio proveedor, al que pregunta el servidor. | El dictado y tu clave API para el proveedor van al servidor, que pregunta al proveedor. |
 
-Debajo de las opciones, una frase dice a quién pasa el servidor el texto, por ejemplo **El dictado y la clave API del perfil van al servidor, que pasa el dictado a OpenAI (Estados Unidos).**, y a quién lo envía este equipo cuando el servidor no hace el posprocesado. El servidor propio de DanyWhere está en Alemania; para cualquier otro servidor no se nombra ningún país, porque DanyWhere no sabe dónde está. Si la comprobación de los nombres de tus listas de palabras pasa por el servidor, otra frase lo dice: el servidor los comprueba cuando hace el posprocesado de tus dictados, o cuando recibió su voz y no hay ningún proveedor configurado.
+Debajo de las opciones, una frase dice a quién pasa el servidor el texto, por ejemplo **El dictado y tu clave API para el proveedor van al servidor, que pasa el dictado a OpenAI (Estados Unidos).**, y a quién lo envía este equipo cuando el servidor no hace el posprocesado. El servidor propio de DanyWhere está en Alemania; para cualquier otro servidor no se nombra ningún país, porque DanyWhere no sabe dónde está. Si la comprobación de los nombres de tus listas de palabras pasa por el servidor, otra frase lo dice: el servidor los comprueba cuando hace el posprocesado de tus dictados, o cuando recibió su voz y no hay ningún proveedor configurado.
 
 Con un modelo en el servidor, el posprocesamiento cuenta como configurado aunque no tengas un proveedor propio. La página **Post proceso** dice entonces **En el servidor: …**, y para qué sirve todavía tu propio proveedor: entra cuando el servidor no posprocesa, o no se le pide posprocesar dictados mientras lo hace el servidor.
 
 Qué dictados se posprocesan no cambia: lo sigue decidiendo **Post procesamiento** encima del diagrama de **Configuración básica › Flujo de trabajo**. La indicación de ahí nombra al servidor, por ejemplo **El servidor hace el post proceso de cada dictado; un atajo de instrucción añade una instrucción.**
 
-**Si el servidor no hace el post proceso** dice qué pasa cuando el servidor no puede: **Insertar el texto tal como se dictó**, o **Usar el proveedor configurado en el perfil, con una advertencia**. Una instalación nueva inserta el texto tal como se dictó. En los dos casos te lo dice un aviso.
+**Si el servidor no hace el post proceso** dice qué pasa cuando el servidor no puede: **Insertar el texto tal como se dictó**, o **Usar el proveedor configurado, con una advertencia**. Una instalación nueva inserta el texto tal como se dictó. En los dos casos te lo dice un aviso.
 
 Mientras no se usa ningún servidor, el grupo sigue visible y sus opciones están bloqueadas. Sin dirección dice **No hay ningún servidor configurado.**
 
@@ -105,9 +105,9 @@ Mientras no se usa ningún servidor, el grupo sigue visible y sus opciones está
 
 El **Historial** dice de cada dictado hecho con un servidor dónde se calculó su texto. Justo después de la hora de una entrada hay un pequeño signo: una nube para el servidor, un portátil para este equipo, en el color de advertencia cuando el servidor no respondió o no pudo hacerlo. Pasa el puntero por él para leer la frase: **Transcrito con Parakeet Ultra en el servidor …**, o **… en este ordenador, porque el servidor no respondió**, no pudo hacerlo o no ofrece este modelo. La línea bajo una versión posprocesada lo dice del mismo modo.
 
-Una entrada abierta dice también qué salió de este equipo, por ejemplo **Enviado al servidor …: grabación**. Cuando el servidor preguntó a tu proveedor, la entrada nombra a los dos y dice que la clave API del perfil fue con ello al servidor. Cuando el servidor no posprocesó y lo hizo tu proveedor en su lugar, la entrada también lo dice: el servidor recibió primero el mismo contenido, y lo que recibió no se guardó.
+Una entrada abierta dice también qué salió de este equipo, por ejemplo **Enviado al servidor …: grabación**. Cuando el servidor preguntó a tu proveedor, la entrada nombra a los dos y dice que tu clave API fue con ello al servidor. Cuando el servidor no posprocesó y lo hizo tu proveedor en su lugar, la entrada también lo dice: el servidor recibió primero el mismo contenido, y lo que recibió no se guardó.
 
-Un posprocesamiento que falló no deja ningún paso en el historial, pero la entrada nombra a quién fue su petición, el servidor y el proveedor al que pasó el trabajo, y si la clave API del perfil fue con ella. Si no llegó respuesta, dice que la petición puede haber llegado. La petición misma no se guarda.
+Un posprocesamiento que falló no deja ningún paso en el historial, pero la entrada nombra a quién fue su petición, el servidor y el proveedor al que pasó el trabajo, y si tu clave API fue con ella. Si no llegó respuesta, dice que la petición puede haber llegado. La petición misma no se guarda.
 
 ## Siguiente
 

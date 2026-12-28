@@ -6,7 +6,7 @@
 // or a Sharplight server, two settings of the application say who
 // post-processes a dictation: the
 // provider set in each profile from this computer, as it comes; a model of
-// the server's own; or the provider set in the profile, asked by the server
+// the server's own; or the configured provider, asked by the server
 // with the profile's key. And what follows when the server was to and
 // didn't: the text as dictated, as it comes, or the provider set in the
 // profile from this computer. What the server offers comes and goes with the
@@ -42,31 +42,31 @@ import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
 
-// The provider a profile's post-processing asks reads "the provider set in
-// the profile" in these texts, in German "Im Profil eingestellter Anbieter"
-// (user, 2026-12-08), no longer "the profile's provider".
+// The provider post-processing asks reads "the configured provider" in these
+// texts, in German "Eingestellter Anbieter": the defaults apply where no
+// profile is chosen, so they name no profile.
 const TITLE = "Post-Processing on the Server";
 // Its first sentence said "while a DanyWhere server is set" until
 // 2026-12-08. With the switch "Use Server" off a server is set and not in
 // use, so it names the condition now, in the user's words. Since a
 // Sharplight server post-processes too, it names no kind of server.
 const ABOUT =
-  "Who post-processes a dictation when a server is in use. As it comes, the provider set in each profile does, from this computer.";
+  "Who post-processes a dictation when a server is in use. As it comes, the configured provider does, from this computer.";
 const ABOUT_DE =
-  "Wer ein Diktat nachbearbeitet, wenn ein Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.";
+  "Wer ein Diktat nachbearbeitet, wenn ein Server verwendet wird. Ab Werk macht das der eingestellte Anbieter, von diesem Computer aus.";
 
 const WHO = "Post-processed by";
-const HERE = "The provider set in the profile, from this computer";
+const HERE = "The configured provider, from this computer";
 const onServer = (model: string) => `${model} on the server`;
 const notOffered = (model: string) =>
   `${model} on the server (not offered right now)`;
-const FORWARD = "The provider set in the profile, through the server";
+const FORWARD = "The configured provider, through the server";
 const FORWARD_NOT_OFFERED =
-  "The provider set in the profile, through the server (not offered right now)";
+  "The configured provider, through the server (not offered right now)";
 
 const FALLBACK = "If the server doesn't post-process";
 const KEEP_TEXT = "Insert the text as dictated";
-const PROFILE_PROVIDER = "Use the provider set in the profile, with a warning";
+const PROFILE_PROVIDER = "Use the configured provider, with a warning";
 
 // The group's own sentence for "no server". It says it only while no
 // address is stored: there it is true, and the page says nothing else of a
@@ -92,7 +92,7 @@ const offersForwards = (providers: string) =>
 const MODEL_NOTE =
   "The dictation goes to the server; no other provider gets it.";
 const FORWARD_NOTE =
-  "The dictation and the profile's API key go to the server, which asks the provider.";
+  "The dictation and your API key for the provider go to the server, which asks that provider.";
 
 // The server names its own models by their ids in its offer. The app knows
 // the first two as models it could run itself and has a name for each; the
@@ -258,7 +258,7 @@ describe("Post-Processing on the Server: who post-processes", () => {
     );
   });
 
-  test("as it comes, the provider set in the profile does from this computer, and the way back can't be chosen", async () => {
+  test("as it comes, the configured provider does from this computer, and the way back can't be chosen", async () => {
     const group = await renderGroup(connected([GEMMA]));
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
     expect(chosen(WHO).textContent).toContain(HERE);
@@ -449,7 +449,7 @@ describe("Post-Processing on the Server: what is stored stays chosen", () => {
 });
 
 describe("Post-Processing on the Server: the way back", () => {
-  test("choosing the provider set in the profile sends “profile_provider”, and back “keep_text”", async () => {
+  test("choosing the configured provider sends “profile_provider”, and back “keep_text”", async () => {
     await renderGroup(connected([GEMMA]), MODEL);
     expect(chosen(FALLBACK).textContent).toContain(KEEP_TEXT);
     await press(chosen(FALLBACK));
@@ -467,7 +467,7 @@ describe("Post-Processing on the Server: the way back", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("while the provider set in the profile is the way back, the group doesn't say that no other provider gets the dictation", async () => {
+  test("while the configured provider is the way back, the group doesn't say that no other provider gets the dictation", async () => {
     await renderGroup(connected([GEMMA]), {
       ...MODEL,
       server_post_processing_fallback: "profile_provider",
@@ -603,15 +603,15 @@ describe("Post-Processing on the Server: what the group says", () => {
     );
     await press(chosen(who));
     expect(offered(who)).toEqual([
-      "Im Profil eingestellter Anbieter, von diesem Computer",
+      "Eingestellter Anbieter, von diesem Computer",
       `${GEMMA_NAME} auf dem Server`,
-      "Im Profil eingestellter Anbieter, über den Server",
+      "Eingestellter Anbieter, über den Server",
     ]);
     await press(chosen(who));
     await press(chosen(fallback));
     expect(offered(fallback)).toEqual([
       "Text einfügen, wie er diktiert wurde",
-      "Im Profil eingestellten Anbieter verwenden, mit Warnung",
+      "Eingestellten Anbieter verwenden, mit Warnung",
     ]);
     expect(rawTextIn()).toEqual([]);
     offering.unmount();
@@ -620,7 +620,7 @@ describe("Post-Processing on the Server: what the group says", () => {
       server_post_processing: { kind: "forward" },
     });
     expect(theLine(who)).toBe(
-      "Der Server reicht weiter an: „OpenAI“. Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
+      "Der Server reicht weiter an: „OpenAI“. Das Diktat und dein API-Schlüssel für den Anbieter gehen an den Server, der den Anbieter fragt.",
     );
     forwarding.unmount();
 
@@ -650,7 +650,7 @@ describe("Post-Processing on the Server: what the group says", () => {
     expect(screen.getByRole("heading", { name: title })).toBeTruthy();
     expect(chosen(who).disabled).toBe(true);
     expect(chosen(who).textContent).toContain(
-      "Im Profil eingestellter Anbieter, über den Server",
+      "Eingestellter Anbieter, über den Server",
     );
     expect(chosen(who).textContent).not.toContain("gerade nicht im Angebot");
     expect(chosen(fallback).disabled).toBe(true);
@@ -667,7 +667,7 @@ describe("Post-Processing on the Server: what the group says", () => {
     );
     expect(chosen(who).disabled).toBe(true);
     expect(chosen(who).textContent).toContain(
-      "Im Profil eingestellter Anbieter, über den Server",
+      "Eingestellter Anbieter, über den Server",
     );
     expect(chosen(who).textContent).not.toContain("gerade nicht im Angebot");
     expect(chosen(fallback).disabled).toBe(true);
@@ -701,14 +701,14 @@ describe("Post-Processing on the Server: what the group says", () => {
 // off it doesn't: the page says "Off. This computer transcribes." right
 // above.
 describe("Post-Processing on the Server: handing on held back without encryption", () => {
-  // Handing on sends the profile's API key through the server: chosen over
+  // Handing on sends the provider's API key through the server: chosen over
   // wss:// or https://, it is off once the same server's address has no
   // encryption, and the group says why and what brings it back
   // (`danywhere_core::server_post_process_choice::forward_held_back`).
   const HELD_BACK =
-    "Handing on to the provider set in the profile is off: it was chosen over an encrypted connection, and the server's address has none now, so the profile's API key would go out unencrypted. Choose it again to hand on all the same, or give the server an encrypted address (wss:// or https://), and it comes back.";
+    "Handing on to the configured provider is off: it was chosen over an encrypted connection, and the server's address has none now, so your API key for the provider would go out unencrypted. Choose it again to hand on all the same, or give the server an encrypted address (wss:// or https://), and it comes back.";
   const HELD_BACK_DE =
-    "Die Weitergabe an den im Profil eingestellten Anbieter ist aus: Sie wurde über eine verschlüsselte Verbindung gewählt, und die Adresse des Servers ist jetzt unverschlüsselt, der API-Schlüssel des Profils ginge also unverschlüsselt hinaus. Wähle sie erneut, um trotzdem weiterzugeben, oder gib dem Server eine verschlüsselte Adresse (wss:// oder https://), dann kommt sie zurück.";
+    "Die Weitergabe an den eingestellten Anbieter ist aus: Sie wurde über eine verschlüsselte Verbindung gewählt, und die Adresse des Servers ist jetzt unverschlüsselt, dein API-Schlüssel für den Anbieter ginge also unverschlüsselt hinaus. Wähle sie erneut, um trotzdem weiterzugeben, oder gib dem Server eine verschlüsselte Adresse (wss:// oder https://), dann kommt sie zurück.";
 
   test("the group says why handing on is off, after what the server offers", async () => {
     mockCommand("getForwardHeldBack", async () => true);
@@ -1048,9 +1048,9 @@ describe("Post-Processing on the Server: with a Sharplight server", () => {
 // the provider as the group's second choice does, and "the server" without
 // its kind: it follows a Sharplight server too.
 describe("Post-Processing on the Server: the warning's words", () => {
-  test("its explanation says “the provider set in the profile”, and names no kind of server", async () => {
+  test("its explanation says “the configured provider”, and names no kind of server", async () => {
     expect(i18n.t("errors.serverDidNotPostProcess")).toBe(
-      "The server didn't answer or couldn't do it, so the provider set in the profile post-processed from this computer instead.",
+      "The server didn't answer or couldn't do it, so the configured provider post-processed from this computer instead.",
     );
     // Its title doesn't name the provider, and stays.
     expect(i18n.t("errors.serverDidNotPostProcessTitle")).toBe(
@@ -1058,15 +1058,15 @@ describe("Post-Processing on the Server: the warning's words", () => {
     );
     await switchTestLanguage("de");
     expect(i18n.t("errors.serverDidNotPostProcess")).toBe(
-      "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
+      "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     );
     expect(i18n.t("errors.serverDidNotPostProcessTitle")).toBe(
       "Server hat nicht nachbearbeitet",
     );
-    // The profile's API key keeps its name.
+    // The API key keeps its name.
     expect(
       i18n.t("settings.advanced.serverPostProcessing.forwardNote"),
-    ).toContain("der API-Schlüssel des Profils");
+    ).toContain("dein API-Schlüssel für den Anbieter");
   });
 });
 
@@ -1082,7 +1082,7 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
     seat: { kind: "country", code: "US" },
   };
   const FORWARDS_TO_OPENAI =
-    "The dictation and the profile's API key go to the server, which passes the dictation on to “OpenAI” (United States).";
+    "The dictation and your API key for the provider go to the server, which passes the dictation on to “OpenAI” (United States).";
 
   test("handing on names the provider and its country, in place of the general note", async () => {
     mockCommand("getServerTextHands", async () => ({
@@ -1239,7 +1239,7 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
     }));
     await renderGroup(null, { server_post_processing: { kind: "forward" } });
     expect(theLine("Nachbearbeitet von")).toBe(
-      "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an „OpenAI“ (Vereinigte Staaten) weitergibt.",
+      "Das Diktat und dein API-Schlüssel für den Anbieter gehen an den Server, der das Diktat an „OpenAI“ (Vereinigte Staaten) weitergibt.",
     );
   });
 });

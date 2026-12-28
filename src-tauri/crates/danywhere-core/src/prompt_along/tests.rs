@@ -430,6 +430,7 @@ fn a_profile_s_page_shows_the_profile_s_values_not_those_in_use() {
         apps: Vec::new(),
         own: Default::default(),
         own_entries: Default::default(),
+        came_from: Vec::new(),
     });
     // The profile in use (the defaults here) has neither.
     let in_use = along_in_scope(

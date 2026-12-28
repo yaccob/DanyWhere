@@ -104,12 +104,19 @@ struct MenuInputs {
     /// (`danywhere_core::context_keys::tray`).
     collected: TrayCount,
     /// DanyWhere: the state the workflow is in, other than rest: its name
-    /// beside the icon or in the tooltip, and the menu's two lines
+    /// beside the icon or in the tooltip, and the menu's line
     /// (`danywhere_core::circle_sign`).
     circle: Option<TrayCircle>,
+    /// DanyWhere: the way back to rest, wherever the workflow isn't there,
+    /// and whether it does something now (`tray_menu::to_rest`).
+    to_rest: Option<bool>,
     /// DanyWhere: a dictation's wait for a language model that "Insert" ends
-    /// (`danywhere_core::insert_now`).
-    insert_now: bool,
+    /// (`danywhere_core::insert_now`): the number of its offer, which a
+    /// click names, so a menu still open ends no other dictation's wait.
+    insert_now: Option<u32>,
+    /// DanyWhere: the recording no key ends with its text where it is
+    /// (`danywhere_core::offered_recording`): the number of its offer.
+    insert_recording: Option<u32>,
 }
 
 /// DanyWhere: the shortcuts the Secure Input warning names, as stored, and
@@ -598,7 +605,6 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     }
     let circle = tray_circle(
         &crate::app_ports::workflow_circle::sign_told(app),
-        icon_state == TrayIconState::Recording,
         KeyPlatform::current(),
         &strings,
     );
@@ -622,9 +628,14 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             text_to,
             collected,
             circle,
-            insert_now: crate::app_ports::dictation_state(app)
-                .insert_now()
-                .offered(),
+            to_rest: crate::app_ports::workflow_circle::told(app)
+                .and_then(|now| tray_menu::to_rest(&now, icon_state == TrayIconState::Recording)),
+            insert_now: Some(crate::app_ports::dictation_state(app).insert_now().offer())
+                .filter(|offer| offer.stands)
+                .map(|offer| offer.turn),
+            insert_recording: crate::app_ports::dictation_state(app)
+                .offered_recording()
+                .stands(),
         },
     }
 }
@@ -1305,7 +1316,9 @@ mod tests {
             text_to: Vec::new(),
             collected: TrayCount::default(),
             circle: None,
-            insert_now: false,
+            to_rest: None,
+            insert_now: None,
+            insert_recording: None,
         }
     }
 

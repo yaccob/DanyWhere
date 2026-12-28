@@ -33,6 +33,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import { rawTextIn } from "@/test/visible";
 import { inPanel, openPanel, pressEscape } from "@/test/workflowPanels";
+import { drawnAlone, standing } from "@/test/workflowWays";
 import { EntryName } from "./EntryName";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -76,6 +77,7 @@ const editingOf = (view: WorkflowView): Partial<WorkflowEditing> => {
     exits: all,
     circles: [...new Set([0, ...all.flatMap((e) => [e.from, e.to])])],
     circle_names: [],
+    keys_at: [],
   };
 };
 
@@ -150,17 +152,16 @@ const show = async (editable = true, os: "macos" | "windows" = "macos") => {
 
 const frame = () => screen.getByTestId("workflow-picture");
 const inPicture = () => document.activeElement === frame();
-const picture = () =>
-  screen.getByTestId("workflow-svg").querySelector("svg")!.outerHTML;
+const picture = drawnAlone;
 const field = () => screen.queryByTestId("workflow-field");
 const inField = () => field()?.contains(document.activeElement) ?? false;
 const sentence = () => screen.getByTestId("workflow-stand").textContent;
 const keysShown = () => screen.getByTestId("workflow-keys").textContent;
 const stands = () => frame().querySelectorAll("[data-stands]");
-const strong = () =>
-  [...document.querySelectorAll("[data-testid=workflow-strong-lines]")].map(
-    (lines) => lines.outerHTML,
-  );
+const strong = () => {
+  const now = standing();
+  return now ? [now] : [];
+};
 const edits = () => callsOf("editWorkflow").map(([, edit]) => edit);
 
 /** A key pressed on what has the focus; whether the page left it to the
@@ -192,9 +193,9 @@ const drawnAgain = async (before: string) => {
 };
 
 const TAP =
-  "Release Control+Space: text recording keeps running. Leads to circle 4. Box 3 of 3 in circle 1.";
+  "Release Control+Space: nothing. Leads to state 1. Box 3 of 3 in state 2.";
 const REST = "Rest (0), 1 box.";
-const CIRCLE = "Circle 1: text recording runs, held: Control+Space, 3 boxes.";
+const CIRCLE = "State 2: text recording runs, held: Control+Space, 3 boxes.";
 /** From rest to the box a tap goes over. */
 const toTap = async () => {
   await enter();
@@ -235,15 +236,15 @@ test("the arrows follow the lines and go to the neighbours, Home to rest; Space,
   expect(sentence()).toBe(CIRCLE);
   await key("ArrowRight");
   const first = sentence();
-  expect(first).toContain("Box 1 of 3 in circle 1.");
+  expect(first).toContain("Box 1 of 3 in state 2.");
   await key("ArrowDown");
-  expect(sentence()).toContain("Box 2 of 3 in circle 1.");
+  expect(sentence()).toContain("Box 2 of 3 in state 2.");
   await key("ArrowUp");
   expect(sentence()).toBe(first);
   await key("ArrowLeft");
   expect(sentence()).toBe(CIRCLE);
   await key("ArrowDown");
-  expect(sentence()).toStartWith("Circle 2:");
+  expect(sentence()).toStartWith("State 4:");
   await key("Home");
   expect(sentence()).toBe(REST);
   for (const [name, init] of [
@@ -313,11 +314,11 @@ for (const [name, os, undo] of [
     await enter();
     await keys("ArrowRight", "ArrowRight", "ArrowRight");
     const box = sentence()!;
-    const circle = Number(/circle (\d+)\.$/.exec(box)![1]);
+    const circle = Number(/state (\d+)\.$/.exec(box)![1]);
     const there = picture();
     await key(name);
     await drawnAgain(there);
-    expect(sentence()).toStartWith(`Circle ${circle}: `);
+    expect(sentence()).toStartWith(`State ${circle}: `);
     expect(inPicture()).toBe(true);
     expect(stands().length).toBe(1);
     // Wherever one went in between.
@@ -389,7 +390,7 @@ test("taken back while its field is open, a box takes the field along: the keybo
   await drawnAgain(before);
   expect(field() === null).toBe(true);
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Circle 1: ");
+  expect(sentence()).toStartWith("State 2: ");
 });
 
 test("after a template one stands on rest in the picture, whatever button opened it", async () => {
@@ -424,9 +425,7 @@ test("drawn anew for another reason, one stays on the same box", async () => {
     useSettingsStore.setState({ settings: structuredClone(settings) });
   });
   await drawnAgain(before);
-  expect(sentence()).toBe(
-    TAP.replace("circle 4. Box 3 of 3", "circle 3. Box 2 of 2"),
-  );
+  expect(sentence()).toBe(TAP.replace("Box 3 of 3", "Box 2 of 2"));
   expect(inPicture()).toBe(true);
 });
 
@@ -440,7 +439,7 @@ test("a box's target is chosen from circle to circle: Enter takes one, Escape le
   await press(pick());
   expect(inPicture()).toBe(true);
   // It begins at the circle the box leads to now.
-  expect(sentence()).toStartWith("Circle 4: ");
+  expect(sentence()).toStartWith("State 1: ");
   for (const name of [
     "ArrowUp",
     "ArrowLeft",
@@ -450,7 +449,7 @@ test("a box's target is chosen from circle to circle: Enter takes one, Escape le
     "ArrowDown",
   ]) {
     await key(name);
-    expect(sentence()).toMatch(/^(Circle \d+: |Rest )/);
+    expect(sentence()).toMatch(/^(State \d+: |Rest )/);
   }
   // Nothing else is done there.
   for (const name of ["n", "Backspace", "Delete"]) await key(name);
@@ -496,12 +495,11 @@ test("the part one stands on stands out as under the pointer, one of the two at 
   await move(onBox);
   expect(strong()).toEqual(byKeys);
   expect(stands().length).toBe(0);
-  // On another part: that one's alone.
+  // On rest, where every way begins: nothing recedes.
   const rest = frame().querySelector('[data-testid="workflow-marks"] circle')!;
   const c = (name: string) => Number(rest.getAttribute(name));
   await move(at(c("cx"), c("cy")));
-  expect(strong().length).toBe(1);
-  expect(strong()).not.toEqual(byKeys);
+  expect(strong()).toEqual([]);
   // The next key has it back, though the pointer lies there still.
   await keys("ArrowUp", "ArrowDown");
   expect(strong()).toEqual(byKeys);
@@ -531,11 +529,6 @@ test("a mouse that lies beside the picture means nothing as the page scrolls the
   });
   expect(stands().length).toBe(1);
   expect(strong()).toEqual(lines);
-  expect(frame().hasAttribute("data-by-keys")).toBe(true);
-  await act(async () => {
-    fireEvent.pointerMove(frame(), { clientX: 21, clientY: 20 });
-  });
-  expect(frame().hasAttribute("data-by-keys")).toBe(false);
 });
 
 test("the part one stands on is wholly in sight at every step of a large workflow, however large it is shown", async () => {
@@ -623,7 +616,7 @@ test("after a click the keyboard goes on from the box clicked; an arrow closes i
   expect(clicked).toContain(" Box 1 of ");
   await key("ArrowRight");
   expect(field() === null).toBe(true);
-  expect(sentence()).toStartWith("Circle ");
+  expect(sentence()).toStartWith("State ");
   await key("ArrowLeft");
   expect(sentence()).toBe(clicked);
 });
@@ -698,9 +691,10 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   // Of the two choices the one that holds is the stop, as in any window;
   // what is typed in the number replaces it.
   expect(await tabs(2)).toEqual(["Hold time (ms)", "for all"]);
-  expect((await tabs(20)).slice(-6)).toEqual([
+  expect((await tabs(20)).slice(-7)).toEqual([
     "Leads to",
     "Choose in the Picture",
+    "Add an exit from state 3",
     "Remove Exit",
     "More",
     // The closed list below the picture is one stop; after it the page ends.
@@ -825,7 +819,7 @@ test("a box taken away by keyboard in the field a click opened leaves one at its
   await drawnAgain(before);
   expect(edits().length).toBe(1);
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Circle ");
+  expect(sentence()).toStartWith("State ");
 });
 
 test("a field opened and closed with the mouse marks nothing, and the arrows go on from its box", async () => {
@@ -839,7 +833,7 @@ test("a field opened and closed with the mouse marks nothing, and the arrows go 
     expect(stands().length).toBe(0);
     await key("ArrowRight");
     expect(stands().length).toBe(1);
-    expect(sentence()).toStartWith("Circle ");
+    expect(sentence()).toStartWith("State ");
     await key("ArrowLeft");
     expect(sentence()).toBe(clicked);
   }
@@ -1091,7 +1085,7 @@ for (const [os, seed] of ORDERS)
         waits = null;
       } else if (typed !== null) waits = typed;
       const removes = did === "Backspace" || did === "Delete";
-      const stood = / in (?:circle (\d+)|Rest \(0\))\.$/.exec(at!);
+      const stood = / in (?:state (\d+)|Rest \(0\))\.$/.exec(at!);
       if (removes && on && stood) {
         // A box that is no exit, a key going up unheard, opens its field.
         if (now() === before) {
@@ -1107,7 +1101,7 @@ for (const [os, seed] of ORDERS)
         // One stands on the circle it left, by the number it has now.
         const may = await circlesAfter(was, view, Number(stood[1] ?? 0), os);
         const [, stands] =
-          /^(?:Circle (\d+): |Rest \(0\), )/.exec(sentence()!) ?? [];
+          /^(?:State (\d+): |Rest \(0\), )/.exec(sentence()!) ?? [];
         const is = sentence()!.startsWith("Rest") ? 0 : Number(stands);
         expect([step, at, sentence(), may, may.includes(is)]).toEqual([
           step,

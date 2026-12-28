@@ -20,13 +20,14 @@ use serde_json::Value;
 use specta::Type;
 
 use super::{
-    assemble, commit, defaults_fields, entries, field_names, find, from_fields, list_key,
+    assemble, commit, defaults_fields, entries, field_names, find, from_fields, had_off, list_key,
     propagate, to_fields, validate, EntryKey, Fields, OwnEntries, Scope, LIST_FIELDS,
 };
 use crate::append_text::KeyPlatform;
 use crate::back_in_place::{in_order, place, with_earlier};
 use crate::profiles::{self, Profile, ProfileValues, DEFAULT_PROFILE_ID, WORKFLOW_FIELD};
 use crate::prompt_library::{normalize_orders, PromptOrderEntry};
+use crate::server_model_choice::TakenChoice;
 use crate::settings::secrets::WindowMarks;
 use crate::settings::AppSettings;
 use crate::workflow::stored::{
@@ -37,6 +38,7 @@ use crate::workflow::stored::{
 const ORDER: &str = "post_process_prompt_order";
 const API_KEYS: &str = "post_process_api_keys";
 const ACTIVE_LIST: &str = "active_word_list_id";
+const SPEECH_MODEL: &str = "selected_model";
 
 /// The values a workflow is made from.
 const BESIDE: [&str; 6] = [
@@ -105,6 +107,10 @@ pub struct TakenValues {
     /// profile that followed got. It goes with the change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noted: Option<Value>,
+    /// Whose choice the speech model was, where it took one away
+    /// (`server_model_choice`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_choice: Option<TakenChoice>,
 }
 
 /// The values may be a key or a person's words: only how many there are.
@@ -199,6 +205,7 @@ impl TakenValues {
         platform: KeyPlatform,
     ) -> Self {
         let mut taken = Self::default();
+        let stored = after;
         let mut after = after.clone();
         let _ = super::route_flat(&mut after);
         keep_changed(before, &mut after, platform);
@@ -212,6 +219,9 @@ impl TakenValues {
         }
         if !taken.is_empty() && !noted.is_empty() {
             taken.noted = serde_json::to_value(noted).ok();
+        }
+        if taken.items.iter().any(|item| item.field == SPEECH_MODEL) {
+            taken.model_choice = Some(TakenChoice::between(before, stored));
         }
         taken
     }
@@ -287,6 +297,7 @@ impl TakenValues {
         part.workflows.retain(|workflow| its(&workflow.scope));
         let noted = self.noted.as_ref().and_then(|noted| noted.get(id));
         part.noted = noted.map(|noted| serde_json::json!({ id: noted }));
+        part.model_choice = part.model_choice.as_ref().map(TakenChoice::of_profile);
         part
     }
 
@@ -535,6 +546,10 @@ pub fn take_back(
         for profile in &mut s.profiles {
             let scope = scope_of(profile);
             let mut fields = to_fields(&profile.values);
+            // One imported since the change remembers itself what it has off.
+            for item in items.iter().filter(|item| item.is_in(&Scope::Defaults)) {
+                stay_off(profile, item);
+            }
             for item in items.iter().filter(|item| item.is_in(&scope)) {
                 put(&mut fields, item, order(&scope, &item.field), false);
                 hold(profile, item);
@@ -558,6 +573,15 @@ pub fn take_back(
             });
         }
         taken.take_noted_back(&left, s, platform);
+        if let Some(choice) = &taken.model_choice {
+            let of_model = |item: &TakenItem| item.field == SPEECH_MODEL;
+            let of_defaults = |item: &TakenItem| of_model(item) && item.is_in(&Scope::Defaults);
+            if items.iter().any(|item| of_model(item)) {
+                let changed = taken.items.iter().any(of_defaults);
+                let defaults = !changed || items.iter().any(|item| of_defaults(item));
+                choice.take_back(s, defaults);
+            }
+        }
         for layer in layers(s) {
             let checked = |item: &&&TakenItem| item.checked && item.is_in(&layer.scope);
             for item in items.iter().filter(checked) {
@@ -652,6 +676,19 @@ fn with_new_prompts(before: Value, now: Option<&Value>) -> Value {
         }
     }
     serde_json::to_value(order).unwrap_or(before)
+}
+
+/// Leaves the entry `item` gives back to the defaults switched off in
+/// `profile` where it was when they lost it.
+fn stay_off(profile: &mut Profile, item: &TakenItem) {
+    let comes = matches!(item.before, Held::Value { .. });
+    let Some(id) = item.entry.as_ref().filter(|_| comes) else {
+        return;
+    };
+    if had_off(profile, &item.field, id) {
+        let held = profile.own_entries.entry(item.field.clone()).or_default();
+        held.off.insert(id.clone());
+    }
 }
 
 /// Notes in `profile` what it held of `item` as its own.

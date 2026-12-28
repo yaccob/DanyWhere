@@ -10,8 +10,10 @@ use serde_json::Value;
 use specta::Type;
 
 use super::checks::Phase;
+use super::edit::taken_away::only_removes;
 use super::edit::{Edit, Told};
 use super::from_lists::Origin;
+use super::keys_at::{keys_at, KeysAt};
 use super::model::{On, Stored, Workflow};
 use super::stored::{self, since, Source};
 use super::view::PiecesView;
@@ -141,6 +143,8 @@ pub struct WorkflowEditing {
     /// `Edit::SetCircleName`; a circle without a name isn't in it.
     pub circle_names: Vec<CircleName>,
     pub exits: Vec<EditableExit>,
+    /// Every circle, rest included, with the keys down in it.
+    pub keys_at: Vec<KeysAt>,
     /// The workflow's defaults of its own as they are, and as the factory
     /// has them.
     pub defaults: WorkflowDefaultsView,
@@ -229,6 +233,7 @@ pub fn editing(
             circles: vec![super::model::REST],
             circle_names: Vec::new(),
             exits: Vec::new(),
+            keys_at: Vec::new(),
             defaults: factory.clone(),
             factory,
             parameters,
@@ -295,6 +300,7 @@ pub fn editing(
                 entry: origins.get(&exit.id).and_then(ExitEntry::of),
             })
             .collect(),
+        keys_at: keys_at(&workflow),
         defaults: WorkflowDefaultsView::of(&workflow),
         factory,
         parameters,
@@ -360,13 +366,6 @@ fn brings_an_unheard_end(
     edit: &Edit,
     platform: KeyPlatform,
 ) -> Option<String> {
-    fn only_removes(edit: &Edit) -> bool {
-        match edit {
-            Edit::RemoveExit { .. } => true,
-            Edit::Several { edits } => edits.iter().all(only_removes),
-            _ => false,
-        }
-    }
     if matches!(edit, Edit::Replace { .. }) || only_removes(edit) {
         return None;
     }
@@ -435,9 +434,9 @@ pub fn apply_template(
 /// (`stored::undo_template`), or brings back what a change replaced
 /// (`stored::ReplacedWorkflows::undo`, a list of the same, all of it or
 /// nothing); refused with `since::CHANGED_SINCE` where anything it writes
-/// over changed since then in one of its layers, or where another layer
-/// would lose a workflow a person changed. Called under `update_settings`'
-/// lock.
+/// over changed since then in one of its layers, or where a workflow a
+/// person changed would be lost by it, another layer's or the one it brings
+/// back (`since::loses_a_workflow`). Called under `update_settings`' lock.
 pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), String> {
     let each = match undo {
         Value::Array(each) => each.as_slice(),
@@ -453,7 +452,7 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
         undone.push(undo);
     }
     let platform = crate::settings::system_platform();
-    if since::takes_from_others(settings, &next, &undone, platform) {
+    if since::loses_a_workflow(settings, &next, &undone, platform) {
         return Err(since::CHANGED_SINCE.to_string());
     }
     *settings = next;

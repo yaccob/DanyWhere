@@ -5,8 +5,8 @@ import { useScopedDraft } from "@/hooks/useScopedDraft";
 import { Button } from "../../ui/Button";
 import { noCommandEnds } from "./circleFacts";
 import { commandsOf, CommandRows } from "./CommandRows";
-import { NewExitField } from "./NewExitField";
-import { newExitDraft } from "./newExitDrafts";
+import { NewCommandField, type NewExitProps } from "./NewCommandField";
+import { useNewExitName } from "./newExitDrafts";
 import { COMMANDS } from "./workflowEdits";
 
 /** A closed row of the field that opens what stands below it. */
@@ -68,19 +68,16 @@ export type CommandRow = "here" | "elsewhere";
  * doesn't show stand in rest's field, in a row of their own.
  */
 export const CircleCommands: React.FC<
-  Omit<
-    React.ComponentProps<typeof NewExitField>,
-    "by" | "onAdded" | "onClose"
-  > & {
+  Omit<NewExitProps, "onAdded" | "onClose"> & {
     open: readonly CommandRow[];
     onOpen: (open: CommandRow[]) => void;
   }
 > = ({ open, onOpen, ...props }) => {
   const { t } = useTranslation();
   const { circle, drawn, editing, onEdit } = props;
-  // Begun and not added, the form is there again with the field.
+  // The row closed and opened again, the form is there again.
   const [adding, setAdding] = useScopedDraft(
-    `${newExitDraft(circle.circles, "command")}/open`,
+    `${useNewExitName("command")}/open`,
     false,
   );
   const all = commandsOf(editing);
@@ -122,9 +119,8 @@ export const CircleCommands: React.FC<
           </>
         )}
         {adding ? (
-          <NewExitField
+          <NewCommandField
             {...props}
-            by="command"
             onAdded={() => {}}
             onClose={() => setAdding(false)}
           />

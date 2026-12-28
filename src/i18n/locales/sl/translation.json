@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikacija",
-        "output": "Izhod",
         "transcription": "Prepisovanje",
         "history": "Zgodovina",
         "experimental": "Poskusno"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "Naknadna obdelava na strežniku",
-        "description": "Kdo naknadno obdela narek, kadar se uporablja strežnik. Privzeto to opravi v posameznem profilu nastavljeni ponudnik, iz tega računalnika.",
+        "description": "Kdo naknadno obdela narek, kadar se uporablja strežnik. Privzeto to opravi nastavljeni ponudnik, iz tega računalnika.",
         "who": {
           "label": "Naknadno obdela",
-          "off": "V profilu nastavljeni ponudnik, iz tega računalnika",
+          "off": "Nastavljeni ponudnik, iz tega računalnika",
           "model": "{{model}} na strežniku",
           "modelNotOffered": "{{model}} na strežniku (trenutno ni v ponudbi)",
-          "forward": "V profilu nastavljeni ponudnik, prek strežnika",
-          "forwardNotOffered": "V profilu nastavljeni ponudnik, prek strežnika (trenutno ni v ponudbi)"
+          "forward": "Nastavljeni ponudnik, prek strežnika",
+          "forwardNotOffered": "Nastavljeni ponudnik, prek strežnika (trenutno ni v ponudbi)"
         },
         "modelNote": "Narek gre na strežnik; noben drug ponudnik ga ne dobi.",
-        "forwardNote": "Narek in ključ API profila gresta na strežnik, ta pa vpraša ponudnika.",
-        "forwardHeldBack": "Posredovanje ponudniku, nastavljenemu v profilu, je izklopljeno: izbrano je bilo prek šifrirane povezave, naslov strežnika pa zdaj ni šifriran, zato bi ključ API profila odšel nešifriran. Izberite ga znova, če želite vseeno posredovati, ali strežniku dajte šifriran naslov (wss:// ali https://) in se vrne.",
-        "forwardsTo": "Narek in ključ API profila gresta na strežnik, ki narek posreduje k: {{recipient}}.",
+        "forwardNote": "Narek in vaš ključ API za ponudnika gresta na strežnik, ta pa vpraša ponudnika.",
+        "forwardHeldBack": "Posredovanje nastavljenemu ponudniku je izklopljeno: izbrano je bilo prek šifrirane povezave, naslov strežnika pa zdaj ni šifriran, zato bi vaš ključ API za ponudnika odšel nešifriran. Izberite ga znova, če želite vseeno posredovati, ali strežniku dajte šifriran naslov (wss:// ali https://) in se vrne.",
+        "forwardsTo": "Narek in vaš ključ API za ponudnika gresta na strežnik, ki narek posreduje k: {{recipient}}.",
         "notHandedOn": "Strežnik ničesar ne posreduje: ta računalnik sam vpraša {{recipient}}.",
         "fallbackTo": "Če strežnik ne opravi naknadne obdelave, ta računalnik pošlje narek k: {{recipient}}.",
         "fallback": {
           "label": "Če strežnik ne obdela naknadno",
           "keepText": "Vstavi besedilo, kot je bilo narekovano",
-          "profileProvider": "Uporabi v profilu nastavljenega ponudnika, z opozorilom"
+          "profileProvider": "Uporabi nastavljenega ponudnika, z opozorilom"
         },
         "noServer": "Nastavljen ni noben strežnik.",
         "noSession": "Trenutno ni povezave s strežnikom.",
@@ -1305,6 +1304,7 @@
           "title": "Predogled v živo s katerim koli modelom",
           "description": "Prikazuje vaše besede v prekrivnem prikazu »V živo«, medtem ko govorite, ne glede na izbrani model. Drugi model, Nemotron Streaming 3.5, posluša samo za predogled; vstavljeno besedilo še naprej prihaja iz vašega modela. Za narekovanje v katerem koli od 28 jezikov, ki jih pozna Nemotron Streaming 3.5. Med narekovanjem porabi približno 1 GB pomnilnika.",
           "needsModel": "Potreben je model Nemotron Streaming 3.5. Prenos tukaj ne spremeni vašega modela.",
+          "needsModelHere": "Ko prepisuje ta računalnik, predogled potrebuje model Nemotron Streaming 3.5. Prenos tukaj ne spremeni vašega modela.",
           "download": "Prenesi ({{size}})",
           "preparing": "DanyWhere pripravlja predogled za ta računalnik. Do takrat prekrivni prikaz ne kaže besed.",
           "unavailable": "Na tem računalniku ni mogoče.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Samo pri narekih z besedo, ki je podobna vnosu na seznamih besed. Celoten narek se nato pošlje ponudniku »{{provider}}«.",
         "llmCheckDescriptionServer": "Samo pri narekih z besedo, ki je podobna vnosu na seznamih besed. Celoten narek se nato pošlje jezikovnemu modelu strežnika {{server}}.",
         "llmCheckDescriptionOwnServer": "Samo pri narekih z besedo, ki je podobna vnosu na seznamih besed. Celoten narek se nato pošlje jezikovnemu modelu strežnika DanyWhere.",
-        "llmCheckDescriptionServerForward": "Samo pri narekih z besedo, ki je podobna vnosu na seznamih besed. Celoten narek se nato pošlje strežniku {{server}}, ki ga s ključem API profila preda ponudniku »{{provider}}«.",
-        "llmCheckDescriptionServerForwardInDefaults": "Samo pri narekih z besedo, ki je podobna vnosu na seznamih besed. Celoten narek se nato pošlje strežniku {{server}}, ki ga s ključem API osnovnih nastavitev preda ponudniku »{{provider}}«.",
+        "llmCheckDescriptionServerForward": "Samo pri narekih z besedo, ki je podobna vnosu na seznamih besed. Celoten narek se nato pošlje strežniku {{server}}, ki ga z vašim ključem API preda ponudniku »{{provider}}«.",
         "llmCheckNeedsModel": "Potrebuje ponudnika za naknadno obdelavo z izbranim modelom ali strežnik z jezikovnim modelom, ki zapisuje vaše nareke.",
         "llmCheckServerTooOld": "Zdaj ne: {{server}} teče v starejši različici, ki ne zna preverjati imen, in kjer strežnik ne opravi naknadne obdelave, obdržite besedilo, kot je bilo narekovano. Posodobite strežnik ali na strani {{page}} nastavite »{{fallback}}« na »{{choice}}«: potem jih preveri »{{provider}}«.",
         "llmCheckNever": "Ni na voljo, dokler je naknadna obdelava nastavljena na »{{mode}}«: takrat se ponudniku ne pošlje nič.",
@@ -1509,7 +1508,7 @@
           "title": "Ponastaviti vse nastavitve?",
           "text": "DanyWhere bo nastavljen kot nov in se bo znova zagnal. Najprej se naredi varnostna kopija, iz katere lahko vse obnovite.",
           "goes": "Se vrne v tovarniško stanje",
-          "goesList": "Bližnjice, profili, potek dela, izbira govornega modela, mikrofon, zvoki, overlay, naknadna obdelava, nastavitve aplikacije",
+          "goesList": "Bližnjice, profili, potek dela, izbira govornega modela, mikrofon, zvoki, prekrivni prikaz, naknadna obdelava, nastavitve aplikacije",
           "stays": "Ostane",
           "staysList": "Ključi API, strežnik in prijave, zgodovina in posnetki z njunima omejitvama »{{storage}}« in »{{keep}}«, modeli, koščki, seznami besed in vaši lastni pozivi",
           "earlierKept": "Kopija z dne {{date}} ostane: obnova vrne nastavitve iz tistega časa.",
@@ -1559,16 +1558,16 @@
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} jih posreduje drugim ponudnikom.",
             "ownAddress": "Vaši nareki gredo v naknadno obdelavo na strežnik {{host}}.",
-            "localNetwork": "Tvoji nareki gredo v naknadno obdelavo na strežnik {{host}} v tvojem lokalnem omrežju.",
+            "localNetwork": "Vaši nareki gredo v naknadno obdelavo na strežnik {{host}} v vašem lokalnem omrežju.",
             "stays": "Vaši nareki za naknadno obdelavo ostanejo na tem računalniku.",
             "nameCheckServer": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki k: {{server}}.",
             "nameCheckServerOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki k: {{server}}, od tam pa k: {{provider}}.",
             "nameCheckService": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}).",
             "nameCheckServiceOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}), od tam pa k: {{provider}}.",
-            "serverDoes": "Naknadno obdelavo zdaj opravi tvoj strežnik {{server}}.",
+            "serverDoes": "Naknadno obdelavo zdaj opravi vaš strežnik {{server}}.",
             "serviceDoes": "Naknadno obdelavo zdaj opravi strežnik DanyWhere ({{country}}).",
-            "serverHandsOn": "Tvoji nareki gredo na tvoj strežnik {{server}}, ki jih za naknadno obdelavo preda {{provider}}.",
-            "serviceHandsOn": "Tvoji nareki gredo na strežnik DanyWhere ({{country}}), ki jih za naknadno obdelavo preda {{provider}}.",
+            "serverHandsOn": "Vaši nareki gredo na vaš strežnik {{server}}, ki jih za naknadno obdelavo preda {{provider}}.",
+            "serviceHandsOn": "Vaši nareki gredo na strežnik DanyWhere ({{country}}), ki jih za naknadno obdelavo preda {{provider}}.",
             "ifItCant": "Če ne more: {{recipient}}.",
             "notOffered": "Vaši nareki zdaj niso naknadno obdelani: vaš strežnik {{server}} ne ponuja modela, izbranega za to.",
             "notOfferedService": "Vaši nareki zdaj niso naknadno obdelani: strežnik DanyWhere ne ponuja modela, izbranega za to.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "»{{name}}« je aktiven tukaj: {{profiles}}. Z izbrisom ga odstranite iz vseh.",
           "runsAlone": "Ta poziv še vsebuje ${output}, zato se izvaja sam: dokler je aktiven, drugi aktivni pozivi niso upoštevani.",
           "runsAloneBadge": "Izvaja se sam",
+          "unsaved": "Ni shranjeno",
           "length_zero": "{{count}} znakov",
           "length_one": "{{count}} znak",
           "length_two": "{{count}} znaka",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Še ni izmerjeno: {{languages}}",
             "cleansUpBadly": "Narekov ne izgladi zanesljivo: {{languages}}",
             "suggestedFor": "Predlagano za ta računalnik; jeziki nareka: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potrebuje {{need}} pomnilnika, ta računalnik pa ga ima za model {{have}}. Za ta računalnik je prevelik.",
+            "graphics": "{{name}} potrebuje {{need}} grafičnega pomnilnika, grafika tega računalnika pa ga ima {{have}}. Za ta računalnik je prevelik.",
+            "graphicsUnknown": "{{name}} potrebuje {{need}} grafičnega pomnilnika. DanyWhere ni mogel potrditi, da ga ima ta računalnik toliko.",
+            "plain": "{{name}} je za ta računalnik prevelik.",
+            "stays": "Prenesen je in ostaja v uporabi; morda bo počasen ali se ne bo naložil.",
+            "unusable": "Prenesen je, vendar ga DanyWhere v tem računalniku ne more uporabljati. Datoteka ostane, dokler je ne izbrišete.",
+            "noneFits": "Noben lokalni model ne ustreza temu računalniku.",
+            "useInstead": "Namesto tega uporabi {{name}}",
+            "downloadAnyway": "Vseeno prenesi …",
+            "downloadConfirm": "Prenesi {{size}}, čeprav je prevelik"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} na tem računalniku; strežnik ni bil vprašan",
           "viaServer": "{{step}} prek strežnika {{server}}",
           "viaServerUnnamed": "{{step}} prek strežnika",
-          "providerUnreachable": "{{step}} pri ponudniku, nastavljenem v profilu, ker strežnik ni odgovoril",
-          "providerFailed": "{{step}} pri ponudniku, nastavljenem v profilu, ker strežnik tega ni zmogel",
-          "providerNotOffered": "{{step}} pri ponudniku, nastavljenem v profilu, ker strežnik izbrane naknadne obdelave ne ponuja",
+          "providerUnreachable": "{{step}} pri takrat nastavljenem ponudniku, ker strežnik ni odgovoril",
+          "providerFailed": "{{step}} pri takrat nastavljenem ponudniku, ker strežnik tega ni zmogel",
+          "providerNotOffered": "{{step}} pri takrat nastavljenem ponudniku, ker strežnik izbrane naknadne obdelave ne ponuja",
           "ai": "Naknadno obdelano",
           "aiPrompt": "Naknadno obdelano s pozivom »{{prompt}}«",
           "user": "Uredili ste vi",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Poslano strežniku: {{items}}",
         "viaServer": "Poslano strežniku {{server}} in prek njega ponudniku {{provider}}: {{items}}",
         "viaServerUnnamed": "Poslano strežniku in prek njega ponudniku {{provider}}: {{items}}",
-        "keyToServer": "Ključ API profila za ponudnika {{provider}} je šel zraven na strežnik.",
+        "keyToServer": "Vaš ključ API za ponudnika {{provider}} je šel zraven na strežnik.",
         "failedTo": "Poslano ponudniku {{provider}}, brez rezultata: {{items}}",
         "failedMaybeTo": "Morda je prispelo do ponudnika {{provider}}; odgovora ni bilo: {{items}}",
         "failedToUnknown": "Poslano ponudniku naknadne obdelave, brez rezultata: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Morda je prispelo do strežnika; odgovora ni bilo: {{items}}",
         "failedPassedOn": "Strežnik ga je posredoval ponudniku {{provider}}.",
         "failedMaybePassedOn": "Strežnik ga je morda posredoval ponudniku {{provider}}.",
-        "keyMaybeToServer": "Ključ API profila za ponudnika {{provider}} je morda šel zraven na strežnik.",
+        "keyMaybeToServer": "Vaš ključ API za ponudnika {{provider}} je morda šel zraven na strežnik.",
         "fromHistory": "Iz zgodovine: {{sent}}",
         "unknownWhetherSent": "Naknadna obdelava ni dala rezultata. Ni znano, ali je bil narek zanjo poslan.",
         "notCertain": "Ni gotovo, odgovor ni prišel: {{sent}}",
@@ -2610,7 +2622,17 @@
         "description": "Ko vsi posnetki skupaj zasedejo več prostora od tega, se najstarejši izbrišejo. Njihovi prepisi ostanejo v zgodovini. Trajno ohranjeni posnetki (★) in prepisane datoteke se nikoli ne izbrišejo samodejno.",
         "unlimited": "Neomejeno",
         "usage": "Posnetki zasedajo {{size}}",
-        "protectedOverLimit": "Trajno ohranjeni posnetki in prepisane datoteke že sami zasedajo {{size}}, kar je več od te omejitve. Od drugih posnetkov se ohrani le najnovejši."
+        "protectedOverLimit": "Trajno ohranjeni posnetki in prepisane datoteke že sami zasedajo {{size}}, kar je več od te omejitve. Od drugih posnetkov se ohrani le najnovejši.",
+        "deletes": "S tem se zdaj izbriše: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} posnetkov",
+        "recordingsCount_one": "{{count, number}} posnetek",
+        "recordingsCount_two": "{{count, number}} posnetka",
+        "recordingsCount_few": "{{count, number}} posnetki",
+        "recordingsCount_many": "{{count, number}} posnetkov",
+        "recordingsCount_other": "{{count, number}} posnetkov",
+        "oldest": "Datum najstarejšega: {{date}}",
+        "textsStay": "Besedila ostanejo v zgodovini.",
+        "cantUndo": "Tega ni mogoče razveljaviti."
       },
       "alwaysOnMicrophone": {
         "label": "Vedno vklopljen mikrofon",
@@ -2974,12 +2996,7 @@
         "finishText": "dokončaj snemanje besedila",
         "startInstruction": "začni snemanje navodila",
         "finishInstruction": "dokončaj snemanje navodila",
-        "textRuns": "snemanje besedila teče naprej",
-        "instructionRuns": "snemanje navodila teče naprej",
         "postProcess": "naknadno obdelaj",
-        "postProcessWith": "naknadno obdelaj z „{{prompt}}“",
-        "postProcessInstruction": "naknadno obdelaj z navodilom",
-        "postProcessInstructionWith": "naknadno obdelaj z navodilom in „{{prompt}}“",
         "withEarlier": "s prejšnjimi narekovanji",
         "withoutEarlier": "brez prejšnjih narekovanj",
         "insert": "vstavi",
@@ -3012,17 +3029,17 @@
         "larger": "Večje",
         "fit": "Prilagodi širini",
         "percent": "{{percent}} %",
-        "help": "Povleci ali drsi za premik; Ctrl in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
+        "help": "Povleci ali drsi za premik; {{ctrl}} in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
       },
       "list": {
         "title": "Kot seznam",
-        "caption": "Vsak okvir diagrama: krog, ki ga zapušča, njegova tipka, kaj se zgodi in kam vodi.",
-        "circle": "Krog",
+        "caption": "Vsak okvir diagrama: stanje, ki ga zapušča, njegova tipka, kaj se zgodi in kam vodi.",
+        "circle": "Stanje",
         "key": "Tipka",
         "does": "Kaj se zgodi",
         "to": "Vodi v",
         "rest": "Mirovanje (0)",
-        "circleNumber": "krog {{n}}",
+        "circleNumber": "stanje {{n}}",
         "toRest": "nazaj v mirovanje",
         "nothing": "nič",
         "notHere": "(tu ne deluje)"
@@ -3030,9 +3047,9 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Okvir {{n}} od {{all}}, {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Okvir {{n}} od {{all}} v {{circle}}.",
         "doing": "{{event}}: {{does}}.",
-        "leadsTo": "Vodi v: {{circle}}",
+        "leadsTo": "Vodi v {{circle}}",
         "leadsToRest": "Vodi nazaj v mirovanje",
         "held": "pridržano: {{keys}}",
         "phase": {
@@ -3049,12 +3066,12 @@
         "boxes_other": "{{count}} okvirov",
         "keys": {
           "along": "Puščice: vzdolž črt",
-          "over": "Puščice: od kroga do kroga",
+          "over": "Puščice: od stanja do stanja",
           "change": "{{key}}: spremeni",
           "add": "{{key}}: nov okvir",
           "remove": "{{key}}: izbriši",
           "rest": "{{key}}: v mirovanje",
-          "take": "{{key}}: izberi ta krog",
+          "take": "{{key}}: izberi to stanje",
           "pan": "{{key}} in puščice: premakni diagram",
           "find": "{{key}}: najdi"
         }
@@ -3073,13 +3090,13 @@
       },
       "hints": {
         "other": "Potek dela ima težavo, ki je ta različica ne zna poimenovati ({{code}}).",
-        "key-twice": "Dva okvirja istega kroga se odzivata na {{keys}}.",
+        "key-twice": "Dva okvirja istega stanja se odzivata na {{keys}}.",
         "release-without-press": "Okvir spusti {{keys}}, ki tam ni pritisnjena.",
         "time-where-none-runs": "Okvir čaka na čas za {{keys}}, ki tam ne teče.",
-        "no-way-to-rest": "Iz enega kroga nobena pot ne vodi nazaj v mirovanje.",
-        "unreachable": "Enega kroga ni mogoče doseči iz mirovanja.",
+        "no-way-to-rest": "Iz enega stanja nobena pot ne vodi nazaj v mirovanje.",
+        "unreachable": "Enega stanja ni mogoče doseči iz mirovanja.",
         "step-needs": "Koraku za {{keys}} manjka, kar potrebuje.",
-        "phase-conflict": "Dve poti v isti krog pustita snemanje v različnih stanjih.",
+        "phase-conflict": "Po dveh poteh v isto stanje potem ne teče isto snemanje.",
         "recording-left-running": "Okvir za {{keys}} se vrne v mirovanje, medtem ko snemanje še teče.",
         "exit-twice": "Dva okvirja imata isto ime.",
         "missing-key": "Okvir ne navaja nobene tipke.",
@@ -3115,15 +3132,16 @@
         "changeBox": "Spremeni »{{event}}« v {{circle}}",
         "boxIn": "»{{event}}« v {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Ta okvir je spustitev tipke tam, kjer je nič ne čaka; ni samostojen izhod. Raje dodaj izhod iz njegovega kroga.",
+        "notAnExit": "Ta okvir je spustitev tipke tam, kjer je nič ne čaka; ni samostojen izhod. Raje dodaj izhod iz njegovega stanja.",
         "key": "Tipka: {{keys}}",
         "changeKey": "Spremeni tipko",
         "chooseKey": "Izberi tipko",
-        "chooseBackKey": "Izberi tipko za nazaj",
+        "chooseOtherKey": "Izberi drugo tipko",
         "pressKeys": "Pritisni tipke …",
         "noKeyYet": "Tipka še ni izbrana",
-        "noBackKeyYet": "Tipka nazaj v mirovanje: še ni izbrana",
-        "backKey": "Tipka nazaj v mirovanje: {{keys}}",
+        "noBackKeyYet": "Iz novega stanja nazaj v mirovanje: tipka še ni izbrana",
+        "backKey": "Iz novega stanja nazaj v mirovanje: s tipko {{keys}}",
+        "backKeyTo": "Iz novega stanja nazaj v {{circle}}: s tipko {{keys}}",
         "backDoes": "Na poti nazaj izvede",
         "event": "Dogodek",
         "newEvent": "Dogodek novega izhoda",
@@ -3135,13 +3153,22 @@
         "target": "Vodi v",
         "newTarget": "Kam vodi novi izhod",
         "rest": "mirovanje",
-        "circleNotDrawn": "krog {{n}} poteka dela (ni na sliki)",
-        "newCircle": "nov krog",
+        "stateTo": "stanje {{n}}",
+        "stateFrom": "stanja {{n}}",
+        "stateIn": "stanju {{n}}",
+        "restTo": "mirovanje",
+        "restFrom": "mirovanja",
+        "restIn": "mirovanju",
+        "circleNotDrawn": "{{circle}} poteka dela (ni na sliki)",
+        "newCircle": "novo stanje",
+        "newStatePart": "Novo stanje",
+        "newStateWhy": "Vsako stanje potrebuje pot nazaj v mirovanje. Druge izhode dodaš potem v diagramu, pri krogu novega stanja.",
+        "newStateName": "Ime novega stanja",
         "pickTarget": "Izberi na sliki",
         "picking": "Klikni krog, kamor naj vodi; krog 0 je mirovanje.",
         "remove": "Odstrani izhod",
         "add": "Dodaj izhod",
-        "addFrom": "Dodaj izhod: {{circle}}",
+        "addFrom": "Dodaj izhod iz {{circle}}",
         "addConfirm": "Dodaj",
         "from": "Iz",
         "does": "Izvede",
@@ -3163,7 +3190,7 @@
           "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",
           "broughtBack": "Prejšnje stanje je spet tu; »Razveljavi« to prekliče."
         },
-        "newCircleWaits": "Nov krog se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko za nazaj.",
+        "newCircleWaits": "Novo stanje se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko zanjo.",
         "commandsCount": "Ukazi od zunaj ({{n}})",
         "holdForAll": "za vse",
         "holdForAllMs": "za vse ({{ms}} ms)",
@@ -3171,34 +3198,33 @@
         "commandsWhy": "Tudi drug program ali skript lahko tukaj upravlja DanyWhere, brez tipke.",
         "commandsDontEnd": "Ukaz od zunaj tukaj ne konča snemanja.",
         "commandsHow": "DanyWhere zažene z enim od teh ukazov:",
-        "noCommandsHere": "Ta krog ne sprejema ukazov od zunaj.",
-        "commandsElsewhere": "Ukazi v krogih, ki jih na sliki ni ({{n}})",
+        "noCommandsHere": "To stanje ne sprejema ukazov od zunaj.",
+        "commandsElsewhere": "Ukazi v stanjih, ki jih na sliki ni ({{n}})",
         "addCommand": "Dodaj ukaz",
         "onlySwitches": "samo preklopi v drugo stanje",
         "circleName": "Ime",
         "circleNameShown": "Stoji ob krogu v diagramu, dokler to stanje velja, pa je tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
         "circleNameInPicture": "Stoji ob krogu v diagramu.",
-        "keyBack": "Tipka za nazaj: {{keys}}",
         "endKey": "Tipka za konec: {{keys}}",
         "chooseEndKey": "Izberi končno tipko",
         "endsLike": "Konča se kot",
         "noOwnEnd": "Nova veja še ne more imeti svojega konca: konča se natanko tako kot eden od obstoječih. Če spremeniš njegove korake, se spremenijo tudi tukaj.",
-        "thenBackTo": "Nato nazaj v:",
+        "thenBackTo": "Nato nazaj v",
         "takesFromTyping": "Dokler to stanje velja, ne moreš natipkati »{{keys}}«.",
-        "needsHeld": "Tukaj ({{circle}}) snemanje predpostavlja, da držiš {{keys}}.",
-        "runsOnFree": "Tukaj teče naprej brez držane tipke: {{circle}}.",
-        "leadToFree": "Vodi sem: {{circle}}"
+        "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
+        "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
+        "leadToFree": "Vodi v {{circle}}"
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",
         "breaks": {
-          "keyTwice": "Ni shranjeno: ta tipka bi potem počela dve stvari v enem krogu.",
+          "keyTwice": "Ni shranjeno: ta tipka bi potem počela dve stvari v enem stanju.",
           "releaseWithoutPress": "Ni shranjeno: tipka bi se spustila tam, kjer ne more biti pritisnjena.",
           "timeWhereNoneRuns": "Ni shranjeno: tam ni pridržana nobena tipka, zato čas držanja ne more teči.",
-          "noWayToRest": "Ni shranjeno: iz enega kroga nobena pot ne bi več vodila nazaj v mirovanje.",
+          "noWayToRest": "Ni shranjeno: iz enega stanja nobena pot ne bi več vodila nazaj v mirovanje.",
           "recordingLeftRunning": "Ni shranjeno: snemanje bi ostalo v teku brez poti do konca.",
           "stepNeeds": "Ni shranjeno: korak bi stekel tam, kjer manjka, kar potrebuje.",
-          "phaseConflict": "Ni shranjeno: dve poti v isti krog bi pustili snemanje v različnih stanjih, na primer enkrat teče in enkrat ne.",
+          "phaseConflict": "Ni shranjeno: po dveh poteh v isto stanje potem ne bi teklo isto snemanje, na primer enkrat neko in enkrat nobeno.",
           "missingKey": "Ni shranjeno: izhod potrebuje tipko.",
           "unreadableKey": "Ni shranjeno: DanyWhere te tipke ne more prebrati.",
           "checkNamesPlace": "Ni shranjeno: imena se preverijo enkrat, takoj po razpoznavanju besedila.",
@@ -3219,7 +3245,7 @@
         "postProcessNever": "Ta profil nikoli ne obdeluje naknadno. Najprej zanj vklopite naknadno obdelavo.",
         "postProcessNeverInDefaults": "Naknadna obdelava je v osnovnih nastavitvah izklopljena. Najprej jo vklopite.",
         "deliveryNotCarriedOut": "S temi koraki besedilo ne more priti na cilj: tipka potrebuje vstavljeno besedilo, besedilo pa gre samo na eno mesto.",
-        "endStepsDiffer": "Ta konec izhaja tudi iz drugih krogov, konec snemanja pa za vse izvede iste korake. Spremenite jih enako."
+        "endStepsDiffer": "Ta konec izhaja tudi iz drugih stanj, konec snemanja pa za vse izvede iste korake. Spremenite jih enako."
       },
       "keyOfWorkflow": "Tipka delovnega toka že uporablja to bližnjico",
       "keyOfWorkflowIn": "Tipka delovnega toka profila »{{profile}}« že uporablja to bližnjico",
@@ -3474,13 +3500,13 @@
         "find": "Najdi"
       },
       "find": {
-        "search": "Tipka, korak, poziv ali krog",
+        "search": "Tipka, korak, poziv ali stanje",
         "press": "Pritisni tipko",
         "boxesOf": "Okviri z {{keys}}",
         "noBox": "Noben okvir nima {{keys}}.",
         "all": "Pokaži vse",
         "appKey": "{{keys}} je „{{name}}“, bližnjica za vso aplikacijo.",
-        "cancelKey": "{{keys}} prekliče snemanje, v vsakem krogu."
+        "cancelKey": "{{keys}} prekliče snemanje, v vsakem stanju."
       },
       "notes": {
         "count_zero": "{{count}} opomb",
@@ -3490,7 +3516,28 @@
         "count_many": "{{count}} opomb",
         "count_other": "{{count}} opomb"
       },
-      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar."
+      "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
+      "deadEnd": {
+        "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
+        "fix": "Dodaj izhod, ki vodi tja.",
+        "missing": "Manjka izhod od tu: {{state}}.",
+        "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
+        "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_two": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_few": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_many": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_other": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "inside": "DanyWhere je zdaj tukaj: {{state}}. „{{toRest}}“ v meniju v sistemski vrstici te popelje ven."
+      },
+      "withoutEnd": {
+        "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
+        "commands": "Od zunaj ga konča tudi: {{commands}}.",
+        "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
+      },
+      "addHere": {
+        "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
+      }
     }
   },
   "footer": {
@@ -3516,6 +3563,7 @@
     "updateWaitsForDictation": "Namesti se po nareku",
     "updateInstallsAtQuit": "Namesti se ob zaprtju DanyWhere",
     "restarting": "Ponovni zagon...",
+    "installing": "Nameščanje...",
     "checkForUpdates": "Preveri posodobitve",
     "skippedHint": "To različico ste izpustili. Kliknite, da preberete novosti; pod Posodobitve jo „Pokaži znova“ spet ponudi."
   },
@@ -3688,7 +3736,7 @@
     "postProcessEffortRefusedTitle": "Stopnja razmisleka zavrnjena",
     "postProcessEffortRefused": "Model {{model}} je zavrnil izbrano stopnjo razmisleka, zato je besedilo nastalo s privzeto stopnjo modela. Poleg modela za naknadno obdelavo izberite drugo stopnjo razmisleka ali »Privzeto za model«.",
     "serverDidNotPostProcessTitle": "Strežnik ni naknadno obdelal",
-    "serverDidNotPostProcess": "Strežnik ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil v profilu nastavljeni ponudnik iz tega računalnika.",
+    "serverDidNotPostProcess": "Strežnik ni odgovoril ali tega ni zmogel, zato je naknadno obdelavo opravil nastavljeni ponudnik iz tega računalnika.",
     "wordListCheckFailedTitle": "Preverjanje imen ni uspelo",
     "wordListCheckFailed": {
       "provider": "Preverjanje seznamov besed se ni izvedlo: ponudnik ga je zavrnil ali ni bil dosegljiv. Tvoje besedilo je bilo vstavljeno brez preverjanja. Preveri ponudnika in ključ v Naknadna obdelava.",
@@ -3841,6 +3889,10 @@
       "passwordManager": "Odklenite {{name}} ali zaprite njegovo okno.",
       "lockScreen": "Zaklenite zaslon (⌃⌘Q) in ga odklenite z geslom."
     },
+    "previewHint": {
+      "missing": "Ni predogleda v živo: model {{model}} ni prenesen.",
+      "download": "Prenesi: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Prekratko – za narekovanje držite",
       "elevated": "Tukaj DanyWhere ne sliši vaših tipk: ta program teče kot skrbnik."
@@ -3853,7 +3905,7 @@
       "mayCheckNamesService": "Besedilo lahko gre na strežnik DanyWhere ({{country}}) za preverjanje imen iz tvojih seznamov besed.",
       "via": "Gre prek {{server}}.",
       "viaService": "Gre prek strežnika DanyWhere ({{country}}).",
-      "fallback": "Strežnik ga ni obdelal, zato ta računalnik vpraša ponudnika profila.",
+      "fallback": "Strežnik ga ni obdelal, zato ta računalnik vpraša nastavljenega ponudnika.",
       "withAudio": {
         "postProcessing": "Besedilo gre tudi tja, v naknadno obdelavo.",
         "mayCheckNames": "Besedilo lahko gre tudi tja, za preverjanje imen iz tvojih seznamov besed."
@@ -3865,7 +3917,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Besedilo s tem narekom: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Nobena tipka ne konča tega snemanja z besedilom. To naredi „{{insert}}“."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",
@@ -3929,12 +3982,13 @@
       "loading": "Prenašanje … {{percent}} %",
       "loadingNoSize": "Prenašanje …",
       "keepDictating": "To lahko zaprete in nadaljujete z narekovanjem. DanyWhere se znova zažene šele, ko je vse preneseno.",
+      "keepDictatingAtQuit": "To lahko zaprete in nadaljujete z narekovanjem. Ko je vse preneseno, se {{version}} namesti, ko zaprete DanyWhere.",
       "waits": "Preneseno. Narekovanje poteka: DanyWhere se znova zažene, takoj ko vstavi besedilo.",
-      "atNextStart": "Šele ob naslednjem zagonu",
+      "atNextStart": "Namesti ob naslednjem zagonu",
+      "choices": "»{{atNextStart}}« zdaj prenese {{version}} in jo namesti, ko zaprete DanyWhere. Z možnostjo »{{later}}« se ne prenese nič.",
       "atQuit": "Različica {{version}} je prenesena in se namesti, ko zaprete DanyWhere.",
       "failed": "Ni nameščeno.",
       "keepsRunning": "Vaša različica {{installed}} še naprej deluje kot doslej.",
-      "tryAgain": "Poskusi znova",
       "password": "Sistem bo med namestitvijo zahteval vaše geslo, ker se paket namesti za vse uporabnike tega računalnika.",
       "homebrew": "Nameščeno s Homebrew? Posodobite lahko tudi v Terminalu:",
       "copyCommand": "Kopiraj ukaz",
@@ -3944,7 +3998,8 @@
       "packageManager": "To kopijo posodablja vaš sistem, ne DanyWhere sam. Takoj ko upravitelj paketov ponudi {{version}}, pride z naslednjo posodobitvijo sistema.",
       "gotIt": "Razumem",
       "openReleases": "Odpri GitHub Releases",
-      "installing": "Nameščanje {{version}} … DanyWhere se bo čez trenutek znova zagnal."
+      "installing": "Nameščanje {{version}} … DanyWhere se bo čez trenutek znova zagnal.",
+      "installingAtQuit": "Nameščanje {{version}} … Nato se DanyWhere zapre."
     },
     "settings": {
       "checks": {

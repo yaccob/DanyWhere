@@ -51,9 +51,11 @@ const looks = () =>
 
 const render = async (
   enabled: boolean | "daily" | "start" | "never" = true,
-  offer: { skipped?: boolean } = {},
+  offer: { skipped?: boolean; locked?: boolean } = {},
 ) => {
-  useSettingsStore.setState({ updateChecksLocked: false });
+  const locked = offer.locked ?? false;
+  mockCommand("isUpdateChecksLocked", async () => locked);
+  useSettingsStore.setState({ updateChecksLocked: locked });
   const checks =
     enabled === true ? "daily" : enabled === false ? "never" : enabled;
   // What the rules say of a version found (`get_update_offer`): it shows.
@@ -170,6 +172,70 @@ describe("looking for updates while DanyWhere runs", () => {
   });
 });
 
+describe("with the setting Never", () => {
+  const button = () =>
+    screen.queryByRole("button", { name: "Check for updates" });
+
+  test("the footer has the button the setting speaks of, and only a press looks", async () => {
+    setSystemTime(new Date(T0));
+    looksAnswer(null);
+    await render("never");
+    expect(button() !== null).toBe(true);
+    setSystemTime(new Date(T0 + 3 * CHECK_EVERY_MS));
+    await online();
+    expect(looks()).toBe(0);
+    await press(button()!);
+    expect(looks()).toBe(1);
+    expect(visibleText()).toContain("Up to date");
+    setSystemTime(new Date(T0 + 6 * CHECK_EVERY_MS));
+    await online();
+    expect(looks()).toBe(1);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a press that finds a version leads to what is new", async () => {
+    looksAnswer(release("0.9.1"));
+    await render("never");
+    await press(button()!);
+    await press(screen.getByRole("button", { name: "Update available" }));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  test("a press without the net says why, and can be tried again", async () => {
+    looksAnswer(new Error(OFFLINE), null);
+    await render("never");
+    await press(button()!);
+    await press(screen.getByRole("button", { name: "Update check failed" }));
+    expect(looks()).toBe(2);
+  });
+
+  test("a word on a skipped version doesn't outlive the change to Never", async () => {
+    looksAnswer(release("0.9.1"));
+    await render(true, { skipped: true });
+    await press(button()!);
+    expect(visibleText()).toContain("Skipped: version 0.9.1");
+    await act(async () => {
+      useSettingsStore.setState((state) => ({
+        settings: { ...state.settings!, update_checks: "never" },
+      }));
+    });
+    await settle();
+    expect(button() !== null).toBe(true);
+  });
+
+  test("where the system switched looking off, no button and no look", async () => {
+    looksAnswer(release("0.9.1"));
+    await render("never", { locked: true });
+    expect(button() === null).toBe(true);
+    expect(visibleText()).toContain("Update Checking Disabled");
+    await act(async () => {
+      emitEvent("checkForUpdates", null);
+    });
+    await settle();
+    expect(looks()).toBe(0);
+  });
+});
+
 describe("a found update", () => {
   test("goes to the tray as a notice, once per version", async () => {
     setSystemTime(new Date(T0));
@@ -270,6 +336,7 @@ describe("loading and installing in the backend", () => {
       version: "0.9.1",
       received_kb: 4096,
       percent: 42,
+      when: "after_dictation",
     });
     expect(visibleText()).toContain("Downloading... 42%");
     await told({
@@ -278,11 +345,27 @@ describe("loading and installing in the backend", () => {
       installed: false,
     });
     expect(visibleText()).toContain("Installs after the dictation");
-    await told({ state: "installing", version: "0.9.1" });
+    await told({
+      state: "installing",
+      version: "0.9.1",
+      when: "after_dictation",
+    });
     expect(visibleText()).toContain("Restarting...");
-    await told({ state: "restarting", version: "0.9.1" });
+    await told({
+      state: "restarting",
+      version: "0.9.1",
+      when: "after_dictation",
+    });
     expect(visibleText()).toContain("Restarting...");
     expect(rawTextIn()).toEqual([]);
+  });
+
+  test("installing as DanyWhere quits: the footer speaks of no restart", async () => {
+    looksAnswer(release("0.9.1"));
+    await render();
+    await told({ state: "installing", version: "0.9.1", when: "at_quit" });
+    expect(visibleText()).toContain("Installing...");
+    expect(visibleText()).not.toContain("Restarting");
   });
 
   test("a window opened again finds the loading where it is", async () => {
@@ -292,6 +375,7 @@ describe("loading and installing in the backend", () => {
       version: "0.9.1",
       received_kb: 9000,
       percent: 63,
+      when: "after_dictation",
     }));
     await render();
     expect(visibleText()).toContain("Downloading... 63%");
@@ -370,7 +454,9 @@ describe("loading and installing in the backend", () => {
     }
     // The installed version goes on; the view tries again from the start.
     await press(screen.getByRole("button", { name: "Update available" }));
-    await press(screen.getByRole("button", { name: "Try again" }));
+    await press(
+      screen.getByRole("button", { name: "Install 0.9.1 and restart" }),
+    );
     expect(callsOf("loadUpdate")).toEqual([["after_dictation", "0.9.1"]]);
     expect(rawTextIn()).toEqual([]);
   });
@@ -491,7 +577,7 @@ describe("the text cut off in the footer", () => {
 
   test("a text that can't be clicked shows whole too", async () => {
     looksAnswer(null);
-    await render(false);
+    await render(false, { locked: true });
     cut();
     expect(point("Update Checking Disabled").title).toBe(
       "Update Checking Disabled",

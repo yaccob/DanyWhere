@@ -64,7 +64,7 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
       box.to === null
         ? t("settings.workflow.stand.leadsToRest")
         : t("settings.workflow.stand.leadsTo", {
-            circle: nameOf(box.to, drawn, t),
+            circle: drawnName(box.to, drawn, t, "to"),
           }),
   };
 };
@@ -126,7 +126,7 @@ export const standSentence = (
         leads,
         n: all.indexOf(box) + 1,
         all: all.length,
-        circle: nameOf(box.from, drawn, t),
+        circle: drawnName(box.from, drawn, t, "in"),
       }),
     );
   }

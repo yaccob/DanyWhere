@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "App",
-        "output": "Ausgabe",
         "transcription": "Transkription",
         "history": "Verlauf",
         "experimental": "Experimentell"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "Nachbearbeitung auf dem Server",
-        "description": "Wer ein Diktat nachbearbeitet, wenn ein Server verwendet wird. Ab Werk macht das der im Profil eingestellte Anbieter, von diesem Computer aus.",
+        "description": "Wer ein Diktat nachbearbeitet, wenn ein Server verwendet wird. Ab Werk macht das der eingestellte Anbieter, von diesem Computer aus.",
         "who": {
           "label": "Nachbearbeitet von",
-          "off": "Im Profil eingestellter Anbieter, von diesem Computer",
+          "off": "Eingestellter Anbieter, von diesem Computer",
           "model": "{{model}} auf dem Server",
           "modelNotOffered": "{{model}} auf dem Server (gerade nicht im Angebot)",
-          "forward": "Im Profil eingestellter Anbieter, über den Server",
-          "forwardNotOffered": "Im Profil eingestellter Anbieter, über den Server (gerade nicht im Angebot)"
+          "forward": "Eingestellter Anbieter, über den Server",
+          "forwardNotOffered": "Eingestellter Anbieter, über den Server (gerade nicht im Angebot)"
         },
         "modelNote": "Das Diktat geht an den Server; kein anderer Anbieter bekommt es.",
-        "forwardNote": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
-        "forwardHeldBack": "Die Weitergabe an den im Profil eingestellten Anbieter ist aus: Sie wurde über eine verschlüsselte Verbindung gewählt, und die Adresse des Servers ist jetzt unverschlüsselt, der API-Schlüssel des Profils ginge also unverschlüsselt hinaus. Wähle sie erneut, um trotzdem weiterzugeben, oder gib dem Server eine verschlüsselte Adresse (wss:// oder https://), dann kommt sie zurück.",
-        "forwardsTo": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an {{recipient}} weitergibt.",
+        "forwardNote": "Das Diktat und dein API-Schlüssel für den Anbieter gehen an den Server, der den Anbieter fragt.",
+        "forwardHeldBack": "Die Weitergabe an den eingestellten Anbieter ist aus: Sie wurde über eine verschlüsselte Verbindung gewählt, und die Adresse des Servers ist jetzt unverschlüsselt, dein API-Schlüssel für den Anbieter ginge also unverschlüsselt hinaus. Wähle sie erneut, um trotzdem weiterzugeben, oder gib dem Server eine verschlüsselte Adresse (wss:// oder https://), dann kommt sie zurück.",
+        "forwardsTo": "Das Diktat und dein API-Schlüssel für den Anbieter gehen an den Server, der das Diktat an {{recipient}} weitergibt.",
         "notHandedOn": "Der Server gibt nichts weiter: Dieser Computer fragt {{recipient}} selbst.",
         "fallbackTo": "Bearbeitet der Server nicht nach, schickt dieser Computer das Diktat an {{recipient}}.",
         "fallback": {
           "label": "Wenn der Server nicht nachbearbeitet",
           "keepText": "Text einfügen, wie er diktiert wurde",
-          "profileProvider": "Im Profil eingestellten Anbieter verwenden, mit Warnung"
+          "profileProvider": "Eingestellten Anbieter verwenden, mit Warnung"
         },
         "noServer": "Es ist kein Server eingetragen.",
         "noSession": "Gerade besteht keine Verbindung zum Server.",
@@ -1305,6 +1304,7 @@
           "title": "Live-Vorschau mit jedem Sprachmodell",
           "description": "Zeigt deine Worte im Overlay „Live“ schon beim Sprechen, egal welches Sprachmodell du gewählt hast. Ein zweites Modell, Nemotron Streaming 3.5, hört nur für die Vorschau mit; der eingefügte Text kommt weiter von deinem Sprachmodell. Für Diktate in allen 28 Sprachen, die Nemotron Streaming 3.5 kennt. Braucht beim Diktieren etwa 1 GB Arbeitsspeicher.",
           "needsModel": "Braucht das Sprachmodell Nemotron Streaming 3.5. Das Herunterladen hier ändert dein Sprachmodell nicht.",
+          "needsModelHere": "Wenn dieser Computer transkribiert, braucht die Vorschau das Sprachmodell Nemotron Streaming 3.5. Das Herunterladen hier ändert dein Sprachmodell nicht.",
           "download": "Herunterladen ({{size}})",
           "preparing": "DanyWhere bereitet die Vorschau für diesen Computer vor. Bis dahin zeigt das Overlay keine Worte.",
           "unavailable": "Auf diesem Computer nicht möglich.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an „{{provider}}“.",
         "llmCheckDescriptionServer": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an das Sprachmodell von {{server}}.",
         "llmCheckDescriptionOwnServer": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
-        "llmCheckDescriptionServerForward": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an {{server}}, der es mit dem API-Schlüssel des Profils an „{{provider}}“ weitergibt.",
-        "llmCheckDescriptionServerForwardInDefaults": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an {{server}}, der es mit dem API-Schlüssel der Grundeinstellungen an „{{provider}}“ weitergibt.",
+        "llmCheckDescriptionServerForward": "Nur bei Diktaten mit einem Wort, das einem Eintrag deiner Wortlisten ähnelt. Das ganze Diktat geht dann an {{server}}, der es mit deinem API-Schlüssel an „{{provider}}“ weitergibt.",
         "llmCheckNeedsModel": "Braucht einen Anbieter für die Nachbearbeitung mit einem Modell oder einen Server mit Sprachmodell, der deine Diktate schreibt.",
         "llmCheckServerTooOld": "Gerade nicht: {{server}} läuft in einer älteren Version, die keine Namen prüfen kann, und wo der Server nicht nachbearbeitet, behältst du den Text wie diktiert. Aktualisiere den Server, oder stell auf der Seite {{page}} „{{fallback}}“ auf „{{choice}}“: dann prüft „{{provider}}“ sie.",
         "llmCheckNever": "Nicht, solange die Nachbearbeitung auf „{{mode}}“ steht: Dann geht nichts an einen Anbieter.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "„{{name}}“ ist hier aktiv: {{profiles}}. Löschen nimmt ihn aus allen heraus.",
           "runsAlone": "Dieser Prompt enthält noch ${output} und läuft deshalb allein: Solange er aktiv ist, bleiben die anderen aktiven Prompts unberücksichtigt.",
           "runsAloneBadge": "Läuft allein",
+          "unsaved": "Nicht gespeichert",
           "length_zero": "{{count}} Zeichen",
           "length_one": "{{count}} Zeichen",
           "length_two": "{{count}} Zeichen",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Auf {{languages}} noch nicht gemessen",
             "cleansUpBadly": "Räumt Diktate auf {{languages}} nicht zuverlässig auf",
             "suggestedFor": "Für diesen Computer und Diktate auf {{languages}} vorgeschlagen."
+          },
+          "tooLarge": {
+            "memory": "{{name}} braucht {{need}} Arbeitsspeicher, und dieser Computer hat {{have}} für ein Modell. Es ist für diesen Computer zu groß.",
+            "graphics": "{{name}} braucht {{need}} Grafikspeicher, und die Grafik dieses Computers hat {{have}}. Es ist für diesen Computer zu groß.",
+            "graphicsUnknown": "{{name}} braucht {{need}} Grafikspeicher. DanyWhere konnte nicht feststellen, dass dieser Computer so viel hat.",
+            "plain": "{{name}} ist für diesen Computer zu groß.",
+            "stays": "Es ist heruntergeladen und wird weiter verwendet; es kann langsam sein oder sich nicht laden lassen.",
+            "unusable": "Es ist heruntergeladen, aber DanyWhere kann es auf diesem Computer nicht verwenden. Die Datei bleibt, bis du sie löschst.",
+            "noneFits": "Kein lokales Modell passt auf diesen Computer.",
+            "useInstead": "Stattdessen {{name}} verwenden",
+            "downloadAnyway": "Trotzdem herunterladen …",
+            "downloadConfirm": "{{size}} herunterladen, obwohl es zu groß ist"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} auf diesem Computer; der Server wurde nicht gefragt",
           "viaServer": "{{step}} über den Server {{server}}",
           "viaServerUnnamed": "{{step}} über den Server",
-          "providerUnreachable": "{{step}} von dem im Profil eingestellten Anbieter, weil der Server nicht antwortete",
-          "providerFailed": "{{step}} von dem im Profil eingestellten Anbieter, weil der Server es nicht konnte",
-          "providerNotOffered": "{{step}} von dem im Profil eingestellten Anbieter, weil der Server die gewählte Nachbearbeitung nicht anbietet",
+          "providerUnreachable": "{{step}} von dem damals eingestellten Anbieter, weil der Server nicht antwortete",
+          "providerFailed": "{{step}} von dem damals eingestellten Anbieter, weil der Server es nicht konnte",
+          "providerNotOffered": "{{step}} von dem damals eingestellten Anbieter, weil der Server die gewählte Nachbearbeitung nicht anbietet",
           "ai": "Nachbearbeitet",
           "aiPrompt": "Nachbearbeitet mit „{{prompt}}“",
           "user": "Von dir bearbeitet",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Gesendet an den Server: {{items}}",
         "viaServer": "Gesendet an den Server {{server}} und über ihn an {{provider}}: {{items}}",
         "viaServerUnnamed": "Gesendet an den Server und über ihn an {{provider}}: {{items}}",
-        "keyToServer": "Der API-Schlüssel des Profils für {{provider}} ging mit an den Server.",
+        "keyToServer": "Dein API-Schlüssel für {{provider}} ging mit an den Server.",
         "failedTo": "Gesendet an {{provider}}, ohne Ergebnis: {{items}}",
         "failedMaybeTo": "Vielleicht bei {{provider}} angekommen; es kam keine Antwort: {{items}}",
         "failedToUnknown": "Gesendet an den Anbieter der Nachbearbeitung, ohne Ergebnis: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Vielleicht beim Server angekommen; es kam keine Antwort: {{items}}",
         "failedPassedOn": "Der Server gab es an {{provider}} weiter.",
         "failedMaybePassedOn": "Der Server hat es vielleicht an {{provider}} weitergegeben.",
-        "keyMaybeToServer": "Der API-Schlüssel des Profils für {{provider}} ging vielleicht mit an den Server.",
+        "keyMaybeToServer": "Dein API-Schlüssel für {{provider}} ging vielleicht mit an den Server.",
         "fromHistory": "Aus dem Verlauf: {{sent}}",
         "unknownWhetherSent": "Die Nachbearbeitung brachte kein Ergebnis. Ob das Diktat dafür gesendet wurde, ist nicht bekannt.",
         "notCertain": "Nicht sicher, es kam keine Antwort: {{sent}}",
@@ -2610,7 +2622,17 @@
         "description": "Brauchen alle Aufnahmen zusammen mehr Platz, werden die ältesten gelöscht. Ihre Transkripte bleiben im Verlauf. Dauerhaft behaltene Aufnahmen (★) und transkribierte Dateien werden nie automatisch gelöscht.",
         "unlimited": "Unbegrenzt",
         "usage": "Aufnahmen belegen {{size}}",
-        "protectedOverLimit": "Dauerhaft behaltene Aufnahmen und transkribierte Dateien allein belegen {{size}}, mehr als dieses Limit. Von den übrigen Aufnahmen bleibt nur die neueste erhalten."
+        "protectedOverLimit": "Dauerhaft behaltene Aufnahmen und transkribierte Dateien allein belegen {{size}}, mehr als dieses Limit. Von den übrigen Aufnahmen bleibt nur die neueste erhalten.",
+        "deletes": "Damit löschst du jetzt {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} Aufnahmen",
+        "recordingsCount_one": "{{count, number}} Aufnahme",
+        "recordingsCount_two": "{{count, number}} Aufnahmen",
+        "recordingsCount_few": "{{count, number}} Aufnahmen",
+        "recordingsCount_many": "{{count, number}} Aufnahmen",
+        "recordingsCount_other": "{{count, number}} Aufnahmen",
+        "oldest": "Die älteste ist vom {{date}}.",
+        "textsStay": "Die Texte bleiben im Verlauf.",
+        "cantUndo": "Das lässt sich nicht rückgängig machen."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon immer aktiv",
@@ -2974,12 +2996,9 @@
         "finishText": "Textaufnahme abschließen",
         "startInstruction": "Anweisungsaufnahme starten",
         "finishInstruction": "Anweisungsaufnahme abschließen",
-        "textRuns": "Textaufnahme läuft weiter",
-        "instructionRuns": "Anweisungsaufnahme läuft weiter",
         "postProcess": "nachbearbeiten",
-        "postProcessWith": "nachbearbeiten mit „{{prompt}}“",
-        "postProcessInstruction": "mit der Anweisung nachbearbeiten",
-        "postProcessInstructionWith": "mit der Anweisung und „{{prompt}}“ nachbearbeiten",
+        "withInstruction": "mit Anweisung",
+        "withPrompt": "mit „{{prompt}}“",
         "withEarlier": "mit früheren Diktaten",
         "withoutEarlier": "ohne frühere Diktate",
         "insert": "einfügen",
@@ -3012,17 +3031,17 @@
         "larger": "Größer",
         "fit": "Auf Breite",
         "percent": "{{percent}} %",
-        "help": "Ziehen oder scrollen verschiebt; Strg und das Mausrad, Zusammenziehen auf dem Trackpad, + und − ändern die Größe; 0 passt es in die Breite."
+        "help": "Ziehen oder scrollen verschiebt; {{ctrl}} und Mausrad, Zusammenziehen auf dem Trackpad, + und − ändern die Größe; 0 passt es in die Breite."
       },
       "list": {
         "title": "Als Liste",
-        "caption": "Jeder Kasten des Diagramms: der Kreis, den er verlässt, seine Taste, was geschieht und wohin er führt.",
-        "circle": "Kreis",
+        "caption": "Jeder Kasten des Diagramms: der Zustand, den er verlässt, seine Taste, was geschieht und wohin er führt.",
+        "circle": "Zustand",
         "key": "Taste",
         "does": "Was geschieht",
         "to": "Führt zu",
         "rest": "Ruhe (0)",
-        "circleNumber": "Kreis {{n}}",
+        "circleNumber": "Zustand {{n}}",
         "toRest": "zurück in die Ruhe",
         "nothing": "nichts",
         "notHere": "(geht hier nicht)"
@@ -3049,12 +3068,12 @@
         "boxes_other": "{{count}} Kästen",
         "keys": {
           "along": "Pfeiltasten: den Linien nach",
-          "over": "Pfeiltasten: von Kreis zu Kreis",
+          "over": "Pfeiltasten: von Zustand zu Zustand",
           "change": "{{key}}: ändern",
           "add": "{{key}}: neuer Kasten",
           "remove": "{{key}}: löschen",
           "rest": "{{key}}: zur Ruhe",
-          "take": "{{key}}: diesen Kreis nehmen",
+          "take": "{{key}}: diesen Zustand nehmen",
           "pan": "{{key}} und Pfeiltasten: Diagramm verschieben",
           "find": "{{key}}: finden"
         }
@@ -3073,13 +3092,13 @@
       },
       "hints": {
         "other": "Der Workflow hat ein Problem, das diese Version nicht benennen kann ({{code}}).",
-        "key-twice": "Zwei Kästen eines Kreises reagieren auf {{keys}}.",
+        "key-twice": "Zwei Kästen eines Zustands reagieren auf {{keys}}.",
         "release-without-press": "Ein Kasten lässt {{keys}} los, das dort nicht gedrückt ist.",
         "time-where-none-runs": "Ein Kasten wartet auf die Zeit von {{keys}}, die dort nicht läuft.",
-        "no-way-to-rest": "Von einem Kreis führt kein Weg zurück in die Ruhe.",
-        "unreachable": "Ein Kreis ist von der Ruhe aus nicht zu erreichen.",
+        "no-way-to-rest": "Von einem Zustand führt kein Weg zurück in die Ruhe.",
+        "unreachable": "Ein Zustand ist von der Ruhe aus nicht zu erreichen.",
         "step-needs": "Einem Schritt von {{keys}} fehlt, was er braucht.",
-        "phase-conflict": "Zwei Wege in einen Kreis lassen die Aufnahme in verschiedenem Zustand.",
+        "phase-conflict": "Auf zwei Wegen in einen Zustand läuft danach nicht dieselbe Aufnahme.",
         "recording-left-running": "Ein Kasten von {{keys}} führt in die Ruhe, während die Aufnahme noch läuft.",
         "exit-twice": "Zwei Kästen haben denselben Namen.",
         "missing-key": "Ein Kasten nennt keine Taste.",
@@ -3115,15 +3134,16 @@
         "changeBox": "„{{event}}“ in {{circle}} ändern",
         "boxIn": "„{{event}}“ in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Dieser Kasten ist eine Taste, die losgelassen wird, wo nichts darauf wartet; er ist kein eigener Ausgang. Füge stattdessen einen Ausgang von seinem Kreis hinzu.",
+        "notAnExit": "Dieser Kasten ist eine Taste, die losgelassen wird, wo nichts darauf wartet; er ist kein eigener Ausgang. Füge stattdessen einen Ausgang von seinem Zustand hinzu.",
         "key": "Taste: {{keys}}",
         "changeKey": "Taste ändern",
         "chooseKey": "Taste wählen",
-        "chooseBackKey": "Rücktaste wählen",
+        "chooseOtherKey": "Andere Taste wählen",
         "pressKeys": "Drück die Tasten …",
         "noKeyYet": "Noch keine Taste gewählt",
-        "noBackKeyYet": "Taste zurück in die Ruhe: noch keine gewählt",
-        "backKey": "Taste zurück in die Ruhe: {{keys}}",
+        "noBackKeyYet": "Vom neuen Zustand zurück in die Ruhe: noch keine Taste gewählt",
+        "backKey": "Vom neuen Zustand zurück in die Ruhe: mit {{keys}}",
+        "backKeyTo": "Vom neuen Zustand zurück zu {{circle}}: mit {{keys}}",
         "backDoes": "Auf dem Rückweg geschieht",
         "event": "Ereignis",
         "newEvent": "Ereignis des neuen Ausgangs",
@@ -3135,8 +3155,17 @@
         "target": "Führt zu",
         "newTarget": "Wohin der neue Ausgang führt",
         "rest": "Ruhe",
-        "circleNotDrawn": "Kreis {{n}} des Workflows (nicht im Diagramm)",
-        "newCircle": "ein neuer Kreis",
+        "stateTo": "Zustand {{n}}",
+        "stateFrom": "Zustand {{n}}",
+        "stateIn": "Zustand {{n}}",
+        "restTo": "der Ruhe",
+        "restFrom": "der Ruhe",
+        "restIn": "der Ruhe",
+        "circleNotDrawn": "{{circle}} des Workflows (nicht im Diagramm)",
+        "newCircle": "einem neuen Zustand",
+        "newStatePart": "Der neue Zustand",
+        "newStateWhy": "Jeder Zustand braucht einen Weg zurück in die Ruhe. Weitere Ausgänge fügst du danach im Diagramm hinzu, am Kreis des neuen Zustands.",
+        "newStateName": "Name des neuen Zustands",
         "pickTarget": "Im Diagramm wählen",
         "picking": "Klick auf den Kreis, zu dem es führen soll; Kreis 0 ist die Ruhe.",
         "remove": "Ausgang entfernen",
@@ -3163,7 +3192,7 @@
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
           "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück."
         },
-        "newCircleWaits": "Der neue Kreis wird erst mit seinem Weg zurück zur Ruhe gespeichert: Wähle zuerst die Taste zurück.",
+        "newCircleWaits": "Der neue Zustand wird erst mit seinem Weg zurück in die Ruhe gespeichert: Wähle zuerst die Taste dafür.",
         "commandsCount": "Befehle von außen ({{n}})",
         "holdForAll": "für alle",
         "holdForAllMs": "für alle ({{ms}} ms)",
@@ -3171,14 +3200,13 @@
         "commandsWhy": "Ein anderes Programm oder ein Skript kann DanyWhere hier auch ohne Taste steuern.",
         "commandsDontEnd": "Ein Befehl von außen beendet die Aufnahme hier nicht.",
         "commandsHow": "Es startet DanyWhere mit einem dieser Befehle:",
-        "noCommandsHere": "Dieser Kreis nimmt keinen Befehl von außen an.",
-        "commandsElsewhere": "Befehle in Kreisen, die das Diagramm nicht zeigt ({{n}})",
+        "noCommandsHere": "Dieser Zustand nimmt keinen Befehl von außen an.",
+        "commandsElsewhere": "Befehle in Zuständen, die das Diagramm nicht zeigt ({{n}})",
         "addCommand": "Befehl hinzufügen",
         "onlySwitches": "nur in einen anderen Zustand wechseln",
         "circleName": "Name",
         "circleNameShown": "Steht im Diagramm am Kreis, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
         "circleNameInPicture": "Steht im Diagramm am Kreis.",
-        "keyBack": "Taste zurück: {{keys}}",
         "endKey": "Taste zum Beenden: {{keys}}",
         "chooseEndKey": "Endtaste wählen",
         "endsLike": "Endet wie",
@@ -3192,13 +3220,13 @@
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
         "breaks": {
-          "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Kreis zwei Dinge tun.",
+          "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Zustand zwei Dinge tun.",
           "releaseWithoutPress": "Nicht gespeichert: Eine Taste würde dort losgelassen, wo sie nicht gedrückt sein kann.",
           "timeWhereNoneRuns": "Nicht gespeichert: Dort ist keine Taste gehalten, also kann keine Haltezeit laufen.",
-          "noWayToRest": "Nicht gespeichert: Von einem Kreis führte dann kein Weg mehr in die Ruhe zurück.",
+          "noWayToRest": "Nicht gespeichert: Von einem Zustand führte dann kein Weg mehr in die Ruhe zurück.",
           "recordingLeftRunning": "Nicht gespeichert: Eine Aufnahme bliebe ohne Möglichkeit zum Beenden am Laufen.",
           "stepNeeds": "Nicht gespeichert: Ein Schritt würde dort laufen, wo fehlt, was er braucht.",
-          "phaseConflict": "Nicht gespeichert: Zwei Wege in einen Kreis ließen die Aufnahme in verschiedenen Zuständen zurück, etwa einmal laufend und einmal nicht.",
+          "phaseConflict": "Nicht gespeichert: Auf zwei Wegen in einen Zustand liefe danach nicht dieselbe Aufnahme, etwa einmal eine und einmal keine.",
           "missingKey": "Nicht gespeichert: Der Ausgang braucht eine Taste.",
           "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen.",
           "checkNamesPlace": "Nicht gespeichert: Namen werden einmal geprüft, direkt nach dem Erkennen.",
@@ -3219,7 +3247,7 @@
         "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
         "postProcessNeverInDefaults": "In den Grundeinstellungen ist die Nachbearbeitung ausgeschaltet. Schalte sie zuerst ein.",
         "deliveryNotCarriedOut": "Mit diesen Schritten kann der Text nicht ankommen: Eine Taste braucht den eingefügten Text, und der Text geht nur an einen Ort.",
-        "endStepsDiffer": "Dieses Ende geht auch von anderen Kreisen aus, und das Ende der Aufnahme führt für alle dieselben Schritte aus. Ändere sie gleich."
+        "endStepsDiffer": "Dieses Ende geht auch von anderen Zuständen aus, und das Ende der Aufnahme führt für alle dieselben Schritte aus. Ändere sie gleich."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",
       "keyOfWorkflowIn": "Eine Taste des Workflows von „{{profile}}“ verwendet diese Tastenkombination schon",
@@ -3474,13 +3502,13 @@
         "find": "Finden"
       },
       "find": {
-        "search": "Taste, Schritt, Prompt oder Kreis",
+        "search": "Taste, Schritt, Prompt oder Zustand",
         "press": "Taste drücken",
         "boxesOf": "Kästen mit {{keys}}",
         "noBox": "Kein Kasten hat {{keys}}.",
         "all": "Alle zeigen",
         "appKey": "{{keys}} ist „{{name}}“, eine Taste für die ganze App.",
-        "cancelKey": "{{keys}} bricht die Aufnahme ab, in jedem Kreis."
+        "cancelKey": "{{keys}} bricht die Aufnahme ab, in jedem Zustand."
       },
       "notes": {
         "count_zero": "{{count}} Hinweise",
@@ -3490,7 +3518,75 @@
         "count_many": "{{count}} Hinweise",
         "count_other": "{{count}} Hinweise"
       },
-      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts."
+      "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
+      "deadEnd": {
+        "here": "Von hier führt keine Taste zurück in die Ruhe.",
+        "fix": "Füg einen Ausgang hinzu, der dorthin führt.",
+        "missing": "Es fehlt ein Ausgang aus {{state}}.",
+        "from": "Aus {{state}} führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_zero": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_one": "Aus {{count}} Zustand führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_two": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_few": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_many": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "fromSeveral_other": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
+        "inside": "DanyWhere ist gerade hier: {{state}}. „{{toRest}}“ im Tray-Menü bringt dich heraus."
+      },
+      "withoutEnd": {
+        "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
+        "commands": "Von außen beendet sie auch: {{commands}}.",
+        "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
+      },
+      "possible": {
+        "events": {
+          "tap": "antippen",
+          "press": "niederdrücken",
+          "time": "festhalten",
+          "release": "loslassen"
+        },
+        "eventIs": {
+          "tap": "Drücken und gleich wieder loslassen.",
+          "press": "Nur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
+          "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist.",
+          "release": "Die Taste geht wieder nach oben."
+        },
+        "whichKey": "Taste",
+        "stillDown": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
+        "stillDownInstead": "„loslassen“ nehmen",
+        "stillDownTaken": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. „loslassen“ hat hier auch schon einen Kasten.",
+        "openBox": "Diesen Kasten öffnen",
+        "taken": "{{keys}} hat in diesem Zustand dafür schon einen Kasten. Nimm eine andere Taste oder ändere diesen Kasten.",
+        "restPress": "Die Ruhe beginnt erst, wenn {{keys}} wieder oben ist. Bei „antippen“ gehört das Loslassen dazu.",
+        "restPressInstead": "„antippen“ nehmen",
+        "restKeys": "Die Ruhe beginnt erst, wenn auch {{keys}} losgelassen ist. Führe zuerst zu einem neuen Zustand und füge dort das Loslassen hinzu.",
+        "restKeysInstead": "Zu einem neuen Zustand führen",
+        "tapped": "Drücken und Loslassen von {{keys}} werden zusammen angelegt.",
+        "newAfterTap": "Er gilt, sobald {{keys}} gedrückt und wieder losgelassen ist. Beides wird mit angelegt, ebenso der Weg zurück.",
+        "newState": "Der Weg zurück wird mit angelegt. Weitere Ausgänge fügst du danach am Kreis des neuen Zustands hinzu.",
+        "needsRelease": "Er gilt, solange {{keys}} unten ist. Er braucht noch ein „loslassen“: Das schlägt sein Formular als Nächstes vor.",
+        "leftBy": "Diesen Zustand verlässt: {{keys}} antippen",
+        "endedBy": "Beenden mit: {{keys}} antippen",
+        "thenText": "Danach",
+        "backTo": "Zurück zu",
+        "textOnlyHistory": "nur in den Verlauf",
+        "earlier": "mit früheren Diktaten",
+        "asThere": "Wie bei „{{exit}}“ in {{circle}}",
+        "nameHere": "Name dieses Zustands",
+        "severalNumbers": "Das Diagramm zeigt diesen Zustand mehrmals: je nachdem, welche Tasten dort unten sind.",
+        "nameWaits": "Noch nicht gespeichert: Verlass das Feld oder drück die Eingabetaste.",
+        "nameStored": "Name gespeichert.",
+        "rest": "Ruhe",
+        "quoted": "„{{text}}“",
+        "removedWith": "Gespeichert. Mit verschwunden, weil es nicht mehr vorkommen kann: {{exits}}. „Rückgängig“ bringt es zurück.",
+        "refused": {
+          "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
+          "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
+          "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird."
+        }
+      },
+      "addHere": {
+        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
+      }
     }
   },
   "footer": {
@@ -3516,6 +3612,7 @@
     "updateWaitsForDictation": "Installiert nach dem Diktat",
     "updateInstallsAtQuit": "Installiert beim Beenden",
     "restarting": "Startet neu...",
+    "installing": "Wird installiert...",
     "checkForUpdates": "Nach Updates suchen",
     "skippedHint": "Du hast diese Version ausgelassen. Ein Klick zeigt, was neu ist; unter Updates bietet „Doch wieder zeigen“ sie wieder an."
   },
@@ -3688,7 +3785,7 @@
     "postProcessEffortRefusedTitle": "Denkaufwand abgelehnt",
     "postProcessEffortRefused": "{{model}} hat den gewählten Denkaufwand abgelehnt, darum kam der Text mit dem Standard des Modells. Wähle neben dem Modell der Nachbearbeitung einen anderen Denkaufwand oder „Standard des Modells“.",
     "serverDidNotPostProcessTitle": "Server hat nicht nachbearbeitet",
-    "serverDidNotPostProcess": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der im Profil eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
+    "serverDidNotPostProcess": "Der Server hat nicht geantwortet oder konnte es nicht, darum hat der eingestellte Anbieter von diesem Computer aus nachbearbeitet.",
     "wordListCheckFailedTitle": "Namensprüfung fehlgeschlagen",
     "wordListCheckFailed": {
       "provider": "Die Namensprüfung der Wortlisten lief nicht: Der Anbieter hat sie abgelehnt oder war nicht erreichbar. Dein Text wurde ohne Prüfung eingefügt. Prüfe Anbieter und Schlüssel unter Nachbearbeitung.",
@@ -3841,6 +3938,10 @@
       "passwordManager": "Entsperr {{name}} oder schließ sein Fenster.",
       "lockScreen": "Sperr den Bildschirm (⌃⌘Q) und entsperr ihn mit dem Passwort."
     },
+    "previewHint": {
+      "missing": "Keine Live-Vorschau: {{model}} ist nicht heruntergeladen.",
+      "download": "Herunterladen: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Zu kurz – zum Diktieren gedrückt halten",
       "elevated": "Hier hört DanyWhere deine Tasten nicht: Dieses Programm läuft als Administrator."
@@ -3853,7 +3954,7 @@
       "mayCheckNamesService": "Der Text kann an den Server von DanyWhere ({{country}}) gehen, um die Namen deiner Wortlisten zu prüfen.",
       "via": "Er geht über {{server}}.",
       "viaService": "Er geht über den Server von DanyWhere ({{country}}).",
-      "fallback": "Der Server hat nicht nachbearbeitet, daher fragt dieser Computer den Anbieter des Profils.",
+      "fallback": "Der Server hat nicht nachbearbeitet, daher fragt dieser Computer den eingestellten Anbieter.",
       "withAudio": {
         "postProcessing": "Der Text geht auch dorthin, zur Nachbearbeitung.",
         "mayCheckNames": "Der Text kann auch dorthin gehen, um die Namen deiner Wortlisten zu prüfen."
@@ -3865,7 +3966,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text mit diesem Diktat: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontext: {{what}}"
+    "contextPiecesSign": "Kontext: {{what}}",
+    "noEnd": "Keine Taste beendet diese Aufnahme mit Text, nur „{{insert}}“."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",
@@ -3929,12 +4031,13 @@
       "loading": "Wird geladen … {{percent}} %",
       "loadingNoSize": "Wird geladen …",
       "keepDictating": "Du kannst das schließen und weiter diktieren. Neu gestartet wird erst, wenn alles geladen ist.",
+      "keepDictatingAtQuit": "Du kannst das schließen und weiter diktieren. Sobald alles geladen ist, wird {{version}} installiert, wenn du DanyWhere beendest.",
       "waits": "Geladen. Ein Diktat läuft gerade: DanyWhere startet neu, sobald sein Text eingefügt ist.",
-      "atNextStart": "Erst beim nächsten Start",
+      "atNextStart": "Erst beim nächsten Start installieren",
+      "choices": "„{{atNextStart}}“ lädt {{version}} jetzt und installiert sie, wenn du DanyWhere beendest. Mit „{{later}}“ wird nichts geladen.",
       "atQuit": "Version {{version}} ist geladen und wird installiert, wenn du DanyWhere beendest.",
       "failed": "Nicht installiert.",
       "keepsRunning": "Deine Version {{installed}} läuft weiter wie bisher.",
-      "tryAgain": "Noch einmal versuchen",
       "password": "Dein System fragt beim Installieren nach deinem Passwort, denn das Paket wird für alle Benutzer dieses Computers installiert.",
       "homebrew": "Mit Homebrew installiert? Du kannst auch im Terminal aktualisieren:",
       "copyCommand": "Befehl kopieren",
@@ -3944,7 +4047,8 @@
       "packageManager": "Diese Kopie hält dein System aktuell, nicht DanyWhere selbst. Sobald deine Paketverwaltung {{version}} anbietet, kommt sie mit dem nächsten Update deines Systems.",
       "gotIt": "Verstanden",
       "openReleases": "GitHub Releases öffnen",
-      "installing": "Version {{version}} wird installiert … DanyWhere startet gleich neu."
+      "installing": "Version {{version}} wird installiert … DanyWhere startet gleich neu.",
+      "installingAtQuit": "Version {{version}} wird installiert … Danach beendet sich DanyWhere."
     },
     "settings": {
       "checks": {

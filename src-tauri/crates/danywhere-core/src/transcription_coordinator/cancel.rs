@@ -15,8 +15,10 @@ pub struct Cancelling {
     pub processing: bool,
     /// That flow had been cancelled before.
     pub again: bool,
-    /// The flow had ended and its paste thread put the text in
-    /// (`DictationPhase::Inserting`); it is cut short where it still can be.
+    /// The flow of one or more had ended and their paste threads put the
+    /// texts in, with nothing newer to be seen (`DictationPhase::Inserting`,
+    /// or beside a cancelled flow that still ends or a secret recording);
+    /// they are cut short where they still can be.
     pub inserting: bool,
 }
 

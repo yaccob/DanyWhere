@@ -778,6 +778,7 @@ const open = async (
             version: "0.12.0",
             received_kb: 4200,
             percent: 42,
+            when: "after_dictation",
           },
         }
       : {}),

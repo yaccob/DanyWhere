@@ -8,21 +8,28 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useOsType } from "@/hooks/useOsType";
+import { formatWindowKeys } from "@/lib/utils/keyboard";
 import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
-import { atOf, type Chosen } from "./followPicture";
+import { circleWithName } from "./addPlace";
+import { atOf, circleOf, type Chosen } from "./followPicture";
+import { AddExitMark } from "./AddExitMark";
 import { OneOf } from "./OneOf";
+import { AsideHeads } from "./AsideHeads";
+import { roomsOf, type AddedBranch } from "./addedBranch";
 import { PictureMarks } from "./PictureMarks";
 import { partsOf } from "./leadsOn";
 import {
-  dimmedAt,
-  linesOf,
+  asideAt,
   meantNow,
   partAt,
   samePart,
+  waysAt,
+  waysOf,
   type Meant,
 } from "./belongingLines";
-import { StrongLines } from "./StrongLines";
+import { setRestAside } from "./restAside";
 import { usePointedPart } from "./usePointedPart";
 import {
   EDGE,
@@ -132,14 +139,18 @@ interface Props {
   /** A click (not a drag) on a box or a circle, by their numbers in the
    * picture, or on neither. */
   onPick?: (picked: Chosen | null) => void;
+  /** The "+" at a circle was pressed; without it there is none. */
+  onAdd?: (circle: Chosen) => void;
   /** The box or circle the field is open at. */
   chosen?: Chosen | null;
   changed?: ReadonlySet<number>;
-  /** The part of the picture the keyboard is at in the list below: its lines
-   * stand out while the pointer is on none. */
+  /** The circles the page warns of. */
+  warned?: ReadonlySet<number>;
+  /** The part of the picture the keyboard is at in the list below: its ways
+   * stay while the rest recedes, unless the pointer is on another. */
   focused?: Meant | null;
   /** Where the keyboard stands in the picture. While the frame has the
-   * focus it is marked, its lines stand out as under the pointer, and it is
+   * focus it is marked, the rest recedes as under the pointer, and it is
    * wholly in sight. */
   stand?: Chosen | null;
   /** Counts how often "Find" led to the part the keyboard stands on: its
@@ -173,6 +184,8 @@ interface Props {
   /** The box or circle wasn't clicked (it was opened from the list, or was
    * just added), so it may lie out of sight and is then brought in. */
   bring?: boolean;
+  /** What was just added, which comes in sight. */
+  added?: AddedBranch | null;
 }
 
 interface Point {
@@ -232,8 +245,10 @@ interface Left {
  * the picture grows with the page, past its frame, from the size at which it
  * was fitted, and shows in its middle what it showed there before; made
  * smaller it goes back the same way. It stays an SVG, so it stays sharp at every
- * size, and it is never touched: what one can click, what is chosen and
- * what changed lies over it (`PictureMarks`).
+ * size, and it is never drawn otherwise: what one can click and what is
+ * chosen lie over it (`PictureMarks`), and so does the "+" at a circle
+ * (`AddExitMark`); what isn't on the ways of the part one is on, or wasn't
+ * changed just now, recedes by a mark (`restAside.ts`).
  *
  * The field of the chosen box or circle lies over the picture beside it
  * (`placeField.ts`) and goes along as the picture moves. The same workflow
@@ -253,8 +268,10 @@ export const WorkflowPicture: React.FC<Props> = ({
   label,
   takes,
   onPick,
+  onAdd,
   chosen = null,
   changed = NONE,
+  warned = NONE,
   focused = null,
   stand = null,
   found = 0,
@@ -268,8 +285,10 @@ export const WorkflowPicture: React.FC<Props> = ({
   opened = "",
   narrow = false,
   bring = false,
+  added = null,
 }) => {
   const { t } = useTranslation();
+  const os = useOsType();
   const { svg, width, height } = drawn;
   const ownFrame = useRef<HTMLDivElement>(null);
   const frame = frameRef ?? ownFrame;
@@ -281,6 +300,8 @@ export const WorkflowPicture: React.FC<Props> = ({
    * it as long as the keyboard is in the picture. */
   const says = useRef<HTMLParagraphElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  /** What holds the drawer's picture. */
+  const drawing = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({
     scale: 1,
     x: 0,
@@ -558,7 +579,6 @@ export const WorkflowPicture: React.FC<Props> = ({
   };
   const {
     pointed,
-    byKeys,
     point,
     pointAt,
     pointerPresses,
@@ -583,8 +603,29 @@ export const WorkflowPicture: React.FC<Props> = ({
     pointed,
     stand: keyed ? stand : null,
     listed: focused,
+    chosen: open ? chosen : null,
   });
-  const strong = useMemo(() => linesOf(drawn, meant), [drawn, meant]);
+  // While a target is chosen nothing recedes: every circle may be the one.
+  const stays = takes === "circles" ? null : meant;
+  const justChanged = takes !== "circles" && !pointed && changed.size > 0;
+  const ways = useMemo(
+    () => (justChanged ? waysAt(drawn, changed) : waysOf(drawn, stays)),
+    [drawn, stays, justChanged, changed],
+  );
+  const headId = useId();
+  const headIds = useMemo(
+    () => ({ line: `${headId}line`, dead: `${headId}dead` }),
+    [headId],
+  );
+  useLayoutEffect(() => {
+    const svg = drawing.current?.firstElementChild;
+    if (svg) setRestAside(svg, drawn, ways, headIds);
+  }, [drawn, ways, headIds]);
+  /** The part the keyboard is at, in the picture or in the list: a frame
+   * tells it from all the others that stay with it. */
+  const inList = pointed || focused?.kind === "line" ? null : focused;
+  const inPicture = seeks || !pointed ? stand : null;
+  const framed = keyed ? inPicture : inList;
 
   /** Where `at` of the picture lies in the frame now. */
   const inFrame = (at: DrawnAt): Rect => {
@@ -665,7 +706,8 @@ export const WorkflowPicture: React.FC<Props> = ({
   const sizes = () => {
     const el = frame.current;
     const card = box.current;
-    const at = atOf(drawn, chosen);
+    const state = circleOf(drawn, chosen);
+    const at = state ? circleWithName(state) : atOf(drawn, chosen);
     if (!el || !card || !at) return null;
     // The scroll bar's room isn't the field's.
     if (el.clientWidth > 2 * EDGE)
@@ -743,6 +785,12 @@ export const WorkflowPicture: React.FC<Props> = ({
       ...sized,
       stays,
       bring,
+      branch:
+        bring && added?.drawn === drawn
+          ? roomsOf(added)
+              .map(inFrame)
+              .map((r) => ({ ...r, y: r.y - from }))
+          : [],
       spot: narrow ? spots.current.line : spots.current.field,
       parts: () =>
         partsOf(drawn, chosen, narrow).map((part) => {
@@ -1094,7 +1142,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   const onKeyDown = (event: React.KeyboardEvent) => {
     const el = frame.current;
     if (!el || event.metaKey || event.ctrlKey || event.altKey) return;
-    // After a press beside every part, and while the pointer lights another
+    // After a press beside every part, and while the pointer is on another
     // one, the part one stands on has no mark.
     const marked =
       (keyed && !pointed) ||
@@ -1206,7 +1254,11 @@ export const WorkflowPicture: React.FC<Props> = ({
         >
           {/* One place for both, so that the picture stays where it is. */}
           <OneOf shown={keyed && keys ? 1 : 0}>
-            <span>{t("settings.workflow.picture.help")}</span>
+            <span>
+              {t("settings.workflow.picture.help", {
+                ctrl: formatWindowKeys("ctrl", os, t),
+              })}
+            </span>
             <span id={`${saysId}keys`} data-testid="workflow-keys">
               {keys}
             </span>
@@ -1238,13 +1290,16 @@ export const WorkflowPicture: React.FC<Props> = ({
           aria-describedby={
             sentence ? `${saysId}stand ${saysId}keys` : undefined
           }
-          data-by-keys={byKeys ? "" : undefined}
           // The diagram reads from left to right in every language.
           dir="ltr"
           aria-label={label}
           data-testid="workflow-picture"
           style={
-            maxHeight === null ? undefined : { maxHeight, minHeight: maxHeight }
+            {
+              // Beside the picture lie the heads of what recedes.
+              "--aside": asideAt(scale),
+              ...(maxHeight !== null && { maxHeight, minHeight: maxHeight }),
+            } as React.CSSProperties
           }
           className="group overflow-auto [scrollbar-gutter:stable] border border-line rounded cursor-grab active:cursor-grabbing focus:outline-none not-data-pressed:focus-visible:ring-2 focus-visible:ring-logo-primary"
           onKeyDown={onKeyDown}
@@ -1329,13 +1384,8 @@ export const WorkflowPicture: React.FC<Props> = ({
           >
             <div
               data-testid="workflow-svg"
-              data-dimmed={strong.length > 0 ? "" : undefined}
-              style={{ "--dimmed": dimmedAt(scale) } as React.CSSProperties}
-              // Dimmed are the lines and their heads alone, with the short one
-              // and its ball that lead back to rest (the only ones in a box
-              // 1.2 thick). By their paint, not by `opacity`, for which a
-              // browser puts each of hundreds of lines on a layer of its own.
-              className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block data-dimmed:[&>svg>path]:[stroke-opacity:var(--dimmed)] data-dimmed:[&>svg>defs>marker>path]:[fill-opacity:var(--dimmed)] data-dimmed:[&>svg>g>line[stroke-width='1.2']]:[stroke-opacity:var(--dimmed)] data-dimmed:[&>svg>g>line[stroke-width='1.2']+circle]:[fill-opacity:var(--dimmed)]"
+              ref={drawing}
+              className="w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
               // The drawer escapes every text it writes (`draw.ts`, `esc`).
               dangerouslySetInnerHTML={{ __html: svg }}
             />
@@ -1343,17 +1393,26 @@ export const WorkflowPicture: React.FC<Props> = ({
               className="absolute"
               style={{ left: room.left, top: room.top }}
             >
-              <StrongLines drawn={drawn} scale={scale} lines={strong} />
+              <AsideHeads drawn={drawn} ids={headIds} />
               <PictureMarks
                 drawn={drawn}
                 scale={scale}
                 takes={takes}
                 chosen={chosen}
-                changed={changed}
-                stand={keyed && (seeks || !pointed) ? stand : null}
+                warned={warned}
+                stand={framed}
               />
             </div>
           </div>
+          <AddExitMark
+            drawn={drawn}
+            scale={scale}
+            from={{ left: room.left, up: height * scale + room.bottom }}
+            takes={takes}
+            at={[pointed, chosen, framed]}
+            warned={warned}
+            onAdd={onAdd}
+          />
         </div>
         {open && (
           <div

@@ -36,6 +36,7 @@ import { withSizes } from "@/test/layout";
 import { setOsType } from "@/test/tauri-mock";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { drawnAlone, standing } from "@/test/workflowWays";
 import { fieldSaved } from "@/lib/fieldSaves";
 import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -104,6 +105,7 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
     own_entries: 0,
     circles: [...new Set([0, ...all.flatMap((e) => [e.from, e.to])])],
     circle_names: [],
+    keys_at: [],
     exits: all,
     defaults: FACTORY,
     factory: FACTORY,
@@ -221,8 +223,10 @@ const show = async (
 
 const frame = () => screen.getByTestId("workflow-picture");
 const inner = () => frame().firstElementChild as HTMLElement;
-/** The drawer's picture as the page holds it. */
-const drawing = () => inner().querySelector("svg")!.outerHTML;
+/** The drawer's picture, whatever recedes in it. */
+const drawing = drawnAlone;
+/** The picture as the page holds it, with the marks of what recedes. */
+const asItStands = () => inner().querySelector("svg")!.outerHTML;
 const scale = () =>
   parseFloat(inner().style.width) /
   Number(inner().querySelector("svg")!.getAttribute("viewBox")!.split(" ")[2]);
@@ -276,6 +280,23 @@ const clickAt = async (target: Element, to = { x: 10, y: 10 }) => {
   await act(async () => {});
 };
 const click = (box: Element) => clickAt(box.querySelector("rect, circle")!);
+/** The pointer comes over the middle of `shape`, or leaves the picture. */
+const pointAt = (shape: Element | null) =>
+  act(async () => {
+    if (!shape) {
+      fireEvent.pointerOut(frame(), { relatedTarget: document.body });
+      fireEvent.pointerLeave(frame());
+      return;
+    }
+    const n = (name: string) => Number(shape.getAttribute(name));
+    const round = shape.hasAttribute("r");
+    const x = round ? n("cx") : n("x") + n("width") / 2;
+    const y = round ? n("cy") : n("y") + n("height") / 2;
+    fireEvent.pointerMove(frame(), {
+      clientX: px(inner().style.paddingLeft) - frame().scrollLeft + x * scale(),
+      clientY: px(inner().style.paddingTop) - frame().scrollTop + y * scale(),
+    });
+  });
 
 const field = () => screen.queryByTestId("workflow-field");
 const inField = () => within(screen.getByTestId("workflow-field"));
@@ -305,10 +326,24 @@ const drawnAgain = async (before: string) => {
   });
   await act(async () => {});
 };
-const changed = () => inner().querySelectorAll("[data-changed]").length;
+const parts = (which: string) => [
+  ...inner().querySelectorAll(`[data-testid="workflow-svg"] ${which}`),
+];
+const textOf = (part: Element) => part.textContent;
+/** A press elsewhere in the window: what the last change changed is seen. */
+const goOn = () =>
+  act(async () => {
+    fireEvent.pointerDown(document.body);
+    fireEvent.pointerUp(document.body);
+  });
+/** The boxes that stay as drawn while others recede; none where none does. */
+const staying = () =>
+  parts("[data-aside]").length
+    ? parts("[data-box]").filter((box) => !box.hasAttribute("data-aside"))
+    : [];
 
 describe("what one can click", () => {
-  test("a box and a circle have the pointing hand and light up; beside them the hand grabs", async () => {
+  test("a box and a circle have the pointing hand and look no otherwise under the pointer, while the rest recedes; beside them the hand grabs", async () => {
     await show();
     const hits = [
       ...frame().querySelectorAll(
@@ -319,10 +354,24 @@ describe("what one can click", () => {
       boxes().length +
         inner().querySelector("svg")!.querySelectorAll("[data-state]").length,
     );
+    const whole: string[] = [];
     for (const hit of hits) {
       expect(hit.getAttribute("class")).toContain("cursor-pointer");
-      expect(hit.getAttribute("class")).toContain("hover:fill-");
+      expect(hit.getAttribute("class")).not.toContain("hover:");
+      await pointAt(hit);
+      const box = hit.getAttribute("data-box");
+      const name = box
+        ? `box ${box}`
+        : `circle ${hit.getAttribute("data-state")}`;
+      const now = standing();
+      if (now) expect(now.parts).toContain(name);
+      else whole.push(name);
     }
+    // Every way leads through rest, the one key that begins there and the
+    // circle after it, so on these nothing is left to recede.
+    expect(whole.sort()).toEqual(["box 0", "circle 0", "circle 1"]);
+    await pointAt(null);
+    expect(standing()).toBe(null);
     expect(frame().className).toContain("cursor-grab");
   });
 
@@ -365,13 +414,13 @@ describe("the field at the box", () => {
 
   test("it covers nothing of what leads on from the box, where there is room", async () => {
     await show();
-    // The way from "press ⌃ Space" at rest: circle 1 and its three boxes.
+    // The way from "press ⌃ Space" at rest: circle 2 and its three boxes.
     await click(boxOf("press ⌃ Space", "start text recording"));
     const lies = fieldLies();
     const onward = [
       boxOf("press ⇥", "finish text recording", "start instruction recording"),
       boxOf("hold ⌃ Space"),
-      boxOf("release ⌃ Space", "text recording keeps running"),
+      boxOf("release ⌃ Space"),
     ];
     for (const box of onward)
       expect(meet(lies, onScreen(box.firstElementChild!))).toBe(false);
@@ -747,53 +796,39 @@ describe("the field at the box", () => {
   });
 });
 
-describe("the frames over the diagram", () => {
-  test("the chosen box has a solid one, the others the last change changed a dashed one, and no box two", async () => {
+describe("what the last change changed", () => {
+  test("stays as it is while the rest recedes, until the next press, and nothing else marks it", async () => {
     await show();
     await click(tapped());
     expect(inner().querySelectorAll("[data-chosen]").length).toBe(1);
-    expect(changed()).toBe(0);
-    let before = drawing();
+    const before = drawing();
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     await drawnAgain(before);
-    const chosen = inner().querySelector("[data-chosen]")!;
-    const others = [...inner().querySelectorAll("[data-changed]")];
-    expect(others.length > 3).toBe(true);
-    expect(chosen.getAttribute("stroke-dasharray") === null).toBe(true);
-    for (const other of others) {
-      expect(other.getAttribute("stroke-dasharray") === null).toBe(false);
-      expect(other.getAttribute("class")).not.toBe(
-        chosen.getAttribute("class"),
-      );
-      expect(other.getAttribute("data-of")).not.toBe(
-        chosen.getAttribute("data-of"),
-      );
-    }
-    // No longer chosen, it shows that it changed too.
-    await act(async () => {
-      fireEvent.keyDown(document.body, { key: "Escape" });
-    });
-    expect(changed()).toBe(others.length + 1);
-    // The next change marks its own.
-    await click(
-      boxOf("release ⌃E", "finish text recording", "insert", "space"),
+    // Every box of the key, wherever it stands, and only those.
+    const named = parts("[data-box]").filter((box) =>
+      box.textContent!.includes("⌃E"),
     );
-    before = drawing();
-    await press(inField().getByRole("button", { name: "Remove “space”" }));
-    await drawnAgain(before);
-    expect(changed()).toBe(0);
-    expect(inner().querySelectorAll("[data-chosen]").length).toBe(1);
+    expect(named.length > 3).toBe(true);
+    expect(staying().map(textOf)).toEqual(named.map(textOf));
+    // One frame, the chosen box's, and no other over the picture.
+    const frames = [
+      ...inner().querySelectorAll("[stroke-dasharray],[data-chosen]"),
+    ].filter((one) => !one.closest('[data-testid="workflow-svg"]'));
+    expect(frames.length).toBe(1);
+    // The next press goes on: the ways of the open box stay, as before.
+    await goOn();
+    expect(staying().length).not.toBe(named.length);
   });
 
-  test("a template takes the place of the workflow: nothing of it is marked as changed", async () => {
+  test("a template takes the place of the workflow: nothing of it stays as changed while the rest recedes", async () => {
     await show();
     await click(tapped());
     let before = drawing();
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     await drawnAgain(before);
-    expect(changed() > 3).toBe(true);
+    expect(staying().length > 3).toBe(true);
     mockCommand("applyWorkflowTemplate", async () => {
       view = structuredClone(VIEWS["factory-macos"]);
       return ok({});
@@ -805,18 +840,85 @@ describe("the frames over the diagram", () => {
     );
     await press(screen.getByRole("button", { name: "Use Template" }));
     await drawnAgain(before);
-    expect(changed()).toBe(0);
+    expect(staying().length).toBe(0);
   });
 
-  test("the drawing itself stays the drawer's: nothing chosen, lit or changed touches it", async () => {
+  /** A press with the mouse, which takes the focus out of the picture. */
+  const byMouse = (name: string) => {
+    const button = inField().getByRole("button", { name });
+    return act(async () => {
+      fireEvent.pointerDown(button);
+      button.focus();
+      fireEvent.click(button);
+    });
+  };
+  const cross = () => byMouse("Close");
+  const escape = () =>
+    act(async () => {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    });
+  const beside = () => clickAt(frame());
+
+  test("the drawing itself stays the drawer's: with a field open the rest recedes, and once it closes the picture is as it was", async () => {
     await show();
-    const before = drawing();
+    const before = asItStands();
+    for (const close of [cross, escape, beside]) {
+      await click(tapped());
+      const chosen = `box ${tapped().getAttribute("data-box")}`;
+      expect(drawing() === before).toBe(true);
+      expect(standing()?.parts).toContain(chosen);
+      // Every circle may be the target.
+      await byMouse("Choose in the Picture");
+      expect(asItStands() === before).toBe(true);
+      await byMouse("Cancel");
+      expect(standing()?.parts).toContain(chosen);
+      await close();
+      expect(isClosed()).toBe(true);
+      // Escape leaves the keyboard at the box, and so its ways as they are.
+      if (close === escape) {
+        expect(standing()?.parts).toContain(chosen);
+        await act(async () => (document.activeElement as HTMLElement).blur());
+      }
+      expect([close.name, standing()]).toEqual([close.name, null]);
+      expect(asItStands() === before).toBe(true);
+    }
+  });
+
+  test("a picture drawn anew keeps nothing of what receded in the one before", async () => {
+    await show();
+    const first = asItStands();
     await click(tapped());
-    expect(drawing() === before).toBe(true);
-    await press(
-      inField().getByRole("button", { name: "Choose in the Picture" }),
-    );
-    expect(drawing() === before).toBe(true);
+    for (const step of ["space", "insert"]) {
+      const before = drawing();
+      await press(inField().getByRole("button", { name: `Remove “${step}”` }));
+      await drawnAgain(before);
+      const chosen = inner().querySelector("[data-chosen]")!;
+      expect(standing()?.parts).toContain(
+        `box ${chosen.getAttribute("data-of")}`,
+      );
+    }
+    // Closed on the changed picture, which is then the drawer's too.
+    await cross();
+    expect(asItStands() === drawing()).toBe(true);
+    for (let left = 2; left > 0; left -= 1) {
+      const before = drawing();
+      await press(screen.getByRole("button", { name: "Undo" }));
+      await drawnAgain(before);
+      expect(staying().length > 0).toBe(true);
+    }
+    await goOn();
+    expect(asItStands() === first).toBe(true);
+    // Undone with the field open, and closed only then.
+    await click(tapped());
+    const before = drawing();
+    await press(inField().getByRole("button", { name: "Remove “space”" }));
+    await drawnAgain(before);
+    await press(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(drawing() === first).toBe(true));
+    expect(asItStands() === first).toBe(false);
+    await cross();
+    await goOn();
+    expect(asItStands() === first).toBe(true);
   });
 });
 
@@ -839,7 +941,12 @@ describe("what stands in the field", () => {
       .flatMap((item) => visibleText(item).split("•"))
       .map((line) => line.replace(/[↑↓×]/g, "").trim())
       .filter(Boolean);
-    expect(lines).toEqual(TAPPED.slice(1));
+    expect(lines).toEqual([
+      "finish text recording",
+      "post-process with earlier dictations",
+      "insert",
+      "space",
+    ]);
   });
 
   // Each click counted, the one on the picture too: no more than in the
@@ -955,14 +1062,14 @@ describe("what stands in the field", () => {
   test("a refused change says why in the field, in one sentence, and changes nothing", async () => {
     await show();
     await click(tapped());
-    const before = drawing();
+    const [before, stayed] = [drawing(), staying().map(textOf)];
     refuses = "breaks:no-way-to-rest";
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
-      "Not saved: from one circle no way would lead back to rest.",
+      "Not saved: from one state no way would lead back to rest.",
     );
     expect(drawing() === before).toBe(true);
-    expect(changed()).toBe(0);
+    expect(staying().map(textOf)).toEqual(stayed);
     expect(
       screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
     ).toBe(true);
@@ -977,7 +1084,10 @@ describe("what stands in the field", () => {
     expect(inner().querySelector("circle[data-chosen]") === null).toBe(false);
     await press(inField().getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyG");
-    // Its key chosen, the next click in the picture says where it leads.
+    // The form stays; the picture says where it leads once one asks it.
+    await press(
+      inField().getByRole("button", { name: "Choose in the Picture" }),
+    );
     expect(visibleText(field()!)).toContain(
       "Click the circle it should lead to",
     );
@@ -985,13 +1095,13 @@ describe("what stands in the field", () => {
     expect(
       inField().getByRole("combobox", { name: "Where the new exit leads" })
         .textContent,
-    ).toContain("circle");
+    ).toContain("state");
     mockCommand("editWorkflow", async (_scope, edit) => {
       const from = view.diagram.transitions.find((t) => t.from === 1)!;
       view.diagram.transitions.push({
         ...structuredClone(from),
         on: "press",
-        keys: (edit as { keys: string }).keys,
+        keys: (edit as { edits: { keys: string }[] }).edits[0].keys,
         main_key: "g",
         modifiers: ["ctrl"],
         exit: "w1",
@@ -1475,7 +1585,7 @@ describe("the picture stays where it is", () => {
     });
     const hint = "Click a box or a circle to change it.";
     expect(visibleText()).toContain(hint);
-    await click(boxOf("release ⌃ Space", "text recording keeps running"));
+    await click(boxOf("release ⌃ Space"));
     const before = drawing();
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     await drawnAgain(before);
@@ -1593,17 +1703,17 @@ describe("the picture stays where it is", () => {
         y + Number(c.getAttribute("cy")) * scale(),
       ].map(Math.round);
     };
-    await click(boxOf("release ⌃ Space", "text recording keeps running"));
+    await click(boxOf("release ⌃ Space"));
     const before = drawing();
     const size = scale();
-    const at = circle("1");
+    const at = circle("2");
     await press(inField().getByRole("button", { name: "Remove Exit" }));
     expect(isClosed()).toBe(true);
     await drawnAgain(before);
     expect(isClosed()).toBe(true);
     expect(scale().toFixed(5)).toBe(size.toFixed(5));
     // Whole pixels of the scrolling apart.
-    circle("1").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
+    circle("2").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
   });
 
   test("only “0”, the button and another profile's workflow fit it", async () => {
@@ -1755,7 +1865,7 @@ describe("below the diagram, and without a mouse", () => {
     await show();
     await press(screen.getByText("As a List"));
     const change = list().getByRole("button", {
-      name: "Change “press ⌃ Space” in Rest (0)",
+      name: "Change “press ⌃ Space” in rest (0)",
     });
     act(() => change.focus());
     await press(change);
@@ -1774,7 +1884,7 @@ describe("below the diagram, and without a mouse", () => {
     await show();
     await press(screen.getByText("As a List"));
     await press(
-      list().getByRole("button", { name: "Add an exit from circle 1" }),
+      list().getByRole("button", { name: "Add an exit from state 2" }),
     );
     expect(screen.getByTestId("workflow-add")).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
@@ -1785,7 +1895,7 @@ describe("below the diagram, and without a mouse", () => {
     await press(screen.getByText("As a List"));
     await press(
       list().getByRole("button", {
-        name: "Change “press ⌃ Space” in circle 4",
+        name: "Change “press ⌃ Space” in state 1",
       }),
     );
     const remove = inField().getByRole("button", { name: "Remove “space”" });

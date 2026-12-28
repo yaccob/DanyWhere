@@ -1,12 +1,12 @@
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 
-/** How much of its colour a line keeps while others stand out, in a
- * picture shown at `scale`: clearly less than theirs, and still to be seen
- * on light and dark. One made small, as a large one is that fits its
- * window, draws them thinner than a pixel, which is pale already. */
-export const dimmedAt = (scale: number) =>
-  Math.min(0.7, Math.max(0.4, 0.2 / scale));
+/** How much of its colour a part keeps that recedes, in a picture shown at
+ * `scale`: clearly less than what stays, which gets no thicker, and still to
+ * be seen on light and dark. A picture made small, as a large one is that fits
+ * its window, draws its lines thinner than a pixel, which is pale already. */
+export const asideAt = (scale: number) =>
+  Math.min(0.4, Math.max(0.3, 0.12 / scale));
 
 /** The short line from a box to the ball that stands for rest, and the
  * ball's radius, as `draw.ts` draws them. */
@@ -67,26 +67,126 @@ export const allLines = (drawn: Drawn): Line[] => {
   return lines;
 };
 
-/**
- * DanyWhere: the lines that belong to the part meant: a box's line in and
- * its line out, every line that ends or begins at a circle, a line itself.
- * None for nothing, or for what this picture doesn't have.
- */
-export const linesOf = (drawn: Drawn, meant: Meant | null): Line[] => {
-  if (!meant) return [];
-  const all = allLines(drawn);
-  if (meant.kind === "line")
-    return all.filter((l) => l.k === meant.k && l.into === meant.into);
-  const box = boxOf(drawn, meant);
-  if (box) return all.filter((l) => l.k === box.k);
-  const circle = circleOf(drawn, meant);
-  if (!circle) return [];
-  const n = circle.number;
-  const begins = new Set(drawn.boxes.filter((b) => b.from === n).map(kOf));
-  const ends = new Set(drawn.boxes.filter((b) => b.to === n).map(kOf));
-  return all.filter((l) => (l.into ? begins : ends).has(l.k));
+/** What stays as it is with a part while the rest recedes: the lines of its
+ * ways, and the boxes and circles these lead through, the part itself among
+ * them. */
+export interface Ways {
+  lines: Line[];
+  boxes: DrawnBox[];
+  circles: DrawnCircle[];
+}
+
+const NOTHING: Ways = { lines: [], boxes: [], circles: [] };
+
+/** A box or a circle of the picture, by its number there. */
+type Stop = `box ${number}` | `circle ${number}`;
+
+/** A line as a step from one stop to the next. */
+interface Step {
+  line: Line;
+  from: Stop;
+  to: Stop;
+}
+
+interface Steps {
+  /** The steps that begin at a stop, and those that end there. */
+  on: Map<Stop, Step[]>;
+  back: Map<Stop, Step[]>;
+  rest: Stop;
+}
+
+const keptSteps = new WeakMap<Drawn, Steps>();
+
+const stepsOf = (drawn: Drawn): Steps => {
+  const known = keptSteps.get(drawn);
+  if (known) return known;
+  const rest: Stop = `circle ${
+    drawn.states.find((state) => state.circles.includes(0))?.number ?? 0
+  }`;
+  const steps: Steps = { on: new Map(), back: new Map(), rest };
+  const add = (to: Map<Stop, Step[]>, stop: Stop, step: Step) => {
+    const there = to.get(stop);
+    if (there) there.push(step);
+    else to.set(stop, [step]);
+  };
+  const boxes = new Map(drawn.boxes.map((box) => [box.k, box]));
+  for (const line of allLines(drawn)) {
+    const box = boxes.get(line.k);
+    if (!box) continue;
+    const own: Stop = `box ${line.k}`;
+    const step: Step = line.into
+      ? { line, from: `circle ${box.from}`, to: own }
+      : { line, from: own, to: box.to === null ? rest : `circle ${box.to}` };
+    add(steps.on, step.from, step);
+    add(steps.back, step.to, step);
+  }
+  keptSteps.set(drawn, steps);
+  return steps;
 };
-const kOf = (box: { k: number }) => box.k;
+
+/**
+ * DanyWhere: every way that leads to the part meant and on from it, over all
+ * its steps (user, 2026-12-27). A way ends where it comes to rest: every
+ * part leads back there and is reached from there, so the whole picture
+ * would stay at each of them. From rest itself the ways go on. Each stop is
+ * taken up once in each direction, so ways that run in a circle come to an
+ * end. A line's are itself and its two ends; nothing and what this picture
+ * doesn't have have none.
+ */
+export const waysOf = (drawn: Drawn, meant: Meant | null): Ways => {
+  if (!meant) return NOTHING;
+  if (meant.kind === "line") {
+    const own = allLines(drawn).filter(
+      (l) => l.k === meant.k && l.into === meant.into,
+    );
+    const boxes = drawn.boxes.filter(({ k }) => own.some((l) => l.k === k));
+    const ends = boxes.map(({ from, to }) => (meant.into ? from : (to ?? 0)));
+    return {
+      lines: own,
+      boxes,
+      circles: drawn.states.filter(({ number }) => ends.includes(number)),
+    };
+  }
+  const box = boxOf(drawn, meant);
+  const circle = circleOf(drawn, meant);
+  if (!box && !circle) return NOTHING;
+  const start: Stop = box ? `box ${box.k}` : `circle ${circle!.number}`;
+  const { on, back, rest } = stepsOf(drawn);
+  const lines = new Set<Line>();
+  const stops = new Set<Stop>([start]);
+  const walk = (steps: Map<Stop, Step[]>, next: "from" | "to") => {
+    const seen = new Set<Stop>([start]);
+    const open: Stop[] = [start];
+    for (let stop = open.pop(); stop; stop = open.pop())
+      for (const step of steps.get(stop) ?? []) {
+        lines.add(step.line);
+        const there = step[next];
+        if (seen.has(there)) continue;
+        seen.add(there);
+        stops.add(there);
+        if (there !== rest) open.push(there);
+      }
+  };
+  walk(on, "to");
+  walk(back, "from");
+  return {
+    lines: allLines(drawn).filter((line) => lines.has(line)),
+    boxes: drawn.boxes.filter(({ k }) => stops.has(`box ${k}`)),
+    circles: drawn.states.filter(({ number }) => stops.has(`circle ${number}`)),
+  };
+};
+
+/** What stays as it is after a change that changed `boxes`: these, with the
+ * line into each and the one out of it, and the circles they lead between. */
+export const waysAt = (drawn: Drawn, boxes: ReadonlySet<number>): Ways => {
+  const own = drawn.boxes.filter(({ k }) => boxes.has(k));
+  const ends = new Set(own.flatMap(({ from, to }) => [from, to ?? 0]));
+  return {
+    lines: allLines(drawn).filter(({ k }) => boxes.has(k)),
+    boxes: own,
+    circles: drawn.states.filter(({ number }) => ends.has(number)),
+  };
+};
 
 export const samePart = (a: Meant | null, b: Meant | null): boolean => {
   if (a === null || b === null) return a === b;
@@ -96,16 +196,18 @@ export const samePart = (a: Meant | null, b: Meant | null): boolean => {
 };
 
 /**
- * DanyWhere: the one part whose lines stand out. The pointer's goes first,
- * as the last thing the person moved: a key pressed in the picture takes the
- * pointer off it until it moves again (`WorkflowPicture`). Then where the
- * keyboard stands in the picture, then its place in the list below.
+ * DanyWhere: the one part whose ways stay while the rest recedes. The
+ * pointer's goes first, as the last thing the person moved: a key pressed in
+ * the picture takes the pointer off it until it moves again
+ * (`WorkflowPicture`). Then where the keyboard stands in the picture, then its
+ * place in the list below, then the box or circle whose field is open.
  */
 export const meantNow = (by: {
   pointed: Meant | null;
   stand: Meant | null;
   listed: Meant | null;
-}): Meant | null => by.pointed ?? by.stand ?? by.listed;
+  chosen: Meant | null;
+}): Meant | null => by.pointed ?? by.stand ?? by.listed ?? by.chosen;
 
 /** How far `x`, `y` lies from the piece of a line from `a` to `b`, which
  * runs level or upright. */

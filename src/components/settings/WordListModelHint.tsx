@@ -296,9 +296,7 @@ export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
           // the key that goes along.
           if (asks.provider_id) {
             return t(
-              scope?.kind === "defaults"
-                ? "settings.advanced.wordLists.llmCheckDescriptionServerForwardInDefaults"
-                : "settings.advanced.wordLists.llmCheckDescriptionServerForward",
+              "settings.advanced.wordLists.llmCheckDescriptionServerForward",
               { server: asks.name, provider: provider(asks.provider_id) },
             );
           }

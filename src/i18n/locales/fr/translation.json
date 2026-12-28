@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Application",
-        "output": "Sortie",
         "transcription": "Transcription",
         "history": "Historique",
         "experimental": "Expérimental"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "Post-traitement sur le serveur",
-        "description": "Qui post-traite une dictée lorsqu'un serveur est utilisé. Par défaut, le fournisseur défini dans chaque profil s'en charge, depuis cet ordinateur.",
+        "description": "Qui post-traite une dictée lorsqu'un serveur est utilisé. Par défaut, le fournisseur défini s'en charge, depuis cet ordinateur.",
         "who": {
           "label": "Post-traitement par",
-          "off": "Le fournisseur défini dans le profil, depuis cet ordinateur",
+          "off": "Le fournisseur défini, depuis cet ordinateur",
           "model": "{{model}} sur le serveur",
           "modelNotOffered": "{{model}} sur le serveur (pas proposé pour l'instant)",
-          "forward": "Le fournisseur défini dans le profil, via le serveur",
-          "forwardNotOffered": "Le fournisseur défini dans le profil, via le serveur (pas proposé pour l'instant)"
+          "forward": "Le fournisseur défini, via le serveur",
+          "forwardNotOffered": "Le fournisseur défini, via le serveur (pas proposé pour l'instant)"
         },
         "modelNote": "La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit.",
-        "forwardNote": "La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur.",
-        "forwardHeldBack": "La transmission au fournisseur défini dans le profil est désactivée : elle a été choisie sur une connexion chiffrée, et l'adresse du serveur n'est plus chiffrée, la clé API du profil partirait donc en clair. Choisissez-la à nouveau pour transmettre malgré tout, ou donnez au serveur une adresse chiffrée (wss:// ou https://), et elle revient.",
-        "forwardsTo": "La dictée et la clé API du profil sont envoyées au serveur, qui transmet la dictée à {{recipient}}.",
+        "forwardNote": "La dictée et votre clé API pour le fournisseur partent vers le serveur, qui interroge le fournisseur.",
+        "forwardHeldBack": "La transmission au fournisseur défini est désactivée : elle a été choisie sur une connexion chiffrée, et l'adresse du serveur n'est plus chiffrée, votre clé API pour le fournisseur partirait donc en clair. Choisissez-la à nouveau pour transmettre malgré tout, ou donnez au serveur une adresse chiffrée (wss:// ou https://), et elle revient.",
+        "forwardsTo": "La dictée et votre clé API pour le fournisseur sont envoyées au serveur, qui transmet la dictée à {{recipient}}.",
         "notHandedOn": "Le serveur ne transmet rien : cet ordinateur interroge lui-même {{recipient}}.",
         "fallbackTo": "Si le serveur ne fait pas le post-traitement, cet ordinateur envoie la dictée à {{recipient}}.",
         "fallback": {
           "label": "Si le serveur ne post-traite pas",
           "keepText": "Insérer le texte tel qu'il a été dicté",
-          "profileProvider": "Utiliser le fournisseur défini dans le profil, avec un avertissement"
+          "profileProvider": "Utiliser le fournisseur défini, avec un avertissement"
         },
         "noServer": "Aucun serveur n'est configuré.",
         "noSession": "Aucune connexion au serveur pour l'instant.",
@@ -1305,6 +1304,7 @@
           "title": "Aperçu en direct avec n'importe quel modèle vocal",
           "description": "Affiche vos mots dans l'overlay « Live » pendant que vous parlez, quel que soit le modèle choisi. Un second modèle, Nemotron Streaming 3.5, écoute uniquement pour l'aperçu ; le texte inséré vient toujours de votre modèle. Pour les dictées dans l'une des 28 langues que connaît Nemotron Streaming 3.5. Utilise environ 1 Go de mémoire pendant la dictée.",
           "needsModel": "Nécessite le modèle vocal Nemotron Streaming 3.5. Le télécharger ici ne change pas votre modèle vocal.",
+          "needsModelHere": "Quand cet ordinateur transcrit, l’aperçu nécessite le modèle vocal Nemotron Streaming 3.5. Le télécharger ici ne change pas votre modèle vocal.",
           "download": "Télécharger ({{size}})",
           "preparing": "DanyWhere prépare l'aperçu pour cet ordinateur. D'ici là, l'overlay n'affiche aucun mot.",
           "unavailable": "Impossible sur cet ordinateur.",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée à « {{provider}} ».",
         "llmCheckDescriptionServer": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée au modèle de langage de {{server}}.",
         "llmCheckDescriptionOwnServer": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée au modèle de langage du serveur de DanyWhere.",
-        "llmCheckDescriptionServerForward": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée à {{server}}, qui la transmet à « {{provider}} » avec la clé API du profil.",
-        "llmCheckDescriptionServerForwardInDefaults": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée à {{server}}, qui la transmet à « {{provider}} » avec la clé API des paramètres de base.",
+        "llmCheckDescriptionServerForward": "Seulement dans les dictées contenant un mot qui ressemble à une entrée de vos listes de mots. La dictée entière est alors envoyée à {{server}}, qui la transmet à « {{provider}} » avec votre clé API pour ce fournisseur.",
         "llmCheckNeedsModel": "Nécessite un fournisseur de post-traitement avec un modèle, ou un serveur avec un modèle de langage qui transcrit vos dictées.",
         "llmCheckServerTooOld": "Pas maintenant : {{server}} tourne dans une ancienne version qui ne sait pas vérifier les noms, et là où le serveur ne post-traite pas, vous gardez le texte tel que dicté. Mettez le serveur à jour, ou sur la page {{page}} réglez « {{fallback}} » sur « {{choice}} » : « {{provider}} » les vérifie alors.",
         "llmCheckNever": "Pas tant que le post-traitement est réglé sur « {{mode}} » : rien n'est alors envoyé à un fournisseur.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "« {{name}} » est actif ici : {{profiles}}. Le supprimer le retire de tous.",
           "runsAlone": "Ce prompt contient encore ${output}, il s'exécute donc seul : tant qu'il est actif, les autres prompts actifs sont laissés de côté.",
           "runsAloneBadge": "S'exécute seul",
+          "unsaved": "Non enregistré",
           "length_zero": "{{count}} caractère",
           "length_one": "{{count}} caractère",
           "length_two": "{{count}} caractères",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Pas encore mesuré en {{languages}}",
             "cleansUpBadly": "Ne peaufine pas les dictées de façon fiable en {{languages}}",
             "suggestedFor": "Suggéré pour cet ordinateur et pour dicter en {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} demande {{need}} de mémoire, et cet ordinateur en a {{have}} pour un modèle. Il est trop grand pour cet ordinateur.",
+            "graphics": "{{name}} demande {{need}} de mémoire graphique, et la carte graphique de cet ordinateur en a {{have}}. Il est trop grand pour cet ordinateur.",
+            "graphicsUnknown": "{{name}} demande {{need}} de mémoire graphique. DanyWhere n'a pas pu vérifier que cet ordinateur en a autant.",
+            "plain": "{{name}} est trop grand pour cet ordinateur.",
+            "stays": "Il est téléchargé et reste utilisé ; il peut être lent ou ne pas se charger.",
+            "unusable": "Il est téléchargé, mais DanyWhere ne peut pas l'utiliser sur cet ordinateur. Le fichier reste jusqu'à ce que vous le supprimiez.",
+            "noneFits": "Aucun modèle local ne tient sur cet ordinateur.",
+            "useInstead": "Utiliser {{name}} à la place",
+            "downloadAnyway": "Télécharger quand même …",
+            "downloadConfirm": "Télécharger {{size}} bien qu'il soit trop grand"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} sur cet ordinateur ; le serveur n'a pas été sollicité",
           "viaServer": "{{step}} via le serveur {{server}}",
           "viaServerUnnamed": "{{step}} via le serveur",
-          "providerUnreachable": "{{step}} par le fournisseur défini dans le profil, car le serveur n'a pas répondu",
-          "providerFailed": "{{step}} par le fournisseur défini dans le profil, car le serveur n'a pas pu le faire",
-          "providerNotOffered": "{{step}} par le fournisseur défini dans le profil, car le serveur ne propose pas le post-traitement choisi",
+          "providerUnreachable": "{{step}} par le fournisseur défini à ce moment-là, car le serveur n'a pas répondu",
+          "providerFailed": "{{step}} par le fournisseur défini à ce moment-là, car le serveur n'a pas pu le faire",
+          "providerNotOffered": "{{step}} par le fournisseur défini à ce moment-là, car le serveur ne propose pas le post-traitement choisi",
           "ai": "Post-traité",
           "aiPrompt": "Post-traité avec « {{prompt}} »",
           "user": "Modifié par vous",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Envoyé au serveur : {{items}}",
         "viaServer": "Envoyé au serveur {{server}} et, par son intermédiaire, à {{provider}} : {{items}}",
         "viaServerUnnamed": "Envoyé au serveur et, par son intermédiaire, à {{provider}} : {{items}}",
-        "keyToServer": "La clé API du profil pour {{provider}} est partie avec vers le serveur.",
+        "keyToServer": "Votre clé API pour {{provider}} est aussi partie vers le serveur.",
         "failedTo": "Envoyé à {{provider}}, sans résultat : {{items}}",
         "failedMaybeTo": "Peut-être arrivé chez {{provider}} ; aucune réponse n'est venue : {{items}}",
         "failedToUnknown": "Envoyé au fournisseur du post-traitement, sans résultat : {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Peut-être arrivé au serveur ; aucune réponse n'est venue : {{items}}",
         "failedPassedOn": "Le serveur l'a transmis à {{provider}}.",
         "failedMaybePassedOn": "Le serveur l'a peut-être transmis à {{provider}}.",
-        "keyMaybeToServer": "La clé API du profil pour {{provider}} est peut-être partie avec vers le serveur.",
+        "keyMaybeToServer": "Votre clé API pour {{provider}} est peut-être aussi partie vers le serveur.",
         "fromHistory": "Depuis l'historique : {{sent}}",
         "unknownWhetherSent": "Le post-traitement n'a donné aucun résultat. On ne sait pas si la dictée a été envoyée pour cela.",
         "notCertain": "Pas certain, aucune réponse n'est venue : {{sent}}",
@@ -2457,7 +2469,7 @@
       "instructionField": {
         "label": "Votre instruction pour ce post-traitement",
         "placeholder": "p. ex. Traduis-le en anglais",
-        "hint": "S'exécute avec les instructions actives, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
+        "hint": "S'exécute avec les prompts actifs, comme une instruction orale pendant une dictée. Le résultat est ajouté comme nouvelle version.",
         "run": "Post-traiter",
         "cancel": "Annuler",
         "dictate": "Dicter l'instruction",
@@ -2610,7 +2622,17 @@
         "description": "Quand l'ensemble des enregistrements dépasse cet espace, les plus anciens sont supprimés. Leurs transcriptions restent dans l'historique. Les enregistrements conservés définitivement (★) et les fichiers transcrits ne sont jamais supprimés automatiquement.",
         "unlimited": "Illimité",
         "usage": "Les enregistrements occupent {{size}}",
-        "protectedOverLimit": "Les enregistrements conservés définitivement et les fichiers transcrits occupent à eux seuls {{size}}, plus que cette limite. Parmi les autres enregistrements, seul le plus récent est conservé."
+        "protectedOverLimit": "Les enregistrements conservés définitivement et les fichiers transcrits occupent à eux seuls {{size}}, plus que cette limite. Parmi les autres enregistrements, seul le plus récent est conservé.",
+        "deletes": "Cela supprime maintenant {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} enregistrements",
+        "recordingsCount_one": "{{count, number}} enregistrement",
+        "recordingsCount_two": "{{count, number}} enregistrements",
+        "recordingsCount_few": "{{count, number}} enregistrements",
+        "recordingsCount_many": "{{count, number}} enregistrements",
+        "recordingsCount_other": "{{count, number}} enregistrements",
+        "oldest": "Le plus ancien date du {{date}}.",
+        "textsStay": "Les textes restent dans l'historique.",
+        "cantUndo": "Cette action est irréversible."
       },
       "alwaysOnMicrophone": {
         "label": "Microphone toujours actif",
@@ -2974,12 +2996,7 @@
         "finishText": "achever l'enregistrement du texte",
         "startInstruction": "démarrer l'enregistrement de l'instruction",
         "finishInstruction": "achever l'enregistrement de l'instruction",
-        "textRuns": "l'enregistrement du texte continue",
-        "instructionRuns": "l'enregistrement de l'instruction continue",
         "postProcess": "post-traiter",
-        "postProcessWith": "post-traiter avec « {{prompt}} »",
-        "postProcessInstruction": "post-traiter avec l'instruction",
-        "postProcessInstructionWith": "post-traiter avec l'instruction et « {{prompt}} »",
         "withEarlier": "avec les dictées précédentes",
         "withoutEarlier": "sans les dictées précédentes",
         "insert": "insérer",
@@ -3012,17 +3029,17 @@
         "larger": "Plus grand",
         "fit": "Ajuster à la largeur",
         "percent": "{{percent}} %",
-        "help": "Faites glisser ou défiler pour vous déplacer ; Ctrl et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
+        "help": "Faites glisser ou défiler pour vous déplacer ; {{ctrl}} et la molette, un pincement, + et − changent la taille ; 0 ajuste à la largeur."
       },
       "list": {
         "title": "En liste",
-        "caption": "Toutes les boîtes du schéma : le cercle qu'elle quitte, sa touche, ce qui se passe et où elle mène.",
-        "circle": "Cercle",
+        "caption": "Toutes les boîtes du schéma : l'état qu'elle quitte, sa touche, ce qui se passe et où elle mène.",
+        "circle": "État",
         "key": "Touche",
         "does": "Ce qui se passe",
         "to": "Mène à",
         "rest": "Repos (0)",
-        "circleNumber": "cercle {{n}}",
+        "circleNumber": "état {{n}}",
         "toRest": "retour au repos",
         "nothing": "rien",
         "notHere": "(ne fonctionne pas ici)"
@@ -3049,12 +3066,12 @@
         "boxes_other": "{{count}} boîtes",
         "keys": {
           "along": "Flèches : le long des lignes",
-          "over": "Flèches : de cercle en cercle",
+          "over": "Flèches : d'état en état",
           "change": "{{key}} : modifier",
           "add": "{{key}} : nouvelle boîte",
           "remove": "{{key}} : supprimer",
           "rest": "{{key}} : au repos",
-          "take": "{{key}} : choisir ce cercle",
+          "take": "{{key}} : choisir cet état",
           "pan": "{{key}} et flèches : déplacer le schéma",
           "find": "{{key}} : rechercher"
         }
@@ -3073,13 +3090,13 @@
       },
       "hints": {
         "other": "Le flux de travail a un problème que cette version ne sait pas nommer ({{code}}).",
-        "key-twice": "Deux boîtes d'un même cercle réagissent à {{keys}}.",
+        "key-twice": "Deux boîtes d'un même état réagissent à {{keys}}.",
         "release-without-press": "Une boîte relâche {{keys}}, qui n'est pas enfoncée à cet endroit.",
         "time-where-none-runs": "Une boîte attend le délai de {{keys}}, qui ne court pas à cet endroit.",
-        "no-way-to-rest": "Depuis un cercle, aucun chemin ne ramène au repos.",
-        "unreachable": "Un cercle est inaccessible depuis le repos.",
+        "no-way-to-rest": "Depuis un état, aucun chemin ne ramène au repos.",
+        "unreachable": "Un état est inaccessible depuis le repos.",
         "step-needs": "Une étape de {{keys}} manque de ce dont elle a besoin.",
-        "phase-conflict": "Deux chemins vers un même cercle laissent l'enregistrement dans des états différents.",
+        "phase-conflict": "Deux chemins vers un même état ne laissent pas le même enregistrement en cours.",
         "recording-left-running": "Une boîte de {{keys}} revient au repos alors que l'enregistrement tourne encore.",
         "exit-twice": "Deux boîtes portent le même nom.",
         "missing-key": "Une boîte ne nomme aucune touche.",
@@ -3115,15 +3132,16 @@
         "changeBox": "Modifier « {{event}} » dans {{circle}}",
         "boxIn": "« {{event}} » dans {{circle}}",
         "boxDoes": "{{event}} : {{does}}",
-        "notAnExit": "Cette boîte est une touche relâchée là où rien ne l'attend ; ce n'est pas une sortie à part. Ajoutez plutôt une sortie depuis son cercle.",
+        "notAnExit": "Cette boîte est une touche relâchée là où rien ne l'attend ; ce n'est pas une sortie à part. Ajoutez plutôt une sortie depuis son état.",
         "key": "Touche : {{keys}}",
         "changeKey": "Changer la touche",
         "chooseKey": "Choisir la touche",
-        "chooseBackKey": "Choisir la touche de retour",
+        "chooseOtherKey": "Choisir une autre touche",
         "pressKeys": "Appuyez sur les touches …",
         "noKeyYet": "Aucune touche choisie pour l'instant",
-        "noBackKeyYet": "Touche de retour au repos : aucune choisie pour l'instant",
-        "backKey": "Touche de retour au repos : {{keys}}",
+        "noBackKeyYet": "Du nouvel état vers le repos : aucune touche choisie pour l'instant",
+        "backKey": "Du nouvel état vers le repos : avec {{keys}}",
+        "backKeyTo": "Du nouvel état vers {{circle}} : avec {{keys}}",
         "backDoes": "Au retour, il fait",
         "event": "Événement",
         "newEvent": "Événement de la nouvelle sortie",
@@ -3135,15 +3153,24 @@
         "target": "Mène à",
         "newTarget": "Où mène la nouvelle sortie",
         "rest": "repos",
-        "circleNotDrawn": "cercle {{n}} du flux de travail (absent du schéma)",
-        "newCircle": "un nouveau cercle",
+        "stateTo": "l'état {{n}}",
+        "stateFrom": "l'état {{n}}",
+        "stateIn": "l'état {{n}}",
+        "restTo": "l'état de repos",
+        "restFrom": "l'état de repos",
+        "restIn": "l'état de repos",
+        "circleNotDrawn": "{{circle}} du flux de travail (absent du schéma)",
+        "newCircle": "un nouvel état",
+        "newStatePart": "Le nouvel état",
+        "newStateWhy": "Chaque état a besoin d'un chemin de retour au repos. Vous ajoutez ensuite les autres sorties dans le schéma, au cercle du nouvel état.",
+        "newStateName": "Nom du nouvel état",
         "pickTarget": "Choisir dans le schéma",
         "picking": "Cliquez sur le cercle où elle doit mener ; le cercle 0 est le repos.",
         "remove": "Supprimer la sortie",
         "add": "Ajouter une sortie",
-        "addFrom": "Ajouter une sortie : {{circle}}",
+        "addFrom": "Ajouter une sortie depuis {{circle}}",
         "addConfirm": "Ajouter",
-        "from": "De",
+        "from": "Depuis",
         "does": "Fait",
         "doesNothing": "rien",
         "command": "Commande",
@@ -3163,7 +3190,7 @@
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
           "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière."
         },
-        "newCircleWaits": "Le nouveau cercle n'est enregistré qu'avec son chemin de retour vers le repos : choisissez d'abord la touche de retour.",
+        "newCircleWaits": "Le nouvel état n'est enregistré qu'avec son chemin de retour au repos : choisissez d'abord la touche pour cela.",
         "commandsCount": "Commandes venues de l'extérieur ({{n}})",
         "holdForAll": "pour toutes",
         "holdForAllMs": "pour toutes ({{ms}} ms)",
@@ -3171,14 +3198,13 @@
         "commandsWhy": "Un autre programme ou un script peut aussi commander DanyWhere ici, sans touche.",
         "commandsDontEnd": "Une commande venue de l'extérieur ne termine pas l'enregistrement ici.",
         "commandsHow": "Il lance DanyWhere avec l'une de ces commandes :",
-        "noCommandsHere": "Ce cercle ne prend aucune commande venue de l'extérieur.",
-        "commandsElsewhere": "Commandes dans des cercles que le schéma ne montre pas ({{n}})",
+        "noCommandsHere": "Cet état ne prend aucune commande venue de l'extérieur.",
+        "commandsElsewhere": "Commandes dans des états que le schéma ne montre pas ({{n}})",
         "addCommand": "Ajouter une commande",
         "onlySwitches": "passer seulement à un autre état",
         "circleName": "Nom",
         "circleNameShown": "Affiché près du cercle dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
         "circleNameInPicture": "Affiché près du cercle dans le diagramme.",
-        "keyBack": "Touche de retour : {{keys}}",
         "endKey": "Touche qui le termine : {{keys}}",
         "chooseEndKey": "Choisir la touche de fin",
         "endsLike": "Se termine comme",
@@ -3192,13 +3218,13 @@
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
         "breaks": {
-          "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un cercle.",
+          "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un état.",
           "releaseWithoutPress": "Non enregistré : une touche serait relâchée là où elle ne peut pas être enfoncée.",
           "timeWhereNoneRuns": "Non enregistré : aucune touche n'y est maintenue, donc aucune durée de maintien ne peut courir.",
-          "noWayToRest": "Non enregistré : depuis un cercle, aucun chemin ne ramènerait au repos.",
+          "noWayToRest": "Non enregistré : depuis un état, aucun chemin ne ramènerait au repos.",
           "recordingLeftRunning": "Non enregistré : un enregistrement resterait en cours sans moyen de le terminer.",
           "stepNeeds": "Non enregistré : une étape s'exécuterait là où ce dont elle a besoin manque.",
-          "phaseConflict": "Non enregistré : deux chemins vers un même cercle laisseraient l'enregistrement dans des états différents, par exemple en cours et arrêté.",
+          "phaseConflict": "Non enregistré : deux chemins vers un même état ne laisseraient pas le même enregistrement en cours, par exemple l'un en laisserait un et l'autre aucun.",
           "missingKey": "Non enregistré : la sortie a besoin d'une touche.",
           "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche.",
           "checkNamesPlace": "Non enregistré : les noms sont vérifiés une fois, juste après la reconnaissance du texte.",
@@ -3219,7 +3245,7 @@
         "postProcessNever": "Ce profil ne fait jamais de post-traitement. Activez d'abord le post-traitement pour lui.",
         "postProcessNeverInDefaults": "Le post-traitement est désactivé dans les paramètres de base. Activez-le d'abord.",
         "deliveryNotCarriedOut": "Ces étapes ne peuvent pas livrer le texte : une touche exige que le texte soit inséré, et le texte ne va qu'à un seul endroit.",
-        "endStepsDiffer": "Cette fin part aussi d'autres cercles, et la fin de l'enregistrement exécute les mêmes étapes pour toutes. Modifiez-les de la même façon."
+        "endStepsDiffer": "Cette fin part aussi d'autres états, et la fin de l'enregistrement exécute les mêmes étapes pour toutes. Modifiez-les de la même façon."
       },
       "keyOfWorkflow": "Une touche du flux de travail utilise déjà ce raccourci",
       "keyOfWorkflowIn": "Une touche du flux de travail de « {{profile}} » utilise déjà ce raccourci",
@@ -3474,13 +3500,13 @@
         "find": "Rechercher"
       },
       "find": {
-        "search": "Touche, étape, prompt ou cercle",
+        "search": "Touche, étape, prompt ou état",
         "press": "Appuyer sur une touche",
         "boxesOf": "Boîtes avec {{keys}}",
         "noBox": "Aucune boîte n'a {{keys}}.",
         "all": "Tout afficher",
         "appKey": "{{keys}} est « {{name}} », un raccourci de toute l'application.",
-        "cancelKey": "{{keys}} annule l'enregistrement, dans chaque cercle."
+        "cancelKey": "{{keys}} annule l'enregistrement, dans chaque état."
       },
       "notes": {
         "count_zero": "{{count}} remarques",
@@ -3490,7 +3516,28 @@
         "count_many": "{{count}} remarques",
         "count_other": "{{count}} remarques"
       },
-      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien."
+      "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
+      "deadEnd": {
+        "here": "D'ici, aucune touche ne ramène au repos.",
+        "fix": "Ajoutez une sortie qui y mène.",
+        "missing": "Il manque une sortie depuis {{state}}.",
+        "from": "Aucune touche ne ramène au repos depuis {{state}}.",
+        "fromSeveral_zero": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_one": "Aucune touche ne ramène au repos depuis {{count}} état.",
+        "fromSeveral_two": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_few": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_many": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "fromSeveral_other": "Aucune touche ne ramène au repos depuis {{count}} états.",
+        "inside": "DanyWhere est ici en ce moment : {{state}}. « {{toRest}} », dans le menu de la barre système, permet d'en sortir."
+      },
+      "withoutEnd": {
+        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
+        "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
+        "note": "Dans les états marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
+      },
+      "addHere": {
+        "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."
+      }
     }
   },
   "footer": {
@@ -3516,6 +3563,7 @@
     "updateWaitsForDictation": "S'installe après la dictée",
     "updateInstallsAtQuit": "S'installe à la fermeture de DanyWhere",
     "restarting": "Redémarrage...",
+    "installing": "Installation...",
     "checkForUpdates": "Rechercher des mises à jour",
     "skippedHint": "Vous avez ignoré cette version. Cliquez pour lire ses nouveautés ; dans Mises à jour, « La montrer à nouveau » la propose de nouveau."
   },
@@ -3688,7 +3736,7 @@
     "postProcessEffortRefusedTitle": "Effort refusé",
     "postProcessEffortRefused": "{{model}} a refusé l'effort choisi, le texte est donc arrivé avec le réglage par défaut du modèle. Choisissez un autre effort, ou « Par défaut du modèle », à côté du modèle de post-traitement.",
     "serverDidNotPostProcessTitle": "Le serveur n'a pas post-traité",
-    "serverDidNotPostProcess": "Le serveur n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur défini dans le profil qui a post-traité depuis cet ordinateur.",
+    "serverDidNotPostProcess": "Le serveur n'a pas répondu ou n'a pas pu le faire, c'est donc le fournisseur défini qui a post-traité depuis cet ordinateur.",
     "wordListCheckFailedTitle": "Échec de la vérification des noms",
     "wordListCheckFailed": {
       "provider": "La vérification des listes de mots n'a pas eu lieu : le fournisseur l'a refusée ou n'a pas pu être joint. Votre texte a été inséré sans la vérification. Vérifiez le fournisseur et la clé sous Post-traitement.",
@@ -3841,6 +3889,10 @@
       "passwordManager": "Déverrouillez {{name}} ou fermez sa fenêtre.",
       "lockScreen": "Verrouillez l'écran (⌃⌘Q) et déverrouillez-le avec le mot de passe."
     },
+    "previewHint": {
+      "missing": "Pas d'aperçu en direct : {{model}} n'est pas téléchargé.",
+      "download": "Télécharger : {{place}}"
+    },
     "keyHint": {
       "tooShort": "Trop court – maintenez pour dicter",
       "elevated": "Ici, DanyWhere n'entend pas vos touches : ce programme s'exécute en tant qu'administrateur."
@@ -3853,7 +3905,7 @@
       "mayCheckNamesService": "Le texte peut aller au serveur de DanyWhere ({{country}}) pour vérifier les noms de vos listes de mots.",
       "via": "Il passe par {{server}}.",
       "viaService": "Il passe par le serveur de DanyWhere ({{country}}).",
-      "fallback": "Le serveur n'a pas fait le post-traitement, cet ordinateur interroge donc le fournisseur du profil.",
+      "fallback": "Le serveur n'a pas fait le post-traitement, cet ordinateur interroge donc le fournisseur défini.",
       "withAudio": {
         "postProcessing": "Le texte y va aussi, pour le post-traitement.",
         "mayCheckNames": "Le texte peut y aller aussi, pour vérifier les noms de vos listes de mots."
@@ -3865,7 +3917,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Texte avec cette dictée : {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Contexte : {{what}}"
+    "contextPiecesSign": "Contexte : {{what}}",
+    "noEnd": "Aucune touche ne termine cet enregistrement avec son texte. « {{insert}} » le fait."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",
@@ -3929,12 +3982,13 @@
       "loading": "Téléchargement … {{percent}} %",
       "loadingNoSize": "Téléchargement …",
       "keepDictating": "Vous pouvez fermer cette fenêtre et continuer à dicter. DanyWhere ne redémarre qu’une fois tout téléchargé.",
+      "keepDictatingAtQuit": "Vous pouvez fermer cette fenêtre et continuer à dicter. Une fois tout téléchargé, la {{version}} s’installe quand vous quittez DanyWhere.",
       "waits": "Téléchargé. Une dictée est en cours : DanyWhere redémarre dès que son texte est inséré.",
-      "atNextStart": "Au prochain démarrage seulement",
+      "atNextStart": "Installer au prochain démarrage",
+      "choices": "« {{atNextStart}} » télécharge la {{version}} maintenant et l’installe quand vous quittez DanyWhere. Avec « {{later}} », rien n’est téléchargé.",
       "atQuit": "La version {{version}} est téléchargée et sera installée à la fermeture de DanyWhere.",
       "failed": "Non installée.",
       "keepsRunning": "Votre version {{installed}} continue de fonctionner comme avant.",
-      "tryAgain": "Réessayer",
       "password": "Votre système demande votre mot de passe pendant l’installation, car le paquet est installé pour tous les utilisateurs de cet ordinateur.",
       "homebrew": "Installé avec Homebrew ? Vous pouvez aussi mettre à jour dans le Terminal :",
       "copyCommand": "Copier la commande",
@@ -3944,7 +3998,8 @@
       "packageManager": "Votre système tient cette copie à jour, pas DanyWhere lui-même. Dès que votre gestionnaire de paquets proposera la {{version}}, elle arrivera avec la prochaine mise à jour du système.",
       "gotIt": "Compris",
       "openReleases": "Ouvrir GitHub Releases",
-      "installing": "Installation de {{version}} … DanyWhere redémarre dans un instant."
+      "installing": "Installation de {{version}} … DanyWhere redémarre dans un instant.",
+      "installingAtQuit": "Installation de {{version}} … DanyWhere se ferme ensuite."
     },
     "settings": {
       "checks": {

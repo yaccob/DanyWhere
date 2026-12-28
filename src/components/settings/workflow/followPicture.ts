@@ -6,6 +6,7 @@
  * alone: a circle is the keys that lead to it from rest, a box its circle
  * and the key that moves there. A key renamed is the same key.
  */
+import type { WorkflowEditing } from "@/bindings";
 import type {
   Drawn,
   DrawnAt,
@@ -112,13 +113,30 @@ export const followPicture = (
     }
   };
   const held = (a: DrawnCircle) => a.held.map(now);
+  /** Whether a key does the same at both, or leads to both: a deleted
+   * circle's number and its exits' ids go to the next new one, so these alone
+   * say nothing. */
+  const alike = (a: DrawnCircle, b: DrawnCircle) =>
+    before.boxes.some((one) =>
+      after.boxes.some(
+        (other) =>
+          share(one.exits, other.exits) &&
+          one.on === other.on &&
+          now(one.key) === other.key &&
+          ((one.from === a.number && other.from === b.number) ||
+            (one.to === a.number && other.to === b.number)),
+      ),
+    );
   // The same way from rest first; then, for a circle whose way changed, the
-  // same circle of the workflow with the same keys down.
+  // same circle of the workflow with the same keys down and a key in common.
   pair((a, b) => {
     const way = waysBefore.get(a.number);
     return way !== undefined && way === waysAfter.get(b.number);
   });
-  pair((a, b) => share(a.circles, b.circles) && sameKeys(held(a), b.held));
+  pair(
+    (a, b) =>
+      share(a.circles, b.circles) && sameKeys(held(a), b.held) && alike(a, b),
+  );
 
   const boxes = new Map<number, DrawnBox>();
   const byNumber = new Map(before.states.map((state) => [state.number, state]));
@@ -177,6 +195,58 @@ export const chosenThere = (
   }
   const circle = followed.circles.get(chosen.id);
   return circle ? { kind: "circle", id: circle.id } : null;
+};
+
+/** What the program numbered anew: for each circle and each exit the
+ * workflow had, as a form holds them, what it is called now; `null` where it
+ * is gone. */
+export interface Renumbered {
+  circles: Map<string, string | null>;
+  exits: Map<string, string | null>;
+}
+
+export const renumbered = (
+  before: { drawn: Drawn; editing: WorkflowEditing | null },
+  after: { editing: WorkflowEditing | null },
+  followed: Followed,
+  renamed?: Renamed | null,
+): Renumbered => {
+  const circleNow = (circle: number): number | null => {
+    const was = before.drawn.states.filter((one) =>
+      one.circles.includes(circle),
+    );
+    const is = was.flatMap(({ id }) => followed.circles.get(id) ?? []);
+    if (is.some((one) => one.circles.includes(circle))) return circle;
+    return is[0]?.circles[0] ?? null;
+  };
+  const circles = new Map(
+    (before.editing?.circles ?? []).map((one) => [one, circleNow(one)]),
+  );
+  const exitNow = (id: string): string | null => {
+    const was = before.editing?.exits.find((exit) => exit.id === id);
+    if (!was) return null;
+    const keys = was.keys === renamed?.from ? renamed?.to : was.keys;
+    const from = circles.get(was.from);
+    return (
+      after.editing?.exits.find(
+        (exit) =>
+          exit.from === from &&
+          exit.on === was.on &&
+          (exit.keys === keys || exit.keys === was.keys),
+      )?.id ?? null
+    );
+  };
+  return {
+    circles: new Map(
+      [...circles].map(([was, is]) => [
+        String(was),
+        is === null ? null : String(is),
+      ]),
+    ),
+    exits: new Map(
+      (before.editing?.exits ?? []).map(({ id }) => [id, exitNow(id)]),
+    ),
+  };
 };
 
 /** Whether two choices in one picture are the same part of it. */

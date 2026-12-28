@@ -1025,11 +1025,10 @@ describe("the page Server in the settings window", () => {
 // ../ServerPostProcessing.test.tsx.
 describe("Post-Processing on the Server, on the page Server", () => {
   const NO_SERVER = "No server is set.";
-  const HERE = "The provider set in the profile, from this computer";
-  const FORWARD = "The provider set in the profile, through the server";
+  const HERE = "The configured provider, from this computer";
+  const FORWARD = "The configured provider, through the server";
   const KEEP_TEXT = "Insert the text as dictated";
-  const PROFILE_PROVIDER =
-    "Use the provider set in the profile, with a warning";
+  const PROFILE_PROVIDER = "Use the configured provider, with a warning";
   // The server names its post-processing models by ids; the app has a name
   // for those it could run itself.
   const GEMMA = "gemma-4-12b";
@@ -1752,8 +1751,8 @@ describe("a Sharplight server, on the page Server", () => {
     "A Sharplight server doesn't post-process for DanyWhere yet";
   const GEMMA = "gemma-4-12b";
   const GEMMA_ON_SERVER = "Gemma 4 12B on the server";
-  const HERE = "The provider set in the profile, from this computer";
-  const FORWARD = "The provider set in the profile, through the server";
+  const HERE = "The configured provider, from this computer";
+  const FORWARD = "The configured provider, through the server";
   const POST_PROCESSES_WITH_GEMMA =
     "The server post-processes with: Gemma 4 12B.";
   const MODEL_NOTE =

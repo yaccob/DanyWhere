@@ -17,11 +17,13 @@
 //! - its target ([`Edit::SetTarget`]);
 //! - an exit added ([`Edit::AddExit`]), also into a new circle
 //!   ([`Target::New`]), which is stored only together with a way back to
-//!   rest ([`Edit::Several`], since alone it is a dead end the checks
-//!   refuse), and one removed ([`Edit::RemoveExit`]): a circle that loses
-//!   its last way in goes with every exit that only it reached
-//!   ([`Told::RemovedWith`]), and undo ([`Edit::Replace`] with the
-//!   workflow before) brings it back;
+//!   rest ([`Edit::Several`]; alone it is a dead end, refused but
+//!   where a key is down in it, which is let go of next), and one
+//!   removed ([`Edit::RemoveExit`]), never refused, in any order, the last
+//!   way out of a circle too ([`taken_away`]): a circle that loses its last
+//!   way in goes with every exit that only it reached, and so does what can
+//!   never happen any more ([`Told::RemovedWith`]), and undo
+//!   ([`Edit::Replace`] with the workflow before) brings it back;
 //! - the hold time ([`Edit::SetHoldMs`], [`HOLD_MS_MIN`] to
 //!   [`HOLD_MS_MAX`]) and an exit's own ([`Edit::SetExitMs`]);
 //! - the workflow's two defaults of its own (W11): whether earlier
@@ -59,11 +61,12 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::checks::{check, errors, CheckContext, Problem};
+use super::checks::{check, CheckContext, Problem};
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
 use super::stored::NotedInProfiles;
+use crate::end_keys::EndChoice;
 use crate::key_sides::identical_press;
 
 /// The shortest hold time the page takes.
@@ -207,8 +210,9 @@ pub enum Told {
     Changed,
     /// Nothing changed.
     Unchanged,
-    /// The change is in, and these circles went with the exits only they
-    /// reached (undo brings them back).
+    /// The change is in, and with it went these circles, with the exits only
+    /// they reached, and the exits that can never happen any more (undo
+    /// brings them back).
     RemovedWith {
         circles: Vec<u32>,
         exits: Vec<String>,
@@ -262,26 +266,19 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     change(&mut changed, edit, &mut news)?;
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
     let before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
-    let pruned_exits = prune(&mut changed);
+    let mut pruned_exits = prune(&mut changed);
+    let over = taken_away::never_again(workflow, &mut changed, edit, &context.checks);
+    let along = !over.is_empty();
+    pruned_exits.extend(over);
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
     let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
     let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
 
-    let had: Vec<Problem> = errors(&check(workflow, &context.checks))
-        .into_iter()
-        .cloned()
-        .collect();
-    let problems = check(&changed, &context.checks);
-    let brought: Vec<&Problem> = errors(&problems)
-        .into_iter()
-        .filter(|problem| !had.contains(problem))
-        .collect();
-    if !brought.is_empty() {
-        let mut codes: Vec<&str> = brought.iter().map(|problem| problem.code()).collect();
-        codes.dedup();
-        return Err(Refused::new(format!("breaks:{}", codes.join(","))));
+    if let Some(impossible) = super::impossible::brought(workflow, &changed, edit) {
+        return Err(Refused::new(impossible));
     }
+    taken_away::refused_by_the_checks(workflow, &changed, edit, along, &context.checks)?;
     if let Err(unnamed) = nameable(&changed, context.lists) {
         if nameable(workflow, context.lists).is_ok() {
             return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
@@ -385,7 +382,8 @@ pub fn bare(workflow: &Workflow) -> Workflow {
 /// nothing, and the workflow doesn't run); else by the exit's id in
 /// `lists`, or the one of the exit it was added like. An exit out of a
 /// circle without a recording that starts one without either starts under a
-/// binding of its own.
+/// binding of its own, and one that ends a recording like no other is an end
+/// of its own ([`own_end`]).
 pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> {
     let noted = noted_origins(workflow);
     let listed = |origin: &Origin| lists.origins.values().any(|other| other == origin);
@@ -403,6 +401,7 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
                 binding_id: decide::own_binding(exit),
             })
         };
+        let own = || own_start().or_else(|| own_end::of(exit, &idle));
         // An exit's own note decides, readable here or not; the note of
         // the exit it is like only where it has none of its own.
         let own_noted = noted_at_all(workflow, &exit.id, None);
@@ -412,21 +411,21 @@ pub fn origins_of(workflow: &Workflow, lists: &Made) -> HashMap<String, Origin> 
             } else {
                 like.and_then(|like| noted.get(like))
             } {
-                Some(origin) if listed(origin) || own_start().as_ref() == Some(origin) => {
+                Some(origin) if listed(origin) || own().as_ref() == Some(origin) => {
                     Some(origin.clone())
                 }
                 Some(_) => None,
                 // A note this build can't read (a newer build's kind)
                 // stands for nothing, not for a start of its own.
                 None if noted_at_all(workflow, &exit.id, like) => None,
-                None => own_start(),
+                None => own(),
             },
             None => lists
                 .origins
                 .get(&exit.id)
                 .or_else(|| like.and_then(|like| lists.origins.get(like)))
                 .cloned()
-                .or_else(own_start),
+                .or_else(own),
         };
         if let Some(origin) = origin {
             origins.insert(exit.id.clone(), origin);
@@ -606,6 +605,7 @@ pub fn carried_out(
             continue;
         };
         let refused = |kind: &str| Err(format!("{kind}:{}", exit.id));
+        let own = matches!(origin, Origin::Ends(EndChoice::OfBox(_)));
         let frame = frame_of(exit);
         let phase = phases.get(&exit.from);
         let listed = lists.workflow.exits.iter().any(|listed| {
@@ -613,7 +613,7 @@ pub fn carried_out(
                 && listed_phases.get(&listed.from) == phase
                 && frame_of(listed) == frame
         });
-        if !listed {
+        if !listed && !(own && own_end::is_framed(exit)) {
             return refused("steps-not-carried-out");
         }
         // What delivers comes after everything else.
@@ -1052,6 +1052,8 @@ fn prune(workflow: &mut Workflow) -> Vec<String> {
 }
 
 pub mod of_end;
+pub(crate) mod own_end;
+pub(super) mod taken_away;
 
 #[cfg(test)]
 mod tests;

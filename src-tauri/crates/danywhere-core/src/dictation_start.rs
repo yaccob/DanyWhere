@@ -19,6 +19,7 @@ use crate::delivery::InputSourceHold;
 use crate::dictation_flow::after_start_sound::StartSound;
 use crate::insertion::InputMethod;
 use crate::notices::NoticeCode;
+use crate::preview_hint::PreviewHint;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
 use crate::workflow::stored::check_names::End;
@@ -310,6 +311,16 @@ impl TappedPlan {
             context: self.sends_collected,
         }
     }
+
+    /// The same where the text goes to no language model.
+    pub fn to_nobody(self) -> Self {
+        Self {
+            post_process: false,
+            sends_context: false,
+            sends_collected: false,
+            ..self
+        }
+    }
 }
 
 /// What a recording started with `binding_id` expects once it counts as
@@ -452,6 +463,12 @@ pub trait StartModel {
     fn previews_beside_model(&self, _settings: &AppSettings) -> bool {
         false
     }
+    /// DanyWhere: what the overlay says of a dictation with `settings` that
+    /// shows no words only because the preview's model isn't downloaded
+    /// (`preview_hint`). Nothing by default.
+    fn preview_hint(&self, _settings: &AppSettings) -> Option<PreviewHint> {
+        None
+    }
     /// Starts the worker that decodes the recording while it runs, with the
     /// dictation's `settings`.
     fn start_stream(&self, settings: &AppSettings);
@@ -510,6 +527,11 @@ pub trait StartReport: Send + Sync {
     /// while the expected end sends them (`goes`), crossed out otherwise
     /// (`collected_pill`).
     fn collected_context(&self, goes: crate::collected_pill::Goes);
+    /// DanyWhere: why the recording that starts shows no words, if the
+    /// overlay is to say so, or nothing; `settings` are the dictation's.
+    /// Before [`overlay`](Self::overlay), which then has the room at once.
+    /// Nothing again where the recording then doesn't begin.
+    fn preview_hint(&self, _settings: &AppSettings, _hint: Option<PreviewHint>) {}
     fn overlay(&self, overlay: StartOverlay);
     /// The microphone delivers: the overlay stops arming.
     fn ready(&self);
@@ -657,6 +679,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     );
     ports.report.context_bubble(plan.sends_context);
     ports.report.collected_context(plan.goes());
+    tell_preview_hint(&plan, settings, ports);
     ports.report.overlay(plan.overlay);
     // DanyWhere: after the overlay, which it takes the place of; nothing of
     // the start shows on the overlay after it (the cues only arm it).
@@ -724,6 +747,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                 // coordinator's thread, after this start.
                 if !ports.microphone.is_recording() {
                     debug!("The recording stopped while it started");
+                    ports.report.preview_hint(settings, None);
                     if muted {
                         ports.report.unmute();
                     }
@@ -745,6 +769,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
                     detail: failure.detail,
                     origin: failure.origin,
                 });
+                ports.report.preview_hint(settings, None);
                 StartOutcome::RecordingFailed
             }
         };
@@ -753,6 +778,17 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
         start_time.elapsed()
     );
     outcome
+}
+
+/// DanyWhere: tells the overlay why the recording that starts shows no words
+/// (`preview_hint`), asked only where it gets the pill without them: a Live
+/// panel shows words.
+fn tell_preview_hint(plan: &StartPlan, settings: &AppSettings, ports: &StartPorts) {
+    let hint = match plan.overlay {
+        StartOverlay::Recording => ports.model.preview_hint(settings),
+        StartOverlay::Streaming | StartOverlay::Hidden => None,
+    };
+    ports.report.preview_hint(settings, hint);
 }
 
 /// DanyWhere: a dictation started secretly by a hold shortcut's
@@ -856,6 +892,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     );
     ports.report.context_bubble(plan.sends_context);
     ports.report.collected_context(plan.goes());
+    tell_preview_hint(&plan, settings, ports);
     ports.report.overlay(plan.overlay);
     if let Some(notice) = said_at_start {
         ports.report.notice(notice);
@@ -881,6 +918,9 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
             {
                 ports.session.keep_input_source(hold);
             }
+            if !ports.microphone.is_recording() {
+                ports.report.preview_hint(settings, None);
+            }
             // Last: the microphone may have delivered long ago, and its
             // cues follow everything else, as at a start.
             StartOutcome::Recording(give_cues_when_ready(
@@ -903,6 +943,8 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
                 detail: failure.detail,
                 origin: failure.origin,
             });
+            // The coordinator reports no phase that would take it back.
+            ports.report.preview_hint(settings, None);
             StartOutcome::RecordingFailed
         }
     }

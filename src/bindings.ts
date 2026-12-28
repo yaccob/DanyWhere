@@ -1455,7 +1455,9 @@ async changeLongFormChunkingSetting(enabled: boolean) : Promise<Result<null, str
  * names `spoken_languages`, gets no words from the preview's model beside
  * its own (`live_preview`), for the row of the setting to say; `None` when
  * it does. The languages are the ones of the page the row is on (the
- * defaults or a profile), which need not be the ones in use.
+ * defaults or a profile), which need not be the ones in use; the model is
+ * the one in use, which says whether a server shows its words or this
+ * computer has to.
  */
 async getLivePreviewUnavailable(selectedLanguage: string, spokenLanguages: string[]) : Promise<PreviewUnavailable | null> {
     return await TAURI_INVOKE("get_live_preview_unavailable", { selectedLanguage, spokenLanguages });
@@ -2084,10 +2086,19 @@ async endRecordingInsertingOnly() : Promise<void> {
 },
 /**
  * DanyWhere: the overlay's "Insert" while a language model's answer is
- * waited for: the text goes in as it was recognized, without the answer.
+ * waited for, offered as `turn` (`InsertNowOffered`): the text goes in as it
+ * was recognized, without the answer.
  */
-async insertWithoutWaiting() : Promise<void> {
-    await TAURI_INVOKE("insert_without_waiting");
+async insertWithoutWaiting(turn: number) : Promise<void> {
+    await TAURI_INVOKE("insert_without_waiting", { turn });
+},
+/**
+ * DanyWhere: the overlay's "Insert" while a recording runs that no key ends
+ * with its text, offered as `turn` (`RecordingInsertOffered`): the recording
+ * ends and its text goes in as it was spoken, to no language model.
+ */
+async insertRecording(turn: number) : Promise<void> {
+    await TAURI_INVOKE("insert_recording", { turn });
 },
 async isPortable() : Promise<boolean> {
     return await TAURI_INVOKE("is_portable");
@@ -3205,6 +3216,18 @@ async getRecordingStorageUsage() : Promise<Result<RecordingStorageUsage, string>
 }
 },
 /**
+ * DanyWhere: what the storage limit `limit` would delete now, for the
+ * question before it is chosen; deletes nothing.
+ */
+async countRecordingsOverLimit(limit: RecordingStorageLimit) : Promise<Result<RecordingsOverLimit, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_recordings_over_limit", { limit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Set how much space recordings may take, and apply it right away.
  */
 async updateRecordingStorageLimit(limit: RecordingStorageLimit) : Promise<Result<null, string>> {
@@ -3479,7 +3502,9 @@ overlayReady: OverlayReady,
 ownSelectionAsked: OwnSelectionAsked,
 placeAsked: PlaceAsked,
 postProcessSignInFinished: PostProcessSignInFinished,
+previewHintChanged: PreviewHintChanged,
 quitAsked: QuitAsked,
+recordingInsertOffered: RecordingInsertOffered,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
 restartNowChanged: RestartNowChanged,
@@ -3538,7 +3563,9 @@ overlayReady: "overlay-ready",
 ownSelectionAsked: "own-selection-asked",
 placeAsked: "place-asked",
 postProcessSignInFinished: "post-process-sign-in-finished",
+previewHintChanged: "preview-hint-changed",
 quitAsked: "quit-asked",
+recordingInsertOffered: "recording-insert-offered",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
 restartNowChanged: "restart-now-changed",
@@ -3977,8 +4004,9 @@ server_post_processing_fallback?: ServerFallback;
  * (`server_model_choice::model_to_choose`; the user's 298 b, point 1).
  * Set by every sign-in to that server, and in a store from before there
  * was one, so an app that dictated on this computer although it was
- * signed in moves over once; cleared once the person dictates with a
- * model the server writes, or chose a model themselves.
+ * signed in moves over once. One for all layers: cleared once the model
+ * of each is one the server writes or one the person chose since
+ * (`server_model_choice::switch_settled`).
  */
 server_model_switch_due?: boolean; 
 /**
@@ -3990,10 +4018,19 @@ server_model_switch_due?: boolean;
  * model in use is the one noted for the layer it comes from and a
  * Sharplight server offers it, the app doesn't replace it, even where
  * the server lacks one of the person's languages with it
- * (`server_model_choice::model_to_choose`). A model the app chose by
- * itself never lands here.
+ * (`server_model_choice::model_to_choose`), nor does a switch still due
+ * replace one noted here: a sign-in forgets the models with files here.
+ * A model the app chose by itself never lands here.
  */
 speech_models_chosen_by_person?: Partial<{ [key in string]: string }>; 
+/**
+ * DanyWhere: the Sharplight server the person signed in to last, by
+ * its host, also after they signed out (`server_model_choice::signed_in`):
+ * signing in there again moves nothing. Empty while nobody has signed
+ * in, and in a store from before this was noted
+ * (`server_model_choice::signed_in_before`).
+ */
+signed_in_server?: string; 
 /**
  * DanyWhere: whether the one-time offer to dictate on DanyWhere's
  * server was shown (`server_offer`; the user's 298 b, point 2). A new
@@ -4503,6 +4540,20 @@ export type CircleSign = { kind: "rest" } | { kind: "named"; name: string } |
  */
 { kind: "unnumbered" }
 /**
+ * A circle of the drawing in which a recording runs that no key ends with
+ * its text.
+ */
+export type CircleWithoutEnd = { 
+/**
+ * The index of the state in the drawing.
+ */
+state: number; 
+/**
+ * The commands from outside that end it there with its text, by their
+ * names in the workflow; none where none does.
+ */
+commands: string[] }
+/**
  * The circles of a layer's workflow whose number is asked for.
  */
 export type CirclesToNumber = { 
@@ -4739,7 +4790,12 @@ prompts?: PromptOrderEntry[];
  * it was gone, in that order: its part of them comes back with it. The
  * window adds them.
  */
-taken?: TakenValues[] }
+taken?: TakenValues[]; 
+/**
+ * The switch to a server's speech model was due
+ * (`server_model_choice`), so it is again for a model of its own.
+ */
+server_model_switch_due?: boolean }
 /**
  * A deleted prompt, with what [`restore`] needs to put it back.
  */
@@ -5810,7 +5866,7 @@ apps?: ChosenApp[];
  * `title` finds. Empty: none is chosen.
  */
 windows?: ChosenWindow[] }
-export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
+export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number; saved: boolean }
 /**
  * One version of an entry's text.
  */
@@ -6002,9 +6058,10 @@ added: boolean;
 connected: boolean }
 /**
  * DanyWhere: whether the overlay offers "Insert" while a dictation waits for
- * a language model's answer (`danywhere_core::insert_now`).
+ * a language model's answer (`danywhere_core::insert_now`). Two may arrive in
+ * the wrong order: the one with the higher `turn` holds, and a click names it.
  */
-export type InsertNowOffered = { offered: boolean }
+export type InsertNowOffered = { offered: boolean; turn: number }
 /**
  * Why loading or installing an update failed, in the reasons a person can
  * act on. The window says each in the words it has for a failed look
@@ -6132,6 +6189,32 @@ export type KeyConflictChoice =
  * Keep the stored key and import the profile.
  */
 "keep"
+/**
+ * A key that can be down in a state.
+ */
+export type KeyDownAt = { 
+/**
+ * The combination as the exit writes it whose press put it down.
+ */
+keys: string; 
+/**
+ * The main key of `keys`: the key that goes up.
+ */
+main_key: string; 
+/**
+ * Whether it is down on every way there; else only on some.
+ */
+always: boolean; 
+/**
+ * Whether its hold time has passed already on every way there on which
+ * it is down: it can't be held a second time.
+ */
+held: boolean; 
+/**
+ * Whether anybody can press its main key there: not where it is down on
+ * every way there, by this combination or by others.
+ */
+pressable: boolean }
 /**
  * What the overlay says for a moment.
  */
@@ -6278,6 +6361,24 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
+/**
+ * One state, rest among them, with the keys down in it.
+ */
+export type KeysAt = { 
+/**
+ * The state's number in the workflow; 0 is rest.
+ */
+circle: number; phase: StatePhase; 
+/**
+ * The keys that are down there on some way at least, in the order the
+ * exits name them; empty where none can be.
+ */
+down: KeyDownAt[]; 
+/**
+ * Whether some row of steps leads from there to rest, however the state
+ * was come to.
+ */
+leads_to_rest: boolean }
 /**
  * An app History's entries were dictated in.
  */
@@ -7249,7 +7350,13 @@ suitable: boolean;
 /**
  * One per language of the user, in their order.
  */
-languages: OfferedLanguage[] }
+languages: OfferedLanguage[]; 
+/**
+ * For a model too large for this computer, what it needs and what
+ * there is ([`LocalModelOffer::count_shortages`]); `None` for one that
+ * fits, that only lacks disk space, or whose lack no numbers show.
+ */
+shortage: Shortage | null }
 /**
  * What OpenRouter said about the key of its sign-in (`GET /api/v1/key`).
  */
@@ -7341,7 +7448,14 @@ own?: string[];
 /**
  * Entries of the defaults the profile switched off, by id.
  */
-off?: string[] }
+off?: string[]; 
+/**
+ * Entries the profile had switched off when the defaults lost them, by
+ * id. Nothing follows from them until an undo brings one back to the
+ * defaults, which stays switched off here then ([`had_off`]); one the
+ * defaults get otherwise is the profile's too.
+ */
+gone: string[] }
 /**
  * DanyWhere: "Add to Text" or "Add to Context" was pressed with the window
  * labelled `window` in front, which answers with `answer_own_selection` and
@@ -7641,6 +7755,19 @@ export type PostProcessSignInFinished = { provider: SignInProvider; ok: boolean;
  */
 free_tier: boolean | null }
 /**
+ * The preview's model is missing, so the recording shows no words.
+ */
+export type PreviewHint = { 
+/**
+ * The model's name, as the settings and the models' page call it.
+ */
+model: string }
+/**
+ * DanyWhere: why the recording shows no words, as the overlay says it
+ * (`danywhere_core::preview_hint`); none: nothing any more.
+ */
+export type PreviewHintChanged = { hint: PreviewHint | null }
+/**
  * The provider and model an imported profile would post-process with.
  */
 export type PreviewPostProcess = { provider_id: string; model: string }
@@ -7739,7 +7866,14 @@ own?: string[];
  * Per list field (`profile_layers::LIST_FIELDS`), the entries this
  * profile changed or added and the defaults' entries it switched off.
  */
-own_entries?: Partial<{ [key in string]: OwnEntries }> }
+own_entries?: Partial<{ [key in string]: OwnEntries }>; 
+/**
+ * Of an imported profile, the ids of the one it was exported from and
+ * of those that one came from, the nearest first: undoing a change of
+ * the defaults made before the import takes back here what it takes
+ * back there (`workflow::stored::noted_own`).
+ */
+came_from: string[] }
 /**
  * A field of [`ProfileValues`]: its serde name and how it couples.
  */
@@ -8095,6 +8229,12 @@ shortcut: string;
  */
 prompt_id?: string }
 /**
+ * DanyWhere: whether the overlay offers "Insert" while a recording runs that
+ * no key ends with its text where it is (`danywhere_core::offered_recording`):
+ * the number of the offer, which a click names; none: no more.
+ */
+export type RecordingInsertOffered = { turn: number | null }
+/**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */
 export type RecordingPhase = 
@@ -8179,6 +8319,20 @@ total_bytes: number;
  */
 protected_bytes: number }
 /**
+ * What a storage limit would delete now, for the question before it is
+ * chosen.
+ */
+export type RecordingsOverLimit = { 
+/**
+ * How many recordings go; each entry has one, and the audio of its
+ * spoken instruction goes with it.
+ */
+recordings: number; 
+/**
+ * When the oldest of them was made (Unix seconds); `None`: none goes.
+ */
+oldest: number | null }
+/**
  * A version's note as it is shown.
  */
 export type ReleaseNoteText = { 
@@ -8259,6 +8413,10 @@ words: RemovedWord[];
  * list as it was then.
  */
 followed: FollowedWords | null }
+/**
+ * The person's choice in the defaults before a change and after it.
+ */
+export type ReplacedNote = { before: string | null; after: string | null }
 /**
  * The changed workflows a change replaces, and the profiles it leaves
  * without a workflow of their own.
@@ -9203,6 +9361,22 @@ export type Sheet = {
  * The title the person gave it; empty for none.
  */
 title?: string; text?: string }
+/**
+ * Why a model is too large for this computer, in numbers.
+ */
+export type Shortage = { 
+/**
+ * The memory the model needs.
+ */
+need_bytes: number; 
+/**
+ * What this computer has for it; `None` when nothing counted that.
+ */
+have_bytes: number | null; 
+/**
+ * Both speak of graphics memory.
+ */
+graphics: boolean }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
  * DanyWhere: why the shortcuts didn't do what the window asked of them (a
@@ -9445,6 +9619,40 @@ export type StartPage =
  */
 "last_shown"
 /**
+ * What records in a state.
+ */
+export type StatePhase = 
+/**
+ * Nothing.
+ */
+"idle" | 
+/**
+ * The microphone, and nothing shows it yet.
+ */
+"secret" | 
+/**
+ * The text.
+ */
+"text" | 
+/**
+ * The spoken instruction.
+ */
+"instruction"
+/**
+ * A state of the drawing no key leads back to rest from.
+ */
+export type StateWithoutRest = { 
+/**
+ * Its index in the drawing.
+ */
+state: number; 
+/**
+ * The index of the state where an exit to rest can be added that leads
+ * it back: itself, else the nearest it leads to; none where the page
+ * can add none.
+ */
+mend: number | null }
+/**
  * Something a step does that an import takes only with the person's
  * consent, as the value the dialog showed.
  */
@@ -9581,6 +9789,21 @@ export type StreamWorkKind = "transcribing" | "polishing"
  */
 export type Subscription = "chatgpt" | "claude" | "google" | "huggingface" | "ollama" | "none"
 /**
+ * What a change that took a layer's speech model away needs for "Undo"
+ * beside the model ([`crate::profile_layers::taken_back`]). A profile's
+ * note stays when it loses its model, and is of it again once it is back.
+ */
+export type TakenChoice = { 
+/**
+ * The switch was due, so it is again for a model that comes back.
+ */
+due: boolean; 
+/**
+ * The person's choice in the defaults before the change, and the one
+ * the change left.
+ */
+defaults: ReplacedNote | null }
+/**
  * A value, or an entry of a list, a change left another way.
  */
 export type TakenItem = { scope: Scope; field: string; entry: string | null; before: Held; after: Held; 
@@ -9598,7 +9821,12 @@ export type TakenValues = { items: TakenItem[]; orders: ListOrder[]; workflows: 
  * ([`NotedOwn`]): a workflow stored as one a person changed, or one a
  * profile that followed got. It goes with the change.
  */
-noted?: JsonValue | null }
+noted?: JsonValue | null; 
+/**
+ * Whose choice the speech model was, where it took one away
+ * (`server_model_choice`).
+ */
+model_choice?: TakenChoice | null }
 /**
  * A workflow of its own a layer lost by a change, or has another way since.
  */
@@ -9726,8 +9954,9 @@ export type Told =
  */
 { kind: "unchanged" } | 
 /**
- * The change is in, and these circles went with the exits only they
- * reached (undo brings them back).
+ * The change is in, and with it went these circles, with the exits only
+ * they reached, and the exits that can never happen any more (undo
+ * brings them back).
  */
 { kind: "removed_with"; circles: number[]; exits: string[] }
 /**
@@ -9914,14 +10143,16 @@ export type UpdateLoad =
  */
 { state: "idle" } | 
 /**
- * The updater asks which version is the newest.
+ * The updater asks which version is the newest; what it finds is
+ * installed `when`.
  */
-{ state: "looking" } | 
+{ state: "looking"; when: InstallWhen } | 
 /**
  * The package of `version` comes in: `received_kb` so far, `percent`
- * where the server said its size.
+ * where the server said its size. `when` it is installed may still
+ * change while it loads.
  */
-{ state: "loading"; version: string; received_kb: number; percent: number | null } | 
+{ state: "loading"; version: string; received_kb: number; percent: number | null; when: InstallWhen } | 
 /**
  * The package of `version` is here and checked; with
  * [`InstallWhen::AtQuit`] it waits for the person's Quit.
@@ -9935,14 +10166,15 @@ export type UpdateLoad =
  */
 { state: "waiting_for_dictation"; version: string; installed: boolean } | 
 /**
- * The new version's files take the old one's place.
+ * The new version's files take the old one's place; with
+ * [`InstallWhen::AtQuit`] DanyWhere quits after it.
  */
-{ state: "installing"; version: string } | 
+{ state: "installing"; version: string; when: InstallWhen } | 
 /**
- * DanyWhere ends and starts again as `version`, or quits with it
- * installed.
+ * DanyWhere ends and starts again as `version`, or, with
+ * [`InstallWhen::AtQuit`], quits with it installed.
  */
-{ state: "restarting"; version: string } | 
+{ state: "restarting"; version: string; when: InstallWhen } | 
 /**
  * The newest version is `found`, not `shown`, the one whose notes the
  * person read before asking: nothing was loaded, so that the window
@@ -10546,6 +10778,10 @@ circles: number[];
  */
 circle_names: CircleName[]; exits: EditableExit[]; 
 /**
+ * Every circle, rest included, with the keys down in it.
+ */
+keys_at: KeysAt[]; 
+/**
  * The workflow's defaults of its own as they are, and as the factory
  * has them.
  */
@@ -10747,6 +10983,18 @@ unreached_states: number[];
  * to. Drawn grey.
  */
 unreached_transitions: number[]; 
+/**
+ * The states of [`Self::diagram`] in which a recording runs that no key
+ * ends with its text here: "Insert" on the overlay and in the tray's
+ * menu does ([`super::without_end`]).
+ */
+without_end: CircleWithoutEnd[]; 
+/**
+ * The states of [`Self::diagram`] no key that comes to DanyWhere here
+ * leads back to rest from, also over others ([`super::dead_ends`]), each
+ * with where an exit can be added that does ([`super::mend`]).
+ */
+no_way_to_rest: StateWithoutRest[]; 
 /**
  * The entries of the lists left out, in the lists' order.
  */

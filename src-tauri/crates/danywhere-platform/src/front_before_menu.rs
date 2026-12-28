@@ -7,30 +7,58 @@
 //! itself: nothing is noted or done there.
 
 use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+/// Whether the tray's menu takes the focus from the window in front, which is
+/// noted only then.
+pub const MENU_TAKES_THE_FOCUS: bool = cfg!(target_os = "windows");
+
+/// How long a window noted counts without another look: an earlier
+/// dictation's may be long out of use. Offers of dictations that overlap
+/// follow each other sooner, also under an open menu.
+const KEPT: Duration = Duration::from_secs(4);
 
 /// The window noted last; the app keeps one in its state.
 #[derive(Default)]
-pub struct FrontBeforeMenu(Mutex<Option<isize>>);
+pub struct FrontBeforeMenu(Mutex<Noted>);
+
+#[derive(Default)]
+struct Noted {
+    window: Option<isize>,
+    looked: Option<Instant>,
+}
+
+impl Noted {
+    /// A look at `now` that found `in_front`; `None`: the menu's own window
+    /// or a part of the system's shell, which leaves the window noted before.
+    fn look(&mut self, now: Instant, in_front: Option<isize>) {
+        let old = self
+            .looked
+            .is_none_or(|looked| now.saturating_duration_since(looked) > KEPT);
+        if old {
+            self.window = None;
+        }
+        self.looked = Some(now);
+        self.window = in_front.or(self.window);
+    }
+}
 
 impl FrontBeforeMenu {
-    /// Forgets the window noted for an earlier dictation: it may have been
-    /// in front an hour ago.
-    pub fn forget(&self) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
-    }
-
     /// Notes the window in front, unless it is the taskbar's or another
     /// part of the system's shell, or the menu's own.
     pub fn note(&self) {
-        if let Some(window) = platform::window_worked_in() {
-            *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(window);
-        }
+        let in_front = platform::window_worked_in();
+        self.noted().look(Instant::now(), in_front);
+    }
+
+    fn noted(&self) -> std::sync::MutexGuard<'_, Noted> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Brings the window noted last to the front again, unless a window
     /// one works in is in front already.
     pub fn give_back(&self) {
-        let noted = self.0.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let noted = self.noted().window.take();
         if let Some(window) = noted {
             if platform::window_worked_in().is_none() && !platform::bring_to_front(window) {
                 log::warn!("The window in front before the tray's menu didn't come back");
@@ -82,5 +110,32 @@ mod platform {
 
     pub fn bring_to_front(_window: isize) -> bool {
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_window_noted_stays_under_the_menu_and_not_for_a_later_dictation() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut noted = Noted::default();
+        noted.look(at(0), Some(1));
+        // The menu opens, the offer passes to another dictation meanwhile.
+        noted.look(at(25), None);
+        noted.look(at(1_100), None);
+        assert_eq!(noted.window, Some(1));
+        // Longer open than a window is kept, looked at all the time.
+        for ms in (1_200..9_000).step_by(1_000) {
+            noted.look(at(ms), None);
+        }
+        assert_eq!(noted.window, Some(1));
+        noted.look(at(9_100), Some(2));
+        assert_eq!(noted.window, Some(2));
+        // The next dictation's, whose menu is open already.
+        noted.look(at(14_200), None);
+        assert_eq!(noted.window, None);
     }
 }

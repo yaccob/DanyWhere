@@ -1064,6 +1064,7 @@ impl FakePorts {
     /// DanyWhere: Escape, now: the dictation is cancelled from here on.
     pub fn cancel(&self) {
         self.0.cancelled.store(true, Ordering::SeqCst);
+        self.0.insert.cancel();
     }
 
     /// The next dictation goes as `script` says, with the same History.
@@ -1984,6 +1985,7 @@ impl Session for FakePorts {
     fn finished(&self) {
         let _visit = self.0.whereabouts.enter("finished");
         self.record(Event::Finished);
+        self.0.insert.finished();
         if let Some(coordinator) = self.coordinator() {
             coordinator.notify_processing_finished();
         }

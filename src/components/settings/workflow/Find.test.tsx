@@ -43,6 +43,7 @@ import {
   panelOpen,
   pressEscape,
 } from "@/test/workflowPanels";
+import { drawnAlone, standing } from "@/test/workflowWays";
 import { WorkflowSettings } from "./WorkflowSettings";
 import stored from "./testdata/views.json";
 
@@ -204,7 +205,7 @@ const stands = () => frame().querySelectorAll("[data-stands]").length;
 const marks = () => screen.getByTestId("workflow-marks");
 const field = () =>
   screen.getByRole("combobox", {
-    name: "Key, step, prompt or circle",
+    name: "Key, step, prompt or state",
   }) as HTMLInputElement;
 const entries = () =>
   [...document.querySelectorAll<HTMLElement>("[data-finds]")].map(
@@ -312,19 +313,19 @@ test("the list has every circle and box, and what is typed makes it shorter: by 
   );
   // A circle by its number: it, its boxes, then what leads there, and "1"
   // is neither 10 nor 11.
-  for (const text of ["circle 4", "4", "4 cir"]) {
+  for (const text of ["state 1", "1", "1 sta"]) {
     const four = await typed(text);
-    expect(four[0].startsWith("Circle 4:")).toBe(true);
-    expect(four.slice(1, 3).every((one) => one.includes("circle 4 →"))).toBe(
+    expect(four[0].startsWith("State 1:")).toBe(true);
+    expect(four.slice(1, 3).every((one) => one.includes("state 1 →"))).toBe(
       true,
     );
-    expect(four.slice(3).every((one) => one.includes("→ circle 4"))).toBe(true);
+    expect(four.slice(3).every((one) => one.includes("→ state 1"))).toBe(true);
     expect(four.length).toBe(4);
   }
-  expect((await typed("1")).some((one) => /circle 1[01]/i.test(one))).toBe(
+  expect((await typed("1")).some((one) => /state 1[01]/i.test(one))).toBe(
     false,
   );
-  expect((await typed("circle 11"))[0].startsWith("Circle 11:")).toBe(true);
+  expect((await typed("state 11"))[0].startsWith("State 11:")).toBe(true);
   expect(callsOf("editWorkflow").length).toBe(0);
 });
 
@@ -386,12 +387,12 @@ test("arrows and Enter lead to a box: the keys are in the picture, it is marked 
   expect(y).toBeLessThan(300);
   // From there the arrows go on.
   await key("ArrowLeft");
-  expect(sentence()?.startsWith("Circle")).toBe(true);
+  expect(sentence()?.startsWith("State")).toBe(true);
 });
 
 test("a click leads there too: the pointer that lay on the list takes the mark away only by a key or a press", async () => {
   await show();
-  await find("circle 4");
+  await find("state 1");
   const box = marks().querySelector("[data-box]")!;
   const at = (name: string) =>
     ((Number(box.getAttribute(name)) + 5) *
@@ -408,11 +409,11 @@ test("a click leads there too: the pointer that lay on the list takes the mark a
   });
   await press(document.querySelector("[data-finds]")!);
   expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
-  expect(sentence()?.startsWith("Circle 4:")).toBe(true);
-  const strong = () =>
-    [...document.querySelectorAll("[data-testid=workflow-strong-lines]")].map(
-      (one) => one.outerHTML,
-    );
+  expect(sentence()?.startsWith("State 1:")).toBe(true);
+  const strong = () => {
+    const now = standing();
+    return now ? [now] : [];
+  };
   const lines = strong();
   expect(lines.length).toBe(1);
   // The browser says where the pointer is, now that nothing lies over the
@@ -447,11 +448,11 @@ test("the field open at another box closes, and what was typed in it is stored",
     ok({ told: { kind: "changed" as const }, undo: null as never }),
   );
   await act(async () => panelButton("find").focus());
-  await find("circle 2");
+  await find("state 2");
   expect(JSON.stringify(callsOf("editWorkflow"))).toContain("450");
   await key("Enter");
   expectSame(screen.queryByTestId("workflow-field"), null);
-  expect(sentence()?.startsWith("Circle 2:")).toBe(true);
+  expect(sentence()?.startsWith("State 2:")).toBe(true);
 });
 
 for (const keyboard of ["tauri", "handy_keys"] as const) {
@@ -474,7 +475,7 @@ for (const keyboard of ["tauri", "handy_keys"] as const) {
 
   test(`a key pressed leaves its boxes, with the shortcuts off only until then (${keyboard})`, async () => {
     await show("factory-macos", { keyboard });
-    await find("circle");
+    await find("state");
     expect(off).toBe(0);
     await pressKey();
     expect([off, listens(), keyCaptureRuns()]).toEqual([1, true, true]);
@@ -628,7 +629,7 @@ test("the key that cancels a recording is named", async () => {
   await find();
   await pressKey();
   await typeKeys("ControlLeft", "ShiftLeft", "KeyK");
-  expect(said()).toContain("⌃⇧K cancels the recording, in every circle.");
+  expect(said()).toContain("⌃⇧K cancels the recording, in every state.");
   expect(said()).not.toContain("No box");
 });
 
@@ -638,10 +639,10 @@ test("a workflow that can't be changed here is searched as well", async () => {
   await key("f", { code: "KeyF" });
   await frames();
   await act(async () => {
-    fireEvent.change(field(), { target: { value: "circle 7" } });
+    fireEvent.change(field(), { target: { value: "state 7" } });
   });
   await key("Enter");
-  expect(sentence()?.startsWith("Circle 7:")).toBe(true);
+  expect(sentence()?.startsWith("State 7:")).toBe(true);
   expect(inPicture()).toBe(true);
 });
 
@@ -659,8 +660,7 @@ test("on macOS, where the page takes Tab's step itself, the last button of the w
   expect(name()).toBe("Press a Key");
 });
 
-const picture = () =>
-  screen.getByTestId("workflow-svg").querySelector("svg")!.outerHTML;
+const picture = drawnAlone;
 const drawnAgain = async (before: string) => {
   await waitFor(() => expect(picture() === before).toBe(false), {
     timeout: 20_000,
@@ -688,13 +688,13 @@ test("a workflow that changes while the list is open leaves the mark, what is ty
   await drawnAgain(before);
   expect([panelOpen(), field().value]).toEqual([true, "release"]);
   expect(document.activeElement === field()).toBe(true);
-  const plain = (text: string) => text.replace(/circle \d+/g, "circle");
+  const plain = (text: string) => text.replace(/state \d+/g, "state");
   expect(plain(activeEntry())).toBe(plain(taken));
   expect(entries().indexOf(activeEntry())).not.toBe(index);
   const marked = activeEntry();
   await key("Enter");
   expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
-  expect(sentence()).toContain(/circle \d+/.exec(marked)![0]);
+  expect(sentence()).toContain(/state \d+/.exec(marked)![0]);
 });
 
 for (const keyboard of ["tauri", "handy_keys"] as const)

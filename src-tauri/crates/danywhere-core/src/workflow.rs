@@ -120,20 +120,26 @@
 mod checks;
 mod circle_now;
 pub mod commands;
+mod dead_ends;
 pub mod decide;
 pub mod diagram;
 pub mod edit;
 pub mod ends;
+pub mod evaluator;
 pub(crate) mod from_lists;
+mod impossible;
 mod kept;
 mod keys;
+pub mod keys_at;
 mod meaning;
+mod mend;
 mod merge;
 mod model;
 pub mod page;
 pub mod planned;
 pub mod registration;
 pub mod roles;
+mod rules;
 pub mod run;
 mod states;
 pub mod step_values;
@@ -141,6 +147,7 @@ pub mod stored;
 pub mod templates;
 pub mod view;
 mod walk;
+pub(crate) mod without_end;
 
 #[cfg(test)]
 pub(crate) use checks::phases_of;

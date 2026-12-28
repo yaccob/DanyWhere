@@ -104,6 +104,13 @@ impl CoordinatorState {
                 match &self.stage {
                     Stage::Recording(id) if own(id) && self.is_secret() => {
                         self.follow.held(now);
+                        // Whether its hold time shows it is the run's.
+                        if !self.follow.reveals() {
+                            if let Some(hold) = self.hold.as_mut() {
+                                hold.held_unseen = true;
+                            }
+                            return None;
+                        }
                         if let Some(hold) = self.hold.as_mut() {
                             hold.secret = false;
                             // Whatever its release would do, it is drawn
@@ -133,13 +140,7 @@ impl CoordinatorState {
                 match &self.stage {
                     Stage::Recording(id) if own(id) && self.is_secret() => {
                         if self.follow.runs_on_tapped(&input.hotkey_string) {
-                            if let Some(hold) = self.hold.as_mut() {
-                                hold.secret = false;
-                                hold.locked = true;
-                            }
-                            return Some(Effect::Reveal {
-                                binding_id: input.binding_id,
-                            });
+                            return Some(self.shows_from_here(input.binding_id));
                         }
                         self.stage = Stage::Idle;
                         self.hold = None;
@@ -164,29 +165,57 @@ impl CoordinatorState {
                 }
                 None
             }
-            TapThroughPhase::Released => match &self.stage {
-                // The library decided it was a hold: it ends now, with the
-                // hold shortcut's values, without waiting out a grace window
-                // for repeats that a held-back key doesn't have.
-                Stage::Recording(id) if own(id) && self.session_holds() && !self.is_locked() => {
-                    self.follow.release(&input.hotkey_string, now);
-                    if let Some(effect) =
-                        self.release_as_ruled(&input.binding_id, &input.hotkey_string)
-                    {
-                        return effect;
-                    }
-                    let instruction_key_down = self.instruction_key_down();
-                    self.finish_hold(
-                        input.binding_id,
-                        input.hotkey_string,
-                        now,
-                        Duration::ZERO,
-                        instruction_key_down,
-                    )
+            TapThroughPhase::Released => {
+                let released = input.binding_id.clone();
+                let effect = self.released(input, now);
+                // Held on purpose without a box that shows it, and none for
+                // its release where another profile applies since: it runs on.
+                let runs_on = effect.is_none()
+                    && self.pending_release.is_none()
+                    && self.is_secret()
+                    && self.recording_binding() == Some(released.as_str());
+                if runs_on {
+                    return Some(self.shows_from_here(released));
                 }
-                _ => self.on_input(input, now),
-            },
+                effect
+            }
         }
+    }
+
+    /// [`TapThroughPhase::Released`]: the library decided it was a hold. It
+    /// ends now, with the hold shortcut's values, without waiting out a grace
+    /// window for repeats that a held-back key doesn't have.
+    fn released(&mut self, input: InputEvent, now: Instant) -> Option<Effect> {
+        match &self.stage {
+            Stage::Recording(id)
+                if *id == input.binding_id && self.session_holds() && !self.is_locked() =>
+            {
+                self.follow.release(&input.hotkey_string, now);
+                if let Some(effect) = self.release_as_ruled(&input.binding_id, &input.hotkey_string)
+                {
+                    return effect;
+                }
+                let instruction_key_down = self.instruction_key_down();
+                self.finish_hold(
+                    input.binding_id,
+                    input.hotkey_string,
+                    now,
+                    Duration::ZERO,
+                    instruction_key_down,
+                )
+            }
+            _ => self.on_input(input, now),
+        }
+    }
+
+    /// The key of the secret recording `binding_id` is up and the recording
+    /// runs on: no microphone stays open unseen.
+    fn shows_from_here(&mut self, binding_id: String) -> Effect {
+        if let Some(hold) = self.hold.as_mut() {
+            hold.secret = false;
+            hold.locked = true;
+        }
+        Effect::Reveal { binding_id }
     }
 
     /// Start a secret recording for a tap-through press: only the
@@ -207,6 +236,7 @@ impl CoordinatorState {
             keys: hotkey_string.clone(),
             tap_through: true,
             own_threshold: None,
+            held_unseen: false,
         });
         Effect::StartSecret {
             binding_id,

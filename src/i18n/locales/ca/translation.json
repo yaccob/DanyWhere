@@ -816,7 +816,7 @@
     },
     "instructionKeys": {
       "title": "Dreceres d'instrucció",
-      "description": "Durant una gravació, una drecera d'instrucció canvia del text a una instrucció: el que dius després no s'insereix, sinó que diu al posprocessament què ha de fer amb el text, per exemple «tradueix això al polonès». Toca-la, i una drecera de final envia el dictat; mantén-la premuda, i en deixar-la anar s'envia el dictat tal com s'ha configurat aquí. Un dictat així sempre es posprocessa.",
+      "description": "Durant una gravació, una drecera d'instrucció canvia del text a una instrucció: el que dius després no s'insereix, sinó que diu al postprocessament què ha de fer amb el text, per exemple «tradueix això al polonès». Toca-la, i una drecera de final envia el dictat; mantén-la premuda, i en deixar-la anar s'envia el dictat tal com s'ha configurat aquí. Un dictat així sempre es postprocessa.",
       "onlyWhileRecording": "Només s'ocupa durant una gravació.",
       "add": "Afegeix una drecera d'instrucció",
       "addPressKeys": "Prem la combinació per a la nova drecera d'instrucció",
@@ -848,7 +848,7 @@
         "separator": " ▸ "
       },
       "sendContext": "Envia el context",
-      "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es posprocessa.",
+      "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es postprocessa.",
       "addPressKeys": "Prem la combinació per a la nova drecera de final",
       "lastOne": "Ha de quedar una drecera de final, perquè una gravació sempre es pugui acabar.",
       "held": "{{shortcut}} mantinguda premuda",
@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplicació",
-        "output": "Sortida",
         "transcription": "Transcripció",
         "history": "Historial",
         "experimental": "Experimental"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "Postprocessament al servidor",
-        "description": "Qui postprocessa un dictat quan es fa servir un servidor. De fàbrica ho fa el proveïdor configurat a cada perfil, des d'aquest ordinador.",
+        "description": "Qui postprocessa un dictat quan es fa servir un servidor. De fàbrica ho fa el proveïdor configurat, des d'aquest ordinador.",
         "who": {
           "label": "Postprocessat per",
-          "off": "El proveïdor configurat al perfil, des d'aquest ordinador",
+          "off": "El proveïdor configurat, des d'aquest ordinador",
           "model": "{{model}} al servidor",
           "modelNotOffered": "{{model}} al servidor (ara no s'ofereix)",
-          "forward": "El proveïdor configurat al perfil, a través del servidor",
-          "forwardNotOffered": "El proveïdor configurat al perfil, a través del servidor (ara no s'ofereix)"
+          "forward": "El proveïdor configurat, a través del servidor",
+          "forwardNotOffered": "El proveïdor configurat, a través del servidor (ara no s'ofereix)"
         },
         "modelNote": "El dictat va al servidor; cap altre proveïdor no el rep.",
-        "forwardNote": "El dictat i la clau de l'API del perfil van al servidor, que pregunta al proveïdor.",
-        "forwardHeldBack": "La transmissió al proveïdor definit al perfil està desactivada: es va triar amb una connexió xifrada i l'adreça del servidor ara no està xifrada, de manera que la clau API del perfil sortiria sense xifrar. Torna-la a triar per transmetre igualment, o dona al servidor una adreça xifrada (wss:// o https://) i tornarà.",
-        "forwardsTo": "El dictat i la clau API del perfil van al servidor, que passa el dictat a {{recipient}}.",
+        "forwardNote": "El dictat i la vostra clau de l'API per al proveïdor van al servidor, que pregunta al proveïdor.",
+        "forwardHeldBack": "La transmissió al proveïdor configurat està desactivada: es va triar amb una connexió xifrada i l'adreça del servidor ara no està xifrada, de manera que la vostra clau API per al proveïdor sortiria sense xifrar. Torneu-la a triar per transmetre igualment, o doneu al servidor una adreça xifrada (wss:// o https://) i tornarà.",
+        "forwardsTo": "El dictat i la vostra clau API per al proveïdor van al servidor, que passa el dictat a {{recipient}}.",
         "notHandedOn": "El servidor no passa res: aquest ordinador consulta {{recipient}} directament.",
         "fallbackTo": "Si el servidor no fa el postprocessament, aquest ordinador envia el dictat a {{recipient}}.",
         "fallback": {
           "label": "Si el servidor no postprocessa",
           "keepText": "Inserir el text tal com s'ha dictat",
-          "profileProvider": "Fer servir el proveïdor configurat al perfil, amb un avís"
+          "profileProvider": "Fer servir el proveïdor configurat, amb un avís"
         },
         "noServer": "No hi ha cap servidor configurat.",
         "noSession": "Ara mateix no hi ha connexió amb el servidor.",
@@ -1305,6 +1304,7 @@
           "title": "Vista prèvia en directe amb qualsevol model",
           "description": "Mostra les vostres paraules a la finestra superposada En directe mentre parleu, sigui quin sigui el model que hàgiu triat. Un segon model, Nemotron Streaming 3.5, escolta només per a la vista prèvia; el text inserit continua venint del vostre model. Per a dictats en qualsevol de les 28 llengües que coneix Nemotron Streaming 3.5. Fa servir aproximadament 1 GB de memòria mentre dicteu.",
           "needsModel": "Cal el model Nemotron Streaming 3.5. Baixar-lo aquí no canvia el vostre model.",
+          "needsModelHere": "Quan transcriu aquest ordinador, la previsualització necessita el model Nemotron Streaming 3.5. Baixar-lo aquí no canvia el vostre model.",
           "download": "Baixa ({{size}})",
           "preparing": "El DanyWhere està preparant la vista prèvia per a aquest ordinador. Fins que acabi, la finestra superposada no mostra paraules.",
           "unavailable": "No és possible en aquest ordinador.",
@@ -1413,11 +1413,10 @@
         "llmCheckDescription": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a «{{provider}}».",
         "llmCheckDescriptionServer": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va al model de llenguatge de {{server}}.",
         "llmCheckDescriptionOwnServer": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va al model de llenguatge del servidor de DanyWhere.",
-        "llmCheckDescriptionServerForward": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a {{server}}, que el passa a «{{provider}}» amb la clau de l'API del perfil.",
-        "llmCheckDescriptionServerForwardInDefaults": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a {{server}}, que el passa a «{{provider}}» amb la clau de l'API de la configuració bàsica.",
+        "llmCheckDescriptionServerForward": "Només en dictats amb una paraula que s'assembla a una entrada de les vostres llistes de paraules. Aleshores tot el dictat va a {{server}}, que el passa a «{{provider}}» amb la vostra clau de l'API per a aquest proveïdor.",
         "llmCheckNeedsModel": "Cal un proveïdor de postprocessament amb un model, o un servidor amb un model de llenguatge que escrigui els teus dictats.",
         "llmCheckServerTooOld": "Ara no: {{server}} funciona amb una versió antiga que no pot comprovar noms, i on el servidor no fa el postprocessament conserves el text tal com l'has dictat. Actualitza el servidor, o a la pàgina {{page}} posa «{{fallback}}» a «{{choice}}»: llavors «{{provider}}» els comprova.",
-        "llmCheckNever": "No mentre el posprocessament estigui configurat a «{{mode}}»: llavors no s'envia res a cap proveïdor.",
+        "llmCheckNever": "No mentre el postprocessament estigui configurat a «{{mode}}»: llavors no s'envia res a cap proveïdor.",
         "llmCheckNotWith": "No amb «{{provider}}»: cal un altre proveïdor de postprocessament amb un model.",
         "setUpPostProcessing": "Configura el postprocessament",
         "switchModel": "Canvia a {{model}}",
@@ -1509,7 +1508,7 @@
           "title": "Vols restablir tots els ajustos?",
           "text": "DanyWhere es configurarà com a nou i es reiniciarà. Abans es fa una còpia de seguretat des de la qual pots restaurar-ho tot.",
           "goes": "Torna a com ve DanyWhere",
-          "goesList": "Dreceres, perfils, flux de treball, elecció del model de veu, micròfon, sons, overlay, postprocessament, ajustos de l’app",
+          "goesList": "Dreceres, perfils, flux de treball, elecció del model de veu, micròfon, sons, finestra superposada, postprocessament, ajustos de l’app",
           "stays": "Es queda",
           "staysList": "Claus d’API, servidor i inicis de sessió, historial i enregistraments amb els seus límits «{{storage}}» i «{{keep}}», models, peces, llistes de paraules i els teus propis prompts",
           "earlierKept": "La còpia del {{date}} es queda: restaurar porta els ajustos d’aleshores.",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "«{{name}}» és activa aquí: {{profiles}}. Si la suprimiu, desapareix de tots.",
           "runsAlone": "Aquesta indicació encara conté ${output}, per això s'executa sola: mentre és activa, les altres indicacions actives queden fora.",
           "runsAloneBadge": "S'executa sola",
+          "unsaved": "Sense desar",
           "length_zero": "{{count}} caràcters",
           "length_one": "{{count}} caràcter",
           "length_two": "{{count}} caràcters",
@@ -1980,6 +1980,18 @@
             "notMeasured": "Encara no s'ha mesurat en {{languages}}",
             "cleansUpBadly": "No poleix els dictats de manera fiable en {{languages}}",
             "suggestedFor": "Suggerit per a aquest ordinador i per dictar en {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} necessita {{need}} de memòria, i aquest ordinador en té {{have}} per a un model. És massa gran per a aquest ordinador.",
+            "graphics": "{{name}} necessita {{need}} de memòria gràfica, i els gràfics d'aquest ordinador en tenen {{have}}. És massa gran per a aquest ordinador.",
+            "graphicsUnknown": "{{name}} necessita {{need}} de memòria gràfica. El DanyWhere no ha pogut confirmar que aquest ordinador en tingui tanta.",
+            "plain": "{{name}} és massa gran per a aquest ordinador.",
+            "stays": "Està baixat i es continua fent servir; pot ser lent o no carregar-se.",
+            "unusable": "Està baixat, però el DanyWhere no el pot fer servir en aquest ordinador. El fitxer es conserva fins que el suprimiu.",
+            "noneFits": "Cap model local no cap en aquest ordinador.",
+            "useInstead": "Fes servir {{name}} en lloc seu",
+            "downloadAnyway": "Baixa'l igualment …",
+            "downloadConfirm": "Baixa {{size}} encara que sigui massa gran"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} en aquest ordinador; no s'ha consultat el servidor",
           "viaServer": "{{step}} a través del servidor {{server}}",
           "viaServerUnnamed": "{{step}} a través del servidor",
-          "providerUnreachable": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ha respost",
-          "providerFailed": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ha pogut fer-ho",
-          "providerNotOffered": "{{step}} pel proveïdor configurat al perfil, perquè el servidor no ofereix el postprocessament triat",
+          "providerUnreachable": "{{step}} pel proveïdor configurat aleshores, perquè el servidor no ha respost",
+          "providerFailed": "{{step}} pel proveïdor configurat aleshores, perquè el servidor no ha pogut fer-ho",
+          "providerNotOffered": "{{step}} pel proveïdor configurat aleshores, perquè el servidor no ofereix el postprocessament triat",
           "ai": "Postprocessat",
           "aiPrompt": "Postprocessat amb «{{prompt}}»",
           "user": "Editat per vós",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Enviat al servidor: {{items}}",
         "viaServer": "Enviat al servidor {{server}} i, a través d'ell, a {{provider}}: {{items}}",
         "viaServerUnnamed": "Enviat al servidor i, a través d'ell, a {{provider}}: {{items}}",
-        "keyToServer": "La clau de l'API del perfil per a {{provider}} també ha anat al servidor.",
+        "keyToServer": "La vostra clau de l'API per a {{provider}} també ha anat al servidor.",
         "failedTo": "Enviat a {{provider}}, sense resultat: {{items}}",
         "failedMaybeTo": "Potser ha arribat a {{provider}}; no ha arribat cap resposta: {{items}}",
         "failedToUnknown": "Enviat al proveïdor del postprocessament, sense resultat: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Potser ha arribat al servidor; no ha arribat cap resposta: {{items}}",
         "failedPassedOn": "El servidor ho ha passat a {{provider}}.",
         "failedMaybePassedOn": "Potser el servidor ho ha passat a {{provider}}.",
-        "keyMaybeToServer": "Potser la clau de l'API del perfil per a {{provider}} també ha anat al servidor.",
+        "keyMaybeToServer": "Potser la vostra clau de l'API per a {{provider}} també ha anat al servidor.",
         "fromHistory": "Des de l'historial: {{sent}}",
         "unknownWhetherSent": "El postprocessament no ha donat cap resultat. No se sap si s'hi va enviar el dictat.",
         "notCertain": "No és segur, no ha arribat cap resposta: {{sent}}",
@@ -2610,7 +2622,17 @@
         "description": "Quan tots els enregistraments junts ocupen més espai que aquest, s'eliminen els més antics. Les transcripcions es queden a l'historial. Els enregistraments conservats permanentment (★) i els fitxers transcrits no s'eliminen mai automàticament.",
         "unlimited": "Il·limitat",
         "usage": "Els enregistraments ocupen {{size}}",
-        "protectedOverLimit": "Els enregistraments conservats permanentment i els fitxers transcrits ja ocupen {{size}}, més que aquest límit. Dels altres enregistraments només es conserva el més recent."
+        "protectedOverLimit": "Els enregistraments conservats permanentment i els fitxers transcrits ja ocupen {{size}}, més que aquest límit. Dels altres enregistraments només es conserva el més recent.",
+        "deletes": "Això suprimeix ara {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} enregistraments",
+        "recordingsCount_one": "{{count, number}} enregistrament",
+        "recordingsCount_two": "{{count, number}} enregistraments",
+        "recordingsCount_few": "{{count, number}} enregistraments",
+        "recordingsCount_many": "{{count, number}} enregistraments",
+        "recordingsCount_other": "{{count, number}} enregistraments",
+        "oldest": "El més antic és del {{date}}.",
+        "textsStay": "Els textos es queden a l'historial.",
+        "cantUndo": "Això no es pot desfer."
       },
       "alwaysOnMicrophone": {
         "label": "Micròfon sempre actiu",
@@ -2869,7 +2891,7 @@
     },
     "collectedContext": {
       "title": "Peces",
-      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat el final del qual porta les peces de context («Portar peces de context» al flux de treball, activat de fàbrica), al proveïdor que el posprocessi. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, posprocessat o no. Si aquest dictat es posprocessa, també va al proveïdor. Les peces no caduquen i es mantenen després de reiniciar. Un cop inserida, una peça de text es queda però desactivada: només una instrucció parlada sense dictat hi torna a treballar, fins que l'activeu, afegiu text nou o l'elimineu.",
+      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat postprocessat el final del qual porta les peces de context («Portar peces de context» al flux de treball, activat de fàbrica), al proveïdor que el postprocessi. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, postprocessat o no. Si aquest dictat es postprocessa, també va al proveïdor. Les peces no caduquen i es mantenen després de reiniciar. Un cop inserida, una peça de text es queda però desactivada: només una instrucció parlada sense dictat hi torna a treballar, fins que l'activeu, afegiu text nou o l'elimineu.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
       "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix al context» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
@@ -2974,12 +2996,7 @@
         "finishText": "completa l'enregistrament del text",
         "startInstruction": "inicia l'enregistrament de la instrucció",
         "finishInstruction": "completa l'enregistrament de la instrucció",
-        "textRuns": "l'enregistrament del text continua",
-        "instructionRuns": "l'enregistrament de la instrucció continua",
         "postProcess": "postprocessa",
-        "postProcessWith": "postprocessa amb «{{prompt}}»",
-        "postProcessInstruction": "postprocessa amb la instrucció",
-        "postProcessInstructionWith": "postprocessa amb la instrucció i «{{prompt}}»",
         "withEarlier": "amb dictats anteriors",
         "withoutEarlier": "sense dictats anteriors",
         "insert": "insereix",
@@ -3012,17 +3029,17 @@
         "larger": "Més gran",
         "fit": "Ajusta a l'amplada",
         "percent": "{{percent}} %",
-        "help": "Arrossega o desplaça per moure't; Ctrl i la roda, un pessic, + i − canvien la mida; 0 ajusta a l'amplada."
+        "help": "Arrossega o desplaça per moure't; {{ctrl}} i la roda, un pessic, + i − canvien la mida; 0 ajusta a l'amplada."
       },
       "list": {
         "title": "Com a llista",
-        "caption": "Cada requadre del diagrama: el cercle del qual surt, la seva tecla, què passa i on porta.",
-        "circle": "Cercle",
+        "caption": "Cada requadre del diagrama: l'estat del qual surt, la seva tecla, què passa i on porta.",
+        "circle": "Estat",
         "key": "Tecla",
         "does": "Què passa",
-        "to": "Porta a",
+        "to": "On porta",
         "rest": "Repòs (0)",
-        "circleNumber": "cercle {{n}}",
+        "circleNumber": "estat {{n}}",
         "toRest": "de tornada al repòs",
         "nothing": "res",
         "notHere": "(aquí no funciona)"
@@ -3032,7 +3049,7 @@
         "circle": "{{circle}}: {{state}}.",
         "box": "{{event}}: {{does}}. {{leads}}. Requadre {{n}} de {{all}} a {{circle}}.",
         "doing": "{{event}}: {{does}}.",
-        "leadsTo": "Porta a {{circle}}",
+        "leadsTo": "Porta {{circle}}",
         "leadsToRest": "Torna al repòs",
         "held": "premut: {{keys}}",
         "phase": {
@@ -3049,12 +3066,12 @@
         "boxes_other": "{{count}} requadres",
         "keys": {
           "along": "Fletxes: seguint les línies",
-          "over": "Fletxes: de cercle en cercle",
+          "over": "Fletxes: d'estat en estat",
           "change": "{{key}}: canvia",
           "add": "{{key}}: requadre nou",
           "remove": "{{key}}: suprimeix",
           "rest": "{{key}}: al repòs",
-          "take": "{{key}}: tria aquest cercle",
+          "take": "{{key}}: tria aquest estat",
           "pan": "{{key}} i fletxes: mou el diagrama",
           "find": "{{key}}: cerca"
         }
@@ -3073,13 +3090,13 @@
       },
       "hints": {
         "other": "El flux de treball té un problema que aquesta versió no sap anomenar ({{code}}).",
-        "key-twice": "Dos requadres d'un mateix cercle reaccionen a {{keys}}.",
+        "key-twice": "Dos requadres d'un mateix estat reaccionen a {{keys}}.",
         "release-without-press": "Un requadre deixa anar {{keys}}, que allà no està premuda.",
         "time-where-none-runs": "Un requadre espera el temps de {{keys}}, que allà no corre.",
-        "no-way-to-rest": "Des d'un cercle cap camí no torna al repòs.",
-        "unreachable": "Un cercle no es pot assolir des del repòs.",
+        "no-way-to-rest": "Des d'un estat cap camí no torna al repòs.",
+        "unreachable": "Un estat no es pot assolir des del repòs.",
         "step-needs": "A un pas de {{keys}} li falta el que necessita.",
-        "phase-conflict": "Dos camins cap a un mateix cercle deixen l'enregistrament en estats diferents.",
+        "phase-conflict": "Dos camins cap a un mateix estat no deixen en marxa el mateix enregistrament.",
         "recording-left-running": "Un requadre de {{keys}} torna al repòs mentre l'enregistrament encara va.",
         "exit-twice": "Dos requadres tenen el mateix nom.",
         "missing-key": "Un requadre no indica cap tecla.",
@@ -3115,15 +3132,16 @@
         "changeBox": "Canvia «{{event}}» a {{circle}}",
         "boxIn": "«{{event}}» a {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Aquest requadre és una tecla que es deixa anar on ningú no l'espera; no és una sortida pròpia. Afegeix una sortida des del seu cercle.",
+        "notAnExit": "Aquest requadre és una tecla que es deixa anar on ningú no l'espera; no és una sortida pròpia. Afegeix una sortida des del seu estat.",
         "key": "Tecla: {{keys}}",
         "changeKey": "Canvia la tecla",
         "chooseKey": "Tria la tecla",
-        "chooseBackKey": "Tria la tecla de retorn",
+        "chooseOtherKey": "Tria una altra tecla",
         "pressKeys": "Prem les tecles …",
         "noKeyYet": "Encara no hi ha cap tecla triada",
-        "noBackKeyYet": "Tecla de retorn al repòs: encara cap de triada",
-        "backKey": "Tecla de retorn al repòs: {{keys}}",
+        "noBackKeyYet": "De l'estat nou de tornada al repòs: encara cap tecla triada",
+        "backKey": "De l'estat nou de tornada al repòs: amb {{keys}}",
+        "backKeyTo": "De l'estat nou de tornada {{circle}}: amb {{keys}}",
         "backDoes": "En tornar, fa",
         "event": "Esdeveniment",
         "newEvent": "Esdeveniment de la nova sortida",
@@ -3132,16 +3150,25 @@
           "release": "deixar anar",
           "time": "mantenir durant el temps de manteniment"
         },
-        "target": "Porta a",
+        "target": "On porta",
         "newTarget": "On porta la nova sortida",
         "rest": "repòs",
-        "circleNotDrawn": "cercle {{n}} del flux de treball (no és al diagrama)",
-        "newCircle": "un cercle nou",
+        "stateTo": "a l'estat {{n}}",
+        "stateFrom": "l'estat {{n}}",
+        "stateIn": "l'estat {{n}}",
+        "restTo": "al repòs",
+        "restFrom": "repòs",
+        "restIn": "repòs",
+        "circleNotDrawn": "{{circle}} del flux de treball (no és al diagrama)",
+        "newCircle": "a un estat nou",
+        "newStatePart": "L'estat nou",
+        "newStateWhy": "Cada estat necessita un camí de tornada al repòs. Les altres sortides les afegeixes després al diagrama, al cercle de l'estat nou.",
+        "newStateName": "Nom de l'estat nou",
         "pickTarget": "Tria al diagrama",
         "picking": "Fes clic en el cercle on ha de portar; el cercle 0 és el repòs.",
         "remove": "Elimina la sortida",
         "add": "Afegeix una sortida",
-        "addFrom": "Afegeix una sortida: {{circle}}",
+        "addFrom": "Afegeix una sortida des de {{circle}}",
         "addConfirm": "Afegeix",
         "from": "Des de",
         "does": "Fa",
@@ -3163,7 +3190,7 @@
           "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",
           "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix."
         },
-        "newCircleWaits": "El cercle nou només es desa amb el seu camí de tornada al repòs: tria primer la tecla de tornada.",
+        "newCircleWaits": "L'estat nou només es desa amb el seu camí de tornada al repòs: tria'n primer la tecla.",
         "commandsCount": "Ordres externes ({{n}})",
         "holdForAll": "per a tots",
         "holdForAllMs": "per a tots ({{ms}} ms)",
@@ -3171,34 +3198,33 @@
         "commandsWhy": "Un altre programa o un script també pot controlar DanyWhere aquí, sense cap tecla.",
         "commandsDontEnd": "Una ordre externa no acaba l'enregistrament aquí.",
         "commandsHow": "Inicia DanyWhere amb una d'aquestes ordres:",
-        "noCommandsHere": "Aquest cercle no accepta cap ordre externa.",
-        "commandsElsewhere": "Ordres en cercles que el diagrama no mostra ({{n}})",
+        "noCommandsHere": "Aquest estat no accepta cap ordre externa.",
+        "commandsElsewhere": "Ordres en estats que el diagrama no mostra ({{n}})",
         "addCommand": "Afegeix una ordre",
         "onlySwitches": "només canvia a un altre estat",
         "circleName": "Nom",
         "circleNameShown": "Surt al costat del cercle al diagrama i, mentre val aquest estat, a la finestra superposada i a la icona de DanyWhere. Sense nom, és el número.",
         "circleNameInPicture": "Surt al costat del cercle al diagrama.",
-        "keyBack": "Tecla de retorn: {{keys}}",
         "endKey": "Tecla que l'acaba: {{keys}}",
         "chooseEndKey": "Tria la tecla de final",
         "endsLike": "Acaba com",
         "noOwnEnd": "Una branca nova encara no pot tenir un final propi: acaba exactament com un dels que hi ha. Si canvies els passos d'aquell final, també canvien aquí.",
-        "thenBackTo": "Després, de tornada a",
+        "thenBackTo": "Després, de tornada",
         "takesFromTyping": "Mentre val aquest estat, no pots escriure «{{keys}}».",
         "needsHeld": "A {{circle}} l'enregistrament suposa que {{keys}} es manté premuda.",
         "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
-        "leadToFree": "Porta a {{circle}}"
+        "leadToFree": "Porta {{circle}}"
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
         "breaks": {
-          "keyTwice": "No desat: aquesta tecla faria dues coses en un cercle.",
+          "keyTwice": "No desat: aquesta tecla faria dues coses en un estat.",
           "releaseWithoutPress": "No desat: es deixaria anar una tecla on no pot estar premuda.",
           "timeWhereNoneRuns": "No desat: allà no es manté cap tecla, així que no hi pot córrer cap temps de manteniment.",
-          "noWayToRest": "No desat: des d'un cercle cap camí no tornaria al repòs.",
+          "noWayToRest": "No desat: des d'un estat cap camí no tornaria al repòs.",
           "recordingLeftRunning": "No desat: un enregistrament quedaria en marxa sense cap manera d'acabar-lo.",
           "stepNeeds": "No desat: un pas s'executaria on falta el que necessita.",
-          "phaseConflict": "No desat: dos camins cap a un mateix cercle deixarien l'enregistrament en estats diferents, per exemple en marxa i aturat.",
+          "phaseConflict": "No desat: dos camins cap a un mateix estat no deixarien en marxa el mateix enregistrament, per exemple un sí i l'altre cap.",
           "missingKey": "No desat: la sortida necessita una tecla.",
           "unreadableKey": "No desat: DanyWhere no pot llegir aquesta tecla.",
           "checkNamesPlace": "No desat: els noms es comproven un cop, just després de reconèixer el text.",
@@ -3219,7 +3245,7 @@
         "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
         "postProcessNeverInDefaults": "El postprocessament està desactivat a la configuració bàsica. Activeu-lo primer.",
         "deliveryNotCarriedOut": "Amb aquests passos el text no pot arribar: una tecla necessita el text inserit, i el text va a un sol lloc.",
-        "endStepsDiffer": "Aquest final també surt d'altres cercles, i el final de la gravació fa els mateixos passos per a tots. Canvia'ls igual."
+        "endStepsDiffer": "Aquest final també surt d'altres estats, i el final de la gravació fa els mateixos passos per a tots. Canvia'ls igual."
       },
       "keyOfWorkflow": "Una tecla del flux de treball ja fa servir aquesta drecera",
       "keyOfWorkflowIn": "Una tecla del flux de treball de «{{profile}}» ja fa servir aquesta drecera",
@@ -3474,13 +3500,13 @@
         "find": "Cerca"
       },
       "find": {
-        "search": "Tecla, pas, indicació o cercle",
+        "search": "Tecla, pas, indicació o estat",
         "press": "Prem una tecla",
         "boxesOf": "Requadres amb {{keys}}",
         "noBox": "Cap requadre té {{keys}}.",
         "all": "Mostra-ho tot",
         "appKey": "{{keys}} és «{{name}}», una drecera de tota l'aplicació.",
-        "cancelKey": "{{keys}} cancel·la l'enregistrament, a cada cercle."
+        "cancelKey": "{{keys}} cancel·la l'enregistrament, a cada estat."
       },
       "notes": {
         "count_zero": "{{count}} avisos",
@@ -3490,7 +3516,28 @@
         "count_many": "{{count}} avisos",
         "count_other": "{{count}} avisos"
       },
-      "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res."
+      "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res.",
+      "deadEnd": {
+        "here": "Des d'aquí cap tecla no porta de tornada al repòs.",
+        "fix": "Afegeix una sortida que hi porti.",
+        "missing": "Falta una sortida des de {{state}}.",
+        "from": "Des de {{state}} cap tecla no porta de tornada al repòs.",
+        "fromSeveral_zero": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "fromSeveral_one": "Des de {{count}} estat cap tecla no porta de tornada al repòs.",
+        "fromSeveral_two": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "fromSeveral_few": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "fromSeveral_many": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "fromSeveral_other": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
+        "inside": "Ara DanyWhere és aquí: {{state}}. «{{toRest}}», al menú de la safata, te'n treu."
+      },
+      "withoutEnd": {
+        "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
+        "commands": "Des de fora també l'acaba: {{commands}}.",
+        "note": "Als estats marcats amb un triangle d'avís cap tecla no acaba l'enregistrament amb el seu text. «{{insert}}», a la finestra superposada i al menú de la safata, sí."
+      },
+      "addHere": {
+        "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
+      }
     }
   },
   "footer": {
@@ -3516,6 +3563,7 @@
     "updateWaitsForDictation": "S'instal·la després del dictat",
     "updateInstallsAtQuit": "S'instal·la en sortir de DanyWhere",
     "restarting": "S'està reiniciant...",
+    "installing": "S'està instal·lant...",
     "checkForUpdates": "Comprova si hi ha actualitzacions",
     "skippedHint": "Heu omès aquesta versió. Feu clic per llegir què hi ha de nou; a Actualitzacions, «Torna-la a mostrar» l'ofereix de nou."
   },
@@ -3688,7 +3736,7 @@
     "postProcessEffortRefusedTitle": "Esforç rebutjat",
     "postProcessEffortRefused": "{{model}} ha rebutjat l'esforç triat, així que el text ha arribat amb el valor per defecte del model. Trieu un altre esforç, o «Per defecte del model», al costat del model de postprocessament.",
     "serverDidNotPostProcessTitle": "El servidor no ha postprocessat",
-    "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat al perfil des d'aquest ordinador.",
+    "serverDidNotPostProcess": "El servidor no ha respost o no ha pogut fer-ho, així que ha postprocessat el proveïdor configurat des d'aquest ordinador.",
     "wordListCheckFailedTitle": "Ha fallat la comprovació de noms",
     "wordListCheckFailed": {
       "provider": "La comprovació de les llistes de paraules no s'ha fet: el proveïdor l'ha rebutjada o no s'hi ha pogut arribar. El teu text s'ha inserit sense la comprovació. Revisa el proveïdor i la clau a Postprocessament.",
@@ -3841,6 +3889,10 @@
       "passwordManager": "Desbloca {{name}} o tanca'n la finestra.",
       "lockScreen": "Bloca la pantalla (⌃⌘Q) i desbloca-la amb la contrasenya."
     },
+    "previewHint": {
+      "missing": "Sense vista prèvia en directe: {{model}} no s'ha baixat.",
+      "download": "Baixa: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Massa curt: mantén premut per dictar",
       "elevated": "Aquí DanyWhere no sent les teves tecles: aquest programa s'executa com a administrador."
@@ -3853,7 +3905,7 @@
       "mayCheckNamesService": "El text pot anar al servidor del DanyWhere ({{country}}) per comprovar els noms de les teves llistes de paraules.",
       "via": "Passa per {{server}}.",
       "viaService": "Passa pel servidor del DanyWhere ({{country}}).",
-      "fallback": "El servidor no ha fet el postprocessament, així que aquest ordinador pregunta al proveïdor del perfil.",
+      "fallback": "El servidor no ha fet el postprocessament, així que aquest ordinador pregunta al proveïdor configurat.",
       "withAudio": {
         "postProcessing": "El text també hi va, per al postprocessament.",
         "mayCheckNames": "El text també hi pot anar, per comprovar els noms de les teves llistes de paraules."
@@ -3865,7 +3917,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Text amb aquest dictat: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Context: {{what}}"
+    "contextPiecesSign": "Context: {{what}}",
+    "noEnd": "Cap tecla acaba aquest enregistrament amb el seu text. «{{insert}}» sí."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",
@@ -3929,12 +3982,13 @@
       "loading": "S'està baixant … {{percent}} %",
       "loadingNoSize": "S'està baixant …",
       "keepDictating": "Podeu tancar això i continuar dictant. El DanyWhere només es reinicia quan tot s'hagi baixat.",
+      "keepDictatingAtQuit": "Podeu tancar això i continuar dictant. Quan tot s'hagi baixat, la {{version}} s'instal·larà en tancar el DanyWhere.",
       "waits": "Baixada. Hi ha un dictat en curs: el DanyWhere es reinicia tan bon punt s'inserti el text.",
-      "atNextStart": "Només al proper inici",
+      "atNextStart": "Instal·la al proper inici",
+      "choices": "«{{atNextStart}}» baixa ara la {{version}} i l'instal·la quan tanqueu el DanyWhere. Amb «{{later}}» no es baixa res.",
       "atQuit": "La versió {{version}} s'ha baixat i s'instal·larà quan tanqueu el DanyWhere.",
       "failed": "No s'ha instal·lat.",
       "keepsRunning": "La vostra versió {{installed}} continua funcionant com fins ara.",
-      "tryAgain": "Torna-ho a provar",
       "password": "El sistema us demanarà la contrasenya durant la instal·lació, perquè el paquet s'instal·la per a tots els usuaris d'aquest ordinador.",
       "homebrew": "Instal·lat amb Homebrew? També pots actualitzar-lo al Terminal:",
       "copyCommand": "Copia l’ordre",
@@ -3944,7 +3998,8 @@
       "packageManager": "El vostre sistema manté al dia aquesta còpia, no el mateix DanyWhere. Quan el gestor de paquets ofereixi la {{version}}, arribarà amb la propera actualització del sistema.",
       "gotIt": "Entès",
       "openReleases": "Obriu GitHub Releases",
-      "installing": "S'està instal·lant la {{version}} … El DanyWhere es tornarà a iniciar d'aquí a un moment."
+      "installing": "S'està instal·lant la {{version}} … El DanyWhere es tornarà a iniciar d'aquí a un moment.",
+      "installingAtQuit": "S'està instal·lant la {{version}} … Després el DanyWhere es tancarà."
     },
     "settings": {
       "checks": {

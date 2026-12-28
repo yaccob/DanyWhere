@@ -1744,6 +1744,14 @@ mod exit_steps_flow;
 // (`flow/insert_button_flow.rs`).
 mod insert_button_flow;
 
+// DanyWhere: "Insert" while no key ends the recording with its text
+// (`flow/offered_recording_flow.rs`).
+mod offered_recording_flow;
+
+// DanyWhere: a recording added in the workflow with an end of its own
+// (`flow/own_end_flow.rs`).
+mod own_end_flow;
+
 // DanyWhere: "Insert" while a language model's answer is waited for
 // (`flow/insert_now_flow.rs`).
 mod insert_now_flow;

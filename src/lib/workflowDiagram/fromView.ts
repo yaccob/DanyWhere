@@ -3,7 +3,8 @@
  * `danywhere_core::workflow::view`) as the drawer reads it: the states and
  * transitions as they come, the keys named as the system names them, and
  * in each box only what happens (user, 2026-12-16, 23:47: "Ohne die
- * Textbausteine in den Kästen"), one step per line. An end finishes its
+ * Textbausteine in den Kästen"), one action per step, what it is done with
+ * below it. An end finishes its
  * recording, the text recording or the instruction recording, and says
  * so; recognizing and History, which every end does, stand in no box.
  * What becomes of the pieces stands once for the whole workflow, and in a
@@ -19,7 +20,13 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import type { DrawTransition, DrawWords, Graph, KeyNames } from "./draw";
+import type {
+  DrawAction,
+  DrawTransition,
+  DrawWords,
+  Graph,
+  KeyNames,
+} from "./draw";
 
 /** The translation function the words come from. */
 export type T = (key: string, options?: Record<string, unknown>) => string;
@@ -103,25 +110,28 @@ function typed(text: string, t: T): string {
   return t("settings.workflow.steps.typeText", { text });
 }
 
-/** Where a rule of an exit differs from the workflow's, in words. */
+/** Where a rule of an exit differs from the workflow's, in words: which
+ * pieces go along, and what becomes of them after it (left active, which is
+ * nothing done, among what goes along). */
 function piecesWords(
   own: PiecesView | undefined,
   all: PiecesView,
   t: T,
-): string[] {
-  if (!own) return [];
-  const words: string[] = [];
+): { along: string[]; after: string[] } {
+  const along: string[] = [];
+  const after: string[] = [];
+  if (!own) return { along, after };
   const differs = (
     kind: "text" | "context",
     a: PieceRuleView,
     b: PieceRuleView,
   ) => {
     if (a.along !== b.along)
-      words.push(
+      along.push(
         t(`settings.workflow.steps.${kind}${a.along ? "Along" : "NotAlong"}`),
       );
     if (a.along && a.after !== b.after)
-      words.push(
+      (a.after === "kept" ? along : after).push(
         t(`settings.workflow.steps.${kind}After.${a.after}`, {
           defaultValue: a.after,
         }),
@@ -129,7 +139,7 @@ function piecesWords(
   };
   differs("text", own.text, all.text);
   differs("context", own.context, all.context);
-  return words;
+  return { along, after };
 }
 
 /**
@@ -178,157 +188,177 @@ export function phasesOf(view: WorkflowView): Phase[] {
   return phases.map((phase) => phase ?? "rest");
 }
 
-/** Where a transition stands, for the words that depend on it. */
-export interface Place {
-  /** The phase of the circle it leaves. */
-  phase: Phase;
-  /** A release within its key's hold time that leaves the recording
-   * running without the key: the key was tapped, and the recording stays
-   * on until an end key comes. */
-  locks: boolean;
-}
-
-/** Whether `transition` is a tap that locks the recording: a release
- * without steps, out of a circle in which the key's hold time still runs,
- * into another circle of a recording. */
-function locks(
-  transition: WorkflowTransition,
-  view: WorkflowView,
-  phase: Phase,
-): boolean {
-  if (transition.on !== "release" || transition.to === null) return false;
-  if (transition.steps.length) return false;
-  if (phase !== "text" && phase !== "instruction") return false;
-  return view.diagram.transitions.some(
-    (other) =>
-      other.from === transition.from &&
-      other.on === "time" &&
-      other.main_key === transition.main_key,
-  );
-}
-
 /**
- * What a transition does, one line per step, in the order the steps run:
+ * What a transition does, one action per step, in the order the steps run:
  * the recordings started, shown, discarded and finished by name, the
  * keys let through, then what becomes of the text. Recognizing and
  * History happen at every end and stand in no box; the end says so by
  * finishing its recording. Nothing is left out: a box that discards,
- * lets a key through and starts anew says all three.
+ * lets a key through and starts anew says all three. And nothing is said
+ * where DanyWhere does nothing: a recording no step ends runs on (user,
+ * 2026-12-27).
  */
-export function stepLines(
-  steps: WorkflowStep[],
-  place: Place,
-  view: Pick<WorkflowView, "prompts">,
-  os: OSType,
-  t: T,
-  valueWords?: ValueWords,
-): string[] {
-  const lines = new Set<string>();
-  if (place.locks)
-    lines.add(
-      t(
-        `settings.workflow.steps.${place.phase === "instruction" ? "instructionRuns" : "textRuns"}`,
-      ),
-    );
-  for (const own of linesOfSteps(steps, place.phase, view, os, t, valueWords))
-    for (const line of own) lines.add(line);
-  return [...lines];
-}
-
-/**
- * Each step's own lines, for the field in which the page changes them: the
- * picture's words for it, one that stands in no box (recognizing, History)
- * without any. A line two steps share stands in the picture once.
- */
-export function linesOfSteps(
+export function stepActions(
   steps: WorkflowStep[],
   from: Phase,
   view: Pick<WorkflowView, "prompts">,
   os: OSType,
   t: T,
   valueWords?: ValueWords,
-): string[][] {
+): DrawAction[] {
+  const actions = actionsOfSteps(steps, from, view, os, t, valueWords).filter(
+    (one) => one !== null,
+  );
+  // What two steps say alike stands in the box once.
+  const seen = new Set<string>();
+  return actions.filter((action) => {
+    const line = inOneLine(action, t);
+    return !seen.has(line) && seen.add(line);
+  });
+}
+
+/** An action and what it is done with on one line, for the list beside the
+ * picture and a screen reader: "post-process (with the instruction)". */
+export const inOneLine = (action: DrawAction, t: T): string =>
+  action.with.length
+    ? `${action.does} (${action.with.join(t("settings.workflow.steps.separator"))})`
+    : action.does;
+
+/**
+ * Each step as one action with what it is done with, for the field in which
+ * the page changes them: the picture's words for it; null for one that
+ * stands in no box (recognizing, History), but where it has values of its
+ * own. One action each, whatever it is done with (user, 2026-12-27: with or
+ * without earlier dictations is no action, there is one post-processing).
+ */
+export function actionsOfSteps(
+  steps: WorkflowStep[],
+  from: Phase,
+  view: Pick<WorkflowView, "prompts">,
+  os: OSType,
+  t: T,
+  valueWords?: ValueWords,
+): (DrawAction | null)[] {
   const word = (key: string, options?: Record<string, unknown>) =>
     t(`settings.workflow.steps.${key}`, options);
   const inserts = steps.some((step) => step.action === "insert");
   const passed = steps.filter((step) => step.action === "pass_key").length;
-  const prompt = (id: string | null) =>
-    id === null ? null : (view.prompts.find((p) => p.id === id)?.name ?? id);
+  const prompt = (id: string) =>
+    view.prompts.find((p) => p.id === id)?.name ?? id;
   let phase = from;
-  return steps.map((step) => {
-    const lines: string[] = [];
-    const add = (line: string) => lines.push(line);
+  /** The recording finished here was the instruction's: post-processing
+   * follows it, whichever of its two names the step has. */
+  let instructed = false;
+  const doesOf = (step: WorkflowStep): string | null => {
     switch (step.action) {
       case "start_recording":
-        add(word("startText"));
-        break;
+        return word("startText");
       case "start_secret":
-        add(word("startTextAhead"));
-        break;
+        return word("startTextAhead");
       case "reveal_recording":
-        add(word("showText"));
-        break;
+        return word("showText");
       case "discard_recording":
-        add(word(phase === "instruction" ? "discardRecording" : "discardText"));
-        break;
-      case "pass_key":
-        add(word(passed >= 2 ? "passBothKeys" : "passKey"));
-        break;
-      case "stop_recording":
-        add(word(phase === "instruction" ? "finishInstruction" : "finishText"));
-        break;
-      case "start_instruction":
-        add(word("startInstruction"));
-        break;
-      case "post_process":
-      case "post_process_with_instruction": {
-        const name = prompt(step.prompt_id);
-        const instruction = step.action === "post_process_with_instruction";
-        add(
-          name === null
-            ? word(instruction ? "postProcessInstruction" : "postProcess")
-            : word(
-                instruction ? "postProcessInstructionWith" : "postProcessWith",
-                { prompt: name },
-              ),
+        return word(
+          phase === "instruction" ? "discardRecording" : "discardText",
         );
-        if (step.earlier_dictations !== null)
-          add(word(step.earlier_dictations ? "withEarlier" : "withoutEarlier"));
-        break;
-      }
+      case "pass_key":
+        return word(passed >= 2 ? "passBothKeys" : "passKey");
+      case "stop_recording":
+        return word(
+          phase === "instruction" ? "finishInstruction" : "finishText",
+        );
+      case "start_instruction":
+        return word("startInstruction");
+      case "post_process":
+      case "post_process_with_instruction":
+        return word("postProcess");
       case "insert":
-        add(word("insert"));
-        break;
+        return word("insert");
       case "clipboard":
-        if (!inserts) add(word("clipboard"));
-        break;
+        return inserts ? null : word("clipboard");
       case "type_text":
-        if (step.text) add(typed(step.text, t));
-        break;
+        return step.text ? typed(step.text, t) : null;
       case "send_key":
-        if (step.key) add(sentKey(step.key, os, t));
-        break;
+        return step.key ? sentKey(step.key, os, t) : null;
       case "check_names":
-        add(word("checkNames"));
-        break;
+        return word("checkNames");
       case "recognize":
       case "history":
-        break;
+        return null;
       default:
-        add(word("unknown", { name: step.action }));
+        return word("unknown", { name: step.action });
     }
-    // Where the step differs from the workflow's defaults (W11): each
-    // value of its own on a line of its own.
+  };
+  const withOf = (step: WorkflowStep): string[] => {
+    const along: string[] = [];
+    if (POST_PROCESSING.has(step.action)) {
+      if (instructed || step.action === "post_process_with_instruction")
+        along.push(word("withInstruction"));
+      if (step.prompt_id !== null)
+        along.push(word("withPrompt", { prompt: prompt(step.prompt_id) }));
+      if (step.earlier_dictations !== null)
+        along.push(
+          word(step.earlier_dictations ? "withEarlier" : "withoutEarlier"),
+        );
+    }
+    // Where the step differs from the workflow's defaults (W11).
     for (const own of step.values ?? [])
-      add(
+      along.push(
         word("ownValue", {
           name: valueWords?.name(own.name) ?? own.name,
           value: valueWords?.value(own.name, own.json) ?? own.json,
         }),
       );
+    return along;
+  };
+  return steps.map((step) => {
+    const does = doesOf(step);
+    const along = withOf(step);
+    if (step.action === "stop_recording") instructed = phase === "instruction";
     phase = PHASE_AFTER[step.action] ?? phase;
-    return lines;
+    if (does !== null) return { does, with: along };
+    // Its name, where the box says something of it all the same.
+    return along.length
+      ? {
+          does: t(`settings.workflow.box.actions.${step.action}`, {
+            defaultValue: step.action,
+          }),
+          with: along,
+        }
+      : null;
   });
+}
+
+const POST_PROCESSING = new Set([
+  "post_process",
+  "post_process_with_instruction",
+]);
+
+/** The actions with the pieces an exit takes along otherwise than the
+ * workflow: they go with the request where it post-processes, else with the
+ * text it delivers. */
+function withPieces(
+  actions: DrawAction[],
+  { along, after }: ReturnType<typeof piecesWords>,
+  t: T,
+): DrawAction[] {
+  const own = after.map((does) => ({ does, with: [] }));
+  if (!along.length) return [...actions, ...own];
+  const all = actions.length
+    ? actions
+    : [{ does: along[0], with: along.slice(1) }];
+  if (!actions.length) return [...all, ...own];
+  const [found = -1] = ["postProcess", "insert", "clipboard"]
+    .map((key) => t(`settings.workflow.steps.${key}`))
+    .map((word) => actions.findIndex(({ does }) => does === word))
+    .filter((place) => place >= 0);
+  const at = found < 0 ? actions.length - 1 : found;
+  return [
+    ...actions.map((action, i) =>
+      i === at ? { ...action, with: [...action.with, ...along] } : action,
+    ),
+    ...own,
+  ];
 }
 
 /** How a step's own value is named in the picture: the field's name and
@@ -339,10 +369,30 @@ export interface ValueWords {
   value: (field: string, json: string) => string;
 }
 
+/** The states that bear the name of the circle they show: the one with the
+ * fewest keys down, so that a circle entered by a press has its name once,
+ * where the key is up again (user, 2026-12-27). */
+function namedStates(
+  states: WorkflowView["diagram"]["states"],
+  names: readonly CircleName[],
+): Map<number, string> {
+  const named = new Map<number, string>();
+  for (const { circle, name } of names) {
+    let at = -1;
+    states.forEach((state, i) => {
+      if (state.circle !== circle) return;
+      if (at < 0 || state.held.length < states[at].held.length) at = i;
+    });
+    if (at >= 0) named.set(at, name);
+  }
+  return named;
+}
+
 /** A transition as the drawer takes it, with its lines. */
 export type LinedTransition = DrawTransition & {
   /** What it does, one step per line (the drawer's `steps`). */
   steps: string[];
+  actions: DrawAction[];
 };
 
 /** The view as the drawer's graph. */
@@ -358,31 +408,32 @@ export function graphOf(
   const deadTransitions = new Set(view.unreached_transitions);
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
   const phases = phasesOf(view);
+  const named = namedStates(view.diagram.states, names);
   return {
     states: view.diagram.states.map((state, index) => ({
       held: state.held,
       circle: state.circle,
-      name: names.find((one) => one.circle === state.circle)?.name,
+      name: named.get(index),
       dead: deadStates.has(index),
     })),
     trans: view.diagram.transitions.map((transition, index) => {
-      const phase = phases[transition.from];
-      const pieces = piecesWords(
-        transition.exit ? own.get(transition.exit) : undefined,
-        view.pieces,
-        t,
-      );
-      const lines = [
-        ...stepLines(
+      const actions = withPieces(
+        stepActions(
           transition.steps,
-          { phase, locks: locks(transition, view, phase) },
+          phases[transition.from],
           view,
           os,
           t,
           valueWords,
         ),
-        ...pieces,
-      ];
+        piecesWords(
+          transition.exit ? own.get(transition.exit) : undefined,
+          view.pieces,
+          t,
+        ),
+        t,
+      );
+      const lines = actions.map((action) => inOneLine(action, t));
       const muted =
         transition.on === "press" &&
         transition.exit !== null &&
@@ -396,6 +447,7 @@ export function graphOf(
         sig: JSON.stringify([transition.steps, lines]),
         text: lines.join(t("settings.workflow.steps.separator")),
         steps: lines,
+        actions,
         muted,
         dead: deadTransitions.has(index),
         exit: transition.exit,

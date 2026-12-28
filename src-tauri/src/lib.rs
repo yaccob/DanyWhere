@@ -157,7 +157,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         // DanyWhere: once the server lets the person in, after a start and
         // whenever its list changes, the app chooses the server's model for
         // the person's languages where none can run (`server_model_choice`).
-        server_model_choice::follow(app_handle, &sharplight);
+        server_model_choice::follow(app_handle, &sharplight, &model_manager);
         // DanyWhere (253 a): and the model the server post-processes with,
         // where the person never chose (`server_post_process_choice`).
         server_post_process_choice::follow(app_handle, &sharplight);
@@ -526,8 +526,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             danywhere_core::tray_menu::CIRCLE_TO_REST_ID => {
                 app_ports::workflow_circle::to_rest(app);
             }
-            danywhere_core::tray_menu::INSERT_NOW_ID => {
-                app_ports::insert_now::asked_in_menu(app);
+            id if danywhere_core::tray_menu::insert_now_turn(id).is_some() => {
+                if let Some(turn) = danywhere_core::tray_menu::insert_now_turn(id) {
+                    app_ports::insert_now::asked_in_menu(app, turn);
+                }
+            }
+            id if danywhere_core::tray_menu::insert_recording_turn(id).is_some() => {
+                if let Some(turn) = danywhere_core::tray_menu::insert_recording_turn(id) {
+                    app_ports::offered_recording::asked_in_menu(app, turn);
+                }
             }
             "cancel" => {
                 use crate::app_ports::cancel::cancel_current_operation;
@@ -538,15 +545,18 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             id if id.starts_with("model_select:") => {
                 let model_id = id.strip_prefix("model_select:").unwrap().to_string();
                 let current_model = crate::settings_store::get_settings(app).selected_model;
+                let app_clone = app.clone();
                 if model_id == current_model {
+                    std::thread::spawn(move || {
+                        crate::server_model_choice::confirmed_by_person(&app_clone, &model_id)
+                    });
                     return;
                 }
-                let app_clone = app.clone();
                 std::thread::spawn(move || {
-                    match commands::models::switch_active_model(&app_clone, &model_id) {
+                    let by = crate::server_model_choice::ChosenBy::Person;
+                    match commands::models::switch_active_model(&app_clone, &model_id, by) {
                         Ok(()) => {
                             log::info!("Model switched to {} via tray.", model_id);
-                            crate::server_model_choice::chosen_by_person(&app_clone);
                         }
                         Err(e) => {
                             log::error!("Failed to switch model via tray: {}", e);
@@ -939,6 +949,7 @@ pub fn run(cli_args: CliArgs) {
             commands::cancel_operation,
             commands::end_recording_inserting_only,
             commands::insert_without_waiting,
+            commands::insert_recording,
             commands::is_portable,
             commands::is_update_checks_locked,
             commands::get_app_dir_path,
@@ -1056,6 +1067,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history::update_recording_retention_period,
             commands::history::get_recording_playback_path,
             commands::history::get_recording_storage_usage,
+            commands::history::count_recordings_over_limit,
             commands::history::update_recording_storage_limit,
             commands::system::is_laptop,
             commands::windows::open_page,
@@ -1104,7 +1116,9 @@ pub fn run(cli_args: CliArgs) {
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
+            app_events::PreviewHintChanged,
             app_events::InsertNowOffered,
+            app_events::RecordingInsertOffered,
             app_events::KeyHintShown,
             app_events::KeyLabelsChanged,
             app_events::CircleShown,
@@ -1347,6 +1361,7 @@ pub fn run(cli_args: CliArgs) {
         // History entry, for History's page (`dictation_flow::in_progress`).
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .manage(app_ports::key_lock::KeyLockNotices::default())
+        .manage(danywhere_core::preview_hint::HintTeller::default())
         .manage(app_ports::key_hints::KeyHints::default())
         // DanyWhere: what is printed on the keyboard's keys, for every
         // combination shown (`key_combo::key_labels`).

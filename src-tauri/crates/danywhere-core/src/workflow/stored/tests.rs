@@ -13,6 +13,7 @@ use crate::workflow::{check, errors, Action, CheckContext, Problem, Step};
 
 mod another_library;
 mod edit;
+mod own_keys;
 mod template;
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
@@ -314,6 +315,7 @@ fn three_profiles_before() -> AppSettings {
         crate::profile_layers::OwnEntries {
             own: [ends.values.end_keys[0].id.clone()].into(),
             off: Default::default(),
+            gone: Default::default(),
         },
     );
     let mut mode =

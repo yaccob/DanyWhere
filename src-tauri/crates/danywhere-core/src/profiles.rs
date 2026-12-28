@@ -64,6 +64,12 @@ pub struct Profile {
     /// profile changed or added and the defaults' entries it switched off.
     #[serde(default)]
     pub own_entries: BTreeMap<String, OwnEntries>,
+    /// Of an imported profile, the ids of the one it was exported from and
+    /// of those that one came from, the nearest first: undoing a change of
+    /// the defaults made before the import takes back here what it takes
+    /// back there (`workflow::stored::noted_own`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub came_from: Vec<String>,
 }
 
 impl Profile {
@@ -77,6 +83,7 @@ impl Profile {
             apps: Vec::new(),
             own: BTreeSet::new(),
             own_entries: BTreeMap::new(),
+            came_from: Vec::new(),
         }
     }
 }
@@ -689,6 +696,7 @@ pub fn duplicate(
         }
     };
     settings.profiles.push(profile.clone());
+    crate::server_model_choice::copied(settings, source_id, &profile.id);
     Ok(profile)
 }
 

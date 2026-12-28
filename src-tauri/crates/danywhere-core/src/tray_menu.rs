@@ -7,6 +7,7 @@
 use crate::app_windows::AppWindow;
 use crate::places::{self, AskedPage, Place, Windows};
 use crate::quit::{self, Quits};
+use crate::workflow::{WorkflowCircleNow, REST};
 
 /// The menu item ids of the lines that open a window.
 pub const OPEN_HISTORY_ID: &str = "open_history";
@@ -21,8 +22,36 @@ pub const NOTICE_ID: &str = "notice";
 pub const CIRCLE_TO_REST_ID: &str = "circle_to_rest";
 
 /// The menu item id of "Insert" while a language model's answer is waited
-/// for (`insert_now`).
-pub const INSERT_NOW_ID: &str = "insert_now";
+/// for (`insert_now`), before the number of its offer.
+const INSERT_NOW_ID: &str = "insert_now:";
+
+/// The menu item id of "Insert" for the offer `turn`
+/// (`insert_now::Offer::turn`).
+pub fn insert_now_id(turn: u32) -> String {
+    format!("{INSERT_NOW_ID}{turn}")
+}
+
+/// The offer a click on the menu item `id` was made for; `None` for every
+/// other item.
+pub fn insert_now_turn(id: &str) -> Option<u32> {
+    id.strip_prefix(INSERT_NOW_ID)?.parse().ok()
+}
+
+/// The menu item id of "Insert" while no key ends the recording with its
+/// text (`offered_recording`), before the number of its offer.
+const INSERT_RECORDING_ID: &str = "insert_recording:";
+
+/// The menu item id of "Insert" for the recording offered as `turn`
+/// (`offered_recording::RecordingOffer::stands`).
+pub fn insert_recording_id(turn: u32) -> String {
+    format!("{INSERT_RECORDING_ID}{turn}")
+}
+
+/// The offer of a recording a click on the menu item `id` was made for;
+/// `None` for every other item.
+pub fn insert_recording_turn(id: &str) -> Option<u32> {
+    id.strip_prefix(INSERT_RECORDING_ID)?.parse().ok()
+}
 
 /// The menu item id of "Quit".
 pub const QUIT_ID: &str = "quit";
@@ -44,7 +73,8 @@ pub enum Line {
     OpenHistory,
     /// Cancels the dictation under way.
     Cancel,
-    /// Puts its text in without the language model's answer (`insert_now`).
+    /// Puts its text in without the language model's answer (`insert_now`),
+    /// or ends the recording no key ends (`offered_recording`).
     InsertNow,
     /// The collected pieces' lines, several.
     CollectedPieces,
@@ -72,13 +102,16 @@ pub struct Shown {
     /// languages, the word lists or the profile.
     pub busy: bool,
     /// It has waited for a language model's answer long enough that "Insert"
-    /// is offered (`insert_now`).
+    /// is offered (`insert_now`), or the recording's (`offered_recording`).
     pub insert_now: bool,
     pub update_news: bool,
     pub secure_input: bool,
     pub notice: bool,
-    /// The workflow is in a circle without a recording other than rest.
+    /// The state the workflow is in, other than rest, has its line.
     pub circle: bool,
+    /// The workflow isn't at rest, so there is a way back ([`to_rest`]):
+    /// also where no line names its state.
+    pub to_rest: bool,
     pub profiles: bool,
     pub language: bool,
     pub word_lists: bool,
@@ -110,7 +143,13 @@ pub fn lines(shown: Shown) -> Vec<Line> {
     // Other keys mean something else now: above everything one opens, and
     // during a dictation too.
     if shown.circle {
-        lines.extend([Line::Circle, Line::CircleToRest, Line::Separator]);
+        lines.push(Line::Circle);
+    }
+    if shown.to_rest {
+        lines.push(Line::CircleToRest);
+    }
+    if shown.circle || shown.to_rest {
+        lines.push(Line::Separator);
     }
     lines.push(Line::OpenHistory);
     if shown.busy {
@@ -147,6 +186,15 @@ pub fn lines(shown: Shown) -> Vec<Line> {
     }
     lines.extend([Line::Separator, Line::Quit]);
     lines
+}
+
+/// Whether the menu has the way back to rest where the workflow is in `now`,
+/// and whether it does something: not while a recording runs, which "Cancel"
+/// ends first. `None` at rest alone, however the state is named or shown,
+/// since no key may lead out of it any more (`workflow::edit`): the line is
+/// then the only way.
+pub fn to_rest(now: &WorkflowCircleNow, recording: bool) -> Option<bool> {
+    (now.circle != REST).then_some(!recording)
 }
 
 /// Which window a click asks for.
@@ -224,6 +272,7 @@ pub(crate) mod tests {
         secure_input: true,
         notice: true,
         circle: true,
+        to_rest: true,
         profiles: true,
         language: true,
         word_lists: true,
@@ -304,6 +353,23 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_click_on_insert_names_its_offer_and_no_other_item_does() {
+        for turn in [0, 7, u32::MAX] {
+            assert_eq!(insert_now_turn(&insert_now_id(turn)), Some(turn));
+            assert_eq!(
+                insert_recording_turn(&insert_recording_id(turn)),
+                Some(turn)
+            );
+            // Two counts of their own: neither takes the other's click.
+            assert_eq!(insert_now_turn(&insert_recording_id(turn)), None);
+            assert_eq!(insert_recording_turn(&insert_now_id(turn)), None);
+        }
+        for other in ["cancel", "insert_now", "insert_now:", "insert_now:x", ""] {
+            assert_eq!(insert_now_turn(other), None, "{other}");
+        }
+    }
+
+    #[test]
     fn everything_that_comes_and_goes_keeps_its_place() {
         assert_eq!(
             lines(ALL),
@@ -352,6 +418,7 @@ pub(crate) mod tests {
         for busy in [false, true] {
             let with = lines(Shown {
                 circle: true,
+                to_rest: true,
                 ..plain(busy)
             });
             assert_eq!(
@@ -370,12 +437,37 @@ pub(crate) mod tests {
         }
     }
 
+    /// The way back to rest doesn't wait for a line that names the state.
+    #[test]
+    fn the_way_back_to_rest_is_there_wherever_the_workflow_is_not_at_rest() {
+        for busy in [false, true] {
+            let with = lines(Shown {
+                to_rest: true,
+                ..plain(busy)
+            });
+            let mut rest = lines(plain(busy));
+            assert_eq!(with[2..4], [Line::CircleToRest, Line::Separator]);
+            rest.drain(..2);
+            assert_eq!(with[4..], rest, "everything else as at rest");
+        }
+        let named = |circle, name: Option<&str>| WorkflowCircleNow {
+            layer: "default".to_string(),
+            circle,
+            name: name.map(str::to_string),
+        };
+        for name in [None, Some("English")] {
+            assert_eq!(to_rest(&named(3, name), false), Some(true));
+            assert_eq!(to_rest(&named(3, name), true), Some(false));
+        }
+        assert_eq!(to_rest(&named(REST, None), false), None);
+    }
+
     /// In every state the menu can be in: "Open History" is there once,
     /// with "Cancel" right below it exactly while a dictation runs, and no
     /// two separators meet, nor does one begin or end the menu.
     #[test]
     fn every_menu_has_history_and_no_stray_separator() {
-        for bits in 0..2048u32 {
+        for bits in 0..4096u32 {
             let bit = |at: u32| bits & (1 << at) != 0;
             let shown = Shown {
                 busy: bit(0),
@@ -389,6 +481,7 @@ pub(crate) mod tests {
                 check_updates: bit(8),
                 circle: bit(9),
                 insert_now: bit(10),
+                to_rest: bit(11),
             };
             let lines = lines(shown);
             let at: Vec<usize> = (0..lines.len())

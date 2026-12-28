@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "アプリ",
-        "output": "出力",
         "transcription": "文字起こし",
         "history": "履歴",
         "experimental": "実験的"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "サーバーでの後処理",
-        "description": "サーバーを使用するとき、音声入力の後処理をどこが行うかを決めます。初期設定では、各プロファイルで設定されたプロバイダーがこのコンピューターから行います。",
+        "description": "サーバーを使用するとき、音声入力の後処理をどこが行うかを決めます。初期設定では、設定されたプロバイダーがこのコンピューターから行います。",
         "who": {
           "label": "後処理の担当",
-          "off": "プロファイルで設定されたプロバイダー（このコンピューターから）",
+          "off": "設定されたプロバイダー（このコンピューターから）",
           "model": "サーバー上の {{model}}",
           "modelNotOffered": "サーバー上の {{model}}（現在は提供されていません）",
-          "forward": "プロファイルで設定されたプロバイダー（サーバー経由）",
-          "forwardNotOffered": "プロファイルで設定されたプロバイダー（サーバー経由、現在は提供されていません）"
+          "forward": "設定されたプロバイダー（サーバー経由）",
+          "forwardNotOffered": "設定されたプロバイダー（サーバー経由、現在は提供されていません）"
         },
         "modelNote": "音声入力はサーバーに送られます。ほかのプロバイダーには送られません。",
-        "forwardNote": "音声入力とプロファイルの API キーがサーバーに送られ、サーバーがプロバイダーに問い合わせます。",
-        "forwardHeldBack": "プロファイルで設定したプロバイダーへの受け渡しはオフです。暗号化された接続で選ばれましたが、サーバーのアドレスが暗号化されなくなったため、プロファイルの API キーが暗号化されずに送られてしまいます。それでも受け渡すにはもう一度選ぶか、サーバーに暗号化されたアドレス（wss:// または https://）を指定すると元に戻ります。",
-        "forwardsTo": "ディクテーションとプロファイルの API キーはサーバーに送られ、サーバーはディクテーションを {{recipient}} に渡します。",
+        "forwardNote": "音声入力とそのプロバイダー用のあなたの API キーがサーバーに送られ、サーバーがプロバイダーに問い合わせます。",
+        "forwardHeldBack": "設定したプロバイダーへの受け渡しはオフです。暗号化された接続で選ばれましたが、サーバーのアドレスが暗号化されなくなったため、そのプロバイダー用のあなたの API キーが暗号化されずに送られてしまいます。それでも受け渡すにはもう一度選ぶか、サーバーに暗号化されたアドレス（wss:// または https://）を指定すると元に戻ります。",
+        "forwardsTo": "音声入力とプロバイダー用のあなたの API キーはサーバーに送られ、サーバーは音声入力を {{recipient}} に渡します。",
         "notHandedOn": "サーバーは何も渡しません。このコンピューターが {{recipient}} に直接問い合わせます。",
         "fallbackTo": "サーバーが後処理しない場合、このコンピューターがディクテーションを {{recipient}} に送ります。",
         "fallback": {
           "label": "サーバーが後処理しなかった場合",
           "keepText": "音声入力のままのテキストを挿入する",
-          "profileProvider": "警告を表示して、プロファイルで設定されたプロバイダーを使う"
+          "profileProvider": "警告を表示して、設定されたプロバイダーを使う"
         },
         "noServer": "サーバーが設定されていません。",
         "noSession": "現在、サーバーとの接続がありません。",
@@ -1305,6 +1304,7 @@
           "title": "どのモデルでもライブプレビュー",
           "description": "選んだモデルに関係なく、話している間の言葉を「ライブ」オーバーレイに表示します。2つ目のモデル Nemotron Streaming 3.5 がプレビューのためだけに一緒に聞き取り、挿入されるテキストは引き続きお使いのモデルのものです。Nemotron Streaming 3.5 が対応する 28 言語のいずれの音声入力にも使えます。音声入力中は約 1 GB のメモリを使用します。",
           "needsModel": "モデル Nemotron Streaming 3.5 が必要です。ここでダウンロードしても、お使いのモデルは変わりません。",
+          "needsModelHere": "このコンピューターで文字起こしするとき、プレビューにはモデル Nemotron Streaming 3.5 が必要です。ここでダウンロードしても、お使いのモデルは変わりません。",
           "download": "ダウンロード（{{size}}）",
           "preparing": "DanyWhere がこのコンピューター用にプレビューを準備しています。完了するまで、オーバーレイに言葉は表示されません。",
           "unavailable": "このコンピューターでは利用できません。",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が「{{provider}}」に送られます。",
         "llmCheckDescriptionServer": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が {{server}} の言語モデルに送られます。",
         "llmCheckDescriptionOwnServer": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が DanyWhere のサーバーの言語モデルに送られます。",
-        "llmCheckDescriptionServerForward": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が {{server}} に送られ、プロファイルの API キーとともに「{{provider}}」に渡されます。",
-        "llmCheckDescriptionServerForwardInDefaults": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が {{server}} に送られ、基本設定の API キーとともに「{{provider}}」に渡されます。",
+        "llmCheckDescriptionServerForward": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が {{server}} に送られ、そのプロバイダー用のあなたの API キーとともに「{{provider}}」に渡されます。",
         "llmCheckNeedsModel": "モデルを設定した後処理のプロバイダー、または音声入力を文字にする言語モデル付きのサーバーが必要です。",
         "llmCheckServerTooOld": "現在は使えません：{{server}} は名前を確認できない古いバージョンで動いており、サーバーが後処理しないときはテキストを音声入力のまま残す設定です。サーバーを更新するか、{{page}} ページで「{{fallback}}」を「{{choice}}」にしてください。そうすれば「{{provider}}」が確認します。",
         "llmCheckNever": "後処理が「{{mode}}」に設定されている間は使えません。その場合、プロバイダーには何も送られません。",
@@ -1658,7 +1657,7 @@
           "nothing": "このプロファイルは後処理をしないため、このプロンプトは送られません。",
           "nothingInDefaults": "基本設定では後処理がオフのため、このプロンプトは送られません。",
           "commandOnly": "このプロファイルのショートカットはディクテーションを後処理しません。後処理するのは別のプログラムからのコマンドだけです。",
-          "commandOnlyInDefaults": "基本設定のショートカットはディクテーションを後処理しません。後処理するのは別のプログラムからのコマンドだけです。",
+          "commandOnlyInDefaults": "基本設定のショートカットは音声入力を後処理しません。後処理するのは別のプログラムからのコマンドだけです。",
           "alsoByCommand": "別のプログラムからのコマンドがさらに送るもの:",
           "parts": {
             "introduction": "短い前置き",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "「{{name}}」は次の場所で有効です：{{profiles}}。削除すると、そのすべてから外れます。",
           "runsAlone": "このプロンプトにはまだ ${output} が含まれているため、単独で実行されます。有効な間は、ほかの有効なプロンプトは使われません。",
           "runsAloneBadge": "単独で実行",
+          "unsaved": "未保存",
           "length_zero": "{{count}} 文字",
           "length_one": "{{count}} 文字",
           "length_two": "{{count}} 文字",
@@ -1980,6 +1980,18 @@
             "notMeasured": "{{languages}}は未計測",
             "cleansUpBadly": "{{languages}}では音声入力を確実には整えられません",
             "suggestedFor": "このコンピュータと{{languages}}での音声入力向けのおすすめです。"
+          },
+          "tooLarge": {
+            "memory": "{{name}} には {{need}} のメモリが必要ですが、このコンピュータがモデルに使えるのは {{have}} です。このコンピュータには大きすぎます。",
+            "graphics": "{{name}} には {{need}} のグラフィックスメモリが必要ですが、このコンピュータのグラフィックスは {{have}} です。このコンピュータには大きすぎます。",
+            "graphicsUnknown": "{{name}} には {{need}} のグラフィックスメモリが必要です。このコンピュータにそれだけあるかを DanyWhere は確認できませんでした。",
+            "plain": "{{name}} はこのコンピュータには大きすぎます。",
+            "stays": "ダウンロード済みで、引き続き使われます。遅くなったり、読み込めなかったりすることがあります。",
+            "unusable": "ダウンロード済みですが、このコンピュータでは DanyWhere で使えません。ファイルは削除するまで残ります。",
+            "noneFits": "このコンピュータに収まるローカルモデルはありません。",
+            "useInstead": "代わりに {{name}} を使う",
+            "downloadAnyway": "それでもダウンロード …",
+            "downloadConfirm": "大きすぎても {{size}} をダウンロード"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "サーバーには依頼せず、このコンピュータが{{step}}",
           "viaServer": "サーバー {{server}} 経由で{{step}}",
           "viaServerUnnamed": "サーバー経由で{{step}}",
-          "providerUnreachable": "サーバーが応答しなかったため、プロファイルで設定されたプロバイダーが{{step}}",
-          "providerFailed": "サーバーが処理できなかったため、プロファイルで設定されたプロバイダーが{{step}}",
-          "providerNotOffered": "選択された後処理をサーバーが提供していないため、プロファイルで設定されたプロバイダーが{{step}}",
+          "providerUnreachable": "サーバーが応答しなかったため、当時設定されていたプロバイダーが{{step}}",
+          "providerFailed": "サーバーが処理できなかったため、当時設定されていたプロバイダーが{{step}}",
+          "providerNotOffered": "選択された後処理をサーバーが提供していないため、当時設定されていたプロバイダーが{{step}}",
           "ai": "後処理",
           "aiPrompt": "「{{prompt}}」で後処理",
           "user": "自分で編集",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "サーバーに送信：{{items}}",
         "viaServer": "サーバー {{server}} に送信し、そこから{{provider}}に送信：{{items}}",
         "viaServerUnnamed": "サーバーに送信し、そこから{{provider}}に送信：{{items}}",
-        "keyToServer": "プロファイルの API キー（{{provider}}用）も一緒にサーバーに送られました。",
+        "keyToServer": "あなたの API キー（{{provider}}用）も一緒にサーバーに送られました。",
         "failedTo": "{{provider}}に送信、結果なし：{{items}}",
         "failedMaybeTo": "{{provider}}に届いた可能性あり、応答なし：{{items}}",
         "failedToUnknown": "後処理のプロバイダーに送信、結果なし：{{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "サーバーに届いた可能性あり、応答なし：{{items}}",
         "failedPassedOn": "サーバーはこれを{{provider}}に渡しました。",
         "failedMaybePassedOn": "サーバーはこれを{{provider}}に渡した可能性があります。",
-        "keyMaybeToServer": "プロファイルの API キー（{{provider}}用）も一緒にサーバーに送られた可能性があります。",
+        "keyMaybeToServer": "あなたの API キー（{{provider}}用）も一緒にサーバーに送られた可能性があります。",
         "fromHistory": "履歴から：{{sent}}",
         "unknownWhetherSent": "後処理の結果はありませんでした。そのために音声入力が送信されたかどうかは分かりません。",
         "notCertain": "確実ではありません、応答なし：{{sent}}",
@@ -2610,7 +2622,17 @@
         "description": "すべての録音の合計がこの容量を超えると、古いものから削除されます。文字起こしは履歴に残ります。ずっと残す録音（★）と文字起こししたファイルは自動では削除されません。",
         "unlimited": "無制限",
         "usage": "録音の使用量: {{size}}",
-        "protectedOverLimit": "ずっと残す録音と文字起こししたファイルだけで {{size}} を使用しており、この上限を超えています。その他の録音は、最新のものだけが残ります。"
+        "protectedOverLimit": "ずっと残す録音と文字起こししたファイルだけで {{size}} を使用しており、この上限を超えています。その他の録音は、最新のものだけが残ります。",
+        "deletes": "これで{{recordings}}を今すぐ削除します。",
+        "recordingsCount_zero": "{{count, number}}件の録音",
+        "recordingsCount_one": "{{count, number}}件の録音",
+        "recordingsCount_two": "{{count, number}}件の録音",
+        "recordingsCount_few": "{{count, number}}件の録音",
+        "recordingsCount_many": "{{count, number}}件の録音",
+        "recordingsCount_other": "{{count, number}}件の録音",
+        "oldest": "最も古い録音は{{date}}のものです。",
+        "textsStay": "テキストは履歴に残ります。",
+        "cantUndo": "この操作は元に戻せません。"
       },
       "alwaysOnMicrophone": {
         "label": "マイク常時オン",
@@ -2974,12 +2996,7 @@
         "finishText": "テキスト録音を完了",
         "startInstruction": "指示録音を開始",
         "finishInstruction": "指示録音を完了",
-        "textRuns": "テキスト録音は続く",
-        "instructionRuns": "指示録音は続く",
         "postProcess": "後処理",
-        "postProcessWith": "「{{prompt}}」で後処理",
-        "postProcessInstruction": "指示で後処理",
-        "postProcessInstructionWith": "指示と「{{prompt}}」で後処理",
         "withEarlier": "以前の音声入力を含める",
         "withoutEarlier": "以前の音声入力を含めない",
         "insert": "挿入",
@@ -3012,17 +3029,17 @@
         "larger": "拡大",
         "fit": "幅に合わせる",
         "percent": "{{percent}}%",
-        "help": "ドラッグまたはスクロールで移動、Ctrl とホイール・ピンチ・+ と − でサイズ変更、0 で幅に合わせます。"
+        "help": "ドラッグまたはスクロールで移動、{{ctrl}} とホイール・ピンチ・+ と − でサイズ変更、0 で幅に合わせます。"
       },
       "list": {
         "title": "リストで見る",
-        "caption": "図のすべての四角: 出発する丸、キー、起こること、行き先。",
-        "circle": "丸",
+        "caption": "図のすべての四角: 出発する状態、キー、起こること、行き先。",
+        "circle": "状態",
         "key": "キー",
         "does": "起こること",
         "to": "行き先",
         "rest": "待機 (0)",
-        "circleNumber": "丸 {{n}}",
+        "circleNumber": "状態 {{n}}",
         "toRest": "待機に戻る",
         "nothing": "なし",
         "notHere": "（ここでは動作しません）"
@@ -3049,12 +3066,12 @@
         "boxes_other": "四角 {{count}} 個",
         "keys": {
           "along": "矢印キー：線に沿って移動",
-          "over": "矢印キー：丸から丸へ移動",
+          "over": "矢印キー：状態から状態へ移動",
           "change": "{{key}}：変更",
           "add": "{{key}}：新しい四角",
           "remove": "{{key}}：削除",
           "rest": "{{key}}：待機へ",
-          "take": "{{key}}：この丸を選ぶ",
+          "take": "{{key}}：この状態を選ぶ",
           "pan": "{{key}} と矢印キー：図を動かす",
           "find": "{{key}}：検索"
         }
@@ -3073,13 +3090,13 @@
       },
       "hints": {
         "other": "このバージョンでは名前を特定できない問題がワークフローにあります（{{code}}）。",
-        "key-twice": "同じ丸の2つの四角が {{keys}} に反応します。",
+        "key-twice": "同じ状態の2つの四角が {{keys}} に反応します。",
         "release-without-press": "ある四角が、そこでは押されていない {{keys}} を離します。",
         "time-where-none-runs": "ある四角が、そこでは進まない {{keys}} の時間を待っています。",
-        "no-way-to-rest": "ある丸から待機に戻る経路がありません。",
-        "unreachable": "待機から到達できない丸があります。",
+        "no-way-to-rest": "ある状態から待機に戻る経路がありません。",
+        "unreachable": "待機から到達できない状態があります。",
         "step-needs": "{{keys}} のステップに必要なものが足りません。",
-        "phase-conflict": "同じ丸へ入る2つの経路で、録音の状態が異なります。",
+        "phase-conflict": "同じ状態へ入る2つの経路で、そのあと続く録音が異なります。",
         "recording-left-running": "{{keys}} の四角が、録音がまだ続いているのに待機に戻ります。",
         "exit-twice": "2つの四角が同じ名前です。",
         "missing-key": "キーが指定されていない四角があります。",
@@ -3115,15 +3132,16 @@
         "changeBox": "{{circle}}の「{{event}}」を変更",
         "boxIn": "{{circle}}の「{{event}}」",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "この四角は、待っているものがない場所でキーが離されることを表しており、単独の出口ではありません。代わりに、その丸から出口を追加してください。",
+        "notAnExit": "この四角は、待っているものがない場所でキーが離されることを表しており、単独の出口ではありません。代わりに、その状態から出口を追加してください。",
         "key": "キー: {{keys}}",
         "changeKey": "キーを変更",
         "chooseKey": "キーを選択",
-        "chooseBackKey": "戻りのキーを選択",
+        "chooseOtherKey": "別のキーを選択",
         "pressKeys": "キーを押してください …",
         "noKeyYet": "まだキーが選択されていません",
-        "noBackKeyYet": "待機に戻るキー: まだ選択されていません",
-        "backKey": "待機に戻るキー: {{keys}}",
+        "noBackKeyYet": "新しい状態から待機に戻る: キーはまだ選択されていません",
+        "backKey": "新しい状態から待機に戻る: {{keys}}",
+        "backKeyTo": "新しい状態から{{circle}}に戻る: {{keys}}",
         "backDoes": "戻るときの動作",
         "event": "イベント",
         "newEvent": "新しい出口のイベント",
@@ -3135,13 +3153,22 @@
         "target": "行き先",
         "newTarget": "新しい出口の行き先",
         "rest": "待機",
-        "circleNotDrawn": "ワークフローの丸 {{n}}（図にはありません）",
-        "newCircle": "新しい丸",
+        "stateTo": "状態 {{n}}",
+        "stateFrom": "状態 {{n}}",
+        "stateIn": "状態 {{n}}",
+        "restTo": "待機",
+        "restFrom": "待機",
+        "restIn": "待機",
+        "circleNotDrawn": "ワークフローの{{circle}}（図にはありません）",
+        "newCircle": "新しい状態",
+        "newStatePart": "新しい状態",
+        "newStateWhy": "どの状態にも、待機に戻る経路が必要です。ほかの出口は、このあと図の中の新しい状態の丸で追加します。",
+        "newStateName": "新しい状態の名前",
         "pickTarget": "図で選択",
         "picking": "行き先にする丸をクリックしてください。丸 0 は待機です。",
         "remove": "出口を削除",
         "add": "出口を追加",
-        "addFrom": "出口を追加: {{circle}}",
+        "addFrom": "{{circle}}からの出口を追加",
         "addConfirm": "追加",
         "from": "出発点",
         "does": "動作",
@@ -3163,7 +3190,7 @@
           "templateApplied": "テンプレートからワークフローを作成しました。{{keys}} で音声の指示を開始します。",
           "broughtBack": "前の状態に戻りました。「元に戻す」で取り消せます。"
         },
-        "newCircleWaits": "新しい丸は、待機に戻る経路と一緒でないと保存されません。先に戻りのキーを選んでください。",
+        "newCircleWaits": "新しい状態は、待機に戻る経路と一緒でないと保存されません。先にそのキーを選んでください。",
         "commandsCount": "外部からのコマンド ({{n}})",
         "holdForAll": "すべてに適用",
         "holdForAllMs": "すべてに適用 ({{ms}} ms)",
@@ -3171,14 +3198,13 @@
         "commandsWhy": "ここでは、別のプログラムやスクリプトからも、キーを使わずに DanyWhere を操作できます。",
         "commandsDontEnd": "外部からのコマンドでは、ここで録音は終了しません。",
         "commandsHow": "次のいずれかのコマンドで DanyWhere を起動します：",
-        "noCommandsHere": "この丸は外部からのコマンドを受け付けません。",
-        "commandsElsewhere": "図にない丸のコマンド ({{n}})",
+        "noCommandsHere": "この状態は外部からのコマンドを受け付けません。",
+        "commandsElsewhere": "図にない状態のコマンド ({{n}})",
         "addCommand": "コマンドを追加",
         "onlySwitches": "別の状態に切り替えるだけ",
         "circleName": "名前",
         "circleNameShown": "図の丸のそばに表示され、この状態の間はオーバーレイと DanyWhere のアイコンにも表示されます。名前がなければ番号になります。",
         "circleNameInPicture": "図の丸のそばに表示されます。",
-        "keyBack": "戻りのキー: {{keys}}",
         "endKey": "終了するキー: {{keys}}",
         "chooseEndKey": "終了キーを選択",
         "endsLike": "終わり方",
@@ -3192,13 +3218,13 @@
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",
         "breaks": {
-          "keyTwice": "保存されませんでした: そのキーは1つの丸で2つの動作をすることになります。",
+          "keyTwice": "保存されませんでした: そのキーは1つの状態で2つの動作をすることになります。",
           "releaseWithoutPress": "保存されませんでした: 押されていないはずの場所でキーが離されることになります。",
           "timeWhereNoneRuns": "保存されませんでした: そこではキーが押されていないため、長押し時間は進みません。",
-          "noWayToRest": "保存されませんでした: ある丸から待機に戻る経路がなくなります。",
+          "noWayToRest": "保存されませんでした: ある状態から待機に戻る経路がなくなります。",
           "recordingLeftRunning": "保存されませんでした: 録音を終了する手段がないまま、録音が動き続けることになります。",
           "stepNeeds": "保存されませんでした: ステップが、必要なものがない場所で実行されることになります。",
-          "phaseConflict": "保存されませんでした: 同じ丸へ入る2つの経路で録音の状態が異なってしまいます（たとえば録音中と停止中）。",
+          "phaseConflict": "保存されませんでした: 同じ状態へ入る2つの経路で、そのあと続く録音が異なってしまいます（たとえば一方は録音中、もう一方は録音なし）。",
           "missingKey": "保存されませんでした: 出口にはキーが必要です。",
           "unreadableKey": "保存されませんでした: DanyWhereはそのキーを読み取れません。",
           "checkNamesPlace": "保存されません: 名前の確認は一度だけ、テキストの認識直後に行います。",
@@ -3219,7 +3245,7 @@
         "postProcessNever": "このプロファイルは後処理を行いません。先にこのプロファイルの後処理をオンにしてください。",
         "postProcessNeverInDefaults": "基本設定では後処理がオフです。先にオンにしてください。",
         "deliveryNotCarriedOut": "これらのステップではテキストを届けられません。キーには挿入されたテキストが必要で、テキストの行き先は一か所だけです。",
-        "endStepsDiffer": "この終了はほかの円からも出ており、録音の終了はそのすべてで同じステップを実行します。同じように変更してください。"
+        "endStepsDiffer": "この終了はほかの状態からも出ており、録音の終了はそのすべてで同じステップを実行します。同じように変更してください。"
       },
       "keyOfWorkflow": "ワークフローのキーがすでにこのショートカットを使っています",
       "keyOfWorkflowIn": "「{{profile}}」のワークフローのキーがすでにこのショートカットを使っています",
@@ -3474,13 +3500,13 @@
         "find": "検索"
       },
       "find": {
-        "search": "キー、手順、プロンプト、丸",
+        "search": "キー、手順、プロンプト、状態",
         "press": "キーを押して探す",
         "boxesOf": "{{keys}} の四角",
         "noBox": "{{keys}} の四角はありません。",
         "all": "すべて表示",
         "appKey": "{{keys}} は「{{name}}」で、アプリ全体のショートカットです。",
-        "cancelKey": "{{keys}} はどの丸でも録音をキャンセルします。"
+        "cancelKey": "{{keys}} はどの状態でも録音をキャンセルします。"
       },
       "notes": {
         "count_zero": "お知らせ {{count}} 件",
@@ -3490,7 +3516,28 @@
         "count_many": "お知らせ {{count}} 件",
         "count_other": "お知らせ {{count}} 件"
       },
-      "greyBox": "今はどのキーを押してもここには進みません。この四角は何もしません。"
+      "greyBox": "今はどのキーを押してもここには進みません。この四角は何もしません。",
+      "deadEnd": {
+        "here": "ここから待機に戻るキーはありません。",
+        "fix": "待機に至る出口を追加してください。",
+        "missing": "{{state}} からの出口がありません。",
+        "from": "{{state}} から待機に戻るキーはありません。",
+        "fromSeveral_zero": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_one": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_two": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_few": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_many": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "fromSeveral_other": "{{count}} 個の状態から待機に戻るキーはありません。",
+        "inside": "DanyWhere は現在この状態です：{{state}}。トレイメニューの「{{toRest}}」で抜け出せます。"
+      },
+      "withoutEnd": {
+        "here": "ここから録音のテキストに至るキーはありません。オーバーレイとトレイメニューの「{{insert}}」で録音を終え、言語モデルを使わずにテキストを挿入できます。",
+        "commands": "外部からは {{commands}} でも終えられます。",
+        "note": "警告の三角が付いた状態では、録音をテキスト付きで終えるキーがありません。オーバーレイとトレイメニューの「{{insert}}」で終えられます。"
+      },
+      "addHere": {
+        "hint": "丸にポインタを合わせると「+」が表示され、そこに出口（キーとその動作）を追加できます。"
+      }
     }
   },
   "footer": {
@@ -3516,6 +3563,7 @@
     "updateWaitsForDictation": "音声入力の後にインストール",
     "updateInstallsAtQuit": "DanyWhere の終了時にインストール",
     "restarting": "再起動中...",
+    "installing": "インストール中…",
     "checkForUpdates": "アップデートを確認",
     "skippedHint": "このバージョンはスキップされています。クリックすると新機能を読めます。「アップデート」の「もう一度表示」で再び提案されます。"
   },
@@ -3688,7 +3736,7 @@
     "postProcessEffortRefusedTitle": "思考レベルが拒否されました",
     "postProcessEffortRefused": "{{model}} が選択した思考レベルを拒否したため、テキストはモデルの既定で届きました。後処理モデルの横で別のレベルか「モデルの既定」を選んでください。",
     "serverDidNotPostProcessTitle": "サーバーが後処理しませんでした",
-    "serverDidNotPostProcess": "サーバーが応答しなかったか処理できなかったため、代わりにプロファイルで設定されたプロバイダーがこのコンピュータから後処理を行いました。",
+    "serverDidNotPostProcess": "サーバーが応答しなかったか処理できなかったため、代わりに、設定されたプロバイダーがこのコンピュータから後処理を行いました。",
     "wordListCheckFailedTitle": "名前チェックに失敗しました",
     "wordListCheckFailed": {
       "provider": "単語リストのチェックは実行されませんでした。プロバイダーが拒否したか、接続できませんでした。テキストはチェックなしで挿入されました。後処理でプロバイダーとキーを確認してください。",
@@ -3841,6 +3889,10 @@
       "passwordManager": "{{name}} のロックを解除するか、ウィンドウを閉じてください。",
       "lockScreen": "画面をロックし（⌃⌘Q）、パスワードで解除してください。"
     },
+    "previewHint": {
+      "missing": "ライブプレビューなし：{{model}} がダウンロードされていません。",
+      "download": "ダウンロード：{{place}}"
+    },
     "keyHint": {
       "tooShort": "短すぎます – 押し続けて音声入力",
       "elevated": "ここでは DanyWhere はキーを受け取れません：このプログラムは管理者として実行されています。"
@@ -3853,7 +3905,7 @@
       "mayCheckNamesService": "テキストは単語リストの名前を確認するため DanyWhere のサーバー（{{country}}）に送られることがあります。",
       "via": "{{server}} を経由します。",
       "viaService": "DanyWhere のサーバー（{{country}}）を経由します。",
-      "fallback": "サーバーが後処理しなかったため、このコンピューターがプロフィールのプロバイダーに問い合わせます。",
+      "fallback": "サーバーが後処理しなかったため、このコンピューターが、設定されたプロバイダーに問い合わせます。",
       "withAudio": {
         "postProcessing": "テキストも後処理のためそこに送られます。",
         "mayCheckNames": "テキストも単語リストの名前を確認するためそこに送られることがあります。"
@@ -3865,7 +3917,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "この音声入力と一緒に入るテキスト: {{pieces}}、{{chars}}",
-    "contextPiecesSign": "コンテキスト: {{what}}"
+    "contextPiecesSign": "コンテキスト: {{what}}",
+    "noEnd": "この録音をテキスト付きで終えるキーはありません。「{{insert}}」で終えられます。"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",
@@ -3929,12 +3982,13 @@
       "loading": "ダウンロード中… {{percent}}%",
       "loadingNoSize": "ダウンロード中…",
       "keepDictating": "このウィンドウを閉じて、そのまま音声入力を続けられます。再起動はすべてのダウンロードが終わってからです。",
+      "keepDictatingAtQuit": "このウィンドウを閉じて、そのまま音声入力を続けられます。すべてのダウンロードが終わると、DanyWhere を終了するときに {{version}} がインストールされます。",
       "waits": "ダウンロードが完了しました。音声入力の実行中です。テキストが挿入され次第、DanyWhere が再起動します。",
-      "atNextStart": "次回の起動時のみ",
+      "atNextStart": "次回の起動時にインストール",
+      "choices": "「{{atNextStart}}」は {{version}} を今ダウンロードし、DanyWhere を終了するときにインストールします。「{{later}}」では何もダウンロードしません。",
       "atQuit": "バージョン {{version}} をダウンロードしました。DanyWhere を終了するときにインストールされます。",
       "failed": "インストールできませんでした。",
       "keepsRunning": "現在のバージョン {{installed}} は、これまでどおり動作します。",
-      "tryAgain": "再試行",
       "password": "このパッケージはこのコンピューターのすべてのユーザー向けにインストールされるため、インストール中にパスワードの入力を求められます。",
       "homebrew": "Homebrew でインストールしましたか？ターミナルでもアップデートできます:",
       "copyCommand": "コマンドをコピー",
@@ -3944,7 +3998,8 @@
       "packageManager": "このコピーは DanyWhere ではなく、お使いのシステムが最新の状態に保ちます。パッケージマネージャーが {{version}} を提供し次第、システムの次回アップデートで届きます。",
       "gotIt": "了解",
       "openReleases": "GitHub Releases を開く",
-      "installing": "{{version}} をインストールしています … まもなく DanyWhere が再起動します。"
+      "installing": "{{version}} をインストールしています … まもなく DanyWhere が再起動します。",
+      "installingAtQuit": "{{version}} をインストールしています … その後 DanyWhere は終了します。"
     },
     "settings": {
       "checks": {

@@ -237,6 +237,14 @@ pub trait PreviewEngine: Send + Sync {
         false
     }
 
+    /// DanyWhere: this computer's own preview, where this one may hand a
+    /// recording to a server (`speech_server::PreviewThroughServer`): a
+    /// recording this computer transcribes is previewed with it alone.
+    /// `None` where this preview asks no server.
+    fn on_this_computer(&self) -> Option<&dyn PreviewEngine> {
+        None
+    }
+
     /// Has the preview's model run once without showing anything, so that
     /// it is in memory again before the next dictation
     /// ([`SpeechEngine::rewarm`]). Asked for when something large was loaded

@@ -48,6 +48,14 @@ pub struct WorkflowView {
     /// that isn't registered, and every way out of a state nothing leads
     /// to. Drawn grey.
     pub unreached_transitions: Vec<u32>,
+    /// The states of [`Self::diagram`] in which a recording runs that no key
+    /// ends with its text here: "Insert" on the overlay and in the tray's
+    /// menu does ([`super::without_end`]).
+    pub without_end: Vec<super::without_end::CircleWithoutEnd>,
+    /// The states of [`Self::diagram`] no key that comes to DanyWhere here
+    /// leads back to rest from, also over others ([`super::dead_ends`]), each
+    /// with where an exit can be added that does ([`super::mend`]).
+    pub no_way_to_rest: Vec<super::mend::StateWithoutRest>,
     /// The entries of the lists left out, in the lists' order.
     pub left_out: Vec<WorkflowLeftOut>,
     /// What the checks found, beside the presses not registered here.
@@ -216,6 +224,7 @@ fn exit_of(problem: &Problem) -> Option<&str> {
     match problem {
         Problem::ReleaseWithoutPress { exit }
         | Problem::TimeWhereNoneRuns { exit }
+        | Problem::TimeNotAlways { exit }
         | Problem::StepNeeds { exit, .. }
         | Problem::RecordingLeftRunning { exit }
         | Problem::ExitTwice { exit }
@@ -309,6 +318,21 @@ pub fn keys_lost(
     lost
 }
 
+/// Why no key at all is heard on `platform` with `library` (`wayland`: a
+/// Linux session on Wayland), if so.
+pub fn keys_unheard(
+    library: KeyboardImplementation,
+    platform: KeyPlatform,
+    wayland: bool,
+) -> Option<WorkflowKeysUnheard> {
+    let desktop =
+        platform == KeyPlatform::Linux && wayland && library == KeyboardImplementation::Tauri;
+    match library {
+        KeyboardImplementation::None => Some(WorkflowKeysUnheard::NoLibrary),
+        _ => desktop.then_some(WorkflowKeysUnheard::Desktop),
+    }
+}
+
 /// `scope`'s workflow that runs on `platform`, with its layer's values: the
 /// stored one, a changed one too, where it runs here; else the lists'. None
 /// for a profile that isn't there.
@@ -323,6 +347,48 @@ pub(super) fn that_runs(
     Some((values, made))
 }
 
+/// A layer's workflow drawn for one system, with what of it happens there.
+pub(super) struct Drawing {
+    pub values: ProfileValues,
+    pub made: Made,
+    /// The library the workflow is drawn with ([`super::stored::library_stored_for`]).
+    pub drawn_with: KeyboardImplementation,
+    pub keys_unheard: Option<WorkflowKeysUnheard>,
+    /// The exits whose press comes to DanyWhere (`registration::heard`).
+    pub heard: HashSet<String>,
+    pub diagram: WorkflowDiagram,
+    pub unreached: Unreached,
+}
+
+impl Drawing {
+    /// `scope`'s, as [`view`] shows it; none for a profile that isn't there.
+    pub(super) fn of(
+        settings: &AppSettings,
+        scope: &Scope,
+        platform: KeyPlatform,
+        wayland: bool,
+    ) -> Option<Self> {
+        let keys_unheard = keys_unheard(settings.keyboard_implementation, platform, wayland);
+        let drawn_with = super::stored::library_stored_for(settings, platform);
+        let (values, made) = that_runs(settings, scope, platform)?;
+        let heard = match keys_unheard {
+            Some(_) => HashSet::new(),
+            None => super::registration::heard(&values, &made, platform, drawn_with),
+        };
+        let diagram = diagram(&made.workflow);
+        let unreached = unreached(&made.workflow, &diagram, &heard);
+        Some(Self {
+            values,
+            made,
+            drawn_with,
+            keys_unheard,
+            heard,
+            diagram,
+            unreached,
+        })
+    }
+}
+
 /// What the page shows of `scope`'s workflow on `platform` (`wayland`: a
 /// Linux session on Wayland) with the settings' keyboard library and hold
 /// time; none for a profile that isn't there. Where no key is heard here,
@@ -334,21 +400,21 @@ pub fn view(
     platform: KeyPlatform,
     wayland: bool,
 ) -> Option<WorkflowView> {
-    let library = settings.keyboard_implementation;
-    let keys_unheard = if library == KeyboardImplementation::None {
-        Some(WorkflowKeysUnheard::NoLibrary)
-    } else if platform == KeyPlatform::Linux && wayland && library == KeyboardImplementation::Tauri
-    {
-        Some(WorkflowKeysUnheard::Desktop)
-    } else {
-        None
-    };
-    let drawn_with = super::stored::library_stored_for(settings, platform);
-    let (values, made) = that_runs(settings, scope, platform)?;
-    let heard = match keys_unheard {
-        Some(_) => HashSet::new(),
-        None => super::registration::heard(&values, &made, platform, drawn_with),
-    };
+    let drawing = Drawing::of(settings, scope, platform, wayland)?;
+    let no_way_to_rest = super::mend::without_rest(settings, scope, platform, wayland, &drawing);
+    let Drawing {
+        values,
+        made,
+        drawn_with,
+        keys_unheard,
+        heard,
+        diagram,
+        unreached:
+            Unreached {
+                states: unreached_states,
+                transitions: unreached_transitions,
+            },
+    } = drawing;
     let ends_never_heard: Vec<(String, String)> = match keys_unheard {
         // No key is heard: that is said of all of them.
         Some(_) => Vec::new(),
@@ -357,6 +423,9 @@ pub fn view(
             .map(|(exit, keys)| (exit.to_string(), keys.to_string()))
             .collect(),
     };
+    let keys_heard = keys_unheard.is_none();
+    let without_end =
+        super::without_end::warned(&made, &diagram, &heard, keys_heard, &unreached_states);
     let Made {
         workflow, left_out, ..
     } = made;
@@ -404,9 +473,13 @@ pub fn view(
     // one sentence: it stands once, with the first exit that has it.
     let mut hints: Vec<WorkflowHint> = Vec::new();
     for problem in &problems {
-        if matches!(problem, Problem::NotOnThisSystem { .. })
-            || hands_on_for_another_key(&workflow, problem)
-        {
+        // A hold time that runs only where its key is down still: the
+        // picture shows where.
+        let shown_otherwise = matches!(
+            problem,
+            Problem::NotOnThisSystem { .. } | Problem::TimeNotAlways { .. }
+        );
+        if shown_otherwise || hands_on_for_another_key(&workflow, problem) {
             continue;
         }
         let exit = exit_of(problem).map(str::to_string);
@@ -452,11 +525,6 @@ pub fn view(
             })
         })
         .collect();
-    let diagram = diagram(&workflow);
-    let Unreached {
-        states: unreached_states,
-        transitions: unreached_transitions,
-    } = unreached(&workflow, &diagram, &heard);
     Some(WorkflowView {
         follows_defaults,
         hold_ms: u32::try_from(workflow.hold_ms).unwrap_or(u32::MAX),
@@ -466,6 +534,8 @@ pub fn view(
         unregistered: unregistered.into_iter().collect(),
         unreached_states,
         unreached_transitions,
+        without_end,
+        no_way_to_rest,
         left_out: left_out
             .iter()
             .map(|problem| WorkflowLeftOut::of(&problem.reason))

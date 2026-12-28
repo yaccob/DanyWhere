@@ -960,7 +960,7 @@
       "importKeys": "此文件中的快捷键：{{keys}}",
       "importKeysTaken": "在这里已被使用：{{keys}}",
       "importKeysNotHere": "在这里不起作用：{{keys}}",
-      "importSteps": "工作流中的步骤要求更多。只勾选你了解的内容。不勾选时，该步骤会被省略，或按配置的方式执行。",
+      "importSteps": "工作流中的步骤要求更多。只勾选你了解的内容。不勾选时，该步骤会被省略，或按配置文件的方式执行。",
       "importHiddenSteps": "某些步骤包含无法显示的字符，将被省略。",
       "password": "密码",
       "confirmPassword": "再次输入密码",
@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "应用",
-        "output": "输出",
         "transcription": "转录",
         "history": "历史",
         "experimental": "实验性"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "在服务器上后处理",
-        "description": "使用服务器时，由谁对听写进行后处理。默认由各配置文件中设置的提供商从这台电脑处理。",
+        "description": "使用服务器时，由谁对听写进行后处理。默认由已设置的提供商从这台电脑处理。",
         "who": {
           "label": "后处理方",
-          "off": "配置文件中设置的提供商，从这台电脑",
+          "off": "已设置的提供商，从这台电脑",
           "model": "服务器上的 {{model}}",
           "modelNotOffered": "服务器上的 {{model}}（目前未提供）",
-          "forward": "配置文件中设置的提供商，经由服务器",
-          "forwardNotOffered": "配置文件中设置的提供商，经由服务器（目前未提供）"
+          "forward": "已设置的提供商，经由服务器",
+          "forwardNotOffered": "已设置的提供商，经由服务器（目前未提供）"
         },
         "modelNote": "听写内容会发送到服务器；其他提供商不会收到。",
-        "forwardNote": "听写内容和配置文件的 API 密钥会发送到服务器，由服务器向提供商请求。",
-        "forwardHeldBack": "转交给配置文件中设置的提供商已关闭：它是通过加密连接选择的，而服务器地址现在未加密，配置文件的 API 密钥会以明文发出。若仍要转交，请重新选择；或为服务器设置加密地址（wss:// 或 https://），它就会恢复。",
-        "forwardsTo": "听写和配置文件的 API 密钥会发送到服务器，服务器再将听写转交给 {{recipient}}。",
+        "forwardNote": "听写内容和你用于该提供商的 API 密钥会发送到服务器，由服务器向提供商请求。",
+        "forwardHeldBack": "转交给已设置的提供商已关闭：它是通过加密连接选择的，而服务器地址现在未加密，你用于该提供商的 API 密钥会以明文发出。若仍要转交，请重新选择；或为服务器设置加密地址（wss:// 或 https://），它就会恢复。",
+        "forwardsTo": "听写和你用于提供商的 API 密钥会发送到服务器，服务器再将听写转交给 {{recipient}}。",
         "notHandedOn": "服务器不转交任何内容：这台电脑直接询问 {{recipient}}。",
         "fallbackTo": "如果服务器未进行后处理，这台电脑会将听写发送到 {{recipient}}。",
         "fallback": {
           "label": "服务器未进行后处理时",
           "keepText": "按听写原样插入文本",
-          "profileProvider": "改用配置文件中设置的提供商，并显示警告"
+          "profileProvider": "改用已设置的提供商，并显示警告"
         },
         "noServer": "尚未设置服务器。",
         "noSession": "目前没有与服务器的连接。",
@@ -1305,6 +1304,7 @@
           "title": "任何模型都可实时预览",
           "description": "无论您选择了哪个模型，都会在您说话时把内容显示在「实时」悬浮窗中。第二个模型 Nemotron Streaming 3.5 只为预览而同步聆听；插入的文字仍然来自您的模型。适用于 Nemotron Streaming 3.5 支持的 28 种语言的听写。听写时约占用 1 GB 内存。",
           "needsModel": "需要模型 Nemotron Streaming 3.5。在此下载不会更改您的模型。",
+          "needsModelHere": "由这台电脑转录时，预览需要模型 Nemotron Streaming 3.5。在此下载不会更改您的模型。",
           "download": "下载（{{size}}）",
           "preparing": "DanyWhere 正在为这台电脑准备预览。完成之前，悬浮窗不会显示文字。",
           "unavailable": "这台电脑无法使用。",
@@ -1413,8 +1413,7 @@
         "llmCheckDescription": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到“{{provider}}”。",
         "llmCheckDescriptionServer": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}} 的语言模型。",
         "llmCheckDescriptionOwnServer": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 DanyWhere 服务器的语言模型。",
-        "llmCheckDescriptionServerForward": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}}，再由它连同配置文件的 API 密钥转交给“{{provider}}”。",
-        "llmCheckDescriptionServerForwardInDefaults": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}}，再由它连同基本设置的 API 密钥转交给“{{provider}}”。",
+        "llmCheckDescriptionServerForward": "仅限包含与词汇列表条目相似的词的听写。此时整段听写会发送到 {{server}}，再由它连同你用于该提供商的 API 密钥转交给“{{provider}}”。",
         "llmCheckNeedsModel": "需要一个已设置模型的后处理提供商，或一台带语言模型、为你转写听写的服务器。",
         "llmCheckServerTooOld": "暂不可用：{{server}} 运行的是无法检查名称的旧版本，而服务器不做后处理时，你会保留听写原文。请更新服务器，或在“{{page}}”页面将“{{fallback}}”设为“{{choice}}”：之后由“{{provider}}”检查。",
         "llmCheckNever": "后处理设为“{{mode}}”时不可用：此时不会向任何提供商发送内容。",
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "“{{name}}”在以下位置处于启用状态：{{profiles}}。删除后，它会从所有这些位置移除。",
           "runsAlone": "此提示词仍包含 ${output}，因此会单独运行：在它启用期间，其他已启用的提示词不会被使用。",
           "runsAloneBadge": "单独运行",
+          "unsaved": "未保存",
           "length_zero": "{{count}} 个字符",
           "length_one": "{{count}} 个字符",
           "length_two": "{{count}} 个字符",
@@ -1980,6 +1980,18 @@
             "notMeasured": "{{languages}}尚未测量",
             "cleansUpBadly": "{{languages}}听写润色不够可靠",
             "suggestedFor": "针对此电脑和{{languages}}听写推荐。"
+          },
+          "tooLarge": {
+            "memory": "{{name}} 需要 {{need}} 内存，而此电脑可供模型使用的是 {{have}}。它对此电脑来说太大了。",
+            "graphics": "{{name}} 需要 {{need}} 显存，而此电脑的显卡有 {{have}}。它对此电脑来说太大了。",
+            "graphicsUnknown": "{{name}} 需要 {{need}} 显存。DanyWhere 无法确认此电脑有这么多。",
+            "plain": "{{name}} 对此电脑来说太大了。",
+            "stays": "它已下载并继续使用；可能运行缓慢或无法加载。",
+            "unusable": "它已下载，但 DanyWhere 无法在此电脑上使用它。文件会一直保留，直到你删除。",
+            "noneFits": "没有本地模型适合此电脑。",
+            "useInstead": "改用 {{name}}",
+            "downloadAnyway": "仍要下载 …",
+            "downloadConfirm": "尽管太大，仍下载 {{size}}"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "此电脑{{step}}；未询问服务器",
           "viaServer": "经由服务器 {{server}} {{step}}",
           "viaServerUnnamed": "经由服务器{{step}}",
-          "providerUnreachable": "配置文件中设置的提供商{{step}}，因为服务器没有响应",
-          "providerFailed": "配置文件中设置的提供商{{step}}，因为服务器无法处理",
-          "providerNotOffered": "配置文件中设置的提供商{{step}}，因为服务器没有提供所选的后处理",
+          "providerUnreachable": "当时设置的提供商{{step}}，因为服务器没有响应",
+          "providerFailed": "当时设置的提供商{{step}}，因为服务器无法处理",
+          "providerNotOffered": "当时设置的提供商{{step}}，因为服务器没有提供所选的后处理",
           "ai": "已后处理",
           "aiPrompt": "已用“{{prompt}}”后处理",
           "user": "由你编辑",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "已发送给服务器：{{items}}",
         "viaServer": "已发送给服务器 {{server}}，并经由它发送给{{provider}}：{{items}}",
         "viaServerUnnamed": "已发送给服务器，并经由它发送给{{provider}}：{{items}}",
-        "keyToServer": "配置文件的 API 密钥（用于{{provider}}）也随之发送到了服务器。",
+        "keyToServer": "你用于{{provider}}的 API 密钥也随之发送到了服务器。",
         "failedTo": "已发送给{{provider}}，没有结果：{{items}}",
         "failedMaybeTo": "可能已送达{{provider}}；没有收到回复：{{items}}",
         "failedToUnknown": "已发送给后处理服务商，没有结果：{{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "可能已送达服务器；没有收到回复：{{items}}",
         "failedPassedOn": "服务器已将其转交给{{provider}}。",
         "failedMaybePassedOn": "服务器可能已将其转交给{{provider}}。",
-        "keyMaybeToServer": "配置文件的 API 密钥（用于{{provider}}）可能也随之发送到了服务器。",
+        "keyMaybeToServer": "你用于{{provider}}的 API 密钥可能也随之发送到了服务器。",
         "fromHistory": "来自历史记录：{{sent}}",
         "unknownWhetherSent": "后处理没有结果。不知道听写是否为此被发送。",
         "notCertain": "不确定，未收到回复：{{sent}}",
@@ -2610,7 +2622,17 @@
         "description": "当所有录音合计超过此容量时，会删除最早的录音。其转录会保留在历史记录中。永久保留的录音（★）和已转录的文件永远不会被自动删除。",
         "unlimited": "不限",
         "usage": "录音占用 {{size}}",
-        "protectedOverLimit": "仅永久保留的录音和已转录的文件就占用了 {{size}}，超过此上限。其他录音只保留最新的一个。"
+        "protectedOverLimit": "仅永久保留的录音和已转录的文件就占用了 {{size}}，超过此上限。其他录音只保留最新的一个。",
+        "deletes": "这会立即删除 {{recordings}}。",
+        "recordingsCount_zero": "{{count, number}} 条录音",
+        "recordingsCount_one": "{{count, number}} 条录音",
+        "recordingsCount_two": "{{count, number}} 条录音",
+        "recordingsCount_few": "{{count, number}} 条录音",
+        "recordingsCount_many": "{{count, number}} 条录音",
+        "recordingsCount_other": "{{count, number}} 条录音",
+        "oldest": "其中最早的录于 {{date}}。",
+        "textsStay": "文字会保留在历史记录中。",
+        "cantUndo": "此操作无法撤销。"
       },
       "alwaysOnMicrophone": {
         "label": "麦克风常开",
@@ -2974,12 +2996,7 @@
         "finishText": "完成文本录音",
         "startInstruction": "开始指令录音",
         "finishInstruction": "完成指令录音",
-        "textRuns": "文本录音继续",
-        "instructionRuns": "指令录音继续",
         "postProcess": "后处理",
-        "postProcessWith": "使用“{{prompt}}”后处理",
-        "postProcessInstruction": "按指令后处理",
-        "postProcessInstructionWith": "按指令和“{{prompt}}”后处理",
         "withEarlier": "带上之前的听写",
         "withoutEarlier": "不带之前的听写",
         "insert": "插入",
@@ -3012,17 +3029,17 @@
         "larger": "放大",
         "fit": "适应宽度",
         "percent": "{{percent}}%",
-        "help": "拖动或滚动以移动；Ctrl 加滚轮、双指捏合、+ 和 − 可调整大小；0 适应宽度。"
+        "help": "拖动或滚动以移动；{{ctrl}} 加滚轮、双指捏合、+ 和 − 可调整大小；0 适应宽度。"
       },
       "list": {
         "title": "列表形式",
-        "caption": "图表中的每个方框：它离开的圆、它的按键、发生的事以及通向哪里。",
-        "circle": "圆",
+        "caption": "图表中的每个方框：它离开的状态、它的按键、发生的事以及通向哪里。",
+        "circle": "状态",
         "key": "按键",
         "does": "发生的事",
         "to": "通向",
         "rest": "空闲 (0)",
-        "circleNumber": "圆 {{n}}",
+        "circleNumber": "状态 {{n}}",
         "toRest": "回到空闲",
         "nothing": "无",
         "notHere": "（在这里不起作用）"
@@ -3049,12 +3066,12 @@
         "boxes_other": "{{count}} 个方框",
         "keys": {
           "along": "方向键：沿线移动",
-          "over": "方向键：在圆之间移动",
+          "over": "方向键：在状态之间移动",
           "change": "{{key}}：更改",
           "add": "{{key}}：新方框",
           "remove": "{{key}}：删除",
           "rest": "{{key}}：回到空闲",
-          "take": "{{key}}：选择此圆",
+          "take": "{{key}}：选择此状态",
           "pan": "{{key}} 加方向键：移动图表",
           "find": "{{key}}：查找"
         }
@@ -3073,13 +3090,13 @@
       },
       "hints": {
         "other": "工作流存在一个此版本无法命名的问题（{{code}}）。",
-        "key-twice": "同一个圆的两个方框对 {{keys}} 都有反应。",
+        "key-twice": "同一个状态的两个方框对 {{keys}} 都有反应。",
         "release-without-press": "有个方框松开了 {{keys}}，但它在那里并未按下。",
         "time-where-none-runs": "有个方框在等待 {{keys}} 的时间，但那里并没有计时。",
-        "no-way-to-rest": "有个圆没有任何路径可回到空闲。",
-        "unreachable": "有个圆无法从空闲到达。",
+        "no-way-to-rest": "有个状态没有任何路径可回到空闲。",
+        "unreachable": "有个状态无法从空闲到达。",
         "step-needs": "{{keys}} 的某个步骤缺少所需内容。",
-        "phase-conflict": "通向同一个圆的两条路径使录音处于不同状态。",
+        "phase-conflict": "经两条路径进入同一个状态后，正在进行的录音并不相同。",
         "recording-left-running": "{{keys}} 的某个方框在录音仍在进行时回到了空闲。",
         "exit-twice": "有两个方框同名。",
         "missing-key": "有个方框没有指定按键。",
@@ -3115,15 +3132,16 @@
         "changeBox": "更改 {{circle}} 中的“{{event}}”",
         "boxIn": "{{circle}} 中的“{{event}}”",
         "boxDoes": "{{event}}：{{does}}",
-        "notAnExit": "这个方框是在没有任何东西等待时松开的按键，它不是独立的出口。请改为从它的圆添加一个出口。",
+        "notAnExit": "这个方框是在没有任何东西等待时松开的按键，它不是独立的出口。请改为从它的状态添加一个出口。",
         "key": "按键：{{keys}}",
         "changeKey": "更改按键",
         "chooseKey": "选择按键",
-        "chooseBackKey": "选择返回按键",
+        "chooseOtherKey": "选择其他按键",
         "pressKeys": "请按下按键 …",
         "noKeyYet": "尚未选择按键",
-        "noBackKeyYet": "回到空闲的按键：尚未选择",
-        "backKey": "回到空闲的按键：{{keys}}",
+        "noBackKeyYet": "从新状态回到空闲：尚未选择按键",
+        "backKey": "从新状态回到空闲：用 {{keys}}",
+        "backKeyTo": "从新状态回到{{circle}}：用 {{keys}}",
         "backDoes": "返回途中会执行",
         "event": "事件",
         "newEvent": "新出口的事件",
@@ -3135,13 +3153,22 @@
         "target": "通向",
         "newTarget": "新出口通向哪里",
         "rest": "空闲",
-        "circleNotDrawn": "工作流的圆 {{n}}（不在图表中）",
-        "newCircle": "一个新的圆",
+        "stateTo": "状态 {{n}}",
+        "stateFrom": "状态 {{n}}",
+        "stateIn": "状态 {{n}}",
+        "restTo": "空闲",
+        "restFrom": "空闲",
+        "restIn": "空闲",
+        "circleNotDrawn": "工作流的{{circle}}（不在图表中）",
+        "newCircle": "一个新状态",
+        "newStatePart": "新状态",
+        "newStateWhy": "每个状态都需要一条回到空闲的路径。之后可在图表中新状态的圆上添加其他出口。",
+        "newStateName": "新状态的名称",
         "pickTarget": "在图表中选择",
         "picking": "点击它要通向的圆；圆 0 是空闲。",
         "remove": "移除出口",
         "add": "添加出口",
-        "addFrom": "添加出口: {{circle}}",
+        "addFrom": "添加从{{circle}} 出发的出口",
         "addConfirm": "添加",
         "from": "从",
         "does": "执行",
@@ -3163,7 +3190,7 @@
           "templateApplied": "已用模板创建工作流。{{keys}} 开始语音指令。",
           "broughtBack": "已恢复上一状态；“撤销”可取消此操作。"
         },
-        "newCircleWaits": "新的圆只有连同它返回空闲的路径一起才会保存：请先选择返回的按键。",
+        "newCircleWaits": "新状态只有连同它回到空闲的路径一起才会保存：请先为此选择按键。",
         "commandsCount": "来自外部的命令（{{n}}）",
         "holdForAll": "用于全部",
         "holdForAllMs": "用于全部（{{ms}} 毫秒）",
@@ -3171,14 +3198,13 @@
         "commandsWhy": "其他程序或脚本也可以在这里控制 DanyWhere，无需按键。",
         "commandsDontEnd": "来自外部的命令在这里不会结束录音。",
         "commandsHow": "它用以下命令之一启动 DanyWhere：",
-        "noCommandsHere": "这个圆不接受来自外部的命令。",
-        "commandsElsewhere": "图表中未显示的圆的命令（{{n}}）",
+        "noCommandsHere": "这个状态不接受来自外部的命令。",
+        "commandsElsewhere": "图表中未显示的状态的命令（{{n}}）",
         "addCommand": "添加命令",
         "onlySwitches": "仅切换到另一个状态",
         "circleName": "名称",
         "circleNameShown": "显示在图中的圆旁；此状态生效期间，也显示在悬浮窗和 DanyWhere 图标处。没有名称时显示编号。",
         "circleNameInPicture": "显示在图中的圆旁。",
-        "keyBack": "返回按键：{{keys}}",
         "endKey": "结束按键：{{keys}}",
         "chooseEndKey": "选择结束按键",
         "endsLike": "结束方式同",
@@ -3192,13 +3218,13 @@
       "refused": {
         "holdTime": "按住时间可设为 {{min}} 到 {{max}} 毫秒。",
         "breaks": {
-          "keyTwice": "未保存：该按键会在一个圆中做两件事。",
+          "keyTwice": "未保存：该按键会在一个状态中做两件事。",
           "releaseWithoutPress": "未保存：按键会在不可能被按下的地方被松开。",
           "timeWhereNoneRuns": "未保存：那里没有按住任何按键，因此无法计算按住时间。",
-          "noWayToRest": "未保存：有个圆将没有任何路径可回到空闲。",
+          "noWayToRest": "未保存：有个状态将没有任何路径可回到空闲。",
           "recordingLeftRunning": "未保存：录音会一直运行而无法结束。",
           "stepNeeds": "未保存：某个步骤会在缺少所需条件的地方运行。",
-          "phaseConflict": "未保存：通向同一个圆的两条路径会使录音处于不同状态，例如一个正在录音，另一个没有。",
+          "phaseConflict": "未保存：经两条路径进入同一个状态后，正在进行的录音会不相同，例如一个正在录音，另一个没有。",
           "missingKey": "未保存：出口需要一个按键。",
           "unreadableKey": "未保存：DanyWhere 无法读取该按键。",
           "checkNamesPlace": "未保存：名称只检查一次，就在识别文本之后。",
@@ -3219,7 +3245,7 @@
         "postProcessNever": "此配置文件从不进行后处理。请先为它开启后处理。",
         "postProcessNeverInDefaults": "基本设置中的后处理已关闭。请先开启。",
         "deliveryNotCarriedOut": "这些步骤无法送达文本：按键需要已插入的文本，而文本只能去一个地方。",
-        "endStepsDiffer": "这个结束也从其他圆圈出发，录音结束时对它们都执行同一组步骤。请把它们改成一样。"
+        "endStepsDiffer": "这个结束也从其他状态出发，录音结束时对它们都执行同一组步骤。请把它们改成一样。"
       },
       "keyOfWorkflow": "工作流中的一个按键已在使用此快捷键",
       "keyOfWorkflowIn": "“{{profile}}”工作流中的一个按键已在使用此快捷键",
@@ -3474,13 +3500,13 @@
         "find": "查找"
       },
       "find": {
-        "search": "按键、步骤、提示词或圆",
+        "search": "按键、步骤、提示词或状态",
         "press": "按下按键查找",
         "boxesOf": "带有 {{keys}} 的方框",
         "noBox": "没有带有 {{keys}} 的方框。",
         "all": "全部显示",
         "appKey": "{{keys}} 是“{{name}}”，整个应用的快捷键。",
-        "cancelKey": "{{keys}} 在每个圆中都会取消录音。"
+        "cancelKey": "{{keys}} 在每个状态中都会取消录音。"
       },
       "notes": {
         "count_zero": "{{count}} 条提示",
@@ -3490,7 +3516,28 @@
         "count_many": "{{count}} 条提示",
         "count_other": "{{count}} 条提示"
       },
-      "greyBox": "目前没有任何按键通向这里。这个方框不起作用。"
+      "greyBox": "目前没有任何按键通向这里。这个方框不起作用。",
+      "deadEnd": {
+        "here": "从这里没有按键能回到空闲。",
+        "fix": "添加一个通往空闲的出口。",
+        "missing": "{{state}}缺少一个出口。",
+        "from": "从{{state}}没有按键能回到空闲。",
+        "fromSeveral_zero": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_one": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_two": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_few": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_many": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_other": "从 {{count}} 个状态没有按键能回到空闲。",
+        "inside": "DanyWhere 目前在这里：{{state}}。托盘菜单中的“{{toRest}}”可带你离开。"
+      },
+      "withoutEnd": {
+        "here": "从这里没有按键能得到录音的文本。悬浮窗和托盘菜单中的“{{insert}}”会结束录音，并在不使用语言模型的情况下插入文本。",
+        "commands": "来自外部的 {{commands}} 也能结束录音。",
+        "note": "在标有警告三角的状态中，没有按键能结束录音并保留文本。悬浮窗和托盘菜单中的“{{insert}}”可以。"
+      },
+      "addHere": {
+        "hint": "指向一个圆，就会出现“+”：它会在那里添加一个出口，即一个按键及其作用。"
+      }
     }
   },
   "footer": {
@@ -3516,6 +3563,7 @@
     "updateWaitsForDictation": "听写结束后安装",
     "updateInstallsAtQuit": "退出 DanyWhere 时安装",
     "restarting": "正在重启...",
+    "installing": "正在安装...",
     "checkForUpdates": "检查更新",
     "skippedHint": "你已跳过此版本。点击查看新内容；在“更新”中，“再次显示”会重新提供它。"
   },
@@ -3688,7 +3736,7 @@
     "postProcessEffortRefusedTitle": "思考程度被拒绝",
     "postProcessEffortRefused": "{{model}} 拒绝了所选的思考程度，因此文本以模型默认值返回。请在后处理模型旁边选择其他程度或“模型默认”。",
     "serverDidNotPostProcessTitle": "服务器未后处理",
-    "serverDidNotPostProcess": "服务器没有响应或无法处理，因此改由配置文件中设置的提供商从此电脑进行后处理。",
+    "serverDidNotPostProcess": "服务器没有响应或无法处理，因此改由已设置的提供商从此电脑进行后处理。",
     "wordListCheckFailedTitle": "名称检查失败",
     "wordListCheckFailed": {
       "provider": "词汇列表检查没有运行：提供商拒绝了它或无法连接。你的文本已在未检查的情况下插入。请在后处理中检查提供商和密钥。",
@@ -3841,6 +3889,10 @@
       "passwordManager": "请解锁 {{name}} 或关闭其窗口。",
       "lockScreen": "锁定屏幕（⌃⌘Q），再用密码解锁。"
     },
+    "previewHint": {
+      "missing": "没有实时预览：尚未下载 {{model}}。",
+      "download": "下载：{{place}}"
+    },
     "keyHint": {
       "tooShort": "太短了 – 按住才能听写",
       "elevated": "DanyWhere 在这里听不到你的按键：此程序以管理员身份运行。"
@@ -3853,7 +3905,7 @@
       "mayCheckNamesService": "文本可能会发送至 DanyWhere 的服务器（{{country}}），以检查词汇列表中的名称。",
       "via": "途经 {{server}}。",
       "viaService": "途经 DanyWhere 的服务器（{{country}}）。",
-      "fallback": "服务器未进行后处理，因此本机改为询问配置文件的提供商。",
+      "fallback": "服务器未进行后处理，因此本机改为询问已设置的提供商。",
       "withAudio": {
         "postProcessing": "文本也会发送到那里进行后处理。",
         "mayCheckNames": "文本也可能会发送到那里，以检查词汇列表中的名称。"
@@ -3865,7 +3917,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "随本次听写插入的文本：{{pieces}}，{{chars}}",
-    "contextPiecesSign": "上下文：{{what}}"
+    "contextPiecesSign": "上下文：{{what}}",
+    "noEnd": "没有按键能结束本次录音并保留文本。“{{insert}}”可以。"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",
@@ -3929,12 +3982,13 @@
       "loading": "正在下载… {{percent}}%",
       "loadingNoSize": "正在下载…",
       "keepDictating": "您可以关闭此窗口并继续听写。全部下载完成后，DanyWhere 才会重启。",
+      "keepDictatingAtQuit": "您可以关闭此窗口并继续听写。全部下载完成后，{{version}} 将在您退出 DanyWhere 时安装。",
       "waits": "已下载。正在进行听写：文本插入后 DanyWhere 会立即重启。",
-      "atNextStart": "仅在下次启动时",
+      "atNextStart": "下次启动时安装",
+      "choices": "“{{atNextStart}}”会立即下载 {{version}}，并在您退出 DanyWhere 时安装。选择“{{later}}”则不下载任何内容。",
       "atQuit": "版本 {{version}} 已下载，将在您退出 DanyWhere 时安装。",
       "failed": "未能安装。",
       "keepsRunning": "您的版本 {{installed}} 将照常继续运行。",
-      "tryAgain": "重试",
       "password": "安装时系统会要求输入密码，因为该安装包会为这台电脑的所有用户安装。",
       "homebrew": "使用 Homebrew 安装？也可以在终端中更新：",
       "copyCommand": "复制命令",
@@ -3944,7 +3998,8 @@
       "packageManager": "此副本由您的系统而非 DanyWhere 本身保持最新。一旦您的软件包管理器提供 {{version}}，它会随系统的下次更新一起到来。",
       "gotIt": "知道了",
       "openReleases": "打开 GitHub Releases",
-      "installing": "正在安装 {{version}} … DanyWhere 稍后将重新启动。"
+      "installing": "正在安装 {{version}} … DanyWhere 稍后将重新启动。",
+      "installingAtQuit": "正在安装 {{version}} … 随后 DanyWhere 将退出。"
     },
     "settings": {
       "checks": {

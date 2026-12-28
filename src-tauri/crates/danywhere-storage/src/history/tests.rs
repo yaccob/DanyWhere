@@ -477,6 +477,54 @@ fn converts_wav_recordings_to_opus() {
     assert_eq!(leftovers, vec!["handy-1.opus".to_string()]);
 }
 
+/// A clearing of recordings only while one of them is converted: once its
+/// time is over nothing of it is left, and "Undo" brings back the WAV.
+#[test]
+fn a_wav_converted_while_its_recording_is_cleared_leaves_no_file() {
+    for taken_back in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let history = HistoryManager::open_without_flushes(
+            dir.path(),
+            Arc::new(danywhere_core::events::testing::RecordingSink::default()),
+            Arc::new(|| RecordingStorageLimit::Unlimited),
+        )
+        .unwrap();
+        let recordings = history.recordings_dir().to_path_buf();
+        let conn = history.get_connection().unwrap();
+        crate::recording::save_wav_file(recordings.join("handy-1.wav"), &tone(16_000)).unwrap();
+        let insert =
+            |conn: &mut Connection| Ok(insert_recording(conn, 1, "handy-1.wav", false, None));
+        let id = history.write(insert).unwrap();
+        let request = danywhere_core::history_clear::ClearRequest {
+            scope: danywhere_core::history_clear::ClearScope::All,
+            include_saved: true,
+            recordings_only: true,
+            counted_up_to: None,
+        };
+
+        let point_at = |id, wav: &str, opus: &str| {
+            let batch = history.hide_for_clearing(&request)?.unwrap().batch;
+            if !taken_back {
+                history.finish_clearing(batch)?;
+            }
+            let pointed =
+                history.write(|conn| HistoryManager::point_at_converted(conn, id, wav, opus));
+            history.undo_clearing(batch)?;
+            pointed
+        };
+        HistoryManager::convert_wav_recordings_with(&conn, &recordings, point_at).unwrap();
+
+        let entry = entry_by_id(&conn, id).unwrap();
+        assert_eq!(entry.recording_removed, !taken_back);
+        let there: Vec<_> = std::fs::read_dir(&recordings)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        let named: Vec<_> = taken_back.then_some(entry.file_name).into_iter().collect();
+        assert_eq!(there, named, "taken back: {taken_back}");
+    }
+}
+
 #[test]
 fn a_wav_that_cannot_be_read_stays_as_it_is() {
     let conn = setup_conn();
@@ -788,7 +836,7 @@ fn about(change: &HistoryChange) -> (&'static str, i64) {
         HistoryChange::Added { entry } => ("added", entry.id),
         HistoryChange::Updated { entry } => ("updated", entry.id),
         HistoryChange::Deleted { id } => ("deleted", *id),
-        HistoryChange::Toggled { id } => ("toggled", *id),
+        HistoryChange::Toggled { id, .. } => ("toggled", *id),
     }
 }
 
@@ -1167,9 +1215,14 @@ fn starring_an_entry_announces_it() {
         .expect("toggle back");
     assert!(!open.entry(entry.id).unwrap().saved);
 
+    // Each says the star as it is then: a window's list may be older.
+    let id = entry.id;
     assert_eq!(
-        open.announced_about(),
-        vec![("toggled", entry.id), ("toggled", entry.id)]
+        open.take_announced(),
+        vec![
+            HistoryChange::Toggled { id, saved: true },
+            HistoryChange::Toggled { id, saved: false },
+        ]
     );
 }
 

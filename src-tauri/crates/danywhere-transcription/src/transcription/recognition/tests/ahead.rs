@@ -359,7 +359,9 @@ fn wait() -> Duration {
 }
 
 /// An answer that never comes: a run that takes this long ends by a cancel
-/// or by its own limit (a minute).
+/// or by its own limit (a minute). A load here that takes this long leaves
+/// the server's runs alone: this computer, which runs a piece the server
+/// doesn't answer too (`tests/here_too.rs`), is never first.
 const NEVER: Duration = Duration::from_secs(3600);
 
 /// How long a dictation's end may take that doesn't wait for a run's whole
@@ -420,6 +422,7 @@ fn dictation_answered_late(with: &WithServer, whole_answers: Duration) -> (Strin
 #[test]
 fn an_answer_that_comes_after_its_wait_still_counts() {
     let with = server_that_takes_it_while_spoken();
+    with.test.runs.load_after(NEVER);
     let (text, took) = dictation_answered_late(&with, NEVER);
     assert_eq!(text, RecordingRuns::AHEAD_TEXT);
     assert!(took < SOON, "{took:?}");
@@ -437,6 +440,7 @@ fn an_answer_that_comes_after_its_wait_still_counts() {
 #[test]
 fn an_empty_first_answer_wins_too() {
     let with = server_that_takes_it_while_spoken();
+    with.test.runs.load_after(NEVER);
     with.remote.answer_ahead(Ok(RunText {
         text: String::new(),
         language: None,
@@ -453,6 +457,7 @@ fn an_empty_first_answer_wins_too() {
 #[test]
 fn the_piece_sent_whole_counts_where_it_answers_first() {
     let with = server_that_takes_it_while_spoken();
+    with.test.runs.load_after(NEVER);
     let (text, took) = dictation(&with, NEVER, Duration::from_millis(100));
     assert_eq!(text, SERVER_TEXT);
     assert!(took < SOON, "{took:?}");
@@ -469,6 +474,7 @@ fn the_piece_sent_whole_counts_where_it_answers_first() {
 #[test]
 fn where_the_upload_while_spoken_fails_the_piece_sent_whole_counts() {
     let with = server_that_takes_it_while_spoken();
+    with.test.runs.load_after(NEVER);
     with.remote
         .answer_ahead(Err(RunError::Failed("the server answered 502".to_string())));
     // Long after the upload failed, on a busy machine too.
@@ -494,6 +500,8 @@ fn where_the_piece_sent_whole_fails_its_failure_counts_at_once() {
     for failure in failures {
         let outcome = |hangs: bool| {
             let with = server_that_takes_it_while_spoken();
+            // This computer's run beside it isn't there before the failure.
+            with.test.runs.load_after(Duration::from_secs(1));
             with.remote.answer_run(Err(failure.clone()));
             let ahead = if hangs {
                 NEVER
@@ -529,6 +537,7 @@ fn where_both_fail_all_goes_on_as_before() {
     let failed = || Err(RunError::Failed("the server answered 502".to_string()));
     let outcome = |late: bool| {
         let with = server_that_takes_it_while_spoken();
+        with.test.runs.load_after(Duration::from_secs(1));
         with.remote.answer_ahead(failed());
         with.remote.answer_run(failed());
         let whole_answers = Duration::from_millis(300);
@@ -563,6 +572,7 @@ fn an_answer_in_time_is_one_request() {
 #[test]
 fn a_cancel_ends_both() {
     let with = server_that_takes_it_while_spoken();
+    with.test.runs.load_after(NEVER);
     with.remote.answer_after(NEVER, NEVER);
     let mut session = live(&with, true);
     session.feed(vec![0.0; SECOND]);
@@ -604,6 +614,7 @@ fn both_requests_ask_alike_and_history_names_the_server() {
     with.test.manager.load_model(&id(TURBO)).unwrap();
     assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
     with.remote.answer_after(Duration::from_millis(100), NEVER);
+    with.test.runs.load_after(NEVER);
 
     with.test.manager.start_stream(settings.clone());
     assert!(wait_until(|| preview.languages().len() == 1));
@@ -655,17 +666,15 @@ fn a_server_that_refuses_costs_no_time() {
 }
 
 /// What a dictation of a second loses in time where the server takes the
-/// connection and never answers: the wait and a run's limit (60 s), as
-/// before, when the piece sent whole began after the wait and had the
-/// limit, and no more.
+/// connection and never answers: the wait and this computer's own run
+/// (`here_too`), not a run's whole limit after the wait, as it was.
 #[test]
-fn a_server_that_never_answers_costs_what_it_did() {
+fn a_server_that_never_answers_costs_the_wait_and_a_run_here() {
     let with = server_that_takes_it_while_spoken();
-    let (_, took) = dictation(&with, NEVER, NEVER);
-    let before = wait() + Duration::from_secs(60);
-    assert!(took >= before - Duration::from_millis(50), "{took:?}");
-    // Not a second limit after the first one.
-    assert!(took < before + SOON, "{took:?}");
+    let (text, took) = dictation(&with, NEVER, NEVER);
+    assert_eq!(text, RecordingRuns::TEXT);
+    assert!(took >= wait() - Duration::from_millis(50), "{took:?}");
+    assert!(took < SOON, "{took:?}");
 }
 
 // DanyWhere: the stream worker begins the piece being spoken only once a
@@ -826,6 +835,7 @@ fn a_recording_that_holds_nothing_back_sends_the_piece_ahead_at_once() {
 fn a_piece_sent_whole_after_its_wait_tells_its_limit_again() {
     for ahead in [None, Some(NEVER)] {
         let with = server_that_takes_it_while_spoken();
+        with.test.runs.load_after(NEVER);
         let _runs = with.test.manager.runs_for(Some(7));
         let before = with.surface.told_steps().len();
         if ahead.is_none() {

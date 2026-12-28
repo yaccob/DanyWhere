@@ -27,7 +27,8 @@ impl Machinery for AppSide {
         let app = self.0.clone();
         let model_id = id.to_string();
         std::thread::spawn(move || {
-            if let Err(e) = crate::commands::models::switch_active_model(&app, &model_id) {
+            let by = crate::server_model_choice::ChosenBy::Before;
+            if let Err(e) = crate::commands::models::switch_active_model(&app, &model_id, by) {
                 log::warn!("Profile values: could not load model {model_id}: {e}");
             }
             app.refresh_tray();

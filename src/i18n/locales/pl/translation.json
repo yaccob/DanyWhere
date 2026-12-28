@@ -837,8 +837,8 @@
       "waitsForInsertLast": "Tekst czeka na „{{pasteLast}}”.",
       "appendDescription": "Dołączane do dyktowania, które kończy się w ten sposób: tekst, a potem wybrane naciśnięcie klawisza. W tekście \\s to spacja, \\n nowy wiersz, \\t tabulator, a \\\\ ukośnik wsteczny; wszystko inne jest dołączane tak, jak zostało wpisane. Naciśnięcie klawisza jest wysyłane tylko wtedy, gdy tekst jest wklejany.",
       "postProcess": "Przetwórz",
-      "postProcessNever": "Postprocess jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
-      "postProcessAlways": "Postprocess jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
+      "postProcessNever": "Postproces jest tu ustawiony na „Nigdy”, więc nic nie trafia do dostawcy.",
+      "postProcessAlways": "Postproces jest tu ustawiony na „Zawsze”, więc każde dyktowanie przechodzi postproces.",
       "steps": {
         "postProcess": "Przetwórz",
         "postProcessWith": "Przetwórz: {{prompt}}",
@@ -1121,7 +1121,6 @@
     "advanced": {
       "groups": {
         "app": "Aplikacja",
-        "output": "Wyjście",
         "transcription": "Transkrypcja",
         "history": "Historia",
         "experimental": "Eksperymentalne"
@@ -1234,25 +1233,25 @@
       },
       "serverPostProcessing": {
         "title": "Postproces na serwerze",
-        "description": "Kto wykonuje postproces dyktowania, gdy używany jest serwer. Domyślnie robi to dostawca ustawiony w każdym profilu, z tego komputera.",
+        "description": "Kto wykonuje postproces dyktowania, gdy używany jest serwer. Domyślnie robi to ustawiony dostawca, z tego komputera.",
         "who": {
           "label": "Postproces wykonuje",
-          "off": "Dostawca ustawiony w profilu, z tego komputera",
+          "off": "Ustawiony dostawca, z tego komputera",
           "model": "{{model}} na serwerze",
           "modelNotOffered": "{{model}} na serwerze (teraz nie w ofercie)",
-          "forward": "Dostawca ustawiony w profilu, przez serwer",
-          "forwardNotOffered": "Dostawca ustawiony w profilu, przez serwer (teraz nie w ofercie)"
+          "forward": "Ustawiony dostawca, przez serwer",
+          "forwardNotOffered": "Ustawiony dostawca, przez serwer (teraz nie w ofercie)"
         },
         "modelNote": "Dyktowanie trafia na serwer; żaden inny dostawca go nie dostaje.",
-        "forwardNote": "Dyktowanie i klucz API profilu trafiają na serwer, który pyta dostawcę.",
-        "forwardHeldBack": "Przekazywanie do dostawcy ustawionego w profilu jest wyłączone: wybrano je przez szyfrowane połączenie, a adres serwera jest teraz nieszyfrowany, więc klucz API profilu zostałby wysłany bez szyfrowania. Wybierz je ponownie, aby mimo to przekazywać, albo podaj serwerowi szyfrowany adres (wss:// lub https://), a wróci.",
-        "forwardsTo": "Dyktando i klucz API profilu trafiają na serwer, który przekazuje dyktando do: {{recipient}}.",
+        "forwardNote": "Dyktowanie i twój klucz API do dostawcy trafiają na serwer, który pyta dostawcę.",
+        "forwardHeldBack": "Przekazywanie do ustawionego dostawcy jest wyłączone: wybrano je przez szyfrowane połączenie, a adres serwera jest teraz nieszyfrowany, więc twój klucz API do dostawcy zostałby wysłany bez szyfrowania. Wybierz je ponownie, aby mimo to przekazywać, albo podaj serwerowi szyfrowany adres (wss:// lub https://), a wróci.",
+        "forwardsTo": "Dyktando i twój klucz API do dostawcy trafiają na serwer, który przekazuje dyktando do: {{recipient}}.",
         "notHandedOn": "Serwer niczego nie przekazuje: ten komputer sam pyta {{recipient}}.",
         "fallbackTo": "Jeśli serwer nie przetworzy dyktanda, ten komputer wyśle je do: {{recipient}}.",
         "fallback": {
           "label": "Gdy serwer nie wykona postprocesu",
           "keepText": "Wstaw tekst tak, jak został podyktowany",
-          "profileProvider": "Użyj dostawcy ustawionego w profilu, z ostrzeżeniem"
+          "profileProvider": "Użyj ustawionego dostawcy, z ostrzeżeniem"
         },
         "noServer": "Nie ustawiono serwera.",
         "noSession": "Teraz nie ma połączenia z serwerem.",
@@ -1305,6 +1304,7 @@
           "title": "Podgląd na żywo z dowolnym modelem",
           "description": "Pokazuje Twoje słowa w nakładce „Na żywo“ już podczas mówienia, niezależnie od wybranego modelu. Drugi model, Nemotron Streaming 3.5, słucha tylko na potrzeby podglądu; wstawiany tekst nadal pochodzi z Twojego modelu. Do dyktowania w dowolnym z 28 języków, które zna Nemotron Streaming 3.5. Podczas dyktowania używa około 1 GB pamięci.",
           "needsModel": "Wymaga modelu Nemotron Streaming 3.5. Pobranie go tutaj nie zmienia Twojego modelu.",
+          "needsModelHere": "Gdy transkrybuje ten komputer, podgląd wymaga modelu Nemotron Streaming 3.5. Pobranie go tutaj nie zmienia Twojego modelu.",
           "download": "Pobierz ({{size}})",
           "preparing": "DanyWhere przygotowuje podgląd dla tego komputera. Do tego czasu nakładka nie pokazuje słów.",
           "unavailable": "Niemożliwe na tym komputerze.",
@@ -1413,11 +1413,10 @@
         "llmCheckDescription": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do „{{provider}}”.",
         "llmCheckDescriptionServer": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do modelu językowego serwera {{server}}.",
         "llmCheckDescriptionOwnServer": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do modelu językowego serwera DanyWhere.",
-        "llmCheckDescriptionServerForward": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do „{{provider}}” z kluczem API profilu.",
-        "llmCheckDescriptionServerForwardInDefaults": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do „{{provider}}” z kluczem API ustawień podstawowych.",
+        "llmCheckDescriptionServerForward": "Tylko w dyktowaniach ze słowem podobnym do wpisu z list słów. Całe dyktowanie trafia wtedy do {{server}}, który przekazuje je do „{{provider}}” z twoim kluczem API do niego.",
         "llmCheckNeedsModel": "Wymaga dostawcy postprocesu z modelem albo serwera z modelem językowym, który zapisuje twoje dyktowania.",
         "llmCheckServerTooOld": "Nie teraz: {{server}} działa w starszej wersji, która nie umie sprawdzać nazw, a tam, gdzie serwer nie wykonuje postprocesu, zachowujesz tekst tak, jak go podyktowano. Zaktualizuj serwer albo na stronie {{page}} ustaw „{{fallback}}” na „{{choice}}”: wtedy sprawdzi je „{{provider}}”.",
-        "llmCheckNever": "Nie, dopóki postprocess jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
+        "llmCheckNever": "Nie, dopóki postproces jest ustawiony na „{{mode}}”: wtedy nic nie trafia do dostawcy.",
         "llmCheckNotWith": "Nie z „{{provider}}”: wymaga innego dostawcy postprocesu z modelem.",
         "setUpPostProcessing": "Skonfiguruj postproces",
         "switchModel": "Przełącz na {{model}}",
@@ -1479,10 +1478,10 @@
         "invalid": "Wpisz liczbę sekund od 0 do {{max}}."
       },
       "llmTimeouts": {
-        "postProcessTitle": "Limit czasu postprocessu",
-        "postProcessDescription": "Jak długo może trwać postprocess, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocessu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
+        "postProcessTitle": "Limit czasu postprocesu",
+        "postProcessDescription": "Jak długo może trwać postproces, łącznie z drugą próbą. Potem używana jest transkrypcja bez postprocesu. Uruchamianie modelu na tym komputerze nie jest wliczane. Dopóki obowiązuje ustawienie fabryczne, dłuższe dyktowania dostają więcej czasu. Pełne sekundy od {{min}} do {{max}}.",
         "modelListTitle": "Limit czasu listy modeli",
-        "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postprocess. Pełne sekundy od {{min}} do {{max}}.",
+        "modelListDescription": "Jak długo czekać na listę modeli dostawcy w sekcji Postproces. Pełne sekundy od {{min}} do {{max}}.",
         "unit": "s",
         "invalid": "Wpisz pełne sekundy od {{min}} do {{max}}."
       }
@@ -1509,7 +1508,7 @@
           "title": "Zresetować wszystkie ustawienia?",
           "text": "DanyWhere zostanie skonfigurowany od nowa i uruchomi się ponownie. Najpierw powstaje kopia zapasowa, z której możesz wszystko przywrócić.",
           "goes": "Wraca do stanu fabrycznego",
-          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, overlay, przetwarzanie końcowe, ustawienia aplikacji",
+          "goesList": "Skróty klawiszowe, profile, przepływ pracy, wybór modelu mowy, mikrofon, dźwięki, nakładka, przetwarzanie końcowe, ustawienia aplikacji",
           "stays": "Zostaje",
           "staysList": "Klucze API, serwer i logowania, historia i nagrania z ich limitami „{{storage}}” i „{{keep}}”, modele, kawałki, listy słów i twoje własne prompty",
           "earlierKept": "Kopia z {{date}} zostaje: przywrócenie przywraca ustawienia z tamtego czasu.",
@@ -1646,7 +1645,7 @@
         "createPrompt": "Utwórz prompt",
         "cancel": "Anuluj",
         "selectToEdit": "Wybierz prompt powyżej, aby zobaczyć i edytować jego szczegóły.",
-        "createFirst": "Kliknij 'Utwórz nowy prompt' powyżej, aby utworzyć pierwszy prompt postprocessingu.",
+        "createFirst": "Kliknij 'Utwórz nowy prompt' powyżej, aby utworzyć pierwszy prompt postprocesu.",
         "frame": {
           "placeholder": "Napisz, co ma się stać z transkrypcją. Przykład: Popraw gramatykę i jasność.",
           "legacyHint": "Ten prompt nadal zawiera ${output} lub znaczniki <transcript>. DanyWhere wysyła teraz dyktat sam, we własnej, stałej formie: usuń ${output}, znaczniki i każde zdanie, które je wyjaśnia, np. „Transkrypcja jest między znacznikami <transcript>.” Do tego czasu prompt z ${output} jest wysyłany w starej formie i działa sam."
@@ -1715,6 +1714,7 @@
           "deleteActiveIn": "„{{name}}” jest aktywny tutaj: {{profiles}}. Usunięcie zabierze go ze wszystkich.",
           "runsAlone": "Ten prompt nadal zawiera ${output}, więc działa sam: dopóki jest aktywny, pozostałe aktywne prompty są pomijane.",
           "runsAloneBadge": "Działa sam",
+          "unsaved": "Niezapisane",
           "length_zero": "{{count}} znaków",
           "length_one": "{{count}} znak",
           "length_two": "{{count}} znaki",
@@ -1768,7 +1768,7 @@
         "statusUnknown": "Nieznane"
       },
       "mode": {
-        "title": "Postprocess",
+        "title": "Postproces",
         "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
         "options": {
@@ -1980,6 +1980,18 @@
             "notMeasured": "Jeszcze nie zmierzono: {{languages}}",
             "cleansUpBadly": "Nie wygładza niezawodnie dyktowań: {{languages}}",
             "suggestedFor": "Proponowany dla tego komputera; języki dyktowania: {{languages}}."
+          },
+          "tooLarge": {
+            "memory": "{{name}} potrzebuje {{need}} pamięci, a ten komputer ma dla modelu {{have}}. Jest za duży na ten komputer.",
+            "graphics": "{{name}} potrzebuje {{need}} pamięci graficznej, a karta graficzna tego komputera ma {{have}}. Jest za duży na ten komputer.",
+            "graphicsUnknown": "{{name}} potrzebuje {{need}} pamięci graficznej. DanyWhere nie mógł potwierdzić, że ten komputer ma jej tyle.",
+            "plain": "{{name}} jest za duży na ten komputer.",
+            "stays": "Jest pobrany i pozostaje w użyciu; może działać wolno albo się nie wczytać.",
+            "unusable": "Jest pobrany, ale DanyWhere nie może go użyć na tym komputerze. Plik zostaje, dopóki go nie usuniesz.",
+            "noneFits": "Żaden model lokalny nie mieści się na tym komputerze.",
+            "useInstead": "Użyj zamiast tego {{name}}",
+            "downloadAnyway": "Pobierz mimo to …",
+            "downloadConfirm": "Pobierz {{size}}, mimo że jest za duży"
           }
         },
         "server": {
@@ -2238,9 +2250,9 @@
           "hereNotAsked": "{{step}} na tym komputerze; serwera nie pytano",
           "viaServer": "{{step}} przez serwer {{server}}",
           "viaServerUnnamed": "{{step}} przez serwer",
-          "providerUnreachable": "{{step}} u dostawcy ustawionego w profilu, bo serwer nie odpowiedział",
-          "providerFailed": "{{step}} u dostawcy ustawionego w profilu, bo serwer nie dał rady",
-          "providerNotOffered": "{{step}} u dostawcy ustawionego w profilu, bo serwer nie oferuje wybranego postprocesu",
+          "providerUnreachable": "{{step}} u dostawcy ustawionego wtedy, bo serwer nie odpowiedział",
+          "providerFailed": "{{step}} u dostawcy ustawionego wtedy, bo serwer nie dał rady",
+          "providerNotOffered": "{{step}} u dostawcy ustawionego wtedy, bo serwer nie oferuje wybranego postprocesu",
           "ai": "Po postprocesie",
           "aiPrompt": "Po postprocesie z „{{prompt}}”",
           "user": "Edytowane przez ciebie",
@@ -2325,7 +2337,7 @@
         "toServerUnnamed": "Wysłano do serwera: {{items}}",
         "viaServer": "Wysłano do serwera {{server}}, a przez niego do {{provider}}: {{items}}",
         "viaServerUnnamed": "Wysłano do serwera, a przez niego do {{provider}}: {{items}}",
-        "keyToServer": "Klucz API profilu dla {{provider}} trafił razem z tym na serwer.",
+        "keyToServer": "Twój klucz API dla {{provider}} trafił razem z tym na serwer.",
         "failedTo": "Wysłano do {{provider}}, bez wyniku: {{items}}",
         "failedMaybeTo": "Mogło dotrzeć do {{provider}}; nie przyszła odpowiedź: {{items}}",
         "failedToUnknown": "Wysłano do dostawcy postprocesu, bez wyniku: {{items}}",
@@ -2336,7 +2348,7 @@
         "failedMaybeToServerUnnamed": "Mogło dotrzeć do serwera; nie przyszła odpowiedź: {{items}}",
         "failedPassedOn": "Serwer przekazał to do {{provider}}.",
         "failedMaybePassedOn": "Serwer mógł przekazać to do {{provider}}.",
-        "keyMaybeToServer": "Klucz API profilu dla {{provider}} mógł trafić razem z tym na serwer.",
+        "keyMaybeToServer": "Twój klucz API dla {{provider}} mógł trafić razem z tym na serwer.",
         "fromHistory": "Z historii: {{sent}}",
         "unknownWhetherSent": "Postproces nie dał wyniku. Nie wiadomo, czy dyktowanie zostało w tym celu wysłane.",
         "notCertain": "Niepewne, nie nadeszła odpowiedź: {{sent}}",
@@ -2457,7 +2469,7 @@
       "instructionField": {
         "label": "Twoja instrukcja do tego przetwarzania",
         "placeholder": "np. Przetłumacz to na angielski",
-        "hint": "Działa z aktywnymi poleceniami, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
+        "hint": "Działa z aktywnymi promptami, tak jak instrukcja głosowa podczas dyktowania. Wynik zostaje dodany jako nowa wersja.",
         "run": "Przetwórz",
         "cancel": "Anuluj",
         "dictate": "Podyktuj instrukcję",
@@ -2610,7 +2622,17 @@
         "description": "Gdy wszystkie nagrania razem zajmują więcej miejsca, najstarsze są usuwane. Ich transkrypcje zostają w historii. Nagrania zachowane na stałe (★) i transkrybowane pliki nigdy nie są usuwane automatycznie.",
         "unlimited": "Bez limitu",
         "usage": "Nagrania zajmują {{size}}",
-        "protectedOverLimit": "Same nagrania zachowane na stałe i transkrybowane pliki zajmują {{size}}, więcej niż ten limit. Z pozostałych nagrań zachowywane jest tylko najnowsze."
+        "protectedOverLimit": "Same nagrania zachowane na stałe i transkrybowane pliki zajmują {{size}}, więcej niż ten limit. Z pozostałych nagrań zachowywane jest tylko najnowsze.",
+        "deletes": "To usunie teraz: {{recordings}}.",
+        "recordingsCount_zero": "{{count, number}} nagrań",
+        "recordingsCount_one": "{{count, number}} nagranie",
+        "recordingsCount_two": "{{count, number}} nagrań",
+        "recordingsCount_few": "{{count, number}} nagrania",
+        "recordingsCount_many": "{{count, number}} nagrań",
+        "recordingsCount_other": "{{count, number}} nagrania",
+        "oldest": "Najstarsze jest z {{date}}.",
+        "textsStay": "Teksty zostają w historii.",
+        "cantUndo": "Tego nie można cofnąć."
       },
       "alwaysOnMicrophone": {
         "label": "Mikrofon zawsze aktywny",
@@ -2974,12 +2996,7 @@
         "finishText": "zakończ nagrywanie tekstu",
         "startInstruction": "rozpocznij nagrywanie instrukcji",
         "finishInstruction": "zakończ nagrywanie instrukcji",
-        "textRuns": "nagrywanie tekstu trwa dalej",
-        "instructionRuns": "nagrywanie instrukcji trwa dalej",
         "postProcess": "przetwórz końcowo",
-        "postProcessWith": "przetwórz końcowo z „{{prompt}}”",
-        "postProcessInstruction": "przetwórz końcowo z instrukcją",
-        "postProcessInstructionWith": "przetwórz końcowo z instrukcją i „{{prompt}}”",
         "withEarlier": "z wcześniejszymi dyktandami",
         "withoutEarlier": "bez wcześniejszych dyktand",
         "insert": "wstaw",
@@ -3012,17 +3029,17 @@
         "larger": "Większy",
         "fit": "Dopasuj do szerokości",
         "percent": "{{percent}}%",
-        "help": "Przeciągnij lub przewiń, aby się przesunąć; Ctrl i kółko, uszczypnięcie, + i − zmieniają rozmiar; 0 dopasowuje do szerokości."
+        "help": "Przeciągnij lub przewiń, aby się przesunąć; {{ctrl}} i kółko, uszczypnięcie, + i − zmieniają rozmiar; 0 dopasowuje do szerokości."
       },
       "list": {
         "title": "Jako lista",
-        "caption": "Każde pole diagramu: koło, z którego wychodzi, jego klawisz, co się dzieje i dokąd prowadzi.",
-        "circle": "Koło",
+        "caption": "Każde pole diagramu: stan, z którego wychodzi, jego klawisz, co się dzieje i dokąd prowadzi.",
+        "circle": "Stan",
         "key": "Klawisz",
         "does": "Co się dzieje",
         "to": "Prowadzi do",
         "rest": "Spoczynek (0)",
-        "circleNumber": "koło {{n}}",
+        "circleNumber": "stan {{n}}",
         "toRest": "z powrotem do spoczynku",
         "nothing": "nic",
         "notHere": "(tu nie działa)"
@@ -3030,9 +3047,9 @@
       "stand": {
         "rest": "{{rest}}, {{boxes}}.",
         "circle": "{{circle}}: {{state}}.",
-        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}}, {{circle}}.",
+        "box": "{{event}}: {{does}}. {{leads}}. Pole {{n}} z {{all}} w {{circle}}.",
         "doing": "{{event}}: {{does}}.",
-        "leadsTo": "Prowadzi do: {{circle}}",
+        "leadsTo": "Prowadzi do {{circle}}",
         "leadsToRest": "Prowadzi z powrotem do spoczynku",
         "held": "przytrzymane: {{keys}}",
         "phase": {
@@ -3049,12 +3066,12 @@
         "boxes_other": "{{count}} pola",
         "keys": {
           "along": "Strzałki: wzdłuż linii",
-          "over": "Strzałki: od koła do koła",
+          "over": "Strzałki: od stanu do stanu",
           "change": "{{key}}: zmień",
           "add": "{{key}}: nowe pole",
           "remove": "{{key}}: usuń",
           "rest": "{{key}}: do spoczynku",
-          "take": "{{key}}: wybierz to koło",
+          "take": "{{key}}: wybierz ten stan",
           "pan": "{{key}} i strzałki: przesuń diagram",
           "find": "{{key}}: znajdź"
         }
@@ -3073,13 +3090,13 @@
       },
       "hints": {
         "other": "Przepływ pracy ma problem, którego ta wersja nie potrafi nazwać ({{code}}).",
-        "key-twice": "Dwa pola jednego koła reagują na {{keys}}.",
+        "key-twice": "Dwa pola jednego stanu reagują na {{keys}}.",
         "release-without-press": "Pole puszcza {{keys}}, który tam nie jest wciśnięty.",
         "time-where-none-runs": "Pole czeka na czas dla {{keys}}, który tam nie biegnie.",
-        "no-way-to-rest": "Z jednego koła żadna droga nie prowadzi z powrotem do spoczynku.",
-        "unreachable": "Jednego koła nie można osiągnąć ze spoczynku.",
+        "no-way-to-rest": "Z jednego stanu żadna droga nie prowadzi z powrotem do spoczynku.",
+        "unreachable": "Jednego stanu nie można osiągnąć ze spoczynku.",
         "step-needs": "W kroku dla {{keys}} brakuje tego, czego potrzebuje.",
-        "phase-conflict": "Dwie drogi do jednego koła zostawiają nagrywanie w różnych stanach.",
+        "phase-conflict": "Po dwóch drogach do jednego stanu nie trwa potem to samo nagrywanie.",
         "recording-left-running": "Pole dla {{keys}} wraca do spoczynku, gdy nagrywanie jeszcze trwa.",
         "exit-twice": "Dwa pola mają tę samą nazwę.",
         "missing-key": "Pole nie wskazuje żadnego klawisza.",
@@ -3115,15 +3132,16 @@
         "changeBox": "Zmień „{{event}}” w {{circle}}",
         "boxIn": "„{{event}}” w {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "To pole to klawisz puszczany tam, gdzie nic na to nie czeka; nie jest osobnym wyjściem. Dodaj zamiast tego wyjście z jego koła.",
+        "notAnExit": "To pole to klawisz puszczany tam, gdzie nic na to nie czeka; nie jest osobnym wyjściem. Dodaj zamiast tego wyjście z jego stanu.",
         "key": "Klawisz: {{keys}}",
         "changeKey": "Zmień klawisz",
         "chooseKey": "Wybierz klawisz",
-        "chooseBackKey": "Wybierz klawisz powrotu",
+        "chooseOtherKey": "Wybierz inny klawisz",
         "pressKeys": "Naciśnij klawisze …",
         "noKeyYet": "Nie wybrano jeszcze klawisza",
-        "noBackKeyYet": "Klawisz powrotu do spoczynku: jeszcze nie wybrano",
-        "backKey": "Klawisz powrotu do spoczynku: {{keys}}",
+        "noBackKeyYet": "Z nowego stanu z powrotem do spoczynku: nie wybrano jeszcze klawisza",
+        "backKey": "Z nowego stanu z powrotem do spoczynku: klawiszem {{keys}}",
+        "backKeyTo": "Z nowego stanu z powrotem do {{circle}}: klawiszem {{keys}}",
         "backDoes": "W drodze powrotnej robi",
         "event": "Zdarzenie",
         "newEvent": "Zdarzenie nowego wyjścia",
@@ -3135,15 +3153,24 @@
         "target": "Prowadzi do",
         "newTarget": "Dokąd prowadzi nowe wyjście",
         "rest": "spoczynek",
-        "circleNotDrawn": "koło {{n}} przepływu pracy (nie ma go na diagramie)",
-        "newCircle": "nowe koło",
+        "stateTo": "stanu {{n}}",
+        "stateFrom": "stanu {{n}}",
+        "stateIn": "stanie {{n}}",
+        "restTo": "spoczynku",
+        "restFrom": "spoczynku",
+        "restIn": "spoczynku",
+        "circleNotDrawn": "{{circle}} przepływu pracy (nie ma go na diagramie)",
+        "newCircle": "nowego stanu",
+        "newStatePart": "Nowy stan",
+        "newStateWhy": "Każdy stan potrzebuje drogi powrotnej do spoczynku. Następne wyjścia dodasz potem na diagramie, przy kole nowego stanu.",
+        "newStateName": "Nazwa nowego stanu",
         "pickTarget": "Wybierz na diagramie",
         "picking": "Kliknij koło, do którego ma prowadzić; koło 0 to spoczynek.",
         "remove": "Usuń wyjście",
         "add": "Dodaj wyjście",
-        "addFrom": "Dodaj wyjście: {{circle}}",
+        "addFrom": "Dodaj wyjście ze {{circle}}",
         "addConfirm": "Dodaj",
-        "from": "Z",
+        "from": "Ze",
         "does": "Robi",
         "doesNothing": "nic",
         "command": "Polecenie",
@@ -3163,7 +3190,7 @@
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",
           "broughtBack": "Poprzedni stan wrócił; „Cofnij” to odwoła."
         },
-        "newCircleWaits": "Nowe koło zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz klawisz powrotu.",
+        "newCircleWaits": "Nowy stan zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz do niej klawisz.",
         "commandsCount": "Polecenia z zewnątrz ({{n}})",
         "holdForAll": "dla wszystkich",
         "holdForAllMs": "dla wszystkich ({{ms}} ms)",
@@ -3171,34 +3198,33 @@
         "commandsWhy": "Inny program lub skrypt też może tu sterować DanyWhere, bez klawisza.",
         "commandsDontEnd": "Polecenie z zewnątrz nie kończy tu nagrania.",
         "commandsHow": "Uruchamia DanyWhere z jednym z tych poleceń:",
-        "noCommandsHere": "To koło nie przyjmuje poleceń z zewnątrz.",
-        "commandsElsewhere": "Polecenia w kołach, których diagram nie pokazuje ({{n}})",
+        "noCommandsHere": "Ten stan nie przyjmuje poleceń z zewnątrz.",
+        "commandsElsewhere": "Polecenia w stanach, których diagram nie pokazuje ({{n}})",
         "addCommand": "Dodaj polecenie",
         "onlySwitches": "tylko przejdź do innego stanu",
         "circleName": "Nazwa",
         "circleNameShown": "Widoczna przy kole na diagramie, a dopóki ten stan obowiązuje, także w nakładce i przy ikonie DanyWhere. Bez nazwy jest to numer.",
         "circleNameInPicture": "Widoczna przy kole na diagramie.",
-        "keyBack": "Klawisz powrotu: {{keys}}",
         "endKey": "Klawisz kończący: {{keys}}",
         "chooseEndKey": "Wybierz klawisz końca",
         "endsLike": "Kończy się jak",
         "noOwnEnd": "Nowa gałąź nie może jeszcze mieć własnego zakończenia: kończy się dokładnie tak jak jedno z istniejących. Jeśli zmienisz jego kroki, zmienią się też tutaj.",
-        "thenBackTo": "Potem powrót do:",
+        "thenBackTo": "Potem powrót do",
         "takesFromTyping": "Dopóki ten stan obowiązuje, nie możesz wpisać „{{keys}}”.",
-        "needsHeld": "W tym miejscu ({{circle}}) nagrywanie zakłada, że {{keys}} jest przytrzymany.",
-        "runsOnFree": "Tutaj trwa dalej bez przytrzymanego klawisza: {{circle}}.",
-        "leadToFree": "Prowadź tutaj: {{circle}}"
+        "needsHeld": "W {{circle}} nagrywanie zakłada, że {{keys}} jest przytrzymany.",
+        "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
+        "leadToFree": "Prowadź do {{circle}}"
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
         "breaks": {
-          "keyTwice": "Nie zapisano: ten klawisz robiłby wtedy dwie rzeczy w jednym kole.",
+          "keyTwice": "Nie zapisano: ten klawisz robiłby wtedy dwie rzeczy w jednym stanie.",
           "releaseWithoutPress": "Nie zapisano: klawisz byłby puszczany tam, gdzie nie może być wciśnięty.",
           "timeWhereNoneRuns": "Nie zapisano: nie jest tam wciśnięty żaden klawisz, więc nie może upływać czas przytrzymania.",
-          "noWayToRest": "Nie zapisano: z jednego koła żadna droga nie prowadziłaby z powrotem do spoczynku.",
+          "noWayToRest": "Nie zapisano: z jednego stanu żadna droga nie prowadziłaby z powrotem do spoczynku.",
           "recordingLeftRunning": "Nie zapisano: nagranie trwałoby dalej bez możliwości jego zakończenia.",
           "stepNeeds": "Nie zapisano: krok wykonywałby się tam, gdzie brakuje tego, czego potrzebuje.",
-          "phaseConflict": "Nie zapisano: dwie drogi do jednego koła zostawiłyby nagrywanie w różnych stanach, na przykład trwające i nietrwające.",
+          "phaseConflict": "Nie zapisano: po dwóch drogach do jednego stanu nie trwałoby potem to samo nagrywanie, na przykład raz jakieś, a raz żadne.",
           "missingKey": "Nie zapisano: wyjście potrzebuje klawisza.",
           "unreadableKey": "Nie zapisano: DanyWhere nie może odczytać tego klawisza.",
           "checkNamesPlace": "Nie zapisano: nazwy sprawdza się raz, zaraz po rozpoznaniu tekstu.",
@@ -3219,7 +3245,7 @@
         "postProcessNever": "Ten profil nigdy nie przetwarza końcowo. Najpierw włącz dla niego przetwarzanie końcowe.",
         "postProcessNeverInDefaults": "Przetwarzanie końcowe jest wyłączone w ustawieniach podstawowych. Najpierw je włącz.",
         "deliveryNotCarriedOut": "Tymi krokami tekst nie może dotrzeć: klawisz wymaga wstawionego tekstu, a tekst trafia tylko w jedno miejsce.",
-        "endStepsDiffer": "To zakończenie wychodzi też z innych kół, a koniec nagrania wykonuje dla wszystkich te same kroki. Zmień je tak samo."
+        "endStepsDiffer": "To zakończenie wychodzi też z innych stanów, a koniec nagrania wykonuje dla wszystkich te same kroki. Zmień je tak samo."
       },
       "keyOfWorkflow": "Klawisz przepływu pracy już używa tego skrótu",
       "keyOfWorkflowIn": "Klawisz przepływu pracy profilu „{{profile}}” już używa tego skrótu",
@@ -3444,7 +3470,7 @@
           "commands": "Polecenia z zewnątrz znów robią to, co wtedy.",
           "holdMs": "Czas przytrzymania znów wynosi {{ms}} ms.",
           "defaults": "Własne reguły przepływu pracy dla kawałków i wcześniejszych dyktowań są znów takie jak wtedy.",
-          "mode": "Postprocess jest znów ustawiony na „{{mode}}”.",
+          "mode": "Postproces jest znów ustawiony na „{{mode}}”.",
           "names": "Wracają te nazwy skrótów: {{names}}.",
           "otherwise": "Coś innego w przepływie pracy jest znów takie jak wtedy."
         },
@@ -3474,13 +3500,13 @@
         "find": "Znajdź"
       },
       "find": {
-        "search": "Klawisz, krok, prompt lub koło",
+        "search": "Klawisz, krok, prompt lub stan",
         "press": "Naciśnij klawisz",
         "boxesOf": "Pola z {{keys}}",
         "noBox": "Żadne pole nie ma {{keys}}.",
         "all": "Pokaż wszystkie",
         "appKey": "{{keys}} to „{{name}}”, skrót całej aplikacji.",
-        "cancelKey": "{{keys}} anuluje nagranie, w każdym kole."
+        "cancelKey": "{{keys}} anuluje nagranie, w każdym stanie."
       },
       "notes": {
         "count_zero": "{{count}} uwagi",
@@ -3490,7 +3516,28 @@
         "count_many": "{{count}} uwag",
         "count_other": "{{count}} uwagi"
       },
-      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi."
+      "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi.",
+      "deadEnd": {
+        "here": "Stąd żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fix": "Dodaj wyjście, które tam prowadzi.",
+        "missing": "Brakuje wyjścia stąd: {{state}}.",
+        "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
+        "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_two": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_few": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_many": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "fromSeveral_other": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
+        "inside": "DanyWhere jest teraz tutaj: {{state}}. „{{toRest}}” w menu w zasobniku wyprowadzi cię stamtąd."
+      },
+      "withoutEnd": {
+        "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
+        "commands": "Z zewnątrz kończy je też: {{commands}}.",
+        "note": "W stanach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
+      },
+      "addHere": {
+        "hint": "Wskaż koło, a pojawi się „+”: dodaje tam wyjście, czyli klawisz i to, co robi."
+      }
     }
   },
   "footer": {
@@ -3516,6 +3563,7 @@
     "updateWaitsForDictation": "Zainstaluje się po dyktowaniu",
     "updateInstallsAtQuit": "Zainstaluje się przy zamykaniu DanyWhere",
     "restarting": "Ponowne uruchamianie...",
+    "installing": "Instalowanie...",
     "checkForUpdates": "Sprawdź aktualizacje",
     "skippedHint": "Ta wersja została pominięta. Kliknij, aby przeczytać, co nowego; w Aktualizacjach „Pokaż ją ponownie” proponuje ją znowu."
   },
@@ -3688,7 +3736,7 @@
     "postProcessEffortRefusedTitle": "Wysiłek odrzucony",
     "postProcessEffortRefused": "{{model}} odrzucił wybrany wysiłek, więc tekst przyszedł z ustawieniem domyślnym modelu. Wybierz inny wysiłek albo „Domyślny modelu” obok modelu postprocesu.",
     "serverDidNotPostProcessTitle": "Serwer nie wykonał postprocesu",
-    "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady, więc postproces wykonał dostawca ustawiony w profilu z tego komputera.",
+    "serverDidNotPostProcess": "Serwer nie odpowiedział albo nie dał rady, więc postproces wykonał ustawiony dostawca z tego komputera.",
     "wordListCheckFailedTitle": "Sprawdzanie nazw nie powiodło się",
     "wordListCheckFailed": {
       "provider": "Sprawdzanie list słów się nie odbyło: dostawca je odrzucił lub nie dało się z nim połączyć. Twój tekst został wstawiony bez sprawdzenia. Sprawdź dostawcę i klucz w Postproces.",
@@ -3841,6 +3889,10 @@
       "passwordManager": "Odblokuj {{name}} lub zamknij jego okno.",
       "lockScreen": "Zablokuj ekran (⌃⌘Q) i odblokuj go hasłem."
     },
+    "previewHint": {
+      "missing": "Brak podglądu na żywo: model {{model}} nie został pobrany.",
+      "download": "Pobierz: {{place}}"
+    },
     "keyHint": {
       "tooShort": "Za krótko – przytrzymaj, aby dyktować",
       "elevated": "Tutaj DanyWhere nie słyszy klawiszy: ten program działa jako administrator."
@@ -3853,7 +3905,7 @@
       "mayCheckNamesService": "Tekst może trafić na serwer DanyWhere ({{country}}), aby sprawdzić nazwy z twoich list słów.",
       "via": "Idzie przez {{server}}.",
       "viaService": "Idzie przez serwer DanyWhere ({{country}}).",
-      "fallback": "Serwer nie wykonał postprocesu, więc ten komputer pyta dostawcę profilu.",
+      "fallback": "Serwer nie wykonał postprocesu, więc ten komputer pyta ustawionego dostawcę.",
       "withAudio": {
         "postProcessing": "Tekst też tam trafia, do postprocesu.",
         "mayCheckNames": "Tekst może też tam trafić, aby sprawdzić nazwy z twoich list słów."
@@ -3865,7 +3917,8 @@
       "serviceShort": "DanyWhere"
     },
     "textPiecesSign": "Tekst z tym dyktowaniem: {{pieces}}, {{chars}}",
-    "contextPiecesSign": "Kontekst: {{what}}"
+    "contextPiecesSign": "Kontekst: {{what}}",
+    "noEnd": "Żaden klawisz nie kończy tego nagrania z jego tekstem. Robi to „{{insert}}”."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",
@@ -3929,12 +3982,13 @@
       "loading": "Pobieranie … {{percent}} %",
       "loadingNoSize": "Pobieranie …",
       "keepDictating": "Możesz to zamknąć i dalej dyktować. DanyWhere uruchomi się ponownie dopiero po pobraniu wszystkiego.",
+      "keepDictatingAtQuit": "Możesz to zamknąć i dalej dyktować. Gdy wszystko zostanie pobrane, {{version}} zainstaluje się po zamknięciu DanyWhere.",
       "waits": "Pobrano. Trwa dyktowanie: DanyWhere uruchomi się ponownie, gdy tylko wstawi tekst.",
-      "atNextStart": "Dopiero przy następnym uruchomieniu",
+      "atNextStart": "Zainstaluj przy następnym uruchomieniu",
+      "choices": "„{{atNextStart}}” pobiera teraz {{version}} i instaluje ją po zamknięciu DanyWhere. „{{later}}” niczego nie pobiera.",
       "atQuit": "Wersja {{version}} została pobrana i zainstaluje się po zamknięciu DanyWhere.",
       "failed": "Nie zainstalowano.",
       "keepsRunning": "Twoja wersja {{installed}} działa dalej jak dotąd.",
-      "tryAgain": "Spróbuj ponownie",
       "password": "Podczas instalacji system poprosi o hasło, ponieważ pakiet jest instalowany dla wszystkich użytkowników tego komputera.",
       "homebrew": "Zainstalowano przez Homebrew? Możesz też zaktualizować w Terminalu:",
       "copyCommand": "Kopiuj polecenie",
@@ -3944,7 +3998,8 @@
       "packageManager": "Tę kopię aktualizuje twój system, nie sam DanyWhere. Gdy menedżer pakietów zaoferuje wersję {{version}}, trafi ona na komputer przy następnej aktualizacji systemu.",
       "gotIt": "Rozumiem",
       "openReleases": "Otwórz GitHub Releases",
-      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie."
+      "installing": "Instalowanie {{version}} … DanyWhere za chwilę uruchomi się ponownie.",
+      "installingAtQuit": "Instalowanie {{version}} … Potem DanyWhere się zamknie."
     },
     "settings": {
       "checks": {

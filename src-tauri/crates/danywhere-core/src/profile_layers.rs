@@ -25,7 +25,9 @@
 //! entry, add one, or switch one of the defaults' entries off
 //! ([`OwnEntries`]). A list is either an array of objects told apart by a
 //! property (`word_lists` by `id`) or a map told apart by its keys (the
-//! model and effort per provider).
+//! model and effort per provider). In the four lists of shortcuts a
+//! profile's own entry wins over one of the defaults' on its keys
+//! (`own_keys`).
 //!
 //! **In use (P2).** `active_profile_id == DEFAULT_PROFILE_ID` means the
 //! defaults are in use; no profile has that id. The flat fields of
@@ -58,6 +60,7 @@ use specta::Type;
 use crate::json_conversion::{JsonConversion, Serde};
 use crate::profiles::{self, Profile, ProfileValues, DEFAULT_PROFILE_ID, WORKFLOW_FIELD};
 use crate::settings::{self, AppSettings};
+use crate::workflow::stored::LISTS;
 
 /// Where a command sets or removes a value: in the defaults or in a profile.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
@@ -79,6 +82,12 @@ pub struct OwnEntries {
     /// Entries of the defaults the profile switched off, by id.
     #[serde(default)]
     pub off: BTreeSet<String>,
+    /// Entries the profile had switched off when the defaults lost them, by
+    /// id. Nothing follows from them until an undo brings one back to the
+    /// defaults, which stays switched off here then ([`had_off`]); one the
+    /// defaults get otherwise is the profile's too.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub gone: BTreeSet<String>,
 }
 
 impl OwnEntries {
@@ -86,6 +95,15 @@ impl OwnEntries {
     pub fn is_empty(&self) -> bool {
         self.own.is_empty() && self.off.is_empty()
     }
+}
+
+/// Whether `profile` had entry `id` of `list` switched off when the
+/// defaults lost it: an undo that brings it back there leaves it switched
+/// off here, also in a profile that wasn't there yet when it was lost (an
+/// import, whose file names it).
+pub fn had_off(profile: &Profile, list: &str, id: &str) -> bool {
+    let held = profile.own_entries.get(list);
+    held.is_some_and(|held| held.gone.contains(id))
 }
 
 /// How the entries of a list field are told apart.
@@ -342,17 +360,21 @@ fn compare_list(key: EntryKey, defaults: &Value, profile: &Value) -> OwnEntries 
             .filter(|(id, _)| find(&mine, id).is_none())
             .map(|(id, _)| id.clone())
             .collect(),
+        gone: BTreeSet::new(),
     }
 }
 
-/// Drops own ids the profile's list no longer has and switched-off ids the
-/// defaults no longer have.
+/// Drops own ids the profile's list no longer has; switched-off ids the
+/// defaults no longer have are noted as gone until they have them again.
 fn tidy_list(key: EntryKey, defaults: &Value, profile: &Value, own: &mut OwnEntries) {
     let defaults = entries(key, Some(defaults));
     let mine = entries(key, Some(profile));
     own.own.retain(|id| find(&mine, id).is_some());
-    own.off
-        .retain(|id| find(&defaults, id).is_some() && !own.own.contains(id));
+    let theirs = |id: &String| find(&defaults, id).is_some();
+    let lost = own.off.iter().filter(|id| !theirs(id)).cloned();
+    own.gone.extend(lost);
+    own.gone.retain(|id| !theirs(id) && !own.own.contains(id));
+    own.off.retain(|id| theirs(id) && !own.own.contains(id));
 }
 
 // ---- Fields --------------------------------------------------------------
@@ -368,14 +390,27 @@ fn effective_fields(
 ) -> Fields {
     let mut effective = profile.clone();
     let coupled = OwnEntries::default();
+    let workflow = profile.get(WORKFLOW_FIELD).filter(|w| !w.is_null());
+    let drawn = own.contains(WORKFLOW_FIELD)
+        && workflow.is_some_and(|w| !crate::workflow::stored::lossless(w));
     for (field, default) in defaults.iter().filter(|f| f.0 != WORKFLOW_FIELD) {
         let value = match list_key(lists, field) {
-            Some(key) => merge_list(
-                key,
-                default,
-                profile.get(field).unwrap_or(&Value::Null),
-                own_entries.get(field).unwrap_or(&coupled),
-            ),
+            Some(key) => {
+                let mine = profile.get(field).unwrap_or(&Value::Null);
+                let own = own_entries.get(field).unwrap_or(&coupled);
+                let merged = merge_list(key, default, mine, own);
+                if own.own.is_empty() || !LISTS.contains(&field.as_str()) {
+                    merged
+                } else {
+                    let is_own = |(id, entry)| (own.own.contains(&id), id, entry);
+                    let merged = entries(key, Some(&merged)).into_iter().map(is_own);
+                    let merged = merged.map(|(is_own, id, entry)| (id, entry, is_own));
+                    let theirs = entries(key, Some(default));
+                    let before = entries(key, Some(mine));
+                    let settled = own_keys::own_first(merged.collect(), &theirs, &before, drawn);
+                    assemble(key, settled.into_iter().map(|e| (e.0, e.1)).collect())
+                }
+            }
             None if own.contains(field) && profile.contains_key(field) => continue,
             None => default.clone(),
         };
@@ -526,7 +561,9 @@ fn recompute(json: impl JsonConversion, profile: &mut Profile, defaults: &Fields
             );
         }
     }
-    profile.own_entries.retain(|_, held| !held.is_empty());
+    profile
+        .own_entries
+        .retain(|_, held| !held.is_empty() || !held.gone.is_empty());
     let mut changed = (profile.own.clone(), profile.own_entries.clone()) != before;
     let effective = effective_fields(
         LIST_FIELDS,
@@ -665,7 +702,7 @@ pub fn own_where_different(profile: &mut Profile, defaults: &ProfileValues, fiel
             held.own.extend(found.own);
             held.off.extend(found.off);
             let changed = *held != before;
-            if held.is_empty() {
+            if held.is_empty() && held.gone.is_empty() {
                 profile.own_entries.remove(field);
             }
             changed
@@ -1005,10 +1042,13 @@ pub fn hold_value(settings: &mut AppSettings, id: &str, field: &str) -> Result<(
                             .filter(|(id, _)| find(&mine, id).is_none())
                             .map(|(id, _)| id.clone())
                             .collect(),
+                        gone: BTreeSet::new(),
                     },
                 );
             }
         }
+        let scope = Scope::Profile { id: id.to_string() };
+        crate::server_model_choice::kept_by_person(s, &scope, field);
         Ok(())
     })
 }
@@ -1029,6 +1069,7 @@ pub fn adopt_as_default(settings: &mut AppSettings, id: &str, field: &str) -> Re
         let profile = &mut s.profiles[index];
         profile.own.remove(field);
         profile.own_entries.remove(field);
+        crate::server_model_choice::kept_by_person(s, &Scope::Defaults, field);
         Ok(())
     })
 }
@@ -1187,14 +1228,19 @@ pub fn reset_entry(
         if let Some(held) = s.profiles[index].own_entries.get_mut(field) {
             held.own.remove(entry_id);
             held.off.remove(entry_id);
+            held.gone.remove(entry_id);
         }
         Ok(())
     })
 }
 
+mod in_file;
+mod own_keys;
 mod reset;
 pub mod taken_back;
 mod together;
+pub use in_file::HeldOwn;
+pub(crate) use own_keys::meets_own;
 pub use reset::{reset_or_name, reset_profile, reset_values, ResetRefused, ResetValue};
 pub use together::{set_default_values, set_profile_values};
 

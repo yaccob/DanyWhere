@@ -129,25 +129,33 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   await tabTo("Choose Key");
   await key("Enter");
   await pressKeys("ControlLeft", "F9");
-  await tabTo("Name");
+  await tabTo("Name of the new state");
   await type("English");
   await tabTo("Add");
   await key("Enter");
-  expect(edits()).toEqual([change(0)]);
+  // A tap in, a tap out and the name.
+  const { edits: made } = edits()[0] as { edits: { op: string }[] };
+  expect(made.map(({ op }) => op)).toEqual([
+    "add_exit",
+    "add_exit",
+    "add_exit",
+    "add_exit",
+    "set_circle_name",
+  ]);
   await drawnWith("English");
   // Out of the field of what was added, into the picture, on it.
   if (!inPicture()) await key("Escape");
   expect(inPicture()).toBe(true);
   expect(sentence()).toStartWith(
-    "Press Control+F9: nothing. Leads to circle 3 · English.",
+    "Press Control+F9: nothing. Leads to state 9 · English.",
   );
   await key("ArrowRight");
   expect(sentence()).toBe(
-    "Circle 3 · English: no recording runs, 1 box. Press Control+F9: leads back to rest.",
+    "State 9 · English: no recording runs, 1 box. Press Control+F9: leads back to rest.",
   );
   await key("ArrowRight");
   expect(sentence()).toBe(
-    "Press Control+F9: nothing. Leads back to rest. Box 1 of 1 in circle 3 · English.",
+    "Press Control+F9: nothing. Leads back to rest. Box 1 of 1 in state 9 · English.",
   );
   expect(rawTextIn()).toEqual([]);
 });
@@ -160,18 +168,18 @@ test("a state is found by its name and named anew by keyboard", async () => {
   await settle();
   await key("Enter");
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Circle 3 · English: no recording runs");
+  expect(sentence()).toStartWith("State 9 · English: no recording runs");
   await key("Enter");
-  await tabTo("Name");
+  await tabTo("Name of this state");
   await type("Letters");
   await key("Enter");
   expect(edits()).toEqual([change(n)]);
   await drawnWith("Letters");
   // Enter stored it and left the keyboard in the name.
-  expect(onNow()).toBe("Name");
+  expect(onNow()).toBe("Name of this state");
   await key("Escape");
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("Circle 3 · Letters: no recording runs");
+  expect(sentence()).toStartWith("State 9 · Letters: no recording runs");
 });
 
 test("a state's boxes are heard at its circle, what they do or where they lead", async () => {
@@ -181,7 +189,7 @@ test("a state's boxes are heard at its circle, what they do or where they lead",
   await settle();
   await key("Enter");
   expect(sentence()).toMatch(
-    /^Circle \d+ · Letters: no recording runs, 3 boxes\. /,
+    /^State \d+ · Letters: no recording runs, 3 boxes\. /,
   );
   for (const said of [
     "Press Control+F8: leads back to rest.",
@@ -225,7 +233,7 @@ test("a state goes with its way in, by one key at the box, and comes back by ano
   const n = at("the way in taken away");
   await show(n);
   await key("ArrowRight");
-  await walkTo("Press Control+F8: nothing. Leads to circle");
+  await walkTo("Press Control+F8: nothing. Leads to state");
   await key("Backspace");
   expect(edits()).toEqual([change(n)]);
   await drawnWith("Letters", false);
