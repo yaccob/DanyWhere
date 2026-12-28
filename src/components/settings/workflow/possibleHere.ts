@@ -76,12 +76,15 @@ export const eventsHere = (down: readonly KeyDownAt[]): FormEvent[] => [
   ...(["time", "release"] as const).filter((on) => keysFor(on, down).length),
 ];
 
-/** The key that is down there and so can't be pressed as `keys`. */
+/** The key that is down there and so isn't to be pressed as `keys`. One that
+ * is down as the state is come to counts too where no exit waits for its
+ * release yet, though it could go up and be pressed again: letting go of it is
+ * what the form asks for first. */
 export const stillDown = (
   down: readonly KeyDownAt[],
   keys: string,
 ): KeyDownAt | undefined =>
-  down.find((key) => !key.pressable && sameKey(key, keys));
+  down.find((key) => (key.always || !key.pressable) && sameKey(key, keys));
 
 /** The first key `circle` waits for the release or the hold time of, down on
  * every way there is, that isn't among `keys`, those down as an exit leads

@@ -2,7 +2,8 @@
 //! is built from, sequences of keys through it, and the user's keys as a
 //! witness from outside.
 
-mod by_hand;
+pub(crate) mod by_hand;
+mod by_state;
 mod checks;
 mod commands;
 mod dead_ends;

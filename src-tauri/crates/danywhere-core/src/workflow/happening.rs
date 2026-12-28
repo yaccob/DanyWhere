@@ -10,14 +10,14 @@
 //! - a cancelled or dropped recording is back where it began, which is a place
 //!   come to before.
 //!
-//! The hold times of two keys pass in any order: either may have been down
-//! for long before its circle waited for it.
+//! Of two keys down, the hold time of the one pressed later passes first only
+//! where its exit's is the shorter one ([`holds`]).
 
 use std::collections::{BTreeSet, HashSet, VecDeque};
 
 use super::diagram::{modifiers_alone, other_key, reported_with};
 use super::evaluator::{Evaluator, Happening, Origin, Place};
-use super::keys::kinds;
+use super::keys::{kinds, same_key};
 use super::keys_at::StatePhase;
 use super::model::{On, Workflow, OTHER_KEY, REST};
 use super::walk::WaitedFor;
@@ -44,6 +44,8 @@ pub(super) fn happening(workflow: &Workflow) -> Option<HashSet<String>> {
     others.insert(other_key(workflow));
     // Whether anything waits for any other key by that name.
     let follows_other = named(|on| matches!(on, On::Release | On::Time)).contains(OTHER_KEY);
+    let times = named(|on| *on == On::Time);
+    let held = |keys: &str| times.iter().any(|time| same_key(time, keys));
     let mut found = HashSet::new();
     let mut known: HashSet<Place> = HashSet::from([Place::rest()]);
     let mut open = VecDeque::from([Place::rest()]);
@@ -68,7 +70,11 @@ pub(super) fn happening(workflow: &Workflow) -> Option<HashSet<String>> {
                 down.began &= secret;
                 down.since_ms = 0;
             }
-            next.down.sort_by(|a, b| a.keys.cmp(&b.keys));
+            // The order of the presses counts for a hold time still to pass.
+            next.down.sort_by_key(|down| match held(&down.keys) && !down.held {
+                true => (true, String::new()),
+                false => (false, down.keys.clone()),
+            });
             next.modifiers = kinds(modifiers_alone(&next));
             next.origin = Origin::default();
             next.quiet = REST;
@@ -101,7 +107,27 @@ fn events(evaluator: &Evaluator, place: &Place, others: &BTreeSet<&str>) -> Vec<
     }
     for down in &place.down {
         events.push(Happening::Release(down.keys.clone()));
-        events.push(Happening::Hold(down.keys.clone()));
     }
+    events.extend(holds(evaluator, place));
     events
+}
+
+/// The hold times that can pass next at `place`, whose keys are in the order
+/// of their presses: any but one pressed later than another whose time isn't
+/// longer.
+fn holds(evaluator: &Evaluator, place: &Place) -> Vec<Happening> {
+    let mut earlier = Place {
+        down: Vec::new(),
+        ..place.clone()
+    };
+    let mut holds = Vec::new();
+    for down in &place.down {
+        earlier.down.push(down.clone());
+        // Pressed at one moment, the first of those with the shortest time.
+        let next = evaluator.next_hold(&earlier);
+        if next.is_some_and(|next| next.keys == down.keys) {
+            holds.push(Happening::Hold(down.keys.clone()));
+        }
+    }
+    holds
 }

@@ -354,25 +354,32 @@ pub(super) struct Drawing {
     /// The library the workflow is drawn with ([`super::stored::library_stored_for`]).
     pub drawn_with: KeyboardImplementation,
     pub keys_unheard: Option<WorkflowKeysUnheard>,
-    /// The exits whose press comes to DanyWhere (`registration::heard`).
+    /// Whether the run by the rules decides, which says which keys are heard.
+    pub by_rules: bool,
+    /// The exits whose press comes to DanyWhere (`registration::heard`, or
+    /// `registration::by_state::heard` where the run by the rules decides).
     pub heard: HashSet<String>,
     pub diagram: WorkflowDiagram,
     pub unreached: Unreached,
 }
 
 impl Drawing {
-    /// `scope`'s, as [`view`] shows it; none for a profile that isn't there.
+    /// `scope`'s, as [`view_by`] shows it; none for a profile that isn't there.
     pub(super) fn of(
         settings: &AppSettings,
         scope: &Scope,
         platform: KeyPlatform,
         wayland: bool,
+        by_rules: bool,
     ) -> Option<Self> {
         let keys_unheard = keys_unheard(settings.keyboard_implementation, platform, wayland);
         let drawn_with = super::stored::library_stored_for(settings, platform);
         let (values, made) = that_runs(settings, scope, platform)?;
         let heard = match keys_unheard {
             Some(_) => HashSet::new(),
+            None if by_rules => {
+                super::registration::by_state::heard(&values, &made, platform, drawn_with)
+            }
             None => super::registration::heard(&values, &made, platform, drawn_with),
         };
         let diagram = diagram(&made.workflow);
@@ -382,6 +389,7 @@ impl Drawing {
             made,
             drawn_with,
             keys_unheard,
+            by_rules,
             heard,
             diagram,
             unreached,
@@ -400,13 +408,26 @@ pub fn view(
     platform: KeyPlatform,
     wayland: bool,
 ) -> Option<WorkflowView> {
-    let drawing = Drawing::of(settings, scope, platform, wayland)?;
+    view_by(settings, scope, platform, wayland, false)
+}
+
+/// [`view`], where the run by the rules decides or not (`by_rules`), which
+/// says which keys are heard.
+pub fn view_by(
+    settings: &AppSettings,
+    scope: &Scope,
+    platform: KeyPlatform,
+    wayland: bool,
+    by_rules: bool,
+) -> Option<WorkflowView> {
+    let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
     let no_way_to_rest = super::mend::without_rest(settings, scope, platform, wayland, &drawing);
     let Drawing {
         values,
         made,
         drawn_with,
         keys_unheard,
+        by_rules: _,
         heard,
         diagram,
         unreached:

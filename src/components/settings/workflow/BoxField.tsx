@@ -16,6 +16,7 @@ import { AddFromBox } from "./AddFromBox";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { BoxSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
+import { canBeLedTo } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
@@ -219,7 +220,9 @@ export const BoxField: React.FC<
       {steps("seen")}
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.target")}
-        options={editing.circles.map((circle) => stateOption(circle, drawn, t))}
+        options={canBeLedTo(editing, first.to).map((circle) =>
+          stateOption(circle, drawn, t),
+        )}
         selected={String(first.to)}
         onSelect={(value) => void lead(Number(value))}
         onPick={() => onPicking(true)}
