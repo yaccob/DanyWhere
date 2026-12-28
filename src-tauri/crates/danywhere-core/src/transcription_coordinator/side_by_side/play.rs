@@ -228,7 +228,7 @@ fn side(moment: &Moment, of: Of) -> Moment {
 }
 
 /// `moments` with those of an event itself as one.
-fn settled(moments: &[Moment]) -> Vec<Moment> {
+pub(super) fn settled(moments: &[Moment]) -> Vec<Moment> {
     let mut settled: Vec<Moment> = Vec::with_capacity(moments.len());
     for moment in moments {
         match settled.last_mut() {

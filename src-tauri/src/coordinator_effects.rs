@@ -23,26 +23,32 @@ use danywhere_core::transcription_coordinator::{
 use danywhere_core::workflow::Kept;
 use danywhere_transcription::transcription::TranscriptionManager;
 
-/// The coordinator with the app as its executor. A function, not an
-/// associated `TranscriptionCoordinator::new`: once the coordinator lives in
-/// the core crate, the app can't add inherent methods to it (E0116).
-pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
-    // DanyWhere: a test build may let the workflow's rules alone decide
-    // (`transcription_coordinator::DecidedBy`); the coordinator does else.
-    let who = DecidedBy::choose(
+/// Chooses who decides a dictation, the coordinator or the workflow's rules
+/// (`DecidedBy`), and hands it to the core: once, before anything reads the
+/// settings, whose workflows are read as the one that decides runs them.
+pub fn choose_who_decides(app: &AppHandle) {
+    DecidedBy::choose(
         &app.config().identifier,
         cfg!(debug_assertions),
         danywhere_core::env_vars::env_var_os(DecidedBy::VARIABLE).as_deref(),
-    );
+    )
+    .decides();
+    let who = DecidedBy::chosen();
     log::info!("What a key does to a dictation is decided by: {who:?}");
-    let effects = AppEffects {
+}
+
+/// The coordinator with the app as its executor; [`choose_who_decides`] comes
+/// before it. A function, not an associated `TranscriptionCoordinator::new`:
+/// once the coordinator lives in the core crate, the app can't add inherent
+/// methods to it (E0116).
+pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
+    TranscriptionCoordinator::with_runner(AppEffects {
         app,
         secret: None,
         keys_now: None,
         layer_now: None,
         stopped: None,
-    };
-    TranscriptionCoordinator::decided_by(who, effects)
+    })
 }
 
 fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {

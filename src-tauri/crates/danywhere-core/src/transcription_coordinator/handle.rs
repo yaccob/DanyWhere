@@ -40,9 +40,10 @@ pub struct TranscriptionCoordinator {
 impl TranscriptionCoordinator {
     /// DanyWhere: the coordinator thread with `runner` as its executor: the
     /// app's is `coordinator_effects::AppEffects` (with `new`), a test's
-    /// records what it was asked to do.
+    /// records what it was asked to do. Who was chosen at the start decides
+    /// ([`DecidedBy::chosen`]).
     pub fn with_runner(runner: impl EffectRunner) -> Self {
-        Self::decided_by(DecidedBy::Coordinator, runner)
+        Self::decided_by(DecidedBy::chosen(), runner)
     }
 
     /// DanyWhere: [`Self::with_runner`], with `who` deciding.

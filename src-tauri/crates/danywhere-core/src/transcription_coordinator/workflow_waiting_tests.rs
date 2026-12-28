@@ -2,7 +2,7 @@
 //! the whole way of the app ([`Desk`]), also where it comes while the
 //! dictation is worked on. With the workflow the run knows, and with the
 //! complete one, which has a circle that waits for that release
-//! (`workflow::complete`, switched off).
+//! (`workflow::complete`, read so where the run by the rules decides).
 //!
 //! The tests that should panic say what has to happen and doesn't yet: a
 //! start at a release is lost while a dictation is worked on, and the

@@ -21,6 +21,8 @@
 //! - [`places`]: every line of the rules that is about a dictation, and every
 //!   rule of today's flow that has none, with what was played there
 //!   (`side_by_side/places.tsv`).
+//! - [`way_back`]: today's flow with a workflow stored while the new one
+//!   decided does what it does with the same one stored by itself.
 //! - [`Part`]: from which of the four parts of the work on the new flow a
 //!   sequence has to come out alike.
 //!
@@ -57,6 +59,8 @@ mod setups;
 mod today;
 #[path = "side_by_side/told.rs"]
 mod told;
+#[path = "side_by_side/way_back.rs"]
+mod way_back;
 
 /// The hold time of every setup.
 const HOLD_MS: u64 = super::today::HOLD_MS;

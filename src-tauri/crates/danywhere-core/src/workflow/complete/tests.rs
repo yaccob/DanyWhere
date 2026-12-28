@@ -283,6 +283,78 @@ fn a_complete_workflow_stays_as_it_is_letter_for_letter() {
     }
 }
 
+/// The way back: a file's complete workflow, read where the coordinator
+/// decides, is the one it was made from, whatever the workflow.
+#[test]
+fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
+    let mut numbers = Numbers(0x5eed_0818);
+    let random = (0..2_000).map(|nr| (format!("random {nr}"), random(&mut numbers)));
+    let mut waited = 0;
+    for (name, old) in older().into_iter().chain(random) {
+        let new = complete(&old);
+        waited += usize::from(!made(&new).is_empty());
+        assert_eq!(whole(&new), old, "{name}");
+        // The rules, deciding again, have the complete one.
+        testing::switched_on(|| assert_eq!(whole(&whole(&new)), new, "{name}"));
+        assert_eq!(complete(&whole(&new)), new, "{name}");
+    }
+    assert!(waited > 1_000, "{waited}");
+}
+
+#[test]
+fn what_a_person_drew_in_a_circle_that_waits_stays_on_the_way_back() {
+    // C goes up, then B: 3 waits for both, 4 and 5 for the one left.
+    let complete = complete(&with(vec![
+        exit("x1", 0, On::Press, Some("b"), 1, start()),
+        ends("x2", 1, On::Press, "c", 0),
+        no_steps("x3", 1, On::Release, "b", 2),
+        ends("x4", 2, On::Press, "c", 0),
+    ]));
+    let before = [
+        "x1 0 press b 1",
+        "x2 1 press c 0",
+        "x3 1 release b 2",
+        "x4 2 press c 0",
+    ];
+    assert_eq!(complete.extra[COMPLETE], json!([3, 4, 5]));
+    assert_eq!(told(&whole(&complete)), before);
+
+    // A name says nothing the coordinator could play, and one more release
+    // that only waits is as those that were made.
+    let mut named = complete.clone();
+    named.circle_names.insert(4, "Waits".to_string());
+    named.exits.push(no_steps("w1", 4, On::Release, "f9", 0));
+    assert_eq!(told(&whole(&named)), before);
+    assert_eq!(whole(&named).circle_names, BTreeMap::new());
+
+    // A start drawn in one that waits is the person's: it stays, with every
+    // circle that leads into it.
+    let mut drawn = complete.clone();
+    let starts = exit("w1", 5, On::Press, Some("f9"), 1, start());
+    drawn.exits.push(starts);
+    let is = whole(&drawn);
+    let stays: Vec<u32> = [3, 4, 5]
+        .into_iter()
+        .filter(|circle| is.exits_from(*circle).next().is_some())
+        .collect();
+    assert_eq!(stays, [3, 5], "{:?}", told(&is));
+    assert!(!is_marked(&is));
+
+    // A new circle with the number of one a person took away: it records.
+    let mut taken = complete.clone();
+    taken.exits.retain(|one| ![3, 4, 5].contains(&one.from));
+    for one in &mut taken.exits {
+        one.to = if one.to > 2 { 0 } else { one.to };
+    }
+    taken
+        .exits
+        .push(exit("w1", 0, On::Press, Some("f9"), 3, start()));
+    taken.exits.push(no_steps("w2", 3, On::Release, "f9", 0));
+    let mut kept = taken.clone();
+    kept.extra.clear();
+    assert_eq!(whole(&taken), kept);
+}
+
 #[test]
 fn a_release_a_person_took_away_does_not_come_back() {
     testing::switched_on(|| {

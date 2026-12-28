@@ -644,7 +644,7 @@ type Visit<'v> = &'v mut dyn FnMut(&[Event], &[Moment], &[Moment]);
 /// Both flows on every sequence of up to `longest` events, or the first
 /// `most` of them, shorter ones first, each handed to `visit` with what the
 /// two did; `other` as [`next`] has it.
-fn every_short<N: Flow>(
+pub(super) fn every_short<N: Flow>(
     setup: &Arc<Setup>,
     new: N,
     other: Option<&'static str>,

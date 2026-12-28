@@ -1400,6 +1400,9 @@ pub fn run(cli_args: CliArgs) {
                 log::info!("Overlay: layer shell found: {layer_shell}");
             }
             log::info!("DanyWhere {}", *build_info::VERSION_WITH_COMMIT);
+            // DanyWhere: whether the coordinator or the workflow's rules
+            // decide a dictation, before anything reads the settings.
+            coordinator_effects::choose_who_decides(app.handle());
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS={}",
