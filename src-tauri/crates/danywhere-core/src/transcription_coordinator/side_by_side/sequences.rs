@@ -867,7 +867,6 @@ pub(super) fn meant(
         one("5", &f8, "a key of the instruction's in a text", "0 press $key, 60 release $key, 500 press f8, 560 release f8, 1000 press $key, 1060 release $key, 1500 finished"),
         one("7", &f9, "the prefix and its letter within 30 ms", "0 press ctrl+f9, 20 press t, 80 release ctrl+f9, 200 release t, 1000 press t, 1060 release t"),
         one("8", &two, "a key without a box goes up in a state", "0 press $key, 60 release $key, 500 press ctrl+f9, 1000 press $key, 1060 release $key, 1500 finished, 2000 press ctrl+f7, 2060 release ctrl+f7, 2500 release ctrl+f9"),
-        one("10", &users, "tapped, ctrl+tab", "0 press ctrl+space, 60 release ctrl+space, 1000 press ctrl+tab, 1060 release ctrl+tab, 1500 press return, 1560 release return, 2000 finished"),
         one("11", &users, "shift+space held, shift+return", "0 press shift+space, 1000 press shift+return, 1060 release shift+return, 1500 release shift+space, 2000 finished"),
         one("15", &new, "the cross while the key is down, and another app", "0 press $key, 500 cancel, 700 profile other keys, 1000 release $key"),
         one("19", &release, "a key that starts once it goes up, and the cross", "0 press ctrl+f8, 60 release ctrl+f8, 1000 cancel, 1500 press $key, 1560 release $key, 2000 press ctrl+f8, 2060 release ctrl+f8, 2500 to rest, 3000 press $key, 3060 release $key"),

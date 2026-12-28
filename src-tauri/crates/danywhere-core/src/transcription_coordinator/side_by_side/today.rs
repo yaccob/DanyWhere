@@ -22,7 +22,7 @@ use std::sync::{Arc, Mutex};
 
 use super::super::super::by_rules::control::Control;
 use super::super::today::{outcome_in, Outcome};
-use super::super::workflow_states::App;
+use super::super::workflow_states::app::{worked_out, App};
 use super::super::*;
 use super::{Flow, Recorded, Seen, Setup, Shown, Stands, What, HOLD_MS};
 use crate::app_profiles::HeldKey;
@@ -440,7 +440,8 @@ impl Today {
     }
 
     /// The same app and keyboard, with the run by the rules deciding.
-    pub(super) fn by_rules(mut self) -> Self {
+    pub(super) fn by_rules(mut self, setup: &Setup) -> Self {
+        self.side.app = setup.app_by_rules.clone();
         let control = Control::new(self.side.clone(), PhaseBoard::default());
         self.rules = Some(Box::new(control));
         // The app's start makes a first pass.
@@ -613,10 +614,16 @@ impl Today {
         let edit = Edit::SetHoldMs {
             ms: HOLD_MS + self.changes,
         };
-        stored::edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, platform)
-            .unwrap_or_else(|refused| panic!("the page takes another hold time: {refused}"));
-        stored::settle(&mut settings, platform, None);
+        worked_out(self.side.app.by_rules, || {
+            stored::edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, platform)
+                .unwrap_or_else(|refused| panic!("the page takes another hold time: {refused}"));
+            stored::settle(&mut settings, platform, None);
+        });
         let anew = App::new(&settings, platform, self.side.app.library);
+        let anew = match self.side.app.by_rules {
+            true => anew.by_rules(),
+            false => anew,
+        };
         let (standing, followed) = (
             self.side.app.standing.clone(),
             self.side.app.followed.clone(),

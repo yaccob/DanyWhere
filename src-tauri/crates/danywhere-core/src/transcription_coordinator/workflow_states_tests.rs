@@ -465,8 +465,7 @@ impl Desk {
     pub(super) fn change(&mut self, settings: AppSettings) {
         let mut app = self.shared.app();
         app.settings = settings;
-        app.fresh.clear();
-        app.through_system.clear();
+        app.forget_workflows();
         app.sync();
         drop(app);
         self.command(Command::WorkflowChanged);

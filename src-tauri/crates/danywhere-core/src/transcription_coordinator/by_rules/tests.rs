@@ -24,7 +24,7 @@ use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE};
 impl Desk {
     /// The same desk, still at rest, where the run by the rules decides.
     pub(super) fn by_rules(mut self) -> Self {
-        let app = self.shared.app().clone();
+        let app = self.shared.app().clone().by_rules();
         let runner = Shared::of(app);
         let board = PhaseBoard::default();
         self.control = Some(Box::new(Control::new(runner, board)));

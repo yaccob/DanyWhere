@@ -3,9 +3,10 @@
 //! The files beside this one hold what today's does; the test that needs one
 //! writes it anew with `DANYWHERE_WRITE_SEQUENCES=1`. With
 //! `DANYWHERE_FLOW_PART` from 1 to 3 only the sequences of the parts up to
-//! that one are compared; with `DANYWHERE_COMPUTER` from 1 to 6 fast hands play
-//! on that one alone (macOS, Windows, Linux, each with our library and with the
-//! system's shortcuts), and hold no file.
+//! that one are compared; with `DANYWHERE_COMPUTER` from 1 to 6 fast hands and
+//! chance play on that one alone (macOS, Windows, Linux, each with our library and with the
+//! system's shortcuts), and hold no file. `DANYWHERE_SHORTEN=1` makes the
+//! sequence told of each kind of difference as short as it gets.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -41,18 +42,72 @@ struct Compared {
 /// sequence it was found in.
 struct Wrong {
     kind: String,
-    events: usize,
-    what: String,
+    name: String,
+    setup: Arc<Setup>,
+    events: Vec<Event>,
+}
+
+impl Wrong {
+    fn told(&self) -> String {
+        let events = told::written(&self.events);
+        format!("{} on {}: {events}", self.name, self.setup.name)
+    }
+
+    /// The sequence without whatever isn't needed for this kind of difference:
+    /// an event is left out, a press with its release, as long as it stays.
+    fn shortened(&self) -> Vec<Event> {
+        let kind = |kind: &str| {
+            kind.split_once(" flow at ")
+                .map_or(kind, |_| kind.rsplit(": ").next().unwrap_or(kind))
+                .to_string()
+        };
+        let stays = |events: &[Event]| {
+            let sequence = Sequence {
+                name: String::new(),
+                setup: self.setup.clone(),
+                events: events.to_vec(),
+                at_once: false,
+            };
+            let mut compared = Compared::default();
+            compared.plays(&sequence);
+            let mut wrong = compared.wrong.iter();
+            wrong.any(|one| kind(&one.kind) == kind(&self.kind))
+        };
+        let mut events = self.events.clone();
+        let mut at = events.len();
+        while at > 0 {
+            at -= 1;
+            if at >= events.len() {
+                continue;
+            }
+            let mut without = events.clone();
+            if let What::Press(keys) = without.remove(at).what {
+                let up = |event: &Event| matches!(&event.what, What::Release(up) | What::ReleaseLost(up) if *up == keys);
+                if let Some(up) = without[at..].iter().position(up) {
+                    without.remove(at + up);
+                }
+            }
+            if !without.is_empty() && stays(&without) {
+                events = without;
+            }
+        }
+        events
+    }
 }
 
 impl Compared {
     /// Takes a sequence both flows played.
-    fn takes(&mut self, name: &str, setup: &Setup, events: &[Event], both: [&[Moment]; 2]) {
+    fn takes(&mut self, name: &str, setup: &Arc<Setup>, events: &[Event], both: [&[Moment]; 2]) {
         let [today, new] = both;
         let from = part(events, today);
         self.sequences += 1;
         *self.from_part.entry(from).or_default() += 1;
-        let what = || format!("{name} on {}: {}", setup.name, told::written(events));
+        let wrong = |kind: String| Wrong {
+            kind,
+            name: name.to_string(),
+            setup: setup.clone(),
+            events: events.to_vec(),
+        };
         if from as u8 <= last_part() {
             for one in differences(setup, events, today, new) {
                 let words = |moment: &Option<Moment>| match moment {
@@ -73,11 +128,7 @@ impl Compared {
                     short(words(&one.today)).unwrap_or_default(),
                     short(words(&one.new)).unwrap_or_default(),
                 );
-                let found = Wrong {
-                    kind,
-                    events: events.len(),
-                    what: what(),
-                };
+                let found = wrong(kind);
                 match one.meant {
                     Some(meant) => {
                         *self.meant.entry(meant.nr).or_default() += 1;
@@ -88,12 +139,8 @@ impl Compared {
             }
             let flows = [("today's", today), ("the new", new)];
             for (flow, moments) in flows {
-                for wrong in broken(events, moments) {
-                    self.wrong.push(Wrong {
-                        kind: format!("{flow} flow at {wrong}"),
-                        events: events.len(),
-                        what: what(),
-                    });
+                for what in broken(events, moments) {
+                    self.wrong.push(wrong(format!("{flow} flow at {what}")));
                 }
             }
         }
@@ -118,10 +165,11 @@ impl Compared {
         );
         for nr in self.meant.keys() {
             let of_it = self.as_meant.iter().filter(|(one, _)| one == nr);
-            let (kinds, told) = by_kind(of_it.map(|(_, one)| one));
+            let (kinds, told) = by_kind(of_it.map(|(_, one)| one), false);
             eprintln!("{what}: as {nr}, of {kinds} kinds:\n{told}");
         }
-        let (kinds, told) = by_kind(self.wrong.iter());
+        let shortens = std::env::var_os("DANYWHERE_SHORTEN").is_some();
+        let (kinds, told) = by_kind(self.wrong.iter(), shortens);
         assert!(
             self.wrong.is_empty(),
             "{what}: {} wrong, of {kinds} kinds:\n{told}",
@@ -131,8 +179,9 @@ impl Compared {
 }
 
 /// How many kinds `found` is of, and each with its number and the shortest
-/// sequence it was found in, the most frequent first.
-fn by_kind<'w>(found: impl Iterator<Item = &'w Wrong>) -> (usize, String) {
+/// sequence it was found in, the most frequent first; that one as short as it
+/// gets too, where `shortens` says so.
+fn by_kind<'w>(found: impl Iterator<Item = &'w Wrong>, shortens: bool) -> (usize, String) {
     let mut kinds: BTreeMap<&str, Vec<&Wrong>> = BTreeMap::new();
     for one in found {
         kinds.entry(&one.kind).or_default().push(one);
@@ -141,8 +190,11 @@ fn by_kind<'w>(found: impl Iterator<Item = &'w Wrong>) -> (usize, String) {
     kinds.sort_by_key(|(_, all)| std::cmp::Reverse(all.len()));
     let mut told = String::new();
     for (kind, all) in &kinds {
-        let least = all.iter().min_by_key(|one| one.events).unwrap();
-        told += &format!("{} x {kind}\n    in {}\n", all.len(), least.what);
+        let least = all.iter().min_by_key(|one| one.events.len()).unwrap();
+        told += &format!("{} x {kind}\n    in {}\n", all.len(), least.told());
+        if shortens {
+            told += &format!("    shortened: {}\n", told::written(&least.shortened()));
+        }
     }
     (kinds.len(), told)
 }
@@ -1013,7 +1065,9 @@ fn chances(platform: KeyPlatform) -> Vec<Arc<Setup>> {
 #[test]
 fn whatever_happens_comes_out_alike_and_what_always_holds_holds() {
     let text = by_chance(15, "by chance");
-    told::hold_to_file("chance.txt", &text);
+    if computers().len() > 1 {
+        told::hold_to_file("chance.txt", &text);
+    }
 }
 
 #[test]
@@ -1026,7 +1080,11 @@ fn by_chance(count: usize, what: &str) -> String {
     let mut compared = Compared::default();
     let mut dead_after: BTreeMap<String, usize> = BTreeMap::new();
     let mut text = LINES_HEAD.to_string();
-    for platform in SYSTEMS {
+    let computers = computers();
+    let with_ours = computers
+        .iter()
+        .filter(|(_, library)| *library == HandyKeys);
+    for platform in with_ours.map(|(platform, _)| *platform) {
         for setup in chances(platform) {
             let mut lines = Lines::new();
             for (nr, sequence) in
@@ -1053,13 +1111,9 @@ fn by_chance(count: usize, what: &str) -> String {
                 for (flow, _) in ends.iter().filter(|(_, ends)| !ends) {
                     compared.wrong.push(Wrong {
                         kind: format!("{flow} flow: no key ends the recording"),
-                        events: sequence.events.len(),
-                        what: format!(
-                            "{} on {}: {}",
-                            sequence.name,
-                            setup.name,
-                            told::written(&sequence.events)
-                        ),
+                        name: sequence.name.clone(),
+                        setup: setup.clone(),
+                        events: sequence.events.clone(),
                     });
                 }
             }

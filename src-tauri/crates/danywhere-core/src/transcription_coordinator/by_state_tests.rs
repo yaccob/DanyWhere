@@ -12,6 +12,7 @@ use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::complete::testing::rests;
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::{stored, Action, Exit, On, REST, TOGGLE};
 
@@ -72,15 +73,18 @@ fn without(settings: &AppSettings, platform: KeyPlatform, keys: &str) -> Vec<Edi
 
 /// A press that ends a recording of a text and leads to rest.
 fn an_end(settings: &AppSettings, platform: KeyPlatform) -> Exit {
+    let all = exits(settings, platform);
     let ends = |exit: &Exit| {
         let does = |action| exit.steps.iter().any(|step| step.action == action);
         exit.on == On::Press
-            && exit.to == REST
+            && rests(&all, exit.to)
             && does(Action::StopRecording)
             && !does(Action::PostProcessWithInstruction)
     };
-    let mut exits = exits(settings, platform).into_iter();
-    exits.find(ends).expect("a press ends a recording")
+    all.iter()
+        .find(|exit| ends(exit))
+        .cloned()
+        .expect("a press ends a recording")
 }
 
 /// The user's example: ⌥Space leads to another state and back, and there

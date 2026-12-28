@@ -216,6 +216,8 @@ struct Setup {
     /// Today's app with these settings, at rest: working out a workflow
     /// takes longer than many a sequence.
     app: App,
+    /// The same where the run by the rules decides.
+    app_by_rules: App,
     /// The ends worked out already ([`today`]).
     outcomes: today::Outcomes,
 }
