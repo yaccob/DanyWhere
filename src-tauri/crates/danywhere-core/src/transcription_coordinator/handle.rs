@@ -4,7 +4,26 @@
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
+use super::by_rules::beside::Beside;
 use super::*;
+
+/// DanyWhere: what the coordinator thread waited for. One exists at a
+/// time, moved straight into [`handle_step`], so its size doesn't matter.
+#[allow(clippy::large_enum_variant)]
+pub(super) enum Step {
+    Command(Command),
+    /// A hold's grace window passed without a command.
+    GraceExpired,
+    /// DanyWhere: the hold time of a press that holds back its audio
+    /// passed without a command.
+    HoldTimeReached,
+    /// DanyWhere: a hold time passed a circle without a recording waits for
+    /// ([`follow::Follow::hold_time_due`]).
+    TimePassed,
+    /// DanyWhere: a hold time passed in the recording's circle, which may
+    /// change what is offered there ([`insert_offer`]).
+    LookAtOffer,
+}
 
 /// Serialises all transcription lifecycle events through a single thread
 /// to eliminate race conditions between keyboard shortcuts, signals, and
@@ -15,21 +34,31 @@ pub struct TranscriptionCoordinator {
     pub(super) tx: Sender<Command>,
     /// DanyWhere: the dictation's phase as the thread last published it.
     board: PhaseBoard,
+    who: DecidedBy,
 }
 
 impl TranscriptionCoordinator {
     /// DanyWhere: the coordinator thread with `runner` as its executor: the
     /// app's is `coordinator_effects::AppEffects` (with `new`), a test's
     /// records what it was asked to do.
-    pub fn with_runner(mut runner: impl EffectRunner) -> Self {
+    pub fn with_runner(runner: impl EffectRunner) -> Self {
+        Self::decided_by(DecidedBy::Coordinator, runner)
+    }
+
+    /// DanyWhere: [`Self::with_runner`], with `who` deciding.
+    pub fn decided_by(who: DecidedBy, mut runner: impl EffectRunner) -> Self {
         let (tx, rx) = mpsc::channel();
         let board = PhaseBoard::default();
         let thread_board = board.clone();
 
         thread::spawn(move || {
+            if who == DecidedBy::Rules {
+                return super::by_rules::control::run(runner, rx, thread_board);
+            }
             let mut state = CoordinatorState::new();
             // DanyWhere: the phase as last published.
             let mut reported = Reported::on(thread_board);
+            reported.beside = Beside::new(who == DecidedBy::CoordinatorBesideRules);
 
             loop {
                 let step = if let Some((deadline, due)) = state.next_deadline() {
@@ -57,7 +86,13 @@ impl TranscriptionCoordinator {
             debug!("Transcription coordinator exited");
         });
 
-        Self { tx, board }
+        Self { tx, board, who }
+    }
+
+    /// DanyWhere: whether the run by the workflow's rules decides, and so
+    /// what is registered (`workflow::registration::by_state`).
+    pub fn goes_by_rules(&self) -> bool {
+        self.who == DecidedBy::Rules
     }
 
     /// DanyWhere: the dictation's phase now, as the coordinator published
@@ -164,6 +199,18 @@ impl TranscriptionCoordinator {
 
     pub fn notify_processing_finished(&self) {
         if self.tx.send(Command::ProcessingFinished).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: [`Self::notify_processing_finished`] of the recording
+    /// session `session`: one that ended before a crash ends no later one.
+    pub fn finished(&self, session: u64) {
+        if self
+            .tx
+            .send(Command::ProcessingFinishedOf(session))
+            .is_err()
+        {
             warn!("Transcription coordinator channel closed");
         }
     }

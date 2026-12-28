@@ -165,6 +165,22 @@ fn changes() -> Vec<(String, Value)> {
         .collect()
 }
 
+/// The defaults' settings before and after each change, by its name: the
+/// workflows `states.json` shows.
+pub(super) fn settings_after_each_change(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<(String, AppSettings)> {
+    let mut page = Page::new(platform, library, Scope::Defaults);
+    let mut all = vec![("before the changes".to_string(), page.settings.clone())];
+    for (name, edit) in changes() {
+        let edit = filled(&edit, &page.names());
+        page.make(&edit);
+        all.push((name, page.settings.clone()));
+    }
+    all
+}
+
 fn starts(did: &[String]) -> usize {
     did.iter().filter(|what| what.starts_with("start_")).count()
 }
