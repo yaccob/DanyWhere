@@ -1803,6 +1803,10 @@ mod workflow_waiting;
 
 #[path = "by_rules/tests.rs"]
 mod beside_the_rules;
+
+#[path = "registered_today_tests.rs"]
+mod registered_today;
+
 #[path = "by_state_tests.rs"]
 mod by_state;
 
