@@ -397,7 +397,10 @@ fn fast(desk: &Desk, keys: &[String], with: With, seed: u64, count: usize, found
             .flat_map(|(gap, does)| [Does::Gap(*gap), does.clone()])
             .collect();
         match both.differ() {
-            Some(what) => found.differs(what, &done),
+            Some(what) => {
+                found.differs(what, &done);
+                found.told.what_went_is_kept(&both.new, &done);
+            }
             None => found.told.hold(&mut both, &done),
         }
     };

@@ -236,6 +236,8 @@ pub(super) struct Found {
     missed: BTreeSet<(Kind, Mistake)>,
     /// How often [`meant`] says so.
     meant: BTreeMap<Kind, usize>,
+    /// In how many sequences what was held back went to a server.
+    went: usize,
 }
 
 /// What is told otherwise and is meant to be.
@@ -260,12 +262,44 @@ fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
 }
 
 impl Found {
+    /// What was held back from a server went there by the rules: from then on
+    /// nothing drops the recording but a person who cancels it.
+    pub(super) fn what_went_is_kept(&mut self, new: &Desk, done: &[Does]) {
+        let mut last = new.on_its_own_board();
+        last.until(last.now + 5_000);
+        self.is_kept(&last.words(), done);
+    }
+
+    fn is_kept(&mut self, words: &[(u64, Word)], done: &[Does]) {
+        let mut went = false;
+        let mut ever = false;
+        for (ms, word) in words {
+            match word {
+                Word::MayGo => (went, ever) = (true, true),
+                // Every start says anew whether it holds anything back.
+                Word::HoldBack(_) | Word::Panicked => went = false,
+                Word::Does(what) if what == "discard_recording" && went => {
+                    let how = format!("dropped at {ms}, after it went to a server");
+                    let new = || (0, done.to_vec(), how);
+                    self.kinds
+                        .entry("server_audio_may_go")
+                        .or_insert_with(new)
+                        .0 += 1;
+                    went = false;
+                }
+                _ => {}
+            }
+        }
+        self.went += usize::from(ever);
+    }
+
     /// Holds what both apps were told against each other, once whatever waits
     /// came to its end. A kind apart is counted where it first is.
     pub(super) fn hold(&mut self, both: &mut Both, done: &[Does]) {
         let mut last = both.clone();
         last.each(|desk| desk.until(desk.now + 5_000));
         let (old, new) = (last.old.words(), last.new.words());
+        self.is_kept(&new, done);
         self.missed.retain(|(kind, mistake)| {
             let words = mistake.of(*kind, &new);
             !apart(&old, &words).iter().any(|(found, _)| found == kind)
@@ -305,7 +339,13 @@ impl Found {
         });
         let meant = self.meant.iter();
         let meant = meant.map(|(kind, times)| format!("told as meant {times} x {kind}"));
-        lines.chain(meant).collect::<Vec<_>>().join("\n")
+        let went = format!("it went to a server in {} sequences", self.went);
+        let went = (self.went > 0).then_some(went);
+        lines
+            .chain(meant)
+            .chain(went)
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }
 
@@ -605,6 +645,27 @@ fn a_word_left_out_or_late_is_found_whichever_it_is() {
     assert!(missed.is_empty(), "never found: {missed:?}");
 }
 
+/// [`compare`] by what is told alone: what is done otherwise is held by the
+/// tests of `by_rules/tests.rs`.
+fn told_apart(
+    longest: usize,
+    with: With,
+    made: impl Fn(AppSettings, KeyPlatform) -> AppSettings,
+) -> usize {
+    on_each(
+        &format!("told, up to {longest} long"),
+        made,
+        |desk, found| {
+            every(desk, &keys_of(desk), longest, with, found);
+            let done: usize = std::mem::take(&mut found.differ)
+                .values()
+                .map(|(times, _)| times)
+                .sum();
+            println!("{done} sequences are done otherwise, not held here");
+        },
+    )
+}
+
 // ---- Three things that are no key --------------------------------------------
 
 /// `done` at both desks, which are told the same; what the coordinator's was.
@@ -805,7 +866,7 @@ fn starts_an_update_holds_off() {
         ..KEYS_ALONE
     };
     assert_eq!(compare(3, with, |settings, _| settings), 0);
-    assert_eq!(compare(3, with, the_user_s), 0);
+    assert_eq!(told_apart(3, with, the_user_s), 0);
 }
 
 /// "Insert" where no key ends the recording.
@@ -816,23 +877,25 @@ fn a_recording_no_key_ends() {
 
 // ---- The state's name --------------------------------------------------------
 
-/// The state's name stands also while the key is down that keeps it: today it
-/// does, though `shown` of the rules says "with no key down".
+const KEPT: &str = "ctrl+f9";
+
+/// ⌃F9 leads to a state that lasts while it is down; there ⌃F8 dictates.
+fn while_held(settings: &AppSettings, platform: KeyPlatform) -> Vec<Edit> {
+    let known = known(settings, platform);
+    vec![
+        exit(REST_, On::Press, KEPT, TWO),
+        exit(TWO, On::Release, KEPT, REST_),
+        doing(
+            exit(TWO, On::Press, "ctrl+f8", Target::Circle(known.free)),
+            &[Action::StartRecording],
+        ),
+    ]
+}
+
+/// The state's name stands also while the key is down that keeps it.
 #[test]
 fn the_state_a_held_key_keeps_is_shown_while_it_is_down() {
-    const KEPT: &str = "ctrl+f9";
-    let while_held = on_the_defaults(|settings, platform| {
-        let known = known(settings, platform);
-        vec![
-            exit(REST_, On::Press, KEPT, TWO),
-            exit(TWO, On::Release, KEPT, REST_),
-            doing(
-                exit(TWO, On::Press, "ctrl+f8", Target::Circle(known.free)),
-                &[Action::StartRecording],
-            ),
-        ]
-    });
-    for (name, desk) in desks(&while_held) {
+    for (name, desk) in desks(on_the_defaults(while_held)) {
         let words = alike(&desk, &[down(KEPT), Does::Wait, up(KEPT)]);
         let shown = words.iter().filter_map(|word| match word {
             Word::Stands(state, _) => Some(*state != REST),
@@ -841,8 +904,24 @@ fn the_state_a_held_key_keeps_is_shown_while_it_is_down() {
         let shown: Vec<bool> = shown.collect();
         assert_eq!(shown, [true, false], "{name}: {words:?}");
     }
-    // Longer ones reach a press of that key again during the recording: today
-    // the state is held on by it, by the rules it only is by the press that led
-    // there.
+    // Longer ones are the next test's.
+    let while_held = on_the_defaults(while_held);
     assert_eq!(compare(3, KEYS_ALONE, while_held), 0);
+}
+
+/// That key let go of and pressed again while the recording runs holds the
+/// state again.
+#[test]
+fn a_key_pressed_again_in_the_recording_holds_its_state_again() {
+    let pressed_again = [down(KEPT), down("ctrl+f8"), up(KEPT), down(KEPT)];
+    for (name, desk) in desks(on_the_defaults(while_held)) {
+        let mut both = Both::at(&desk, KEYS_ALONE);
+        for does in &pressed_again {
+            both.does(does);
+        }
+        both.each(|desk| desk.until(desk.now + 100));
+        let circles = (both.old.circle(), both.new.circle());
+        assert_ne!(circles.0, REST, "{name}: today it is there again");
+        assert_eq!(circles.0, circles.1, "{name}");
+    }
 }
