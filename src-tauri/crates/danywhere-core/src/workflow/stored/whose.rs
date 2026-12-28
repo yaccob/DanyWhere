@@ -492,15 +492,78 @@ fn own_entries_changed(
         || off.any(|id| (!given || is.off.contains(id)) && in_both(id))
 }
 
+/// What [`replaced_whole`] looks at of a state kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Seen {
+    pub whose: Whose,
+    pub made_anew: bool,
+    /// Its workflow is one no list makes.
+    pub drawn: bool,
+    /// The profile followed the defaults.
+    pub follows: bool,
+    /// Whatever came after it, the change that did replaced it whole: an
+    /// earlier state brought back, or the lists.
+    pub whole: bool,
+}
+
+impl Seen {
+    fn of(kept: &StateBefore) -> Self {
+        let state = previous::read_state(&kept.state);
+        Self {
+            whose: of_state(kept),
+            made_anew: kept.made_anew,
+            drawn: is_drawn(kept),
+            follows: state.is_some_and(|state| state.workflow.is_none()),
+            whole: kept.by_restore || kept.replaced_whole,
+        }
+    }
+}
+
+impl Seen {
+    /// Whether something replaced it as a whole, where `newer` came after it.
+    /// The lists carry on what they made themselves.
+    fn replaced_by(&self, (whose, made_anew): (Whose, bool)) -> bool {
+        let lost = made_anew && (self.drawn || self.follows);
+        self.whole || whose == Whose::Chosen || lost
+    }
+}
+
+/// The place among `states`, newest first, of the newest one a person built
+/// that something replaced as a whole: a template, the starting picture, the
+/// defaults' workflow, the lists, or a state brought back. What the person
+/// changed bit by bit after that, which the page's undo takes back, never
+/// stands before it. Where there is none, the newest in which the profile
+/// followed the defaults before such a change. `now` is whose the layer's
+/// workflow is, and whether it was made anew; only those that `may` count.
+pub(super) fn replaced_whole(
+    now: (Whose, bool),
+    states: &[Seen],
+    may: &dyn Fn(usize) -> bool,
+) -> Option<usize> {
+    let newest = |of: &dyn Fn(&Seen) -> bool| {
+        (0..states.len()).find(|at| {
+            let state = &states[*at];
+            let newer = at.checked_sub(1).map(|at| &states[at]);
+            let (whose, made_anew) = newer.map_or(now, |newer| (newer.whose, newer.made_anew));
+            !state.made_anew && of(state) && state.replaced_by((whose, made_anew)) && may(*at)
+        })
+    };
+    newest(&|state| state.whose == Whose::Built).or_else(|| newest(&|state| state.follows))
+}
+
 /// Keeps `states`, newest first, at [`STATES_KEPT`]: of those behind the
 /// newest the ones DanyWhere made anew go first, then the oldest, but never
 /// the newest one a person built, nor the newest of those that no list
-/// makes. What went is noted at the next older one
+/// makes, nor the one offered ([`replaced_whole`]). What went is noted at the next older one
 /// ([`StateBefore::after_a_gap`]).
 pub(super) fn keep_few(states: &mut Vec<StateBefore>) {
     while states.len() > STATES_KEPT {
         let built = |state: &StateBefore| is_built(state);
+        let seen: Vec<Seen> = states.iter().map(Seen::of).collect();
+        // The first stays anyway, whatever replaced it.
+        let whole = replaced_whole((Whose::Built, false), &seen, &|at| at > 0);
         let stay = [
+            whole,
             Some(0),
             states.iter().position(built),
             states.iter().position(|s| built(s) && is_drawn(s)),
@@ -510,11 +573,13 @@ pub(super) fn keep_few(states: &mut Vec<StateBefore>) {
         let goes = anew
             .rfind(may_go)
             .or_else(|| (0..states.len()).rfind(may_go));
-        // At most three stay whatever happens.
+        // At most four stay whatever happens.
         let Some(goes) = goes else { return };
         states.remove(goes);
         if let Some(older) = states.get_mut(goes) {
             older.after_a_gap = true;
+            let (newer, is_whole) = (&seen[goes], &seen[goes + 1]);
+            older.replaced_whole = is_whole.replaced_by((newer.whose, newer.made_anew));
         }
     }
 }
