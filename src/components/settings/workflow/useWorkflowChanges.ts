@@ -40,6 +40,7 @@ import type { useDrawnWorkflow } from "./useDrawnWorkflow";
 import {
   refusalSentence,
   toldSentence,
+  type Along,
   type Said,
   type WorkflowEdit,
 } from "./workflowEdits";
@@ -120,8 +121,8 @@ interface Asked {
     ReturnType<typeof useDrawnWorkflow>,
     "behind" | "begin" | "refuse" | "unmark" | "readAgain" | "toRest"
   >;
-  /** The exits of these ids in words, as they stood before a change. */
-  nameExits: (ids: string[]) => string[];
+  /** These circles and exits in words, as they stood before a change. */
+  nameAlong: (circles: number[], exits: string[]) => Along;
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
 }
@@ -131,13 +132,13 @@ export const useWorkflowChanges = ({
   os,
   picture: { behind, begin, refuse, unmark, readAgain, toRest },
   close,
-  nameExits,
+  nameAlong,
 }: Asked) => {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
   // As the page shows them when a change is made.
-  const nameNow = useRef(nameExits);
-  nameNow.current = nameExits;
+  const nameNow = useRef(nameAlong);
+  nameNow.current = nameAlong;
   const [message, setMessage] = useState<Message | null>(null);
   // Undo for the page's session, per layer: each entry the change that
   // undoes one (`Done.undo`), or what takes a template back, newest last.

@@ -3190,6 +3190,8 @@
           "changed": "Salvo.",
           "unchanged": "Nada mudou.",
           "removedWith": "Salvo. O que só podia ser alcançado por aqui foi junto; Desfazer traz de volta.",
+          "wentWith": "Salvo. Foi junto: {{what}}. “Desfazer” traz de volta.",
+          "onlyByCommand": "Não está mais no diagrama: {{what}}; só um comando de fora ainda leva até lá.",
           "undone": "Desfeito.",
           "startedOver": "O diagrama inicial voltou.",
           "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",

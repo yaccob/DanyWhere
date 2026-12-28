@@ -3190,6 +3190,8 @@
           "changed": "Saved.",
           "unchanged": "Nothing changed.",
           "removedWith": "Saved. What could only be reached this way went with it; Undo brings it back.",
+          "wentWith": "Saved. Gone with it: {{what}}. Undo brings it back.",
+          "onlyByCommand": "No longer in the diagram: {{what}}; only a command from outside still leads there.",
           "undone": "Undone.",
           "startedOver": "The starting picture is back.",
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",

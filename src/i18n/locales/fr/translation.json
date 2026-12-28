@@ -3190,6 +3190,8 @@
           "changed": "Enregistré.",
           "unchanged": "Rien n'a changé.",
           "removedWith": "Enregistré. Ce qui n'était accessible que par là est parti avec ; Annuler le rétablit.",
+          "wentWith": "Enregistré. Parti avec : {{what}}. « Annuler » le rétablit.",
+          "onlyByCommand": "N'est plus dans le schéma : {{what}} ; seule une commande venue de l'extérieur y mène encore.",
           "undone": "Annulé.",
           "startedOver": "Le schéma de départ est de retour.",
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",

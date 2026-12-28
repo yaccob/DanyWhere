@@ -3190,6 +3190,8 @@
           "changed": "Salvato.",
           "unchanged": "Nessuna modifica.",
           "removedWith": "Salvato. Ciò che si raggiungeva solo così è sparito con esso; Annulla lo ripristina.",
+          "wentWith": "Salvato. È sparito anche: {{what}}. «Annulla modifica» lo ripristina.",
+          "onlyByCommand": "Non è più nel diagramma: {{what}}; ci porta solo un comando dall'esterno.",
           "undone": "Annullato.",
           "startedOver": "Il diagramma iniziale è tornato.",
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",

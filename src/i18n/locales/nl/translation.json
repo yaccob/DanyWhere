@@ -3190,6 +3190,8 @@
           "changed": "Opgeslagen.",
           "unchanged": "Niets gewijzigd.",
           "removedWith": "Opgeslagen. Wat alleen zo bereikbaar was, is mee verdwenen; Ongedaan maken haalt het terug.",
+          "wentWith": "Opgeslagen. Mee verdwenen: {{what}}. „Ongedaan maken” haalt het terug.",
+          "onlyByCommand": "Niet meer in het diagram: {{what}}; alleen een opdracht van buiten leidt er nog heen.",
           "undone": "Ongedaan gemaakt.",
           "startedOver": "Het beginplaatje is terug.",
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",

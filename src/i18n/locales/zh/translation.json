@@ -3190,6 +3190,8 @@
           "changed": "已保存。",
           "unchanged": "没有任何更改。",
           "removedWith": "已保存。只能通过此途径到达的部分也一并移除；“撤销”可以恢复。",
+          "wentWith": "已保存。一并移除：{{what}}。“撤销”可以恢复。",
+          "onlyByCommand": "图中不再显示：{{what}}；只有来自外部的命令还能到达那里。",
           "undone": "已撤销。",
           "startedOver": "初始图已恢复。",
           "templateApplied": "已用模板创建工作流。{{keys}} 开始语音指令。",
