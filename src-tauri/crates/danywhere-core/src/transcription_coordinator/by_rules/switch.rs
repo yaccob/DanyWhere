@@ -66,6 +66,20 @@ impl Homes {
         Some(self.homes.remove(at))
     }
 
+    /// `kept` has a place here, at rest where it had none.
+    fn knows(&mut self, kept: &Arc<Kept>) {
+        let known = self.take(kept);
+        let known = known.or_else(|| Some((Arc::new(Ready::of(kept)?), Place::rest())));
+        self.homes.extend(known);
+    }
+
+    /// The workflow whose keys apply, where it is one of these.
+    fn in_front(&self) -> Option<(&Arc<Ready>, &Place)> {
+        let (kept, _) = self.applies.as_ref()?;
+        self.all()
+            .find(|(ready, _)| same_workflow(&ready.kept, kept))
+    }
+
     fn put(&mut self, ready: Arc<Ready>, place: Place) {
         self.take(&ready.kept);
         self.homes.push((ready, place));
@@ -165,6 +179,9 @@ impl ByRules {
         let held = self.place.down.iter().any(|down| down.began);
         self.held_since_it_waited &= held;
         if self.records() && (waits || self.held_since_it_waited || !anew) {
+            if waits && anew {
+                self.homes.knows(&kept);
+            }
             return;
         }
         let same_layer = self.layer == layer;
@@ -197,6 +214,22 @@ impl ByRules {
             self.ready = Some(ready);
             self.stands_at(place);
         }
+    }
+
+    /// While a start waits, the workflow a person types in with where that is:
+    /// the one in front, though the start stays in the one it was asked for in
+    /// (`switch`), where that began. None while none waits.
+    pub(super) fn typed_in(&self) -> Option<(Arc<Ready>, Place)> {
+        if !matches!(self.orders.recorder(), Recorder::Waits(_)) {
+            return None;
+        }
+        let here = self.ready.as_ref()?;
+        let other = self.homes.in_front();
+        let other = other.filter(|(ready, _)| !same_workflow(&ready.kept, &here.kept));
+        Some(match other {
+            Some((ready, place)) => (ready.clone(), place.clone()),
+            None => (here.clone(), at_the_origin(&self.place)),
+        })
     }
 
     /// The key of a start that waits goes up while another profile's keys apply:

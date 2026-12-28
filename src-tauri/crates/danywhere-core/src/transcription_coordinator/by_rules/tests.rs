@@ -1326,6 +1326,63 @@ fn a_start_that_waits_goes_by_the_profile_in_front_if_that_knows_its_key() {
     assert_eq!(differ, 0);
 }
 
+/// A start waits for the dictation at work, and an app of another profile comes
+/// to the front: its keys are registered, as today, not those of the workflow
+/// the start was asked for in, where it begins all the same.
+#[test]
+fn while_a_start_waits_the_keys_of_the_profile_in_front_are_registered() {
+    const MINE: &str = "ctrl+space";
+    const LINES: [&str; 9] = [
+        "mine switch",
+        "mine switch switch",
+        "toggle switch",
+        "+mine switch",
+        "+mine wait switch",
+        "+mine wait switch -mine",
+        "switch other switch",
+        "switch toggle switch",
+        "mine switch mine",
+    ];
+    let made = the_user_s_and_the_factory_s;
+    let differ = on_each("the keys in front", made, |desk, found| {
+        let with = With {
+            busy: true,
+            ..KEYS_ALONE
+        };
+        let platform = desk.shared.app().platform;
+        // The start key of the profile in front after a switch.
+        let other = match platform {
+            KeyPlatform::Linux => "ctrl+alt+space",
+            _ => MINE,
+        };
+        for line in LINES {
+            let mut both = Both::at(desk, with);
+            let line = line.replace("mine", MINE).replace("other", other);
+            let done = read(&format!("+{MINE} wait -{MINE} {line}"));
+            done.iter().for_each(|does| both.does(does));
+            both.each(|desk| {
+                desk.until(desk.now + 90);
+                assert!(matches!(desk.phase(), DictationPhase::Processing { .. }));
+            });
+            found.sequences += 1;
+            let [today, new] = [&both.old, &both.new].map(|desk| desk.keys());
+            if today != new {
+                let only = |a: &[String], b: &[String]| {
+                    let only = a.iter().filter(|key| !b.contains(key));
+                    only.cloned().collect::<Vec<_>>()
+                };
+                let (gone, more) = (only(&today, &new), only(&new, &today));
+                found.differs(format!("{line}: without {gone:?}, with {more:?}"), &done);
+            }
+            both.does(&Does::Worked);
+            if let Some(what) = both.differ() {
+                found.differs(format!("{line}, worked: {what}"), &done);
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
 /// A key holds the recording, and an app of another profile comes to the front:
 /// of the combinations on that key's main key those are taken that are today,
 /// so that Space, which only the profile before ends with, stays the app's.
