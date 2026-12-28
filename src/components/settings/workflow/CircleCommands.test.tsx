@@ -94,6 +94,7 @@ const editingOf = (
     own_entries: 0,
     circles: [...new Set([0, ...all.flatMap(({ from, to }) => [from, to])])],
     circle_names: [],
+    keys_at: [],
     exits: all,
     defaults: DEFAULTS,
     factory: DEFAULTS,

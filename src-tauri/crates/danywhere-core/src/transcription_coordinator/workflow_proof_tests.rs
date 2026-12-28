@@ -1171,3 +1171,6 @@ fn what_a_press_is_comes_from_the_workflow_as_the_lists_said_in_every_case() {
     );
     assert!(compared > 100, "{compared}");
 }
+
+#[path = "workflow_rules_tests.rs"]
+mod by_rules;

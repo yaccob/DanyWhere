@@ -488,13 +488,20 @@ fn as_kept(seen: &Seen) -> Option<String> {
 // ---- Every short sequence ----------------------------------------------------------
 
 /// Everything a hand can do next, each with its moment: `down` are the keys
-/// down, each since when.
+/// down, each since when. Where there is `other`, a profile, its app comes to
+/// the front or goes again, instead of what cancels and the commands.
 fn next(
     setup_keys: &[String],
     down: &[(String, u64)],
-    now: Option<u64>,
+    done: &[Event],
     at_work: bool,
+    other: Option<&'static str>,
 ) -> Vec<Event> {
+    let now = done.last().map(|event| event.at);
+    let front = done.iter().rev().find_map(|event| match event.what {
+        What::Profile(front) => Some(front),
+        _ => None,
+    });
     let moments = match now {
         None => vec![0],
         Some(now) => {
@@ -519,10 +526,15 @@ fn next(
         for keys in &names {
             add(What::Release(keys.clone()));
         }
-        add(What::Escape);
-        add(What::Cancel);
-        add(What::Command(TOGGLE));
-        add(What::Command(TOGGLE_POST_PROCESS));
+        if other.is_some() {
+            let is_there = front.flatten().is_some();
+            add(What::Profile(other.filter(|_| !is_there)));
+        } else {
+            add(What::Escape);
+            add(What::Cancel);
+            add(What::Command(TOGGLE));
+            add(What::Command(TOGGLE_POST_PROCESS));
+        }
         if at_work {
             add(What::Finished);
         }
@@ -564,11 +576,24 @@ type Visit<'v> = &'v mut dyn FnMut(&[Event], &[Moment], &[Moment]);
 
 /// Both flows on every sequence of up to `longest` events, or the first
 /// `most` of them, shorter ones first, each handed to `visit` with what the
-/// two did.
-fn every_short<N: Flow>(setup: &Arc<Setup>, new: N, longest: usize, most: usize, visit: Visit) {
+/// two did; `other` as [`next`] has it.
+fn every_short<N: Flow>(
+    setup: &Arc<Setup>,
+    new: N,
+    other: Option<&'static str>,
+    longest: usize,
+    most: usize,
+    visit: Visit,
+) {
     /// The sequences `more` events longer than `one`: only one way from the
     /// beginning is kept at a time, since a flow with its settings is large.
-    fn longer<N: Flow>(one: At<N>, more: usize, keys: &[String], left: &mut usize, visit: Visit) {
+    fn longer<N: Flow>(
+        one: At<N>,
+        more: usize,
+        (keys, other): (&[String], Option<&'static str>),
+        left: &mut usize,
+        visit: Visit,
+    ) {
         if *left == 0 {
             return;
         }
@@ -578,9 +603,8 @@ fn every_short<N: Flow>(setup: &Arc<Setup>, new: N, longest: usize, most: usize,
             visit(&one.events, &today.moments, &new.moments);
             return;
         }
-        let now = one.events.last().map(|event| event.at);
-        for event in next(keys, &one.down, now, one.today.at_work > 0) {
-            longer(one.then(event), more - 1, keys, left, visit);
+        for event in next(keys, &one.down, &one.events, one.today.at_work > 0, other) {
+            longer(one.then(event), more - 1, (keys, other), left, visit);
         }
     }
     let keys = sequences::keys_in(setup);
@@ -592,7 +616,7 @@ fn every_short<N: Flow>(setup: &Arc<Setup>, new: N, longest: usize, most: usize,
             today: Player::new(Today::begin(setup), false),
             new: Player::new(new.clone(), false),
         };
-        longer(first, length, &keys, &mut left, visit);
+        longer(first, length, (&keys, other), &mut left, visit);
     }
 }
 
@@ -660,6 +684,34 @@ fn every_short_sequence_of_the_user_s_keys_comes_out_alike() {
     told::hold_to_file("users_keys.txt", &text);
 }
 
+/// The user's keys, with an app in front now and then whose profile has the
+/// factory's: every sequence of up to three events in which it comes.
+#[test]
+fn the_user_s_keys_and_another_profile_come_out_alike() {
+    let mut compared = Compared::default();
+    let comes = |event: &Event| matches!(event.what, What::Profile(Some(_)));
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let setup = setups::users_and_factory(platform, library);
+            let other = Some(setups::FACTORY.1);
+            let new = New::begin(&setup);
+            every_short(
+                &setup,
+                new,
+                other,
+                3,
+                usize::MAX,
+                &mut |events, today, new| {
+                    if events.iter().any(comes) {
+                        compared.takes("another profile", &setup, events, [today, new]);
+                    }
+                },
+            );
+        }
+    }
+    compared.ends("the user's keys and another profile");
+}
+
 /// Longer ones, two hundred thousand on each system with each library.
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
@@ -687,6 +739,7 @@ fn short_of(
             every_short(
                 &setup,
                 New::begin(&setup),
+                None,
                 longest,
                 most,
                 &mut |events, today, new| {
@@ -714,6 +767,7 @@ fn every_workflow_of_the_tests_files_comes_out_alike() {
         every_short(
             setup,
             New::begin(setup),
+            None,
             2,
             30,
             &mut |events, today, new| {

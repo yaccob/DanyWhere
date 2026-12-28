@@ -13,6 +13,7 @@ use crate::workflow::{check, errors, Action, CheckContext, Problem, Step};
 
 mod another_library;
 mod edit;
+mod older_file;
 mod template;
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
