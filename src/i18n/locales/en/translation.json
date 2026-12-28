@@ -2963,11 +2963,6 @@
         "no_library": "Keyboard Implementation is set to None: DanyWhere registers no keys, so the keys in the diagram do nothing here; the commands from outside start a text recording and finish it.",
         "desktop": "On Wayland the desktop hands out the shortcuts: the keys in the diagram work only once you bind them in the desktop's settings."
       },
-      "withoutEnd": {
-        "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
-        "commands": "From outside, this ends it too: {{commands}}.",
-        "note": "In the states marked with a warning triangle, no key ends the recording with its text. “{{insert}}” in the overlay and in the tray menu does."
-      },
       "pieces": {
         "heading": "For the whole workflow, unless a box says otherwise:",
         "text": "Take text pieces along: {{along}} · Text pieces afterwards: {{after}}",

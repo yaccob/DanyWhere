@@ -2963,11 +2963,6 @@
         "no_library": "A Billentyűzetkezelés értéke Nincs: a DanyWhere nem regisztrál billentyűket, ezért az ábra billentyűi itt nem csinálnak semmit; a kívülről érkező parancsok szövegfelvételt indítanak és lezárják.",
         "desktop": "Waylanden az asztal osztja ki a billentyűparancsokat: az ábra billentyűi csak akkor működnek, ha az asztal beállításaiban hozzájuk rendeled őket."
       },
-      "withoutEnd": {
-        "here": "Innen egyik billentyű sem vezet a felvétel szövegéhez. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
-        "commands": "Kívülről ez is befejezi: {{commands}}.",
-        "note": "A figyelmeztető háromszöggel jelölt körökben egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
-      },
       "pieces": {
         "heading": "Az egész munkafolyamatra, hacsak egy doboz mást nem mond:",
         "text": "Szövegdarabok vitele: {{along}} · Szövegdarabok utána: {{after}}",

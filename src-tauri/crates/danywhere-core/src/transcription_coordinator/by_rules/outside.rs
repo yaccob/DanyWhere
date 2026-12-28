@@ -14,8 +14,6 @@ use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 #[derive(Debug, Clone)]
 pub(super) struct Own {
     binding_id: String,
-    /// How its own end ends it, where whoever started it said so.
-    end: Option<EndChoice>,
     /// Else it waits for the dictation at work.
     began: bool,
     /// It records the spoken instruction.
@@ -83,10 +81,9 @@ impl ByRules {
             (None, true) => {}
             // Only what a person asks for again is waited for.
             (None, false) if self.orders.at_work() => {}
-            (end, false) => {
+            (_, false) => {
                 self.own = Some(Own {
                     binding_id,
-                    end,
                     began: false,
                     instructs: false,
                     cut_by: None,
@@ -174,18 +171,8 @@ impl ByRules {
                 _ => None,
             })
         });
-        let starts = exits().any(|exit| {
-            let mut decided = ready.decided(exit).into_iter();
-            decided.any(|decision| {
-                matches!(
-                    decision,
-                    Decision::Start { .. }
-                        | Decision::StartSecret { .. }
-                        | Decision::StartInstruction { .. }
-                )
-            })
-        });
-        if let Some(end) = end.or(own.end.filter(|_| starts)) {
+        // One that starts but ends nothing leaves it alone, as in a recording.
+        if let Some(end) = end {
             self.end_from_outside(end, effects);
         }
         true
@@ -266,6 +253,7 @@ impl ByRules {
                 exit: String::new(),
                 on: On::Command,
                 keys: None,
+                start: None,
             },
             steps: steps.map(crate::workflow::Step::of).collect(),
         })

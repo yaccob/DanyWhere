@@ -18,6 +18,9 @@
 //!   whichever flow plays it.
 //! - [`meant`]: where the new flow is meant to differ, each with its reason
 //!   and where it may; a difference anywhere else is a failure.
+//! - [`places`]: every line of the rules that is about a dictation, and every
+//!   rule of today's flow that has none, with what was played there
+//!   (`side_by_side/places.tsv`).
 //! - [`Part`]: from which of the four parts of the work on the new flow a
 //!   sequence has to come out alike.
 //!
@@ -40,6 +43,8 @@ mod files;
 mod meant;
 #[path = "side_by_side/new.rs"]
 mod new;
+#[path = "side_by_side/places.rs"]
+mod places;
 #[path = "side_by_side/play.rs"]
 mod play;
 #[path = "side_by_side/proof.rs"]
@@ -86,6 +91,8 @@ enum What {
     Profile(Option<&'static str>),
     /// Whether the microphone opens from now on.
     Microphone(bool),
+    /// Whether a recording can be cut for its instruction from now on.
+    Cut(bool),
     /// "Back to Rest" in the tray's menu.
     ToRest,
     /// The workflow is changed on its page: its hold time only.

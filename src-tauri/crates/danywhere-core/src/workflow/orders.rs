@@ -36,6 +36,8 @@ const STARTS: [(Action, Recording); 3] = [
 ];
 /// The steps with which an exit is left out while a start waits.
 const LEFT_OUT_WHILE_WAITING: [Action; 1] = [Action::StartInstruction];
+/// All that an exit does which only drops a secret recording.
+const DROPS_A_SECRET: [Action; 2] = [Action::DiscardRecording, Action::PassKey];
 
 /// The number of a dictation, given when its recording begins and never
 /// given twice, so that the late end of one is never taken for another's.
@@ -54,11 +56,18 @@ pub struct Source {
     /// The combination, or the command's name; `None` for an event that has
     /// neither.
     pub keys: Option<String>,
+    /// The start that is asked for with it where nothing is recorded, by its
+    /// name: a key and a command may ask for the same one.
+    pub start: Option<String>,
 }
 
 impl Source {
-    /// Whether it is the combination or the command that asked for `start`.
+    /// Whether it asks for the start that `start` asked for: with the same
+    /// combination or command, or another one for the same.
     fn asks_as(&self, start: &Source) -> bool {
+        if self.start.is_some() && self.start == start.start {
+            return true;
+        }
         let (Some(keys), Some(asked)) = (&self.keys, &start.keys) else {
             return false;
         };
@@ -225,8 +234,18 @@ impl Orders {
                 _ => Meets::LeftOut,
             };
         }
+        // Else keys typed fast would reach the app in front in another order.
+        let drops = |step: &Step| step.action == Action::DiscardRecording;
+        let only_drops = waiting.recording == Recording::Secret
+            && actions.steps.iter().any(drops)
+            && actions
+                .steps
+                .iter()
+                .all(|step| DROPS_A_SECRET.contains(&step.action));
         match from.on {
-            On::Press | On::Command if !from.asks_as(&waiting.from) => Meets::LeftOut,
+            On::Press | On::Command if !only_drops && !from.asks_as(&waiting.from) => {
+                Meets::LeftOut
+            }
             _ => Meets::Taken,
         }
     }

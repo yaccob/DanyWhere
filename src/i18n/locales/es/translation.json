@@ -2963,11 +2963,6 @@
         "no_library": "Implementación del teclado está en Ninguna: DanyWhere no registra ninguna tecla, por lo que las teclas del diagrama no hacen nada aquí; los comandos externos inician una grabación del texto y la completan.",
         "desktop": "En Wayland, el escritorio reparte los atajos: las teclas del diagrama solo funcionan cuando las asignas en los ajustes del escritorio."
       },
-      "withoutEnd": {
-        "here": "Desde aquí ninguna tecla lleva al texto de la grabación. «{{insert}}», en la superposición y en el menú de la bandeja, termina la grabación e inserta el texto sin un modelo de lenguaje.",
-        "commands": "Desde fuera también la termina: {{commands}}.",
-        "note": "En los círculos marcados con un triángulo de advertencia ninguna tecla termina la grabación con su texto. «{{insert}}», en la superposición y en el menú de la bandeja, sí."
-      },
       "pieces": {
         "heading": "Para todo el flujo de trabajo, salvo que un recuadro diga otra cosa:",
         "text": "Llevar piezas de texto: {{along}} · Piezas de texto después: {{after}}",

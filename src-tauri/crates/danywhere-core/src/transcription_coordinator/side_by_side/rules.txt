@@ -5,12 +5,13 @@
 # and the keys taken from the app in front, both only where they changed.
 # "from part": from which of the four parts of the new flow on it has to come
 # out alike.
-# 102 ways of workflow/tests/rules_cases.json. "the rules": where they say that
+# 111 ways of workflow/tests/rules_cases.json. "the rules": where they say that
 # something else is recorded after an event. Not played:
 # - secret, way 8: the microphone breaks off
 # - secret, way 10: the microphone breaks off
 # - secret-without-release: the page refuses it, breaks:no-way-to-rest
 # - secret-and-another-key: the page refuses it, breaks:no-way-to-rest
+# - while-f9-is-down, way 4: the microphone breaks off
 
 option-space-and-back, way 1, option-space-and-back on macos with handy-keys
   from part 1
@@ -846,6 +847,29 @@ secret, way 9, secret on macos with handy-keys
     90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
    180 cancel                    => cancels the recording; [nothing]
 
+while-f9-is-down, way 1, while-f9-is-down on macos with handy-keys
+  from part 4
+    90 press f9                  => [nothing, in "a state"]; keys: ctrl+space f9
+   180 press ctrl+space          => records the text; [records, in "a state"]; keys: ctrl+space escape f9
+   270 release ctrl+space        => nothing
+   360 cancel                    => cancels the recording; [nothing, in "a state"]; keys: ctrl+space f9
+   450 release f9                => [nothing]; keys: f9
+
+while-f9-is-down, way 2, while-f9-is-down on macos with handy-keys
+  from part 4
+    90 press f9                  => [nothing, in "a state"]; keys: ctrl+space f9
+   180 press ctrl+space          => records the text; [records, in "a state"]; keys: ctrl+space escape f9
+   270 release ctrl+space        => nothing
+   360 release f9                => [records]
+   450 cancel                    => cancels the recording; [nothing]; keys: f9
+
+while-f9-is-down, way 3, while-f9-is-down on macos with handy-keys
+  from part 4
+    90 press f9                  => [nothing, in "a state"]; keys: ctrl+space f9
+   180 press ctrl+space          => records the text; [records, in "a state"]; keys: ctrl+space escape f9
+   270 cancel                    => cancels the recording; [nothing, in "a state"]; keys: ctrl+space f9
+   360 release f9                => [nothing]
+
 factory-macos, tap, factory on macos with handy-keys
   from part 3
      0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
@@ -923,6 +947,34 @@ factory-macos, cancel at rest, factory on macos with handy-keys
   1090 cancel                    => cancels the dictation at work; [nothing]
   1180 finished                  => nothing
 
+factory-macos, its key takes the start of a command back, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 command toggle            => nothing
+  1180 press ctrl+space          => nothing
+  1270 release ctrl+space        => nothing
+  1360 finished                  => [nothing]
+
+factory-macos, cut that fails, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 finished                  => [nothing]
+  1180 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+  1270 release ctrl+space        => [records]
+  1359 cut fails                 => nothing
+  1360 press tab                 => nothing
+  1440 cut works                 => nothing
+  1450 release tab               => nothing
+  1540 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+  1630 release ctrl+space        => nothing
+  1720 finished                  => [nothing]
+
 secret, typed, secret on macos with handy-keys
   from part 2
      0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape f8
@@ -942,6 +994,50 @@ secret, held, secret on macos with handy-keys
   1090 press ctrl+x              => nothing
   1400 wait                      => nothing
   1490 finished                  => records the text; [records, held]; keys: ctrl+space ctrl+x escape f8
+
+secret, another key typed, secret on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape f8
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+   590 release ctrl+space        => nothing
+  1090 press ctrl+x              => nothing
+  1180 press v                   => the app gets ctrl+x; the app gets v
+  1270 finished                  => [nothing]
+
+instruction-at-rest, held until the last one is worked through, instruction-at-rest on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => the app gets ctrl+space; [nothing]; keys: f7
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => the app gets ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press f7                  => records an instruction; [records, held]; keys: escape f7
+  1180 finished                  => nothing
+  1270 release f7                => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [at work]; keys: f7
+  1360 finished                  => [nothing]
+
+instruction-at-rest, let go of before it, instruction-at-rest on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => the app gets ctrl+space; [nothing]; keys: f7
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => the app gets ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press f7                  => records an instruction; [records, held]; keys: escape f7
+  1180 release f7                => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [at work]; keys: f7
+  1270 finished                  => [nothing]
+
+cut-at-the-hold-time, the hold time passes once the recording has begun, cut-at-the-hold-time on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => the app gets ctrl+space; [nothing]; keys: ctrl+f8
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => the app gets ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press ctrl+f8             => records the text; [records, held]; keys: ctrl+f8 escape
+  1400 wait                      => nothing
+  1490 finished                  => nothing
+  1580 wait                      => nothing
+  1670 release ctrl+f8           => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+f8
+  1760 finished                  => [nothing]
 
 report 1, repeat, factory on macos with handy-keys
   from part 2

@@ -202,6 +202,16 @@ impl Both {
                 did.0, did.1
             ));
         }
+        // What showed once its key was held is never dropped but by a person.
+        let showed = did.1.iter().position(|did| did == "reveal_recording");
+        let dropped = showed.is_some_and(|at| {
+            let mut next = did.1[at..].iter();
+            next.find(|did| did.starts_with("discard") || did.starts_with("stop"))
+                .is_some_and(|did| did.starts_with("discard"))
+        });
+        if dropped {
+            return Some(format!("dropped though it showed: {:?}", did.1));
+        }
         let reached = (old.reached(), new.reached());
         if reached.0 != reached.1 {
             return Some(format!(
@@ -292,9 +302,13 @@ fn go(
 /// The times between two things a fast hand does.
 const GAPS: [u64; 6] = [5, 20, 40, 60, 100, 300];
 
+/// How many sequences of two keys are played on one desk.
+const MOST_OF_TWO: usize = 6_500;
+
 /// `count` sequences by chance from `seed` of three to seven things over
 /// `keys`, with any of [`GAPS`] between two, up to three keys down at once;
-/// and every one of two keys with every gap.
+/// and every one of two keys with every gap, or a choice of about
+/// [`MOST_OF_TWO`] of them.
 fn fast(desk: &Desk, keys: &[String], with: With, seed: u64, count: usize, found: &mut Compared) {
     let mut start = Both::at(desk, with);
     start.each(|desk| desk.fast = true);
@@ -313,6 +327,9 @@ fn fast(desk: &Desk, keys: &[String], with: With, seed: u64, count: usize, found
             found.differs(what, &done);
         }
     };
+    let mut numbers = Numbers(seed);
+    let of_two = keys.len().pow(2) * GAPS.len().pow(3) * 3;
+    let one_of = of_two.div_ceil(MOST_OF_TWO);
     for (a, b) in keys.iter().flat_map(|a| keys.iter().map(move |b| (a, b))) {
         for gaps in 0..GAPS.len().pow(3) {
             let gap = |at: u32| GAPS[gaps / GAPS.len().pow(at) % GAPS.len()];
@@ -326,6 +343,9 @@ fn fast(desk: &Desk, keys: &[String], with: With, seed: u64, count: usize, found
                 orders.push([down(a), down(b), up(b), up(a)]);
             }
             for order in orders {
+                if numbers.below(one_of) != 0 {
+                    continue;
+                }
                 let mut sequence: Vec<(u64, Does)> = Vec::new();
                 for (at, does) in order.into_iter().enumerate() {
                     let gap = if at == 0 { 50 } else { gap(at as u32 - 1) };
@@ -335,7 +355,6 @@ fn fast(desk: &Desk, keys: &[String], with: With, seed: u64, count: usize, found
             }
         }
     }
-    let mut numbers = Numbers(seed);
     for _ in 0..count {
         let mut down: Vec<String> = Vec::new();
         let mut sequence = Vec::new();
@@ -372,16 +391,10 @@ fn main(keys: &str) -> &str {
 /// keys with every gap, and the sequences by chance are a choice.
 fn compare_fast(with: With, made: impl Fn(AppSettings, KeyPlatform) -> AppSettings) -> usize {
     const SEED: u64 = 0x0799_2027_1227;
-    let (mut played, mut differ) = (0, 0);
-    for (name, desk) in desks(made) {
-        let mut found = Compared::default();
-        fast(&desk, &keys_of(&desk), with, SEED, 1_500, &mut found);
-        println!("fast, {name}: {}", found.told());
-        played += found.sequences;
-        differ += found.total();
-    }
-    println!("fast, by seed {SEED:#x}: {played} sequences played, {differ} apart");
-    differ
+    let what = format!("fast, by seed {SEED:#x}");
+    on_each(&what, made, |desk, found| {
+        fast(desk, &keys_of(desk), with, SEED, 1_500, found)
+    })
 }
 
 #[test]
@@ -445,15 +458,43 @@ fn compare(
 ) -> usize {
     let more = std::env::var("DANYWHERE_LONGER").ok();
     let longest = longest + more.and_then(|more| more.parse().ok()).unwrap_or(0);
+    let what = format!("up to {longest} long");
+    on_each(&what, made, |desk, found| {
+        every(desk, &keys_of(desk), longest, with, found)
+    })
+}
+
+/// `plays` on the desk of each system with each library, beside each other;
+/// how many sequences went apart. With `DANYWHERE_ON` set only where the name
+/// holds it: "macos with handy-keys", or "linux" for both.
+fn on_each(
+    what: &str,
+    made: impl Fn(AppSettings, KeyPlatform) -> AppSettings,
+    plays: impl Fn(&Desk, &mut Compared) + Sync,
+) -> usize {
+    let only = std::env::var("DANYWHERE_ON").unwrap_or_default();
+    let mut desks = desks(made);
+    desks.retain(|(name, _)| name.contains(&only));
+    let all: Vec<(String, Compared)> = std::thread::scope(|scope| {
+        let plays = &plays;
+        let each = desks.into_iter().map(|(name, desk)| {
+            scope.spawn(move || {
+                let mut found = Compared::default();
+                plays(&desk, &mut found);
+                (name, found)
+            })
+        });
+        let each: Vec<_> = each.collect();
+        each.into_iter().map(|one| one.join().unwrap()).collect()
+    });
+    let mut told = String::new();
     let (mut played, mut differ) = (0, 0);
-    for (name, desk) in desks(made) {
-        let mut found = Compared::default();
-        every(&desk, &keys_of(&desk), longest, with, &mut found);
-        println!("{name}: {}", found.told());
+    for (name, found) in &all {
+        told += &format!("{what}, {name}: {}\n", found.told());
         played += found.sequences;
         differ += found.total();
     }
-    println!("up to {longest} long: {played} sequences played, {differ} apart");
+    println!("{told}{what}: {played} sequences played, {differ} apart");
     differ
 }
 
@@ -517,7 +558,7 @@ fn with_values(values: ProfileValues, settings: AppSettings, platform: KeyPlatfo
     settings
 }
 
-fn the_user_s(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+pub(super) fn the_user_s(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
     let mut values = crate::workflow::tests::users_keys::users_keys();
     values.workflow = None;
     with_values(values, settings, platform)

@@ -27,6 +27,7 @@ fn at(on: On, keys: Option<&str>, does: &[Action]) -> Actions {
             exit: "x".to_string(),
             on,
             keys: keys.map(str::to_string),
+            start: None,
         },
         steps: does.iter().cloned().map(Step::of).collect(),
     }
@@ -401,6 +402,31 @@ fn an_exit_that_starts_an_instruction_is_left_out_while_a_start_waits() {
     assert_eq!(orders.meets(&press("tab", &CUT)), Meets::Taken, "it began");
 }
 
+#[test]
+fn an_exit_that_only_drops_a_secret_start_counts_while_that_waits() {
+    let drops = [Action::DiscardRecording, Action::PassKey];
+    let drops_and_starts = [Action::DiscardRecording, Action::StartRecording];
+    let (mut orders, nr) = busy();
+    orders.take(press("x", &[Action::StartSecret]));
+    assert_eq!(orders.meets(&press("y", &drops)), Meets::Taken);
+    assert_eq!(orders.meets(&press("y", &drops_and_starts)), Meets::LeftOut);
+    assert_eq!(
+        orders.meets(&press("y", &[Action::PassKey])),
+        Meets::LeftOut
+    );
+    let did = orders.take(press("y", &drops));
+    assert!(matches!(did[..], [Order::PassKey { .. }]), "{did:?}");
+    assert_eq!(orders.recorder(), Recorder::Nothing);
+    assert_eq!(orders.worked(nr), []);
+    let (mut orders, _) = busy();
+    orders.take(start());
+    assert_eq!(
+        orders.meets(&press("y", &drops)),
+        Meets::LeftOut,
+        "it shows"
+    );
+}
+
 /// The lists here are the ones of the rules.
 #[test]
 fn the_queue_is_the_one_of_the_rules() {
@@ -419,8 +445,8 @@ fn the_queue_is_the_one_of_the_rules() {
     assert_eq!(
         list("heard_while_waiting"),
         [
-            "press_of_the_start",
-            "command_of_the_start",
+            "what_asks_for_the_start",
+            "what_only_drops_a_secret_start",
             "hold",
             "release",
             "cancel",

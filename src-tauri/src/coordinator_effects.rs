@@ -40,6 +40,7 @@ pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
         secret: None,
         keys_now: None,
         layer_now: None,
+        stopped: None,
     };
     TranscriptionCoordinator::decided_by(who, effects)
 }
@@ -63,6 +64,8 @@ struct AppEffects {
     /// The layer the workflow of that step is of: the profile whose keys
     /// apply, by its id (`EffectRunner::workflow_layer`).
     layer_now: Option<String>,
+    /// The recording session stopped last, whose end names it.
+    stopped: Option<u64>,
 }
 
 /// [`AppEffects::read_keys_and_layer`], for whoever has the app alone.
@@ -148,7 +151,12 @@ impl EffectRunner for AppEffects {
             debug!("Stop of '{binding_id}' while it was secret: shown first");
             self.reveal(binding_id);
         }
+        self.stopped = Some(crate::actions::current_recording_session(&self.app));
         crate::actions::stop_transcription(&self.app, binding_id, hotkey, end);
+    }
+
+    fn stopped_session(&mut self) -> Option<u64> {
+        self.stopped
     }
 
     fn discard(&mut self, binding_id: &str) {

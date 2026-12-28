@@ -2963,11 +2963,6 @@
         "no_library": "Implementace klávesnice je nastavena na Žádná: DanyWhere neregistruje žádné klávesy, takže klávesy v diagramu tu nic nedělají; příkazy zvenčí spouštějí nahrávání textu a dokončují ho.",
         "desktop": "Na Wayland zkratky rozdává plocha: klávesy v diagramu fungují, až když je přiřadíš v nastavení plochy."
       },
-      "withoutEnd": {
-        "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
-        "commands": "Zvenčí ho ukončí i: {{commands}}.",
-        "note": "V kruzích označených výstražným trojúhelníkem žádná klávesa neukončí nahrávání s textem. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti ano."
-      },
       "pieces": {
         "heading": "Pro celý pracovní postup, pokud pole neříká jinak:",
         "text": "Brát s sebou kousky textu: {{along}} · Kousky textu potom: {{after}}",

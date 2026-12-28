@@ -160,6 +160,7 @@ impl World<'_> {
                 exit: exit.id.clone(),
                 on: exit.on.clone(),
                 keys: exit.keys.clone(),
+                start: None,
             },
             steps: exit.steps.clone(),
         };
@@ -335,7 +336,7 @@ impl World<'_> {
             14 => self.cancel(),
             15 => self.breaks_off(),
             16 => self.switch(which),
-            17 if which % 4 == 0 => self.crash(),
+            17 if which.is_multiple_of(4) => self.crash(),
             // A flow hands its text over, before it ends.
             18 => {
                 let may = |flow: &&mut Flow| !flow.cancelled && !flow.pastes;

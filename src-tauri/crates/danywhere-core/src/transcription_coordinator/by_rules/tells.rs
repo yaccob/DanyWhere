@@ -12,6 +12,11 @@ impl ByRules {
         self.at_work.is_some()
     }
 
+    /// The dictation that is worked on is of this recording session.
+    pub(super) fn is_of(&mut self, session: Option<u64>) {
+        self.session = session;
+    }
+
     /// This press may end the recording although no exit says so (`key_lock`).
     pub(super) fn may_leave(&mut self, may: bool) {
         self.way_out = may;
@@ -77,10 +82,9 @@ impl ByRules {
         let all = own.chain(self.homes.all());
         let circles = all.filter_map(|(ready, place)| {
             let idle = ready.idle.contains(&place.state);
-            let came_from = self.came_from.as_ref().map(|from| from.state);
             let state = match idle {
                 true => place.state,
-                false => came_from.unwrap_or(place.origin),
+                false => place.origin.state,
             };
             // One made to complete the workflow only waits for releases, on
             // the way to rest, and nobody registers keys for it.

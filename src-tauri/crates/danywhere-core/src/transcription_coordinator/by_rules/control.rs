@@ -129,7 +129,8 @@ impl<R: EffectRunner> Control<R> {
                 self.ahead = Some((kept, layer));
             } else {
                 self.ahead = None;
-                self.rules.follows(kept.as_ref(), layer.as_deref(), at);
+                let effects = self.rules.follows(kept.as_ref(), layer.as_deref(), at);
+                self.carries_out(effects, at, CircleChange::Dictation);
             }
         }
         match &command {
@@ -142,10 +143,6 @@ impl<R: EffectRunner> Control<R> {
                 return;
             }
             Command::FlowStep(step) if self.rules.at_work() => self.step = *step,
-            Command::ProcessingFinished => {
-                self.cancelled = false;
-                self.step = FlowStep::Transcribing;
-            }
             _ => {}
         }
         let shows = self.hears(heard, at, Some(&command));
@@ -162,12 +159,28 @@ impl<R: EffectRunner> Control<R> {
         self.tell_refused(&heard);
         let to_rest = matches!(heard, Heard::ToRest);
         let recorded = self.rules.records();
-        let mut effects: VecDeque<Effect> = self.rules.hears(heard, at).into();
+        let effects = self.rules.hears(heard, at);
         let why = match to_rest {
             true => CircleChange::ToRest,
             false if recorded || self.rules.records() => CircleChange::Dictation,
             false => CircleChange::Switched,
         };
+        let shows = self.carries_out(effects, at, why);
+        if matches!(command, Some(Command::ToRest)) {
+            debug!("Back to rest: {}", self.rules.whereabouts());
+        }
+        self.settle(why);
+        if let Some(effect) = self.microphone_apart() {
+            self.carry_out(effect);
+            self.settle(CircleChange::Dictation);
+        }
+        shows
+    }
+
+    /// Carries `effects` out, and what follows where one fails; whether
+    /// something began to show.
+    fn carries_out(&mut self, effects: Vec<Effect>, at: Instant, why: CircleChange) -> bool {
+        let mut effects: VecDeque<Effect> = effects.into();
         let mut shows = false;
         while let Some(effect) = effects.pop_front() {
             // What is registered follows the keys down, so they are told
@@ -178,14 +191,6 @@ impl<R: EffectRunner> Control<R> {
             if let Some(failed) = self.carry_out(effect) {
                 effects.extend(self.rules.hears(failed, at));
             }
-        }
-        if matches!(command, Some(Command::ToRest)) {
-            debug!("Back to rest: {}", self.rules.whereabouts());
-        }
-        self.settle(why);
-        if let Some(effect) = self.microphone_apart() {
-            self.carry_out(effect);
-            self.settle(CircleChange::Dictation);
         }
         shows
     }
@@ -283,6 +288,7 @@ impl<R: EffectRunner> Control<R> {
                 self.step = FlowStep::Transcribing;
                 self.cancelled = false;
                 runner.stop(&binding_id, &hotkey_string, &end);
+                self.rules.is_of(runner.stopped_session());
                 runner.phase(RecordingPhase::Stopped);
             }
             Effect::Discard { binding_id } => {
