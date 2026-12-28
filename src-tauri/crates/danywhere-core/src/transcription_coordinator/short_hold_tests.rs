@@ -392,6 +392,8 @@ struct SlowStart {
     released: std::sync::mpsc::Receiver<()>,
     until: Instant,
     did: Arc<Mutex<SlowStartDid>>,
+    /// The workflow of the hold shortcut, which the app always hands over.
+    kept: Arc<crate::workflow::Kept>,
 }
 
 impl EffectRunner for SlowStart {
@@ -416,7 +418,26 @@ impl EffectRunner for SlowStart {
             ..Default::default()
         }
     }
+    fn workflow(&mut self) -> Option<Arc<crate::workflow::Kept>> {
+        Some(Arc::clone(&self.kept))
+    }
 }
+
+/// The workflow of [`HOLD`] alone, held after `threshold`.
+fn hold_alone(threshold: Duration) -> crate::workflow::Kept {
+    use crate::settings::KeyboardImplementation::Tauri;
+    let mut settings = crate::settings::get_default_settings();
+    settings.start_keys = Vec::new();
+    settings.hold_keys = vec![super::workflow_taken_down::end("hold_space", SLOW_KEYS)];
+    settings.end_keys = Vec::new();
+    settings.instruction_keys = Vec::new();
+    let values = crate::profiles::ProfileValues::from_settings(&settings);
+    let hold_ms = threshold.as_millis() as u64;
+    let macos = crate::append_text::KeyPlatform::Macos;
+    crate::workflow::make(&values, hold_ms, macos, Tauri)
+}
+
+const SLOW_KEYS: &str = "ctrl+shift+space";
 
 /// A start that takes longer than the hold time and its grace: the
 /// release, which happened before the hold time and is waiting for the
@@ -424,7 +445,15 @@ impl EffectRunner for SlowStart {
 /// nothing of it goes to a server meanwhile.
 #[test]
 fn a_release_waiting_behind_a_slow_start_lets_nothing_go() {
+    for who in [DecidedBy::Coordinator, DecidedBy::Rules] {
+        who.while_it_decides(|| a_release_waits_behind_a_slow_start(who));
+    }
+}
+
+fn a_release_waits_behind_a_slow_start(who: DecidedBy) {
     let threshold = Duration::from_millis(300);
+    let kept = hold_alone(threshold);
+    assert!(kept.runs);
     let did = Arc::new(Mutex::new(SlowStartDid::default()));
     let (release_sent, released) = std::sync::mpsc::channel();
     let pressed = Instant::now();
@@ -432,13 +461,14 @@ fn a_release_waiting_behind_a_slow_start_lets_nothing_go() {
         released,
         until: pressed + threshold + RELEASE_GRACE + Duration::from_millis(50),
         did: Arc::clone(&did),
+        kept: Arc::new(kept),
     });
-    coordinator.send_input(HOLD, "ctrl+shift+space", true, threshold, pressed);
+    coordinator.send_input(HOLD, SLOW_KEYS, true, threshold, pressed);
     // The key went up 290 ms after its press, and its release reaches the
     // coordinator while the start still runs.
     coordinator.send_input(
         HOLD,
-        "ctrl+shift+space",
+        SLOW_KEYS,
         false,
         threshold,
         pressed + Duration::from_millis(290),
@@ -446,8 +476,15 @@ fn a_release_waiting_behind_a_slow_start_lets_nothing_go() {
     release_sent.send(()).unwrap();
     let limit = Instant::now() + Duration::from_secs(10);
     while did.lock().unwrap().discarded == 0 {
-        assert!(Instant::now() < limit, "the press was never discarded");
+        assert!(
+            Instant::now() < limit,
+            "{who:?}: the press was never discarded"
+        );
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert_eq!(did.lock().unwrap().let_go, 0, "nothing goes to a server");
+    assert_eq!(
+        did.lock().unwrap().let_go,
+        0,
+        "{who:?}: nothing goes to a server"
+    );
 }

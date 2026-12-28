@@ -4,6 +4,7 @@
 use super::*;
 use crate::shortcut::backend::fake::{CallLog, RecordingBackend};
 use danywhere_core::settings::{get_default_settings_for, SystemFacts};
+use danywhere_core::workflow::complete::testing::rests;
 use danywhere_core::workflow::edit::{Edit, Target as To};
 use danywhere_core::workflow::{stored, Action, On, Step, REST};
 
@@ -51,7 +52,7 @@ pub(super) fn with_dictations(
         let does = |step: &Step| step.action == action;
         let mut found = made.iter().filter(|exit| exit.on == On::Press);
         found
-            .find(|exit| (exit.to == REST) == to_rest && exit.steps.iter().any(does))
+            .find(|exit| rests(&made, exit.to) == to_rest && exit.steps.iter().any(does))
             .expect("a key that does it")
     };
     let end = press(true, Action::StopRecording);
@@ -111,6 +112,7 @@ fn a_switch_registers_the_keys_of_the_circle() {
         let target = |circle: u32, held: &[&str]| {
             let standing = Standing::in_circle(kept.clone(), circle, held);
             Target {
+                how: Default::default(),
                 wanted: desired_following(
                     &s,
                     "default",
@@ -363,4 +365,114 @@ fn only_the_letters_that_mean_something_now_are_told() {
             }
         }
     }
+}
+
+/// One pass to `wanted`, each with how it is registered, with `held` down; the
+/// calls it made.
+fn pass_to(following: &mut Following, wanted: &[(&str, &str, How)], held: &[&str]) -> Vec<String> {
+    let log = CallLog::default();
+    let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log);
+    following.sync(&backend, || Target {
+        wanted: wanted
+            .iter()
+            .map(|(id, keys, _)| {
+                let binding = ShortcutBinding {
+                    id: id.to_string(),
+                    name: String::new(),
+                    description: String::new(),
+                    default_binding: keys.to_string(),
+                    current_binding: keys.to_string(),
+                };
+                (id.to_string(), binding)
+            })
+            .collect(),
+        how: wanted
+            .iter()
+            .map(|(id, _, how)| (id.to_string(), *how))
+            .collect(),
+        frozen: Vec::new(),
+        held: held.iter().map(|keys| keys.to_string()).collect(),
+        label: "the active profile".to_string(),
+    });
+    log.lines()
+}
+
+/// A key held back in one state and taken at once in the next is registered
+/// anew, once it is up; one registered alike is left alone.
+#[test]
+fn a_key_changes_how_it_is_registered_once_it_is_up() {
+    const ID: &str = "hold_key:space";
+    let (back, once) = (How::HeldBack(300), How::AtOnce);
+    let mut following = Following::new();
+    let mut to = |how, held: &[&str]| pass_to(&mut following, &[(ID, "ctrl+space", how)], held);
+    let registered = "handy_keys: register hold_key:space ctrl+space";
+    let off = "handy_keys: unregister hold_key:space ctrl+space";
+    let held_back = format!("{registered}, held back for 300 ms");
+    assert_eq!(to(back, &[]), [held_back.as_str()]);
+    assert_eq!(to(back, &[]), Vec::<String>::new());
+    assert_eq!(
+        to(once, &["ctrl+space"]),
+        Vec::<String>::new(),
+        "it is down"
+    );
+    assert_eq!(to(once, &[]), [off, registered]);
+    assert_eq!(to(once, &[]), Vec::<String>::new());
+    assert_eq!(to(back, &[]), [off, held_back.as_str()]);
+}
+
+/// The next state's keys are registered before the last one's are taken off,
+/// but for one that stands in the way.
+#[test]
+fn by_the_rules_the_new_keys_come_first() {
+    let once = How::AtOnce;
+    let mut following = Following::new();
+    pass_to(
+        &mut following,
+        &[("a", "f7", once), ("b", "ctrl_left+f8", once)],
+        &[],
+    );
+    let calls = pass_to(
+        &mut following,
+        &[("c", "f9", once), ("d", "ctrl+f8", once)],
+        &[],
+    );
+    assert_eq!(
+        calls,
+        [
+            "handy_keys: register c f9",
+            "handy_keys: unregister a f7",
+            "handy_keys: unregister b ctrl_left+f8",
+            "handy_keys: register d ctrl+f8",
+        ]
+    );
+}
+
+/// By the rules a typed space registers other keys twice, at its press and
+/// at its tap: neither pass leaves a line, a dictation's do.
+#[test]
+fn a_key_typed_as_such_leaves_no_line_of_what_is_registered() {
+    use danywhere_core::log_capture;
+    log_capture::start();
+    let following = Mutex::new(Following::new());
+    let phase = std::cell::Cell::new(StatePhase::Idle);
+    let (begins, idle) = ([("a", "f7", How::AtOnce)], [("b", "f8", How::AtOnce)]);
+    let lines_of = |to: StatePhase, wanted: &[(&str, &str, How)]| {
+        phase.set(to);
+        let before = log_capture::mine().len();
+        let calls = quiet_while_typed(
+            &following,
+            || phase.get(),
+            || pass_to(&mut lock(&following), wanted, &[]),
+        );
+        assert!(!calls.is_empty(), "something was registered");
+        log_capture::mine().len() - before
+    };
+    assert_eq!(lines_of(StatePhase::Idle, &idle), 1, "the app's start");
+    for _ in 0..3 {
+        assert_eq!(lines_of(StatePhase::Secret, &begins), 0, "pressed");
+        assert_eq!(lines_of(StatePhase::Idle, &idle), 0, "tapped");
+    }
+    assert_eq!(lines_of(StatePhase::Secret, &begins), 0, "pressed");
+    assert_eq!(lines_of(StatePhase::Text, &idle), 1, "held");
+    assert_eq!(lines_of(StatePhase::Idle, &begins), 1, "over");
 }

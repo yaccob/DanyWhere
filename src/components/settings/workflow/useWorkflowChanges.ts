@@ -29,7 +29,8 @@ import { forgetDrafts } from "@/stores/scopedDraftStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import {
   askBeforeReplacing,
-  asksAbout,
+  bringsBack,
+  sayWhoHolds,
   useWorkflowGuard,
 } from "@/stores/workflowGuardStore";
 import type { Renamed } from "./followPicture";
@@ -111,6 +112,8 @@ interface Asked {
     ReturnType<typeof useDrawnWorkflow>,
     "behind" | "begin" | "refuse" | "unmark" | "readAgain" | "toRest"
   >;
+  /** The exits of these ids in words, as they stood before a change. */
+  nameExits: (ids: string[]) => string[];
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
 }
@@ -120,8 +123,13 @@ export const useWorkflowChanges = ({
   os,
   picture: { behind, begin, refuse, unmark, readAgain, toRest },
   close,
+  nameExits,
 }: Asked) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { language } = i18n;
+  // As the page shows them when a change is made.
+  const nameNow = useRef(nameExits);
+  nameNow.current = nameExits;
   const [message, setMessage] = useState<Message | null>(null);
   // Undo for the page's session, per layer: each entry the change that
   // undoes one (`Done.undo`), or what takes a template back, newest last.
@@ -240,13 +248,14 @@ export const useWorkflowChanges = ({
           edit,
         });
         if (beside === null) return false;
+        const named = nameNow.current;
         begin(renamed, from === "undo");
         const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
         if (answer.status === "error") {
           refuse();
           if (from === "undo" && overtaken(answer.error)) return false;
           say(
-            refusalSentence(answer.error, t, of.kind === "defaults"),
+            refusalSentence(answer.error, t, of.kind === "defaults", os),
             true,
             inCommands,
           );
@@ -255,12 +264,13 @@ export const useWorkflowChanges = ({
         // What was begun since is taken back too.
         if (from === "undo") forgetDrafts(of, "workflow", NEW_EXIT_DRAFTS);
         readAgain();
+        sayWhoHolds(beside);
         if (layer.current !== scopeKey) return true;
         const { told, undo } = answer.data;
         if (from !== "undo" && undo != null)
           setUndos((before) => [
             ...before,
-            asksAbout(beside)
+            bringsBack(beside)
               ? { replaced: beside.undo }
               : {
                   edit: undo,
@@ -270,7 +280,8 @@ export const useWorkflowChanges = ({
         say(
           from === "undo"
             ? t("settings.workflow.edit.told.undone")
-            : (told.kind === "changed" && saved) || toldSentence(told, t),
+            : (told.kind === "changed" && saved) ||
+                toldSentence(told, t, language, named),
           false,
           inCommands,
         );
@@ -281,7 +292,18 @@ export const useWorkflowChanges = ({
         return false;
       }
     },
-    [scopeKey, t, say, setUndos, begin, refuse, readAgain, overtaken],
+    [
+      scopeKey,
+      t,
+      language,
+      os,
+      say,
+      setUndos,
+      begin,
+      refuse,
+      readAgain,
+      overtaken,
+    ],
   );
   /** Makes a change of the page. An edit names what stood on the page as a
    * whole (`useDrawnWorkflow`, `behind`): one made before the page shows
@@ -323,8 +345,8 @@ export const useWorkflowChanges = ({
       if (done) setUndos((before) => before.filter((one) => one !== last));
     });
   // A change beside the diagram, when a dictation is post-processed, that
-  // replaced this layer's changed workflow after the question: undo brings
-  // the workflow back with the choice before.
+  // went into this layer's changed workflow, or replaced it after the
+  // question: undo brings the workflow back with the choice before.
   const latestReplaced = useRef(() => {});
   latestReplaced.current = () => {
     close();
@@ -387,8 +409,9 @@ export const useWorkflowChanges = ({
         return false;
       }
       replaced();
+      sayWhoHolds(beside);
       if (layer.current !== scopeKey) return true;
-      const undone = asksAbout(beside) ? beside.undo : answer.data;
+      const undone = bringsBack(beside) ? beside.undo : answer.data;
       setUndos((before) => [...before, { replaced: undone }]);
       close();
       toRest();
@@ -449,13 +472,15 @@ export const useWorkflowChanges = ({
   };
   const startOver = async (): Promise<boolean> => {
     const of: Scope = JSON.parse(scopeKey);
-    if (!(await askBeside(of, { kind: "start_over", scope: of }))) return false;
+    const beside = await askBeside(of, { kind: "start_over", scope: of });
+    if (beside === null) return false;
     try {
       const answer = await commands.startWorkflowOver(of);
       if (answer.status === "error") {
-        say(refusalSentence(answer.error, t, of.kind === "defaults"), true);
+        say(refusalSentence(answer.error, t, of.kind === "defaults", os), true);
         return false;
       }
+      sayWhoHolds(beside);
       setUndos(() => []);
       close();
       say(t("settings.workflow.edit.told.startedOver"), false);

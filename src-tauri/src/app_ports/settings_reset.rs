@@ -30,6 +30,12 @@ fn gate(app: &AppHandle) -> Box<dyn StartsGate> {
     )
 }
 
+/// Whether a sign-in to the server at `address` is kept, which neither a
+/// reset nor a restore ends.
+fn signed_in(app: &AppHandle, address: &str) -> bool {
+    crate::server_signin::app::sign_ins(app).is_ok_and(|sign_ins| sign_ins.is_signed_in_to(address))
+}
+
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -45,6 +51,7 @@ pub(crate) fn reset_and_restart(app: &AppHandle) -> Result<Reset, ResetFailure> 
         &AppSettingsFile(app),
         &reset_backup(app),
         now_ms,
+        &|server| signed_in(app, server),
         &std::thread::sleep,
     )?;
     crate::app_ports::update_install::restart_app(app);
@@ -58,6 +65,7 @@ pub(crate) fn restore_and_restart(app: &AppHandle) -> Result<(), ResetFailure> {
         gate(app).as_ref(),
         &AppSettingsFile(app),
         &reset_backup(app),
+        &|server| signed_in(app, server),
         &std::thread::sleep,
     )?;
     crate::app_ports::update_install::restart_app(app);

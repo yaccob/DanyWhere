@@ -29,6 +29,9 @@ export interface RowDownload {
 
 interface ModelTableRowProps {
   entry: TableModel;
+  /** Names the row in the table, the model's id without: a model with a row
+   * in two sections needs one for each. */
+  rowId?: string;
   /** In use (Models page) or picked to download (onboarding). */
   selected: boolean;
   /** First-column mark; replaced by a ring while downloading. */
@@ -62,6 +65,7 @@ interface ModelTableRowProps {
 /** One model row, shared by onboarding and the Models page. */
 export const ModelTableRow: React.FC<ModelTableRowProps> = ({
   entry,
+  rowId = entry.id,
   selected,
   mark,
   download,
@@ -142,7 +146,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
       aria-checked={choosable ? selected : undefined}
       aria-disabled={(choosable && inert) || undefined}
       tabIndex={choosable ? 0 : undefined}
-      data-row={entry.id}
+      data-row={rowId}
       {...vt?.()}
       data-vt-row={vt ? "" : undefined}
       onClick={onActivate}
@@ -161,7 +165,7 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
           : selected
             ? // A quiet grey fill, a step past hover's wash.
               "cursor-default bg-line"
-            : `${inert || !choosable ? "cursor-default" : "cursor-pointer hover:bg-wash"} ${highlighted === entry.id ? "bg-wash" : ""}`
+            : `${inert || !choosable ? "cursor-default" : "cursor-pointer hover:bg-wash"} ${highlighted === rowId ? "bg-wash" : ""}`
       }`}
     >
       <span

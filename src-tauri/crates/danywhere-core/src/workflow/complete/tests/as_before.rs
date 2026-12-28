@@ -39,7 +39,12 @@ fn parts_at(
         let pressed = keys[numbers.below(keys.len())];
         let let_go = down.get(numbers.below(down.len().max(1)));
         now += 1 + numbers.below(90) as u64;
+        // A hold time that passes by then comes first, on its own: it may be
+        // what leads to a state that waits.
+        let due = next_due(old, &was).filter(|due| *due <= now);
+        now = due.unwrap_or(now);
         let event = match let_go {
+            _ if due.is_some() => Event::Tick,
             Some(_) if release && modifier => Event::Release("ctrl"),
             Some(key) if release => Event::Release(key),
             _ if choice < 8 => Event::Press(pressed),

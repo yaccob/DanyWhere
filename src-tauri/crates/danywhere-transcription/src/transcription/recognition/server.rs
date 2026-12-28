@@ -87,6 +87,17 @@ pub(super) struct KeptHere {
 }
 
 impl KeptHere {
+    /// No server is asked for the model: it is chosen for this computer, or
+    /// a file of the person's own.
+    pub(super) fn not_asked() -> Self {
+        Self {
+            part: ServerPart::NotAsked,
+            back_when_reached: false,
+            name: None,
+            held_back: None,
+        }
+    }
+
     /// Why the model is held back here now, while it is.
     fn held_back_now(&self, now: Instant) -> Option<ServerDown> {
         self.held_back
@@ -115,14 +126,11 @@ impl TranscriptionManager {
         if !server.wanted() {
             return Err(None);
         }
-        // A file of the user's is no model a server knows.
+        // A model chosen for this computer isn't the server's to take
+        // (`danywhere_core::model_choice`), and a file of the user's is none
+        // a server knows.
         let Some(catalog_id) = danywhere_core::catalog::catalog_id(model_id) else {
-            return Err(Some(KeptHere {
-                part: ServerPart::NotAsked,
-                back_when_reached: false,
-                name: None,
-                held_back: None,
-            }));
+            return Err(Some(KeptHere::not_asked()));
         };
         let request = LoadRequest {
             model: spec.path.clone(),

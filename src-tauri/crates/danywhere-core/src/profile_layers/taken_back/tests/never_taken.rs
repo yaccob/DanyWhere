@@ -77,7 +77,12 @@ impl Two {
 
     /// Makes `change` in both, where both take it.
     fn both(&mut self, say: String, change: Change) {
-        let tried = |memory: &MemoryFile| change(&mut now(memory)).is_ok();
+        let tried = |memory: &MemoryFile| {
+            let before = now(memory);
+            let mut next = before.clone();
+            change(&mut next).is_ok()
+                && crate::workflow::stored::refusal(&before, &next, system_platform()).is_none()
+        };
         if tried(&self.undoes) && tried(&self.never) {
             self.said.push(say);
             make(&self.undoes, change);
