@@ -264,7 +264,8 @@ jobs:
             --jq '.jobs[] | select((.name | startswith(env.PARTS)) and .conclusion != "success") | "\(.id) \(.conclusion) \(.name)"' |
             while read -r job conclusion name; do
               echo "$name: $conclusion"
-              gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" | tr -d '\r' | cut -c 30- |
+              gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" |
+                cut -c 30- | sed -E 's/\x1b\[[0-9;]*m|\r$//g' |
                 grep -E '^test .+ \.\.\. FAILED$|^test result: FAILED|^error(\[|:)' || true
             done
       - name: Every part passed
