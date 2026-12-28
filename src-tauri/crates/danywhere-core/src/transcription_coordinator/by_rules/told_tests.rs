@@ -84,6 +84,17 @@ impl Word {
         }
     }
 
+    /// Told where a key went up and nothing was carried out for it.
+    fn tells_of_a_release(&self) -> bool {
+        match self {
+            Self::Phase(phase) => *phase == RecordingPhase::Locked,
+            Self::Changed(from, to) => !from.locked() && to.locked(),
+            Self::Offered(_, _, before) => !before,
+            Self::Tapped(_) | Self::Stands(..) | Self::KeyLetGo => true,
+            _ => false,
+        }
+    }
+
     /// For a person to read: a workflow by its layer alone.
     fn said(&self) -> String {
         match self {
@@ -227,14 +238,25 @@ pub(super) struct Found {
     meant: BTreeMap<Kind, usize>,
 }
 
+/// What is told otherwise and is meant to be.
+///
 /// Which workflow a recording keeps where the settings change meanwhile is
 /// told for each recording a key or a command of the workflow began. The
 /// coordinator tells none where that start had waited, since its run is out of
 /// step then, and one for the button of a field where the key that ended the
 /// last recording is still down. Nothing that shows or sounds goes by it.
+///
+/// What was held back from a server goes there once letting go of the key
+/// drops nothing any more: also as soon as the recording is cut to its
+/// instruction, where the coordinator waits for the hold time all the same.
 fn meant(kind: Kind, both: &Both, done: &[Does]) -> bool {
     let field = || done.iter().filter(|does| **does == Does::Field).count() > 1;
-    kind == "workflow_followed" && (both.waited || field())
+    let cut = |word: &(u64, Word)| matches!(word.1, Word::KeyHolds(_));
+    match kind {
+        "workflow_followed" => both.waited || field(),
+        "server_audio_may_go" => both.new.words().iter().any(cut),
+        _ => false,
+    }
 }
 
 impl Found {
@@ -297,7 +319,7 @@ fn apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Vec<(Kind, String)> {
             of_it.cloned().collect()
         };
         let (old, new) = (of(old), of(new));
-        if kind == "stands" && only_later(&old, &new) {
+        if at_a_release(&old, &new) {
             continue;
         }
         if let Some(how) = first_apart(&old, &new) {
@@ -305,27 +327,27 @@ fn apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Vec<(Kind, String)> {
         }
     }
     if apart.is_empty() {
-        // The question is the test's own, put after everything; the state
-        // may have its own moment.
+        // The question is the test's own, put after everything; the state's
+        // name may have its own moment, and the moments were looked at.
         let told = |words: &[(u64, Word)]| -> Vec<(u64, Word)> {
             let told = |word: &Word| !matches!(word, Word::IfLetGo(_) | Word::Stands(..));
-            words
-                .iter()
-                .filter(|(_, word)| told(word))
-                .cloned()
-                .collect()
+            let words = words.iter().filter(|(_, word)| told(word));
+            words.map(|(_, word)| (0, word.clone())).collect()
         };
         apart.extend(first_apart(&told(old), &told(new)).map(|how| ("order", how)));
     }
     apart
 }
 
-/// The same, but a release that only leads on to another state waits out its
-/// grace by the rules: the state's name goes that much later.
-fn only_later(old: &[(u64, Word)], new: &[(u64, Word)]) -> bool {
+/// The same, but for the time a release waits for a bounce of its key: by the
+/// rules one that ends nothing waits another time than today, so that what
+/// only tells of it comes up to a grace earlier or later.
+fn at_a_release(old: &[(u64, Word)], new: &[(u64, Word)]) -> bool {
     let mut both = old.iter().zip(new);
     old.len() == new.len()
-        && both.all(|((a, old), (b, new))| old == new && (*a..=a + GRACE_MS).contains(b))
+        && both.all(|((a, old), (b, new))| {
+            old == new && (a == b || old.tells_of_a_release() && a.abs_diff(*b) <= GRACE_MS)
+        })
 }
 
 fn first_apart(old: &[(u64, Word)], new: &[(u64, Word)]) -> Option<String> {

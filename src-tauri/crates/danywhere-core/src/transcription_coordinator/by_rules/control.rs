@@ -387,7 +387,9 @@ impl<R: EffectRunner> Control<R> {
             }
         }
         self.locked = locked;
-        let holds = |keys: &String| self.rules.is_down(keys) && self.rules.is_held();
+        // Over with the recording, though its key is down still.
+        let records = matches!(phase, DictationPhase::Recording { .. });
+        let holds = |keys: &String| records && self.rules.is_down(keys) && self.rules.is_held();
         let let_go = |(_, keys): &mut (String, String)| !holds(keys);
         if self.instruction_key.take_if(let_go).is_some() {
             self.runner.instruction_key_let_go();
