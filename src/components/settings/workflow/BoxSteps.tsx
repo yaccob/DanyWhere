@@ -6,32 +6,34 @@
  * (`StepDetails`). The steps that stand in no box (recognizing, History)
  * are listed under "More" (`only="unseen"`). A dictation's end reads every
  * exit of the same end alike, so each change goes for the whole end
- * (`set_steps_of_end`).
+ * (`set_steps_of_end`). What the box could do beside is `AddAction`'s.
  */
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { EditableExit, ParameterView } from "@/bindings";
+import type { EditableExit, ParameterView, WorkflowEditing } from "@/bindings";
 import {
   scopeValues,
   type LayeredSettings,
   type Scope,
 } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
-import { BULLET, type DrawAction } from "@/lib/workflowDiagram/draw";
+import {
+  BULLET,
+  type DrawAction,
+  type Drawn,
+} from "@/lib/workflowDiagram/draw";
 import {
   actionsOfSteps,
   inOneLine,
   type ValueWords,
 } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { Dropdown } from "../../ui/Dropdown";
+import { AddAction } from "./AddAction";
 import { CheckNamesLines, useCheckNamesWords } from "./checkNamesLines";
 import { FIELD_BUTTON } from "./fieldStyle";
-import { doesThere, stepsOfBox } from "./sharedEnd";
+import { stepsOfBox } from "./sharedEnd";
 import { StepDetails } from "./StepDetails";
 import {
-  addable,
-  added,
   asDrawn,
   CHECK_NAMES,
   moved,
@@ -42,6 +44,7 @@ import {
   stepsOf,
   type Step,
 } from "./stepsOfExit";
+import type { AddedExit } from "./NewCommandField";
 import type { Values } from "./WorkflowDefaults";
 import type { WorkflowEdit } from "./workflowEdits";
 
@@ -57,6 +60,9 @@ interface Props {
   drawn: readonly DrawAction[];
   /** The other ways to this end, in words (`otherWays`). */
   ways: string;
+  editing: WorkflowEditing;
+  /** The picture the box stands in. */
+  picture: Drawn;
   parameters: ParameterView[];
   prompts: { id: string; name: string }[];
   valueWords?: ValueWords;
@@ -66,6 +72,7 @@ interface Props {
   opened: readonly number[];
   onOpened: (opened: number[]) => void;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
+  onAdded: (added: AddedExit) => void;
   onCapturing?: (capturing: boolean) => void;
 }
 
@@ -75,6 +82,8 @@ export const BoxSteps: React.FC<Props> = ({
   only,
   drawn,
   ways,
+  editing,
+  picture,
   parameters,
   prompts,
   valueWords,
@@ -83,6 +92,7 @@ export const BoxSteps: React.FC<Props> = ({
   opened,
   onOpened,
   onEdit,
+  onAdded,
   onCapturing = () => {},
 }) => {
   const { t } = useTranslation();
@@ -266,7 +276,9 @@ export const BoxSteps: React.FC<Props> = ({
         </p>
       )}
       {steps.length === 0 && drawn.length === 0 && (
-        <p className="text-ink-2">{t(`${B}.noSteps`)}</p>
+        <p className="text-ink-2">
+          {t(`${B}.noSteps`, { add: t(`${B}.addStep`) })}
+        </p>
       )}
       <ol>
         {rows.map(row)}
@@ -277,30 +289,23 @@ export const BoxSteps: React.FC<Props> = ({
           </li>
         ))}
       </ol>
-      {addable(steps).length > 0 && steps.length > 0 && (
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Dropdown
-            ariaLabel={t(`${B}.addStep`)}
-            compact
-            placeholder={`+ ${t(`${B}.addStep`)}`}
-            options={addable(steps).map(({ action, grey }) => ({
-              value: action,
-              label: actionName(action),
-              disabled: grey,
-              // Its post-processing gets the word lists itself.
-              description: grey
-                ? t("settings.workflow.checkNames.besidePostProcess")
-                : doesThere(action, ways, t),
-            }))}
-            selectedValue={null}
-            onSelect={(action) => {
-              const next = added(steps, action);
-              const place = next.findIndex((step, i) => step !== steps[i]);
-              rearrange(next, (o) => (o >= place ? o + 1 : o));
-            }}
-          />
-        </div>
-      )}
+      <AddAction
+        exits={exits}
+        editing={editing}
+        drawn={picture}
+        scope={scope}
+        os={os}
+        prompts={prompts}
+        ways={ways}
+        neverPostProcesses={values.post_process_mode === "never"}
+        onSteps={(next) => {
+          const place = next.findIndex((step, i) => step !== steps[i]);
+          rearrange(next, (o) => (o >= place ? o + 1 : o));
+        }}
+        onEdit={onEdit}
+        onAdded={onAdded}
+        onCapturing={onCapturing}
+      />
     </section>
   );
 };

@@ -27,6 +27,7 @@ export type WorkflowEdit =
       from: WorkflowTarget;
       on: string;
       keys: string | null;
+      ms?: number | null;
       to: WorkflowTarget;
       steps: unknown;
       like: string | null;
@@ -167,7 +168,7 @@ export interface Along {
 }
 
 /** `along` as one list. */
-const listOf = (along: Along, t: T, language: string): string => {
+export const listOf = (along: Along, t: T, language: string): string => {
   const boxes = (count: number) =>
     t("settings.workflow.stand.boxes", { count });
   const exits = [...new Set(along.exits)];
