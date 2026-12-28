@@ -75,8 +75,8 @@ pub fn anew(workflow: &Workflow) -> Workflow {
 /// Whether a workflow is completed as it is read ([`WHEN_READ`]).
 pub fn switched_on() -> bool {
     #[cfg(any(test, feature = "test-support"))]
-    if testing::is_on() {
-        return true;
+    if let Some(on) = testing::says() {
+        return on;
     }
     WHEN_READ
 }
@@ -92,10 +92,12 @@ pub(crate) mod testing {
     /// both ([`super::WHEN_READ`]).
     const EVERY_TEST: &str = "DANYWHERE_TEST_COMPLETE_WORKFLOWS";
 
-    pub(super) fn is_on() -> bool {
+    /// What the test, or whoever started all of them, says; none for the
+    /// switch itself.
+    pub(super) fn says() -> Option<bool> {
         static EVERY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         let every = || *EVERY.get_or_init(|| std::env::var_os(EVERY_TEST).is_some());
-        ON.get().unwrap_or_else(every)
+        ON.get().or_else(|| every().then_some(true))
     }
 
     /// Why `workflow` stays as it was, if it does.
