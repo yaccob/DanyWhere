@@ -541,12 +541,24 @@ pub(super) fn replaced_whole(
     states: &[Seen],
     may: &dyn Fn(usize) -> bool,
 ) -> Option<usize> {
+    // What the lists carried on counts for what the person left: whatever
+    // replaced that replaced this.
+    let replaced = |at: usize| {
+        for at in (0..=at).rev() {
+            let newer = at.checked_sub(1).map(|at| &states[at]);
+            if states[at].replaced_by(newer.map_or(now, |newer| (newer.whose, newer.made_anew))) {
+                return true;
+            }
+            if !newer.is_some_and(|newer| newer.made_anew) {
+                return false;
+            }
+        }
+        false
+    };
     let newest = |of: &dyn Fn(&Seen) -> bool| {
         (0..states.len()).find(|at| {
             let state = &states[*at];
-            let newer = at.checked_sub(1).map(|at| &states[at]);
-            let (whose, made_anew) = newer.map_or(now, |newer| (newer.whose, newer.made_anew));
-            !state.made_anew && of(state) && state.replaced_by((whose, made_anew)) && may(*at)
+            !state.made_anew && of(state) && replaced(*at) && may(*at)
         })
     };
     let followed = states
@@ -586,7 +598,8 @@ pub(super) fn keep_few(states: &mut Vec<StateBefore>) {
         if let Some(older) = states.get_mut(goes) {
             older.after_a_gap = true;
             let (newer, is_whole) = (&seen[goes], &seen[goes + 1]);
-            older.replaced_whole = is_whole.replaced_by((newer.whose, newer.made_anew));
+            older.replaced_whole = is_whole.replaced_by((newer.whose, newer.made_anew))
+                || (newer.made_anew && newer.whole);
         }
     }
 }
