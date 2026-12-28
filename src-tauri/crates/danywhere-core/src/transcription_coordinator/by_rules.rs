@@ -386,7 +386,7 @@ impl ByRules {
     fn is_locked(&self) -> bool {
         let held = self.runs.as_ref().is_some_and(|runs| runs.held);
         let is_down = self.place.down.iter().any(|down| down.began);
-        !(held && is_down && self.is_held())
+        !(held && is_down)
     }
 
     /// Whether a key holds the recording: letting go of the keys down, now

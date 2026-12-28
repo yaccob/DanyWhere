@@ -28,6 +28,10 @@ pub(in super::super) struct Control<R> {
     locked: bool,
     /// The instruction key that holds the recording.
     instruction_key: Option<(String, String)>,
+    /// The step under way is a key's that is registered for a recording
+    /// alone: only such a one holds it with the instruction, one that starts
+    /// a recording too holds it already ([`EffectRunner::instruction_key_holds`]).
+    in_a_recording_alone: bool,
     /// The key held back whose start an update held off, with its binding.
     refused: Option<(String, String)>,
     /// What was told of the circles, and why it last changed.
@@ -86,6 +90,7 @@ impl<R: EffectRunner> Control<R> {
             holds_audio: false,
             locked: false,
             instruction_key: None,
+            in_a_recording_alone: false,
             refused: None,
             standing: Standing::default(),
             followed: None,
@@ -98,10 +103,20 @@ impl<R: EffectRunner> Control<R> {
         }
     }
 
+    /// The same on a board of its own.
+    #[cfg(test)]
+    pub(in super::super) fn moves_to(&mut self, board: PhaseBoard) {
+        self.reported.moves_to(board);
+    }
+
     /// One step: `command`, or only that time passed until `now`.
     pub(in super::super) fn take(&mut self, command: Option<Command>, now: Instant) {
         crate::tapped_key_log::write_out_if_older(now);
         self.now = now;
+        self.in_a_recording_alone = matches!(
+            command,
+            Some(Command::EndKey { .. } | Command::InstructionKey { .. })
+        );
         let Some(command) = command else {
             self.hears(Heard::Nothing, now, None);
             return;
@@ -163,7 +178,9 @@ impl<R: EffectRunner> Control<R> {
         let effects = self.rules.hears(heard, at);
         let why = match to_rest {
             true => CircleChange::ToRest,
-            false if recorded || self.rules.records() => CircleChange::Dictation,
+            // What a key going up leads on while it still records is the
+            // key's doing, not the dictation's.
+            false if recorded && !self.rules.records() => CircleChange::Dictation,
             false => CircleChange::Switched,
         };
         let shows = self.carries_out(effects, at, why);
@@ -308,7 +325,8 @@ impl<R: EffectRunner> Control<R> {
                 if !runner.begin_instruction(&binding_id, &instruction_id, pressed_at) {
                     return Some(Heard::NotCut);
                 }
-                if let Some(keys) = self.rules.last_down().filter(|_| self.rules.is_held()) {
+                let holds = self.in_a_recording_alone && self.rules.is_held();
+                if let Some(keys) = self.rules.last_down().filter(|_| holds) {
                     runner.instruction_key_holds(&instruction_id);
                     self.instruction_key = Some((instruction_id, keys));
                 }
@@ -370,7 +388,9 @@ impl<R: EffectRunner> Control<R> {
             }
         }
         self.locked = locked;
-        let holds = |keys: &String| self.rules.is_down(keys) && self.rules.is_held();
+        // Over with the recording, though its key is down still.
+        let records = matches!(phase, DictationPhase::Recording { .. });
+        let holds = |keys: &String| records && self.rules.is_down(keys) && self.rules.is_held();
         let let_go = |(_, keys): &mut (String, String)| !holds(keys);
         if self.instruction_key.take_if(let_go).is_some() {
             self.runner.instruction_key_let_go();
