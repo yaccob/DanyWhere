@@ -120,7 +120,7 @@ test("one is marked, and one line above the diagram names it, leads to it and op
   await show(without(1, "w2"));
   expect(marks()).toBe(1);
   expect(line().textContent).toBe(
-    "No key leads back to rest from state 3 · English.",
+    "No key leads back to rest from state 9 · English.",
   );
   expect(seen(line())).toBe(true);
   await press(line());
@@ -177,7 +177,7 @@ test("where nothing can be changed it is marked and named, the line leads there,
   await show(without(1, "w2"), false);
   expect(marks()).toBe(1);
   await press(line());
-  expect(stands()).toStartWith("State 3 · English");
+  expect(stands()).toStartWith("State 9 · English");
   expect(stands()).toContain(HERE);
   expect(
     document.activeElement === screen.getByTestId("workflow-picture"),
@@ -196,7 +196,7 @@ test("how one gets out is said only while DanyWhere is in such a state of the wo
   const says = () => document.body.textContent!.includes(INSIDE);
   expect(says()).toBe(true);
   expect(screen.getByTestId("workflow-dead-ends").textContent).toContain(
-    "right now: state 3 · English",
+    "right now: state 9 · English",
   );
   for (const [now, expected] of [
     [at(0), false],
