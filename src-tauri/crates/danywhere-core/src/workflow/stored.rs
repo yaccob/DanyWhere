@@ -394,6 +394,13 @@ pub struct KeptLayer {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub before: Vec<StateBefore>,
+    /// Whose `workflow` is ([`whose`]).
+    #[serde(
+        default,
+        deserialize_with = "previous::readable_one",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub whose_now: Option<WhoseNow>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -976,7 +983,7 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
                     }
                 }
                 older.retain(|kept| kept.workflow != workflow);
-                older.truncate(OLDER_KEPT);
+                before.inspect(|before| previous::keep_few_older(&mut older, &before.before));
                 Some(Earlier {
                     workflow,
                     at_ms: Some(chrono::Utc::now().timestamp_millis()),
@@ -995,6 +1002,7 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
                 before: before
                     .map(|before| before.before.clone())
                     .unwrap_or_default(),
+                whose_now: before.and_then(|before| before.whose_now.clone()),
                 extra: before
                     .map(|before| before.extra.clone())
                     .unwrap_or_default(),
@@ -1963,6 +1971,7 @@ mod runs;
 pub(super) mod since;
 mod start_over;
 mod template;
+mod whose;
 pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
     keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
@@ -1970,8 +1979,8 @@ pub use beside_lists::{
 pub use let_go::FollowsNow;
 pub use noted_own::{NotedInProfiles, NotedOwn};
 pub use previous::{
-    note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous, StateBefore,
-    STATES_KEPT,
+    keep_built, note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous,
+    StateBefore, STATES_KEPT,
 };
 pub use runs::{
     changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of,
@@ -1979,6 +1988,7 @@ pub use runs::{
 };
 pub use start_over::start_over;
 pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
+pub use whose::{changed_in, ChangedIn, Whose, WhoseNow};
 
 #[cfg(test)]
 pub(super) mod tests;

@@ -131,12 +131,14 @@ impl Rig {
         let mut next = self.settings.clone();
         change(&mut next)?;
         let _ = crate::profile_layers::route_flat(&mut next);
+        let changed = crate::workflow::stored::changed_in(&self.settings, &next);
         keep_changed(&self.settings, &mut next, self.platform);
         let mut settled = settle_after_change(&mut next, self.platform, Some(&self.kept));
         note_changes(
             by,
             &self.settings,
             &next,
+            &changed,
             &mut settled.kept,
             self.platform,
             1_798_000_000_000,

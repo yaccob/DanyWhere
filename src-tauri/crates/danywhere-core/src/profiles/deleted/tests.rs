@@ -11,6 +11,7 @@ use crate::settings::secrets::{self, WindowMarks, STORED_SECRET};
 use crate::settings_access::update;
 use crate::tray_state::TrayIconState;
 
+mod lost_workflow;
 mod never_deleted;
 
 const WORK: &str = "profile_1795300000001";
