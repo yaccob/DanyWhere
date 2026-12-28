@@ -353,11 +353,17 @@ impl HandyKeysState {
                         // DanyWhere: a tap-through key's press and tap are a key
                         // typed as such until its hold; they leave no line
                         // (`tapped_key_log`).
-                        if danywhere_core::tapped_key_log::key_event_logged(
-                            registered
-                                .tap_through
-                                .then(|| tap_through_phase(event.state)),
-                        ) {
+                        // Nor does one taken only as any other key.
+                        let other = danywhere_core::workflow::decide::is_binding_of_other(
+                            &registered.binding_id,
+                        );
+                        if !other
+                            && danywhere_core::tapped_key_log::key_event_logged(
+                                registered
+                                    .tap_through
+                                    .then(|| tap_through_phase(event.state)),
+                            )
+                        {
                             debug!(
                                 "handy-keys event: binding={}, hotkey={}, state={:?}",
                                 registered.binding_id, registered.hotkey_string, event.state

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { combinationNamer } from "@/lib/keyLock";
 import type { OSType } from "@/lib/utils/keyboard";
 import { Button } from "../../ui/Button";
+import { isOther, keyInWords } from "./anyOtherKey";
 import { letGo, NEW, type Impossible, type StateExit } from "./stateExit";
 
 const P = "settings.workflow.possible";
@@ -21,7 +22,9 @@ export const ImpossibleHere: React.FC<{
 }> = ({ why, os, onInstead, toBox }) => {
   const { t, i18n } = useTranslation();
   if (!why || why.kind === "needsHeld") return null;
-  const named = combinationNamer(os, t, i18n.language);
+  const combination = combinationNamer(os, t, i18n.language);
+  const named = (keys: string) =>
+    isOther(keys) ? keyInWords(keys, os, t) : combination(keys);
   const keys = Array.isArray(why.keys)
     ? new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
         why.keys.map(named),

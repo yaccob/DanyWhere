@@ -2986,7 +2986,7 @@
         "press": "tryck på {{key}}",
         "release": "släpp {{key}}",
         "hold": "håll ned {{key}}",
-        "otherKey": "tryck på en annan tangent",
+        "otherKey": "tryck på vilken annan tangent som helst",
         "busy": "Ritar diagrammet …"
       },
       "steps": {
@@ -3609,6 +3609,14 @@
           "keyStillDown": "Inte sparat: {{keys}} är redan nedtryckt i det tillståndet och kan inte tryckas ned igen där. Den måste släppas först.",
           "keyAlreadyHeld": "Inte sparat: hålltiden för {{keys}} har redan gått i det tillståndet. Där kan den bara släppas.",
           "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps."
+        },
+        "anyOther": {
+          "name": "vilken annan tangent som helst",
+          "means": "Varje tangent som inte har en egen ruta i det här tillståndet, ensam eller med {{shift}}. Den når inte appen i förgrunden.",
+          "onlyTap": "Vilken annan tangent som helst kan bara tryckas kort: DanyWhere märker inte när den släpps.",
+          "onlyRecording": "Vilken annan tangent som helst fungerar bara i ett tillstånd där en synlig inspelning pågår. Annars skulle du inte kunna skriva något där.",
+          "taken": "Vilken annan tangent som helst har redan sin ruta i det här tillståndet.",
+          "between": "Här kan mer hända medan tangenten hålls nere. Vilken annan tangent som helst kan bara tryckas kort."
         }
       },
       "addHere": {

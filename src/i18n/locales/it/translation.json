@@ -2986,7 +2986,7 @@
         "press": "premi {{key}}",
         "release": "rilascia {{key}}",
         "hold": "tieni premuto {{key}}",
-        "otherKey": "premi un altro tasto",
+        "otherKey": "premi un qualsiasi altro tasto",
         "busy": "Disegno del diagramma …"
       },
       "steps": {
@@ -3609,6 +3609,14 @@
           "keyStillDown": "Non salvato: {{keys}} è già premuto in quello stato e lì non si può premere di nuovo. Prima va rilasciato.",
           "keyAlreadyHeld": "Non salvato: il tempo di pressione di {{keys}} è già scaduto in quello stato. Lì si può solo rilasciare.",
           "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato."
+        },
+        "anyOther": {
+          "name": "un qualsiasi altro tasto",
+          "means": "Ogni tasto che in questo stato non ha un riquadro proprio, da solo o con {{shift}}. Non arriva all'app in primo piano.",
+          "onlyTap": "Un qualsiasi altro tasto si può solo toccare: DanyWhere non sa quando viene rilasciato.",
+          "onlyRecording": "Un qualsiasi altro tasto funziona solo in uno stato con una registrazione in corso e visibile. Altrove non potresti più scrivere nulla.",
+          "taken": "Un qualsiasi altro tasto ha già il suo riquadro in questo stato.",
+          "between": "Qui può succedere altro mentre il tasto è premuto. Un qualsiasi altro tasto si può solo toccare."
         }
       },
       "addHere": {

@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 import { commands, type EditableExit, type WorkflowEditing } from "@/bindings";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import type { Scope } from "@/lib/profileScope";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
+import { isOther, keyInWords } from "./anyOtherKey";
 import {
   offersAt,
   phaseThrough,
@@ -317,10 +318,10 @@ const WhereItLeads: React.FC<{
           onCapturing={capturing}
         />
       )}
-      {now.to !== NEW && now.on === "tap" && !why && (
+      {now.to !== NEW && now.on === "tap" && !isOther(now.keys) && !why && (
         <p className="text-ink-2">
           {t("settings.workflow.possible.tapped", {
-            keys: formatKeyCombination(now.keys, os, t),
+            keys: keyInWords(now.keys, os, t),
           })}
         </p>
       )}

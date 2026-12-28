@@ -4,12 +4,13 @@
  * entry of the lists left out, a hint of the checks.
  */
 import type { PieceRuleView, WorkflowHint, WorkflowLeftOut } from "@/bindings";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { OSType } from "@/lib/utils/keyboard";
 import type { T } from "@/lib/workflowDiagram/fromView";
+import { keyInWords } from "./anyOtherKey";
 import { commandAsTyped } from "./workflowEdits";
 
 export const keysOf = (keys: string, os: OSType, t: T) =>
-  formatKeyCombination(keys, os, t);
+  keyInWords(keys, os, t);
 
 /** One rule of the pieces as the page says it. */
 export const ruleLine = (

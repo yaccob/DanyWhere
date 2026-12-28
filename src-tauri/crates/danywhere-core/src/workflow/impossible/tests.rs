@@ -3,6 +3,7 @@
 //! breaks some of it already.
 
 use super::super::edit::{apply, EditContext, Target};
+use super::super::keys_at::StatePhase;
 use super::super::tests::{ending, exit, on_macos};
 use super::super::{from_lists, Action, Exit, Step, REST};
 use super::*;
@@ -28,7 +29,7 @@ fn refused(workflow: &Workflow, edit: Edit) -> String {
     let lists = &from_lists(&values, 300, checks.platform, checks.library);
     let refused = apply(workflow, &edit, &EditContext { checks, lists }).err();
     let code = refused.map(|refused| refused.code).unwrap_or_default();
-    let ours = [STILL_DOWN, ALREADY_HELD, REST_WITH_KEY];
+    let ours = [STILL_DOWN, ALREADY_HELD, REST_WITH_KEY, OTHER_NOT_HERE];
     if ours.iter().any(|one| code.starts_with(one)) {
         code
     } else {
@@ -168,4 +169,43 @@ fn no_box_taken_away_is_turned_down_for_it() {
             assert_eq!(impossible(&without(&one, second)), [], "{first}, {second}");
         }
     }
+}
+
+/// Any other key may be a box only where a recording shows: at rest and in a
+/// state without a recording nobody could type any more.
+#[test]
+fn any_other_key_is_taken_only_where_a_recording_shows() {
+    let ends = || {
+        [
+            Action::StopRecording,
+            Action::Recognize,
+            Action::History,
+            Action::Insert,
+        ]
+        .map(Step::of)
+        .to_vec()
+    };
+    let workflow = factory();
+    let evaluator = Evaluator::of(&workflow);
+    let mut seen = std::collections::BTreeMap::new();
+    for circle in workflow.circle_numbers() {
+        let phase = evaluator.records(circle);
+        let steps = match phase {
+            StatePhase::Idle => vec![],
+            _ => ends(),
+        };
+        let code = refused(&workflow, add(circle, On::Press, OTHER_KEY, REST, steps));
+        // Where a key is down it may be turned down for that first.
+        let down = code.starts_with(REST_WITH_KEY);
+        let not_here = code == "other-key-not-here:other";
+        match phase {
+            StatePhase::Text | StatePhase::Instruction => {
+                assert!(code.is_empty() || down, "in {circle}, {phase:?}: {code}")
+            }
+            _ => assert!(not_here || down, "in {circle}, {phase:?}: {code}"),
+        }
+        assert!(circle != REST || not_here, "at rest: {code}");
+        *seen.entry(format!("{phase:?}")).or_insert(0) += 1;
+    }
+    assert!(seen.len() >= 3, "{seen:?}");
 }

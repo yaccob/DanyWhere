@@ -2986,7 +2986,7 @@
         "press": "{{key}} indrukken",
         "release": "{{key}} loslaten",
         "hold": "{{key}} ingedrukt houden",
-        "otherKey": "een andere toets indrukken",
+        "otherKey": "een willekeurige andere toets indrukken",
         "busy": "Diagram tekenen …"
       },
       "steps": {
@@ -3609,6 +3609,14 @@
           "keyStillDown": "Niet opgeslagen: {{keys}} is in die toestand al ingedrukt en kan daar niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
           "keyAlreadyHeld": "Niet opgeslagen: de houdtijd van {{keys}} is in die toestand al voorbij. Daar kan de toets alleen nog worden losgelaten.",
           "restWithKeyDown": "Niet opgeslagen: de rust begint pas als {{keys}} is losgelaten. Leid de uitgang eerst naar een toestand waarin de toets wordt losgelaten."
+        },
+        "anyOther": {
+          "name": "een willekeurige andere toets",
+          "means": "Elke toets die in deze toestand geen eigen vak heeft, alleen of met {{shift}}. De app op de voorgrond krijgt hem niet.",
+          "onlyTap": "Een willekeurige andere toets kun je alleen kort indrukken: DanyWhere merkt niet wanneer hij wordt losgelaten.",
+          "onlyRecording": "Een willekeurige andere toets werkt alleen in een toestand waarin zichtbaar wordt opgenomen. Elders zou je niets meer kunnen typen.",
+          "taken": "Een willekeurige andere toets heeft in deze toestand al een vak.",
+          "between": "Hier kan meer gebeuren zolang de toets ingedrukt is. Een willekeurige andere toets kun je alleen kort indrukken."
         }
       },
       "addHere": {

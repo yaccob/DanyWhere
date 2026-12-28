@@ -335,7 +335,13 @@ fn not_here(workflow: &Workflow, context: &CheckContext) -> Vec<Problem> {
     workflow
         .exits
         .iter()
-        .filter(|exit| exit.on == On::Press && exit.keys.as_deref() != Some(OTHER_KEY))
+        // One of any other key that hands it on to the app in front isn't
+        // registered: it says what a secret recording does with a typed key.
+        .filter(|exit| {
+            exit.on == On::Press
+                && (exit.keys.as_deref() != Some(OTHER_KEY)
+                    || !exit.steps.iter().any(|step| step.action == Action::PassKey))
+        })
         .filter(|exit| match &context.heard {
             Some(heard) => !heard.contains(&exit.id),
             None => {

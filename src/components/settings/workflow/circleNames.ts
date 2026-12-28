@@ -1,6 +1,6 @@
 import type { EditableExit } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
-import type { T } from "@/lib/workflowDiagram/fromView";
+import { OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { commandAsTyped, type Along } from "./workflowEdits";
 
@@ -121,7 +121,9 @@ export const exitName = (
           does: box.text,
         })
       : box.event;
-  return `${t(`settings.workflow.edit.events.${exit.on}`)} ${formatKeyCombination(exit.keys ?? "", os, t)}`;
+  return exit.keys === OTHER_KEY
+    ? t("settings.workflow.drawing.otherKey")
+    : `${t(`settings.workflow.edit.events.${exit.on}`)} ${formatKeyCombination(exit.keys ?? "", os, t)}`;
 };
 
 /** The circles and exits the program says went with a change, in words by the

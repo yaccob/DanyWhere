@@ -2986,7 +2986,7 @@
         "press": "tryk på {{key}}",
         "release": "slip {{key}}",
         "hold": "hold {{key}} nede",
-        "otherKey": "tryk på en anden tast",
+        "otherKey": "tryk på en hvilken som helst anden tast",
         "busy": "Tegner diagrammet …"
       },
       "steps": {
@@ -3609,6 +3609,14 @@
           "keyStillDown": "Ikke gemt: {{keys}} er allerede nede i den tilstand og kan ikke trykkes ned igen dér. Den skal slippes først.",
           "keyAlreadyHeld": "Ikke gemt: Holdetiden for {{keys}} er allerede gået i den tilstand. Dér kan den kun slippes.",
           "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes."
+        },
+        "anyOther": {
+          "name": "en hvilken som helst anden tast",
+          "means": "Enhver tast, der ikke har sin egen boks i denne tilstand, alene eller med {{shift}}. Den når ikke frem til appen i forgrunden.",
+          "onlyTap": "En hvilken som helst anden tast kan kun trykkes kort: DanyWhere hører ikke, når den slippes.",
+          "onlyRecording": "En hvilken som helst anden tast virker kun i en tilstand, hvor en synlig optagelse er i gang. Andre steder kunne du ikke skrive noget mere.",
+          "taken": "En hvilken som helst anden tast har allerede sin boks i denne tilstand.",
+          "between": "Her kan der ske mere, mens tasten holdes nede. En hvilken som helst anden tast kan kun trykkes kort."
         }
       },
       "addHere": {

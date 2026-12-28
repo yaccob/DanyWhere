@@ -2986,7 +2986,7 @@
         "press": "pressionar {{key}}",
         "release": "soltar {{key}}",
         "hold": "manter {{key}} pressionado",
-        "otherKey": "pressionar outra tecla",
+        "otherKey": "pressionar qualquer outra tecla",
         "busy": "A desenhar o diagrama …"
       },
       "steps": {
@@ -3609,6 +3609,14 @@
           "keyStillDown": "Não salvo: {{keys}} já está pressionada naquele estado e não pode ser pressionada ali de novo. Primeiro é preciso soltá-la.",
           "keyAlreadyHeld": "Não salvo: o tempo de segurar de {{keys}} já acabou naquele estado. Ali só é possível soltá-la.",
           "restWithKeyDown": "Não salvo: o repouso só começa quando {{keys}} é solta. Leve primeiro a saída a um estado em que ela seja solta."
+        },
+        "anyOther": {
+          "name": "qualquer outra tecla",
+          "means": "Toda tecla que não tem uma caixa própria neste estado, sozinha ou com {{shift}}. Ela não chega ao aplicativo em primeiro plano.",
+          "onlyTap": "Qualquer outra tecla só pode ser tocada: o DanyWhere não sabe quando ela é solta.",
+          "onlyRecording": "Qualquer outra tecla só funciona em um estado com uma gravação em andamento e visível. Nos outros você não conseguiria digitar mais nada.",
+          "taken": "Qualquer outra tecla já tem sua caixa neste estado.",
+          "between": "Aqui pode acontecer mais enquanto a tecla está pressionada. Qualquer outra tecla só pode ser tocada."
         }
       },
       "addHere": {

@@ -646,6 +646,25 @@ impl Evaluator {
         exit.filter(|exit| !is_other(exit) && !self.hands_on.contains(&exit.id))
     }
 
+    /// The exit for any other key of the state at `place`, while a recording
+    /// shows there; `None` where it has none.
+    pub fn other_exit(&self, place: &Place) -> Option<&Exit> {
+        let shows = matches!(
+            self.recording(place.state),
+            Recording::Text | Recording::Instruction
+        );
+        let mut ways = self.ways_from(place.state).iter().map(|way| &way.exit);
+        ways.find(|exit| shows && exit.on == On::Press && is_other(exit))
+    }
+
+    /// Whether a press of `keys` takes the exit for any other key at `place`.
+    pub fn is_other_at(&self, place: &Place, keys: &str) -> bool {
+        !place.down.iter().any(|down| self.is_down(down, keys))
+            && self
+                .press_takes(&mut Answer::nothing_at(place), keys, &|_| false)
+                .is_some_and(is_other)
+    }
+
     /// Where the release of `keys`, one of those down, leads from `place`.
     pub fn let_go(&self, place: &Place, keys: &str) -> Place {
         let mut answer = Answer::nothing_at(place);

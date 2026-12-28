@@ -12,7 +12,7 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
-import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
+import { isOther, otherExit, otherWhile, whyNotOther } from "./anyOtherKey";
 import {
   effectsOf,
   endingsOf,
@@ -174,7 +174,7 @@ const keyThatWouldEnd = (
     (exit) => exit.to === here && exit.from !== here && exit.on !== "command",
   )?.keys;
   return !keys ||
-    keys === OTHER_KEY ||
+    isOther(keys) ||
     stillDown(keysDownAt(editing, from), keys) ||
     exitOn(editing, from, on, keys)
     ? ""
@@ -261,7 +261,11 @@ export const filled = (
   const keys = box
     ? (box.keys ?? "")
     : on === "tap" || on === "press"
-      ? form.keys || keyThatWouldEnd(editing, from, on)
+      ? // Any other key only where it can be: the draft may be of before.
+        (!isOther(form.keys) ||
+        [null, "taken"].includes(whyNotOther(editing, from, on))
+          ? form.keys
+          : "") || keyThatWouldEnd(editing, from, on)
       : (
           possible.find((key) => key.keys === form.keys) ??
           open(on) ??
@@ -296,6 +300,12 @@ export const filled = (
   const endings = endingsOf(editing, phase);
   const end = endings.find((one) => one.id === form.backDoes) ?? endings[0];
   const backs = waysBackTo(editing);
+  /** The key of the new state's way out: any other one only where the state
+   * records, so that then none is proposed. */
+  const backKeys =
+    [form.backKeys, keys].find(
+      (one) => one !== "" && (!isOther(one) || otherWhile(phase)),
+    ) ?? "";
   return {
     on,
     keys,
@@ -304,7 +314,7 @@ export const filled = (
     down: left,
     to,
     back: {
-      keys: form.backKeys || keys,
+      keys: backKeys,
       does: end ? withEarlier(end, form.backEarlier) : null,
       to: backs.includes(form.backTo) ? form.backTo : goesOnAt(backs),
     },
@@ -435,7 +445,8 @@ const exit = (
 });
 
 /** A tap as it is stored: `keys` go down out of each of `starts` into
- * `pressed`, and up again to `to`. */
+ * `pressed`, and up again to `to`. Any other key leads there by its press,
+ * since nobody hears it go up (`anyOtherKey.ts`). */
 export const tapping = (
   starts: WorkflowTarget[],
   keys: string,
@@ -443,6 +454,7 @@ export const tapping = (
   to: WorkflowTarget,
   does: Effect | null,
 ): WorkflowEdit[] => {
+  if (isOther(keys)) return starts.map((from) => otherExit(from, to, does));
   const at = (on: "press" | "release") => (TAP_ACTS_ON === on ? does : null);
   return [
     ...starts.map((from) => exit(from, "press", keys, pressed, at("press"))),
@@ -487,6 +499,8 @@ export const addingOf = (
 ): WorkflowEdit | null => {
   const now = filled(editing, from, form, asked);
   if (!now.keys || impossible(editing, from, form, asked)) return null;
+  // The new state's way out waits for its key too.
+  if (now.to === NEW && now.down.length === 0 && !now.back.keys) return null;
   const starts = from.map((circle) => ({ circle }));
   const to = target(now.to);
   const edits =
@@ -535,10 +549,11 @@ export const changingOf = (
 ): WorkflowEdit | null => {
   const now = filled(editing, from, form, { changed });
   if (impossible(editing, from, form, { changed })) return null;
+  if (now.to === NEW && now.down.length === 0 && !now.back.keys) return null;
   const does = { ...changed, does: now.does };
   const to = target(now.to);
   return several([
-    ...(now.on === "tap"
+    ...(now.on === "tap" && !isOther(now.keys)
       ? [
           ...doingNow(does, { new: 1 }),
           exit({ new: 1 }, "release", now.keys, to, null),

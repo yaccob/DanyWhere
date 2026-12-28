@@ -2986,7 +2986,7 @@
         "press": "press {{key}}",
         "release": "release {{key}}",
         "hold": "hold {{key}}",
-        "otherKey": "press another key",
+        "otherKey": "press any other key",
         "busy": "Drawing the diagram …"
       },
       "steps": {
@@ -3609,6 +3609,14 @@
           "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
           "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
           "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of."
+        },
+        "anyOther": {
+          "name": "any other key",
+          "means": "Every key that has no box of its own in this state, alone or with {{shift}}. It doesn't reach the app in front.",
+          "onlyTap": "Any other key can only be tapped: DanyWhere doesn't hear when it is let go of.",
+          "onlyRecording": "Any other key works only in a state where a recording runs and shows. Elsewhere you couldn't type anything any more.",
+          "taken": "Any other key already has its box in this state.",
+          "between": "More can happen here while the key is held down. Any other key can only be tapped."
         }
       },
       "addHere": {

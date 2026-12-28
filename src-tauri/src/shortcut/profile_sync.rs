@@ -600,6 +600,19 @@ pub(crate) struct Following {
     aside: Vec<String>,
 }
 
+/// The ids of `bindings` for the log; of the keys taken only as any other key
+/// how many, since the last of them there is the one somebody pressed.
+fn in_the_log(bindings: &[ShortcutBinding]) -> Vec<String> {
+    let is_other =
+        |one: &&ShortcutBinding| danywhere_core::workflow::decide::is_binding_of_other(&one.id);
+    let (others, named): (Vec<_>, Vec<_>) = bindings.iter().partition(is_other);
+    let mut ids: Vec<String> = named.into_iter().map(|one| one.id.clone()).collect();
+    if !others.is_empty() {
+        ids.push(format!("{} other keys", others.len()));
+    }
+    ids
+}
+
 /// How bindings are registered, by their ids (`by_state::how`).
 pub type Hows = BTreeMap<String, How>;
 
@@ -676,8 +689,8 @@ impl Following {
         log::debug!(
             "Shortcuts for {}: unregistering {:?}, registering {:?}",
             target.label,
-            plan.unregister.iter().map(|b| &b.id).collect::<Vec<_>>(),
-            plan.register.iter().map(|b| &b.id).collect::<Vec<_>>()
+            in_the_log(&plan.unregister),
+            in_the_log(&plan.register)
         );
         // By the rules a key pressed right after another may already mean
         // something: what stands in nobody's way is registered first.
@@ -713,6 +726,10 @@ impl Following {
         let how = |id: &String| how.get(id).copied().unwrap_or_default();
         let as_said = |binding: &ShortcutBinding| how(&binding.id);
         let report = register_all_as(backend, bindings, as_said, |binding, err| {
+            // One key fewer that counts as any other; the system keeps some.
+            if danywhere_core::workflow::decide::is_binding_of_other(&binding.id) {
+                return log::debug!("Not taken as another key: {}", binding.current_binding);
+            }
             log::warn!(
                 "Couldn't register {} ({}): {err}",
                 binding.id,

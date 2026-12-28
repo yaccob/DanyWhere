@@ -5,7 +5,7 @@
  * refusal's code, `Refused`).
  */
 import type { Told } from "@/bindings";
-import type { T } from "@/lib/workflowDiagram/fromView";
+import { OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { LayerName } from "@/lib/shortcutRefusal";
 import { storeLayerName } from "../end-keys/keyRefLabel";
@@ -124,8 +124,13 @@ export const refusalSentence = (
     case "end-not-on-linux":
       // The core says it on Linux alone, so the key is written as there.
       return r("endNotOnLinux", {
-        keys: formatKeyCombination(rest, "linux", t),
+        keys:
+          rest === OTHER_KEY
+            ? t("settings.workflow.possible.anyOther.name")
+            : formatKeyCombination(rest, "linux", t),
       });
+    case "other-key-not-here":
+      return t("settings.workflow.possible.anyOther.onlyRecording");
     case "key-still-down":
     case "key-already-held":
     case "rest-with-key-down":

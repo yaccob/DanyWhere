@@ -2986,7 +2986,7 @@
         "press": "naciśnij {{key}}",
         "release": "puść {{key}}",
         "hold": "przytrzymaj {{key}}",
-        "otherKey": "naciśnij inny klawisz",
+        "otherKey": "naciśnij dowolny inny klawisz",
         "busy": "Rysowanie diagramu …"
       },
       "steps": {
@@ -3609,6 +3609,14 @@
           "keyStillDown": "Nie zapisano: {{keys}} jest już w tamtym stanie wciśnięty i nie da się go tam nacisnąć jeszcze raz. Najpierw trzeba go puścić.",
           "keyAlreadyHeld": "Nie zapisano: czas przytrzymania {{keys}} już w tamtym stanie minął. Tam można go już tylko puścić.",
           "restWithKeyDown": "Nie zapisano: spoczynek zaczyna się dopiero po puszczeniu {{keys}}. Poprowadź wyjście najpierw do stanu, w którym jest on puszczany."
+        },
+        "anyOther": {
+          "name": "dowolny inny klawisz",
+          "means": "Każdy klawisz, który w tym stanie nie ma własnego pola, sam lub z {{shift}}. Nie dociera do aplikacji na pierwszym planie.",
+          "onlyTap": "Dowolny inny klawisz można tylko krótko nacisnąć: DanyWhere nie wie, kiedy zostaje puszczony.",
+          "onlyRecording": "Dowolny inny klawisz działa tylko w stanie, w którym trwa widoczne nagrywanie. Gdzie indziej nie dałoby się już nic pisać.",
+          "taken": "Dowolny inny klawisz ma już swoje pole w tym stanie.",
+          "between": "Tutaj może się zdarzyć coś jeszcze, dopóki klawisz jest wciśnięty. Dowolny inny klawisz można tylko krótko nacisnąć."
         }
       },
       "addHere": {

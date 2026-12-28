@@ -2986,7 +2986,7 @@
         "press": "pritisni {{key}}",
         "release": "spusti {{key}}",
         "hold": "pridrži {{key}}",
-        "otherKey": "pritisni drugo tipko",
+        "otherKey": "pritisni katero koli drugo tipko",
         "busy": "Rišem diagram …"
       },
       "steps": {
@@ -3609,6 +3609,14 @@
           "keyStillDown": "Ni shranjeno: {{keys}} je v tistem stanju že pritisnjena in je tam ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
           "keyAlreadyHeld": "Ni shranjeno: čas držanja tipke {{keys}} je v tistem stanju že minil. Tam jo je mogoče samo še spustiti.",
           "restWithKeyDown": "Ni shranjeno: mirovanje se začne šele, ko je {{keys}} spuščena. Izhod najprej spelji v stanje, v katerem se spusti."
+        },
+        "anyOther": {
+          "name": "katera koli druga tipka",
+          "means": "Vsaka tipka, ki v tem stanju nima svojega okvirja, sama ali s {{shift}}. Do aplikacije v ospredju ne pride.",
+          "onlyTap": "Katero koli drugo tipko je mogoče le na kratko pritisniti: DanyWhere ne izve, kdaj jo spustiš.",
+          "onlyRecording": "Katera koli druga tipka deluje le v stanju, v katerem vidno teče snemanje. Drugje ne bi mogel ničesar več natipkati.",
+          "taken": "Katera koli druga tipka v tem stanju že ima svoj okvir.",
+          "between": "Tu se lahko zgodi še kaj, dokler je tipka pritisnjena. Katero koli drugo tipko je mogoče le na kratko pritisniti."
         }
       },
       "addHere": {
