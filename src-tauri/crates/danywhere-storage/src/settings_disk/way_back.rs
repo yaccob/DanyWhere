@@ -71,6 +71,27 @@ fn in_use(settings: &AppSettings, layer: &str) -> (Workflow, Vec<Exit>) {
     (page, kept.made.workflow.exits)
 }
 
+/// What is [`in_use`], with the circles that wait for a release numbered in the
+/// order the exits lead to them; every other keeps its number.
+fn waiting_in_order((mut page, mut runs): (Workflow, Vec<Exit>)) -> (Workflow, Vec<Exit>) {
+    let marked = page.extra[COMPLETE].as_array().unwrap().iter();
+    let mut free: Vec<u32> = marked.map(|one| one.as_u64().unwrap() as u32).collect();
+    free.sort_unstable();
+    let mut left = free.clone().into_iter();
+    let mut numbers = std::collections::BTreeMap::new();
+    for exit in page.exits.iter().filter(|exit| free.contains(&exit.to)) {
+        numbers
+            .entry(exit.to)
+            .or_insert_with(|| left.next().unwrap());
+    }
+    for exit in page.exits.iter_mut().chain(&mut runs) {
+        for circle in [&mut exit.from, &mut exit.to] {
+            *circle = numbers.get(circle).copied().unwrap_or(*circle);
+        }
+    }
+    (page, runs)
+}
+
 /// Whether each layer's workflow is complete in the settings file.
 fn complete_in_file(folder: &TempDir) -> [bool; 2] {
     let file = std::fs::read(folder.path().join("settings_store.json")).unwrap();
@@ -82,8 +103,19 @@ fn complete_in_file(folder: &TempDir) -> [bool; 2] {
     })
 }
 
+/// As on each system, whichever the test runs on: their factory's keys differ.
 #[test]
 fn what_the_rules_stored_the_coordinator_reads_and_stores_as_its_own() {
+    use danywhere_core::append_text::KeyPlatform::{Linux, Macos, Windows};
+    for platform in [Macos, Windows, Linux] {
+        settings::on_system(platform, || {
+            println!("on {platform:?}");
+            stored_by_the_rules_and_read_by_the_coordinator();
+        });
+    }
+}
+
+fn stored_by_the_rules_and_read_by_the_coordinator() {
     // The same person, once with the rules deciding first, once never.
     let folders = [Rules, Coordinator].map(|who| {
         let folder = TempDir::new().unwrap();
@@ -121,11 +153,13 @@ fn what_the_rules_stored_the_coordinator_reads_and_stores_as_its_own() {
     assert_eq!(back[1].0.hold_ms, 700);
     assert_eq!(complete_in_file(&folders[0]), [true, false]);
 
-    // And the rules, deciding again, have both complete.
+    // And the rules, deciding again, have both complete. The circles that wait
+    // for a release got their numbers from the factory's picture in the one,
+    // and as the next free ones in the other: that alone may differ.
     let again = folders.each_ref().map(|folder| {
         run(folder, Rules, |disk| {
             let settings = settings::load(disk);
-            LAYERS.map(|layer| in_use(&settings, layer))
+            LAYERS.map(|layer| waiting_in_order(in_use(&settings, layer)))
         })
     });
     assert_eq!(again[0], again[1]);
