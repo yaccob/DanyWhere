@@ -6,9 +6,9 @@
 //! - [`HeldKey`] keeps the keys of the profile a recording began in while
 //!   the key that holds it means nothing in the one in front
 //!   (`app_ports::held_key`);
-//! - the keyboard reports a key to whoever has it registered, holds back a
-//!   hold shortcut's press on macOS as handy-keys does, and reports nothing
-//!   of a key taken off while it was down;
+//! - the keyboard reports a key to whoever has it registered as it goes down,
+//!   holds back a hold shortcut's press on macOS as handy-keys does, and
+//!   reports nothing of a key taken off while it was down;
 //! - the microphone is the recorder's: open from a start on until a stop, a
 //!   discard or any cancel, whatever the coordinator takes it to be.
 //!
@@ -531,7 +531,16 @@ impl Today {
     }
 
     fn tap_through(&mut self, keys: &str, phase: TapThroughPhase) {
-        if let Some(binding) = self.registered_on(keys) {
+        self.tap_through_of(self.registered_on(keys), keys, phase);
+    }
+
+    fn tap_through_of(
+        &mut self,
+        binding: Option<ShortcutBinding>,
+        keys: &str,
+        phase: TapThroughPhase,
+    ) {
+        if let Some(binding) = binding {
             let mut input = self.input(binding.id, keys, phase == TapThroughPhase::Pressed);
             input.hold_threshold = Duration::ZERO;
             self.command(Command::TapThrough { input, phase });
@@ -579,14 +588,18 @@ impl Today {
 
     fn press(&mut self, keys: &str) {
         self.down.retain(|down| down.keys != keys);
-        self.another_key();
+        // The library looks the combination up as it goes down (handy-keys'
+        // `tap_key`): what the app registers once it hears that this press gave
+        // back one held back comes too late for it.
         let binding = self.registered_on(keys);
         let holds_back = |binding| self.side.app.holds_back(binding);
         let back_ms = binding.as_ref().and_then(holds_back);
+        // A recording that shows pauses the holding back.
+        let paused = self.side.app.recording;
+        self.another_key();
         let press = match (&binding, back_ms) {
             (None, _) => Press::Theirs,
-            // A recording that shows pauses the holding back.
-            (_, Some(_)) if self.side.app.recording => Press::Held,
+            (_, Some(_)) if paused => Press::Held,
             (_, Some(_)) => Press::Back,
             (_, None) => Press::Plain,
         };
@@ -598,10 +611,10 @@ impl Today {
         });
         match (press, binding) {
             (Press::Plain, Some(binding)) => self.edge(&binding, keys, true),
-            (Press::Back, _) => self.tap_through(keys, TapThroughPhase::Pressed),
-            (Press::Held, _) => {
-                self.tap_through(keys, TapThroughPhase::Pressed);
-                self.tap_through(keys, TapThroughPhase::Held);
+            (Press::Back, binding) => self.tap_through_of(binding, keys, TapThroughPhase::Pressed),
+            (Press::Held, binding) => {
+                self.tap_through_of(binding.clone(), keys, TapThroughPhase::Pressed);
+                self.tap_through_of(binding, keys, TapThroughPhase::Held);
             }
             _ => self.side.sees(Seen::ToApp(keys.to_string())),
         }
@@ -916,5 +929,34 @@ impl Flow for Today {
         let app = &mut self.side.app;
         let kept = app.kept();
         app.standing.circle_of(&kept)
+    }
+}
+
+/// What isn't registered as it goes down is the app's in front, also where the
+/// press gives back a key held back and is registered right after it.
+#[test]
+fn a_key_registered_only_after_its_press_is_the_app_s_in_front() {
+    use crate::append_text::KeyPlatform::Macos;
+    use crate::settings::KeyboardImplementation::HandyKeys;
+    let setup = super::setups::secret(Macos, HandyKeys);
+    let start = "ctrl+space".to_string();
+    for (was_registered, comes) in [
+        (true, Seen::Begins(Recorded::Text)),
+        (false, Seen::ToApp(start.clone())),
+    ] {
+        let mut flow = Today::begin(&setup).by_rules(&setup);
+        flow.happens(&What::Press("ctrl+x".to_string()));
+        assert_eq!(flow.stands().records, Some(Recorded::Secret));
+        if !was_registered {
+            let others = |one: &mut ShortcutBinding| one.current_binding != start;
+            flow.side.app.registered.retain(|_, one| others(one));
+        }
+        flow.seen();
+        flow.until(90);
+        flow.happens(&What::Press(start.clone()));
+        let seen: Vec<Seen> = flow.seen().into_iter().map(|(_, seen)| seen).collect();
+        let given_back = Seen::ToApp("ctrl+x".to_string());
+        assert_eq!(seen, [Seen::Dropped, given_back, comes]);
+        assert!(flow.registered_on(&start).is_some(), "it is by now");
     }
 }
