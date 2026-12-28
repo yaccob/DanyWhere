@@ -153,7 +153,7 @@ fn renumbered(workflow: &Workflow, numbers: &BTreeMap<u32, u32>) -> Workflow {
 
 /// Whether `a` and `b` are the same exit by exit but for the numbers of their
 /// circles.
-pub(super) fn same_but_for_numbers(a: &Workflow, b: &Workflow) -> bool {
+pub(crate) fn same_but_for_numbers(a: &Workflow, b: &Workflow) -> bool {
     if a.exits.len() != b.exits.len() {
         return false;
     }
