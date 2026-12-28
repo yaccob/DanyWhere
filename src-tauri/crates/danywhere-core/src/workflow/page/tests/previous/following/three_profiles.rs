@@ -212,8 +212,9 @@ impl Run {
         self.found.entry(kind.to_string()).or_insert((0, detail)).0 += 1;
     }
 
-    /// The layers the window asks about before `planned`: whose changed
-    /// workflow goes, and which follow the defaults' from then on.
+    /// The layers the window asks about before `planned`, or brings back with
+    /// its undo: whose changed workflow goes, takes the change or keeps its
+    /// lists, and which follow the defaults' from then on.
     fn asked(&self, planned: PlannedChange) -> Asked {
         let kept = crate::settings::kept_workflows(&self.memory);
         let asked = replaced_by(
@@ -223,7 +224,7 @@ impl Run {
             platform(),
         );
         Asked {
-            replaced: asked.layers,
+            replaced: [asked.layers, asked.carried, asked.holds].concat(),
             follows: asked.follows.into_iter().map(|one| one.profile).collect(),
         }
     }
@@ -520,10 +521,14 @@ impl Run {
                     fields: fields.clone(),
                 };
                 asked = self.asked(planned);
-                crate::settings::update(&self.memory, |settings| {
+                let result = crate::settings::update(&self.memory, |settings| {
                     crate::profile_layers::reset_values(settings, &id, &fields)
-                })
-                .unwrap();
+                });
+                if let Err(code) = result {
+                    assert!(code.starts_with(crate::workflow::stored::STAYS), "{code}");
+                    said += &format!(" refused {code}");
+                    kind = "refused";
+                }
             }
         }
         *self
@@ -701,7 +706,7 @@ fn no_step_takes_or_gives_a_workflow_nobody_was_asked_about() {
     // Each a run of its own; 16 and 26 once found a profile that followed
     // though nobody was asked. Those of 19 kinds also give back everything of
     // one kind a profile holds: 2 and 16 once found one that lost more with
-    // it unasked, and in 11 nothing more goes.
+    // it unasked, in 11 nothing more goes, and in 8 the window asks.
     let of = [
         (1, 16),
         (2, 16),
@@ -710,6 +715,7 @@ fn no_step_takes_or_gives_a_workflow_nobody_was_asked_about() {
         (2, 19),
         (11, 19),
         (16, 19),
+        (8, 19),
     ];
     let runs: Vec<Run> = std::thread::scope(|scope| {
         let runs = of.map(|(seed, kinds)| scope.spawn(move || one(seed, kinds)));

@@ -76,8 +76,14 @@ pub(super) fn difference(before: &AllHeld, now: &AllHeld) -> Vec<String> {
         if was == is {
             continue;
         }
+        let (then, values) = (&was.rest["values"], &is.rest["values"]);
+        let fields = then.as_object().unwrap().iter();
+        let others: Vec<String> = fields
+            .filter(|(field, value)| values[*field] != **value)
+            .map(|(field, value)| format!("{field}: {value} -> {}", values[field]))
+            .collect();
         found.push(format!(
-            "{id}: own {} -> {}, entries {} -> {}, by the lists {:?} -> {:?}, check {} -> {}, same workflow {}",
+            "{id}: {others:?}, own {} -> {}, entries {} -> {}, by the lists {:?} -> {:?}, check {} -> {}, same workflow {}",
             was.rest["own"],
             is.rest["own"],
             was.rest["own_entries"],

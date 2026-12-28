@@ -615,7 +615,7 @@ impl LayerChange<'_> {
     /// elsewhere isn't kept, so it takes no other state's place, nor is a
     /// workflow a person changed whose keys alone such a change renames
     /// ([`super::keep_changed`]); one it changes otherwise is kept once too.
-    fn keep_from_elsewhere(&self, layer: &mut KeptLayer, left: Left) -> (Whose, bool) {
+    fn keep_from_elsewhere(&self, layer: &mut KeptLayer, mut left: Left) -> (Whose, bool) {
         let whose = left.state.whose.unwrap_or(Whose::Chosen);
         let changed = |settings: &AppSettings| {
             holds_own(settings, self.id)
@@ -624,6 +624,14 @@ impl LayerChange<'_> {
         let both = changed(self.before) && changed(self.now);
         if both && self.but_the_keys(self.before) == self.but_the_keys(self.now) {
             return (whose, left.made_anew);
+        }
+        if both {
+            let once = |kept: &StateBefore| kept.extra.contains_key(FROM_ELSEWHERE);
+            if layer.before.first().is_some_and(once) {
+                return (whose, left.made_anew);
+            }
+            let extra = &mut left.state.extra;
+            extra.insert(FROM_ELSEWHERE.to_string(), Value::Bool(true));
         }
         let first = layer.before.first();
         // Back at what the person left, by a change that is no undo: it
@@ -638,14 +646,14 @@ impl LayerChange<'_> {
                 };
                 same && same_beside_workflow(&kept, &left.undo)
             });
+        let left_anew = left.made_anew;
         if !left.made_anew && !kept_already {
             layer.before.insert(0, left.state);
             whose::keep_few(&mut layer.before);
         }
         match back {
             // Still theirs, with what the change elsewhere says in it.
-            None if both => (whose, true),
-            Some(whose) if both => (whose, false),
+            _ if both => (whose, left_anew),
             // One a person changed is gone, and what came in its place is
             // DanyWhere's, also where it is what they had before that one.
             _ if changed(self.before) => (Whose::Chosen, true),
@@ -655,6 +663,10 @@ impl LayerChange<'_> {
         }
     }
 }
+
+/// The mark of a state kept because a change elsewhere went into the workflow
+/// the person had drawn: the next such one keeps none.
+const FROM_ELSEWHERE: &str = "from_elsewhere";
 
 /// The kept layer of a profile that follows the defaults' workflow, as
 /// [`settle`] keeps one that has something to bring back.

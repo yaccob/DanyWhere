@@ -470,11 +470,11 @@ fn a_mode_held_in_a_profile_that_follows_a_changed_workflow_keeps_it_there() {
     assert_eq!(exits_on_f5(&after, FOLLOWS), exits_on_f5(&before, FOLLOWS));
 }
 
-/// Post-processing set up without anybody to ask has defaults that never
-/// post-process do so on request, also beside a changed workflow, which
-/// stays.
+/// Post-processing set up without anybody to ask leaves defaults that
+/// never post-process as they are where another mode would go into their
+/// changed workflow.
 #[test]
-fn a_setup_nobody_asked_for_leaves_a_changed_workflow() {
+fn a_setup_nobody_asked_for_leaves_a_changed_workflow_and_its_mode() {
     let memory = with_a_second_end();
     crate::settings::update(&memory, |settings| {
         let never = serde_json::to_value(PostProcessMode::Never).unwrap();
@@ -498,22 +498,17 @@ fn a_setup_nobody_asked_for_leaves_a_changed_workflow() {
         crate::post_process_setup::make_usable_unasked(&mut settings).unwrap();
         layer(&settings, DEFAULT_PROFILE_ID).post_process_mode
     };
-    assert_eq!(mode_after(&changed), PostProcessMode::WithInstructionKey);
+    assert_eq!(mode_after(&changed), PostProcessMode::Never);
     assert_eq!(mode_after(&unchanged), PostProcessMode::WithInstructionKey);
     crate::settings::update(&memory, |settings| {
         crate::post_process_setup::make_usable_unasked(settings)
     })
     .unwrap();
     let after = crate::settings::load(&memory);
-    // But for the ends that are asked to post-process.
-    let drawn = |settings: &AppSettings| {
-        let mut workflow = workflow_of(&layer(settings, DEFAULT_PROFILE_ID));
-        for exit in &mut workflow.exits {
-            exit.steps.retain(|step| step.action != Action::PostProcess);
-        }
-        crate::workflow::edit::bare(&workflow)
-    };
-    assert_eq!(drawn(&after), drawn(&changed));
+    assert_eq!(
+        of_layer(&after, DEFAULT_PROFILE_ID),
+        of_layer(&changed, DEFAULT_PROFILE_ID)
+    );
     let set_up = replaced_by(
         &changed,
         None,

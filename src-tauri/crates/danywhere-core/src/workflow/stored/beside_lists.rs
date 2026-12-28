@@ -376,15 +376,7 @@ impl Change {
                     profile.values.workflow = Some(kept);
                     told.holds.push(id);
                 }
-                other => {
-                    if std::env::var_os("ZZ").is_some() {
-                        let now = settings.profiles[index].clone();
-                        let then = before.profiles.iter().find(|then| then.id == now.id).unwrap();
-                        let of = |p: &Profile| serde_json::json!([p.values.start_keys, p.values.hold_keys, p.values.end_keys, p.values.instruction_keys, p.values.post_process_mode, p.own, p.own_entries]);
-                        eprintln!("ZZ {} THEN {}\nZZ NOW {}", match other { Some(Stays::Carried(_)) => "carried", Some(Stays::Not) => "not", _ => "another" }, of(then), of(&now));
-                    }
-                    told.blocked.push(id)
-                }
+                _ => told.blocked.push(id),
             }
         }
     }
@@ -545,6 +537,12 @@ impl ReplacedWorkflows {
     pub fn is_empty(&self) -> bool {
         self.layers.is_empty() && self.follows.is_empty() && self.blocked.is_empty()
     }
+
+    /// Whether every workflow a person changed stays as it is, and nothing
+    /// says otherwise.
+    pub fn leaves_every_drawing(&self) -> bool {
+        self.is_empty() && self.carried.is_empty() && self.holds.is_empty()
+    }
 }
 
 /// The layers whose changed workflow `change` replaces in `settings`,
@@ -559,6 +557,31 @@ pub fn replaced_by(
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> ReplacedWorkflows {
     replaced_by_steps(settings, platform, changes, std::iter::once(change))
+}
+
+/// Whether the shortcuts profile `id`'s changed workflow stands beside come in
+/// another order in `after`: an end of its own on the key of one the defaults
+/// got takes that one's place, and a command from outside ends as the first.
+fn reordered(before: &AppSettings, after: &AppSettings, id: &str) -> bool {
+    let ids = |settings: &AppSettings| -> Option<Vec<Vec<String>>> {
+        let mut profiles = settings.profiles.iter();
+        let values = &profiles.find(|profile| profile.id == id)?.values;
+        let changed = values.workflow.as_ref().is_some_and(|w| !lossless(w));
+        let values = serde_json::to_value(values).ok().filter(|_| changed)?;
+        let ids = |list: &&str| {
+            let entries = values[*list].as_array().into_iter().flatten();
+            let ids = entries.filter_map(|entry| entry["id"].as_str().map(str::to_string));
+            ids.collect()
+        };
+        Some(LISTS.iter().map(ids).collect())
+    };
+    let Some((was, is)) = ids(before).zip(ids(after)) else {
+        return false;
+    };
+    was.iter().zip(&is).any(|(was, is)| {
+        let stay = was.iter().filter(|id| is.contains(id));
+        !stay.eq(is.iter().filter(|id| was.contains(id)))
+    })
 }
 
 /// `made`, `before` with a change in it, as `settings::update` stores it.
@@ -616,6 +639,7 @@ where
     let goes = |id: &str| {
         let kept = told.carried.iter().chain(&told.holds);
         layers.iter().chain(kept).any(|layer| layer == id)
+            || reordered(settings, &after, id)
             || follows.iter().any(|one| one.profile == id)
     };
     let nothing =

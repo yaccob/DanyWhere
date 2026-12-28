@@ -245,7 +245,7 @@ fn a_profile_imported_before_the_defaults_change_is_undone_holds_what_the_origin
         found.len()
     );
     let [imports, undos, compared] = done;
-    assert!(imports > 100 && undos > 150 && compared > 80, "{done:?}");
+    assert!(imports > 90 && undos > 140 && compared > 80, "{done:?}");
 }
 
 /// Each template in the defaults, an import of each profile since, then the

@@ -833,8 +833,20 @@ fn planned(id: &str, field: &str, value: Value) -> crate::workflow::planned::Pla
 /// change was made and whoever it reached.
 #[test]
 fn one_undo_brings_each_of_these_changes_back() {
+    // Keys every system's lists take: Linux wants an end on the start key and
+    // a hold on the instruction key.
+    let mut keys = users_keys();
+    keys.hold_keys.truncate(2);
+    let beside = |id: &str, shortcut: &str| EndKey {
+        id: id.to_string(),
+        shortcut: shortcut.to_string(),
+        ..EndKey::default()
+    };
+    keys.end_keys.push(beside("start_ends", "ctrl+space"));
+    keys.hold_keys.push(beside("hold_tab", "tab"));
     for (at, change, read) in PLACES {
-        let memory = drawn(at, WithInstructionKey, true);
+        let memory = with_these(keys.clone(), WithInstructionKey, true);
+        draw(&memory, at);
         let values = serde_json::to_value(layer(&crate::settings::load(&memory), change)).unwrap();
         let mut fewer = values["end_keys"].clone();
         fewer
