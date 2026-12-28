@@ -16,14 +16,14 @@
 //! stand in no picture, and come back unasked with a later change. For the same reason one that stood in no picture before (the press
 //! of a key that was down there) goes where it would come to stand in one.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use super::{check, prune, CheckContext, Edit, Problem, Refused};
 use crate::workflow::diagram::diagram;
 use crate::workflow::impossible::{impossible, REST_WITH_KEY};
 use crate::workflow::keys::same_key;
-use crate::workflow::keys_at::keys_at;
-use crate::workflow::model::{Exit, On, Workflow, OTHER_KEY, REST};
+use crate::workflow::model::{On, Workflow, REST};
+use crate::workflow::walk::Walk;
 
 /// Whether `edit` only takes boxes away.
 pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
@@ -91,23 +91,10 @@ fn is_to_be_continued(
     // has nothing to do with this branch.
     let mut on_the_way = changed.clone();
     on_the_way.exits.retain(|exit| exit.to != REST);
-    let states = keys_at(&on_the_way);
-    // The walk forgets a key nothing waits for, and nothing waits yet in a
-    // state that has only begun: what is down in it, the way there says.
-    let brings_one = |exit: &Exit| match exit.on {
-        On::Press => exit.keys.as_deref().map(str::trim) != Some(OTHER_KEY),
-        On::Time => true,
-        _ => states
-            .iter()
-            .filter(|state| state.circle == exit.from)
-            .flat_map(|state| &state.down)
-            .any(|key| key.always && !same_key(&key.keys, exit.keys.as_deref().unwrap_or(""))),
-    };
     let is_begun = |circle: u32| {
-        let mut into = changed.exits.iter().filter(|exit| exit.to == circle);
         !known.contains(&circle)
             && changed.exits_from(circle).next().is_none()
-            && into.any(brings_one)
+            && a_key_is_down(&on_the_way, circle)
     };
     let (mut seen, mut open) = (HashSet::from([*circle]), vec![*circle]);
     while let Some(from) = open.pop() {
@@ -118,6 +105,24 @@ fn is_to_be_continued(
         open.extend(further.filter(|to| seen.insert(*to)));
     }
     false
+}
+
+/// Whether a key is down in `circle`: one was held into it, or can be on some
+/// way there. Asked for each key by itself: a walk
+/// forgets one nothing waits for, and in a state that has only begun nothing
+/// waits yet.
+fn a_key_is_down(workflow: &Workflow, circle: u32) -> bool {
+    let mut into = workflow.exits.iter().filter(|exit| exit.to == circle);
+    if into.any(|exit| exit.on == On::Time) {
+        return true;
+    }
+    let presses = workflow.exits.iter().filter(|exit| exit.on == On::Press);
+    let keys: BTreeSet<&str> = presses.filter_map(|exit| exit.keys.as_deref()).collect();
+    keys.into_iter().any(|keys| {
+        let walk = Walk::of_key(workflow, keys);
+        let mut there = walk.states.iter().filter(|state| state.circle == circle);
+        there.any(|state| state.held.iter().any(|(held, _)| same_key(held, keys)))
+    })
 }
 
 /// Takes out of `changed`, which `edit` made of `workflow`, every exit that
