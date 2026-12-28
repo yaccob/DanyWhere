@@ -291,28 +291,38 @@ fn a_dictation_that_met_a_profile_without_the_command_ends_back_in_its_own() {
     });
 }
 
-/// Where no key comes to DanyWhere, the page keeps every recording a way to
-/// its end: taking the last command out of it is refused.
+/// Where no key comes to DanyWhere, the commands that end a recording may be
+/// taken away as every box may: the recording is offered then, and "Cancel"
+/// in the tray's menu ends it.
 #[test]
-fn without_keys_the_page_keeps_a_command_that_ends_each_recording() {
+fn without_keys_the_commands_that_end_a_recording_go_too() {
     everywhere(|platform, library, system| {
         if library != KeyboardImplementation::None {
             return;
         }
         let settings = factory(platform, library);
-        let boxes = exits(&settings, platform);
-        let ends = |exit: &&Exit| exit.on == On::Command && exit.from != REST;
-        let removed = |exit: &Exit| Edit::RemoveExit {
-            exit: exit.id.clone(),
-        };
-        let edits: Vec<Edit> = boxes.iter().filter(ends).map(removed).collect();
+        let page = crate::workflow::page::editing(
+            &settings,
+            &crate::profile_layers::Scope::Defaults,
+            platform,
+        )
+        .unwrap();
+        let ends = page.exits.into_iter();
+        let ends = ends.filter(|exit| exit.on == "command" && exit.from != REST);
+        let edits: Vec<Edit> = ends
+            .map(|exit| Edit::RemoveExit { exit: exit.id })
+            .collect();
+        assert!(!edits.is_empty(), "{system}");
         let mut changed = settings.clone();
         let edit = Edit::Several { edits };
         let said = stored::edit_layer(&mut changed, DEFAULT_PROFILE_ID, &edit, platform);
-        assert!(
-            said.is_err(),
-            "{system}: a recording without an end is taken"
-        );
+        assert!(said.is_ok(), "{system}: {said:?}");
+        stored::settle(&mut changed, platform, None);
+        let mut desk = Desk::new(&changed, platform, library);
+        desk.commanded(TOGGLE);
+        assert!(desk.records(), "{system}: it starts");
+        desk.escape();
+        assert!(!desk.records(), "{system}: and is cancelled");
     });
 }
 

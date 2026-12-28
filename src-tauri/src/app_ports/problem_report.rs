@@ -230,6 +230,8 @@ fn selected_model(
     if id.is_empty() {
         return None;
     }
+    // The report's line of the place says where it runs.
+    let id = danywhere_core::model_choice::model_of(id);
     let models = app.try_state::<Arc<ModelManager>>();
     let info = models.as_ref().and_then(|models| models.get_model_info(id));
     let own_file = info.as_ref().is_some_and(|info| info.is_custom);

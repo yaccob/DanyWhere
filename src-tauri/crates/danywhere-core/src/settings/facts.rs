@@ -82,6 +82,10 @@ pub fn system_reads_selection() -> bool {
 }
 
 pub(super) fn system_facts() -> &'static SystemFacts {
+    #[cfg(any(test, feature = "test-support"))]
+    if let Some(facts) = testing::on_this_thread() {
+        return facts;
+    }
     static UNSET: SystemFacts = SystemFacts {
         locale: None,
         languages: Vec::new(),
@@ -93,4 +97,52 @@ pub(super) fn system_facts() -> &'static SystemFacts {
         selection_on_request: None,
     };
     SYSTEM_FACTS.get().unwrap_or(&UNSET)
+}
+
+/// Another system for one test: the way the app changes the settings
+/// (`settings::update`) asks here which one it runs on.
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing {
+    use std::cell::Cell;
+
+    use super::{KeyPlatform, SystemFacts};
+
+    thread_local!(static ON: Cell<Option<&'static SystemFacts>> = const { Cell::new(None) });
+
+    pub(super) fn on_this_thread() -> Option<&'static SystemFacts> {
+        ON.get()
+    }
+
+    /// Runs `check` on this thread as it is on `platform`, whichever system
+    /// the test runs on.
+    pub fn on_system<T>(platform: KeyPlatform, check: impl FnOnce() -> T) -> T {
+        const fn facts(platform: KeyPlatform) -> SystemFacts {
+            SystemFacts {
+                locale: None,
+                languages: Vec::new(),
+                platform: Some(platform),
+                apple_intelligence: false,
+                local_model: None,
+                app_version: None,
+                overlay_layer_shell: false,
+                selection_on_request: None,
+            }
+        }
+        static MACOS: SystemFacts = facts(KeyPlatform::Macos);
+        static WINDOWS: SystemFacts = facts(KeyPlatform::Windows);
+        static LINUX: SystemFacts = facts(KeyPlatform::Linux);
+        // As before after a test that panics, too.
+        struct Back(Option<&'static SystemFacts>);
+        impl Drop for Back {
+            fn drop(&mut self) {
+                ON.set(self.0);
+            }
+        }
+        let _back = Back(ON.replace(Some(match platform {
+            KeyPlatform::Macos => &MACOS,
+            KeyPlatform::Windows => &WINDOWS,
+            KeyPlatform::Linux => &LINUX,
+        })));
+        check()
+    }
 }

@@ -17,6 +17,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { useOnboardingStore } from "@/components/onboarding/onboardingStore";
 import { callsOf, emitEvent, err, mockCommand } from "./bindings-mock";
 import { settingsWith } from "./fixtures";
+import { withSizes } from "./layout";
 import { press, renderPage } from "./render";
 import { switchTestLanguage } from "./i18n";
 import { putBack } from "./putBack";
@@ -226,6 +227,16 @@ describe("what a test leaves the next one", () => {
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
     expect(new Date().getFullYear()).toBeGreaterThan(2001);
+  });
+
+  test("the sizes given to elements are gone", async () => {
+    withSizes({ div: { clientWidth: 420, width: 420 } });
+    const element = document.createElement("div");
+    expect(element.clientWidth).toBe(420);
+    await putBack();
+
+    expect(element.clientWidth).toBe(0);
+    expect(element.getBoundingClientRect().width).toBe(0);
   });
 
   test("the language, the system and the stand-ins' answers go back", async () => {

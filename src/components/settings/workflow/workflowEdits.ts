@@ -6,7 +6,7 @@
  */
 import type { Told } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
+import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { LayerName } from "@/lib/shortcutRefusal";
 import { storeLayerName } from "../end-keys/keyRefLabel";
 
@@ -91,6 +91,7 @@ export const refusalSentence = (
   code: string,
   t: T,
   inDefaults: boolean,
+  os: OSType,
   layerName: LayerName = storeLayerName(t),
 ): string => {
   const kind = code.split(":")[0];
@@ -124,6 +125,12 @@ export const refusalSentence = (
       return r("endNotOnLinux", {
         keys: formatKeyCombination(rest, "linux", t),
       });
+    case "key-still-down":
+    case "key-already-held":
+    case "rest-with-key-down":
+      return t(`settings.workflow.possible.refused.${camel(kind)}`, {
+        keys: formatKeyCombination(rest, os, t),
+      });
     case "exit-not-found":
     case "circle-not-found":
     case "key-not-found":
@@ -138,14 +145,79 @@ export const refusalSentence = (
   }
 };
 
-/** What the page says after a change that went in. */
-export const toldSentence = (told: Told, t: T): string => {
-  switch (told.kind) {
-    case "changed":
-      return t("settings.workflow.edit.told.changed");
-    case "unchanged":
-      return t("settings.workflow.edit.told.unchanged");
-    case "removed_with":
-      return t("settings.workflow.edit.told.removedWith");
+/** What the page says of a change. */
+export interface Said {
+  text: string;
+  /** The end of `text` that is read whatever the room: how to take back what
+   * went along unasked. */
+  end?: string;
+}
+
+/** Stands for the list while a sentence is parted at it. */
+const LIST = "\u0000";
+
+/** How many exits that went with a change are named. */
+const NAMED_AT_MOST = 4;
+
+/** What went with a change, or left the picture, in words, as it stood before:
+ * each state with how many boxes it had, and the exits of states that stay. */
+export interface Along {
+  states: { name: string; boxes: number }[];
+  exits: string[];
+}
+
+/** `along` as one list. */
+const listOf = (along: Along, t: T, language: string): string => {
+  const boxes = (count: number) =>
+    t("settings.workflow.stand.boxes", { count });
+  const exits = [...new Set(along.exits)];
+  return new Intl.ListFormat(language, { type: "conjunction" }).format([
+    ...along.states.map(({ name, boxes: count }) =>
+      count ? `${name} (${boxes(count)})` : name,
+    ),
+    // A whole branch is no list anybody reads.
+    ...(exits.length > NAMED_AT_MOST
+      ? [boxes(exits.length)]
+      : exits.map((text) => t("settings.workflow.possible.quoted", { text }))),
+  ]);
+};
+
+/** What the page says after a change that went in; `named`: these circles and
+ * exits in words, as they stood before it. */
+export const toldSentence = (
+  told: Told,
+  t: T,
+  language: string,
+  named: (circles: number[], exits: string[]) => Along,
+): Said => {
+  const e = (name: string, values?: Record<string, string>) =>
+    t(`settings.workflow.edit.told.${name}`, values);
+  if (told.kind !== "removed_with") return { text: e(told.kind) };
+  const isAny = ({ states, exits }: Along) => states.length + exits.length > 0;
+  const gone = named(told.circles, told.exits);
+  const unseen = named(told.by_command.circles, told.by_command.exits);
+  if (!isAny(gone) && !isAny(unseen)) {
+    // Only what the picture didn't show.
+    const text = e("removedWith");
+    return { text, end: text };
   }
+  const why =
+    !gone.states.length && gone.exits.length <= NAMED_AT_MOST
+      ? t("settings.workflow.possible.removedWith", { exits: LIST })
+      : e("wentWith", { what: LIST });
+  const [before, after] = why.split(LIST);
+  // Without the full stop that ends the list's sentence.
+  const end = after.replace(/^[.。।]\s*/u, "");
+  const text = [
+    isAny(gone)
+      ? before +
+        listOf(gone, t, language) +
+        after.slice(0, after.length - end.length).trimEnd()
+      : e("changed"),
+    isAny(unseen) && e("onlyByCommand", { what: listOf(unseen, t, language) }),
+    end,
+  ];
+  // Chinese and Japanese set no space behind a full stop.
+  const all = text.filter(Boolean).join(" ").replace(/。 /g, "。");
+  return { text: all, end };
 };

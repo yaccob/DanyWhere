@@ -99,9 +99,9 @@ fn cases() -> Vec<Case> {
     // end on its cancel.
     let memory = fresh();
     with_profile(&memory);
+    own_end_in_profile(&memory, "f7");
     let end = press_end(&page_of(&memory, &Scope::Defaults));
     change(&memory, &Scope::Defaults, end_on(&end, "ctrl+f10")).unwrap();
-    own_end_in_profile(&memory, "f7");
     let exit_on = |memory: &MemoryFile, scope: &Scope, keys: &str| {
         let mut exits = page_of(memory, scope).exits.into_iter();
         let exit = exits.find(|exit| exit.keys.as_deref() == Some(keys));

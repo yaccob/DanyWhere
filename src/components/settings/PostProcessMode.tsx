@@ -1,9 +1,12 @@
-import React from "react";
+import React, { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { PostProcessMode } from "@/bindings";
+import { commands, type PostProcessMode } from "@/bindings";
 import { serverModelInUse } from "@/lib/postProcessSetup/serverModel";
 import { useSettings } from "../../hooks/useSettings";
-import { useSettingRowOverride } from "./profiles/scope/SettingsScope";
+import {
+  useSettingRowOverride,
+  useSettingsScope,
+} from "./profiles/scope/SettingsScope";
 import { ScopedSetting } from "./profiles/scope/ScopedSetting";
 import { InfoTooltip, SettingsGroup } from "@/components/ui";
 
@@ -26,6 +29,30 @@ export const usePostProcessMode = (): {
   return { mode, name };
 };
 
+/** The choices the page's workflow can't take, since the person changed it:
+ * they are made in its boxes. */
+const useNotFitting = (): PostProcessMode[] => {
+  const scope = useSettingsScope();
+  const { settings } = useSettings();
+  const [modes, setModes] = useState<PostProcessMode[]>([]);
+  const scopeKey = scope && JSON.stringify(scope);
+  useEffect(() => {
+    if (scopeKey === null) return;
+    let shown = true;
+    // A choice made all the same is turned down with the same sentence.
+    void commands
+      .getPostProcessModesNotFitting(JSON.parse(scopeKey))
+      .then((answer) => {
+        if (shown) setModes(answer.status === "ok" ? answer.data : []);
+      })
+      .catch(() => {});
+    return () => {
+      shown = false;
+    };
+  }, [scopeKey, settings]);
+  return modes;
+};
+
 /**
  * DanyWhere: when a dictation is post-processed, per profile (qa
  * 2026-11-26_1841, decision: variant b; 2026-11-26_1810, "Schnittstelle
@@ -43,9 +70,11 @@ export const usePostProcessMode = (): {
  * profile's name and its buttons, as `SettingContainer` does. While a
  * model of a DanyWhere server's own post-processes (`serverModelInUse`),
  * the sentence says that the server does it (`mode.serverHints`).
+ * A choice that a workflow the person changed can't take isn't offered, and a
+ * sentence says where it is made instead (`useNotFitting`).
  */
 export const PostProcessModeSetting: React.FC = React.memo(() => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { settings, updateSetting, isUpdating } = useSettings();
   const override = useSettingRowOverride();
   // DanyWhere (user, 2026-12-08, "93: a"): while a model of a DanyWhere
@@ -54,6 +83,8 @@ export const PostProcessModeSetting: React.FC = React.memo(() => {
   const hints = serverModelInUse(settings) === null ? "hints" : "serverHints";
   const { mode, name: hintKey } = usePostProcessMode();
   const busy = isUpdating("post_process_mode");
+  const notFitting = useNotFitting();
+  const staysId = useId();
 
   const buttons = (
     <div
@@ -68,11 +99,14 @@ export const PostProcessModeSetting: React.FC = React.memo(() => {
             key={value}
             type="button"
             aria-pressed={chosen}
-            disabled={busy}
+            aria-describedby={
+              !chosen && notFitting.includes(value) ? staysId : undefined
+            }
+            disabled={busy || (!chosen && notFitting.includes(value))}
             onClick={() => {
               if (!chosen) void updateSetting("post_process_mode", value);
             }}
-            className={`rounded-md px-3 py-1 text-sm transition-colors cursor-pointer disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${
+            className={`rounded-md px-3 py-1 text-sm transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${
               chosen
                 ? "bg-background-ui font-medium text-on-accent shadow-sm"
                 : "text-ink-2 hover:bg-background hover:text-text"
@@ -85,11 +119,42 @@ export const PostProcessModeSetting: React.FC = React.memo(() => {
     </div>
   );
 
+  const others = MODES.filter(
+    ([value]) => value !== mode && notFitting.includes(value),
+  );
+  // "Never" takes no spoken instruction; for any other the boxes say it.
+  const named = others.filter(([value]) => value !== "never");
+  const stays = others.length > 0 && (
+    <p id={staysId} className="m-0 text-xs text-pretty text-ink-3">
+      {[
+        ...(others.length > named.length
+          ? [t("settings.workflow.stays.never")]
+          : []),
+        ...(named.length > 0
+          ? [
+              t("settings.workflow.stays.modes", {
+                modes: new Intl.ListFormat(i18n.language, {
+                  type: "conjunction",
+                }).format(
+                  named.map(([, key]) =>
+                    t(`settings.postProcessing.mode.options.${key}`),
+                  ),
+                ),
+              }),
+            ]
+          : []),
+      ].join(" ")}
+    </p>
+  );
+
   if (override) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 min-h-10 py-1">
-        <div className="min-w-0 text-sm">{override.title}</div>
-        {buttons}
+      <div className="py-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-h-8">
+          <div className="min-w-0 text-sm">{override.title}</div>
+          {buttons}
+        </div>
+        {stays}
       </div>
     );
   }
@@ -99,6 +164,7 @@ export const PostProcessModeSetting: React.FC = React.memo(() => {
       <p className="m-0 text-xs text-pretty text-ink-3">
         {t(`settings.postProcessing.mode.${hints}.${hintKey}`)}
       </p>
+      {stays}
     </div>
   );
 });
