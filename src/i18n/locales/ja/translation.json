@@ -2997,6 +2997,8 @@
         "startInstruction": "指示録音を開始",
         "finishInstruction": "指示録音を完了",
         "postProcess": "後処理",
+        "withInstruction": "指示付きで",
+        "withPrompt": "「{{prompt}}」で",
         "withEarlier": "以前の音声入力を含める",
         "withoutEarlier": "以前の音声入力を含めない",
         "insert": "挿入",
