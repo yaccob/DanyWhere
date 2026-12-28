@@ -572,7 +572,7 @@ impl<'w> Ways<'w> {
             };
             match rules().after(&exit.on, is).filter(|_| can) {
                 Some(_) if exit.on == On::Press => {
-                    take(exit, state.held_with(name, self.pressed_by(exit)), told);
+                    take(way, state.held_with(name, self.pressed_by(exit)), told);
                 }
                 Some(after) => {
                     if exit.on == On::Release {

@@ -10,22 +10,22 @@ use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
 
-const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
-const LIBRARIES: [KeyboardImplementation; 2] = [
+pub(super) const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
+pub(super) const LIBRARIES: [KeyboardImplementation; 2] = [
     KeyboardImplementation::HandyKeys,
     KeyboardImplementation::Tauri,
 ];
 const DEFAULTS: Scope = Scope::Defaults;
 
 /// The page on `platform` with a new installation's settings.
-struct Page {
+pub(super) struct Page {
     settings: AppSettings,
     scope: Scope,
     platform: KeyPlatform,
 }
 
 impl Page {
-    fn new(platform: KeyPlatform, library: KeyboardImplementation) -> Self {
+    pub(super) fn new(platform: KeyPlatform, library: KeyboardImplementation) -> Self {
         let facts = SystemFacts {
             platform: Some(platform),
             ..SystemFacts::default()
@@ -40,7 +40,7 @@ impl Page {
         }
     }
 
-    fn reads(&self) -> WorkflowEditing {
+    pub(super) fn reads(&self) -> WorkflowEditing {
         editing(&self.settings, &self.scope, self.platform).unwrap()
     }
 
@@ -50,12 +50,12 @@ impl Page {
         Ok(done)
     }
 
-    fn made(&mut self, change: Value) -> WorkflowEdited {
+    pub(super) fn made(&mut self, change: Value) -> WorkflowEdited {
         self.make(&change)
             .unwrap_or_else(|code| panic!("{change}: {code}"))
     }
 
-    fn remove(&mut self, exit: &str) -> Result<WorkflowEdited, String> {
+    pub(super) fn remove(&mut self, exit: &str) -> Result<WorkflowEdited, String> {
         self.make(&json!({ "op": "remove_exit", "exit": exit }))
     }
 
