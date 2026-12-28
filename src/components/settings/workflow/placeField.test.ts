@@ -310,6 +310,47 @@ check("a box out of sight comes in only where it wasn't clicked", () => {
   assert.deepEqual([dx, dy], [0, 0]);
 });
 
+check(
+  "what was just added comes in sight beside the field, as much of it as has room",
+  () => {
+    const branch = (long: number, x: number, y: number) =>
+      [long, long / 2, 90].map((width) => at(x, y, width));
+    for (const long of [200, 330, 600, 1500])
+      for (let x = -300; x < 1000; x += 130)
+        for (let y = -200; y < 640; y += 90) {
+          const rooms = branch(long, x, y);
+          const box = rooms[2];
+          const placed = placeField({
+            box,
+            field: FIELD,
+            frame: FRAME,
+            stays: "whole",
+            bring: true,
+            branch: rooms,
+          });
+          const { field } = lies(placed, box);
+          const where = `${long} long at ${x} ${y}`;
+          assert.ok(within(field), where);
+          // 600 has room above or below the field, 1500 only its half's half.
+          const shown = rooms.filter((room) => {
+            const there = { ...room, x: x + placed.dx, y: y + placed.dy };
+            return within(there) && !meet(field, there);
+          });
+          assert.equal(shown.length, long === 1500 ? 1 : 3, where);
+        }
+    // In sight beside the field already, nothing moves.
+    const { dx, dy } = placeField({
+      box: at(20, 20),
+      field: FIELD,
+      frame: FRAME,
+      stays: "whole",
+      bring: true,
+      branch: branch(300, 20, 20),
+    });
+    assert.deepEqual([dx, dy], [0, 0]);
+  },
+);
+
 check("free room goes before a place over what leads on", () => {
   const box = at(200, 60);
   // What comes next lies right of the box and below it.

@@ -1,0 +1,247 @@
+//! The app around the coordinator at a [`super::Desk`]: the settings, the
+//! workflows and the shortcuts registered, by the functions the app's own
+//! passes ask (`shortcut::profile_sync`).
+
+use super::*;
+use crate::workflow::during_recording;
+use crate::workflow::registration::by_state::{alike, how, keep_how, with_way_out, How};
+use crate::workflow::registration::{keep_held, library_takes, registered_now, with_held};
+
+/// The app around the coordinator, as `coordinator_effects` and
+/// `shortcut::profile_sync` are: it keeps the settings, the workflows and
+/// what is registered.
+#[derive(Clone)]
+pub struct App {
+    pub settings: AppSettings,
+    /// The profile whose keys apply, none for the defaults.
+    pub layer: Option<String>,
+    /// The one in front, and the key that may keep the other's keys.
+    pub front: Option<String>,
+    pub holds: super::super::side_by_side::today::Holds,
+    pub platform: KeyPlatform,
+    pub library: KeyboardImplementation,
+    /// Another app holds the keys (macOS Secure Input): the shortcuts come
+    /// through the system's (`profile_sync::shadows_in`).
+    pub locked: bool,
+    /// The workflow of each layer asked for, until the settings change.
+    pub fresh: BTreeMap<String, Arc<Kept>>,
+    /// What each of them is with the system's shortcuts, kept as long.
+    pub through_system: Vec<(Arc<Kept>, Arc<Kept>)>,
+    pub followed: Option<Followed>,
+    pub standing: Standing,
+    pub registered: BTreeMap<String, ShortcutBinding>,
+    /// How each of them is, where the run by the rules says it.
+    pub how: BTreeMap<String, How>,
+    pub recording: bool,
+    /// The shortcuts follow the lists though the run by the rules decides, as
+    /// before it said what it needs.
+    pub by_lists: bool,
+    /// Whether the microphone opens.
+    pub opens: bool,
+    pub did: Vec<String>,
+    /// The bindings each pass took off and registered.
+    pub passes: Vec<(Vec<String>, Vec<String>)>,
+    /// The thread's next question or deed of this name panics.
+    pub breaks: Option<&'static str>,
+    /// Everything it was told, each at its moment (`by_rules/told_tests.rs`).
+    pub told: super::super::beside_the_rules::told::Told,
+}
+
+impl App {
+    /// At rest, the defaults' keys registered.
+    pub fn new(
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
+        let mut app = Self {
+            settings: settings.clone(),
+            layer: None,
+            front: None,
+            holds: Default::default(),
+            platform,
+            library,
+            locked: false,
+            fresh: BTreeMap::new(),
+            through_system: Vec::new(),
+            followed: None,
+            standing: Standing::default(),
+            registered: BTreeMap::new(),
+            how: BTreeMap::new(),
+            recording: false,
+            by_lists: false,
+            opens: true,
+            did: Vec::new(),
+            passes: Vec::new(),
+            breaks: None,
+            told: Default::default(),
+        };
+        app.sync();
+        app
+    }
+
+    pub fn keys(&self) -> AppSettings {
+        let profile = self.layer.as_ref().map(|id| {
+            self.settings
+                .profiles
+                .iter()
+                .find(|one| one.id == *id)
+                .unwrap()
+        });
+        crate::app_profiles::with_values(&self.settings, profile.map(|one| &one.values))
+    }
+
+    /// The system and the library the shortcuts come through.
+    pub fn machine(&self) -> (KeyPlatform, KeyboardImplementation) {
+        let through = if self.locked {
+            KeyboardImplementation::Tauri
+        } else {
+            self.library
+        };
+        (self.platform, through)
+    }
+
+    /// For how long the library holds a press of `binding` back from the app
+    /// in front, where it does.
+    pub fn holds_back(&self, binding: &ShortcutBinding) -> Option<u64> {
+        let (platform, library) = self.machine();
+        match self.how.get(&binding.id).copied().unwrap_or_default() {
+            How::HeldBack(ms) => Some(ms),
+            How::AtOnce => None,
+            How::ByName => {
+                let keys = &binding.current_binding;
+                let how = key_registration(&binding.id, keys, platform, library);
+                (how == KeyRegistration::TapThrough).then_some(HOLD_MS)
+            }
+        }
+    }
+
+    /// `combo` as it is reported: the system's shortcuts know no side.
+    pub fn comes_as(&self, combo: &str) -> String {
+        if self.locked {
+            widened(combo)
+        } else {
+            combo.to_string()
+        }
+    }
+
+    pub fn layer_name(&self) -> String {
+        let default = || DEFAULT_PROFILE_ID.to_string();
+        self.layer.clone().unwrap_or_else(default)
+    }
+
+    /// The workflow whose keys apply (`profile_sync::keys_meant`).
+    pub fn kept(&mut self) -> Arc<Kept> {
+        let layer = self.layer_name();
+        if !self.fresh.contains_key(&layer) {
+            let of = KeptWorkflows::default().of(&self.keys(), self.platform, self.library);
+            self.fresh.insert(layer.clone(), of);
+        }
+        during_recording(self.followed.as_ref(), &layer, self.fresh[&layer].clone())
+    }
+
+    /// One pass of the shortcuts (`profile_sync::pass`).
+    pub fn sync(&mut self) {
+        let kept = self.kept();
+        let mut keys = self.keys();
+        kept.values.apply_to(&mut keys);
+        let standing = match self.by_lists {
+            true => self.standing.clone().without_keys(),
+            false => self.standing.clone(),
+        };
+        let starting = crate::start_keys::bindings_to_register(&keys.start_keys, &keys.hold_keys);
+        let (platform, library) = self.machine();
+        let kept = if self.locked {
+            let mut known = self.through_system.iter();
+            let made = known.find(|(of, _)| Arc::ptr_eq(of, &kept));
+            let made = made.map(|(_, made)| made.clone());
+            made.unwrap_or_else(|| {
+                let made = KeptWorkflows::default().of(&keys, platform, library);
+                self.through_system.push((kept, made.clone()));
+                made
+            })
+        } else {
+            kept
+        };
+        let wanted = registered_now(
+            starting,
+            &keys,
+            self.recording,
+            standing.at(&kept),
+            platform,
+            library,
+            &kept,
+        );
+        let by_state = standing.keys();
+        let wanted = if self.locked && by_state.is_some() {
+            match self.recording {
+                true => with_way_out(wanted, &kept.values, &kept, platform, library),
+                false => wanted,
+            }
+        } else if self.locked {
+            with_held(
+                &kept.values,
+                &kept.made,
+                wanted,
+                &standing.held,
+                platform,
+                library,
+            )
+        } else {
+            wanted
+        };
+        let wanted = keep_held(&self.registered, wanted, &standing.held);
+        let mut now = how(&wanted, by_state, platform, library);
+        keep_how(&self.registered, &self.how, &standing.held, &mut now);
+        let mut taken: Vec<String> = Vec::new();
+        let wanted: BTreeMap<_, _> = wanted
+            .into_iter()
+            .map(|(id, mut binding)| {
+                if self.locked {
+                    binding.current_binding = widened(&binding.current_binding);
+                }
+                (id, binding)
+            })
+            .filter(|(id, binding)| {
+                let keys = &binding.current_binding;
+                // A second one on the same keys is refused as already in use.
+                let free = !self.locked || !taken.contains(keys);
+                taken.push(keys.clone());
+                free && key_registration(id, keys, platform, library).registers()
+                    && library_takes(keys, library)
+            })
+            .collect();
+        let keys_of = |of: &BTreeMap<String, ShortcutBinding>, id: &String| {
+            of.get(id).map(|one| one.current_binding.clone())
+        };
+        let same_how = |id: &String| {
+            let how = |of: &BTreeMap<String, How>| of.get(id).copied().unwrap_or_default();
+            let binding = wanted.get(id);
+            binding.is_none_or(|one| alike(one, how(&self.how), how(&now), platform, library))
+        };
+        let differs =
+            |id: &&String| keys_of(&self.registered, id) != keys_of(&wanted, id) || !same_how(id);
+        let off: Vec<String> = self.registered.keys().filter(differs).cloned().collect();
+        let on: Vec<String> = wanted.keys().filter(differs).cloned().collect();
+        if !off.is_empty() || !on.is_empty() {
+            self.passes.push((off, on));
+        }
+        self.registered = wanted;
+        self.how = now;
+        for one in self.registered.values() {
+            let twice = self
+                .registered
+                .values()
+                .filter(|other| identical_press(&other.current_binding, &one.current_binding))
+                .count();
+            assert_eq!(twice, 1, "{} is registered twice", one.current_binding);
+        }
+    }
+}
+
+/// `keys` as the fallback asks the system for them while another app holds
+/// the keys, and as they come then: either side
+/// (`secure_input::plan_fallback_binding`).
+fn widened(keys: &str) -> String {
+    keys.replace("_left", "").replace("_right", "")
+}

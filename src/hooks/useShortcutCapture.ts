@@ -13,6 +13,7 @@ import {
   beginKeyCapture,
   captureInstead,
   inCaptureTurn,
+  keepKeys,
 } from "@/lib/keyCapture";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import {
@@ -394,10 +395,9 @@ export const useShortcutCapture = (
   useEffect(() => {
     if (!capturing) return;
     const over = beginKeyCapture();
-    const take = (e: KeyboardEvent) => e.preventDefault();
-    window.addEventListener("keydown", take, true);
+    const free = keepKeys();
     return () => {
-      window.removeEventListener("keydown", take, true);
+      free();
       over();
     };
   }, [capturing]);
@@ -504,12 +504,12 @@ export const useShortcutCapture = (
       );
       commit(sorted.join("+"));
     };
-    window.addEventListener("keydown", onDown);
-    window.addEventListener("keyup", onUp);
+    window.addEventListener("keydown", onDown, true);
+    window.addEventListener("keyup", onUp, true);
     return () => {
       over = true;
-      window.removeEventListener("keydown", onDown);
-      window.removeEventListener("keyup", onUp);
+      window.removeEventListener("keydown", onDown, true);
+      window.removeEventListener("keyup", onUp, true);
     };
   }, [capturing, handyKeys, commit, refuse, escapeCancels, osType, round]);
 

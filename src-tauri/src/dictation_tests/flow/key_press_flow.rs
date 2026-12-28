@@ -87,7 +87,8 @@ fn a_dictation_that_does_not_finish_in_time_says_how_far_it_came_on_a_slow_machi
 /// test looks; it ends once the provider goes.
 fn says_how_far_it_came(script: Script) {
     let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut settings = post_process_settings(&format!("http://{}", silent.local_addr().unwrap()));
+    let provider = format!("http://{}", silent.local_addr().unwrap());
+    let mut settings = with_two_ends(post_process_settings(&provider));
     settings.post_process_timeout_secs = 60;
     settings
         .end_keys
@@ -98,7 +99,7 @@ fn says_how_far_it_came(script: Script) {
     let ports = FakePorts::new(script);
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
-    coordinator.finish_with_end_key(POST_PROCESS_ID);
+    second_end_press(&coordinator);
     let request = accept_within(&silent, Duration::from_secs(60), &ports);
     let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         ports.expect_finished(Duration::from_millis(100), "the test's own words");
@@ -165,7 +166,7 @@ fn an_end_shortcuts_prompt_goes_to_the_post_processing_as_its_instruction() {
     // instruction's place, beside the profile's prompts.
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let ports = FakePorts::new(Script::default());
-    let mut settings = post_process_settings(&url);
+    let mut settings = with_two_ends(post_process_settings(&url));
     settings
         .post_process_prompts
         .push(danywhere_core::settings::LLMPrompt {
@@ -182,7 +183,7 @@ fn an_end_shortcuts_prompt_goes_to_the_post_processing_as_its_instruction() {
     end.prompt_id = "prompt_1797000000001".to_string();
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
-    coordinator.finish_with_end_key(POST_PROCESS_ID);
+    second_end_press(&coordinator);
     ports.expect_finished(Duration::from_secs(10), "");
 
     let events = ports.take_events();
@@ -210,7 +211,7 @@ fn a_profile_that_always_post_processes_post_processes_an_end_shortcuts_dictatio
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let ports = FakePorts::new(Script::default());
     let mut settings = with_end(
-        post_process_settings(&url),
+        with_two_ends(post_process_settings(&url)),
         POST_PROCESS_ID,
         " (sent)",
         false,
@@ -218,7 +219,7 @@ fn a_profile_that_always_post_processes_post_processes_an_end_shortcuts_dictatio
     settings.post_process_mode = danywhere_core::settings::PostProcessMode::Always;
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
-    coordinator.finish_with_end_key(POST_PROCESS_ID);
+    second_end_press(&coordinator);
     ports.expect_finished(Duration::from_secs(10), "");
 
     let events = ports.take_events();
@@ -250,7 +251,7 @@ fn never_post_processing_no_shortcut_post_processes() {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED), ("200 OK", POLISHED)]);
     let mut settings = with_end(
         with_end(
-            post_process_settings(&url),
+            with_two_ends(post_process_settings(&url)),
             POST_PROCESS_ID,
             " (sent)",
             false,
@@ -271,7 +272,7 @@ fn never_post_processing_no_shortcut_post_processes() {
     let ports = FakePorts::new(Script::default());
     let coordinator = coordinator_with(&ports, settings.clone());
     toggle_press(&coordinator);
-    coordinator.finish_with_end_key(POST_PROCESS_ID);
+    second_end_press(&coordinator);
     ports.expect_finished(Duration::from_secs(10), "");
     let by_end_key = ports.take_events();
 
