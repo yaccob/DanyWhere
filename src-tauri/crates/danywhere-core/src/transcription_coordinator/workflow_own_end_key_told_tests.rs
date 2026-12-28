@@ -26,7 +26,7 @@ fn through_the_fallback(
     settings: &AppSettings,
 ) -> (BTreeMap<String, ShortcutBinding>, Vec<String>) {
     let (platform, library) = LOCKED;
-    let kept = KeptWorkflows::default().of(settings, platform, library);
+    let kept = workflow_for(false, settings, platform, library);
     let starting =
         crate::start_keys::bindings_to_register(&settings.start_keys, &settings.hold_keys);
     let wanted = registered_now(starting, settings, true, REST, platform, library, &kept);
@@ -253,7 +253,7 @@ fn a_workflow_nobody_changed_has_no_binding_of_a_box() {
                 let mut settings = stored.clone();
                 random_values(&mut numbers, &base).apply_to(&mut settings);
                 let settings = settled(settings, platform);
-                let kept = KeptWorkflows::default().of(&settings, platform, library);
+                let kept = workflow_for(false, &settings, platform, library);
                 let of = |recording| registered(&settings, &kept, platform, library, recording);
                 looked += 1;
                 for one in of(true) {

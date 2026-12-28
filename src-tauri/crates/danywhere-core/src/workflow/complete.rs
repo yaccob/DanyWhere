@@ -18,48 +18,51 @@
 //! One such: another start key pressed while the end key is still down starts
 //! today, and the end key's release has an exit where that leads.
 //!
-//! Which keys are down is what is down on every way into a circle, of the
-//! keys whose release it has an exit for: any other may have gone up. "Any
-//! other key" ([`OTHER_KEY`]) has no release a workflow could name, so it
-//! doesn't count.
+//! Which keys are down in a circle, [`Down`] says.
 //!
-//! The run doesn't know such circles yet: another start key does nothing in
-//! them, and the tray and the overlay would tell of a new circle after every
-//! dictation. Until it carries out the complete workflow, nothing is
-//! completed as it is read ([`WHEN_READ`]).
+//! The coordinator doesn't know such circles: another start key does nothing
+//! in them, and the tray and the overlay would tell of a new circle after
+//! every dictation. So a workflow is completed as it is read only where the
+//! run by the rules decides the dictations ([`switched_on`]), which carries
+//! out the complete one: what the page, the checks and the picture have is
+//! what runs.
+//!
+//! Where the coordinator decides, a file's complete workflow is read as it
+//! was before ([`changing::older`]): the way back.
 //!
 //! A workflow is completed once: what [`COMPLETE`] marks stays as it is, or a
 //! release a person took away would be back with the next read.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
 use super::checks::{check, errors, CheckContext};
-use super::keys::{normalized, release_of_keys, Keys, Up};
-use super::model::{Action, Exit, Extra, On, Workflow, OTHER_KEY, REST};
+use super::down::{named, names, Down, Held};
+use super::keys::{release_of_keys, Keys, Up};
+use super::model::{Exit, Extra, On, Workflow, REST};
 use super::walk::Walk;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
+use crate::transcription_coordinator::DecidedBy;
 
 /// The field that says a workflow was completed, with the numbers of the
 /// circles that were made for it.
 pub const COMPLETE: &str = "complete";
 
-/// The one switch: whether a workflow is completed as it is read, and those
-/// the lists and the templates make with it. Off until the run carries out
-/// the complete workflow (`transcription_coordinator/workflow_waiting_tests.rs`
-/// says what is missing).
-const WHEN_READ: bool = false;
-
 /// With more keys than a hand holds down an exit stays as it is.
 const MOST_DOWN: usize = 6;
 
-/// `workflow` as it is used once read: complete, and marked so; as it is
-/// where it is marked already, and while [`WHEN_READ`] is off.
+/// `workflow` as it is used once read. Where the rules decide
+/// ([`switched_on`]): complete, and marked so; as it is where it is marked
+/// already. Where the coordinator decides: as it is, and one marked without
+/// what completing made ([`changing::older`]).
 pub fn whole(workflow: &Workflow) -> Workflow {
     if is_marked(workflow) {
-        return workflow.clone();
+        return match switched_on() {
+            true => workflow.clone(),
+            false => changing::older(workflow),
+        };
     }
     anew(workflow)
 }
@@ -72,44 +75,70 @@ pub fn anew(workflow: &Workflow) -> Workflow {
     complete(workflow)
 }
 
-/// Whether a workflow is completed as it is read ([`WHEN_READ`]).
+/// Whether a workflow is completed as it is read, and those the lists and the
+/// templates make with it: where the run by the rules decides, as chosen at
+/// the start ([`DecidedBy::chosen`]).
 pub fn switched_on() -> bool {
-    #[cfg(test)]
-    if testing::is_on() {
-        return true;
-    }
-    WHEN_READ
+    DecidedBy::chosen() == DecidedBy::Rules
 }
 
-/// The switch on for one test.
-#[cfg(test)]
-pub(crate) mod testing {
-    use std::cell::Cell;
-
-    thread_local!(static ON: Cell<bool> = const { Cell::new(false) });
-
-    pub(super) fn is_on() -> bool {
-        ON.get()
-    }
+/// The switch on or off for one test, and what tests ask of a complete
+/// workflow.
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing {
+    #[cfg(test)]
+    use super::{DecidedBy, Workflow};
+    use super::{Exit, On, REST};
 
     /// Why `workflow` stays as it was, if it does.
-    pub(crate) fn stays(workflow: &super::Workflow) -> Option<String> {
+    #[cfg(test)]
+    pub(crate) fn stays(workflow: &Workflow) -> Option<String> {
         let kept = super::completed(workflow).err()?;
         Some(format!("{kept:?}"))
     }
 
+    /// Whether `circle` is rest for a test that looks for what leads there:
+    /// rest itself, or a circle that only waits for the keys still down to go
+    /// up before it. So a test finds an end in a complete workflow and in an
+    /// older one alike.
+    pub fn rests(exits: &[Exit], circle: u32) -> bool {
+        let mut out = exits.iter().filter(|exit| exit.from == circle).peekable();
+        circle == REST
+            || out.peek().is_some()
+                && out.all(|exit| {
+                    exit.on == On::Release && exit.steps.is_empty() && rests(exits, exit.to)
+                })
+    }
+
     /// Runs `check` on this thread as it is with the switch on.
-    pub(crate) fn switched_on(check: impl FnOnce()) {
-        // Off again after a test that panics, too.
-        struct Off;
-        impl Drop for Off {
-            fn drop(&mut self) {
-                ON.set(false);
-            }
+    #[cfg(test)]
+    pub(crate) fn switched_on<T>(check: impl FnOnce() -> T) -> T {
+        DecidedBy::Rules.while_it_decides(check)
+    }
+
+    /// Runs `check` on this thread as it is with the switch off.
+    #[cfg(test)]
+    pub(crate) fn switched_off<T>(check: impl FnOnce() -> T) -> T {
+        DecidedBy::Coordinator.while_it_decides(check)
+    }
+
+    /// Whether the files the window's tests read
+    /// (`src/components/settings/workflow/testdata/`,
+    /// `src/lib/workflowDiagram/testdata/`) hold workflows completed as they
+    /// are read. Those files, and the changes recorded in `byHand.json`, name
+    /// states by their numbers, and a complete workflow has more of them. To
+    /// write them with it, say so here first.
+    #[cfg(test)]
+    const FILES_COMPLETE: bool = true;
+
+    /// Runs `check` on this thread with workflows as those files hold them,
+    /// whichever run decides.
+    #[cfg(test)]
+    pub(crate) fn as_in_the_files<T>(check: impl FnOnce() -> T) -> T {
+        match FILES_COMPLETE {
+            true => switched_on(check),
+            false => switched_off(check),
         }
-        let _off = Off;
-        ON.set(true);
-        check();
     }
 }
 
@@ -349,24 +378,6 @@ fn made(workflow: &Workflow) -> Vec<u32> {
     mark.and_then(circles_of).unwrap_or_default()
 }
 
-/// The combination a key that is down was pressed as.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct Pressed {
-    normalized: String,
-    name: String,
-}
-
-/// The keys down, each by its place in [`Down::keys`]: a combination is its
-/// main key, so of two on one key only one is down.
-type Held = BTreeMap<usize, Pressed>;
-
-/// The combinations of `held` in their order.
-fn names(held: &Held) -> Vec<&Pressed> {
-    let mut names: Vec<&Pressed> = held.values().collect();
-    names.sort();
-    names
-}
-
 /// Every set of some of `held`, itself among them, none empty.
 fn parts(held: &Held) -> Vec<Held> {
     (1..1usize << held.len())
@@ -377,109 +388,6 @@ fn parts(held: &Held) -> Vec<Held> {
                 .collect()
         })
         .collect()
-}
-
-/// The keys down in both, one pressed as another combination on the other
-/// way by the first of their names.
-fn in_both(a: &Held, b: &Held) -> Held {
-    a.iter()
-        .filter_map(|(key, pressed)| Some((*key, pressed.min(b.get(key)?).clone())))
-        .collect()
-}
-
-/// The keys that are down in each circle whichever way leads into it.
-struct Down {
-    /// The keys the exits press, each once.
-    keys: Vec<Keys>,
-    in_circle: HashMap<u32, Held>,
-}
-
-impl Down {
-    fn of(workflow: &Workflow) -> Self {
-        let mut keys: Vec<Keys> = Vec::new();
-        for exit in workflow.exits.iter().filter(|exit| exit.on == On::Press) {
-            let read = named(exit).and_then(Keys::of);
-            let new = read.filter(|read| !keys.iter().any(|known| known.same_key(read)));
-            keys.extend(new);
-        }
-        let mut down = Self {
-            keys,
-            in_circle: HashMap::from([(REST, Held::new())]),
-        };
-        let mut open = VecDeque::from([REST]);
-        // Every circle again whenever one of its keys turns out not to be
-        // sure: each has only finitely many to lose.
-        while let Some(circle) = open.pop_front() {
-            for exit in workflow.exits_from(circle) {
-                let Some(mut after) = down.after(exit) else {
-                    continue;
-                };
-                let released: Vec<usize> = workflow
-                    .exits_from(exit.to)
-                    .filter(|exit| exit.on == On::Release)
-                    .filter_map(|exit| down.key(named(exit)?))
-                    .collect();
-                after.retain(|key, _| released.contains(key) && exit.to != REST);
-                let sure = match down.in_circle.get(&exit.to) {
-                    Some(known) => in_both(known, &after),
-                    None => after,
-                };
-                if down.in_circle.get(&exit.to) != Some(&sure) {
-                    down.in_circle.insert(exit.to, sure);
-                    open.push_back(exit.to);
-                }
-            }
-        }
-        down
-    }
-
-    fn key(&self, name: &str) -> Option<usize> {
-        let read = Keys::of(name)?;
-        self.keys.iter().position(|known| known.same_key(&read))
-    }
-
-    /// The keys surely down once `exit` was taken; `None` where nothing leads
-    /// to its circle or it can't happen there.
-    fn after(&self, exit: &Exit) -> Option<Held> {
-        let mut held = self.in_circle.get(&exit.from)?.clone();
-        let name = named(exit).unwrap_or_default();
-        if let Some(key) = self.key(name) {
-            let pressed = Pressed {
-                normalized: normalized(name),
-                name: name.to_string(),
-            };
-            match exit.on {
-                On::Press if held.contains_key(&key) => return None,
-                On::Press => {
-                    held.insert(key, pressed);
-                }
-                On::Time => {
-                    held.entry(key).or_insert(pressed);
-                }
-                On::Release => {
-                    held.remove(&key);
-                }
-                _ => {}
-            }
-        }
-        // Handed on to the app in front, a key is no longer the workflow's.
-        for step in &exit.steps {
-            if step.action == Action::PassKey {
-                if let Some(key) = step.key.as_deref().and_then(|name| self.key(name)) {
-                    held.remove(&key);
-                }
-            }
-        }
-        Some(held)
-    }
-}
-
-/// The combination `exit` waits for; `None` for any other key, a command and
-/// an event this version doesn't know.
-fn named(exit: &Exit) -> Option<&str> {
-    let name = exit.keys.as_deref()?.trim();
-    let of_a_key = matches!(exit.on, On::Press | On::Release | On::Time);
-    (of_a_key && name != OTHER_KEY).then_some(name)
 }
 
 /// The next free ids, `x1`, `x2` and so on, after the highest there is.
@@ -501,6 +409,8 @@ impl Ids {
         format!("x{}", self.last)
     }
 }
+
+pub(crate) mod changing;
 
 #[cfg(test)]
 mod tests;

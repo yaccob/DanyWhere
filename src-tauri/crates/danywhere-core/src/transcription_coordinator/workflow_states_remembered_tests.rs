@@ -21,6 +21,15 @@ enum Key {
     Instructs,
     /// A box records until another key ends it.
     Tapped,
+    /// The same, and letting go of it leads on within that recording.
+    LeadsOn,
+}
+
+impl Key {
+    /// Whether its recording runs on without it, however long it was held.
+    fn needs_no_hold(self) -> bool {
+        matches!(self, Key::Tapped | Key::LeadsOn)
+    }
 }
 
 /// The profile the key is pressed in has it, the other one hasn't; `states`:
@@ -74,6 +83,10 @@ fn settings_with(
             exit(REST_, On::Press, ONLY_HERE, Target::Circle(known.free)),
             &[Action::StartRecording],
         )],
+        Key::LeadsOn => vec![
+            starts(Action::StartRecording),
+            exit(new, On::Release, ONLY_HERE, Target::Circle(known.free)),
+        ],
     };
     let switch = [
         exit(REST_, On::Press, SWITCH, TWO),
@@ -131,7 +144,7 @@ impl Desk {
         if runs_on {
             self.command(Command::Cancel);
         }
-        records && runs_on == (how == Key::Tapped)
+        records && runs_on == how.needs_no_hold()
     }
 }
 
@@ -169,7 +182,13 @@ fn from_each_profile(
         if library == KeyboardImplementation::None {
             return;
         }
-        for key in [Key::Either, Key::Held, Key::Instructs, Key::Tapped] {
+        for key in [
+            Key::Either,
+            Key::Held,
+            Key::Instructs,
+            Key::Tapped,
+            Key::LeadsOn,
+        ] {
             for (here, there) in [(None, Some(WORK)), (Some(WORK), None)] {
                 for states in [(false, false), (true, false), (false, true), (true, true)] {
                     let id = |layer: Option<&'static str>| layer.unwrap_or(DEFAULT_PROFILE_ID);
@@ -241,7 +260,7 @@ fn a_hold_let_go_of_in_another_profile_during_the_work_starts_nothing() {
         }
         desk.busy = false;
         desk.finish();
-        if key == Key::Tapped {
+        if key.needs_no_hold() {
             // A start that needs no hold is one all the same.
             if !desk.records() {
                 wrong.push("the tapped start is gone".to_string());
@@ -269,7 +288,7 @@ fn a_hold_let_go_of_in_another_profile_during_the_work_starts_nothing() {
 #[test]
 fn a_hold_let_go_of_in_another_profile_after_the_work_ends_its_recording() {
     from_each_profile(|(key, remembered), desk, here, there| {
-        if key == Key::Tapped {
+        if key.needs_no_hold() {
             return Vec::new();
         }
         let mut wrong = Vec::new();
@@ -305,7 +324,7 @@ fn a_hold_let_go_of_in_another_profile_after_the_work_ends_its_recording() {
 #[test]
 fn a_remembered_hold_starts_and_ends_what_it_does_at_rest() {
     from_each_profile(|(key, _), desk, _, _| {
-        if key == Key::Tapped {
+        if key.needs_no_hold() {
             return Vec::new();
         }
         desk.press(ONLY_HERE);
@@ -332,7 +351,7 @@ fn a_remembered_hold_starts_and_ends_what_it_does_at_rest() {
 #[test]
 fn a_remembered_hold_ends_with_its_key_though_the_profile_changes_in_it() {
     from_each_profile(|(key, remembered), desk, here, there| {
-        if key == Key::Tapped {
+        if key.needs_no_hold() {
             return Vec::new();
         }
         let mut wrong = Vec::new();
@@ -355,12 +374,12 @@ fn a_remembered_hold_ends_with_its_key_though_the_profile_changes_in_it() {
     });
 }
 
-/// A start and hold key let go of again before its hold time is a tap in
-/// the other profile too: its recording runs on until an end.
+/// A start key let go of again before its hold time is a tap in the other
+/// profile too: its recording runs on until an end.
 #[test]
 fn a_tap_let_go_of_in_another_profile_starts_and_runs_on() {
     from_each_profile(|(key, _), desk, _, there| {
-        if key != Key::Either {
+        if key != Key::Either && !key.needs_no_hold() {
             return Vec::new();
         }
         let mut wrong = Vec::new();
@@ -898,3 +917,90 @@ fn a_remembered_instruction_that_needs_no_hold_starts_however_long_it_was_held()
         }
     });
 }
+
+/// The first start key of the lists where letting go of it only leads on in
+/// its recording, with no hold time in between: remembered, it starts however
+/// long it was down, as it does at rest, and only the same press or its
+/// command again takes it back.
+#[test]
+fn a_remembered_start_that_needs_no_hold_starts_however_long_it_was_held() {
+    let wrong = std::cell::RefCell::new(Vec::new());
+    let count = std::cell::Cell::new(0);
+    let check = |platform: KeyPlatform, library: KeyboardImplementation, name: &str| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let settings = factory(platform, library);
+        let Factory { key, free, .. } = known(&settings, platform);
+        let all = exits(&settings, platform);
+        let pressed = |exit: &&Exit| {
+            exit.from == REST && exit.on == On::Press && exit.keys.as_ref() == Some(&key)
+        };
+        let first = all.iter().find(pressed).expect("its press").id.clone();
+        let new = Target::New(5);
+        let leads_on = vec![
+            exit(new, On::Release, &key, Target::Circle(free)),
+            Edit::SetTarget {
+                exit: first,
+                to: new,
+            },
+        ];
+        let one = edited(&settings, DEFAULT_PROFILE_ID, leads_on, platform);
+        let switch = vec![
+            exit(REST_, On::Press, SWITCH, TWO),
+            exit(TWO, On::Press, SWITCH, REST_),
+        ];
+        let more = edited(&one, DEFAULT_PROFILE_ID, switch, platform);
+        type Then = fn(&mut Desk, &str);
+        let again: [(&str, bool, Then); 4] = [
+            ("nothing else", true, |_, _| ()),
+            ("its command while it is down", false, |desk, key| {
+                desk.commanded(crate::workflow::TOGGLE);
+                desk.release(key);
+            }),
+            ("its command", false, |desk, key| {
+                desk.release(key);
+                desk.commanded(crate::workflow::TOGGLE);
+            }),
+            ("a second press", false, |desk, key| {
+                desk.release(key);
+                desk.press(key);
+            }),
+        ];
+        for (settings, states) in [(&one, false), (&more, true)] {
+            for ms in [HOLD_MS / 3, 3 * HOLD_MS] {
+                for (what, starts, then) in again {
+                    let mut desk = while_one_is_worked_on(settings, platform, library);
+                    assert_eq!(desk.shared.app().kept().has_states(), states, "{name}");
+                    desk.press(&key);
+                    desk.until(desk.now + ms);
+                    then(&mut desk, &key);
+                    if starts {
+                        desk.release(&key);
+                    }
+                    desk.finish();
+                    count.set(count.get() + 1);
+                    let did = desk.did();
+                    if did != vec![STARTS; usize::from(starts)] {
+                        let states = if states { "with" } else { "without" };
+                        wrong.borrow_mut().push(format!(
+                            "{name}, {states} a second state, {ms} ms, then {what}: {did:?}"
+                        ));
+                    }
+                }
+            }
+        }
+    };
+    DecidedBy::Coordinator.while_it_decides(|| everywhere(check));
+    let wrong = wrong.into_inner();
+    assert!(
+        wrong.is_empty(),
+        "{} of {} cases differ:\n{}",
+        wrong.len(),
+        count.get(),
+        wrong.join("\n")
+    );
+}
+
+#[path = "workflow_orders_tests.rs"]
+mod orders;

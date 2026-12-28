@@ -1094,7 +1094,13 @@ describe("Post-Processing on the Server, on the page Server", () => {
       models: [chosen(appId(ULTRA), "server")],
     });
     await renderServer(SET);
-    expect(groups()).toEqual([TITLE, OFFERS, POST_PROCESSING, MODELS]);
+    expect(groups()).toEqual([
+      TITLE,
+      OFFERS,
+      "Dictate With",
+      POST_PROCESSING,
+      MODELS,
+    ]);
     // The page hands it what the backend said of the server.
     expect(groupLine()).toBe(offersModels(GEMMA_NAME));
     expect(picked(WHO).textContent).toContain(HERE);
@@ -1370,6 +1376,7 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(groups()).toEqual([
       "DanyWhere Server",
       "Was er anbietet",
+      "Diktieren mit",
       "Nachbearbeitung auf dem Server",
       "Deine Sprachmodelle",
     ]);
@@ -2098,6 +2105,27 @@ describe("a Sharplight server, on the page Server", () => {
     expect(callsOf("useServerModel")).toEqual([[QWEN]]);
     expect(modelButton(QWEN_NAME).getAttribute("aria-pressed")).toBe("true");
     expect(rowsOf(DICTATE_WITH)).toEqual([ULTRA_NAME, `${QWEN_NAME} (in use)`]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // A server set up later moves nothing chosen for this computer: the page
+  // says so and is the way to the server's model.
+  test("a DanyWhere server's models are there to dictate with too, beside the one chosen for this computer", async () => {
+    const here = `this-computer/${appId(ULTRA)}`;
+    await backend(connected([PREVIEW_MODEL], [ULTRA, "not-in-any-catalog"]), {
+      models: [chosen(here, "chosen_here")],
+    });
+    mockCommand("useServerModel", async (id) => ok(appId(id as string)));
+    useModelStore.getState().setCurrentModel(here);
+    await renderServer({ server_address: "ws://studio.example:8443" });
+    expect(visibleText()).toContain(
+      "this computer transcribes, because the model is chosen for this computer.",
+    );
+    expect(visibleText()).not.toContain("this-computer/");
+    expect(rowsOf(DICTATE_WITH)).toEqual([ULTRA_NAME]);
+    expect(modelButton(ULTRA_NAME).disabled).toBe(false);
+    await press(modelButton(ULTRA_NAME));
+    expect(callsOf("useServerModel")).toEqual([[ULTRA]]);
     expect(rawTextIn()).toEqual([]);
   });
 

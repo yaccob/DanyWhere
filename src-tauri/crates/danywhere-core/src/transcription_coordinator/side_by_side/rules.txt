@@ -1,0 +1,1117 @@
+# What today's flow does, as src-tauri/crates/danywhere-core/src/transcription_coordinator/side_by_side/
+# plays it; its tests write this file anew with DANYWHERE_WRITE_SEQUENCES=1.
+# A paragraph per sequence: its events, each with its moment in ms, what
+# followed it, in brackets what is shown and in which state the workflow is,
+# and the keys taken from the app in front, both only where they changed.
+# "from part": from which of the four parts of the new flow on it has to come
+# out alike.
+# 111 ways of workflow/tests/rules_cases.json. "the rules": where they say that
+# something else is recorded after an event. Not played:
+# - secret, way 8: the microphone breaks off
+# - secret, way 10: the microphone breaks off
+# - secret-without-release: the page refuses it, breaks:no-way-to-rest
+# - secret-and-another-key: the page refuses it, breaks:no-way-to-rest
+# - while-f9-is-down, way 4: the microphone breaks off
+
+option-space-and-back, way 1, option-space-and-back on macos with handy-keys
+  from part 1
+    90 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space
+   180 release alt+space         => nothing
+   270 press alt+space           => [nothing]; keys: alt+space ctrl+space
+   360 release alt+space         => nothing
+
+option-space-and-back, way 2, option-space-and-back on macos with handy-keys
+  from part 4
+    90 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space
+   180 release alt+space         => nothing
+   270 press alt+space           => [nothing]; keys: alt+space ctrl+space
+   360 to rest                   => nothing
+
+option-space-and-back, way 3, option-space-and-back on macos with handy-keys
+  from part 4
+    90 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space
+   180 release alt+space         => nothing
+   270 press alt+space           => [nothing]; keys: alt+space ctrl+space
+   360 workflow changed          => nothing
+   450 release alt+space         => nothing
+
+option-space-and-back, way 4, option-space-and-back on macos with handy-keys
+  from part 4
+    90 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space
+   180 release alt+space         => nothing
+   270 to rest                   => [nothing]; keys: alt+space ctrl+space
+
+option-space-and-back, way 5, option-space-and-back on macos with handy-keys
+  from part 4
+    90 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space
+   180 release alt+space         => nothing
+   270 workflow changed          => [nothing]; keys: alt+space ctrl+space
+
+option-space-and-back, way 6, option-space-and-back on macos with handy-keys
+  from part 4
+    90 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space
+   180 to rest                   => [nothing]; keys: alt+space ctrl+space
+
+option-space-and-back, way 7, option-space-and-back on macos with handy-keys
+  from part 4
+    90 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space
+   180 workflow changed          => [nothing]; keys: alt+space ctrl+space
+   270 release alt+space         => nothing
+
+factory-macos, way 1, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   270 release tab               => nothing
+   400 wait                      => nothing
+   490 release ctrl+space        => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 2, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   270 release tab               => nothing
+   360 release ctrl+space        => [records]
+   450 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   540 release ctrl+space        => nothing
+
+factory-macos, way 3, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   580 release ctrl+space        => nothing
+
+factory-macos, way 4, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   670 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   760 release ctrl+space        => [records]
+
+factory-macos, way 5, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 wait                      => nothing
+   670 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 6, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 wait                      => nothing
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   760 release ctrl+space        => nothing
+   850 release tab               => nothing
+
+factory-macos, way 7, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 wait                      => nothing
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   760 release tab               => nothing
+   850 release ctrl+space        => nothing
+
+factory-macos, way 8, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   670 release ctrl+space        => nothing
+   760 release tab               => nothing
+
+factory-macos, way 9, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   670 release tab               => nothing
+   760 release ctrl+space        => nothing
+
+factory-macos, way 10, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 wait                      => nothing
+   580 release ctrl+space        => [records]
+   670 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 11, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 wait                      => nothing
+   580 release ctrl+space        => [records]
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   760 release ctrl+space        => nothing
+   850 release tab               => nothing
+
+factory-macos, way 12, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 wait                      => nothing
+   580 release ctrl+space        => [records]
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   760 release tab               => nothing
+   850 release ctrl+space        => nothing
+
+factory-macos, way 13, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 wait                      => nothing
+   580 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   670 release ctrl+space        => nothing
+
+factory-macos, way 14, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   360 release tab               => nothing
+   450 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   540 release ctrl+space        => nothing
+
+factory-macos, way 15, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   490 wait                      => nothing
+   580 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 16, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   490 wait                      => nothing
+   580 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   670 release ctrl+space        => nothing
+   760 release tab               => nothing
+
+factory-macos, way 17, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   490 wait                      => nothing
+   580 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   670 release tab               => nothing
+   760 release ctrl+space        => nothing
+
+factory-macos, way 18, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   360 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   450 release ctrl+space        => nothing
+   540 release tab               => nothing
+
+factory-macos, way 19, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   360 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   450 release tab               => nothing
+   540 release ctrl+space        => nothing
+
+factory-macos, way 20, factory on macos with handy-keys
+  from part 2
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 release ctrl+space        => ends: as spoken, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 21, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release tab               => nothing
+   670 release ctrl+space        => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 22, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   670 release tab               => nothing
+   760 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   850 release ctrl+space        => nothing
+
+factory-macos, way 23, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   800 wait                      => nothing
+   890 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 24, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   800 wait                      => nothing
+   890 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   980 release ctrl+space        => nothing
+  1070 release tab               => nothing
+
+factory-macos, way 25, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   800 wait                      => nothing
+   890 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   980 release tab               => nothing
+  1070 release ctrl+space        => nothing
+
+factory-macos, way 26, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   760 release ctrl+space        => nothing
+   850 release tab               => nothing
+
+factory-macos, way 27, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   760 release tab               => nothing
+   850 release ctrl+space        => nothing
+
+factory-macos, way 28, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   800 wait                      => nothing
+   890 release ctrl+space        => [records]
+   980 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 29, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   800 wait                      => nothing
+   890 release ctrl+space        => [records]
+   980 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+  1070 release ctrl+space        => nothing
+  1160 release tab               => nothing
+
+factory-macos, way 30, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   800 wait                      => nothing
+   890 release ctrl+space        => [records]
+   980 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+  1070 release tab               => nothing
+  1160 release ctrl+space        => nothing
+
+factory-macos, way 31, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   800 wait                      => nothing
+   890 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   980 release ctrl+space        => nothing
+
+factory-macos, way 32, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   360 release tab               => nothing
+   450 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   540 release ctrl+space        => nothing
+
+factory-macos, way 33, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   580 wait                      => nothing
+   670 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+
+factory-macos, way 34, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   580 wait                      => nothing
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   760 release ctrl+space        => nothing
+   850 release tab               => nothing
+
+factory-macos, way 35, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   580 wait                      => nothing
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   760 release tab               => nothing
+   850 release ctrl+space        => nothing
+
+factory-macos, way 36, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   360 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   450 release ctrl+space        => nothing
+   540 release tab               => nothing
+
+factory-macos, way 37, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   360 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   450 release tab               => nothing
+   540 release ctrl+space        => nothing
+
+factory-macos, way 38, factory on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   180 release ctrl+space        => [records]
+   270 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+   360 release ctrl+space        => nothing
+
+f9-and-t, way 1, f9-and-t on macos with handy-keys
+  from part 2
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 release ctrl+space        => ends: as spoken, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 2, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   800 wait                      => nothing
+   890 release ctrl+space        => [records]
+   980 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 3, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   800 wait                      => nothing
+   890 release ctrl+space        => [records]
+   980 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+  1070 release tab               => keys: ctrl+f9 ctrl+space
+  1160 release ctrl+space        => nothing
+
+f9-and-t, way 4, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   800 wait                      => nothing
+   890 release ctrl+space        => [records]
+   980 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+  1070 release ctrl+space        => nothing
+  1160 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 5, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   800 wait                      => nothing
+   890 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   980 release ctrl+space        => nothing
+
+f9-and-t, way 6, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   800 wait                      => nothing
+   890 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 7, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   800 wait                      => nothing
+   890 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   980 release tab               => keys: ctrl+f9 ctrl+space
+  1070 release ctrl+space        => nothing
+
+f9-and-t, way 8, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   800 wait                      => nothing
+   890 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   980 release ctrl+space        => nothing
+  1070 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 9, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   670 release tab               => nothing
+   760 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   850 release ctrl+space        => nothing
+
+f9-and-t, way 10, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   760 release tab               => keys: ctrl+f9 ctrl+space
+   850 release ctrl+space        => nothing
+
+f9-and-t, way 11, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release ctrl+space        => [records]
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   760 release ctrl+space        => nothing
+   850 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 12, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   400 wait                      => nothing
+   490 press tab                 => goes on to the instruction
+   580 release tab               => nothing
+   670 release ctrl+space        => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 13, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   580 wait                      => nothing
+   670 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 14, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   580 wait                      => nothing
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   760 release tab               => keys: ctrl+f9 ctrl+space
+   850 release ctrl+space        => nothing
+
+f9-and-t, way 15, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   580 wait                      => nothing
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   760 release ctrl+space        => nothing
+   850 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 16, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   360 release tab               => nothing
+   450 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   540 release ctrl+space        => nothing
+
+f9-and-t, way 17, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   360 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   450 release tab               => keys: ctrl+f9 ctrl+space
+   540 release ctrl+space        => nothing
+
+f9-and-t, way 18, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 release ctrl+space        => [records]
+   270 press tab                 => goes on to the instruction
+   360 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   450 release ctrl+space        => nothing
+   540 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 19, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 release ctrl+space        => [records]
+   270 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   360 release ctrl+space        => nothing
+
+f9-and-t, way 20, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 wait                      => nothing
+   580 release ctrl+space        => [records]
+   670 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 21, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 wait                      => nothing
+   580 release ctrl+space        => [records]
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   760 release tab               => keys: ctrl+f9 ctrl+space
+   850 release ctrl+space        => nothing
+
+f9-and-t, way 22, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 wait                      => nothing
+   580 release ctrl+space        => [records]
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   760 release ctrl+space        => nothing
+   850 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 23, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 wait                      => nothing
+   580 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   670 release ctrl+space        => nothing
+
+f9-and-t, way 24, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 wait                      => nothing
+   670 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 25, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 wait                      => nothing
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   760 release tab               => keys: ctrl+f9 ctrl+space
+   850 release ctrl+space        => nothing
+
+f9-and-t, way 26, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 wait                      => nothing
+   670 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   760 release ctrl+space        => nothing
+   850 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 27, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   670 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   760 release ctrl+space        => [records]
+
+f9-and-t, way 28, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   670 release tab               => keys: ctrl+f9 ctrl+space
+   760 release ctrl+space        => nothing
+
+f9-and-t, way 29, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release ctrl+space        => [records]
+   580 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   670 release ctrl+space        => nothing
+   760 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 30, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   400 wait                      => nothing
+   490 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   580 release ctrl+space        => nothing
+
+f9-and-t, way 31, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   270 release tab               => nothing
+   400 wait                      => nothing
+   490 release ctrl+space        => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 32, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   270 release tab               => nothing
+   360 release ctrl+space        => [records]
+   450 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   540 release ctrl+space        => nothing
+
+f9-and-t, way 33, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   490 wait                      => nothing
+   580 release tab               => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 34, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   490 wait                      => nothing
+   580 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   670 release tab               => keys: ctrl+f9 ctrl+space
+   760 release ctrl+space        => nothing
+
+f9-and-t, way 35, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   490 wait                      => nothing
+   580 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   670 release ctrl+space        => nothing
+   760 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 36, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   360 release tab               => nothing
+   450 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+   540 release ctrl+space        => nothing
+
+f9-and-t, way 37, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   360 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   450 release tab               => keys: ctrl+f9 ctrl+space
+   540 release ctrl+space        => nothing
+
+f9-and-t, way 38, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   180 press tab                 => goes on to the instruction
+   270 release ctrl+space        => [records]
+   360 press ctrl+space          => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space tab
+   450 release ctrl+space        => nothing
+   540 release tab               => keys: ctrl+f9 ctrl+space
+
+f9-and-t, way 39, f9-and-t on macos with handy-keys
+  from part 1
+    90 press ctrl+f9             => [nothing, in "Dictate with T"]; keys: ctrl+f9 t
+   180 release ctrl+f9           => nothing
+   270 press ctrl+f9             => [nothing]; keys: ctrl+f9 ctrl+space
+   360 release ctrl+f9           => nothing
+
+f9-and-t, way 40, f9-and-t on macos with handy-keys
+  from part 3
+    90 press ctrl+f9             => [nothing, in "Dictate with T"]; keys: ctrl+f9 t
+   180 release ctrl+f9           => nothing
+   270 press t                   => records the text; [records, in "Dictate with T"]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   360 release t                 => nothing
+   450 press t                   => ends: post-processed with earlier dictations, inserted, then " "; [nothing, in "Dictate with T"]; keys: ctrl+f9 t
+   540 release t                 => nothing
+   630 press ctrl+f9             => [nothing]; keys: ctrl+f9 ctrl+space
+   720 release ctrl+f9           => nothing
+
+secret, way 1, secret on macos with handy-keys
+  from part 4
+    90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+   180 release ctrl+x            => the recording is dropped; the app gets ctrl+x; [nothing]
+
+secret, way 2, secret on macos with handy-keys
+  from part 4
+    90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+   180 press v                   => the recording is dropped; the app gets ctrl+x; the app gets v; [nothing]
+
+secret, way 3, secret on macos with handy-keys
+  from part 4
+    90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+       later                     => the recording shows; [records, held]; keys: ctrl+space ctrl+x escape f8
+   400 wait                      => nothing
+   490 release ctrl+x            => ends: as spoken, inserted, then " "; [nothing]; keys: ctrl+space ctrl+x
+
+secret, way 4, secret on macos with handy-keys
+  from part 4
+    90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+       later                     => the recording shows; [records, held]; keys: ctrl+space ctrl+x escape f8
+   400 wait                      => nothing
+   490 cancel                    => cancels the recording; [nothing]; keys: ctrl+space ctrl+x
+   580 release ctrl+x            => nothing
+
+secret, way 5, secret on macos with handy-keys
+  from part 4
+    90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+       later                     => the recording shows; [records, held]; keys: ctrl+space ctrl+x escape f8
+   400 wait                      => nothing
+   490 cancel                    => cancels the recording; [nothing]; keys: ctrl+space ctrl+x
+   580 to rest                   => nothing
+
+secret, way 6, secret on macos with handy-keys
+  from part 4
+    90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+       later                     => the recording shows; [records, held]; keys: ctrl+space ctrl+x escape f8
+   400 wait                      => nothing
+   490 cancel                    => cancels the recording; [nothing]; keys: ctrl+space ctrl+x
+   580 workflow changed          => nothing
+   670 release ctrl+x            => nothing
+
+secret, way 7, secret on macos with handy-keys
+  from part 4
+    90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+       later                     => the recording shows; [records, held]; keys: ctrl+space ctrl+x escape f8
+   400 wait                      => nothing
+   490 away                      => nothing
+  the rules: none after 490 away, today text
+
+secret, way 9, secret on macos with handy-keys
+  from part 4
+    90 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+   180 cancel                    => cancels the recording; [nothing]
+
+while-f9-is-down, way 1, while-f9-is-down on macos with handy-keys
+  from part 4
+    90 press f9                  => [nothing, in "a state"]; keys: ctrl+space f9
+   180 press ctrl+space          => records the text; [records, in "a state"]; keys: ctrl+space escape f9
+   270 release ctrl+space        => nothing
+   360 cancel                    => cancels the recording; [nothing, in "a state"]; keys: ctrl+space f9
+   450 release f9                => [nothing]; keys: f9
+
+while-f9-is-down, way 2, while-f9-is-down on macos with handy-keys
+  from part 4
+    90 press f9                  => [nothing, in "a state"]; keys: ctrl+space f9
+   180 press ctrl+space          => records the text; [records, in "a state"]; keys: ctrl+space escape f9
+   270 release ctrl+space        => nothing
+   360 release f9                => [records]
+   450 cancel                    => cancels the recording; [nothing]; keys: f9
+
+while-f9-is-down, way 3, while-f9-is-down on macos with handy-keys
+  from part 4
+    90 press f9                  => [nothing, in "a state"]; keys: ctrl+space f9
+   180 press ctrl+space          => records the text; [records, in "a state"]; keys: ctrl+space escape f9
+   270 cancel                    => cancels the recording; [nothing, in "a state"]; keys: ctrl+space f9
+   360 release f9                => [nothing]
+
+factory-macos, tap, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press ctrl+space          => nothing
+  1180 release ctrl+space        => nothing
+  1270 finished                  => records the text; [records]; keys: ctrl+space ctrl+tab escape tab
+
+factory-macos, second tap, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press ctrl+space          => nothing
+  1180 release ctrl+space        => nothing
+  1270 press ctrl+space          => nothing
+  1360 release ctrl+space        => nothing
+  1450 finished                  => [nothing]
+
+factory-macos, held too short, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press ctrl+space          => nothing
+  1400 wait                      => nothing
+  1490 release ctrl+space        => nothing
+  1580 finished                  => [nothing]
+
+factory-macos, tab while it waits, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press ctrl+space          => nothing
+  1180 release ctrl+space        => nothing
+  1270 press tab                 => the app gets tab
+  1360 release tab               => nothing
+  1450 finished                  => records the text; [records]; keys: ctrl+space ctrl+tab escape tab
+
+factory-macos, cut, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 finished                  => [nothing]
+  1180 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+  1270 release ctrl+space        => [records]
+  1360 press tab                 => goes on to the instruction
+  1450 release tab               => nothing
+
+factory-macos, cancel while it waits, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press ctrl+space          => nothing
+  1180 release ctrl+space        => nothing
+  1270 cancel                    => cancels the dictation at work; [nothing]
+  1360 finished                  => nothing
+
+factory-macos, cancel at rest, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 cancel                    => cancels the dictation at work; [nothing]
+  1180 finished                  => nothing
+
+factory-macos, its key takes the start of a command back, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 command toggle            => nothing
+  1180 press ctrl+space          => nothing
+  1270 release ctrl+space        => nothing
+  1360 finished                  => [nothing]
+
+factory-macos, cut that fails, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    90 release ctrl+space        => [records]
+   500 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+   590 release ctrl+space        => nothing
+  1090 finished                  => [nothing]
+  1180 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+  1270 release ctrl+space        => [records]
+  1359 cut fails                 => nothing
+  1360 press tab                 => nothing
+  1440 cut works                 => nothing
+  1450 release tab               => nothing
+  1540 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+space
+  1630 release ctrl+space        => nothing
+  1720 finished                  => [nothing]
+
+secret, typed, secret on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape f8
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+   590 release ctrl+space        => nothing
+  1090 press ctrl+x              => nothing
+  1180 release ctrl+x            => the app gets ctrl+x
+  1270 finished                  => [nothing]
+
+secret, held, secret on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape f8
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+   590 release ctrl+space        => nothing
+  1090 press ctrl+x              => nothing
+  1400 wait                      => nothing
+  1490 finished                  => records the text; [records, held]; keys: ctrl+space ctrl+x escape f8
+
+secret, another key typed, secret on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records]; keys: ctrl+space ctrl+x escape f8
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+   590 release ctrl+space        => nothing
+  1090 press ctrl+x              => nothing
+  1180 press v                   => the app gets ctrl+x; the app gets v
+  1270 finished                  => [nothing]
+
+instruction-at-rest, held until the last one is worked through, instruction-at-rest on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => the app gets ctrl+space; [nothing]; keys: f7
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => the app gets ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press f7                  => records an instruction; [records, held]; keys: escape f7
+  1180 finished                  => nothing
+  1270 release f7                => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [at work]; keys: f7
+  1360 finished                  => [nothing]
+
+instruction-at-rest, let go of before it, instruction-at-rest on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => the app gets ctrl+space; [nothing]; keys: f7
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => the app gets ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press f7                  => records an instruction; [records, held]; keys: escape f7
+  1180 release f7                => ends: post-processed by the instruction with earlier dictations, inserted, then " "; [at work]; keys: f7
+  1270 finished                  => [nothing]
+
+cut-at-the-hold-time, the hold time passes once the recording has begun, cut-at-the-hold-time on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => the app gets ctrl+space; [nothing]; keys: ctrl+f8
+    90 release ctrl+space        => nothing
+   500 press ctrl+space          => the app gets ctrl+space
+   590 release ctrl+space        => nothing
+  1090 press ctrl+f8             => records the text; [records, held]; keys: ctrl+f8 escape
+  1400 wait                      => nothing
+  1490 finished                  => nothing
+  1580 wait                      => nothing
+  1670 release ctrl+f8           => ends: post-processed with earlier dictations, inserted, then " "; [at work]; keys: ctrl+f8
+  1760 finished                  => [nothing]
+
+report 1, repeat, factory on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   300 wait                      => nothing
+  1000 press ctrl+space          => nothing
+  1100 release ctrl+space        => ends: as spoken, inserted, then " "; [nothing]; keys: ctrl+space
+  1150 wait                      => nothing
+
+report 2, repeat, factory on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   200 press ctrl+space          => nothing
+   250 release ctrl+space        => [records]
+   300 wait                      => nothing
+
+report 3, repeat, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   100 release ctrl+space        => [records]
+   150 wait                      => nothing
+  1000 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+space
+  3000 press ctrl+space          => nothing
+  3100 release ctrl+space        => nothing
+  3150 wait                      => nothing
+  the rules: text after 3000 press ctrl+space, today none
+  the rules: text after 3150 wait, today none
+
+report 4, bounce, factory on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    20 release ctrl+space        => nothing
+    60 press ctrl+space          => nothing
+    80 release ctrl+space        => [records]
+   130 wait                      => nothing
+
+report 5, bounce, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   100 release ctrl+space        => nothing
+   120 press tab                 => goes on to the instruction
+       later                     => [records]
+
+report 6, bounce, factory on macos with handy-keys
+  from part 3
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+    20 press tab                 => goes on to the instruction
+
+report 7, let_go, f9-and-t on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape t tab
+   100 release ctrl+space        => [records]
+   150 wait                      => nothing
+  1000 press ctrl+space          => ends: post-processed with earlier dictations, inserted, then " "; [nothing]; keys: ctrl+f9 ctrl+space
+  1100 press ctrl+f9             => [nothing, in "Dictate with T"]; keys: ctrl+f9 ctrl+space t
+  1200 press ctrl+space          => nothing
+  1300 release ctrl+space        => keys: ctrl+f9 t
+  1400 release ctrl+f9           => nothing
+  1450 wait                      => nothing
+
+report 8, let_go_all, factory on macos with handy-keys
+  from part 4
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+   300 wait                      => nothing
+  1000 cancel                    => cancels the recording; [nothing]; keys: ctrl+space
+  1100 press ctrl+space          => nothing
+  1200 release ctrl+space        => nothing
+  2000 press ctrl+space          => records the text; [records, held]; keys: ctrl+space ctrl+tab escape tab
+
+report 9, let_go_all, secret on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+       later                     => the recording shows; [records, held]; keys: ctrl+space ctrl+x escape f8
+   300 wait                      => nothing
+  1000 cancel                    => cancels the recording; [nothing]; keys: ctrl+space ctrl+x
+  1100 release ctrl+x            => nothing
+  1150 wait                      => nothing

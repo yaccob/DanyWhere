@@ -98,6 +98,9 @@ pub mod key_choice;
 pub mod key_combo;
 pub mod key_hints;
 pub mod key_lock;
+// DanyWhere: from what the system reports of the keys to a press, a hold time
+// passed and a release, for the workflow.
+pub mod key_reports;
 pub mod key_sides;
 pub mod key_test;
 // DanyWhere: which of the word lists' terms a post-processing request
@@ -135,6 +138,7 @@ pub mod main_key;
 pub mod memory_shortage;
 /// macOS's menu bar as values.
 pub mod menu_bar;
+pub mod model_choice;
 pub mod model_families;
 pub mod model_note;
 pub mod model_places;
@@ -244,6 +248,8 @@ pub mod speech_here;
 pub mod speech_server;
 pub mod start_keys;
 pub mod start_page;
+// DanyWhere: the speech models the steps of a workflow name (2026-12-27).
+pub mod step_models;
 pub mod surface;
 // DanyWhere: a key typed as such leaves no line in the log (2026-12-18).
 pub mod tapped_key_log;

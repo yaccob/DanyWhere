@@ -39,6 +39,9 @@ const change = (n: number): unknown =>
       : value,
   );
 
+/** The number of the state with a name of its own in the workflow `n`. */
+const own = (n: number) => STATES[n].editing.circle_names[0].circle;
+
 let before = 0;
 const edits = () =>
   callsOf("editWorkflow")
@@ -123,7 +126,8 @@ const walkTo = async (starts: string) => {
 };
 
 test("a state is added by keyboard alone: N, the key, its name, Add; the keyboard goes on from there and hears the state", async () => {
-  await show(at("a key that switches, and back"));
+  const n = at("a key that switches, and back");
+  await show(n);
   expect(sentence()).toStartWith("Rest (0)");
   await key("n");
   await tabTo("Choose Key");
@@ -133,21 +137,44 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   await type("English");
   await tabTo("Add");
   await key("Enter");
-  expect(edits()).toEqual([change(0)]);
+  // A tap in, a tap out and the name.
+  const { edits: made } = edits()[0] as { edits: { op: string }[] };
+  expect(made.map(({ op }) => op)).toEqual([
+    "add_exit",
+    "add_exit",
+    "add_exit",
+    "add_exit",
+    "set_circle_name",
+  ]);
   await drawnWith("English");
   // Out of the field of what was added, into the picture, on it.
   if (!inPicture()) await key("Escape");
   expect(inPicture()).toBe(true);
+  const english = own(n + 1);
   expect(sentence()).toStartWith(
-    "Press Control+F9: nothing. Leads to state 3 · English.",
+    `Press Control+F9: nothing. Leads to state ${english} · English.`,
+  );
+  // The way back: the press leads to where the key is down, its release to rest.
+  const { states: circles, transitions } = STATES[n + 1].view.diagram;
+  const back = transitions.find(
+    ({ from }) => circles[from].circle === english,
+  )!;
+  const down = circles[back.to!].circle;
+  await key("ArrowRight");
+  expect(sentence()).toBe(
+    `State ${english} · English: no recording runs, 1 box. Press Control+F9: leads back to rest.`,
   );
   await key("ArrowRight");
   expect(sentence()).toBe(
-    "State 3 · English: no recording runs, 1 box. Press Control+F9: leads back to rest.",
+    `Press Control+F9: nothing. Leads to state ${down}. Box 1 of 1 in state ${english} · English.`,
+  );
+  await key("ArrowRight");
+  expect(sentence()).toStartWith(
+    `State ${down}: no recording runs, held: Control+F9, 1 box.`,
   );
   await key("ArrowRight");
   expect(sentence()).toBe(
-    "Press Control+F9: nothing. Leads back to rest. Box 1 of 1 in state 3 · English.",
+    `Release Control+F9: nothing. Leads back to rest. Box 1 of 1 in state ${down}.`,
   );
   expect(rawTextIn()).toEqual([]);
 });
@@ -160,18 +187,22 @@ test("a state is found by its name and named anew by keyboard", async () => {
   await settle();
   await key("Enter");
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("State 3 · English: no recording runs");
+  expect(sentence()).toStartWith(
+    `State ${own(n)} · English: no recording runs`,
+  );
   await key("Enter");
-  await tabTo("Name");
+  await tabTo("Name of this state");
   await type("Letters");
   await key("Enter");
   expect(edits()).toEqual([change(n)]);
   await drawnWith("Letters");
   // Enter stored it and left the keyboard in the name.
-  expect(onNow()).toBe("Name");
+  expect(onNow()).toBe("Name of this state");
   await key("Escape");
   expect(inPicture()).toBe(true);
-  expect(sentence()).toStartWith("State 3 · Letters: no recording runs");
+  expect(sentence()).toStartWith(
+    `State ${own(n + 1)} · Letters: no recording runs`,
+  );
 });
 
 test("a state's boxes are heard at its circle, what they do or where they lead", async () => {

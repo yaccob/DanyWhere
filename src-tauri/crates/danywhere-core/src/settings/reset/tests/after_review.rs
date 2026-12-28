@@ -84,7 +84,7 @@ fn a_profile_s_key_takes_its_address_and_model_along_where_the_defaults_have_non
             "http://llm.invalid/v1",
         )
     });
-    reset_all(&file, &MemoryBackup::default(), 1).unwrap();
+    reset_all(&file, &MemoryBackup::default(), 1, &|_| false).unwrap();
     let after = load(&file);
     let defaults = after.default_values.clone().unwrap();
     assert_eq!(
@@ -133,7 +133,7 @@ fn where_the_defaults_have_a_key_of_their_own_their_address_and_the_factory_mode
             "http://profile.invalid/v1",
         );
     });
-    reset_all(&file, &MemoryBackup::default(), 1).unwrap();
+    reset_all(&file, &MemoryBackup::default(), 1, &|_| false).unwrap();
     let defaults = load(&file).default_values.unwrap();
     assert_eq!(
         defaults
@@ -169,7 +169,7 @@ fn a_restore_keeps_word_lists_prompts_and_keys_made_or_changed_since_the_reset()
     let file = MemoryFile::holding(stored);
     let before = now_in(&file);
     let backup = MemoryBackup::default();
-    reset_all(&file, &backup, 1).unwrap();
+    reset_all(&file, &backup, 1, &|_| false).unwrap();
     let reset_lists = load(&file).default_values.unwrap().word_lists;
     assert!(!reset_lists.is_empty(), "the file has word lists");
     let changed_id = reset_lists[0].id.clone();
@@ -202,7 +202,7 @@ fn a_restore_keeps_word_lists_prompts_and_keys_made_or_changed_since_the_reset()
         Ok(())
     })
     .unwrap();
-    restore(&file, &backup).unwrap();
+    restore(&file, &backup, &|_| false).unwrap();
     let back = load(&file);
     let defaults = back.default_values.clone().unwrap();
     assert!(
@@ -254,7 +254,7 @@ fn a_word_list_removed_since_the_reset_stays_removed_at_the_restore() {
     let (_, stored) = old_files().pop().unwrap();
     let file = MemoryFile::holding(stored);
     let backup = MemoryBackup::default();
-    reset_all(&file, &backup, 1).unwrap();
+    reset_all(&file, &backup, 1, &|_| false).unwrap();
     let lists = load(&file).default_values.unwrap().word_lists;
     let gone = lists[0].id.clone();
     crate::settings::update(&file, |settings| {
@@ -268,7 +268,7 @@ fn a_word_list_removed_since_the_reset_stays_removed_at_the_restore() {
         Ok(())
     })
     .unwrap();
-    restore(&file, &backup).unwrap();
+    restore(&file, &backup, &|_| false).unwrap();
     let defaults = load(&file).default_values.unwrap();
     assert!(defaults.word_lists.iter().all(|list| list.id != gone));
 }
@@ -308,13 +308,28 @@ fn nothing_is_reset_while_an_update_installs() {
     let update = gate(&board, &work, StartsHolder::Update);
     assert!(update.hold_if_idle(), "the update's install begins");
     let reset = gate(&board, &work, StartsHolder::Reset);
-    let done = reset_when_idle(&reset, &file, &MemoryBackup::default(), || 3, &|_| {});
+    let done = reset_when_idle(
+        &reset,
+        &file,
+        &MemoryBackup::default(),
+        || 3,
+        &|_| false,
+        &|_| {},
+    );
     assert_eq!(done, Err(ResetFailure::Busy));
     assert_eq!(differences(&before, &now_in(&file)), Vec::<String>::new());
     assert!(board.starts_held(), "the update's hold went");
     // Once the install is over, a reset goes.
     update.release();
-    assert!(reset_when_idle(&reset, &file, &MemoryBackup::default(), || 3, &|_| {}).is_ok());
+    assert!(reset_when_idle(
+        &reset,
+        &file,
+        &MemoryBackup::default(),
+        || 3,
+        &|_| false,
+        &|_| {}
+    )
+    .is_ok());
 }
 
 #[test]
@@ -348,7 +363,7 @@ fn an_earlier_backup_that_doesnt_read_is_set_aside_not_overwritten() {
         log_capture::start();
         let lines_before = log_capture::mine().len();
         let file = MemoryFile::holding(old_files().pop().unwrap().1);
-        let done = reset_all(&file, &backup, 4_000).expect(case);
+        let done = reset_all(&file, &backup, 4_000, &|_| false).expect(case);
         assert!(!done.earlier_backup_kept, "{case}");
         assert_eq!(backup.set_aside_count(), 1, "{case}: nothing was set aside");
         assert_eq!(backup_made_at(&backup), Some(4_000), "{case}");
@@ -370,7 +385,7 @@ fn an_earlier_backup_that_can_t_be_set_aside_resets_nothing() {
     let before = now_in(&file);
     let backup = MemoryBackup::unreadable("cut off");
     backup.refuse_set_aside("read-only");
-    let done = reset_all(&file, &backup, 1);
+    let done = reset_all(&file, &backup, 1, &|_| false);
     assert!(
         matches!(done, Err(ResetFailure::BackupNotWritten(_))),
         "{done:?}"
@@ -420,14 +435,14 @@ fn no_key_reaches_the_log_or_the_window_through_a_reset_and_a_restore() {
     let window = |file: &MemoryFile| {
         serde_json::to_string(&crate::settings::secrets::hidden(load(file), &marks)).unwrap()
     };
-    let done = reset_all(&file, &backup, 1).unwrap();
+    let done = reset_all(&file, &backup, 1, &|_| false).unwrap();
     without_keys("the reset's answer", &format!("{done:?}"));
     without_keys("the window after the reset", &window(&file));
     without_keys(
         "the backup's date",
         &format!("{:?}", backup_made_at(&backup)),
     );
-    restore(&file, &backup).unwrap();
+    restore(&file, &backup, &|_| false).unwrap();
     without_keys("the window after the restore", &window(&file));
     for failure in [
         ResetFailure::BackupNotWritten("the disk is full".into()),

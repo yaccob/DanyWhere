@@ -8,7 +8,12 @@
 // comes from the defaults' then.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, screen, within } from "@testing-library/react";
-import type { FollowsNow, PlannedChange } from "@/bindings";
+import type {
+  FollowsNow,
+  PlannedChange,
+  PostProcessMode,
+  ReplacedWorkflows,
+} from "@/bindings";
 import { commands } from "@/bindings";
 import { ProfileOverview } from "@/components/settings/profiles/ProfileOverview";
 import { ProfileScopedPage } from "@/components/settings/profiles/ProfileScopedPage";
@@ -157,6 +162,87 @@ describe("when a dictation is post-processed", () => {
     expect(visibleText(dialog)).toContain("Grundeinstellungen");
     expect(rawTextIn(dialog)).toEqual([]);
     await switchTestLanguage("en");
+  });
+});
+
+describe("a change of a workflow the person changed themselves", () => {
+  const answers = (more: Partial<ReplacedWorkflows>) =>
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers: [],
+      follows: [],
+      undo: UNDO,
+      ...more,
+    }));
+
+  test("that goes into it isn't asked about, and leaves what takes it back", async () => {
+    await render(<PostProcessWhen />);
+    answers({ carried: ["default"] });
+    await click("Always");
+    expect(noQuestion()).toBe(true);
+    expect(callsOf("setProfileValue").length).toBe(1);
+    expect(raisedNotices()).toEqual([]);
+    expect(useWorkflowGuard.getState().replaced?.undo).toEqual(UNDO);
+  });
+
+  test("that doesn't fit isn't made, and the notice says where it is made", async () => {
+    await render(<PostProcessWhen />);
+    answers({ blocked: ["default"] });
+    await click("Never");
+    expect(noQuestion()).toBe(true);
+    expect(callsOf("setProfileValue")).toEqual([]);
+    expect(raisedNotices()).toEqual([
+      "Change This in the Workflow | This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: Defaults.",
+    ]);
+  });
+
+  test("turned down by the program itself says the same", async () => {
+    await render(<PostProcessWhen />);
+    mockCommand("setProfileValue", async () => ({
+      status: "error",
+      error: `workflow-stays:default:${WORK}`,
+    }));
+    await click("Always");
+    expect(raisedNotices()).toEqual([
+      "Change This in the Workflow | This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: Defaults and Work.",
+    ]);
+  });
+
+  test("of the defaults that a profile's own doesn't take says so in one sentence", async () => {
+    await render(<PostProcessWhen />);
+    answers({ holds: [WORK] });
+    await click("Never");
+    expect(noQuestion()).toBe(true);
+    expect(callsOf("setProfileValue").length).toBe(1);
+    const [told, ...others] = raisedNotices();
+    expect(others).toEqual([]);
+    expect(told).toContain("Unchanged");
+    expect(told).toContain("Work");
+    expect(useWorkflowGuard.getState().replaced?.undo).toEqual(UNDO);
+  });
+
+  test("isn't offered where it doesn't fit, with a sentence where it is made", async () => {
+    mockCommand("getPostProcessModesNotFitting", async () =>
+      ok<PostProcessMode[]>(["never"]),
+    );
+    await render(<PostProcessWhen />);
+    const button = (name: string) =>
+      screen.getAllByRole("button", { name })[0] as HTMLButtonElement;
+    expect(button("Never").disabled).toBe(true);
+    expect(button("Always").disabled).toBe(false);
+    expect(visibleText(document.body)).toContain(
+      "Never isn't available: the workflow you changed goes on to a spoken instruction",
+    );
+    await click("Never");
+    expect(callsOf("setProfileValue")).toEqual([]);
+    expect(callsOf("getPostProcessModesNotFitting")[0]).toEqual([
+      DEFAULTS_SCOPE,
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("offers every choice where all fit", async () => {
+    await render(<PostProcessWhen />);
+    expect(visibleText(document.body)).not.toContain("available");
   });
 });
 

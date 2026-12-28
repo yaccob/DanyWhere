@@ -78,21 +78,37 @@ jobs:
   # macOS runs on the maintainers' rented Mac instead of here: the same
   # `cargo test --workspace --locked --no-fail-fast` and both Clippy passes, with every
   # other macOS check, in one run per commit, which the release check reads.
-  rust-tests:
-    name: Rust tests (${{ matrix.name }})
+  #
+  # In parts beside each other, since the tests of danywhere-core play
+  # through so many sequences of keys that they take longer than all else.
+  # Together the parts run every test once: --exclude leaves out what -p
+  # takes, and --skip what the filter takes, so a new test is always in one.
+  # The core's own parts compile little else, so there it is optimized fully
+  # (full-tests.toml: opt-level 1), which nearly halves their time; debug
+  # assertions and overflow checks stay on. Windows takes more than four times
+  # as long for the coordinator's tests, so it has them in three parts.
+  linux-parts:
+    name: "Rust tests (Linux): ${{ matrix.part }}"
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: Linux
-            runner: ubuntu-24.04
-          - name: Windows
-            runner: windows-latest
-    runs-on: ${{ matrix.runner }}
+          - part: every other crate
+            crates: --workspace --exclude danywhere-core
+          - part: the core's coordinator
+            crates: &core -p danywhere-core --config profile.dev.package.danywhere-core.opt-level=3
+            tests: "transcription_coordinator::"
+          - part: the core without its coordinator
+            crates: *core
+            tests: "--skip transcription_coordinator::"
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
-    steps:
-      # For git checkout and the native builds' deep paths.
+    env:
+      # As rust-cache sets it, which the core's parts do without.
+      CARGO_INCREMENTAL: "0"
+    steps: &part-steps
       - name: Enable long paths (Windows)
+        # For git checkout and the native builds' deep paths.
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -106,7 +122,7 @@ jobs:
       # and tries once more without the runner's first mirror (see build.yml);
       # the step's own time limit is the backstop.
       - name: Install system dependencies (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.part == 'every other crate'
         timeout-minutes: 15
         run: |
           bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev libgtk-layer-shell-dev xvfb xclip sway wl-clipboard wtype python3-gi gir1.2-gtk-3.0
@@ -123,8 +139,11 @@ jobs:
           components: clippy
 
       # Kept when a test or Clippy fails too: the dependencies compiled
-      # all the same, and the next run after the fix needs them.
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # all the same, and the next run after the fix needs them. The core's
+      # parts go without: they have few dependencies, and GitHub keeps 10 GB of
+      # caches for all branches.
+      - if: matrix.part == 'every other crate'
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
           cache-on-failure: true
@@ -135,12 +154,12 @@ jobs:
       # "Architecture"): no Tauri below the app, no OS binding in the core.
       # The same on every system, so once.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.part == 'every other crate'
         with:
           bun-version-file: package.json
 
       - name: Check the crate layers
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.part == 'every other crate'
         run: bun run check:layers
 
       # src-tauri/build.rs makes these folders where they are missing, and
@@ -162,34 +181,110 @@ jobs:
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-        run: cargo test --config ../scripts/ci/full-tests.toml --workspace --locked --no-fail-fast
+        run: cargo test --config ../scripts/ci/full-tests.toml ${{ matrix.crates }} --locked --no-fail-fast -- ${{ matrix.tests }}
 
       # The primary selection's tests that need a display, `ignore`d above:
       # against an X server of their own (Xvfb, xclip) and a headless
       # Wayland compositor with data-control (sway, wl-clipboard), which the
       # step above installs. After failed tests too.
       - name: Run the primary selection's tests on X11 and Wayland (Linux)
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ !cancelled() && runner.os == 'Linux' && matrix.part == 'every other crate' }}
         timeout-minutes: 20
-        run: bash scripts/ci/primary-selection-tests.sh --locked --config ../scripts/ci/full-tests.toml
+        run: bash scripts/ci/primary-selection-tests.sh --exclude danywhere-core --locked --config ../scripts/ci/full-tests.toml
 
       # The tests that paste through the real wtype into a GTK 3 window,
       # `ignore`d above, in a sway of their own. After failed tests too.
       - name: Run wtype's tests in a GTK 3 window (Linux)
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ !cancelled() && runner.os == 'Linux' && matrix.part == 'every other crate' }}
         timeout-minutes: 20
-        run: bash scripts/ci/wtype-gtk3-tests.sh --locked --config ../scripts/ci/full-tests.toml
+        run: bash scripts/ci/wtype-gtk3-tests.sh --exclude danywhere-core --locked --config ../scripts/ci/full-tests.toml
 
       # Clippy runs after failed tests too, for the same reason. A lint
       # denied in one crate would leave the crates built on it unchecked, so
       # the first pass only lists every warning of every crate; the second
       # fails on any of them (and checks only the workspace's crates again).
       - name: Run Clippy
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 'every other crate' }}
         working-directory: src-tauri
         run: |
           cargo clippy --workspace --all-targets --locked --keep-going
           cargo clippy --workspace --all-targets --locked --keep-going -- -D warnings
+
+  windows-parts:
+    name: "Rust tests (Windows): ${{ matrix.part }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: every other crate
+            crates: --workspace --exclude danywhere-core
+          - part: the coordinator's fast hands
+            crates: *core
+            tests: "transcription_coordinator::tests::beside_the_rules::fast_hands"
+          - part: the coordinator side by side
+            crates: *core
+            tests: "transcription_coordinator::tests::side_by_side::"
+          - part: the coordinator's other tests
+            crates: *core
+            tests: >-
+              transcription_coordinator::
+              --skip transcription_coordinator::tests::beside_the_rules::fast_hands
+              --skip transcription_coordinator::tests::side_by_side::
+          - part: the core without its coordinator
+            crates: *core
+            tests: "--skip transcription_coordinator::"
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps: *part-steps
+
+  # The system's result: green when every part is. always(), or a part that
+  # failed would leave these skipped, which counts as passed in some places.
+  rust-tests-linux:
+    name: Rust tests (Linux)
+    needs: linux-parts
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # For the logs of the parts.
+    permissions:
+      actions: read
+    env:
+      PARTS: "Rust tests (Linux): "
+      RESULT: ${{ needs.linux-parts.result }}
+    steps: &result-steps
+      - name: Name the failed tests of the parts
+        if: ${{ env.RESULT != 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select((.name | startswith(env.PARTS)) and .conclusion != "success") | "\(.id) \(.conclusion) \(.name)"' |
+            while read -r job conclusion name; do
+              echo "$name: $conclusion"
+              gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/$job/logs" |
+                cut -c 30- | sed -E 's/\x1b\[[0-9;]*m|\r$//g' |
+                grep -E '^test .+ \.\.\. FAILED$|^test result: FAILED|^error(\[|:)' || true
+            done
+      - name: Every part passed
+        run: |
+          echo "The parts together: $RESULT"
+          test "$RESULT" = success
+
+  rust-tests-windows:
+    name: Rust tests (Windows)
+    needs: windows-parts
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    env:
+      PARTS: "Rust tests (Windows): "
+      RESULT: ${{ needs.windows-parts.result }}
+    steps: *result-steps
 
   # The helper's own tests (src-llm-host-tests): its command line and the
   # candidates --recommend reads, without a model or a GPU. The same on

@@ -16,6 +16,7 @@ import { Legend } from "./Legend";
 import { LivePreviewOverlayNotice } from "./LivePreviewOverlayNotice";
 import { useChosenModel, useModelEntries } from "./modelEntries";
 import { InUseCard } from "./InUseCard";
+import { modelOf } from "@/lib/modelChoice";
 import { useFollowModelPlaces, useModelPlaces } from "./modelPlaces";
 import { reasonLabel } from "@/lib/serverNeeded";
 import { useSpeechHere } from "@/hooks/useSpeechHere";
@@ -62,7 +63,8 @@ interface ModelsSettingsProps {
  * DanyWhere (the user's choice of 2026-12-16, proposal A): a card says
  * which model works now and where, and the list is ordered by the place a
  * model runs: on the server in use, on this computer, or only after a
- * download. No button leads to the server's settings; the footer's line
+ * download. A model both have stands in both groups, and exactly one of the
+ * lines is chosen (680 a). No button leads to the server's settings; the footer's line
  * does, as everywhere. */
 export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   onChangeLanguages,
@@ -236,13 +238,14 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
 
   // The card's model: its shown name, or its id where the list doesn't
   // hold it.
-  const chosenInfo = infos.find((m) => m.id === placesChosen);
-  const chosenName = placesChosen
+  const placesModel = modelOf(placesChosen);
+  const chosenInfo = infos.find((m) => m.id === placesModel);
+  const chosenName = placesModel
     ? ((lists.server ?? [])
         .concat(lists.yours, lists.fits, lists.partial, lists.untested)
-        .find((e) => e.id === placesChosen)?.name ??
+        .find((e) => e.id === placesModel)?.name ??
       chosenInfo?.name ??
-      placesChosen)
+      placesModel)
     : null;
   // Shown at rest: the server's group with lines or a note, "On this
   // computer" (its empty note) except where nothing runs here, the rest
@@ -321,7 +324,9 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         filters={filters}
         setFilters={setFilters}
         sections={shownSections}
-        renderRow={(e) => <ModelRow key={e.id} entry={e} />}
+        renderRow={(e, section) => (
+          <ModelRow key={e.id} entry={e} here={section !== "server"} />
+        )}
         actionsHead={<Legend tier={facts.tier} />}
         footer={
           !searching &&
