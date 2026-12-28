@@ -16,20 +16,27 @@ import {
   useIsTarget,
   useOnServer,
   usePlace,
+  useIsChosen,
   useChosenModel,
   type Entry,
 } from "./modelEntries";
 import { downloadStateOf } from "@/lib/models/downloadState";
 import { useModelPlaces, useWorksNow } from "./modelPlaces";
 import { MODEL_NOTE_TEXT } from "./modelNote";
+import { chosenHere, forHere, modelOf, staysHere } from "@/lib/modelChoice";
 import { useSettingsScope } from "../profiles/scope/SettingsScope";
 import { deleteSpeechModel, useDeleteQuestion } from "./deleteQuestion";
 
-/** A Models page row: the shared table row plus use, stop and delete. */
-export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
+/** A Models page row: the shared table row plus use, stop and delete.
+ * DanyWhere: `here` is the line of this computer, else the one of the
+ * server; a model both have has a line in each (680 a). */
+export const ModelRow: React.FC<{ entry: Entry; here: boolean }> = ({
+  entry,
+  here,
+}) => {
   const { t } = useTranslation();
   const modelSize = useModelSize();
-  const place = usePlace(entry.id);
+  const place = usePlace(entry.id, here);
   // DanyWhere: choosing writes into the page's scope.
   const scope = useSettingsScope();
   const target = useIsTarget(entry.id);
@@ -42,10 +49,12 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const filesHere = useModelStore(
     (s) => downloadStateOf(s, entry.id).state === "ready",
   );
-  const isChosen = useChosenModel() === entry.id;
+  const isChosen = useIsChosen(entry.id, here);
+  const choice = useChosenModel();
   // DanyWhere: whether it stands with the server, and whether a dictation
   // with the chosen model works now (proposal A).
-  const onServerGroup = useOnServer(entry.id);
+  const offered = useOnServer(entry.id);
+  const onServerGroup = offered && !here;
   const places = useModelPlaces((s) => s.places);
   const runsHere = useModelPlaces((s) => s.runsHere);
   const works = useWorksNow();
@@ -66,7 +75,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   }, [locked]);
 
   const onDisk =
-    filesHere ||
+    (filesHere && (here || !runsHere)) ||
     place === "active" ||
     place === "ready" ||
     place === "loading" ||
@@ -82,7 +91,8 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   // On a computer that runs no speech models, a model here is no choice.
   const choosable = place !== "stranded";
   // While History transcribes, the model in use can't change or go away.
-  const deletable = onDisk && !(locked && on);
+  const holds = modelOf(choice) === entry.id;
+  const deletable = onDisk && !(locked && holds);
   const inert = locked && (place === "ready" || place === "server_offered");
   const size = modelSize(entry.sizeMb);
   // DanyWhere: who dictates with it, asked when the question opens; the
@@ -134,9 +144,11 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
       : undefined,
     // Only where this computer would take over; one that runs no speech
     // models never does.
-    onServerGroup && onDisk && runsHere
+    onServerGroup && filesHere && runsHere
       ? t("settings.models.alsoHere")
       : undefined,
+    // The same model has a line with the server: what sets this one apart.
+    here && offered && filesHere ? t("settings.models.staysHere") : undefined,
     onDisk && noted ? t(MODEL_NOTE_TEXT[noted]) : undefined,
   ].filter((text): text is string => !!text);
   const note = said.length ? said.join(" · ") : undefined;
@@ -183,7 +195,9 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   const act = () => {
     if (
       asking ||
-      on ||
+      // One in use whose choice names no place yet can still be chosen for
+      // this computer.
+      (on && (staysHere(choice) || entry.kind === "custom")) ||
       place === "server" ||
       place === "loading" ||
       !choosable ||
@@ -205,7 +219,13 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
       chooseModel(entry.id, scope);
       return;
     }
-    pickModel(entry.id, scope);
+    // A file of the person's own is no model a server knows: it needs no
+    // place.
+    pickModel(
+      entry.id,
+      forHere({ id: entry.id, is_custom: entry.kind === "custom" }),
+      scope,
+    );
   };
 
   const slotClass =
@@ -247,7 +267,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
       );
     }
     // Where the trash was: the reason it's gone.
-    if (locked && on)
+    if (locked && holds && onDisk)
       return <Lock className="size-[13px] text-ink-3" aria-hidden="true" />;
     // DanyWhere: a model of the server also onto this computer, for when
     // the server doesn't answer; the choice stays as it is.
@@ -308,6 +328,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   return (
     <ModelTableRow
       entry={entry}
+      rowId={here && offered ? chosenHere(entry.id) : undefined}
       selected={chosen}
       mark={mark}
       download={download}

@@ -6,6 +6,7 @@
  * choice of a step says what it does there, and the page says it again once
  * the change is saved.
  */
+import { several } from "./workflowEdits";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { ownRunIn } from "@/lib/bidi";
 import { combinationNamer } from "@/lib/keyLock";
@@ -96,7 +97,8 @@ export const savedThere = (
   language: string,
 ): string | undefined => {
   if (!ways) return undefined;
-  const steps = edit.op === "set_steps_of_end" ? (edit.steps as Step[]) : [];
+  const own = edit.op === "several" ? edit.edits[0] : edit;
+  const steps = own.op === "set_steps_of_end" ? (own.steps as Step[]) : [];
   const of = (action: string, all: Step[]) =>
     all.filter((step) => step.do === action);
   const now = Object.keys(FAR).flatMap((action) => {
@@ -108,3 +110,19 @@ export const savedThere = (
   });
   return [t(`${B}.savedShared`, { ways }), ...now].join(" ");
 };
+
+/** The change that gives every exit of a box the steps `steps`: one for each
+ * end, which the program carries to all its exits, and one for each exit that
+ * ends nothing. */
+export const stepsOfBox = (
+  exits: readonly EditableExit[],
+  steps: Step[],
+): WorkflowEdit =>
+  several(
+    exits
+      .filter(
+        ({ end }, at) =>
+          end === null || exits.findIndex((one) => one.end === end) === at,
+      )
+      .map(({ id }) => ({ op: "set_steps_of_end", exit: id, steps })),
+  );

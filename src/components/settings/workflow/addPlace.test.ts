@@ -10,7 +10,13 @@ import { join } from "node:path";
 import type { CircleName, WorkflowView } from "@/bindings";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
 import { drawView } from "@/lib/workflowDiagram/drawView";
-import { AROUND_PLUS, plusPlace, type PlusAt } from "./addPlace";
+import {
+  AROUND_PLUS,
+  circleWithName,
+  plusPlace,
+  type PlusAt,
+} from "./addPlace";
+import { placeField } from "./placeField";
 
 const views = JSON.parse(
   readFileSync(join(import.meta.dir, "testdata/views.json"), "utf8"),
@@ -66,14 +72,28 @@ const under = (drawn: Drawn, id: number, plus: PlusAt, scale: number) => {
 };
 
 /** A large picture that fits its window is shown at a third of its size: there
- * a circle with its name below it may have a line on every other side. */
+ * a circle may have a line, or its name, on every side. */
 const SMALL = [0.25, 0.3, 0.35, 0.4];
 const SIZES = [...SMALL, 0.5, 0.75, 1, 1.5, 2.5];
+/** Pictures in which more of them are smaller, each with how many at most, as
+ * measured. Every state that waits for a key to come up is drawn as a circle of
+ * its own, so their circles lie closer to lines; drawing states that do the same
+ * as one circle (#843) lowers these limits again. */
+const MAY_BE_SMALLER: Record<string, number> = {
+  "factory-macos": 16,
+  "factory-windows": 21,
+  "users-keys": 137,
+  "windows-unregistered-f8": 38,
+};
 let looked = 0;
+/** Those looked at in all other pictures, and the smaller ones there. */
+let others = 0;
+let smallerInOthers = 0;
 let smaller = 0;
 let covering = 0;
 for (const [name, view] of Object.entries(views)) {
   if ("same_as" in view) continue;
+  const before = { looked, smaller };
   const circles = [...new Set(view.diagram.states.map((s) => s.circle))];
   const names: CircleName[] = circles
     .filter((circle) => circle !== 0)
@@ -95,7 +115,7 @@ for (const [name, view] of Object.entries(views)) {
         const plus = plusPlace(drawn, circle, scale);
         const where = `${what}, circle ${circle.number} at ${scale}`;
         const found = under(drawn, circle.id, plus, scale);
-        if (SMALL.includes(scale) && circle.name) {
+        if (SMALL.includes(scale)) {
           if (found.length > 0) covering++;
           assert.ok(
             found.every((one) => one.startsWith("the line")),
@@ -122,11 +142,32 @@ for (const [name, view] of Object.entries(views)) {
       }
     }
   }
+  const here = smaller - before.smaller;
+  const most = MAY_BE_SMALLER[name];
+  if (most === undefined) {
+    others += looked - before.looked;
+    smallerInOthers += here;
+  } else assert.ok(here <= most, `${name}: ${here} smaller, not ${most}`);
 }
 assert.ok(looked > 1000, String(looked));
 // As large as it is meant to be nearly everywhere.
-assert.ok(smaller < looked / 30, `${smaller} of ${looked}`);
+assert.ok(smallerInOthers < others / 30, `${smallerInOthers} of ${others}`);
 assert.ok(covering < looked / 100, `${covering} of ${looked}`);
+
+// A field opened at a circle leaves its name free too, wherever it has room.
+const at = { x: 300, y: 40, width: 36, height: 36 };
+assert.deepEqual(circleWithName({ at }), at);
+const named = circleWithName({ at, name: "Dictate" });
+assert.ok(named.x < at.x && named.width > at.width);
+assert.equal(named.y, at.y);
+assert.ok(named.height >= at.height + 16);
+const { top, covers } = placeField({
+  box: named,
+  field: { width: 300, height: 400 },
+  frame: { width: 1000, height: 700 },
+  stays: "whole",
+});
+assert.ok(top >= named.y + named.height && !covers, String(top));
 
 console.log(
   `the "+" at ${looked} circles, ${smaller} smaller, ${covering} on a line: ok`,

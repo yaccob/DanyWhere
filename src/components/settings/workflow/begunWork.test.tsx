@@ -22,9 +22,10 @@ import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import { drawnAlone } from "@/test/workflowWays";
+import { chosenOf, NOTHING_CHOSEN } from "./stateExit";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
+import { keysUp } from "./testdata/stateWorkflows";
 
 setDefaultTimeout(60_000);
 // What a failed test leaves begun or asked is no other test's.
@@ -42,6 +43,9 @@ const STATES = states as unknown as {
  * "Letters" beside them (`testdata/state-edits.json`). */
 const WITHOUT_STATE = 0;
 const WITH_STATE = 2;
+/** The number of that state, and one no circle beside it has. */
+const LETTERS = STATES[WITH_STATE].editing.circle_names[0].circle;
+const FREE = Math.max(...STATES[WITH_STATE].editing.circles) + 1;
 /** The same with a second state beside it, both without a name and with the
  * same way back, which the picture draws as one circle. */
 const ONE_CIRCLE_FOR_TWO = STATES.length;
@@ -52,8 +56,8 @@ unnamed.editing.circle_names = [];
 const doubled = structuredClone(unnamed);
 {
   const { states, transitions } = doubled.view.diagram;
-  const at = states.findIndex(({ circle }) => circle === 9);
-  states.push({ ...states[at], circle: 10 });
+  const at = states.findIndex(({ circle }) => circle === LETTERS);
+  states.push({ ...states[at], circle: FREE });
   const second = states.length - 1;
   const [into, back] = ["w1", "w2"].map(
     (id) => transitions.find(({ exit }) => exit === id)!,
@@ -69,16 +73,17 @@ const doubled = structuredClone(unnamed);
     { ...back, exit: "w4", from: second },
   );
   const { circles, exits } = doubled.editing;
-  circles.push(10);
+  circles.push(FREE);
   const [wayIn, wayBack] = ["w1", "w2"].map(
     (id) => exits.find((exit) => exit.id === id)!,
   );
   exits.push(
-    { ...wayIn, id: "w3", keys: "ctrl+f10", to: 10 },
-    { ...wayBack, id: "w4", from: 10 },
+    { ...wayIn, id: "w3", keys: "ctrl+f10", to: FREE },
+    { ...wayBack, id: "w4", from: FREE },
   );
 }
 STATES.push(doubled, unnamed);
+STATES.splice(0, STATES.length, ...STATES.map(keysUp));
 
 const Window = () => {
   useUnsavedInputNote();
@@ -143,6 +148,11 @@ const clickOn = async (element: Element) => {
 const circles = () => [...svg().querySelectorAll("[data-state]")];
 const letters = () =>
   circles().find((one) => (one.textContent ?? "").includes("Letters"));
+/** The circle with that number, whatever it is called. */
+const numbered = (number: number) =>
+  circles().find(
+    (one) => one.querySelector("text")!.textContent === String(number),
+  )!;
 const clickCircle = (circle: Element) =>
   clickOn(circle.querySelector("circle")!);
 const rest = () => svg().querySelector('[data-state="0"]')!;
@@ -222,25 +232,22 @@ describe("begun on the page Workflow and not added", () => {
     expect(told()).toEqual(HELD);
   });
 
-  test("nor does the way back of a new circle that is no longer chosen", async () => {
-    await show(WITH_STATE);
-    await clickCircle(recording());
-    await choose("Where the new exit leads", "a new state");
-    await press(
-      within(screen.getByTestId("workflow-new-state")).getByRole("button", {
-        name: "Choose Key",
-      }),
-    );
-    await pressKeys("ControlLeft", "F7");
-    expect(told()).toEqual(HELD);
-    await choose("Where the new exit leads", "rest");
-    expect(told()).toEqual(NOTHING);
-    await clickCircle(letters()!);
-    await choose("Where the new exit leads", "a new state");
-    await choose("After that back to", "rest");
-    expect(told()).toEqual(HELD);
-    await choose("Where the new exit leads", "rest");
-    expect(told()).toEqual(NOTHING);
+  test("nor does the way back of a new state that is no longer chosen", () => {
+    const { editing } = STATES[WITH_STATE];
+    const form = {
+      ...NOTHING_CHOSEN,
+      keys: "ctrl+f7",
+      backKeys: "ctrl+f6",
+      name: "Inner",
+    };
+    const chosen = (to: string) =>
+      chosenOf(editing, [LETTERS], { ...form, to });
+    expect(chosen("")).toEqual(form);
+    expect(chosen("0")).toEqual({
+      ...NOTHING_CHOSEN,
+      keys: "ctrl+f7",
+      to: "0",
+    });
   });
 
   test("while the picture can't be drawn or its circles aren't known, it still counts", async () => {
@@ -273,7 +280,7 @@ describe("begun on the page Workflow and not added", () => {
 
   test("the picture draws its circle and another as one, or apart again: it is there and counts", async () => {
     await show(WITHOUT_NAME);
-    await clickCircle(svg().querySelector('[data-state="9"]')!);
+    await clickCircle(numbered(LETTERS));
     await chooseKey();
     await press(
       field().getByRole("button", { name: /^Commands from outside/ }),

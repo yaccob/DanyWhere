@@ -9,6 +9,7 @@ import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { averageError, type Grading } from "@/lib/models/grading";
 import { downloadStateOf } from "@/lib/models/downloadState";
 import { serverIds, useModelPlaces } from "./modelPlaces";
+import { chosenHere, modelOf, staysHere } from "@/lib/modelChoice";
 import type { TableModel } from "@/components/shared/modelTable/context";
 import { toTableModel } from "@/components/shared/modelTable/tableModel";
 import { suggestedLanguages } from "@/lib/utils/languageSuggestions";
@@ -18,7 +19,8 @@ import type { Scope } from "@/lib/profileScope";
 import { useSettingsScope } from "@/components/settings/profiles/scope/SettingsScope";
 import { writeValue } from "@/components/settings/profiles/scope/profileWriter";
 
-/** The model the page shows as chosen: its scope's, or the one in use. */
+/** The choice the page shows, the model with its place
+ * (`lib/modelChoice`): its scope's, or the one in use. */
 export const useChosenModel = (): string => {
   const scope = useSettingsScope();
   const { getSetting } = useSettings();
@@ -40,8 +42,10 @@ export interface Lists {
    * server's order (`modelPlaces.serverIds`), files here or not; `null`
    * without a server in use. */
   server: Entry[] | null;
-  /** On disk and not the server's: the one in use first, then best fit;
-   * custom and old last. */
+  /** On disk, also where the server offers the same model: that one stands
+   * in both groups, since the place belongs to the choice (680 a). The
+   * chosen one first, also without its files, then best fit; custom and old
+   * last. Where no speech model runs here, only what the server hasn't. */
   yours: Entry[];
   /** Curated, not on disk, hearing all your languages: the picks first. */
   fits: Entry[];
@@ -116,11 +120,16 @@ export const useModelEntries = () => {
         })
       : null;
     const onServer = new Set(ids ?? []);
+    const chosen = modelOf(current);
+    const inYours = (e: Entry) =>
+      runsHere
+        ? onDisk(e) || (staysHere(current) && e.id === chosen)
+        : onDisk(e) && !onServer.has(e.id);
     const yours = entries
-      .filter((e) => onDisk(e) && !onServer.has(e.id))
+      .filter(inYours)
       .sort(
         (a, b) =>
-          Number(b.id === current) - Number(a.id === current) ||
+          Number(b.id === chosen) - Number(a.id === chosen) ||
           KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
           byFit(a, b),
       );
@@ -129,6 +138,7 @@ export const useModelEntries = () => {
     const serverOnly = new Set(places?.server_only ?? []);
     const rest = entries.filter(
       (e) =>
+        !inYours(e) &&
         !onDisk(e) &&
         !onServer.has(e.id) &&
         (!serverOnly.has(e.id) || inFlight(e.id)),
@@ -171,9 +181,8 @@ const usePageState = create<PageState>(() => ({
 
 /** Where a model is: in use, on disk, on its way, or only in the catalog.
  * DanyWhere: "server" is the chosen model of the server's group,
- * "server_offered" another model of it, both without files here, or with
- * files here on a computer that runs no speech models, where the server
- * alone transcribes with them;
+ * "server_offered" another one of it, its files here or not: the same model
+ * on this computer has a line of its own;
  * "missing" the chosen model without files that no server takes now;
  * "stranded" a model here on a computer that runs no speech models, which
  * can only be deleted. */
@@ -200,31 +209,43 @@ export const useOnServer = (id: string): boolean => {
   return !!serverIds(places, chosen, onDisk, runsHere)?.includes(id);
 };
 
-export const usePlace = (id: string): Place => {
-  const switching = usePageState((s) => s.switching === id);
+/** Whether the line of the model `id` is the chosen one: `here`, the line
+ * of this computer, else the server's. A choice without a place is the
+ * server's where the server has a line for it. */
+export const useIsChosen = (id: string, here: boolean): boolean => {
+  const choice = useChosenModel();
+  const onServer = useOnServer(id);
+  if (modelOf(choice) !== id) return false;
+  if (staysHere(choice)) return here;
+  return here ? !onServer : true;
+};
+
+/** Where the line of the model `id` stands, `here` on this computer or with
+ * the server. */
+export const usePlace = (id: string, here: boolean): Place => {
+  const choice = here ? chosenHere(id) : id;
+  const switching = usePageState(
+    (s) => s.switching === choice || (here && s.switching === id),
+  );
   const state = useModelStore((s) => downloadStateOf(s, id).state);
-  const current = useChosenModel() === id;
+  const current = useIsChosen(id, here);
   const onServer = useOnServer(id);
   const runsHere = useModelPlaces((s) => s.runsHere);
   if (switching) return "loading";
   if (state === "checking" || state === "downloading") return state;
+  if (onServer && !here) return current ? "server" : "server_offered";
   if (state === "ready") {
-    if (!runsHere) {
-      // Files here of a model the server writes with: chosen there.
-      if (onServer) return current ? "server" : "server_offered";
-      return "stranded";
-    }
+    if (!runsHere) return "stranded";
     return current ? "active" : "ready";
   }
   // A stale selection must never make a missing model look in use; the
   // line says "Chosen" where nothing transcribes with it.
-  if (onServer) return current ? "server" : "server_offered";
   return current ? "missing" : "remote";
 };
 export const useIsTarget = (id: string) => usePageState((s) => s.target === id);
 
-/** Chooses the model `id` in `scope` without downloading anything: a
- * model on disk, or one the server in use writes text with. */
+/** Chooses `id` in `scope`, a model of the server in use, without
+ * downloading anything. */
 export const chooseModel = (id: string, scope: Scope | null) =>
   void select(id, scope);
 
@@ -268,12 +289,17 @@ const whenDownloadEnds = (id: string) =>
     );
   });
 
-/** Use a model, downloading it first if needed. The last one pressed wins.
- * DanyWhere: `scope` is the page's (the defaults or a profile). */
-export const pickModel = (id: string, scope: Scope | null = null) => {
+/** Use the model `id`, downloading it first if needed. The last one pressed
+ * wins. DanyWhere: `choice` is what is stored, the model with its place
+ * (`lib/modelChoice`), `scope` the page's (the defaults or a profile). */
+export const pickModel = (
+  id: string,
+  choice: string,
+  scope: Scope | null = null,
+) => {
   const store = useModelStore.getState();
   if (isOnDisk(id)) {
-    void select(id, scope);
+    void select(choice, scope);
     return;
   }
   // Locked: download it, but don't promise to switch to it.
@@ -283,7 +309,7 @@ export const pickModel = (id: string, scope: Scope | null = null) => {
       ? whenDownloadEnds(id)
       : store.downloadModel(id);
   void done.then((ok) => {
-    if (ok && usePageState.getState().target === id) void select(id, scope);
+    if (ok && usePageState.getState().target === id) void select(choice, scope);
   });
 };
 

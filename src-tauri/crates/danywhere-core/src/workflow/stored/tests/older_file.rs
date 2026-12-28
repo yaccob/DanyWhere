@@ -3,7 +3,7 @@
 //! changes it.
 
 use super::*;
-use crate::workflow::complete::{testing, testing::switched_on, COMPLETE};
+use crate::workflow::complete::{testing, testing::switched_off, testing::switched_on, COMPLETE};
 use crate::workflow::edit::Target;
 use crate::workflow::stored::runs::why_not;
 use crate::workflow::templates::Template;
@@ -30,10 +30,19 @@ fn older(platform: KeyPlatform, changed: bool) -> AppSettings {
     older_of(settings, platform, changed)
 }
 
+/// The circle of the recording that runs on: a command from outside starts it.
+fn runs_on(exits: &[Exit]) -> u32 {
+    let mut exits = exits.iter();
+    let starts = exits.find(|exit| exit.from == REST && exit.on == On::Command);
+    starts.unwrap().to
+}
+
 /// `settings` with the workflow of their defaults as the last build wrote it.
 fn older_of(settings: AppSettings, platform: KeyPlatform, changed: bool) -> AppSettings {
     let name = |made: &mut Made| {
-        made.workflow.circle_names.insert(1, "Runs on".to_string());
+        let circle = runs_on(&made.workflow.exits);
+        let name = "Runs on".to_string();
+        made.workflow.circle_names.insert(circle, name);
     };
     older_with(settings, platform, changed.then_some(name))
 }
@@ -82,14 +91,57 @@ fn exits(stored: &Value) -> Vec<Exit> {
     Workflow::from_json(stored).unwrap().exits
 }
 
+/// Whoever decides the dictations (`DecidedBy`), the page, the checks and the
+/// picture have the workflow that one runs: the complete one where the rules
+/// decide, else the one the file has.
+#[test]
+fn the_page_the_checks_and_the_picture_have_what_the_one_who_decides_runs() {
+    use crate::profile_layers::Scope;
+    use crate::transcription_coordinator::DecidedBy;
+    use crate::workflow::{complete::complete, diagram::diagram, page, view};
+    for platform in SYSTEMS {
+        for changed in [false, true] {
+            let mut settings = older(platform, changed);
+            settle(&mut settings, platform, None);
+            let as_stored = Workflow::from_json(&stored_in(&settings)).unwrap();
+            let whole = complete(&as_stored);
+            assert!(whole.exits.len() > as_stored.exits.len());
+            for (who, runs) in [
+                (DecidedBy::Coordinator, &as_stored),
+                (DecidedBy::CoordinatorBesideRules, &as_stored),
+                (DecidedBy::Rules, &whole),
+            ] {
+                let what = format!("{platform:?}, changed: {changed}, {who:?}");
+                who.while_it_decides(|| {
+                    let page = page::editing(&settings, &Scope::Defaults, platform).unwrap();
+                    let boxes: Vec<&String> = page.exits.iter().map(|exit| &exit.id).collect();
+                    let ids: Vec<&String> = runs.exits.iter().map(|exit| &exit.id).collect();
+                    assert_eq!(boxes, ids, "the page, {what}");
+                    let view = view::view(&settings, &Scope::Defaults, platform, false).unwrap();
+                    assert!(view.diagram == diagram(runs), "the picture, {what}");
+                    let values = settings.default_values.clone().unwrap();
+                    let kept = make(&values, settings.hold_threshold_ms, platform, LIBRARY);
+                    assert!(kept.runs, "{what}");
+                    assert_eq!(kept.made.workflow.exits, runs.exits, "the checks, {what}");
+                });
+            }
+        }
+    }
+}
+
 /// F7 ends the recording that runs on as the start key does.
 fn one_more_end(settings: &AppSettings) -> Edit {
-    let end = exits(&stored_in(settings))
-        .into_iter()
-        .find(|exit| exit.from == 1 && exit.on == On::Press && !exit.steps.is_empty())
-        .unwrap();
+    let exits = exits(&stored_in(settings));
+    let circle = runs_on(&exits);
+    let ends = |exit: &&Exit| {
+        exit.from == circle
+            && exit.on == On::Press
+            && !exit.steps.is_empty()
+            && testing::rests(&exits, exit.to)
+    };
+    let end = exits.iter().find(ends).unwrap().clone();
     Edit::AddExit {
-        from: Target::Circle(1),
+        from: Target::Circle(circle),
         on: On::Press,
         keys: Some("ctrl+f7".to_string()),
         ms: None,
@@ -165,21 +217,23 @@ fn a_new_installation_and_a_template_store_a_complete_workflow() {
 
 #[test]
 fn with_the_switch_off_an_older_workflow_is_used_as_the_file_has_it() {
-    for platform in SYSTEMS {
-        for changed in [false, true] {
-            let mut settings = older(platform, changed);
-            settle(&mut settings, platform, None);
-            let stored = stored_in(&settings);
-            let values = settings.default_values.clone().unwrap();
-            assert_eq!(
-                followed(&settings, values.clone()).workflow,
-                Some(stored.clone())
-            );
-            let kept = make(&values, settings.hold_threshold_ms, platform, LIBRARY);
-            assert!(kept.runs && !kept.has_states());
-            assert_eq!(kept.made.workflow.exits, exits(&stored));
+    switched_off(|| {
+        for platform in SYSTEMS {
+            for changed in [false, true] {
+                let mut settings = older(platform, changed);
+                settle(&mut settings, platform, None);
+                let stored = stored_in(&settings);
+                let values = settings.default_values.clone().unwrap();
+                assert_eq!(
+                    followed(&settings, values.clone()).workflow,
+                    Some(stored.clone())
+                );
+                let kept = make(&values, settings.hold_threshold_ms, platform, LIBRARY);
+                assert!(kept.runs && !kept.has_states());
+                assert_eq!(kept.made.workflow.exits, exits(&stored));
+            }
         }
-    }
+    });
 }
 
 /// Letting go of the start key at rest starts a recording that runs on, drawn
@@ -247,9 +301,10 @@ fn ones_that_stay() -> [(&'static str, Vec<Exit>); 3] {
             "Loses(\"d0\")",
             vec![release(1, "ctrl+space", REST, ending())],
         ),
-        // Every way back to rest starts again as the key goes up.
+        // The same into the recording T starts: every way back to rest would
+        // start again as the key goes up.
         (
-            "Brings(\"no-way-to-rest\")",
+            "Brings(\"release-without-press\")",
             with_f9(release(REST, "ctrl+f9", 13, start())),
         ),
     ]

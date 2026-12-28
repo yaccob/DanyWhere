@@ -72,7 +72,7 @@ pub(in crate::transcription_coordinator) fn changed(without: &[&str]) -> AppSett
             .iter()
             .find(|exit| {
                 exit.on == On::Release
-                    && exit.to == REST
+                    && crate::workflow::complete::testing::rests(&made.workflow.exits, exit.to)
                     && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
                     && exit
                         .keys

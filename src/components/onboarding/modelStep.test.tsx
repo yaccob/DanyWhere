@@ -143,6 +143,29 @@ describe("onboarding › the speech model comes right after the languages", () =
   });
 });
 
+// After "Reset All Settings" a sign-in may be there still, and the app puts
+// the server's line in use before the person chose the way.
+describe("onboarding › this computer's way chooses this computer", () => {
+  for (const current of ["", PARAKEET, `this-computer/${TURBO}`])
+    test(`its model is taken for this computer, with "${current}" in use`, async () => {
+      let chosen = current;
+      mockCommand("getCurrentModel", async () => ok(chosen));
+      mockCommand("setActiveModel", async (id: string) => {
+        chosen = id;
+        return ok(null);
+      });
+      useModelStore.setState({ currentModel: current });
+      await renderFlow({
+        at: "permissions",
+        models: [parakeet({ is_downloaded: true })],
+        saved: { modelId: PARAKEET, downloadId: PARAKEET },
+      });
+      expect(callsOf("setActiveModel")).toEqual([
+        [`this-computer/${PARAKEET}`],
+      ]);
+    });
+});
+
 describe("onboarding › the speech model step asks for a download", () => {
   test("it says a model has to be downloaded, with the recommended one selected", async () => {
     await renderFlow({ at: "model" });

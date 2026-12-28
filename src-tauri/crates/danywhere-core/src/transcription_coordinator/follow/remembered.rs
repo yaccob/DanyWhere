@@ -9,7 +9,7 @@ use super::super::standing::same_workflow;
 use super::{mode_of, Follow};
 use crate::end_keys::EndChoice;
 use crate::workflow::run::Event;
-use crate::workflow::Kept;
+use crate::workflow::{Action, Exit, Kept, On, Workflow};
 
 /// Where a press was made that is remembered while a dictation is at work:
 /// the profile whose keys apply may be another one when that is done.
@@ -20,6 +20,14 @@ pub(super) struct RememberedIn {
     /// The circle without a recording it was made in.
     pub(super) circle: u32,
     pub(super) keys: String,
+}
+
+/// The box `keys` take by `on` in `circle`.
+fn box_of<'w>(workflow: &'w Workflow, circle: u32, on: On, keys: &str) -> Option<&'w Exit> {
+    workflow.exits_from(circle).find(|exit| {
+        let named = exit.keys.as_deref();
+        exit.on == on && named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
+    })
 }
 
 impl Follow {
@@ -83,28 +91,21 @@ impl Follow {
         crate::end_keys::as_begun(&dictation.values, &made.values, &end).unwrap_or(end)
     }
 
-    /// How a press of `keys` drives the recording it starts as the spoken
-    /// instruction, out of the circle the run is in: its box says it, no
-    /// role does ([`super::super::CoordinatorState::instruction_press`]).
-    pub(in super::super) fn drives_instruction(
+    /// How a press of `keys` drives the recording it starts out of the circle
+    /// the run is in, where its box says it and no role does: that of the
+    /// spoken instruction ([`super::super::CoordinatorState::instruction_press`]),
+    /// and one no hold time says anything of ([`Self::hold_time_of`]), whose
+    /// key counts as a hold key too once its release only leads on.
+    pub(in super::super) fn drives_by_its_box(
         &self,
         keys: &str,
     ) -> Option<super::super::PressMode> {
         let kept = self.kept.as_ref()?;
-        let exit = kept.made.workflow.exits_from(self.position.circle);
-        let exit = exit.into_iter().find(|exit| {
-            let named = exit.keys.as_deref();
-            exit.on == crate::workflow::On::Press
-                && named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
-        })?;
-        let first = exit.steps.first()?;
-        (first.action == crate::workflow::Action::StartInstruction).then(|| {
-            mode_of(crate::workflow::drives(
-                &kept.made.workflow,
-                &kept.idle,
-                exit,
-            ))
-        })
+        let workflow = &kept.made.workflow;
+        let exit = box_of(workflow, self.position.circle, On::Press, keys)?;
+        let instructs = exit.steps.first()?.action == Action::StartInstruction;
+        let says_it = instructs || self.hold_time_of(keys) == Some(Duration::ZERO);
+        says_it.then(|| mode_of(crate::workflow::drives(workflow, &kept.idle, exit)))
     }
 
     /// A press remembered while a dictation was at work, taken by the run
@@ -136,15 +137,9 @@ impl Follow {
     /// however short it was; `None` where the press has no box.
     pub(in super::super) fn hold_time_of(&self, keys: &str) -> Option<Duration> {
         let workflow = &self.kept.as_ref()?.made.workflow;
-        let of = |from: u32, on: crate::workflow::On| {
-            workflow.exits_from(from).find(move |exit| {
-                let named = exit.keys.as_deref();
-                exit.on == on
-                    && named.is_some_and(|named| crate::key_sides::identical_press(named, keys))
-            })
-        };
-        let pressed = of(self.position.circle, crate::workflow::On::Press)?;
-        let ms = of(pressed.to, crate::workflow::On::Time).map(|exit| workflow.hold_ms_of(exit));
+        let pressed = box_of(workflow, self.position.circle, On::Press, keys)?;
+        let passes = box_of(workflow, pressed.to, On::Time, keys);
+        let ms = passes.map(|exit| workflow.hold_ms_of(exit));
         Some(Duration::from_millis(ms.unwrap_or_default()))
     }
 }

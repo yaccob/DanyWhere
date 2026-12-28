@@ -77,9 +77,10 @@ impl<'a> HelperStream<'a> {
             language: setup.run_options.language.clone(),
         };
         let mark = tm.cancels.mark();
+        let named = danywhere_core::model_choice::for_log(model_id);
         let Some(stream) = recognition.engine().begin_stream(&request, updates) else {
             warn!(
-                "Live preview: the helper began no stream of model '{model_id}'; the recording \
+                "Live preview: the helper began no stream of model '{named}'; the recording \
                  is transcribed in batch"
             );
             return None;
@@ -87,7 +88,7 @@ impl<'a> HelperStream<'a> {
         tm.stream_begins();
         tm.stream_active.store(true, Ordering::Release);
         info!(
-            "Live streaming transcription started in the helper (model '{model_id}', backend \
+            "Live streaming transcription started in the helper (model '{named}', backend \
              '{}', language {:?})",
             info.backend, request.language
         );
