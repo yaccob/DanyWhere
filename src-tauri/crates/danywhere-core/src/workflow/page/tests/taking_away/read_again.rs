@@ -357,6 +357,16 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     if says != ids {
         say(format!("told {says:?}, went {ids:?}"));
     }
+    let circles = match &done.told {
+        Told::RemovedWith { circles, .. } => circles.clone(),
+        _ => Vec::new(),
+    };
+    let mut lost = before.circle_numbers();
+    lost.sort_unstable();
+    lost.retain(|circle| !after.circle_numbers().contains(circle));
+    if circles != lost {
+        say(format!("told the circles {circles:?}, went {lost:?}"));
+    }
     for exit in &after.exits {
         if !before.exits.contains(exit) {
             say(format!("changed {exit:?}"));
@@ -507,6 +517,32 @@ fn a_key_still_down_is_let_go_of_further_on() {
         assert_eq!(page.reads().exits.len(), exits.len() - 1);
         assert_eq!(page.drawn().len(), drawn.len() - 1);
         page.made(done.undo.unwrap());
+        assert_eq!(page.bytes(), before);
+    });
+}
+
+/// A state without a way out goes with the last box that leads to it, and the
+/// change says so: the person drew it, and may have named it.
+#[test]
+fn a_state_without_a_way_out_is_told_when_it_goes() {
+    each(|mut page| {
+        page.add_state(0, "ctrl+f6", "ctrl+f7");
+        let into = page.press(0, "ctrl+f6");
+        page.made(
+            json!({ "op": "set_circle_name", "circle": { "circle": into.to },
+                          "name": "Dictate" }),
+        );
+        let back = page.press(into.to, "ctrl+f7").id;
+        assert_eq!(page.remove(&back).unwrap().told, Told::Changed);
+        let before = page.bytes();
+        let done = page.remove(&into.id).unwrap();
+        let told = Told::RemovedWith {
+            circles: vec![into.to],
+            exits: vec![],
+        };
+        assert_eq!(done.told, told);
+        assert!(page.reads().circle_names.is_empty());
+        assert_eq!(page.made(done.undo.unwrap()).told, Told::Changed);
         assert_eq!(page.bytes(), before);
     });
 }

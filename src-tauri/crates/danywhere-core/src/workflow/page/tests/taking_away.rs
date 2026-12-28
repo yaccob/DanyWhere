@@ -248,17 +248,27 @@ fn a_branch_with_its_releases_goes_from_its_end() {
         assert!(page.hidden().contains(&id));
         let built = page.holds();
         let mut undo = Vec::new();
-        for exit in [&stop, &runs_on, &records, &page.press(up.to, BRANCH)] {
+        for (exit, state) in [
+            (&stop, None),
+            (&runs_on, Some(runs_on.to)),
+            (&records, Some(records.to)),
+            (&page.press(up.to, BRANCH), None),
+        ] {
             let done = page.remove(&exit.id);
             let done = done.unwrap_or_else(|code| panic!("{exit:?}: {code}"));
-            assert_eq!(done.told, Told::Changed, "{exit:?}");
+            // A state whose last way in went is gone too.
+            let told = state.map_or(Told::Changed, |state| Told::RemovedWith {
+                circles: vec![state],
+                exits: vec![],
+            });
+            assert_eq!(done.told, told, "{exit:?}");
             assert!(page.reads().runs);
             undo.push(done.undo.unwrap());
         }
         // The release: what stood behind it and what nobody saw go, told.
         let done = page.remove(&up.id).unwrap();
         let told = Told::RemovedWith {
-            circles: vec![],
+            circles: vec![up.to],
             exits: vec![id.clone()],
         };
         assert_eq!(done.told, told);
