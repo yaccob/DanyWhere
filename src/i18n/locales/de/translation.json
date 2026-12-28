@@ -3190,6 +3190,8 @@
           "changed": "Gespeichert.",
           "unchanged": "Nichts geändert.",
           "removedWith": "Gespeichert. Was nur auf diesem Weg erreichbar war, ist mit verschwunden; „Rückgängig“ bringt es zurück.",
+          "wentWith": "Gespeichert. Mit verschwunden: {{what}}. „Rückgängig“ bringt es zurück.",
+          "onlyByCommand": "Nicht mehr im Diagramm: {{what}}; dorthin führt nur noch ein Befehl von außen.",
           "undone": "Rückgängig gemacht.",
           "startedOver": "Das Ausgangsbild ist wieder da.",
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",

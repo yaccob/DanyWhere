@@ -3190,6 +3190,8 @@
           "changed": "Tersimpan.",
           "unchanged": "Tidak ada yang berubah.",
           "removedWith": "Tersimpan. Yang hanya bisa dicapai lewat jalur ini ikut hilang; Urungkan mengembalikannya.",
+          "wentWith": "Tersimpan. Ikut hilang: {{what}}. “Urungkan” mengembalikannya.",
+          "onlyByCommand": "Tidak lagi ada di diagram: {{what}}; hanya perintah dari luar yang masih menuju ke sana.",
           "undone": "Dibatalkan.",
           "startedOver": "Gambar awal kembali.",
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",

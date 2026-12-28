@@ -745,7 +745,9 @@ impl Evaluator {
                 return more;
             }
         }
-        let free = self.modifiers_from_before(place) & !own;
+        let mut steps = exit.steps.iter();
+        let cuts = steps.any(|step| step.action == Action::StartInstruction);
+        let free = self.modifiers_from_before(place, cuts) & !own;
         (1..=free).filter(|some| some & !free == 0).collect()
     }
 
@@ -765,17 +767,22 @@ impl Evaluator {
     }
 
     /// The modifiers, by kind, that count at `place` as down from an earlier
-    /// combination (`which_exit`): while a recording shows those a finger may
-    /// have left there, else only one that is itself a key that is down.
-    fn modifiers_from_before(&self, place: &Place) -> u8 {
+    /// combination (`which_exit`): while a recording shows, those of the
+    /// combinations still down, and for the key that `cuts` it to its
+    /// instruction also those a finger may have left there; else only one that
+    /// is itself a key that is down.
+    fn modifiers_from_before(&self, place: &Place, cuts: bool) -> u8 {
         let recording = self.recording(place.state);
-        if !matches!(recording, Recording::None | Recording::Secret) {
+        let shows = !matches!(recording, Recording::None | Recording::Secret);
+        if shows && cuts {
             return place.modifiers;
         }
-        let down = place.down.iter().filter(|down| !down.began);
-        let alone =
-            down.filter_map(|down| self.read(&down.reported).filter(|keys| !keys.has_main()));
-        place.modifiers & alone.fold(0, |all, keys| all | keys.modifiers())
+        let down = place.down.iter().filter(|down| shows || !down.began);
+        let counts = down.filter_map(|down| {
+            let keys = self.read(&down.reported);
+            keys.filter(|keys| shows || !keys.has_main())
+        });
+        place.modifiers & counts.fold(0, |all, keys| all | keys.modifiers())
     }
 
     /// The exit a press of `keys`, which are up, takes at the place of

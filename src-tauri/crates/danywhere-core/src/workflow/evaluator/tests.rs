@@ -675,10 +675,10 @@ fn the_instruction_s_key_counts_with_the_modifiers_the_rules_say() {
         (ModifiersOfAHoldingKey, "ctrl+f1", "ctrl+tab", "cuts"),
         (ModifiersOfAHoldingKey, "f5", "alt+tab", ""),
         (ModifiersOfAHoldingKey, "f5", "ctrl+f2", ""),
-        (ModifiersOfAHoldingKey, "ctrl+f1", "ctrl+f2", "ends"),
+        (ModifiersOfAHoldingKey, "ctrl+f1", "ctrl+f2", ""),
         (ModifiersStillDown, "f5", "ctrl+tab", ""),
         (ModifiersStillDown, "ctrl+f1", "ctrl+tab", "cuts"),
-        (ModifiersStillDown, "ctrl+f1", "ctrl+f2", "ends"),
+        (ModifiersStillDown, "ctrl+f1", "ctrl+f2", ""),
     ] {
         assert_eq!(
             taken(&drawn, by, before, keys),
@@ -741,12 +741,11 @@ fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers()
         run.press("ctrl+shift+space");
         assert_eq!(run.press(keys).taken, [taken], "{keys}");
     }
-    // While it records, ⇧ is down from the first combination, its key up or
-    // not, until a press without it: then it was pressed for the new one.
+    // Once the first combination is up, ⇧ was pressed for the new one.
     let mut run = Run::of(&workflow);
     run.press("ctrl+shift+space");
     run.release("ctrl+shift+space");
-    for (keys, taken) in [("shift+tab", "tab"), ("tab", "tab"), ("shift+tab", "other")] {
+    for (keys, taken) in [("shift+tab", "other"), ("tab", "tab")] {
         assert_eq!(run.press(keys).taken, [taken], "{keys}");
         run.release(keys);
     }

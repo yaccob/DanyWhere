@@ -369,7 +369,12 @@ test("what went along with a change is named and may be cut off; how it comes ba
   instead = () => {
     stored = made([[0, "press", "f7", 1]]);
     return ok({
-      told: { kind: "removed_with", circles: [], exits: ["w2"] },
+      told: {
+        kind: "removed_with",
+        circles: [],
+        exits: ["w2"],
+        by_command: { circles: [], exits: [] },
+      },
       undo: { op: "replace", to: BEFORE, left: "" },
     });
   };
@@ -391,7 +396,7 @@ test("what went along with a change is named and may be cut off; how it comes ba
   expect(end.className).not.toMatch(/truncate|overflow|whitespace-nowrap/);
 });
 
-test("in every language that end is a sentence after the list, and a branch without a list is said whole", async () => {
+test("in every language that end is a sentence after the list, a whole branch is counted, and what a command still reaches stands apart", async () => {
   const languages = SUPPORTED_LANGUAGES.map(({ code }) => code);
   expect(languages.length > 20).toBe(true);
   const wrong: string[] = [];
@@ -399,17 +404,48 @@ test("in every language that end is a sentence after the list, and a branch with
     await switchTestLanguage(language);
     const told = (exits: string[]) =>
       toldSentence(
-        { kind: "removed_with", circles: [], exits },
+        {
+          kind: "removed_with",
+          circles: [],
+          exits,
+          by_command: { circles: [], exits: [] },
+        },
         i18n.t.bind(i18n),
         language,
-        (ids) => ids,
+        (_, exits) => ({ states: [], exits }),
       );
     const few = told(["F7", "F8"]);
     if (!few.end || !few.text.endsWith(few.end) || /F[78]/.test(few.end))
       wrong.push(`${language}: ${few.end} | ${few.text}`);
     if (!/^[\p{L}«»„“”‘’「"]/u.test(few.end ?? "")) wrong.push(few.end ?? "");
-    const many = told(["1", "2", "3", "4", "5"]);
-    if (many.end !== many.text) wrong.push(`${language}: ${many.end}`);
+    // A whole branch by its number of boxes alone.
+    const many = told(["F1", "F2", "F3", "F4", "F5"]);
+    if (
+      many.end !== few.end ||
+      /F[1-5]/.test(many.text) ||
+      !/5/.test(many.text)
+    )
+      wrong.push(`${language}: ${many.text}`);
+    // The states a command still reaches stand apart from what is gone.
+    const both = toldSentence(
+      {
+        kind: "removed_with",
+        circles: [7],
+        exits: [],
+        by_command: { circles: [8], exits: [] },
+      },
+      i18n.t.bind(i18n),
+      language,
+      (circles) => ({
+        states: circles.map((n) => ({ name: `S${n}`, boxes: 0 })),
+        exits: [],
+      }),
+    );
+    if (
+      !/S7.*[.。।].*S8/u.test(both.text) ||
+      !both.text.endsWith(few.end ?? "-")
+    )
+      wrong.push(`${language}: ${both.text}`);
   }
   expect(wrong).toEqual([]);
 });
