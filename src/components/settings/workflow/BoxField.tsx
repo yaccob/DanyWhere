@@ -169,6 +169,7 @@ export const BoxField: React.FC<
   const steps = (only: "seen" | "unseen") => (
     <BoxSteps
       exit={first}
+      exits={exits}
       only={only}
       drawn={box.actions}
       ways={ways}

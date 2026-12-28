@@ -2997,6 +2997,8 @@
         "startInstruction": "avvia la registrazione dell'istruzione",
         "finishInstruction": "completa la registrazione dell'istruzione",
         "postProcess": "post-elabora",
+        "withInstruction": "con l'istruzione",
+        "withPrompt": "con «{{prompt}}»",
         "withEarlier": "con le dettature precedenti",
         "withoutEarlier": "senza le dettature precedenti",
         "insert": "inserisci",
