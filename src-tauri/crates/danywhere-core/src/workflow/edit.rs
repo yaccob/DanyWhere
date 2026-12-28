@@ -62,6 +62,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::checks::{check, CheckContext, Problem};
+use super::complete::changing::Older;
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
@@ -258,11 +259,35 @@ pub struct EditContext<'a> {
 /// The workflow given and the one it gives back name the entry each exit
 /// stands for ([`STANDS_FOR`], [`with_origins`]), so that it stays the
 /// same entry whatever the lists' numbering of their exits is later.
+///
+/// A complete workflow is changed in its older form and completed anew
+/// ([`Older`]): the one place that keeps the circles which wait for a
+/// release to the exits that lead there.
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
     let workflow = &with_origins(workflow, context.lists);
+    match Older::of(workflow, edit) {
+        None => applied(workflow, edit, context, &[]),
+        Some(older) => {
+            let edited = applied(&older.workflow, edit, context, &older.numbers())?;
+            Ok(older.completed(edited))
+        }
+    }
+}
+
+/// [`apply`] to `workflow` as it is; a new circle gets none of the numbers
+/// `taken`.
+fn applied(
+    workflow: &Workflow,
+    edit: &Edit,
+    context: &EditContext,
+    taken: &[u32],
+) -> Result<Edited, Refused> {
     let edit = &of_end::expand(workflow, edit, context.lists);
     let mut changed = workflow.clone();
-    let mut news = HashMap::new();
+    let mut news = News {
+        made: HashMap::new(),
+        taken,
+    };
     change(&mut changed, edit, &mut news)?;
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
     let before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
@@ -359,7 +384,7 @@ pub fn with_origins(workflow: &Workflow, lists: &Made) -> Workflow {
 }
 
 /// Leaves in `workflow`'s note only the exits it has.
-fn keep_origins_of_its_exits(workflow: &mut Workflow) {
+pub(super) fn keep_origins_of_its_exits(workflow: &mut Workflow) {
     let ids: BTreeSet<String> = workflow.exits.iter().map(|exit| exit.id.clone()).collect();
     if let Some(Value::Object(noted)) = workflow.extra.get_mut(STANDS_FOR) {
         noted.retain(|id, _| ids.contains(id));
@@ -736,11 +761,18 @@ fn alike_within_ends(
     Ok(())
 }
 
+/// The circles a change makes, by the names it gives them, and the numbers
+/// they may not get.
+struct News<'a> {
+    made: HashMap<u32, u32>,
+    taken: &'a [u32],
+}
+
 /// Carries out `edit` on `workflow`, unchecked.
 fn change(
     workflow: &mut Workflow,
     edit: &Edit,
-    news: &mut HashMap<u32, u32>,
+    news: &mut News,
 ) -> Result<(), Refused> {
     match edit {
         Edit::SetEvent { exit, on, keys } => {
@@ -984,25 +1016,25 @@ fn exit_mut<'w>(workflow: &'w mut Workflow, id: &str) -> Result<&'w mut Exit, Re
 fn circle(
     workflow: &Workflow,
     target: Target,
-    news: &mut HashMap<u32, u32>,
+    news: &mut News,
 ) -> Result<u32, Refused> {
     match target {
         Target::Circle(nr) => {
-            if workflow.circle_numbers().contains(&nr) || news.values().any(|new| *new == nr) {
+            if workflow.circle_numbers().contains(&nr) || news.made.values().any(|new| *new == nr) {
                 Ok(nr)
             } else {
                 Err(Refused::new(format!("circle-not-found:{nr}")))
             }
         }
         Target::New(k) => {
-            if let Some(nr) = news.get(&k) {
+            if let Some(nr) = news.made.get(&k) {
                 return Ok(*nr);
             }
             let nr = workflow
                 .free_circles()
-                .find(|nr| !news.values().any(|new| new == nr))
+                .find(|nr| !news.taken.contains(nr) && !news.made.values().any(|new| new == nr))
                 .unwrap_or(REST);
-            news.insert(k, nr);
+            news.made.insert(k, nr);
             Ok(nr)
         }
     }

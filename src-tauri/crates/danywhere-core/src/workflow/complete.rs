@@ -86,7 +86,7 @@ pub fn switched_on() -> bool {
 pub(crate) mod testing {
     use std::cell::Cell;
 
-    thread_local!(static ON: Cell<bool> = const { Cell::new(false) });
+    thread_local!(static ON: Cell<Option<bool>> = const { Cell::new(None) });
 
     /// Set, every test runs as with the switch on: how the tests are held to
     /// both ([`super::WHEN_READ`]).
@@ -94,7 +94,8 @@ pub(crate) mod testing {
 
     pub(super) fn is_on() -> bool {
         static EVERY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        ON.get() || *EVERY.get_or_init(|| std::env::var_os(EVERY_TEST).is_some())
+        let every = || *EVERY.get_or_init(|| std::env::var_os(EVERY_TEST).is_some());
+        ON.get().unwrap_or_else(every)
     }
 
     /// Why `workflow` stays as it was, if it does.
@@ -106,17 +107,27 @@ pub(crate) mod testing {
 
     /// Runs `check` on this thread as it is with the switch on.
     #[cfg(test)]
-    pub(crate) fn switched_on(check: impl FnOnce()) {
-        // Off again after a test that panics, too.
-        struct Off;
-        impl Drop for Off {
+    pub(crate) fn switched_on<T>(check: impl FnOnce() -> T) -> T {
+        switched(true, check)
+    }
+
+    /// Runs `check` on this thread as it is with the switch off.
+    #[cfg(test)]
+    pub(crate) fn switched_off<T>(check: impl FnOnce() -> T) -> T {
+        switched(false, check)
+    }
+
+    #[cfg(test)]
+    fn switched<T>(on: bool, check: impl FnOnce() -> T) -> T {
+        // As it was again after a test that panics, too.
+        struct Was(Option<bool>);
+        impl Drop for Was {
             fn drop(&mut self) {
-                ON.set(false);
+                ON.set(self.0);
             }
         }
-        let _off = Off;
-        ON.set(true);
-        check();
+        let _was = Was(ON.replace(Some(on)));
+        check()
     }
 }
 
@@ -508,6 +519,8 @@ impl Ids {
         format!("x{}", self.last)
     }
 }
+
+pub(super) mod changing;
 
 #[cfg(test)]
 mod tests;
