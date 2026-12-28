@@ -175,9 +175,10 @@ fn a_release_noticed_with_the_next_press_is_one() {
         assert_eq!(told(true, Waits::Short, next), both(next));
         assert_eq!(told(true, Waits::No, next), both(next));
     }
-    // Pressed again, the key that holds the recording holds it on.
+    // Pressed again, the key that holds the recording holds it on; another
+    // combination on it was pressed for that recording, which is over.
     assert_eq!(told(true, Waits::Long, "ctrl+f1"), held_on);
-    assert_eq!(told(true, Waits::Long, "f1"), both("f1"));
+    assert_eq!(told(true, Waits::Long, "f1"), alone);
 }
 
 /// A key let go of, by a cancel or an end, goes up as any other: a press right

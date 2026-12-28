@@ -245,6 +245,7 @@ impl ByRules {
             // The key of a start that waits may hold its recording, and goes on
             // holding it if it only slips.
             let waiting = matches!(self.orders.recorder(), Recorder::Waits(_));
+            self.reports.passes_over_noticed(instructs || waiting);
             let goes_on = |keys: &str| {
                 let is_it = |down: &&Down| down.began && down.reported == keys;
                 let mut down = self.place.down.iter();

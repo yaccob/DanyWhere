@@ -233,6 +233,8 @@ pub struct KeyReports {
     notices: bool,
     /// [`Self::waits_though_held_back`].
     waits_though_held_back: bool,
+    /// [`Self::passes_over_noticed`].
+    passes_over_noticed: bool,
     /// What the releases of the keys down wait for in the state the workflow
     /// is in. Until somebody says it, each waits [`GRACE_MS`] or for the press
     /// of another key.
@@ -261,6 +263,8 @@ struct WentUp {
     up_ms: u64,
     /// Until then a press of it is a bounce.
     quiet_ms: u64,
+    /// A press it was noticed by is none ([`KeyReports::passes_over_noticed`]).
+    passes_over: bool,
 }
 
 /// A key that is down.
@@ -355,6 +359,7 @@ impl KeyReports {
             lost_release,
             notices: false,
             waits_though_held_back: false,
+            passes_over_noticed: false,
             waits: None,
             waiting: VecDeque::new(),
             down: Vec::new(),
@@ -386,6 +391,15 @@ impl KeyReports {
     /// other keys go on with. Else that library's word counts at once.
     pub fn waits_though_held_back(&mut self, waits: bool) {
         self.waits_though_held_back = waits;
+    }
+
+    /// Whether a press of another combination that comes with a release it was
+    /// noticed by belongs to what that release ends, and is none, also where
+    /// the library holds the key back: while an instruction is recorded, or a
+    /// start waits. Of any other key that holds a recording it always does,
+    /// since the release only counts a moment later.
+    pub fn passes_over_noticed(&mut self, passes_over: bool) {
+        self.passes_over_noticed = passes_over;
     }
 
     /// Whether a press at `at_ms` came with such a release, at `up_ms`, of a key
@@ -427,7 +441,15 @@ impl KeyReports {
             .filter(|_| at_once)
             .map(|up| up.at_ms + SHORT_GRACE_MS);
         let until = (key.since_ms + BOUNCE_MS).max(quiet.unwrap_or_default());
+        let passes_over = self.notices
+            && self.waits(&key) == Some(Waits::Long)
+            && (!key.held_back || self.passes_over_noticed);
+        let until = until.max(match (passes_over, key.up) {
+            (true, Some(up)) => up.at_ms + NOTICED_MS + 1,
+            _ => 0,
+        });
         self.lately.push(WentUp {
+            passes_over,
             up_ms: key.up.map_or(until, |up| up.at_ms),
             since_ms: key.since_ms,
             keys: key.keys,
@@ -702,11 +724,15 @@ impl KeyReports {
             }
             let mut lately = self.lately.iter();
             let bounced = lately.find(|key| {
-                key.keys.same_key(keys)
-                    && bounces(key.quiet_ms)
-                    && !self.is_noticed(key.since_ms, key.up_ms, at_ms)
+                let bounces = match self.is_noticed(key.since_ms, key.up_ms, at_ms) {
+                    true => key.passes_over,
+                    false => bounces(key.quiet_ms),
+                };
+                key.keys.same_key(keys) && bounces
             });
-            return bounced.map_or(Press::New, |key| Press::Bounce(key.quiet_ms - BOUNCE_MS));
+            return bounced.map_or(Press::New, |key| {
+                Press::Bounce(key.quiet_ms.saturating_sub(BOUNCE_MS))
+            });
         };
         let key = &self.down[index];
         if let Some(up) = key.up {
