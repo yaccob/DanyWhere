@@ -57,9 +57,9 @@ use super::runs::why_not;
 use super::template::{put_state, TemplateUndo};
 use super::whose::{self, ChangedIn, Templates, Whose};
 use super::{
-    bare, body, changed_form, check_names, from_lists, from_lists_of, holds_own,
-    keys_beside_layers, layer_values, lists_checksum, lists_read_by, lossless, noted_origins,
-    of_layer, put_as_lists_say, same_shape, settle, with_origins, Kept, KeptLayer, Making, Refused,
+    bare, body, changed_form, check_names, from_lists_of, holds_own, keys_beside_layers,
+    layer_values, lists_checksum, lists_make, lists_read_by, lossless, noted_origins, of_layer,
+    put_as_lists_say, same_shape, settle, with_origins, Kept, KeptLayer, Making, Refused,
     FROM_LISTS, LISTS, OLDER_KEPT,
 };
 use crate::append_text::KeyPlatform;
@@ -67,6 +67,7 @@ use crate::key_sides::identical_press;
 use crate::profile_layers::OwnEntries;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
+use crate::workflow::complete::whole;
 use crate::workflow::model::{Extra, On, Stored, Workflow, OTHER_KEY};
 use crate::workflow::registration::library_takes;
 
@@ -998,7 +999,7 @@ fn with_workflow(
     let making = Making::of(&settings, platform);
     let values = layer_values(&settings, id)?;
     let sha256 = making.changed_checksum(&values);
-    let made = from_lists(&values, making.hold_ms, platform, making.library);
+    let made = lists_make(&values, making.hold_ms, platform, making.library);
     // The switch stays as it is, and its ends follow it (`put_state`).
     let switch = values.word_list_llm_check;
     let stored = check_names::brought_back(earlier.clone(), switch);
@@ -1006,7 +1007,7 @@ fn with_workflow(
         Ok(workflow) => workflow,
         Err(_) => return Err(Refused::new("previous-of-a-newer-version")),
     };
-    if bare(&workflow) == bare(&made.workflow) {
+    if whole(&bare(&workflow)) == whole(&bare(&made.workflow)) {
         put_as_lists_say(&mut settings, id, &made, &making)?;
         return Ok(settings);
     }
