@@ -91,7 +91,7 @@ use super::edit::{
 };
 use super::from_lists::{from_lists, Made, Origin};
 use super::model::{Extra, Stored, Workflow};
-use super::numbers::{is_factory_of_before, same_but_for_numbers};
+use super::numbers::{drawn, is_factory_of_before, same_but_for_numbers};
 use crate::append_text::KeyPlatform;
 use crate::json_conversion::{JsonConversion, Serde};
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
@@ -227,6 +227,9 @@ pub(crate) fn with_renamed_keys(
             exit["keys"] = Value::String(keys);
         }
     }
+    if renames {
+        keep_numbers(stored, &mut now);
+    }
     if let Some((_, after)) = noted {
         let note = now.get_mut(FROM_LISTS)?.as_object_mut()?;
         let sha256 = changed_checksum(after, hold_ms, platform, library);
@@ -234,6 +237,23 @@ pub(crate) fn with_renamed_keys(
         note.insert("lists".to_string(), Value::String(lists_checksum(after)));
     }
     Some(now)
+}
+
+/// Leaves the states of `now`, `was` with its keys under other names, the
+/// numbers the picture showed them by ([`drawn::keep_seen`]).
+fn keep_numbers(was: &Value, now: &mut Value) {
+    let (Ok(was), Ok(renamed)) = (Workflow::from_json(was), Workflow::from_json(now)) else {
+        return;
+    };
+    let mut shown = whole(&renamed);
+    drawn::keep_seen(&whole(&was), &mut shown);
+    let Some(fields) = now.as_object_mut() else {
+        return;
+    };
+    match shown.extra.remove(drawn::DRAWN) {
+        Some(note) => fields.insert(drawn::DRAWN.to_string(), note),
+        None => fields.remove(drawn::DRAWN),
+    };
 }
 
 /// The SHA-256, in hex, of what [`from_lists`] makes a workflow from: the

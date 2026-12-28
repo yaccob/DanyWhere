@@ -168,20 +168,65 @@ pub(in crate::workflow) fn keep_seen(was: &Workflow, now: &mut Workflow) {
     if states.iter().all(|(state, kept)| number_of(state) == *kept) {
         return;
     }
+    let noted = |(state, number): (&WorkflowState, u32)| Noted {
+        circle: state.circle,
+        keys: keys_of(state),
+        number,
+    };
+    note_in(now, states.into_iter().map(noted).collect());
+    // The states that are new too, by the numbers they get beside those: the
+    // same picture has the same note, whether it is there anew or again.
+    let mut states: Vec<WorkflowState> = after.iter().map(|(state, _)| state.clone()).collect();
+    give(now, &mut states);
     let twice = |circle: u32| {
-        let mut there = after.iter().filter(|state| state.0.circle == circle);
+        let mut there = states.iter().filter(|state| state.circle == circle);
         there.nth(1).is_some()
     };
-    let states = states.into_iter();
-    let note: Vec<Noted> = states
-        .filter(|(state, kept)| *kept != state.circle || twice(state.circle))
-        .map(|(state, number)| Noted {
-            circle: state.circle,
-            keys: keys_of(state),
-            number,
-        })
-        .collect();
+    let shown = states.iter().map(|state| (state, number_of(state)));
+    let shown = shown.filter(|(state, number)| *number != state.circle || twice(state.circle));
+    let note = shown.map(noted).collect();
+    note_in(now, note);
+}
+
+fn note_in(workflow: &mut Workflow, note: Vec<Noted>) {
     if let Ok(note) = serde_json::to_value(note) {
-        now.extra.insert(DRAWN.to_string(), note);
+        workflow.extra.insert(DRAWN.to_string(), note);
+    }
+}
+
+/// The numbers of a picture, for tests that hold two against each other.
+#[cfg(test)]
+pub(crate) mod testing {
+    use std::collections::BTreeMap;
+
+    use super::*;
+
+    /// The numbers of the states of the picture of `workflow` by their circle
+    /// and the main keys down in it, which two states may show alike.
+    pub(crate) fn called(workflow: &Workflow) -> BTreeMap<(u32, Vec<String>), BTreeSet<u32>> {
+        let mut called: BTreeMap<_, BTreeSet<u32>> = BTreeMap::new();
+        let mut numbers = BTreeSet::new();
+        for state in diagram(workflow).states {
+            let number = number_of(&state);
+            assert!(numbers.insert(number), "{number} is there twice");
+            let mut keys = state.main_keys;
+            keys.sort();
+            called
+                .entry((state.circle, keys))
+                .or_default()
+                .insert(number);
+        }
+        called
+    }
+
+    /// The states `now` calls otherwise than `was` did.
+    pub(crate) fn moved(was: &Workflow, now: &Workflow) -> Vec<String> {
+        let (was, now) = (called(was), called(now));
+        let states = was.iter().filter_map(|(state, was)| {
+            let is = now.get(state)?;
+            let same = is.is_subset(was) || was.is_subset(is);
+            (!same).then(|| format!("{state:?}: {was:?} is {is:?}"))
+        });
+        states.collect()
     }
 }
