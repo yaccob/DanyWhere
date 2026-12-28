@@ -91,6 +91,10 @@ export interface Asked {
   /** Whether a box out of sight is brought in, the diagram moving as little
    * as it must. */
   bring?: boolean;
+  /** Whether a box in sight moves too, as little as it must, where no side
+   * of it has room for the field: the diagram got another size, and its
+   * chosen box stays to be seen beside the field. */
+  makeRoom?: boolean;
   /** What was just added with the box, which then comes in sight with it and
    * isn't covered: the whole room first, then less and less of it, of which
    * the first one goes that has room beside the field. */
@@ -131,9 +135,36 @@ const seenOf = (box: Rect, frame: Size) => ({
   bottom: Math.min(box.y + box.height, frame.height),
 });
 
+/** How far a part of the diagram moves that lay at `was` and would lie at
+ * `at` now, so that it stays in sight: none where it was out of it. One that
+ * stuck out may do so as before, one larger than the frame anywhere in it. */
+export const keepInSight = (
+  was: Rect,
+  at: Rect,
+  frame: Size,
+): { dx: number; dy: number } => {
+  const seen = { x: 0, y: 0, ...frame };
+  if (overlap(was, seen) === 0) return { dx: 0, dy: 0 };
+  const along = (
+    [from, before]: [number, number],
+    [to, long]: [number, number],
+    room: number,
+  ) => {
+    const ends = [EDGE, room - EDGE - long];
+    // Not the part of a pixel its corner was rounded by.
+    if (from < EDGE - 1) ends.push(from + before - long);
+    if (from + before > room - EDGE + 1) ends.push(from);
+    return clamp(to, Math.min(...ends), Math.max(...ends)) - to;
+  };
+  return {
+    dx: along([was.x, was.width], [at.x, at.width], frame.width),
+    dy: along([was.y, was.height], [at.y, at.height], frame.height),
+  };
+};
+
 /** Whether a field at `rect` hides the box: at none of the box's edges
  * `SHOWN` of it stick out. One out of sight is hidden without the field. */
-const hides = (rect: Rect, box: Rect, frame: Size): boolean => {
+export const hides = (rect: Rect, box: Rect, frame: Size): boolean => {
   const { left, top, right, bottom } = seenOf(box, frame);
   if (left >= right || top >= bottom || overlap(rect, box) === 0) return false;
   const out = Math.max(
@@ -341,22 +372,25 @@ const moveFor = (
   };
 };
 
-/** The least move that brings the box wholly in sight, none where it is; of
- * several, one that leaves the field room beside it. */
+/** The least move that brings the box wholly in sight, none where it is
+ * unless the field is to have room beside it (`makeRoom`); of several, one that
+ * leaves it that. */
 const moveInSight = (
   box: Rect,
   field: Size,
   height: number,
   frame: Size,
+  makeRoom: boolean,
 ): { dx: number; dy: number } => {
   const alone = {
     dx: into(box.x, EDGE, frame.width - EDGE - box.width),
     dy: into(box.y, EDGE, frame.height - EDGE - box.height),
   };
-  if (!alone.dx && !alone.dy) return alone;
+  if (!makeRoom && !alone.dx && !alone.dy) return alone;
   const far = (move: { dx: number; dy: number }) =>
     Math.abs(move.dx) + Math.abs(move.dy);
-  for (const high of [height, LEAST]) {
+  // A pixel more: the picture's corner is laid at a whole one.
+  for (const high of [height, Math.min(field.height, LEAST) + 1]) {
     const moves = SIDES.map((side) =>
       moveFor(side, box, field, high, frame),
     ).filter((move) => move !== null);
@@ -415,11 +449,17 @@ export const placeField = ({
   frame,
   stays,
   bring = false,
+  makeRoom = false,
   branch = [],
   parts = () => [],
   spot,
 }: Asked): Placed => {
   const whole = Math.min(field.height, frame.height - 2 * EDGE);
+  const has = (side: Side, height: number) =>
+    besideFits(side, box, field, frame) && roomAt(side, box, frame) >= height;
+  // A little more room than a side takes the field for.
+  const ample = Math.min(whole + TINY, LEAST + 2 * GAP);
+  const lacks = makeRoom && !SIDES.some((side) => has(side, ample));
 
   const beyond = bring ? besideBranch(branch, field, whole, frame) : null;
   if (beyond) {
@@ -434,9 +474,10 @@ export const placeField = ({
       dy,
     };
   }
-  if (bring) {
+  if (bring || lacks) {
     // Its frame comes in sight with it, and where it goes the field has room.
-    const { dx, dy } = moveInSight(box, field, whole, frame);
+    const high = lacks ? ample : whole;
+    const { dx, dy } = moveInSight(box, field, high, frame, lacks);
     if (dx || dy) {
       const shift = <R extends Rect>(rect: R): R => ({
         ...rect,
@@ -461,11 +502,8 @@ export const placeField = ({
     dx: 0,
     dy: 0,
   });
-  const has = (side: Side, height: number) =>
-    besideFits(side, box, field, frame) && roomAt(side, box, frame) >= height;
-  // Over its box it stays until a side has a little more room than it takes
-  // one for: else it would go to and fro as what it holds, or its box, gets
-  // a line higher and lower.
+  // Over its box it stays until a side has ample room: else it would go to
+  // and fro as what it holds, or its box, gets a line higher and lower.
   if (spot?.side === OVER) {
     const kept = still(spot, false);
     const lies = {
@@ -474,7 +512,6 @@ export const placeField = ({
       width: field.width,
       height: Math.min(field.height, kept.maxHeight),
     };
-    const ample = Math.min(whole + TINY, LEAST + 2 * GAP);
     if (!hides(lies, box, frame) && !SIDES.some((side) => has(side, ample)))
       return kept;
   }
