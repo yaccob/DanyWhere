@@ -677,6 +677,17 @@ fn step_4_the_user_s_keys_while_a_dictation_is_worked_on() {
     assert_eq!(compare(3, with, the_user_s), 0);
 }
 
+/// The user's keys as the defaults, and a profile with the factory's.
+fn the_user_s_and_the_factory_s(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    let values = ProfileValues::from_settings(&settings);
+    let mut settings = the_user_s(settings, platform);
+    let other = |values_of: &mut ProfileValues| *values_of = values.clone();
+    let work = crate::profiles::profile_for_test(&settings, WORK, "Work", other);
+    settings.profiles.push(work);
+    stored::settle(&mut settings, platform, None);
+    settings
+}
+
 /// Step 4: the user's keys, and the other profile has the factory's.
 #[test]
 fn step_4_the_user_s_keys_and_another_profile() {
@@ -684,16 +695,7 @@ fn step_4_the_user_s_keys_and_another_profile() {
         switch: true,
         ..KEYS_ALONE
     };
-    let with_the_factory_s = |settings: AppSettings, platform: KeyPlatform| {
-        let values = ProfileValues::from_settings(&settings);
-        let mut settings = the_user_s(settings, platform);
-        let other = |values_of: &mut ProfileValues| *values_of = values.clone();
-        let work = crate::profiles::profile_for_test(&settings, WORK, "Work", other);
-        settings.profiles.push(work);
-        stored::settle(&mut settings, platform, None);
-        settings
-    };
-    assert_eq!(compare(3, with, with_the_factory_s), 0);
+    assert_eq!(compare(3, with, the_user_s_and_the_factory_s), 0);
 }
 
 const TAPPED: &str = "alt+space";
@@ -1103,6 +1105,136 @@ fn another_combination_on_the_key_that_holds_ends_nothing() {
                     assert!(!runs_on || other == "ctrl+alt+shift+space", "{line}");
                     if let Some(what) = both.differ().filter(|_| !runs_on) {
                         found.differs(what, &done);
+                    }
+                }
+            }
+        });
+        assert_eq!(differ, 0);
+    }
+}
+
+/// ⌥F9 leads to a state that waits for its release, which leads on to a named
+/// one, so ⌥F9 is held where nothing is recorded.
+fn a_switch_with_its_own_release(settings: &AppSettings, platform: KeyPlatform) -> Vec<Edit> {
+    const KEY: &str = "alt+f9";
+    let known = known(settings, platform);
+    vec![
+        exit(REST_, On::Press, KEY, TWO),
+        exit(TWO, On::Release, KEY, THREE),
+        exit(THREE, On::Press, KEY, REST_),
+        doing(
+            exit(THREE, On::Press, "f8", FOUR),
+            &[Action::StartRecording],
+        ),
+        ending(FOUR, "f8", THREE, &known.end),
+    ]
+}
+
+/// The recording [`a_switch_with_its_own_release`] has in its named state.
+const FOUR: Target = Target::New(3);
+
+/// The user's keys with [`a_switch_with_its_own_release`].
+fn the_user_s_with_a_switch(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    on_the_defaults(a_switch_with_its_own_release)(the_user_s(settings, platform), platform)
+}
+
+/// The key that goes on to the instruction, with the modifier of a key that is
+/// held where nothing is recorded, is another key: in a recording it does
+/// nothing. Only the modifiers of a key that holds a recording count.
+#[test]
+fn the_modifier_of_a_key_that_only_switches_goes_with_no_instruction() {
+    const LINES: [&str; 5] = [
+        "+ctrl+space alt+tab wait -ctrl+space",
+        "ctrl+space alt+tab space",
+        "ctrl+return alt+tab wait return",
+        "ctrl+space ctrl+tab space",
+        "alt+f9 f8 alt+tab f8",
+    ];
+    let made = the_user_s_with_a_switch;
+    let differ = on_each("the modifier of a switch", made, |desk, found| {
+        for line in LINES {
+            let mut both = Both::at(desk, KEYS_ALONE);
+            let done = read(line);
+            done.iter().for_each(|does| both.does(does));
+            found.sequences += 1;
+            if let Some(what) = both.differ() {
+                found.differs(format!("{what}, {line}"), &done);
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
+/// `keys` with the modifiers of `down` taken off, where it has them all.
+fn without_modifiers_of(down: &str, keys: &str) -> Option<String> {
+    let mut parts: Vec<&str> = keys.split('+').collect();
+    let main = parts.pop()?;
+    let (modifiers, _) = down.rsplit_once('+')?;
+    for modifier in modifiers.split('+') {
+        let at = parts.iter().position(|part| *part == modifier)?;
+        parts.remove(at);
+    }
+    parts.push(main);
+    Some(parts.join("+"))
+}
+
+/// During a recording, whatever began it and whatever was pressed since, no
+/// combination is registered that is neither drawn nor registered today: it
+/// would do something nobody drew, and the app in front would miss it. One
+/// drawn with the modifiers of a combination still down is as good as drawn.
+#[test]
+fn a_recording_registers_no_combination_nobody_drew() {
+    let same = crate::key_sides::identical_press;
+    for made in [
+        |settings: AppSettings, _| settings,
+        the_user_s,
+        the_user_s_with_a_switch,
+    ] {
+        let differ = on_each("nobody drew", made, |desk, found| {
+            let drawn = keys_of(desk);
+            let mut look = |both: &Both, down: &[&str], way: &str| {
+                found.sequences += 1;
+                if !(both.old.records() && both.new.records()) {
+                    return;
+                }
+                let today = both.old.keys();
+                let is_known = |combo: &str| {
+                    let mut known = drawn.iter().chain(&today);
+                    known.any(|one| same(one, combo))
+                };
+                let foreign: Vec<String> = both.new.keys().into_iter().collect();
+                let foreign = foreign.iter().filter(|combo| {
+                    let mut plain = down
+                        .iter()
+                        .filter_map(|down| without_modifiers_of(down, combo));
+                    !is_known(combo) && !plain.any(|plain| is_known(&plain))
+                });
+                for combo in foreign {
+                    found.differs(format!("{combo}, nobody drew it"), &read(way));
+                }
+            };
+            for first in &drawn {
+                let begins = [
+                    (format!("+{first}"), vec![first.as_str()]),
+                    (format!("+{first} wait"), vec![first.as_str()]),
+                    (first.clone(), vec![]),
+                    (format!("+{first} wait -{first}"), vec![]),
+                    (format!("toggle +{first}"), vec![first.as_str()]),
+                    (format!("toggle {first}"), vec![]),
+                ];
+                for (begin, down) in begins {
+                    let mut both = Both::at(desk, KEYS_ALONE);
+                    read(&begin).iter().for_each(|does| both.does(does));
+                    look(&both, &down, &begin);
+                    for next in drawn.iter().filter(|next| *next != first) {
+                        let mut both = both.clone();
+                        both.does(&Does::Press(next.clone()));
+                        let mut down = down.clone();
+                        down.push(next);
+                        look(&both, &down, &format!("{begin} +{next}"));
+                        both.does(&Does::Release(next.clone()));
+                        down.pop();
+                        look(&both, &down, &format!("{begin} {next}"));
                     }
                 }
             }

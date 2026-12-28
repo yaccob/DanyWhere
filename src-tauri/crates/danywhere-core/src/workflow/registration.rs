@@ -126,13 +126,15 @@ fn registers_at_rest(
 }
 
 /// The modifiers of every key that holds a recording, as rest's exits
-/// press it.
+/// press it; one that only switches to a state, however long that lasts,
+/// holds none.
 pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
     #[cfg(test)]
     tests::HOLDING_READ.set(tests::HOLDING_READ.get() + 1);
+    let idle = super::without_recording(workflow);
     let mut added: Vec<Modifiers> = Vec::new();
     for exit in workflow.exits_from(REST) {
-        if exit.on != On::Press || !holds(workflow, exit) {
+        if exit.on != On::Press || idle.contains(&exit.to) || !holds(workflow, exit) {
             continue;
         }
         let Some(hotkey) = exit
