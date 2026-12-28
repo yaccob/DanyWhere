@@ -925,6 +925,47 @@ mod tests {
         }
     }
 
+    /// The numbers a change noted for the picture go along in the file.
+    #[test]
+    fn a_profile_takes_the_numbers_of_its_picture_along() {
+        let system = crate::settings::system_platform();
+        let mut here = AppSettings::default();
+        ensure_profiles(&mut here);
+        let work = profiles::profile_for_test(&here, "work", "Work", |_| {});
+        here.profiles.push(work);
+        let _ = crate::workflow::stored::settle(&mut here, system, None);
+        let scope = crate::profile_layers::Scope::Profile {
+            id: "work".to_string(),
+        };
+        let stored = |settings: &AppSettings| {
+            let profile = settings.profiles.iter().find(|p| p.id == "work").unwrap();
+            profile.values.workflow.clone().unwrap()
+        };
+        let made = here.default_values.as_ref().unwrap().workflow.clone();
+        let exits = made.unwrap()["exits"].take();
+        let mut noted = 0;
+        for exit in exits.as_array().unwrap() {
+            let mut here = here.clone();
+            let change = serde_json::json!({ "op": "remove_exit", "exit": exit["id"] });
+            if crate::workflow::page::edit(&mut here, &scope, &change, system).is_err() {
+                continue;
+            }
+            if stored(&here).get("drawn_numbers").is_none() {
+                continue;
+            }
+            noted += 1;
+            let yaml = profile_transfer::build_export(&here, "work", "Standard", None).unwrap();
+            let asked = profile_transfer::preview(&yaml, &here)
+                .unwrap()
+                .needs_consent;
+            let imported = import(&here, &yaml, &asked);
+            let workflow = imported.values.workflow.unwrap();
+            assert_eq!(workflow["drawn_numbers"], stored(&here)["drawn_numbers"]);
+            assert_eq!(workflow["exits"], stored(&here)["exits"]);
+        }
+        assert!(noted > 0);
+    }
+
     fn imports_as_it_was(mut here: AppSettings, system: KeyPlatform) {
         let mut work = profiles::profile_for_test(&here, "work", "Work", |values| {
             values.selected_language = "fr".to_string();

@@ -17,6 +17,8 @@
 //!   free one ([`numbered_like`]), as a change on the page does. So which
 //!   numbers a workflow of the lists has is no part of what they say
 //!   ([`same_but_for_numbers`]).
+//! - Which number a state of the picture has where its circle is drawn more
+//!   than once, [`drawn`] says.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::OnceLock;
@@ -170,7 +172,12 @@ pub(crate) fn same_but_for_numbers(a: &Workflow, b: &Workflow) -> bool {
             }
         }
     }
-    renumbered(a, &numbers) == renumbered(b, &BTreeMap::new())
+    let of = |workflow: &Workflow, numbers| {
+        let mut workflow = renumbered(workflow, numbers);
+        workflow.extra.remove(drawn::DRAWN);
+        workflow
+    };
+    of(a, &numbers) == of(b, &BTreeMap::new())
 }
 
 /// `made`, what the lists make now, with the numbers of `was`, the workflow
@@ -196,7 +203,8 @@ pub(super) fn numbered_like(made: &Workflow, was: &Workflow) -> Workflow {
             }
         }
     }
-    let mut free = was.free_circles();
+    let shown = drawn::beside_circles(was);
+    let mut free = was.free_circles().filter(|circle| !shown.contains(circle));
     let circles: BTreeSet<u32> = made.circle_numbers().into_iter().collect();
     for circle in circles {
         if let std::collections::btree_map::Entry::Vacant(new) = numbers.entry(circle) {
@@ -244,6 +252,8 @@ fn pairs<'a>(
     }
     pairs
 }
+
+pub mod drawn;
 
 #[cfg(test)]
 mod tests;

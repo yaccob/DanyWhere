@@ -51,7 +51,10 @@ pub(super) fn lists_make_after(
     let workflow = if numbers::is_factory(&made.workflow, platform, library) {
         numbers::in_reading_order(&workflow, platform, library)
     } else if let Some(was) = was {
-        numbers::numbered_like(&workflow, &whole(was))
+        let was = whole(was);
+        let mut workflow = numbers::numbered_like(&workflow, &was);
+        numbers::drawn::keep_seen(&was, &mut workflow);
+        workflow
     } else {
         workflow
     };
