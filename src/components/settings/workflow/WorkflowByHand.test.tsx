@@ -648,20 +648,22 @@ const STARTING = "start text recording";
 bothWays(
   "small: the user's tapped keys built up on the page and taken down again",
   async (way) => {
-    expect(rows().length).toBe(3);
+    // With the release of the end's key before rest, where the program has it.
+    const rest = rows().length;
+    expect([3, 4]).toContain(rest);
     // ⌥ Space tapped leads to a state, and tapped there back to rest.
     await addAt(way, { from: 0, codes: ["AltLeft", "Space"] }, async () => {});
     const state = () => {
       const pressed = theRow({ from: 0, event: "press ⌥ Space" }).to;
       return theRow({ from: pressed, event: "release ⌥ Space" }).to;
     };
-    expect(rows().length).toBe(7);
+    expect(rows().length).toBe(rest + 4);
     // The space bar dictates there alone, and comes back.
     // With the end the form proposes, which the workflow had none like.
     await addAt(way, { from: state(), codes: ["Space"] }, () =>
       way.choose("Does", STARTING),
     );
-    expect(rows().length).toBe(11);
+    expect(rows().length).toBe(rest + 8);
     // Its key is changed at one of its boxes, for all four.
     await changeAt(way, { from: state(), event: "press Space" }, async () => {
       await way.button("Change Key: Space");

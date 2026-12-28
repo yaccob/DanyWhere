@@ -518,8 +518,10 @@ fn a_press_not_registered_and_a_command_lead_nobody_back() {
     let all = no_way_to_rest(&read, &drawn, Some(&heard), &[]);
     assert_eq!(circles(all, &drawn), none);
     heard.remove("w2");
+    let mut exits = read.exits.iter();
+    let left = exits.find(|exit| exit.id == "w2").unwrap().from;
     let without = no_way_to_rest(&read, &drawn, Some(&heard), &[]);
-    assert_eq!(circles(without, &drawn), BTreeSet::from([9]));
+    assert_eq!(circles(without, &drawn), BTreeSet::from([left]));
     let nothing_leads_there = no_way_to_rest(&read, &drawn, Some(&heard), &[3]);
     assert_eq!(circles(nothing_leads_there, &drawn), none);
     let unheard = no_way_to_rest(&read, &drawn, None, &[]);
