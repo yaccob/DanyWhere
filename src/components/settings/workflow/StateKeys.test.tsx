@@ -41,6 +41,15 @@ const change = (n: number): unknown =>
 
 /** The number of the state with a name of its own in the workflow `n`. */
 const own = (n: number) => STATES[n].editing.circle_names[0].circle;
+/** The number of the state that pressing `key` leads to from there. */
+const downFrom = (n: number, key: string) => {
+  const { states: circles, transitions } = STATES[n].view.diagram;
+  const press = transitions.find(
+    ({ from, on, main_key }) =>
+      circles[from].circle === own(n) && on === "press" && main_key === key,
+  )!;
+  return circles[press.to!].circle;
+};
 
 let before = 0;
 const edits = () =>
@@ -155,18 +164,14 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
     `Press Control+F9: nothing. Leads to state ${english} · English.`,
   );
   // The way back: the press leads to where the key is down, its release to rest.
-  const { states: circles, transitions } = STATES[n + 1].view.diagram;
-  const back = transitions.find(
-    ({ from }) => circles[from].circle === english,
-  )!;
-  const down = circles[back.to!].circle;
+  const down = downFrom(n + 1, "f9");
   await key("ArrowRight");
   expect(sentence()).toBe(
-    `State ${english} · English: no recording runs, 1 box. Press Control+F9: leads back to rest.`,
+    `State ${english} · English: no recording runs, 1 box. Press Control+F9: leads back to rest, while the key is down: state ${down}.`,
   );
   await key("ArrowRight");
   expect(sentence()).toBe(
-    `Press Control+F9: nothing. Leads to state ${down}. Box 1 of 1 in state ${english} · English.`,
+    `Press Control+F9: nothing. Leads back to rest, while the key is down: state ${down}. Box 1 of 1 in state ${english} · English.`,
   );
   await key("ArrowRight");
   expect(sentence()).toStartWith(
@@ -206,7 +211,8 @@ test("a state is found by its name and named anew by keyboard", async () => {
 });
 
 test("a state's boxes are heard at its circle, what they do or where they lead", async () => {
-  await show(at("an instruction, back in the state"));
+  const n = at("an instruction, back in the state");
+  await show(n);
   await key("f");
   await type("letters");
   await settle();
@@ -215,7 +221,7 @@ test("a state's boxes are heard at its circle, what they do or where they lead",
     /^State \d+ · Letters: no recording runs, 3 boxes\. /,
   );
   for (const said of [
-    "Press Control+F8: leads back to rest.",
+    `Press Control+F8: leads back to rest, while the key is down: state ${downFrom(n, "f8")}.`,
     "Press T: start text recording.",
     "Press E: start text recording.",
   ])

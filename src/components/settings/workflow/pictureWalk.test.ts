@@ -416,11 +416,18 @@ for (const [view, os] of [
       ),
       text,
     );
-    assert.ok(
-      text.includes(
-        box.to === null ? "Leads back to rest." : `Leads to state ${box.to}.`,
-      ),
-    );
+    // Where all there is to do there is to let go of the key, it is where
+    // that leads, and the state in between as the one while the key is down.
+    const next = box.to === null ? [] : boxesFrom(drawn, box.to);
+    const passes =
+      box.on !== "release" &&
+      next.length === 1 &&
+      next[0].on === "release" &&
+      next[0].key === box.key;
+    const end = passes ? next[0].to : box.to;
+    const leads = end === null ? "Leads back to rest" : `Leads to state ${end}`;
+    const between = passes ? `, while the key is down: state ${box.to}` : "";
+    assert.ok(text.includes(` ${leads}${between}. Box `), text);
     assert.equal(text.includes("(doesn't work here)"), box.muted);
     if (os === "macos") continue;
     assert.ok(text.toLowerCase().startsWith(box.event.toLowerCase()), text);
