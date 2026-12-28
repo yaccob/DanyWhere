@@ -1,9 +1,10 @@
 //! What an earlier run of DanyWhere leaves in the app's data folder, by
-//! which a start without a settings file tells a new installation from one
-//! whose file went missing. Both limits of History go by it: a missing file
-//! says nothing about what the person chose, so it deletes nothing
-//! (`SettingsDisk::was_unreadable`), and only a new installation gets a time
-//! after which entries go (`HistoryManager::install_signs`).
+//! which a start whose settings file is missing, or doesn't name a limit of
+//! History, tells a new installation from one that was here before. Both
+//! limits go by it: what the file doesn't say nobody knows, so beside any of
+//! this it deletes nothing (`SettingsDisk::earlier_run`), and only a new
+//! installation gets a time after which entries go
+//! (`HistoryManager::install_signs`).
 
 use std::io::ErrorKind;
 use std::path::Path;

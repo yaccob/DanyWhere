@@ -295,8 +295,9 @@ impl RecordingStorageLimit {
         }
     }
 
-    /// The limit an upgrading user gets for the retention they had chosen:
-    /// "never delete" stays unlimited, every other choice gets the default.
+    /// The limit for a file that names only a retention, where nothing says
+    /// that DanyWhere was here before (`unread_limits`): "never delete" stays
+    /// unlimited, every other choice gets the default.
     pub fn for_retention(period: RecordingRetentionPeriod) -> Self {
         match period {
             RecordingRetentionPeriod::Never => Self::Unlimited,

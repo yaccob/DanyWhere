@@ -42,8 +42,9 @@ fn each_limit_that_cant_be_read_deletes_nothing_and_the_others_stay() {
     }
 }
 
-/// A missing limit takes the default where the rest of the file reads, and
-/// deletes nothing where something else in it is damaged.
+/// Where nothing says that DanyWhere was here before, a missing limit takes
+/// the default where the rest of the file reads, and deletes nothing where
+/// something else in it is damaged.
 #[test]
 fn a_missing_limit_takes_the_default_only_in_a_file_that_reads() {
     for (theme, expected) in [
@@ -59,6 +60,44 @@ fn a_missing_limit_takes_the_default_only_in_a_file_that_reads() {
         }
         let (settings, _) = loaded(Some(stored));
         assert_eq!(limits(&settings), expected, "{theme}");
+    }
+}
+
+/// Every choice of the limits a file lacks, the others chosen.
+#[test]
+fn each_missing_limit_deletes_nothing_beside_what_an_earlier_run_left() {
+    let chosen = [json!("mb_100"), json!("days3"), json!("days_7")];
+    let defaults = [json!("mb_500"), json!("preserve_limit"), json!("forever")];
+    for earlier_run in [true, false] {
+        for missing in 1..8 {
+            let mut stored = stored_with("sound_theme", json!("marimba"));
+            let mut expected = chosen.clone();
+            for (index, name) in LIMITS.into_iter().enumerate() {
+                if missing & (1 << index) == 0 {
+                    stored[name] = chosen[index].clone();
+                    continue;
+                }
+                stored.as_object_mut().unwrap().remove(name);
+                expected[index] = if earlier_run {
+                    unlimited()[index].clone()
+                } else {
+                    defaults[index].clone()
+                };
+            }
+            let file = Beside {
+                file: MemoryFile::holding(stored),
+                earlier_run,
+            };
+            let case = format!("{missing:03b}, earlier run: {earlier_run}");
+            assert_eq!(limits(&load(&file)), json!(expected), "{case}");
+            assert_eq!(limits(&load(&file)), json!(expected), "{case}, again");
+            let written = file.read().unwrap();
+            for (name, limit) in LIMITS.into_iter().zip(&expected) {
+                if earlier_run {
+                    assert_eq!(&written[name], limit, "{case}: {name} as stored");
+                }
+            }
+        }
     }
 }
 
@@ -81,14 +120,13 @@ fn settings_that_are_no_object_delete_nothing() {
     }
 }
 
-/// A file no settings could be read from holds none; a new installation's
-/// holds none either and gets the defaults.
-struct NoneRead {
+/// A file beside what an earlier run left, or where nothing did.
+struct Beside {
     file: MemoryFile,
-    unreadable: bool,
+    earlier_run: bool,
 }
 
-impl SettingsFile for NoneRead {
+impl SettingsFile for Beside {
     fn read(&self) -> Option<Value> {
         self.file.read()
     }
@@ -97,35 +135,35 @@ impl SettingsFile for NoneRead {
         self.file.write(value);
     }
 
-    fn was_unreadable(&self) -> bool {
-        self.unreadable
+    fn earlier_run(&self) -> bool {
+        self.earlier_run
     }
 }
 
 #[test]
-fn an_unreadable_file_deletes_nothing_and_a_new_one_has_the_defaults() {
-    for unreadable in [true, false] {
-        let file = NoneRead {
+fn a_file_that_holds_nothing_deletes_nothing_except_a_new_installations() {
+    for earlier_run in [true, false] {
+        let file = Beside {
             file: MemoryFile::default(),
-            unreadable,
+            earlier_run,
         };
-        let expected = if unreadable {
+        let expected = if earlier_run {
             unlimited()
         } else {
             json!(["mb_500", "preserve_limit", "forever"])
         };
-        assert_eq!(limits(&load(&file)), expected, "{unreadable}");
+        assert_eq!(limits(&load(&file)), expected, "{earlier_run}");
         // The same where a change comes before any read.
-        let file = NoneRead {
+        let file = Beside {
             file: MemoryFile::default(),
-            unreadable,
+            earlier_run,
         };
         update(&file, |settings| {
             settings.autostart_enabled = true;
             Ok(())
         })
         .unwrap();
-        assert_eq!(limits(&load(&file)), expected, "{unreadable}, changed");
+        assert_eq!(limits(&load(&file)), expected, "{earlier_run}, changed");
         // A choice made then holds.
         update(&file, |settings| {
             settings.recording_storage_limit = RecordingStorageLimit::Mb100;
@@ -162,9 +200,9 @@ fn the_log_names_the_unread_setting_and_not_its_value() {
     let log = lines_of(stored_with("sound_theme", json!(5)));
     assert!(!log.contains("deletes nothing"), "{log}");
     let before = crate::log_capture::mine().len();
-    load(&NoneRead {
+    load(&Beside {
         file: MemoryFile::default(),
-        unreadable: true,
+        earlier_run: true,
     });
     let log = crate::log_capture::mine()[before..].join("\n");
     assert!(log.contains("recording_storage_limit"), "{log}");

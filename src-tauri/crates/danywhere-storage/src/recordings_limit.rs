@@ -89,6 +89,8 @@ fn over_limit(
 }
 
 #[cfg(test)]
+mod missing_tests;
+#[cfg(test)]
 mod order_tests;
 #[cfg(test)]
 mod sequence_tests;

@@ -45,8 +45,9 @@ fn load_from(file: &dyn SettingsFile) -> AppSettings {
         }
     }
     let kept = super::kept_workflows(file);
-    let (settings, changed, now) = loaded_keeping(system_facts(), file.read(), kept.as_ref());
-    if !changed && kept.as_ref() == Some(&now) {
+    let (stored, filled) = super::unread_limits::stored_in(file);
+    let (settings, changed, now) = loaded_keeping(system_facts(), stored, kept.as_ref());
+    if !changed && !filled && kept.as_ref() == Some(&now) {
         if let Some(at) = generation.filter(|at| file.generation() == Some(*at)) {
             file.note_settled(at);
         }
@@ -54,16 +55,16 @@ fn load_from(file: &dyn SettingsFile) -> AppSettings {
     }
     super::with_change_lock(|| {
         let kept = super::kept_workflows(file);
-        let stored = file.read();
-        let unread = stored.is_none() && file.was_unreadable();
+        let (stored, filled) = super::unread_limits::stored_in(file);
+        let unread = stored.is_none() && file.earlier_run();
         let (mut settings, changed, now) = loaded_keeping(system_facts(), stored, kept.as_ref());
-        // Nothing stored always counts as changed, so every load of an
-        // unreadable file comes by here until something is stored.
+        // Nothing stored always counts as changed, so every load without
+        // settings comes by here until something is stored.
         if unread {
             super::unread_limits::log_file_unread();
             super::unread_limits::delete_nothing(&mut settings);
         }
-        if changed {
+        if changed || filled {
             file.write(stored_value(&settings));
         }
         super::keep_workflows(file, kept.as_ref(), &now);
@@ -344,6 +345,8 @@ pub(super) fn apply_settings_migrations_with(
 
     // One-time storage limit migration (only while the new key is absent):
     // the count and age options gave way to a size limit for recordings.
+    // Beside what an earlier run left the key is there by now
+    // (`unread_limits`).
     if settings_value.get("recording_storage_limit").is_none() {
         settings.recording_storage_limit =
             RecordingStorageLimit::for_retention(settings.recording_retention_period);
