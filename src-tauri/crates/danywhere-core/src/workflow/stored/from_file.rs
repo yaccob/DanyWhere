@@ -7,8 +7,8 @@
 use serde_json::Value;
 
 use super::{
-    as_changed, body, changed_form, check_names, lists_make, lists_own, lossless, on_keys_beside,
-    put_layer, runs, shortcuts_beside, stored_form, switch_own, Making,
+    as_changed, body, changed_form, check_names, lists_own, lossless, on_keys_beside, put_layer,
+    runs, shortcuts_beside, stored_form, switch_own, Making,
 };
 use crate::append_text::KeyPlatform;
 use crate::settings::AppSettings;
@@ -47,10 +47,11 @@ pub enum Taken {
 /// person changed counts as such.
 ///
 /// - One a person changed is held as such, noted beside the lists here.
-/// - One the lists say all of is what they make here. A profile that held
-///   it as its own does so here too, also where its lists equal the
-///   defaults': as one the lists make where its switch of the names' check
-///   keeps it its own, else as one a person changed.
+/// - One the lists say all of is what they make here, with the numbers its
+///   circles have in the file. A profile that held it as its own does so here
+///   too, also where its lists equal the defaults': as one the lists make
+///   where its switch of the names' check keeps it its own, else as one a
+///   person changed.
 /// - A profile that followed the defaults there follows them here, as far
 ///   as its lists do.
 pub fn take(
@@ -71,11 +72,16 @@ pub fn take(
     let by_its_switch = switch_own(profile, defaults.word_list_llm_check);
     let follows = !lists_own(profile) && (changed_here || !by_its_switch);
     let mut values = profile.values.clone();
-    let Some(stored) = file.filter(|stored| !lossless(stored)) else {
+    let Some(stored) = file.as_ref().filter(|stored| !lossless(stored)) else {
+        // The lists make it here, but for the numbers of its circles.
+        let made = making.made_after(&values, file.as_ref());
         if own != Some(true) || !follows {
+            if file.is_some() && lists_own(profile) {
+                let stored = stored_form(&made.workflow, &making.checksum(&values), true);
+                profile.values.workflow = Some(stored);
+            }
             return Taken::AsHere;
         }
-        let made = lists_make(&values, making.hold_ms, platform, making.library);
         let ours = match by_its_switch {
             true => stored_form(&made.workflow, &making.checksum(&values), true),
             false => as_changed(&values, &made, &making),
@@ -84,10 +90,10 @@ pub fn take(
         return Taken::Own;
     };
     if own == Some(false) {
-        let_go(settings, id, &stored);
+        let_go(settings, id, stored);
         return Taken::AsHere;
     }
-    let taken = readable(&stored, values.word_list_llm_check, platform).and_then(|workflow| {
+    let taken = readable(stored, values.word_list_llm_check, platform).and_then(|workflow| {
         let beside = shortcuts_beside(settings, &values);
         if let Some((binding, _, keys)) = on_keys_beside(&workflow, &beside).first() {
             return Err(WorkflowNotTaken::KeyTaken {
@@ -109,7 +115,7 @@ pub fn take(
         }
         Err(why) => {
             log::warn!("The imported profile {id} doesn't get its file's workflow: {why:?}");
-            let_go(settings, id, &stored);
+            let_go(settings, id, stored);
             Taken::Not(why)
         }
     }

@@ -156,13 +156,13 @@ pub(in crate::workflow) fn bring_back(
 
 /// What the lists of `values` make in `settings` on `platform`.
 fn made(settings: &AppSettings, values: &ProfileValues, platform: KeyPlatform) -> Workflow {
-    from_lists(
+    let made = from_lists(
         values,
         settings.hold_threshold_ms,
         platform,
         settings.keyboard_implementation,
-    )
-    .workflow
+    );
+    whole(&made.workflow)
 }
 
 fn sha_of(settings: &AppSettings, values: &ProfileValues, platform: KeyPlatform) -> String {
@@ -212,6 +212,13 @@ fn as_before(mut settings: AppSettings) -> Value {
     serde_json::to_value(settings).unwrap()
 }
 
+/// `workflow` is what the lists make (`made`), its circles under the numbers
+/// they had before ([`crate::workflow::numbers`]).
+pub(super) fn is_made(workflow: &Workflow, made: &Workflow, case: &str) {
+    let same = crate::workflow::numbers::same_but_for_numbers(workflow, made);
+    assert!(same, "{case}: {workflow:?} isn't {made:?}");
+}
+
 /// A workflow the lists can't say: the defaults' with an exit's step of
 /// its own and a field this version doesn't know.
 fn said_more(settings: &AppSettings, platform: KeyPlatform) -> Value {
@@ -256,12 +263,9 @@ fn every_layer_of_every_file_holds_the_workflow_its_lists_make_on_every_system_a
                 assert_eq!(settings.keyboard_implementation, library);
                 for (id, values) in layers(&settings) {
                     let case = format!("{version}, {id}, {platform:?}, {library:?}");
-                    let workflow = workflow_of(&values);
-                    assert_eq!(
-                        body(&workflow),
-                        made(&settings, &values, platform),
-                        "{case}"
-                    );
+                    // One a file has already stays as it is there.
+                    let workflow = whole(&workflow_of(&values));
+                    is_made(&body(&workflow), &made(&settings, &values, platform), &case);
                     let note = from_lists_of(values.workflow.as_ref().unwrap()).unwrap();
                     assert_eq!(note.sha256, sha_of(&settings, &values, platform), "{case}");
                     assert!(note.lossless, "{case}");
@@ -813,7 +817,7 @@ fn the_stored_workflow_runs_where_it_is_what_the_lists_make() {
                     runs(&values, settings.hold_threshold_ms, platform, library);
                 assert_eq!(source, Source::Stored, "{id} {platform:?} {library:?}");
                 let lists = from_lists(&values, settings.hold_threshold_ms, platform, library);
-                assert_eq!(made_now.workflow, lists.workflow);
+                assert_eq!(made_now.workflow, whole(&lists.workflow));
                 assert_eq!(made_now.origins, lists.origins);
                 // The other library's lists run, made for it.
                 let other = LIBRARIES

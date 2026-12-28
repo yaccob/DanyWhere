@@ -59,9 +59,9 @@ pub fn chosen_models(settings: &AppSettings) -> Vec<String> {
     ];
     let profiles = settings.profiles.iter().map(|profile| &profile.values);
     for values in values.iter().chain(profiles) {
-        let model = &values.selected_model;
-        if !model.is_empty() && !chosen.contains(model) {
-            chosen.push(model.clone());
+        let model = crate::model_choice::model_of(&values.selected_model).to_string();
+        if !model.is_empty() && !chosen.contains(&model) {
+            chosen.push(model);
         }
     }
     chosen

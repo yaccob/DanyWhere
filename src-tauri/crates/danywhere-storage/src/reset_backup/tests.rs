@@ -40,7 +40,7 @@ fn the_backup_is_for_the_user_only_as_the_settings_file_is() {
     danywhere_core::settings::update(&disk, |_| Ok(())).unwrap();
     disk.flush().unwrap();
     let backup = ResetBackupFile::beside(&path);
-    reset::reset_all(&disk, &backup, 1).unwrap();
+    reset::reset_all(&disk, &backup, 1, &|_| false).unwrap();
     disk.flush().unwrap();
     let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode(backup.path()), 0o600);
@@ -63,7 +63,7 @@ fn a_backup_that_cant_be_written_leaves_the_settings_file_as_it_was() {
     // A file where the backups' folder would be: nothing can be written there.
     std::fs::write(dir.path().join("settings-backups"), "in the way").unwrap();
     let backup = ResetBackupFile::beside(&path);
-    let refused = reset::reset_all(&disk, &backup, 1);
+    let refused = reset::reset_all(&disk, &backup, 1, &|_| false);
     assert!(
         matches!(refused, Err(ResetFailure::BackupNotWritten(_))),
         "{refused:?}"
@@ -98,7 +98,7 @@ fn an_earlier_backup_that_doesnt_read_is_set_aside_for_the_user_only_and_a_new_o
     crate::private_file::create_private_folder(backup.path().parent().unwrap()).unwrap();
     backup.write(&serde_json::json!({"made": 1})).unwrap();
     std::fs::write(backup.path(), "{ cut off").unwrap();
-    reset::reset_all(&disk, &backup, 9).unwrap();
+    reset::reset_all(&disk, &backup, 9, &|_| false).unwrap();
     assert_eq!(reset::backup_made_at(&backup), Some(9));
     let aside: Vec<PathBuf> = std::fs::read_dir(backup.path().parent().unwrap())
         .unwrap()

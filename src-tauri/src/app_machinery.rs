@@ -29,7 +29,8 @@ impl Machinery for AppSide {
         std::thread::spawn(move || {
             let by = crate::server_model_choice::ChosenBy::Before;
             if let Err(e) = crate::commands::models::switch_active_model(&app, &model_id, by) {
-                log::warn!("Profile values: could not load model {model_id}: {e}");
+                let model = danywhere_core::model_choice::for_log(&model_id);
+                log::warn!("Profile values: could not load model {model}: {e}");
             }
             app.refresh_tray();
         });

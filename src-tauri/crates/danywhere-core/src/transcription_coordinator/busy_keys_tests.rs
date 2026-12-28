@@ -3,12 +3,16 @@
 //! keys are down once the coordinator is idle again, so that the next
 //! press of a key that went up meanwhile starts what it starts, and a
 //! repeat of a key that stayed down starts nothing. On every system and
-//! with both keyboard libraries, since the coordinator is the same.
+//! with both keyboard libraries, since the coordinator is the same; and the
+//! same keys with the run by the rules deciding, in the complete workflow.
 
-use super::today::{Did, Key, Leave, Today};
+use super::today::{Did, Key, Leave, Today, HOLD_MS};
+use super::workflow_states::Desk;
+use super::workflow_taken_down::settled;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
+use crate::workflow::complete::testing::switched_on;
 use crate::workflow::TOGGLE;
 
 use Key::{Command, Down, Up};
@@ -66,26 +70,85 @@ fn run(
     (today.did().to_vec(), difference)
 }
 
-/// Dictations started, a secret start of a hold shortcut alone (macOS with
-/// handy-keys) included.
-fn starts(did: &[Did]) -> usize {
-    did.iter()
-        .filter(|did| matches!(did, Did::Start | Did::StartSecret))
-        .count()
+/// What a sequence came to with either run: how many dictations started, a
+/// secret start of a hold shortcut alone (macOS with handy-keys) included,
+/// how many ended, were cut to an instruction, and were cancelled.
+#[derive(Debug, Default)]
+struct Came {
+    starts: usize,
+    ends: usize,
+    instructions: usize,
+    cancels: usize,
 }
 
-fn ends(did: &[Did]) -> usize {
-    did.iter().filter(|did| matches!(did, Did::End(_))).count()
+fn came(did: &[Did]) -> Came {
+    let count = |of: fn(&Did) -> bool| did.iter().filter(|did| of(did)).count();
+    Came {
+        starts: count(|did| matches!(did, Did::Start | Did::StartSecret)),
+        ends: count(|did| matches!(did, Did::End(_))),
+        instructions: count(|did| matches!(did, Did::Instruction)),
+        cancels: count(|did| matches!(did, Did::Cancel)),
+    }
 }
 
-fn instructions(did: &[Did]) -> usize {
-    did.iter()
-        .filter(|did| matches!(did, Did::Instruction))
-        .count()
+/// What `steps` come to where the run by the rules decides, in the complete
+/// workflow, by the whole way of the app ([`Desk`]).
+fn by_the_rules(
+    values: &ProfileValues,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    steps: &[Busy],
+) -> Came {
+    switched_on(|| {
+        let mut settings = crate::settings::get_default_settings();
+        values.apply_to(&mut settings);
+        settings.workflow = None;
+        settings.keyboard_implementation = library;
+        settings.hold_threshold_ms = HOLD_MS;
+        let mut desk = Desk::new(&settled(settings, platform), platform, library).by_rules();
+        desk.busy = true;
+        for step in steps {
+            match *step {
+                Busy::Key(Down(ms, keys)) => {
+                    desk.until(ms);
+                    // The system's repeat of a key that is down.
+                    match desk.is_down(keys) {
+                        true => desk.comes_again(keys),
+                        false => desk.press_after(0, keys),
+                    }
+                }
+                Busy::Key(Up(ms, keys)) => {
+                    desk.until(ms);
+                    desk.release_after(0, keys);
+                }
+                Busy::Key(Command(ms, name)) => {
+                    desk.until(ms);
+                    desk.commanded(name);
+                }
+                Busy::Key(key) => unreachable!("{key:?} is in no sequence here"),
+                Busy::Done(ms) => {
+                    desk.until(ms);
+                    desk.finish();
+                }
+                Busy::Cancel(ms) => {
+                    desk.until(ms);
+                    desk.command(super::Command::Cancel);
+                }
+            }
+        }
+        let did = desk.did();
+        let count = |what: &str| did.iter().filter(|did| did.starts_with(what)).count();
+        Came {
+            starts: count("start_recording") + count("start_secret"),
+            ends: count("stop_recording"),
+            instructions: count("start_instruction"),
+            cancels: count("cancel"),
+        }
+    })
 }
 
 /// Runs `steps` everywhere and checks `expect` on what each came to.
-fn everywhere_with(steps: &[Busy], expect: impl Fn(&[Did]) -> bool) {
+fn everywhere_with(steps: &[Busy], expect: impl Fn(&Came) -> bool) {
     on(&everywhere(), steps, expect);
 }
 
@@ -104,14 +167,18 @@ fn where_ends_are_registered() -> Vec<(KeyPlatform, KeyboardImplementation)> {
 fn on(
     systems: &[(KeyPlatform, KeyboardImplementation)],
     steps: &[Busy],
-    expect: impl Fn(&[Did]) -> bool,
+    expect: impl Fn(&Came) -> bool,
 ) {
     let values = super::workflow::values();
     let mut wrong = Vec::new();
     for &(platform, library) in systems {
         let (did, _) = run(&values, platform, library, steps);
-        if !expect(&did) {
+        if !expect(&came(&did)) {
             wrong.push(format!("{platform:?} {library:?}: {did:?}"));
+        }
+        let did = by_the_rules(&values, platform, library, steps);
+        if !expect(&did) {
+            wrong.push(format!("{platform:?} {library:?}, by the rules: {did:?}"));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -134,7 +201,7 @@ fn a_start_key_released_while_its_dictation_is_processed_starts_the_next_one() {
         key(Down(3000, START)),
         key(Up(3100, START)),
     ];
-    everywhere_with(&steps, |did| starts(did) == 2 && ends(did) == 1);
+    everywhere_with(&steps, |did| did.starts == 2 && did.ends == 1);
 }
 
 #[test]
@@ -149,7 +216,7 @@ fn a_start_key_released_after_its_dictation_is_processed_starts_the_next_one() {
         key(Down(3000, START)),
         key(Up(3100, START)),
     ];
-    everywhere_with(&steps, |did| starts(did) == 2 && ends(did) == 1);
+    everywhere_with(&steps, |did| did.starts == 2 && did.ends == 1);
 }
 
 #[test]
@@ -166,14 +233,14 @@ fn a_start_key_held_through_the_processing_starts_nothing_with_its_repeats() {
         key(Down(1700, START)),
         key(Down(1800, START)),
     ];
-    everywhere_with(&steps, |did| starts(did) == 1 && ends(did) == 1);
+    everywhere_with(&steps, |did| did.starts == 1 && did.ends == 1);
     let then = [
         key(Up(1900, START)),
         key(Down(3000, START)),
         key(Up(3100, START)),
     ];
     everywhere_with(&[&steps[..], &then[..]].concat(), |did| {
-        starts(did) == 2 && ends(did) == 1
+        did.starts == 2 && did.ends == 1
     });
 }
 
@@ -191,7 +258,7 @@ fn a_held_start_key_released_after_an_end_key_while_processed_starts_the_next_on
         key(Up(3100, START)),
     ];
     on(&where_ends_are_registered(), &steps, |did| {
-        starts(did) == 2 && ends(did) == 1
+        did.starts == 2 && did.ends == 1
     });
 }
 
@@ -210,7 +277,7 @@ fn a_hold_key_alone_released_while_processed_starts_the_next_one() {
         key(Up(3900, HOLD)),
         Busy::Done(4500),
     ];
-    everywhere_with(&steps, |did| starts(did) == 2 && ends(did) == 2);
+    everywhere_with(&steps, |did| did.starts == 2 && did.ends == 2);
 }
 
 #[test]
@@ -232,7 +299,7 @@ fn a_held_hold_key_released_while_processed_starts_the_next_one() {
     // released as a tap, it starts locked once the first is done, and the
     // press at 3000 ends it, its key going up while that one is processed;
     // the press at 6000 starts a third.
-    everywhere_with(&steps, |did| starts(did) == 3 && ends(did) == 2);
+    everywhere_with(&steps, |did| did.starts == 3 && did.ends == 2);
 }
 
 #[test]
@@ -249,7 +316,7 @@ fn an_end_key_released_while_processed_leaves_the_next_dictation_its_end() {
         key(Up(4100, END)),
     ];
     on(&where_ends_are_registered(), &steps, |did| {
-        starts(did) == 2 && ends(did) == 2
+        did.starts == 2 && did.ends == 2
     });
 }
 
@@ -274,7 +341,7 @@ fn an_instruction_key_released_while_processed_cuts_the_next_dictation() {
         key(Up(5100, END)),
     ];
     on(&where_ends_are_registered(), &steps, |did| {
-        starts(did) == 2 && ends(did) == 2 && instructions(did) == 2
+        did.starts == 2 && did.ends == 2 && did.instructions == 2
     });
 }
 
@@ -305,7 +372,7 @@ fn a_tap_remembered_while_processed_starts_and_its_key_starts_again_later() {
             key(Down(5000, START)),
             key(Up(5100, START)),
         ]);
-        everywhere_with(&steps, |did| starts(did) == 3 && ends(did) == 2);
+        everywhere_with(&steps, |did| did.starts == 3 && did.ends == 2);
     }
 }
 
@@ -321,7 +388,7 @@ fn a_start_key_released_after_a_cancel_while_processed_starts_the_next_one() {
         key(Down(3000, START)),
         key(Up(3100, START)),
     ];
-    everywhere_with(&steps, |did| starts(did) == 2 && ends(did) == 1);
+    everywhere_with(&steps, |did| did.starts == 2 && did.ends == 1);
 }
 
 #[test]
@@ -341,7 +408,7 @@ fn a_start_key_released_beside_a_command_while_processed_starts_the_next_one() {
         key(Down(3000, START)),
         key(Up(3100, START)),
     ];
-    everywhere_with(&steps, |did| starts(did) == 3 && ends(did) == 2);
+    everywhere_with(&steps, |did| did.starts == 3 && did.ends == 2);
 }
 
 #[test]
@@ -359,7 +426,7 @@ fn a_release_in_its_grace_when_an_end_key_ends_the_dictation_is_not_lost() {
         key(Up(3100, START)),
     ];
     on(&where_ends_are_registered(), &steps, |did| {
-        starts(did) == 2 && ends(did) == 1
+        did.starts == 2 && did.ends == 1
     });
 }
 
@@ -372,9 +439,7 @@ fn a_release_in_its_grace_when_a_cancel_comes_is_not_lost() {
         key(Down(3000, START)),
         key(Up(3100, START)),
     ];
-    everywhere_with(&steps, |did| {
-        starts(did) == 2 && did.iter().any(|did| matches!(did, Did::Cancel))
-    });
+    everywhere_with(&steps, |did| did.starts == 2 && did.cancels > 0);
 }
 
 #[test]
@@ -440,7 +505,8 @@ fn the_run_beside_the_coordinator_never_differs_from_it_at_a_press_remembered_wh
     for steps in [tapped(1400), tapped(1550), held] {
         for (platform, library) in everywhere() {
             let (did, difference) = run(&values, platform, library, &steps);
-            if starts(&did) != 2 || ends(&did) != 2 {
+            let came = came(&did);
+            if came.starts != 2 || came.ends != 2 {
                 wrong.push(format!("{platform:?} {library:?}: {did:?}"));
             }
             if let Some(difference) = difference {

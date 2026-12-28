@@ -6,7 +6,7 @@
  */
 import type { Told } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
+import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { LayerName } from "@/lib/shortcutRefusal";
 import { storeLayerName } from "../end-keys/keyRefLabel";
 
@@ -91,6 +91,7 @@ export const refusalSentence = (
   code: string,
   t: T,
   inDefaults: boolean,
+  os: OSType,
   layerName: LayerName = storeLayerName(t),
 ): string => {
   const kind = code.split(":")[0];
@@ -124,6 +125,12 @@ export const refusalSentence = (
       return r("endNotOnLinux", {
         keys: formatKeyCombination(rest, "linux", t),
       });
+    case "key-still-down":
+    case "key-already-held":
+    case "rest-with-key-down":
+      return t(`settings.workflow.possible.refused.${camel(kind)}`, {
+        keys: formatKeyCombination(rest, os, t),
+      });
     case "exit-not-found":
     case "circle-not-found":
     case "key-not-found":
@@ -138,14 +145,55 @@ export const refusalSentence = (
   }
 };
 
-/** What the page says after a change that went in. */
-export const toldSentence = (told: Told, t: T): string => {
+/** What the page says of a change. */
+export interface Said {
+  text: string;
+  /** The end of `text` that is read whatever the room: how to take back what
+   * went along unasked. */
+  end?: string;
+}
+
+/** Stands for the list while a sentence is parted at it. */
+const LIST = "\u0000";
+
+/** How many exits that went with a change are named. */
+const NAMED_AT_MOST = 4;
+
+/** What the page says after a change that went in; `named`: the exits of
+ * these ids in words, as they stood before it. */
+export const toldSentence = (
+  told: Told,
+  t: T,
+  language: string,
+  named: (ids: string[]) => string[],
+): Said => {
   switch (told.kind) {
     case "changed":
-      return t("settings.workflow.edit.told.changed");
+      return { text: t("settings.workflow.edit.told.changed") };
     case "unchanged":
-      return t("settings.workflow.edit.told.unchanged");
-    case "removed_with":
-      return t("settings.workflow.edit.told.removedWith");
+      return { text: t("settings.workflow.edit.told.unchanged") };
+    case "removed_with": {
+      const exits = [...new Set(named(told.exits))];
+      // A whole branch is no list anybody reads.
+      if (!exits.length || exits.length > NAMED_AT_MOST) {
+        const text = t("settings.workflow.edit.told.removedWith");
+        return { text, end: text };
+      }
+      const list = new Intl.ListFormat(language, {
+        type: "conjunction",
+      }).format(
+        exits.map((exit) =>
+          t("settings.workflow.possible.quoted", { text: exit }),
+        ),
+      );
+      const [before, after] = t("settings.workflow.possible.removedWith", {
+        exits: LIST,
+      }).split(LIST);
+      return {
+        text: before + list + after,
+        // Without the full stop that ends the list's sentence.
+        end: after.replace(/^[.。।]\s*/u, ""),
+      };
+    }
   }
 };

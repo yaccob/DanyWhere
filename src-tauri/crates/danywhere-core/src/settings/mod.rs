@@ -407,11 +407,18 @@ pub struct AppSettings {
     pub speech_models_chosen_by_person: std::collections::BTreeMap<String, String>,
     /// DanyWhere: the Sharplight server the person signed in to last, by
     /// its host, also after they signed out (`server_model_choice::signed_in`):
-    /// signing in there again moves nothing. Empty while nobody has signed
+    /// signing in there again moves nothing, and signing in elsewhere no
+    /// choice for this computer. "?" once they asked for the server anew
+    /// (`server_model_choice::asked_anew`). Empty while nobody has signed
     /// in, and in a store from before this was noted
     /// (`server_model_choice::signed_in_before`).
     #[serde(default)]
     pub signed_in_server: String,
+    /// DanyWhere: the speech models chosen say the place they are chosen for
+    /// (`model_choice`). Not so in a store from before they did, whose
+    /// choices get theirs once (`server_model_choice::places_from_before`).
+    #[serde(default)]
+    pub speech_model_places_known: bool,
     /// DanyWhere: whether the one-time offer to dictate on DanyWhere's
     /// server was shown (`server_offer`; the user's 298 b, point 2). A new
     /// installation has it shown, since its onboarding offers the server's
@@ -691,9 +698,10 @@ pub type Generation = (u64, u64);
 ///
 /// DanyWhere: then every layer's workflow is brought in line with its
 /// lists, which the change may have changed (`workflow::stored::settle`),
-/// and kept beside the settings; one a person changed stays where the
-/// lists do what they did in `before`, the settings before the change
-/// (`workflow::stored::keep_changed`).
+/// and kept beside the settings; one a person changed stays and takes what
+/// the lists say otherwise than in `before`, the settings before the change
+/// (`workflow::stored::keep_changed`; a change it can't take was refused
+/// before, `workflow::stored::refusal`).
 ///
 /// The workflows kept for the profiles the change deleted go with them; a
 /// layer the settings lost otherwise (a file set aside) stays.
@@ -874,7 +882,12 @@ fn update_through(
             // A choice of the server's post-processing belongs to the server
             // it was made on.
             crate::server_post_process_choice::follow_server(before, settings);
-            Ok(())
+            // What can't be said in a workflow the person drew isn't made:
+            // the lists never make such a one anew.
+            match crate::workflow::stored::refusal(before, settings, system_platform()) {
+                Some(code) => Err(code),
+                None => Ok(()),
+            }
         },
     )?;
     // The lock is let go: whoever hears it may read and change them.

@@ -1,0 +1,99 @@
+/**
+ * DanyWhere: what an exit can do, in the diagram's words, for the lists of the
+ * form that adds one: never a command as one types it, and where two say the
+ * same, with where each of them stands in the workflow.
+ */
+import type { WorkflowEditing } from "@/bindings";
+import type { Drawn } from "@/lib/workflowDiagram/draw";
+import {
+  actionsOfSteps,
+  inOneLine,
+  type T,
+} from "@/lib/workflowDiagram/fromView";
+import type { OSType } from "@/lib/utils/keyboard";
+import { circleName, exitName } from "./circleNames";
+import type { CirclePhase } from "./circleFacts";
+import { SWITCH, type Effect } from "./stateExit";
+import { asDrawn, POST_PROCESS } from "./stepsOfExit";
+
+interface Told {
+  editing: WorkflowEditing;
+  drawn: Drawn;
+  os: OSType;
+  t: T;
+  prompts: { id: string; name: string }[];
+}
+
+/** What `effect` does where `phase` runs. `end`: what becomes of the text,
+ * without that the recording is finished, which every end does. */
+const wordsOf = (
+  { id, steps }: Effect,
+  phase: CirclePhase,
+  end: boolean,
+  { os, t, prompts }: Told,
+): string => {
+  if (id === SWITCH) return t("settings.workflow.edit.onlySwitches");
+  // There is one post-processing: that a spoken instruction goes along
+  // follows from what was recorded, and earlier dictations are a value of
+  // it, which the form asks for beside it.
+  const plain = steps.map((step) =>
+    step.do.startsWith(POST_PROCESS)
+      ? { ...step, do: POST_PROCESS, earlier_dictations: undefined }
+      : step,
+  );
+  const instruction = t("settings.workflow.steps.withInstruction");
+  const lines = [
+    ...new Set(
+      actionsOfSteps(
+        plain.map(asDrawn),
+        phase === "secret" ? "ahead" : phase === "idle" ? "rest" : phase,
+        { prompts },
+        os,
+        t,
+      )
+        .filter((action) => action !== null)
+        .map((action) =>
+          inOneLine(
+            {
+              ...action,
+              with: action.with.filter((one) => one !== instruction),
+            },
+            t,
+          ),
+        ),
+    ),
+  ];
+  const finishes = ["finishText", "finishInstruction"].map((name) =>
+    t(`settings.workflow.steps.${name}`),
+  );
+  const does = lines.filter((line) => !end || !finishes.includes(line));
+  return does.length
+    ? does.join(t("settings.workflow.steps.separator"))
+    : t("settings.workflow.possible.textOnlyHistory");
+};
+
+/** `effects` as the options of a list. */
+export const effectOptions = (
+  effects: Effect[],
+  phase: CirclePhase,
+  end: boolean,
+  told: Told,
+): { value: string; label: string; description?: string }[] => {
+  const { editing, drawn, os, t } = told;
+  const labels = effects.map((one) => wordsOf(one, phase, end, told));
+  return effects.map(({ id, like }, at) => {
+    const twice = labels.filter((label) => label === labels[at]).length > 1;
+    const exit = editing.exits.find((one) => one.id === like);
+    return {
+      value: id,
+      label: labels[at],
+      description:
+        twice && exit
+          ? t("settings.workflow.possible.asThere", {
+              exit: exitName({ ...exit, steps: [] }, null, os, t),
+              circle: circleName(exit.from, drawn, t, "in"),
+            })
+          : undefined,
+    };
+  });
+};

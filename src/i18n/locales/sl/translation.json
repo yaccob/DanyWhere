@@ -8,6 +8,8 @@
     "openHistory": "Odpri zgodovino",
     "unloadModel": "Sprosti model",
     "model": "Model",
+    "modelOnServer": "{{model}} (na strežniku)",
+    "modelHere": "{{model}} (na tem računalniku)",
     "quit": "Končaj",
     "cancel": "Prekliči",
     "secureInputWarning": "⚠ Secure Input blokira bližnjice",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}: narekovanje na tem računalniku (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: nareki čakajo v Zgodovini",
     "reasonNoServer": "Strežnik ni nastavljen",
+    "reasonNotHere": "Modela za govor ni na tem računalniku",
     "reasonNotSignedIn": "Odjavljeni s strežnika",
     "reasonSignInExpired": "Prijava v strežnik je potekla",
     "reasonSignInMisconfigured": "Prijava v strežnik ni pravilno nastavljena",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}. Katere modele ponuja, bo vidno tukaj, takoj ko znova odgovori.",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "Tudi na tem računalniku. Če strežnik ne odgovori, prepisuje ta računalnik.",
+      "staysHere": "Vaš glas ostane na tem računalniku.",
       "downloadAlso": "Prenesi {{name}} tudi na ta računalnik",
       "serverOnlyHere": "Govorni modeli, ki so že na tem računalniku, tukaj ne delujejo več. Lahko jih izbrišete.",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker ni povezave s strežnikom.",
           "notOffered": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker strežnik tega modela ne ponuja.",
           "notAsked": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker je to vaša lastna datoteka modela, ki je ne pozna noben strežnik.",
+          "chosenHere": "{{model}} ({{chosenBy}}): prepisuje ta računalnik, ker je model izbran za ta računalnik.",
           "profile": "profil »{{name}}«"
         },
         "lastTitle": "Zadnji narek",
@@ -2996,12 +3001,9 @@
         "finishText": "dokončaj snemanje besedila",
         "startInstruction": "začni snemanje navodila",
         "finishInstruction": "dokončaj snemanje navodila",
-        "textRuns": "snemanje besedila teče naprej",
-        "instructionRuns": "snemanje navodila teče naprej",
         "postProcess": "naknadno obdelaj",
-        "postProcessWith": "naknadno obdelaj z „{{prompt}}“",
-        "postProcessInstruction": "naknadno obdelaj z navodilom",
-        "postProcessInstructionWith": "naknadno obdelaj z navodilom in „{{prompt}}“",
+        "withInstruction": "z navodilom",
+        "withPrompt": "z „{{prompt}}“",
         "withEarlier": "s prejšnjimi narekovanji",
         "withoutEarlier": "brez prejšnjih narekovanj",
         "insert": "vstavi",
@@ -3034,7 +3036,7 @@
         "larger": "Večje",
         "fit": "Prilagodi širini",
         "percent": "{{percent}} %",
-        "help": "Povleci ali drsi za premik; Ctrl in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
+        "help": "Povleci ali drsi za premik; {{ctrl}} in kolesce, ščip, + in − spremenijo velikost; 0 prilagodi širini."
       },
       "list": {
         "title": "Kot seznam",
@@ -3146,7 +3148,6 @@
         "noKeyYet": "Tipka še ni izbrana",
         "noBackKeyYet": "Iz novega stanja nazaj v mirovanje: tipka še ni izbrana",
         "backKey": "Iz novega stanja nazaj v mirovanje: s tipko {{keys}}",
-        "backKeyTo": "Iz novega stanja nazaj v {{circle}}: s tipko {{keys}}",
         "backDoes": "Na poti nazaj izvede",
         "event": "Dogodek",
         "newEvent": "Dogodek novega izhoda",
@@ -3177,7 +3178,6 @@
         "addConfirm": "Dodaj",
         "from": "Iz",
         "does": "Izvede",
-        "doesNothing": "nič",
         "command": "Ukaz",
         "commandOf": "Ukaz v {{circle}}",
         "commandIn": "{{command}} v {{circle}}",
@@ -3210,11 +3210,6 @@
         "circleName": "Ime",
         "circleNameShown": "Stoji ob krogu v diagramu, dokler to stanje velja, pa je tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
         "circleNameInPicture": "Stoji ob krogu v diagramu.",
-        "endKey": "Tipka za konec: {{keys}}",
-        "chooseEndKey": "Izberi končno tipko",
-        "endsLike": "Konča se kot",
-        "noOwnEnd": "Nova veja še ne more imeti svojega konca: konča se natanko tako kot eden od obstoječih. Če spremeniš njegove korake, se spremenijo tudi tukaj.",
-        "thenBackTo": "Nato nazaj v",
         "takesFromTyping": "Dokler to stanje velja, ne moreš natipkati »{{keys}}«.",
         "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
         "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
@@ -3445,6 +3440,13 @@
         "ask": "Ta sprememba zamenja potek dela, ki ste ga spremenili sami, in vaše spremembe v njem se izgubijo. Zadeva:",
         "yes": "Zamenjaj"
       },
+      "stays": {
+        "title": "Spremenite to v poteku dela",
+        "detail": "Ta sprememba ne ustreza poteku dela, ki ste ga spremenili sami, zato ni bilo nič spremenjeno. Spremenite to tam, v okviru, za katerega gre. Zadeva: {{layers}}.",
+        "never": "»Nikoli« ni na voljo: potek dela, ki ste ga spremenili, se nadaljuje k izgovorjenemu navodilu, tega pa pri »Nikoli« ni. Najprej odstranite te okvire iz poteka dela.",
+        "modes": "Ni na voljo s potekom dela, ki ste ga spremenili: {{modes}}. Namesto tega to izberite v poteku dela, s korakom »naknadno obdelaj« v okvirih svojih tipk.",
+        "holds": "Nespremenjeno, ker sprememba ne ustreza lastnemu poteku dela: {{profiles}}. Bližnjice in izbira, kdaj naknadno obdelati, tam ostanejo, kot so bile."
+      },
       "followsNow": {
         "title": "Slediti poteku dela osnovnih nastavitev?",
         "ask": "Ta sprememba profilu »{{profile}}« odvzame zadnje, zaradi česar je imel svoj potek dela. Nato sledi poteku dela osnovnih nastavitev in od tam pridejo:",
@@ -3522,10 +3524,70 @@
         "count_other": "{{count}} opomb"
       },
       "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
+      "deadEnd": {
+        "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
+        "fix": "Dodaj izhod, ki vodi tja.",
+        "missing": "Manjka izhod od tu: {{state}}.",
+        "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
+        "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_two": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_few": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_many": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "fromSeveral_other": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
+        "inside": "DanyWhere je zdaj tukaj: {{state}}. „{{toRest}}“ v meniju v sistemski vrstici te popelje ven."
+      },
       "withoutEnd": {
         "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
         "commands": "Od zunaj ga konča tudi: {{commands}}.",
         "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
+      },
+      "possible": {
+        "events": {
+          "tap": "kratek pritisk",
+          "press": "pritisk",
+          "time": "držanje",
+          "release": "spustitev"
+        },
+        "eventIs": {
+          "tap": "Tipko pritisneš in takoj spustiš.",
+          "press": "Samo pritisk, kadar naj se ob držanju in ob spustitvi tipke zgodi vsakič kaj drugega.",
+          "time": "Tipka ostane pritisnjena, dokler ne mine čas držanja.",
+          "release": "Tipka se spet dvigne."
+        },
+        "whichKey": "Tipka",
+        "stillDown": "{{keys}} je v tem stanju že pritisnjena in je ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
+        "stillDownInstead": "Spustitev",
+        "stillDownTaken": "{{keys}} je v tem stanju že pritisnjena in je ni mogoče pritisniti še enkrat. Tudi »spustitev« tu že ima okvir.",
+        "openBox": "Odpri ta okvir",
+        "taken": "{{keys}} ima v tem stanju za to že okvir. Izberi drugo tipko ali spremeni tisti okvir.",
+        "restPress": "Mirovanje se začne šele, ko je {{keys}} spuščena. »kratek pritisk« spustitev že vključuje.",
+        "restPressInstead": "Kratek pritisk",
+        "restKeys": "Mirovanje se začne šele, ko je spuščena tudi {{keys}}. Izhod najprej spelji v novo stanje in tam dodaj spustitev.",
+        "restKeysInstead": "Vodi v novo stanje",
+        "tapped": "Pritisk in spustitev tipke {{keys}} se dodata skupaj.",
+        "newAfterTap": "Velja, ko je tipka {{keys}} pritisnjena in spet spuščena. Oboje se doda zraven, prav tako pot nazaj.",
+        "newState": "Pot nazaj se doda zraven. Druge izhode dodaš potem pri krogu novega stanja.",
+        "needsRelease": "Velja, dokler je {{keys}} pritisnjena. Kaj se zgodi ob spustitvi, določiš takoj zatem.",
+        "leftBy": "Zapusti s: kratek pritisk na {{keys}}",
+        "endedBy": "Končaj s: kratek pritisk na {{keys}}",
+        "thenText": "Nato",
+        "backTo": "Nazaj v",
+        "textOnlyHistory": "samo v zgodovino",
+        "earlier": "s prejšnjimi narekovanji",
+        "asThere": "Kot pri »{{exit}}« v {{circle}}",
+        "nameHere": "Ime tega stanja",
+        "severalNumbers": "Diagram kaže to stanje večkrat: glede na to, katere tipke so tam pritisnjene.",
+        "nameWaits": "Še ni shranjeno: zapusti polje ali pritisni Enter.",
+        "nameStored": "Ime je shranjeno.",
+        "rest": "Mirovanje",
+        "quoted": "»{{text}}«",
+        "removedWith": "Shranjeno. Odstranjeno je bilo tudi tisto, kar se ne more več zgoditi: {{exits}}. »Razveljavi« to vrne.",
+        "refused": {
+          "keyStillDown": "Ni shranjeno: {{keys}} je v tistem stanju že pritisnjena in je tam ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
+          "keyAlreadyHeld": "Ni shranjeno: čas držanja tipke {{keys}} je v tistem stanju že minil. Tam jo je mogoče samo še spustiti.",
+          "restWithKeyDown": "Ni shranjeno: mirovanje se začne šele, ko je {{keys}} spuščena. Izhod najprej spelji v stanje, v katerem se spusti."
+        }
       },
       "addHere": {
         "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
@@ -3647,12 +3709,14 @@
     "serverNeededForDictationTitle": "Za narek je potreben strežnik",
     "serverNeededForDictation": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval, ali prenesite model za govor v razdelku Modeli.",
     "serverNeededForDictationServerOnly": "Govorni modeli DanyWhere na tem računalniku ne delujejo, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval.",
+    "recordingKeptModelNotHere": "Posnetek ostane v zgodovini: nato ga tam znova prepišite.",
     "serverNeededForDictationSignIn": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Odprite nastavitve strežnika in se prijavite; posnetek ostane v Zgodovini, kjer ga lahko nato znova prepišete.",
     "serverNeededSignIn": "Prijava",
     "modelNoLongerSupportedTitle": "Govorni model ni več podprt",
     "modelNoLongerSupported": "DanyWhere ne izvaja več modela {{models}}, ki ste ga izbrali: nekaterih družin modelov in datotek Whisper v starem formatu .bin ne podpira več. Preverite izbiro v razdelku Modeli.",
     "serverNeededReason": {
       "noServer": "Nastavljen ni noben strežnik.",
+      "notHere": "Modela za govor, izbranega za ta računalnik, ni na njem: prenesite ga v razdelku Modeli ali tam izberite drugega.",
       "notSignedIn": "Niste prijavljeni v strežnik: prijavite se znova.",
       "notUnlocked": "Strežnik tega računa ne spusti noter: prijavite se z računom, ki je bil povabljen, ali prosite za povabilo tistega, ki vas je povabil.",
       "signInExpired": "Vaša prijava v strežnik je potekla: prijavite se znova.",
@@ -3666,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "Odjavljeni s strežnika",
+      "notHere": "Modela za govor ni na tem računalniku",
       "signInExpired": "Prijava v strežnik je potekla",
       "notUnlocked": "Strežnik vas ni spustil noter",
       "signInMisconfigured": "Prijava v strežnik nastavljena narobe",
