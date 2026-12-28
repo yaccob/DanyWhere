@@ -27,10 +27,9 @@ use super::super::*;
 use super::{Flow, Recorded, Seen, Setup, Shown, Stands, What, HOLD_MS};
 use crate::app_profiles::HeldKey;
 use crate::end_keys::Followed as FollowedEnd;
-use crate::key_combo::registration::{key_registration, KeyRegistration};
 use crate::key_sides::identical_press;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
-use crate::settings::ShortcutBinding;
+use crate::settings::{AppSettings, ShortcutBinding};
 use crate::tray_state::TrayIconState;
 use crate::workflow::edit::Edit;
 use crate::workflow::{stored, Followed, Kept, REST, TOGGLE_POST_PROCESS};
@@ -102,6 +101,9 @@ struct Side {
     holds: Holds,
     /// The profile of the app in front; none: the defaults.
     front: Option<String>,
+    /// The settings with the values of each profile that was in front, until
+    /// they change.
+    applied: HashMap<Option<String>, Arc<AppSettings>>,
     outcomes: Outcomes,
     /// The layer the recording began in.
     began: String,
@@ -136,13 +138,16 @@ impl Side {
     }
 
     /// The layer whose keys apply (`held_key::keys_and_layer`).
-    fn layer(&self) -> String {
-        let own = self.front.as_ref().and_then(|id| {
-            let mut profiles = self.app.settings.profiles.iter();
-            profiles.find(|one| one.id == *id)
+    fn layer(&mut self) -> String {
+        let settings = &self.app.settings;
+        let front = self.front.clone();
+        let applies = self.applied.entry(front.clone()).or_insert_with(|| {
+            let mut profiles = settings.profiles.iter();
+            let own = front.and_then(|id| profiles.find(|one| one.id == id));
+            let values = own.map(|one| &one.values);
+            Arc::new(crate::app_profiles::with_values(settings, values))
         });
-        let applies =
-            crate::app_profiles::with_values(&self.app.settings, own.map(|one| &one.values));
+        let applies = applies.clone();
         self.holds.key.keys_layer(&applies, self.front())
     }
 
@@ -345,6 +350,8 @@ struct Down {
     keys: String,
     since: u64,
     press: Press,
+    /// For how long the library holds it back, where it does.
+    back_ms: u64,
 }
 
 /// The keyboard, the coordinator's thread and the app.
@@ -506,24 +513,20 @@ impl Today {
         self.down.retain(|down| down.keys != keys);
         self.another_key();
         let binding = self.registered_on(keys);
-        let (platform, library) = (self.side.app.platform, self.side.app.library);
-        let press = match &binding {
-            None => Press::Theirs,
-            Some(binding) => {
-                let how =
-                    key_registration(&binding.id, &binding.current_binding, platform, library);
-                match how == KeyRegistration::TapThrough {
-                    // A recording that shows pauses the holding back.
-                    true if self.side.app.recording => Press::Held,
-                    true => Press::Back,
-                    false => Press::Plain,
-                }
-            }
+        let holds_back = |binding| self.side.app.holds_back(binding);
+        let back_ms = binding.as_ref().and_then(holds_back);
+        let press = match (&binding, back_ms) {
+            (None, _) => Press::Theirs,
+            // A recording that shows pauses the holding back.
+            (_, Some(_)) if self.side.app.recording => Press::Held,
+            (_, Some(_)) => Press::Back,
+            (_, None) => Press::Plain,
         };
         self.down.push(Down {
             keys: keys.to_string(),
             since: self.side.now,
             press: press.clone(),
+            back_ms: back_ms.unwrap_or(HOLD_MS),
         });
         match (press, binding) {
             (Press::Plain, Some(binding)) => self.edge(&binding, keys, true),
@@ -592,6 +595,7 @@ impl Today {
         );
         let (registered, recording) = (self.side.app.registered.clone(), self.side.app.recording);
         self.side.app = anew;
+        self.side.applied.clear();
         self.side.app.standing = standing;
         self.side.app.followed = followed;
         self.side.app.registered = registered;
@@ -620,6 +624,7 @@ impl Flow for Today {
                 app: setup.app.clone(),
                 holds: Holds::default(),
                 front: None,
+                applied: HashMap::new(),
                 outcomes: setup.outcomes.clone(),
                 began: DEFAULT_PROFILE_ID.to_string(),
                 opens: true,
@@ -647,7 +652,7 @@ impl Flow for Today {
     fn until(&mut self, ms: u64) {
         loop {
             let held_back = self.down.iter().find(|down| down.press == Press::Back);
-            let held = held_back.map(|down| down.since + HOLD_MS);
+            let held = held_back.map(|down| down.since + down.back_ms);
             let due = self.next_deadline().map(|(at, step)| {
                 let at = at.saturating_duration_since(self.t0).as_millis() as u64;
                 (at.max(self.side.now), step)
