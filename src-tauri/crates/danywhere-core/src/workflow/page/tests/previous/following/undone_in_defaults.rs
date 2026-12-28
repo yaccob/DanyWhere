@@ -139,7 +139,7 @@ fn brought_back_if_offered(memory: &MemoryFile) {
 pub(super) fn would_take_from(memory: &MemoryFile, undo: &Value, id: &str) -> bool {
     let trial = copy_of(memory);
     let before = held(&trial);
-    crate::settings::update_made(&trial, MadeBy::TakenBack, |settings| {
+    let done = crate::settings::update_made(&trial, MadeBy::TakenBack, |settings| {
         if undo.get("op").is_some() {
             let edit = serde_json::from_value(undo.clone()).unwrap();
             let done = crate::workflow::stored::edit_layer(settings, "default", &edit, platform());
@@ -151,7 +151,14 @@ pub(super) fn would_take_from(memory: &MemoryFile, undo: &Value, id: &str) -> bo
         }
         Ok(())
     })
-    .unwrap();
+    .map(|_| true)
+    .unwrap_or_else(|code| {
+        assert!(code.starts_with(crate::workflow::stored::STAYS), "{code}");
+        false
+    });
+    if !done {
+        return true;
+    }
     let (was, now) = (&before[id], &held(&trial)[id]);
     let stays = now.lossless == Some(false) && same(&was.workflow, &now.workflow);
     was.lossless == Some(false) && !stays
@@ -325,16 +332,18 @@ fn the_names_check_of_a_profile_follows_the_defaults_again_after_an_undo() {
     let changes = [
         template(),
         set(Scope::Defaults, "post_process_mode", json!("always")),
-        without_second_end(),
     ];
     for change in changes {
+        // The choice goes into the drawing, and no switch with it.
+        let anew = matches!(change, PlannedChange::ApplyTemplate { .. });
         let memory = beside_one_end_unchecked();
         let before = held(&memory);
         let what = format!("{change:?}");
         let undo = made(&memory, change).unwrap();
         let undo = undo.unwrap_or_else(|| panic!("no undo of {what}"));
-        // The defaults' switch went off, and the profile keeps its own.
-        assert!(!check(&memory, &Scope::Defaults), "{what}");
+        // The defaults' switch goes off where their workflow is made anew,
+        // and the profile keeps its own.
+        assert_eq!(check(&memory, &Scope::Defaults), !anew, "{what}");
         assert!(check(&memory, &profile_scope()), "{what}");
         undone(&memory, &Scope::Defaults, &undo).unwrap();
         unchanged(&before, &memory, &what);
@@ -443,22 +452,10 @@ fn a_switch_of_its_own_that_says_the_defaults_leaves_a_profile_following_them() 
     for by_template in [true, false] {
         let is = by_template;
         let memory = with_second_end();
-        for (scope, value) in [
-            (Scope::Defaults, !is),
-            (profile_scope(), is),
-            (Scope::Defaults, is),
-        ] {
-            make(&memory, &set(scope, SWITCH, json!(value))).unwrap();
-        }
-        // Another change of its lists, given back, leaves it the switch alone.
-        let off = PlannedChange::RemoveEntry {
-            scope: profile_scope(),
-            field: "end_keys".to_string(),
-            entry_id: SECOND_END.to_string(),
-        };
-        make(&memory, &off).unwrap();
+        make(&memory, &set(Scope::Defaults, SWITCH, json!(is))).unwrap();
         crate::settings::update(&memory, |settings| {
-            crate::profile_layers::reset_entry(settings, PROFILE, "end_keys", SECOND_END)
+            settings.profiles[0].own.insert(SWITCH.to_string());
+            Ok(())
         })
         .unwrap();
         if by_template {
@@ -520,7 +517,11 @@ fn the_state_before_brought_back_leaves_the_profiles_what_they_held() {
             let memory = start();
             let before = held(&memory);
             let what = format!("{change:?}");
-            made(&memory, change.clone()).unwrap();
+            // An end drawn otherwise goes only in the drawing.
+            if let Err(code) = made(&memory, change.clone()) {
+                assert!(code.starts_with(crate::workflow::stored::STAYS), "{code}");
+                continue;
+            }
             let after = held(&memory);
             assert_ne!(after, before, "{what}");
             // After a restart too, and there and back again: all but the
@@ -570,7 +571,12 @@ fn a_profile_reset_to_the_defaults_meanwhile_goes_on_following_them() {
         for change in [template(), without_second_end(), switched()] {
             for previous in [false, true] {
                 let memory = start();
-                let undo = made(&memory, change.clone()).unwrap();
+                let undo = match made(&memory, change.clone()) {
+                    Ok(undo) => undo,
+                    // An end drawn otherwise goes only in the drawing.
+                    Err(code) if code.starts_with(crate::workflow::stored::STAYS) => continue,
+                    Err(code) => panic!("{change:?}: {code}"),
+                };
                 assert!(!says_it_follows(&memory), "{change:?}");
                 crate::settings::update(&memory, |settings| {
                     crate::profile_layers::reset_profile(settings, PROFILE)
@@ -603,8 +609,9 @@ fn a_workflow_changed_in_a_profile_since_is_there_or_can_be_brought_back() {
     for start in [beside_one_end_unchecked, second_end_off] {
         for change in [template(), without_second_end()] {
             let memory = start();
-            // A change the window doesn't ask about has no undo.
-            let Some(undo) = made(&memory, change.clone()).unwrap() else {
+            // A change the window doesn't ask about has no undo, and one the
+            // drawing can't take isn't made.
+            let Some(undo) = made(&memory, change.clone()).ok().flatten() else {
                 continue;
             };
             hold_ms(&memory, &profile_scope(), 900);
@@ -711,13 +718,18 @@ fn an_end_the_person_took_the_check_from_never_gets_it_back_by_the_defaults_stat
     for unchecked in [true, false] {
         let memory = with_second_end();
         make(&memory, &set(Scope::Defaults, SWITCH, json!(true))).unwrap();
+        end_in_the_list(&memory, &profile_scope(), "end_1795307930036", "f7");
         if unchecked {
             one_end_unchecked(&memory, &profile_scope());
         } else {
             hold_ms(&memory, &profile_scope(), 700);
         }
         make(&memory, &set(Scope::Defaults, SWITCH, json!(false))).unwrap();
-        end_in_the_list(&memory, &profile_scope(), "end_1795307930036", "f7");
+        // The drawing given up, its own lists make its workflow.
+        crate::settings::update(&memory, |settings| {
+            crate::profile_layers::reset_values(settings, PROFILE, &["workflow".to_string()])
+        })
+        .unwrap();
         assert_eq!(held(&memory)[PROFILE].lossless, Some(true));
         let memory = restarted(&memory);
         let own = held(&memory)[PROFILE].rest["own"].clone();

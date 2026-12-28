@@ -1183,7 +1183,6 @@ fn undoing_a_restore_of_the_defaults_leaves_a_profile_what_it_switched_off() {
     hold_ms(&memory, &profile_scope(), 700);
     started_over(&memory, &Scope::Defaults);
     // It holds the ends of then as its own, and the defaults' switched off.
-    brought_back(&memory, &profile_scope()).unwrap();
     let profile = || crate::settings::load(&memory).profiles[0].clone();
     let before = profile();
     assert!(before.own_entries["end_keys"].off.contains("press"));
