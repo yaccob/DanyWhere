@@ -276,3 +276,17 @@ fn the_component_tests_read_what_this_says() {
         path.display()
     );
 }
+
+/// A key pressed into a state nothing leads out of yet is down there: its
+/// release is what comes next, and nobody presses it again (user,
+/// 2026-12-27).
+#[test]
+fn a_key_is_down_in_a_state_that_has_no_exit_yet() {
+    let mut workflow = Workflow::new(500);
+    workflow.exits = vec![exit("a", REST, On::Press, Some("alt+space"), 1, vec![])];
+    let states = keys_at(&workflow);
+    let down = &states.iter().find(|state| state.circle == 1).unwrap().down;
+    let says = |key: &KeyDownAt| (key.keys.clone(), key.always, key.held, key.pressable);
+    let down: Vec<_> = down.iter().map(says).collect();
+    assert_eq!(down, [("alt+space".to_string(), true, false, false)]);
+}

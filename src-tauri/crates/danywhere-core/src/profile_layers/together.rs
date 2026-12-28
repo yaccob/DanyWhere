@@ -3,7 +3,8 @@
 use serde_json::Value;
 
 use super::{
-    check_field, commit, defaults_fields, entries, find, from_fields, index_of, to_fields, validate,
+    check_field, commit, defaults_fields, entries, find, from_fields, index_of, own_keys,
+    to_fields, validate,
 };
 use crate::settings::AppSettings;
 
@@ -43,7 +44,9 @@ pub(super) fn set_in_defaults(
 /// as [`super::set_value`] checks it but against the others' new values
 /// (as [`set_default_values`] does for the defaults); a list's changed and
 /// added entries become its own, the defaults' entries it no longer has
-/// are switched off. Nothing changes where one is refused.
+/// are switched off, also one that wasn't there because a shortcut of the
+/// profile's own had its keys (`own_keys`) and has them no longer. Nothing
+/// changes where one is refused.
 pub fn set_profile_values(
     settings: &mut AppSettings,
     id: &str,
@@ -92,6 +95,13 @@ pub fn set_profile_values(
                             if find(&default_list, entry_id).is_some() {
                                 held.off.insert(entry_id.clone());
                             }
+                        }
+                    }
+                    // Neither followed till now nor switched off: covered.
+                    for (entry_id, entry) in &default_list {
+                        let had = [&olds, &news].iter().any(|l| find(l, entry_id).is_some());
+                        if !had && !own_keys::covered(entry, &news) {
+                            held.off.insert(entry_id.clone());
                         }
                     }
                 }

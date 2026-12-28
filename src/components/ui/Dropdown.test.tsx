@@ -2,9 +2,15 @@
 // combobox of the ARIA Authoring Practices, a field with the role
 // `combobox` that opens a `listbox`. The focus stays on the field; the
 // option the keys are on is its `aria-activedescendant`.
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test, spyOn } from "bun:test";
 import React, { useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { Dropdown, FloatingMenus, type DropdownOption } from "./Dropdown";
 import { withSizes } from "@/test/layout";
 import { expectSame } from "@/test/same";
@@ -450,6 +456,60 @@ describe("a chosen entry cut off", () => {
     render(<Field options={COLOURS} initial="black" disabled />);
     point();
     expect(field().title).toBe("Black");
+  });
+});
+
+describe("a floating list whose entries say more than their names", () => {
+  const SAYING = COLOURS.map((one) => ({
+    ...one,
+    description: "What it means, in a sentence.",
+  }));
+  /** The height it may take, with 300 pixels of entries, in a window
+   * `height` high whose field ends at 100. */
+  const heightIn = async (height: number) => {
+    const { clientHeight } = document.documentElement;
+    const scrolls = Object.getOwnPropertyDescriptor(
+      Element.prototype,
+      "scrollHeight",
+    )!;
+    const root = document.documentElement;
+    Object.defineProperty(root, "clientHeight", {
+      configurable: true,
+      value: height,
+    });
+    Object.defineProperty(Element.prototype, "scrollHeight", {
+      configurable: true,
+      get: () => 300,
+    });
+    const lies = spyOn(
+      HTMLElement.prototype,
+      "getBoundingClientRect",
+    ).mockReturnValue(new DOMRect(20, 70, 200, 30));
+    try {
+      render(
+        <FloatingMenus.Provider value={true}>
+          <Field options={SAYING} />
+        </FloatingMenus.Provider>,
+      );
+      await act(async () => {
+        fireEvent.click(field());
+      });
+      return parseFloat(list()!.style.maxHeight);
+    } finally {
+      cleanup();
+      Object.defineProperty(root, "clientHeight", {
+        configurable: true,
+        value: clientHeight,
+      });
+      Object.defineProperty(Element.prototype, "scrollHeight", scrolls);
+      lies.mockRestore();
+    }
+  };
+
+  test("is whole where the window has the room, else it ends in the window and scrolls", async () => {
+    // Its border is one pixel on each side.
+    expect((await heightIn(900)) >= 302).toBe(true);
+    expect(await heightIn(300)).toBe(300 - 100 - 4 - 8);
   });
 });
 

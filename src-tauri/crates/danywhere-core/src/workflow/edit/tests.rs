@@ -9,7 +9,9 @@ use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{KeyboardImplementation, SystemFacts};
 use crate::workflow::tests::random_lists::Numbers;
-use crate::workflow::{from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS};
+use crate::workflow::{
+    errors, from_lists, Action, After, RuleOverride, Step, TOGGLE, TOGGLE_POST_PROCESS,
+};
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 const LIBRARIES: [KeyboardImplementation; 2] = [
@@ -58,7 +60,7 @@ fn press_end(workflow: &Workflow) -> &Exit {
     exit_where(workflow, |exit| {
         exit.on == On::Press
             && exit.from != REST
-            && exit.to == REST
+            && crate::workflow::complete::testing::rests(&workflow.exits, exit.to)
             && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
     })
 }
@@ -188,8 +190,7 @@ fn a_key_renamed_changes_in_every_exit_that_names_it() {
         },
     )
     .unwrap();
-    let before = made
-        .workflow
+    let before = crate::workflow::complete::whole(&made.workflow)
         .exits
         .iter()
         .filter(|exit| exit.keys.as_deref() == Some(&start))
@@ -502,7 +503,7 @@ fn a_target_that_isnt_there_or_leaves_a_recording_running_is_refused() {
 }
 
 #[test]
-fn an_exit_into_a_new_circle_alone_is_a_dead_end_and_with_a_way_back_it_goes_in() {
+fn a_press_into_a_new_circle_is_continued_later_and_goes_in_with_a_way_back_too() {
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
     let highest = *made.workflow.circle_numbers().iter().max().unwrap();
@@ -516,8 +517,12 @@ fn an_exit_into_a_new_circle_alone_is_a_dead_end_and_with_a_way_back_it_goes_in(
         steps: vec![],
         like: None,
     };
-    let refused = run(&made, &checks, into.clone()).unwrap_err();
-    assert_eq!(refused.code, "breaks:no-way-to-rest");
+    let begun = run(&made, &checks, into.clone()).unwrap();
+    passes(&begun.workflow, &checks);
+    let dead = Problem::NoWayToRest {
+        circle: highest + 1,
+    };
+    assert!(check(&begun.workflow, &checks).contains(&dead));
     let back = Edit::AddExit {
         from: Target::New(0),
         on: On::Press,
@@ -554,10 +559,10 @@ fn an_exit_into_a_new_circle_alone_is_a_dead_end_and_with_a_way_back_it_goes_in(
 }
 
 #[test]
-fn an_end_added_without_an_entry_it_stands_for_is_refused() {
+fn an_end_added_like_no_other_is_an_end_of_its_own() {
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
-    let refused = run(
+    let edited = run(
         &made,
         &checks,
         Edit::AddExit {
@@ -570,8 +575,17 @@ fn an_end_added_without_an_entry_it_stands_for_is_refused() {
             like: None,
         },
     )
-    .unwrap_err();
-    assert_eq!(refused.code, "unnamed:w1");
+    .unwrap();
+    passes(&edited.workflow, &checks);
+    assert_eq!(
+        origins_of(&edited.workflow, &made).get("w1"),
+        Some(&Origin::Ends(EndChoice::OfBox("w1".to_string())))
+    );
+    // The end there is stays the lists'.
+    assert_eq!(
+        origins_of(&edited.workflow, &made).get(&end.id),
+        made.origins.get(&end.id)
+    );
 }
 
 #[test]

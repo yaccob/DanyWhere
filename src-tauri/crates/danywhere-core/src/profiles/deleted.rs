@@ -183,14 +183,14 @@ pub fn restore_stored<A: ProfilePorts>(
     let kept = deleted.kept.clone();
     let kept: Option<KeptLayer> = kept.and_then(|kept| serde_json::from_value(kept).ok());
     let mut restored = None;
-    let (before, settings) = settings::update_with_kept(
-        &*app.settings_file(),
-        kept.map(|kept| (id.clone(), kept)),
-        |settings| {
-            restored = Some(restore(settings, deleted, busy));
-            Ok(())
-        },
-    )?;
+    let back = settings::ProfileBack {
+        profile: deleted.profile.clone(),
+        kept,
+    };
+    let (before, settings) = settings::update_with_back(&*app.settings_file(), back, |settings| {
+        restored = Some(restore(settings, deleted, busy));
+        Ok(())
+    })?;
     log::info!("Profile {id} is back");
     follow(app, &before, &settings);
     Ok(restored.expect("a restoring that landed"))

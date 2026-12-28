@@ -71,7 +71,7 @@
 //! ([`super::complete`]): here ([`completed`], [`edit_layer`]) and where it is
 //! asked what runs ([`runs`]). A read never writes it back so; the next
 //! change a person makes stores it complete, and its undo the older one.
-//! Off until the run carries it out (`complete::WHEN_READ`).
+//! Only where the run by the rules decides (`complete::switched_on`).
 //!
 //! The starting picture ([`start_over`]) is the defaults' in a profile and
 //! the factory's in the defaults.
@@ -401,6 +401,13 @@ pub struct KeptLayer {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub before: Vec<StateBefore>,
+    /// Whose `workflow` is ([`whose`]).
+    #[serde(
+        default,
+        deserialize_with = "previous::readable_one",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub whose_now: Option<WhoseNow>,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -634,8 +641,10 @@ fn made_anew(
 /// The workflows of a stored value, set aside while the settings are
 /// completed and migrated (`settings::migrations`): nothing there reads
 /// them, and parsing, cloning and coupling them took most of a read of
-/// settings that hold several (review of W9, 2026-12-20). [`settle`] alone
-/// decides about them, after they are put back.
+/// settings that hold several (review of W9, 2026-12-20). One the lists
+/// don't say all of leaves a note that says only so, since a profile's
+/// lists stay as they are read beside it (`profile_layers::own_keys`).
+/// [`settle`] alone decides about them, after they are put back.
 #[derive(Debug, Default)]
 pub struct Aside {
     flat: Option<Value>,
@@ -645,11 +654,16 @@ pub struct Aside {
 
 impl Aside {
     /// Takes every `workflow` out of `stored` (the settings as JSON),
-    /// leaving null in its place, so that a key that was there still is.
+    /// leaving null in its place, so that a key that was there still is, or
+    /// the note that the lists don't say all of it.
     pub fn take(stored: &mut Value) -> Self {
         fn take_from(values: Option<&mut Value>) -> Option<Value> {
             let slot = values?.as_object_mut()?.get_mut(FIELD)?;
-            Some(std::mem::take(slot)).filter(|value| !value.is_null())
+            let left = match slot.is_null() || lossless(slot) {
+                true => Value::Null,
+                false => Aside::beside_lists(),
+            };
+            Some(std::mem::replace(slot, left)).filter(|value| !value.is_null())
         }
         let flat = take_from(Some(&mut *stored));
         let defaults = take_from(stored.get_mut("default_values"));
@@ -672,9 +686,21 @@ impl Aside {
         }
     }
 
+    /// What [`take`](Self::take) leaves of a workflow a person changed.
+    fn beside_lists() -> Value {
+        serde_json::json!({ FROM_LISTS: { "lossless": false } })
+    }
+
     /// Puts what [`take`](Self::take) took back into `settings`, each
     /// profile's by its id; what a profile gone since held goes with it.
     pub fn put_back(self, settings: &mut AppSettings) {
+        let note = Self::beside_lists();
+        let layers = settings.profiles.iter_mut().map(|p| &mut p.values);
+        let layers = layers.chain(settings.default_values.as_mut());
+        let slots = layers.map(|values| &mut values.workflow);
+        for slot in slots.chain([&mut settings.workflow]) {
+            slot.take_if(|left| *left == note);
+        }
         if self.flat.is_some() {
             settings.workflow = self.flat;
         }
@@ -976,7 +1002,7 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
                     }
                 }
                 older.retain(|kept| kept.workflow != workflow);
-                older.truncate(OLDER_KEPT);
+                before.inspect(|before| previous::keep_few_older(&mut older, &before.before));
                 Some(Earlier {
                     workflow,
                     at_ms: Some(chrono::Utc::now().timestamp_millis()),
@@ -995,6 +1021,7 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
                 before: before
                     .map(|before| before.before.clone())
                     .unwrap_or_default(),
+                whose_now: before.and_then(|before| before.whose_now.clone()),
                 extra: before
                     .map(|before| before.extra.clone())
                     .unwrap_or_default(),
@@ -1181,275 +1208,6 @@ fn theirs_again(settings: &AppSettings, id: &str) -> Option<Edit> {
         follows: true,
         noted: NotedInProfiles::new(),
     })
-}
-
-/// The shortcuts beside a layer's workflow that a press of an exit's key
-/// must never fire too: the whole app's (`app_keys`) and the layer's own
-/// bindings, cancel among them; each by its binding id with its keys.
-fn shortcuts_beside(settings: &AppSettings, values: &ProfileValues) -> Vec<(String, String)> {
-    let mut beside: Vec<(String, String)> = settings
-        .bindings
-        .iter()
-        .filter(|(id, _)| crate::app_keys::is_app_binding(id))
-        .chain(
-            values
-                .bindings
-                .iter()
-                .filter(|(id, _)| !crate::app_keys::is_app_binding(id)),
-        )
-        .map(|(id, binding)| (id.clone(), binding.current_binding.trim().to_string()))
-        .filter(|(_, keys)| !keys.is_empty())
-        .collect();
-    beside.sort();
-    beside
-}
-
-/// Each exit of `workflow` whose key shares a press with one of `beside`
-/// (`key_sides::same_press`): the shortcut's id, the exit's id and key.
-fn on_keys_beside<'a>(
-    workflow: &'a Workflow,
-    beside: &'a [(String, String)],
-) -> Vec<(&'a str, &'a str, &'a str)> {
-    let mut found = Vec::new();
-    for exit in &workflow.exits {
-        if exit.on == super::model::On::Command {
-            continue;
-        }
-        let Some(keys) = exit.keys.as_deref() else {
-            continue;
-        };
-        if keys == super::model::OTHER_KEY {
-            continue;
-        }
-        for (id, theirs) in beside {
-            if crate::key_sides::same_press(theirs, keys) {
-                found.push((id.as_str(), exit.id.as_str(), keys));
-            }
-        }
-    }
-    found
-}
-
-/// Refuses `changed` where one of its keys shares a press with a whole
-/// app's shortcut or one of the layer's own bindings (cancel) that the
-/// same exit of `before` didn't share a press with by the same keys: the
-/// page checks every key it brings as a change of the lists checks it
-/// (`profile_layers`, `start_keys::check_combination`), so one press never
-/// fires a dictation's key and another shortcut together
-/// (`key-of-shortcut:<binding id>:<exit>`, and `@<profile id>` after it
-/// for a profile's own binding where `profile` names it). What an older
-/// file already had stays as it is, but no other exit joins it there.
-fn keys_beside(
-    settings: &AppSettings,
-    values: &ProfileValues,
-    before: &Workflow,
-    changed: &Workflow,
-    profile: Option<&str>,
-) -> Result<(), Refused> {
-    let beside = shortcuts_beside(settings, values);
-    let had = on_keys_beside(before, &beside);
-    match on_keys_beside(changed, &beside)
-        .into_iter()
-        .find(|(id, exit, keys)| {
-            !had.iter().any(|(had_id, had_exit, had_keys)| {
-                had_id == id
-                    && had_exit == exit
-                    && crate::key_sides::identical_press(had_keys, keys)
-            })
-        }) {
-        Some((id, exit, _)) => Err(Refused::new(match profile {
-            Some(profile) if !crate::app_keys::is_app_binding(id) => {
-                format!("key-of-shortcut:{id}:{exit}@{profile}")
-            }
-            _ => format!("key-of-shortcut:{id}:{exit}"),
-        })),
-        None => Ok(()),
-    }
-}
-
-/// [`keys_beside`] for layer `id` and, where it is the defaults, for
-/// every profile that follows their workflow ([`of_layer`]): a key the
-/// defaults' workflow takes is one in each such profile too, beside its
-/// own cancel.
-fn keys_beside_layers(
-    settings: &AppSettings,
-    id: &str,
-    before: &Workflow,
-    changed: &Workflow,
-) -> Result<(), Refused> {
-    let values = layer_values(settings, id)?;
-    keys_beside(settings, &values, before, changed, None)?;
-    if id != DEFAULT_PROFILE_ID {
-        return Ok(());
-    }
-    for profile in &settings.profiles {
-        let follows = !(profile.own.contains(FIELD) && profile.values.workflow.is_some());
-        if follows {
-            keys_beside(
-                settings,
-                &profile.values,
-                before,
-                changed,
-                Some(&profile.id),
-            )?;
-        }
-    }
-    Ok(())
-}
-
-/// The workflow layer `id` of `next` runs once [`settle`] brought it in
-/// line, as far as the lists and notes tell without the system: a changed
-/// workflow ([`lossless`] not) stays only where it still stands for its
-/// layer's lists (they are unchanged since `before`, or noted as these),
-/// else the lists make it anew and it holds nothing beyond them (`None`);
-/// a profile whose lists no longer are its own and whose workflow so
-/// stays no longer follows the defaults' workflow as it is then. A
-/// profile that takes its own ends back so comes to follow a changed
-/// workflow of the defaults, and its own bindings meet that one's keys;
-/// a change of what the defaults' lists or mode do replaces their changed
-/// workflow, and a profile's own changed one whose lists follow them, so
-/// neither is checked any more; one that leaves it moved the note already
-/// ([`keep_changed`]).
-fn settled_of_layer<'a>(
-    before: &AppSettings,
-    next: &'a AppSettings,
-    id: &str,
-) -> Option<&'a Value> {
-    let stays = |stored: &'a Value, values: &ProfileValues, then: Option<&ProfileValues>| {
-        if lossless(stored) {
-            return Some(stored);
-        }
-        let lists_now = lists_checksum(values);
-        let lists_unchanged = then.is_some_and(|then| lists_checksum(then) == lists_now);
-        let noted_as_these = from_lists_of(stored).is_some_and(|note| note.lists == lists_now);
-        (lists_unchanged || noted_as_these).then_some(stored)
-    };
-    let defaults = || {
-        let values = next.default_values.as_ref()?;
-        stays(
-            values.workflow.as_ref()?,
-            values,
-            before.default_values.as_ref(),
-        )
-    };
-    if id == DEFAULT_PROFILE_ID {
-        return defaults();
-    }
-    let profile = next.profiles.iter().find(|profile| profile.id == id)?;
-    let defaults_switch = next.default_values.as_ref()?.word_list_llm_check;
-    let holds_own = lists_own(profile) || switch_own(profile, defaults_switch);
-    let own = match &profile.values.workflow {
-        Some(own) if profile.own.contains(FIELD) => own,
-        // Lists of its own and no workflow noted yet (an import): it runs
-        // the one made from them, which has no exit but its lists' own and
-        // is settled afterwards, never the defaults' changed one.
-        _ if holds_own => return None,
-        _ => return defaults(),
-    };
-    let then = before
-        .profiles
-        .iter()
-        .find(|profile| profile.id == id)
-        .map(|profile| &profile.values);
-    if holds_own {
-        return stays(own, &profile.values, then);
-    }
-    match stays(own, &profile.values, then) {
-        Some(own) if !lossless(own) => Some(own),
-        _ => defaults(),
-    }
-}
-
-/// Refuses a change of the settings from `before` to `next` that puts one
-/// of a layer's own bindings (cancel) onto a key of the workflow it runs,
-/// a changed one ([`lossless`] not), that it didn't share before: the way
-/// back of [`keys_beside`], since a list's keys are checked against the
-/// bindings by the lists' own checks, but a changed workflow may have keys
-/// no list has (`conflict:workflow:<exit>@<layer>`, as `app_keys` names
-/// one of the whole app's shortcuts on such a key). Called by every change
-/// of the layers (`profile_layers::commit`).
-pub fn bindings_beside_workflows(before: &AppSettings, next: &AppSettings) -> Result<(), String> {
-    // As the store keeps them: a changed workflow stays beside lists that
-    // do what they did, with the keys they renamed.
-    let mut kept = next.clone();
-    keep_changed(before, &mut kept, crate::settings::system_platform());
-    let next = &kept;
-    type Bindings = std::collections::HashMap<String, crate::settings::ShortcutBinding>;
-    let layer_ids = std::iter::once(DEFAULT_PROFILE_ID.to_string())
-        .chain(next.profiles.iter().map(|profile| profile.id.clone()));
-    for id in layer_ids {
-        let Some(stored) = settled_of_layer(before, next, &id) else {
-            continue;
-        };
-        if lossless(stored) {
-            continue;
-        }
-        let bindings_of = |settings: &AppSettings| {
-            if id == DEFAULT_PROFILE_ID {
-                settings
-                    .default_values
-                    .as_ref()
-                    .map(|values| values.bindings.clone())
-            } else {
-                settings
-                    .profiles
-                    .iter()
-                    .find(|profile| profile.id == id)
-                    .map(|profile| profile.values.bindings.clone())
-            }
-        };
-        let now = bindings_of(next);
-        let then = bindings_of(before);
-        let unchanged = |a: &Option<Bindings>, b: &Option<Bindings>| match (a, b) {
-            (Some(a), Some(b)) => {
-                a.len() == b.len()
-                    && a.iter().all(|(key, binding)| {
-                        b.get(key)
-                            .is_some_and(|other| other.current_binding == binding.current_binding)
-                    })
-            }
-            _ => false,
-        };
-        if unchanged(&now, &then) && of_layer(before, &id) == Some(stored) {
-            continue;
-        }
-        let Ok(workflow) = Workflow::from_json(stored) else {
-            continue;
-        };
-        let own = |bindings: Option<Bindings>| {
-            let mut own: Vec<(String, String)> = bindings
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|(binding, _)| !crate::app_keys::is_app_binding(binding))
-                .map(|(binding, shortcut)| (binding, shortcut.current_binding.trim().to_string()))
-                .filter(|(_, keys)| !keys.is_empty())
-                .collect();
-            own.sort();
-            own
-        };
-        let own_now = own(now);
-        let own_then = own(then);
-        let before_workflow =
-            of_layer(before, &id).and_then(|value| Workflow::from_json(value).ok());
-        let had = before_workflow
-            .as_ref()
-            .map(|workflow| on_keys_beside(workflow, &own_then))
-            .unwrap_or_default();
-        if let Some((_, exit, _)) =
-            on_keys_beside(&workflow, &own_now)
-                .into_iter()
-                .find(|(binding, exit, keys)| {
-                    !had.iter().any(|(had_binding, had_exit, had_keys)| {
-                        had_binding == binding
-                            && had_exit == exit
-                            && crate::key_sides::identical_press(had_keys, keys)
-                    })
-                })
-        {
-            return Err(format!("conflict:workflow:{exit}@{id}"));
-        }
-    }
-    Ok(())
 }
 
 /// The entries of the lists that `before` has and `after` lacks, by
@@ -1835,7 +1593,10 @@ fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
 /// the lists that made `made` as the workflow was: each entry with the
 /// combination its exits have now ([`new_keys::NewKeys`]), and each end or
 /// instruction shortcut whose exits are all gone removed, the lists
-/// together ([`set_lists`]); `None` where that doesn't make `workflow`.
+/// together ([`set_lists`]); `None` where that doesn't make `workflow`, and
+/// where the defaults' keys would meet a profile's own shortcut in a way its
+/// list can't settle (`profile_layers::meets_own`): the profile then keeps
+/// all it has.
 fn written_back(
     settings: &AppSettings,
     id: &str,
@@ -1891,6 +1652,9 @@ fn written_back(
         }
     }
     set_lists(&mut next, id, &changes).ok()?;
+    if id == DEFAULT_PROFILE_ID && crate::profile_layers::meets_own(settings, &next) {
+        return None;
+    }
     let making = Making::of(&next, platform);
     let values = layer_values(&next, id).ok()?;
     let made = lists_make(&values, making.hold_ms, platform, making.library);
@@ -1952,6 +1716,7 @@ mod beside_lists;
 pub mod check_names;
 mod completed;
 pub mod from_file;
+mod keys_beside;
 mod let_go;
 mod new_keys;
 mod no_exit;
@@ -1961,16 +1726,19 @@ mod runs;
 pub(super) mod since;
 mod start_over;
 mod template;
+mod whose;
 pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
     keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
 };
 use completed::{completed, lists_make};
+pub use keys_beside::bindings_beside_workflows;
+use keys_beside::{keys_beside_layers, on_keys_beside, shortcuts_beside};
 pub use let_go::FollowsNow;
 pub use noted_own::{NotedInProfiles, NotedOwn};
 pub use previous::{
-    note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous, StateBefore,
-    STATES_KEPT,
+    keep_built, note_changes, previous, restore, same_workflow, with_previous, MadeBy, Previous,
+    StateBefore, STATES_KEPT,
 };
 pub use runs::{
     changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of,
@@ -1978,6 +1746,7 @@ pub use runs::{
 };
 pub use start_over::start_over;
 pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
+pub use whose::{changed_in, ChangedIn, Whose, WhoseNow};
 
 #[cfg(test)]
 pub(super) mod tests;

@@ -1798,6 +1798,8 @@ mod workflow_taken_down;
 
 #[path = "workflow_states_tests.rs"]
 mod workflow_states;
+#[path = "workflow_waiting_tests.rs"]
+mod workflow_waiting;
 
 #[path = "by_rules/tests.rs"]
 mod beside_the_rules;
@@ -1807,14 +1809,14 @@ mod by_state;
 #[path = "by_rules/start_time_tests.rs"]
 mod start_time;
 
-#[path = "workflow_waiting_tests.rs"]
-mod workflow_waiting;
-
 #[path = "workflow_built_up_tests.rs"]
 mod workflow_built_up;
 
 #[path = "workflow_page_tests.rs"]
 mod workflow_page;
+
+#[path = "workflow_dead_end_tests.rs"]
+mod workflow_dead_end;
 
 #[path = "workflow_events_tests.rs"]
 mod workflow_events;

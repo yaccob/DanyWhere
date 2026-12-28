@@ -2996,12 +2996,9 @@
         "finishText": "completa la registrazione del testo",
         "startInstruction": "avvia la registrazione dell'istruzione",
         "finishInstruction": "completa la registrazione dell'istruzione",
-        "textRuns": "la registrazione del testo continua",
-        "instructionRuns": "la registrazione dell'istruzione continua",
         "postProcess": "post-elabora",
-        "postProcessWith": "post-elabora con «{{prompt}}»",
-        "postProcessInstruction": "post-elabora con l'istruzione",
-        "postProcessInstructionWith": "post-elabora con l'istruzione e «{{prompt}}»",
+        "withInstruction": "con l'istruzione",
+        "withPrompt": "con «{{prompt}}»",
         "withEarlier": "con le dettature precedenti",
         "withoutEarlier": "senza le dettature precedenti",
         "insert": "inserisci",
@@ -3034,7 +3031,7 @@
         "larger": "Più grande",
         "fit": "Adatta alla larghezza",
         "percent": "{{percent}}%",
-        "help": "Trascina o scorri per spostarti; Ctrl e la rotellina, un pizzico, + e − cambiano la dimensione; 0 adatta alla larghezza."
+        "help": "Trascina o scorri per spostarti; {{ctrl}} e la rotellina, un pizzico, + e − cambiano la dimensione; 0 adatta alla larghezza."
       },
       "list": {
         "title": "Come elenco",
@@ -3146,7 +3143,6 @@
         "noKeyYet": "Nessun tasto scelto finora",
         "noBackKeyYet": "Dal nuovo stato di nuovo a riposo: nessun tasto scelto finora",
         "backKey": "Dal nuovo stato di nuovo a riposo: con {{keys}}",
-        "backKeyTo": "Dal nuovo stato di nuovo {{circle}}: con {{keys}}",
         "backDoes": "Sulla via del ritorno fa",
         "event": "Evento",
         "newEvent": "Evento della nuova uscita",
@@ -3177,7 +3173,6 @@
         "addConfirm": "Aggiungi",
         "from": "Da dove",
         "does": "Fa",
-        "doesNothing": "niente",
         "command": "Comando",
         "commandOf": "Comando {{circle}}",
         "commandIn": "{{command}} {{circle}}",
@@ -3210,11 +3205,6 @@
         "circleName": "Nome",
         "circleNameShown": "Compare accanto al cerchio nel diagramma e, finché vale questo stato, nell'overlay e all'icona di DanyWhere. Senza nome è il numero.",
         "circleNameInPicture": "Compare accanto al cerchio nel diagramma.",
-        "endKey": "Tasto che la termina: {{keys}}",
-        "chooseEndKey": "Scegli tasto di fine",
-        "endsLike": "Termina come",
-        "noOwnEnd": "Un nuovo ramo non può ancora avere una fine propria: termina esattamente come una di quelle esistenti. Se cambi i passaggi di quella fine, cambiano anche qui.",
-        "thenBackTo": "Poi di nuovo",
         "takesFromTyping": "Finché vale questo stato, non puoi digitare «{{keys}}».",
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
@@ -3522,10 +3512,70 @@
         "count_other": "{{count}} avvisi"
       },
       "greyBox": "Al momento nessun tasto porta qui: questo riquadro non fa nulla.",
+      "deadEnd": {
+        "here": "Da qui nessun tasto riporta a riposo.",
+        "fix": "Aggiungi un'uscita che porti lì.",
+        "missing": "Manca un'uscita da {{state}}.",
+        "from": "Nessun tasto riporta a riposo da {{state}}.",
+        "fromSeveral_zero": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_one": "Nessun tasto riporta a riposo da {{count}} stato.",
+        "fromSeveral_two": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_few": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_many": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "fromSeveral_other": "Nessun tasto riporta a riposo da {{count}} stati.",
+        "inside": "DanyWhere ora è qui: {{state}}. «{{toRest}}», nel menu dell'area di notifica, ti fa uscire."
+      },
       "withoutEnd": {
         "here": "Da qui nessun tasto porta al testo della registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
         "commands": "Dall'esterno la termina anche: {{commands}}.",
         "note": "Negli stati contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
+      },
+      "possible": {
+        "events": {
+          "tap": "toccare",
+          "press": "premere",
+          "time": "tenere premuto",
+          "release": "rilasciare"
+        },
+        "eventIs": {
+          "tap": "Premere il tasto e rilasciarlo subito.",
+          "press": "Solo il momento in cui si preme, quando tenere premuto il tasto e rilasciarlo devono fare cose diverse.",
+          "time": "Il tasto resta premuto finché non scade il tempo di pressione.",
+          "release": "Il tasto torna su."
+        },
+        "whichKey": "Tasto",
+        "stillDown": "{{keys}} è già premuto in questo stato e non si può premere di nuovo. Prima va rilasciato.",
+        "stillDownInstead": "Usa «rilasciare»",
+        "stillDownTaken": "{{keys}} è già premuto in questo stato e non si può premere di nuovo. Qui anche «rilasciare» ha già un riquadro.",
+        "openBox": "Apri quel riquadro",
+        "taken": "{{keys}} ha già un riquadro per questo in questo stato. Scegli un altro tasto o modifica quel riquadro.",
+        "restPress": "Il riposo inizia solo quando {{keys}} è stato rilasciato. Con «toccare» il rilascio è compreso.",
+        "restPressInstead": "Usa «toccare»",
+        "restKeys": "Il riposo inizia solo quando anche {{keys}} è stato rilasciato. Porta prima l'uscita a un nuovo stato e aggiungi lì il rilascio.",
+        "restKeysInstead": "Porta a un nuovo stato",
+        "tapped": "Pressione e rilascio di {{keys}} vengono aggiunti insieme.",
+        "newAfterTap": "Vale appena {{keys}} è stato premuto e rilasciato. Entrambe le cose vengono aggiunte insieme allo stato, e così anche il percorso di ritorno.",
+        "newState": "Il percorso di ritorno viene aggiunto insieme allo stato. Le altre uscite le aggiungi dopo, al cerchio del nuovo stato.",
+        "needsRelease": "Vale finché {{keys}} è premuto. Che cosa succede al rilascio lo decidi subito dopo.",
+        "leftBy": "Esci con: toccare {{keys}}",
+        "endedBy": "Termina con: toccare {{keys}}",
+        "thenText": "Poi",
+        "backTo": "Ritorno",
+        "textOnlyHistory": "solo nella cronologia",
+        "earlier": "con le dettature precedenti",
+        "asThere": "Come per «{{exit}}» {{circle}}",
+        "nameHere": "Nome di questo stato",
+        "severalNumbers": "Il diagramma mostra questo stato più volte, a seconda dei tasti che vi sono premuti.",
+        "nameWaits": "Non ancora salvato: esci dal campo o premi Invio.",
+        "nameStored": "Nome salvato.",
+        "rest": "Riposo",
+        "quoted": "«{{text}}»",
+        "removedWith": "Salvato. È sparito anche ciò che non può più succedere: {{exits}}. «Annulla modifica» lo ripristina.",
+        "refused": {
+          "keyStillDown": "Non salvato: {{keys}} è già premuto in quello stato e lì non si può premere di nuovo. Prima va rilasciato.",
+          "keyAlreadyHeld": "Non salvato: il tempo di pressione di {{keys}} è già scaduto in quello stato. Lì si può solo rilasciare.",
+          "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato."
+        }
       },
       "addHere": {
         "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un'uscita, cioè un tasto e ciò che fa."

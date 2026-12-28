@@ -4,20 +4,34 @@
 //! file has exits that lead to rest while the key that was pressed is still
 //! down; [`complete`] leads each of them through an ordinary circle without
 //! a recording first, one for each set of keys down, which the release of
-//! those keys leads out of. Nothing else changes: a circle that is entered
-//! with different keys down on different ways stays one circle, an exit that
-//! can never happen stays, and every number, name and id stays, so that a
-//! person finds the workflow they built.
+//! those keys leads out of. What rest did as one of them went up, those
+//! circles do, and the exit out of rest that waited for it is left out: it
+//! can't come any more, and the check would turn the whole workflow down for
+//! it. So is a release elsewhere that did nothing. Nothing else changes: a
+//! circle that is entered with different keys down on different ways stays
+//! one circle, and every number, name and id stays, so that a person finds
+//! the workflow they built.
+//!
+//! A workflow that ran runs once complete, and every step in it that could
+//! be reached still can be. Where completing would take one away, or bring an
+//! error the older one didn't have, the workflow stays as it was ([`Kept`]).
+//! One such: another start key pressed while the end key is still down starts
+//! today, and the end key's release has an exit where that leads.
 //!
 //! Which keys are down is what is down on every way into a circle, of the
 //! keys whose release it has an exit for: any other may have gone up. "Any
 //! other key" ([`OTHER_KEY`]) has no release a workflow could name, so it
 //! doesn't count.
 //!
-//! The run doesn't know such circles yet: another start key does nothing in
-//! them, and the tray and the overlay would tell of a new circle after every
-//! dictation. Until it carries out the complete workflow, nothing is
-//! completed as it is read ([`WHEN_READ`]).
+//! The coordinator doesn't know such circles: another start key does nothing
+//! in them, and the tray and the overlay would tell of a new circle after
+//! every dictation. So a workflow is completed as it is read only where the
+//! run by the rules decides the dictations ([`switched_on`]), which carries
+//! out the complete one: what the page, the checks and the picture have is
+//! what runs.
+//!
+//! Where the coordinator decides, a file's complete workflow is read as it
+//! was before ([`changing::older`]): the way back.
 //!
 //! A workflow is completed once: what [`COMPLETE`] marks stays as it is, or a
 //! release a person took away would be back with the next read.
@@ -26,27 +40,31 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 use serde_json::Value;
 
-use super::keys::{normalized, Keys};
+use super::checks::{check, errors, CheckContext};
+use super::keys::{normalized, release_of_keys, Keys, Up};
 use super::model::{Action, Exit, Extra, On, Workflow, OTHER_KEY, REST};
+use super::walk::Walk;
+use crate::append_text::KeyPlatform;
+use crate::settings::KeyboardImplementation;
+use crate::transcription_coordinator::DecidedBy;
 
 /// The field that says a workflow was completed, with the numbers of the
 /// circles that were made for it.
 pub const COMPLETE: &str = "complete";
 
-/// The one switch: whether a workflow is completed as it is read, and those
-/// the lists and the templates make with it. Off until the run carries out
-/// the complete workflow (`transcription_coordinator/workflow_waiting_tests.rs`
-/// says what is missing).
-const WHEN_READ: bool = false;
-
 /// With more keys than a hand holds down an exit stays as it is.
 const MOST_DOWN: usize = 6;
 
-/// `workflow` as it is used once read: complete, and marked so; as it is
-/// where it is marked already, and while [`WHEN_READ`] is off.
+/// `workflow` as it is used once read. Where the rules decide
+/// ([`switched_on`]): complete, and marked so; as it is where it is marked
+/// already. Where the coordinator decides: as it is, and one marked without
+/// what completing made ([`changing::older`]).
 pub fn whole(workflow: &Workflow) -> Workflow {
     if is_marked(workflow) {
-        return workflow.clone();
+        return match switched_on() {
+            true => workflow.clone(),
+            false => changing::older(workflow),
+        };
     }
     anew(workflow)
 }
@@ -59,50 +77,85 @@ pub fn anew(workflow: &Workflow) -> Workflow {
     complete(workflow)
 }
 
-/// Whether a workflow is completed as it is read ([`WHEN_READ`]).
+/// Whether a workflow is completed as it is read, and those the lists and the
+/// templates make with it: where the run by the rules decides, as chosen at
+/// the start ([`DecidedBy::chosen`]).
 pub fn switched_on() -> bool {
-    #[cfg(test)]
-    if testing::is_on() {
-        return true;
-    }
-    WHEN_READ
+    DecidedBy::chosen() == DecidedBy::Rules
 }
 
-/// The switch on for one test.
+/// The switch on or off for one test, and what tests ask of a complete
+/// workflow.
 #[cfg(test)]
 pub(crate) mod testing {
-    use std::cell::Cell;
+    use super::{DecidedBy, Exit, On, Workflow, REST};
 
-    thread_local!(static ON: Cell<bool> = const { Cell::new(false) });
+    /// Why `workflow` stays as it was, if it does.
+    pub(crate) fn stays(workflow: &Workflow) -> Option<String> {
+        let kept = super::completed(workflow).err()?;
+        Some(format!("{kept:?}"))
+    }
 
-    pub(super) fn is_on() -> bool {
-        ON.get()
+    /// Whether `circle` is rest for a test that looks for what leads there:
+    /// rest itself, or a circle that only waits for the keys still down to go
+    /// up before it. So a test finds an end in a complete workflow and in an
+    /// older one alike.
+    pub(crate) fn rests(exits: &[Exit], circle: u32) -> bool {
+        let mut out = exits.iter().filter(|exit| exit.from == circle).peekable();
+        circle == REST
+            || out.peek().is_some()
+                && out.all(|exit| {
+                    exit.on == On::Release && exit.steps.is_empty() && rests(exits, exit.to)
+                })
     }
 
     /// Runs `check` on this thread as it is with the switch on.
-    pub(crate) fn switched_on(check: impl FnOnce()) {
-        // Off again after a test that panics, too.
-        struct Off;
-        impl Drop for Off {
-            fn drop(&mut self) {
-                ON.set(false);
-            }
-        }
-        let _off = Off;
-        ON.set(true);
-        check();
+    pub(crate) fn switched_on<T>(check: impl FnOnce() -> T) -> T {
+        DecidedBy::Rules.while_it_decides(check)
+    }
+
+    /// Runs `check` on this thread as it is with the switch off.
+    pub(crate) fn switched_off<T>(check: impl FnOnce() -> T) -> T {
+        DecidedBy::Coordinator.while_it_decides(check)
     }
 }
 
 /// Whether `workflow` is marked as complete.
 pub fn is_marked(workflow: &Workflow) -> bool {
-    workflow.extra.contains_key(COMPLETE)
+    workflow.extra.get(COMPLETE).and_then(circles_of).is_some()
+}
+
+/// The circles a mark ([`COMPLETE`]) names; `None` for one this version
+/// can't read, which counts as none.
+pub fn circles_of(mark: &Value) -> Option<Vec<u32>> {
+    let numbers = mark.as_array()?.iter();
+    numbers
+        .map(|number| u32::try_from(number.as_u64()?).ok())
+        .collect()
 }
 
 /// `workflow` with every exit into rest that leaves a key down led through
 /// the release of it, and marked so. The circles take the next free numbers,
 /// those with the most keys down first; one made before is used again.
+///
+/// As it was where that would take something away ([`Kept`]).
 pub fn complete(workflow: &Workflow) -> Workflow {
+    completed(workflow).unwrap_or_else(|kept| {
+        log::warn!("A workflow stays as it was, not made complete: {kept:?}");
+        workflow.clone()
+    })
+}
+
+/// Why a workflow isn't completed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Kept {
+    /// This exit could be reached and couldn't any more.
+    Loses(String),
+    /// It would have this error, by its code, and has none like it.
+    Brings(&'static str),
+}
+
+fn completed(workflow: &Workflow) -> Result<Workflow, Kept> {
     let down = Down::of(workflow);
     let made_before = made(workflow);
     // The circles that wait for the release of these keys.
@@ -135,13 +188,10 @@ pub fn complete(workflow: &Workflow) -> Workflow {
         }
         through.push((place, held));
     }
-    let numbers = workflow.circle_numbers();
-    let named = workflow.circle_names.keys();
-    let highest = numbers.iter().chain(named).copied().max().unwrap_or(REST);
     let mut new: Vec<Held> = new.into_iter().collect();
     // The order letting go of the keys, by their names, comes to them in.
     new.sort_by(|a, b| (b.len(), names(b)).cmp(&(a.len(), names(a))));
-    let new: Vec<(u32, Held)> = (highest.saturating_add(1)..).zip(new).collect();
+    let new: Vec<(u32, Held)> = workflow.free_circles().zip(new).collect();
     waits.extend(new.iter().map(|(circle, held)| (held.clone(), *circle)));
     let mut complete = workflow.clone();
     for (place, held) in through {
@@ -152,7 +202,7 @@ pub fn complete(workflow: &Workflow) -> Workflow {
         for key in names(held) {
             let mut left = held.clone();
             left.retain(|_, pressed| pressed != key);
-            complete.exits.push(Exit {
+            let mut release = Exit {
                 id: ids.fresh(),
                 from: *circle,
                 on: On::Release,
@@ -162,15 +212,136 @@ pub fn complete(workflow: &Workflow) -> Workflow {
                 steps: Vec::new(),
                 pieces: None,
                 extra: Extra::new(),
-            });
+            };
+            // What rest did as the key went up it does here: there the key
+            // is up by then.
+            let at_rest = releases_at_rest(workflow);
+            if let Some((_, at_rest)) = at_rest
+                .iter()
+                .find(|(read, _)| Keys::of(&key.name).is_some_and(|key| read.same_key(&key)))
+            {
+                does_as(&mut release, at_rest);
+            }
+            complete.exits.push(release);
+        }
+        // Any other key may be down there as well, and the modifiers of one
+        // may go up before it: what rest did then is done here, and the
+        // circle goes on waiting. What can't come is left out below.
+        for (key, at_rest) in releases_at_rest(workflow) {
+            let down = names(held).into_iter().map(|down| Keys::of(&down.name));
+            if matches!(release_of_keys(down, &key), Up::Held(_)) {
+                continue;
+            }
+            let mut release = Exit {
+                id: ids.fresh(),
+                from: *circle,
+                to: *circle,
+                ..at_rest.clone()
+            };
+            does_as(&mut release, at_rest);
+            complete.exits.push(release);
         }
     }
-    let made = made_before
-        .into_iter()
-        .chain(new.iter().map(|(circle, _)| *circle));
-    let made: Vec<Value> = made.map(Value::from).collect();
+    let all_new = made_before.is_empty();
+    let waiting = new.iter().map(|(circle, _)| *circle);
+    let waiting: Vec<u32> = made_before.into_iter().chain(waiting).collect();
+    leave_out_impossible(workflow, &mut complete, &waiting, all_new)?;
+    let circles = complete.circle_numbers();
+    let made = waiting.iter().filter(|circle| circles.contains(circle));
+    let made: Vec<Value> = made.map(|circle| Value::from(*circle)).collect();
     complete.extra.insert(COMPLETE.to_string(), made.into());
-    complete
+    match brought(workflow, &complete) {
+        Some(error) => Err(Kept::Brings(error)),
+        None => Ok(complete),
+    }
+}
+
+/// Lets `release`, out of a circle that waits, do what `at_rest` did.
+fn does_as(release: &mut Exit, at_rest: &Exit) {
+    if at_rest.to != REST {
+        release.to = at_rest.to;
+    }
+    release.steps = at_rest.steps.clone();
+    release.pieces = at_rest.pieces.clone();
+    release.extra = at_rest.extra.clone();
+}
+
+/// Leaves out of `complete` the releases that came in `workflow` or are new
+/// and can't come, and the new circles nothing leads to for it. An error
+/// where one of `workflow`'s did something no other does now: those out of
+/// rest are done by the circles that wait (`waiting`), if all of them are
+/// new (`all_new`).
+///
+/// A release comes, too, where its key went down without an exit taking it.
+/// One that comes only so stays, and the check then turns the workflow down.
+/// While a circle waits, no such press counts: there another key does
+/// nothing yet.
+fn leave_out_impossible(
+    workflow: &Workflow,
+    complete: &mut Workflow,
+    waiting: &[u32],
+    all_new: bool,
+) -> Result<(), Kept> {
+    let circles = |walk: &Walk| -> BTreeSet<u32> {
+        let reached = walk.states.iter().map(|state| state.circle);
+        reached.collect()
+    };
+    let before = Walk::with_every_press(workflow, waiting);
+    let reached = circles(&before);
+    let mut unreached = workflow.circle_numbers();
+    unreached.retain(|circle| !reached.contains(circle));
+    let never = |exit: &Exit| {
+        let there = workflow.exits.iter().any(|old| old.id == exit.id);
+        there && !before.released.contains(&exit.id)
+    };
+    loop {
+        let now = Walk::with_every_press(complete, waiting);
+        let reached = circles(&now);
+        let lost = |circle: &u32| !reached.contains(circle) && !unreached.contains(circle);
+        let (stay, out): (Vec<Exit>, Vec<Exit>) = complete.exits.drain(..).partition(|exit| {
+            let comes = exit.on != On::Release || now.released.contains(&exit.id);
+            (comes || never(exit)) && !lost(&exit.from) && !lost(&exit.to)
+        });
+        complete.exits = stay;
+        if out.is_empty() {
+            return Ok(());
+        }
+        let loses = out.into_iter().find(|exit| {
+            let drawn = workflow.exits.iter().any(|old| old.id == exit.id);
+            let nothing = exit.steps.is_empty() && exit.to == exit.from;
+            drawn && !nothing && !(exit.from == REST && all_new)
+        });
+        if let Some(exit) = loses {
+            return Err(Kept::Loses(exit.id));
+        }
+    }
+}
+
+/// The first error `complete` has and `workflow` hadn't. What an error is
+/// doesn't hang on the system.
+fn brought(workflow: &Workflow, complete: &Workflow) -> Option<&'static str> {
+    let context = CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let (had, has) = (check(workflow, &context), check(complete, &context));
+    let mut errors = errors(&has).into_iter();
+    let new = errors.find(|error| !had.contains(error));
+    new.map(|error| error.code())
+}
+
+/// The exits out of rest that wait for a release, each with its keys, which
+/// an older workflow could have for the key that led there; of two for one
+/// key the first, which the run takes.
+fn releases_at_rest(workflow: &Workflow) -> Vec<(Keys, &Exit)> {
+    let mut releases: Vec<(Keys, &Exit)> = Vec::new();
+    for exit in workflow.exits_from(REST) {
+        let key = named(exit).filter(|_| exit.on == On::Release);
+        let Some(key) = key.and_then(Keys::of) else {
+            continue;
+        };
+        if !releases.iter().any(|(known, _)| known.same_key(&key)) {
+            releases.push((key, exit));
+        }
+    }
+    releases
 }
 
 /// Whether releases without a step are all that leads out of `circle`.
@@ -181,11 +352,8 @@ fn only_releases(workflow: &Workflow, circle: u32) -> bool {
 
 /// The circles [`complete`] made in `workflow`.
 fn made(workflow: &Workflow) -> Vec<u32> {
-    let noted = workflow.extra.get(COMPLETE).and_then(Value::as_array);
-    let numbers = noted.into_iter().flatten().filter_map(Value::as_u64);
-    numbers
-        .filter_map(|number| u32::try_from(number).ok())
-        .collect()
+    let mark = workflow.extra.get(COMPLETE);
+    mark.and_then(circles_of).unwrap_or_default()
 }
 
 /// The combination a key that is down was pressed as.
@@ -340,6 +508,8 @@ impl Ids {
         format!("x{}", self.last)
     }
 }
+
+pub(crate) mod changing;
 
 #[cfg(test)]
 mod tests;

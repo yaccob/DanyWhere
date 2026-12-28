@@ -16,6 +16,9 @@ use crate::workflow::edit::{apply, EditContext};
 use crate::workflow::templates::Template;
 use crate::workflow::{from_lists, CheckContext, Made, Step, TOGGLE};
 
+mod as_before;
+mod built;
+
 fn of_template(template: Template, platform: KeyPlatform, library: KeyboardImplementation) -> Made {
     let lists = template.lists(platform);
     let values = ProfileValues {
@@ -29,14 +32,14 @@ fn of_template(template: Template, platform: KeyPlatform, library: KeyboardImple
 }
 
 /// The factory's workflow on `platform` as an older file has it.
-fn factory(platform: KeyPlatform) -> Workflow {
+pub(super) fn factory(platform: KeyPlatform) -> Workflow {
     let library = KeyboardImplementation::factory_on(platform);
     of_template(Template::OneKeyTapPostProcesses, platform, library).workflow
 }
 
 /// The factory's keys on macOS with ⌃F9 to a circle of its own and back, in
 /// which T starts and ends: drawn before a release was asked for.
-fn example() -> Workflow {
+pub(super) fn example() -> Workflow {
     let mut workflow = factory(Macos);
     let top = workflow.circle_numbers().into_iter().max().unwrap();
     let (named, records) = (top + 1, top + 2);
@@ -77,19 +80,6 @@ fn laid_down() -> [(Workflow, Vec<Vec<Value>>); 2] {
         (Workflow::from_json(&factory).unwrap(), ways(&macos_s)),
         (Workflow::from_json(&with_t).unwrap(), ways(&f9_and_t)),
     ]
-}
-
-/// `workflow` with post-processing with an instruction written as the rules
-/// write it: the same step as without (`one_post_process`), which this
-/// version doesn't read so yet.
-fn one_post_process(workflow: &Workflow) -> Workflow {
-    let mut workflow = workflow.clone();
-    for step in workflow.exits.iter_mut().flat_map(|exit| &mut exit.steps) {
-        if step.action == Action::PostProcessWithInstruction {
-            step.action = Action::PostProcess;
-        }
-    }
-    workflow
 }
 
 /// Every workflow in `value`, however deep.
@@ -134,8 +124,11 @@ fn in_files() -> Vec<(String, Workflow)> {
 
 /// Every older workflow that the lists, the templates, the files and the
 /// example make, each with a name.
-fn older() -> Vec<(String, Workflow)> {
-    let mut all = vec![("example".to_string(), example())];
+pub(super) fn older() -> Vec<(String, Workflow)> {
+    let mut all = vec![
+        ("example".to_string(), example()),
+        ("built by hand".to_string(), built::built()),
+    ];
     for context in every_context() {
         for template in Template::ALL {
             let made = of_template(template, context.platform, context.library);
@@ -143,7 +136,8 @@ fn older() -> Vec<(String, Workflow)> {
             if let Some(extra) = template.extra(&made) {
                 let checks = CheckContext::new(context.platform, context.library);
                 let lists = &made;
-                let edited = apply(&made.workflow, &extra, &EditContext { checks, lists });
+                let context = EditContext { checks, lists };
+                let edited = testing::switched_off(|| apply(&made.workflow, &extra, &context));
                 all.push((format!("{name} with ⌃⇧I"), edited.unwrap().workflow));
             }
             all.push((name, made.workflow));
@@ -214,8 +208,10 @@ fn the_factory_s_workflow_reaches_rest_with_no_key_down() {
 
 #[test]
 fn nothing_is_completed_while_the_run_can_t_carry_it_out() {
-    let old = factory(Macos);
-    assert_eq!((whole(&old), anew(&old)), (old.clone(), old));
+    testing::switched_off(|| {
+        let old = factory(Macos);
+        assert_eq!((whole(&old), anew(&old)), (old.clone(), old));
+    });
 }
 
 #[test]
@@ -226,7 +222,7 @@ fn windows_and_linux_have_the_factory_s_workflow_laid_down_beside_macos_s() {
     ];
     let mut differ = Vec::new();
     for (platform, file) in files {
-        let mut completed = one_post_process(&complete(&factory(platform)));
+        let mut completed = complete(&factory(platform));
         completed.extra.clear();
         let wanted: Value = serde_json::from_str(file).unwrap();
         if completed.to_json() != wanted {
@@ -240,7 +236,7 @@ fn windows_and_linux_have_the_factory_s_workflow_laid_down_beside_macos_s() {
 #[test]
 fn macos_s_factory_workflow_is_the_one_laid_down() {
     let [(wanted, _), _] = laid_down();
-    let completed = one_post_process(&complete(&factory(Macos)));
+    let completed = complete(&factory(Macos));
     let differ: Vec<_> = (0..completed.exits.len().max(wanted.exits.len()))
         .map(|at| (completed.exits.get(at), wanted.exits.get(at)))
         .filter(|(is, wanted)| is != wanted)
@@ -288,6 +284,90 @@ fn a_complete_workflow_stays_as_it_is_letter_for_letter() {
     }
 }
 
+/// What the exits of `workflow` do, but for a release at rest that does
+/// nothing, which completing leaves out. The ids of the releases in a circle
+/// that was made, and of those that come back to rest from there, are left
+/// out: they are given anew.
+fn does(workflow: &Workflow) -> BTreeSet<String> {
+    let at_rest = |exit: &Exit| exit.from == REST && exit.on == On::Release;
+    let made = made(workflow);
+    let nothing = |exit: &Exit| at_rest(exit) && exit.to == REST && exit.steps.is_empty();
+    let exits = workflow.exits.iter().filter(|exit| !nothing(exit));
+    let told = exits.map(|exit| {
+        let mut exit = exit.clone();
+        if at_rest(&exit) || made.contains(&exit.from) {
+            exit.id.clear();
+        }
+        format!("{exit:?}")
+    });
+    told.collect()
+}
+
+/// The way back: a file's complete workflow, read where the coordinator
+/// decides, is the one it was made from, whatever the workflow.
+#[test]
+fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
+    let mut numbers = Numbers(0x5eed_0818);
+    let random = (0..2_000).map(|nr| (format!("random {nr}"), random(&mut numbers)));
+    // Two exits for one event are an error, and no such workflow runs.
+    let random = random.filter(|(_, workflow)| {
+        let mut events = BTreeSet::new();
+        let mut exits = workflow.exits.iter();
+        exits.all(|exit| events.insert((exit.from, format!("{:?}", exit.on), exit.keys.clone())))
+    });
+    let mut waited = 0;
+    for (name, old) in older().into_iter().chain(random) {
+        let new = complete(&old);
+        waited += usize::from(!made(&new).is_empty());
+        let back = whole(&new);
+        assert_eq!(does(&back), does(&old), "{name}");
+        assert_eq!(back.circle_names, old.circle_names, "{name}");
+        assert_eq!(back.extra, old.extra, "{name}");
+        // The rules, deciding again, have the complete one.
+        let again = testing::switched_on(|| whole(&back));
+        assert_eq!(does(&again), does(&new), "{name}");
+    }
+    assert!(waited > 1_000, "{waited}");
+}
+
+#[test]
+fn what_a_person_drew_in_a_circle_that_waits_stays_on_the_way_back() {
+    // C goes up, then B: 3 waits for both, 4 and 5 for the one left.
+    let complete = complete(&with(vec![
+        exit("x1", 0, On::Press, Some("b"), 1, start()),
+        ends("x2", 1, On::Press, "c", 0),
+        no_steps("x3", 1, On::Release, "b", 2),
+        ends("x4", 2, On::Press, "c", 0),
+    ]));
+    let before = [
+        "x1 0 press b 1",
+        "x2 1 press c 0",
+        "x3 1 release b 2",
+        "x4 2 press c 0",
+    ];
+    assert_eq!(complete.extra[COMPLETE], json!([3, 4, 5]));
+    assert_eq!(told(&whole(&complete)), before);
+
+    // One more release that only waits is as those that were made.
+    let mut more = complete.clone();
+    more.exits.push(no_steps("w1", 4, On::Release, "f9", 0));
+    assert_eq!(told(&whole(&more)), before);
+
+    // A start drawn in one that waits is the person's: it stays, with every
+    // circle that leads into it, and the mark names neither any more.
+    let mut drawn = complete.clone();
+    drawn.extra.insert(COMPLETE.to_string(), json!([4]));
+    let starts = exit("w1", 5, On::Press, Some("f9"), 1, start());
+    drawn.exits.push(starts);
+    let is = whole(&drawn);
+    let stays: Vec<u32> = [3, 4, 5]
+        .into_iter()
+        .filter(|circle| is.exits_from(*circle).next().is_some())
+        .collect();
+    assert_eq!(stays, [3, 5], "{:?}", told(&is));
+    assert!(!is_marked(&is));
+}
+
 #[test]
 fn a_release_a_person_took_away_does_not_come_back() {
     testing::switched_on(|| {
@@ -328,7 +408,6 @@ fn played(workflow: &Workflow, way: &[Value]) -> (Vec<Vec<Step>>, Position) {
 fn every_way_laid_down_does_what_the_older_workflow_does() {
     let [factory_s, with_t] = laid_down();
     for ((wanted, ways), old) in [(factory_s, factory(Macos)), (with_t, example())] {
-        let old = one_post_process(&old);
         let completed = complete(&old);
         for way in &ways {
             let (does, position) = played(&wanted, way);
@@ -449,13 +528,18 @@ fn random(numbers: &mut Numbers) -> Workflow {
 }
 
 #[test]
-fn random_workflows_are_complete_afterwards_and_stay_so() {
+fn random_workflows_are_complete_afterwards_or_as_they_were() {
     let mut numbers = Numbers(0x5eed_2026_1227);
-    let mut grown = 0;
+    let (mut grown, mut stayed) = (0, 0);
     for case in 0..2_000 {
         let old = random(&mut numbers);
         let new = complete(&old);
         let name = format!("case {case}: {:?}", told(&old));
+        if completed(&old).is_err() {
+            stayed += 1;
+            assert_eq!(new, old, "{name}");
+            continue;
+        }
         grown += usize::from(new.exits.len() > old.exits.len());
         assert_eq!(complete(&new), new, "{name}: twice");
         let numbers = old.circle_numbers();
@@ -467,7 +551,10 @@ fn random_workflows_are_complete_afterwards_and_stay_so() {
             assert!(nothing || left.is_empty(), "{name}: {} {left:?}", exit.id);
         }
     }
-    assert!(grown > 1_000, "{grown}");
+    assert!(
+        grown > 500 && stayed < 1_000,
+        "{grown} grown, {stayed} stayed"
+    );
 }
 
 /// The keys a press leaves down by the exits' names, to be sure that the

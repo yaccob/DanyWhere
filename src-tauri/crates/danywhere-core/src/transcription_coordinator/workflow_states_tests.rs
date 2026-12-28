@@ -596,7 +596,11 @@ pub(super) fn known(settings: &AppSettings, platform: KeyPlatform) -> Factory {
         .expect("a start that runs on");
     let end = workflow
         .exits_from(free)
-        .find(|exit| exit.on == On::Press && exit.keys.as_ref() == Some(&key) && exit.to == REST)
+        .find(|exit| {
+            exit.on == On::Press
+                && exit.keys.as_ref() == Some(&key)
+                && crate::workflow::complete::testing::rests(&workflow.exits, exit.to)
+        })
         .expect("a press ends it")
         .clone();
     Factory { key, free, end }
@@ -876,14 +880,13 @@ pub(super) fn spoken_end(settings: &AppSettings, platform: KeyPlatform) -> Optio
     let library = settings.keyboard_implementation;
     let kept = KeptWorkflows::default().of(settings, platform, library);
     let phases = crate::workflow::phases_of(&kept.made.workflow);
-    kept.made
-        .workflow
-        .exits
+    let exits = &kept.made.workflow.exits;
+    exits
         .iter()
         .find(|exit| {
             phases.get(&exit.from) == Some(&crate::workflow::Phase::Instruction)
                 && exit.on == On::Press
-                && exit.to == REST
+                && crate::workflow::complete::testing::rests(exits, exit.to)
         })
         .cloned()
 }
@@ -1549,7 +1552,10 @@ fn pictures(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(Stri
                 .iter()
                 .filter(|exit| {
                     exit.on == On::Release
-                        && exit.to == REST
+                        && crate::workflow::complete::testing::rests(
+                            &exits(&settings, platform),
+                            exit.to,
+                        )
                         && exit
                             .steps
                             .iter()

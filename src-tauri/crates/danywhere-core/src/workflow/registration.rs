@@ -566,7 +566,7 @@ pub fn recording_bindings_of(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<ShortcutBinding> {
-    let has_states = super::without_recording(&made.workflow).len() > 1;
+    let has_states = super::states::has_states(&made.workflow);
     let mut at_rest: Vec<String> = registered_at_rest(values, made, platform, library)
         .into_iter()
         .map(|binding| binding.current_binding)
@@ -719,7 +719,7 @@ pub(super) fn ends_never_heard(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<(&str, &str)> {
-    if platform != KeyPlatform::Linux || super::without_recording(&made.workflow).len() > 1 {
+    if platform != KeyPlatform::Linux || super::states::has_states(&made.workflow) {
         return Vec::new();
     }
     let at_rest = |exit: &Exit, keys: &str| {

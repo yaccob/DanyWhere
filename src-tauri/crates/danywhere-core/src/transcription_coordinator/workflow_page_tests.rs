@@ -16,8 +16,8 @@ use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::page::{edit, editing, EditableExit, WorkflowEditing};
-use crate::workflow::view::view;
-use crate::workflow::{stored, REST};
+use crate::workflow::view::{view, WorkflowView};
+use crate::workflow::{stored, Workflow, REST};
 
 const EDITS: &str =
     include_str!("../../../../../src/components/settings/workflow/testdata/state-edits.json");
@@ -77,6 +77,13 @@ impl Page {
 
     fn reads(&self) -> WorkflowEditing {
         editing(&self.settings, &self.scope, self.platform).unwrap()
+    }
+
+    /// Whether the picture says that no way leads to rest from a circle.
+    fn warns(&self) -> bool {
+        let view = view(&self.settings, &self.scope, self.platform, false).unwrap();
+        let mut hints = view.hints.iter();
+        hints.any(|hint| hint.code == "no-way-to-rest")
     }
 
     /// The circle the key that switches leads to, and its two boxes.
@@ -764,7 +771,7 @@ fn own_a_recording_no_key_ends_is_over_with_escape_and_with_the_command() {
             }
         }
         assert!(
-            nobody_is_caught(&page.reads(), name),
+            nobody_is_caught(&page.reads(), page.warns(), name),
             "{name}: a key ends all"
         );
         let (mut recordings, exits) = (0, page.reads().exits.into_iter());
@@ -884,10 +891,11 @@ fn thrown(dice: &mut Dice, page: &WorkflowEditing, known: &Known) -> Value {
 
 /// What must hold for every workflow that is stored, read from its boxes
 /// alone: from each circle keys lead into, keys or a command from outside
-/// lead to rest, and a recording is left only by a box that ends it. Gives
-/// back whether no key leads to rest from one of them, which leaves a
+/// lead to rest, or the picture says that none does (`warned`), as where the
+/// last box out of it was taken away, and a recording is left only by a box
+/// that ends it. Gives back whether no key leads to rest from one of them, which leaves a
 /// recording to Escape and to the command.
-fn nobody_is_caught(page: &WorkflowEditing, name: &str) -> bool {
+fn nobody_is_caught(page: &WorkflowEditing, warned: bool, name: &str) -> bool {
     let reach = |start: u32, commands: bool| {
         let (mut seen, mut next) = (vec![start], vec![start]);
         while let Some(at) = next.pop() {
@@ -905,7 +913,10 @@ fn nobody_is_caught(page: &WorkflowEditing, name: &str) -> bool {
     let mut by_no_key = false;
     for circle in reach(REST, false) {
         let ways = reach(circle, true);
-        assert!(ways.contains(&REST), "{name}: caught in {circle}");
+        assert!(
+            ways.contains(&REST) || warned,
+            "{name}: caught in {circle}, and nothing says so"
+        );
         by_no_key |= !reach(circle, false).contains(&REST);
     }
     let phase = |circle: u32| {
@@ -955,7 +966,7 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
             page.settings = before;
             let read = page.reads();
             let undo = page.make(&change);
-            nobody_is_caught(&page.reads(), &name);
+            nobody_is_caught(&page.reads(), page.warns(), &name);
             let made = page.settings.clone();
             page.make(&undo);
             assert_eq!(page.reads().exits, read.exits, "{name}: undone\n{change}");
@@ -990,6 +1001,10 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
                 desk.tap(&key);
                 desk.until(desk.now + 1_000);
                 tries += 1;
+                // "Back to Rest" in the tray's menu, where the picture warns.
+                if tries % 20 == 0 && !desk.records() && page.warns() {
+                    desk.command(Command::ToRest);
+                }
                 if desk.records() {
                     let mut given_up = desk.clone();
                     given_up.escape();
@@ -1011,4 +1026,162 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
         taken > 60 && refused > 30,
         "{taken} taken, {refused} refused"
     );
+}
+
+// ---- States no key leads back to rest from ----------------------------------
+
+/// A state of the picture: its circle and how many keys are down.
+type At = (u32, usize);
+
+/// Where `view` says that rest is out of reach, by circle and keys down, and
+/// where an exit there is missing.
+fn out_of_reach(view: &WorkflowView) -> Vec<(At, Option<At>)> {
+    let at = |index: u32| {
+        let state = &view.diagram.states[index as usize];
+        (state.circle, state.held.len())
+    };
+    let found = view.no_way_to_rest.iter();
+    found.map(|one| (at(one.state), one.mend.map(at))).collect()
+}
+
+impl Page {
+    fn shows(&self) -> WorkflowView {
+        view(&self.settings, &self.scope, self.platform, false).unwrap()
+    }
+
+    fn takes_away(&mut self, exit: &str) {
+        self.make(&serde_json::json!({ "op": "remove_exit", "exit": exit }));
+    }
+
+    /// The exit on `on` out of `from`.
+    fn exit_on(&self, from: u32, on: &str) -> String {
+        let page = self.reads();
+        let mut exits = page.exits.iter();
+        let found = exits.find(|exit| exit.from == from && exit.on == on);
+        found.expect("an exit").id.clone()
+    }
+
+    /// The circle the release leads to out of `from`.
+    fn after_release(&self, from: u32) -> u32 {
+        let id = self.exit_on(from, "release");
+        let page = self.reads();
+        page.exits.iter().find(|exit| exit.id == id).unwrap().to
+    }
+}
+
+/// A key tapped leads to a state of its own, whose last way out is gone: 1,
+/// where the key is down, and 2, where it is up. With it 2.
+fn tapped_and_left(page: &mut Page) -> (u32, u32) {
+    page.make(&several(&[
+        press(circle(REST), "ctrl+f7", new(1), None),
+        serde_json::json!({ "op": "add_exit", "from": new(1), "on": "release",
+            "keys": "ctrl+f7", "to": new(2), "steps": [], "like": null }),
+        called(new(2), "Dictate"),
+        press(new(2), "ctrl+f7", circle(REST), None),
+    ]));
+    let down = page.after(REST, "ctrl+f7");
+    let up = page.after_release(down);
+    let last = page.exit_on(up, "press");
+    page.takes_away(&last);
+    (down, up)
+}
+
+/// `deadEnds.json`: workflows with a state no key leads back to rest from, as
+/// the page reads them: those of `states.json` with a box taken away, and a
+/// tapped key's.
+#[test]
+fn the_page_reads_which_states_lack_a_way_back_and_where_it_is_missing() {
+    let platform = KeyPlatform::Linux;
+    let library = KeyboardImplementation::HandyKeys;
+    let mut page = Page::new(platform, library, Scope::Defaults);
+    let mut stored = vec![page.settings.clone()];
+    for (_, edit) in changes() {
+        let edit = filled(&edit, &page.names());
+        page.make(&edit);
+        stored.push(page.settings.clone());
+    }
+    let mut written = std::collections::BTreeMap::new();
+    let mut write = |name: &str, page: &Page| {
+        let read = serde_json::json!({ "view": page.shows(), "editing": page.reads() });
+        written.insert(name.to_string(), read);
+    };
+    // The states the changes add, by their numbers; those that wait for a
+    // release before rest have some between them.
+    let circles = |settings: &AppSettings| -> Vec<u32> {
+        let stored = settings.default_values.as_ref().unwrap().workflow.clone();
+        let workflow = Workflow::from_json(&stored.unwrap()).unwrap();
+        let workflow = crate::workflow::complete::whole(&workflow);
+        let waits = crate::workflow::complete::changing::waits(&workflow);
+        let mut circles = workflow.circle_numbers();
+        circles.retain(|circle| !waits.contains(circle));
+        circles.sort_unstable();
+        circles
+    };
+    let known = circles(&stored[0]);
+    let mut added = circles(&stored[4]);
+    added.retain(|circle| !known.contains(circle));
+    let (first, second) = (added[0], added[1]);
+    // An exit can be added in the state itself, for one that only leads
+    // there where it leads.
+    for (n, gone, expected) in [
+        (1, "w2", vec![((first, 0), Some((first, 0)))]),
+        (
+            4,
+            "w2",
+            vec![
+                ((first, 0), Some((first, 0))),
+                ((second, 1), Some((second, 1))),
+                ((second, 0), Some((second, 0))),
+            ],
+        ),
+        (
+            4,
+            "w4",
+            vec![
+                ((second, 1), Some((second, 1))),
+                ((second, 0), Some((second, 0))),
+            ],
+        ),
+    ] {
+        page.settings = stored[n].clone();
+        page.takes_away(gone);
+        assert_eq!(out_of_reach(&page.shows()), expected, "{n} without {gone}");
+        write(&format!("{n} {gone}"), &page);
+    }
+    page.settings = stored[0].clone();
+    tapped_and_left(&mut page);
+    write("tapped", &page);
+    let text = serde_json::to_string(&written).unwrap() + "\n";
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../src/components/settings/workflow/testdata/deadEnds.json");
+    if std::env::var_os("DANYWHERE_WRITE_WORKFLOW_VIEWS").is_some() {
+        std::fs::write(&path, &text).unwrap();
+    }
+    assert!(
+        std::fs::read_to_string(&path).unwrap_or_default() == text,
+        "{} is not what the page reads; write it anew with DANYWHERE_WRITE_WORKFLOW_VIEWS=1",
+        path.display()
+    );
+}
+
+/// The user's workflow (2026-12-27): while the tapped key is down nothing can
+/// be added there that leads to rest, since its release has a box and rest
+/// has no key down. What is missing is an exit of the state after it; with
+/// one, both lead back.
+#[test]
+fn a_state_that_can_take_no_exit_to_rest_names_the_one_that_can() {
+    for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        let mut page = Page::new(platform, KeyboardImplementation::HandyKeys, Scope::Defaults);
+        let (down, up) = tapped_and_left(&mut page);
+        assert_eq!(
+            out_of_reach(&page.shows()),
+            [((down, 1), Some((up, 0))), ((up, 0), Some((up, 0)))],
+            "{platform:?}"
+        );
+        // Its release taken away too, it can be added again where it was.
+        let release = page.exit_on(down, "release");
+        page.takes_away(&release);
+        let itself = ((down, 0), Some((down, 0)));
+        assert_eq!(out_of_reach(&page.shows()), [itself], "{platform:?}");
+    }
 }
