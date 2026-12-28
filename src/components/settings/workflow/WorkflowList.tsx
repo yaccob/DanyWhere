@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
-import { drawnIn, drawnName } from "./circleNames";
+import { drawnName } from "./circleNames";
 import { WarningSign } from "./WarningSign";
 import type { Chosen } from "./followPicture";
 
@@ -145,7 +145,7 @@ export const WorkflowList: React.FC<{
                     className="underline text-logo-primary"
                     aria-label={t("settings.workflow.edit.changeBox", {
                       event: box.event,
-                      circle: drawnIn(box.from, drawn, t),
+                      circle: drawnName(box.from, drawn, t, "in"),
                     })}
                     onClick={(event) =>
                       onChoose({ kind: "box", k: box.k }, event.currentTarget)

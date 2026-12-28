@@ -48,9 +48,13 @@ pub struct Kept {
     pub roles: std::collections::HashMap<String, crate::start_keys::Roles>,
     /// The circles without a recording ([`super::without_recording`]).
     pub idle: std::collections::HashSet<u32>,
+    /// [`Self::has_states`].
+    pub states: bool,
     /// The exits whose press comes to DanyWhere (`registration::heard`): with
     /// which keys a recording can be ended here ([`super::without_end`]).
     pub heard: std::collections::HashSet<String>,
+    /// [`Self::heard`] while the run by the rules decides, once asked.
+    pub(crate) heard_by_state: std::sync::OnceLock<std::collections::HashSet<String>>,
     /// How the key of each start drives its recording that `roles` says
     /// nothing of (`super::states::starts`).
     pub starts: std::collections::HashMap<String, super::Drives>,
@@ -257,21 +261,35 @@ impl Kept {
             }
         };
         Self {
+            states: super::states::has_states(&made.workflow),
             made,
             runs,
             roles,
             idle,
             heard,
+            heard_by_state: std::sync::OnceLock::new(),
             starts,
             values,
             made_with,
         }
     }
 
+    /// The exits whose press comes to DanyWhere while the run by the rules
+    /// decides (`registration::by_state::heard`).
+    pub fn heard_by_state(&self) -> &std::collections::HashSet<String> {
+        self.heard_by_state.get_or_init(|| match self.made_with {
+            Some((_, platform, library)) => {
+                super::registration::by_state::heard(&self.values, &self.made, platform, library)
+            }
+            None => self.heard.clone(),
+        })
+    }
+
     /// Whether it has another circle without a recording than rest: a key
-    /// may only switch there. Never in a workflow the lists make.
+    /// may only switch there ([`super::states::has_states`]). Never in a
+    /// workflow the lists make.
     pub fn has_states(&self) -> bool {
-        self.idle.len() > 1
+        self.states
     }
 }
 

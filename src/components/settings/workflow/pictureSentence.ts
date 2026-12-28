@@ -11,10 +11,9 @@ import {
   spokenSymbols,
   type OSType,
 } from "@/lib/utils/keyboard";
-import { drawnIn, drawnName } from "./circleNames";
+import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
 import { boxesFrom } from "./pictureWalk";
-import { withoutEndSentence } from "./withoutEnd";
 
 const phases = new WeakMap<WorkflowView, Map<number, Phase>>();
 
@@ -127,7 +126,7 @@ export const standSentence = (
         leads,
         n: all.indexOf(box) + 1,
         all: all.length,
-        circle: drawnIn(box.from, drawn, t),
+        circle: drawnName(box.from, drawn, t, "in"),
       }),
     );
   }
@@ -140,7 +139,7 @@ export const standSentence = (
   });
   if (circle.number === 0)
     return upper(say("rest", { rest: nameOf(0, drawn, t), boxes }));
-  const said = upper(
+  return upper(
     say("circle", {
       circle: nameOf(circle.number, drawn, t),
       state: [
@@ -158,5 +157,4 @@ export const standSentence = (
         .join(between),
     }),
   );
-  return [said, withoutEndSentence(view, circle, t)].filter(Boolean).join(" ");
 };
