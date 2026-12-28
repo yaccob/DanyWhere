@@ -19,8 +19,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde_json::Value;
 
-use super::{anew, made, names, normalized, switched_on, Down, COMPLETE};
+use super::{anew, made, switched_on, COMPLETE};
+use crate::workflow::down::{names, Down};
 use crate::workflow::edit::{keep_origins_of_its_exits, Edit, Edited, Target, Told};
+use crate::workflow::keys::normalized;
 use crate::workflow::model::{Exit, On, Workflow, REST};
 
 /// A circle that waits, as it was before the change.

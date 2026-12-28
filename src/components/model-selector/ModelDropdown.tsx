@@ -1,3 +1,5 @@
+import { choiceLines, placedName } from "@/lib/modelChoice";
+import { useOfferedModels } from "@/hooks/useOfferedModels";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { ModelInfo } from "@/bindings";
@@ -22,6 +24,12 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const downloadedModels = models.filter((m) => m.is_downloaded);
+  // DanyWhere: a model the server offers too stands once for each place.
+  const lines = choiceLines(
+    downloadedModels,
+    useOfferedModels(),
+    currentModelId,
+  );
 
   const handleModelClick = (modelId: string) => {
     if (locked) return;
@@ -37,14 +45,14 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
       )}
       {downloadedModels.length > 0 ? (
         <div>
-          {downloadedModels.map((model) => (
+          {lines.map(({ choice, model, place }) => (
             <div
-              key={model.id}
-              onClick={() => handleModelClick(model.id)}
+              key={choice}
+              onClick={() => handleModelClick(choice)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  handleModelClick(model.id);
+                  handleModelClick(choice);
                 }
               }}
               tabIndex={locked ? -1 : 0}
@@ -55,7 +63,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                   ? "opacity-50 cursor-not-allowed"
                   : "hover:bg-wash cursor-pointer"
               } ${
-                currentModelId === model.id
+                currentModelId === choice
                   ? "bg-logo-primary/10 text-logo-primary"
                   : ""
               }`}
@@ -63,7 +71,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-sm text-text">
-                    {getTranslatedModelName(model, t)}
+                    {placedName(t, getTranslatedModelName(model, t), place)}
                     {model.is_custom && (
                       <span className="ms-1.5 text-[10px] font-medium text-ink-3 uppercase">
                         {t("modelSelector.custom")}
@@ -79,7 +87,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                     {getTranslatedModelDescription(model, t, i18n.language)}
                   </div>
                 </div>
-                {currentModelId === model.id && (
+                {currentModelId === choice && (
                   <div className="text-xs text-logo-primary">
                     {t("modelSelector.active")}
                   </div>

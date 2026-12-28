@@ -52,7 +52,7 @@ fn of(app: &AppHandle, keys: &AppSettings, layer: &str) -> (WorkflowCircleNow, S
     let standing = workflows.standing();
     let circle = standing.circle_of(&kept);
     (
-        WorkflowCircleNow::of(layer, &kept.made.workflow, circle),
+        WorkflowCircleNow::of(layer, &kept, circle),
         standing,
     )
 }

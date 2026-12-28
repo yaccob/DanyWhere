@@ -17,10 +17,12 @@
 //!   back;
 //! - on Linux a recording registers only what it could without this list.
 //!
-//! Two keys are registered beyond the exits of the state:
+//! Beyond the exits of the state are registered:
 //! - the combinations on a main key that is down, by what they do once it is
 //!   up: whoever types the same key again quickly may be faster than the
 //!   release, which waits for a bounce (`key_reports`);
+//! - while a start waits, the key that takes it back, and during a recording
+//!   one that brings back the state it leads back to;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
 //!   (`key_lock`).
@@ -94,14 +96,11 @@ impl KeysNow {
             phase: evaluator.records(place.state),
         };
         for keys in held {
-            found.put(KeyNow {
-                combo: keys.clone(),
-                exit: None,
-                secret_ms: None,
-                ends: false,
-                cuts: false,
-                types: false,
-            });
+            found.put(KeyNow::only_down(keys));
+        }
+        // Down again, they bring back the state that lasts while they are.
+        for keys in evaluator.keys_of_the_origin(place) {
+            found.put(KeyNow::only_down(keys));
         }
         let names = evaluator.press_names();
         let mut add = |place: &Place, combo: &str| {
@@ -162,6 +161,11 @@ impl KeysNow {
         found
     }
 
+    /// `combos` as well, whose presses do nothing by an exit of the place.
+    pub fn hears_too<'c>(&mut self, combos: impl Iterator<Item = &'c str>) {
+        combos.for_each(|combo| self.put(KeyNow::only_down(combo)));
+    }
+
     /// The first one of a combination stays.
     fn put(&mut self, key: KeyNow) {
         let there = |one: &KeyNow| identical_press(&one.combo, &key.combo);
@@ -220,6 +224,18 @@ impl KeyNow {
             ends: does(Action::StopRecording) && !cuts,
             cuts,
             types: exit.from == REST,
+        }
+    }
+
+    /// One whose press does nothing by itself.
+    fn only_down(combo: &str) -> Self {
+        Self {
+            combo: combo.to_string(),
+            exit: None,
+            secret_ms: None,
+            ends: false,
+            cuts: false,
+            types: false,
         }
     }
 

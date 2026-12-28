@@ -20,24 +20,14 @@ use crate::workflow::{Action, Exit, Made, On, OTHER_KEY};
 /// differ only where leaving it out makes both alike.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Meant {
-    /// The run takes a key that goes on to the instruction with the
-    /// modifiers of any key that holds a recording, whether a finger is
-    /// still on them or not. By the rules only modifiers down since an
-    /// earlier combination are left out of it: ⌃⇥ pressed anew is the app's
-    /// in front, unless an exit names it.
-    FreshModifier,
     /// Other keys the run takes with the modifiers of an earlier combination
     /// still down for other combinations, by the rules they are the same: ↩
     /// pressed while ⇧Space is down is ↩, whatever its exit does.
     EveryKeyWithHeldModifiers,
 }
 
-/// What can explain a difference: one of them, or both at once.
-const MEANT: [&[Meant]; 3] = [
-    &[Meant::FreshModifier],
-    &[Meant::EveryKeyWithHeldModifiers],
-    &[Meant::FreshModifier, Meant::EveryKeyWithHeldModifiers],
-];
+/// What can explain a difference.
+const MEANT: [&[Meant]; 1] = [&[Meant::EveryKeyWithHeldModifiers]];
 
 /// The evaluator with the system's registration around it, as [`Runner`] has
 /// the run; cloned, it goes on from where it is.
@@ -54,9 +44,6 @@ struct ByRules<'w> {
 
 impl ByRules<'_> {
     fn happens(&mut self, event: Happening, ms: u64) {
-        if self.without.contains(&Meant::FreshModifier) {
-            self.place.modifiers = u8::MAX;
-        }
         let only_an_instruction = |exit: &Exit| {
             let named = exit.keys.as_deref().unwrap_or_default();
             let Happening::Press(combo) = &event else {
@@ -206,7 +193,4 @@ fn the_evaluator_comes_to_what_the_run_comes_to_or_is_meant_not_to() {
     differ.sort_by_key(String::len);
     let shown = &differ[..differ.len().min(40)];
     assert!(differ.is_empty(), "{}", shown.join("\n"));
-    // The other one needs a key held past its hold time and a combination
-    // with its modifier after that, longer than these.
-    assert!(meant[0] > 0, "{meant:?}");
 }
