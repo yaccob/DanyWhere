@@ -479,29 +479,17 @@ fn compare_fast(with: With, made: impl Fn(AppSettings, KeyPlatform) -> AppSettin
     })
 }
 
+/// Not in every run: what is meant to differ at a few milliseconds shows here
+/// too, and `side_by_side::proof::fast_hands_*` sorts it out.
 #[test]
+#[ignore = "for a look at the words the app is told; side_by_side compares fast hands"]
 fn fast_hands_on_the_factory_s_keys() {
-    assert_eq!(compare_fast(KEYS_ALONE, |settings, _| settings), 0);
-}
-
-#[test]
-fn fast_hands_on_the_user_s_keys() {
-    assert_eq!(compare_fast(KEYS_ALONE, the_user_s), 0);
-}
-
-#[test]
-fn fast_hands_on_the_user_s_example() {
-    assert_eq!(compare_fast(KEYS_ALONE, on_the_defaults(the_example)), 0);
-}
-
-#[test]
-fn fast_hands_while_a_dictation_is_worked_on() {
     let with = With {
         escape: true,
         busy: true,
         ..KEYS_ALONE
     };
-    assert_eq!(compare_fast(with, |settings, _| settings), 0);
+    println!("{} apart", compare_fast(with, |settings, _| settings));
 }
 
 /// The combinations the workflow of `desk` presses, and one it doesn't know.
@@ -805,6 +793,113 @@ fn step_4_commands_while_a_dictation_is_worked_on() {
         "commands alone",
         |settings, _| settings,
         |desk, found| every(desk, &[], 7, with, found),
+    );
+    assert_eq!(differ, 0);
+}
+
+/// F1 held and let go of: a dictation, which is worked on from then on.
+fn after_a_dictation(desk: &Desk, with: With) -> Both {
+    let mut both = Both::at(desk, with);
+    both.does(&Does::Press("f1".into()));
+    both.does(&Does::Wait);
+    both.does(&Does::Release("f1".into()));
+    let mut at_work = [&both.old, &both.new].into_iter();
+    assert!(at_work.all(|desk| matches!(desk.phase(), DictationPhase::Processing { .. })));
+    both
+}
+
+/// How `line`, words apart by blanks, is played: a key goes down (`+f1`), up
+/// (`-f1`) or is tapped, or `wait`, `toggle` and `worked`.
+fn read(line: &str) -> Vec<Does> {
+    let one = |word: &str| match word {
+        "wait" => vec![Does::Wait],
+        "toggle" => vec![Does::Command(TOGGLE)],
+        "worked" => vec![Does::Worked],
+        word if word.starts_with('+') => vec![Does::Press(word[1..].into())],
+        word if word.starts_with('-') => vec![Does::Release(word[1..].into())],
+        word => vec![Does::Press(word.into()), Does::Release(word.into())],
+    };
+    line.split(' ').flat_map(one).collect()
+}
+
+/// While a dictation is worked on, a start waits, and what asks for it again
+/// takes it back: its key, which ends nothing in this workflow, as well as the
+/// command. Each with how many recordings begin.
+#[test]
+fn a_start_that_waits_is_taken_back_by_what_asks_for_it_again() {
+    const LINES: [(&str, usize); 15] = [
+        ("ctrl+f1 worked", 1),
+        ("ctrl+f1 ctrl+f1 worked", 0),
+        ("ctrl+f1 +ctrl+f1 worked", 0),
+        ("ctrl+f1 +ctrl+f1 worked -ctrl+f1", 0),
+        ("ctrl+f1 ctrl+f1 ctrl+f1 worked", 1),
+        ("ctrl+f1 ctrl+f9 ctrl+f1 worked", 0),
+        ("ctrl+f1 f2 ctrl+f1 worked", 0),
+        ("toggle +ctrl+f1 worked", 0),
+        ("toggle ctrl+f1 worked", 0),
+        ("toggle +ctrl+f1 toggle worked", 1),
+        ("toggle ctrl+f1 ctrl+f1 worked", 1),
+        ("ctrl+f1 toggle worked", 0),
+        ("+f2 wait -f2 worked", 0),
+        ("+f2 wait worked", 1),
+        ("ctrl+f1 +f2 wait -f2 worked", 1),
+    ];
+    let differ = on_each("a start that waits", super::by_state::many_keys, |desk, found| {
+        let with = With {
+            busy: true,
+            ..KEYS_ALONE
+        };
+        for (line, begins) in LINES {
+            let mut both = after_a_dictation(desk, with);
+            both.each(|desk| {
+                desk.did();
+            });
+            let done = read(line);
+            done.iter().for_each(|does| both.does(does));
+            found.sequences += 1;
+            let began = |desk: &Desk| {
+                let did = desk.clone().did();
+                did.iter().filter(|did| did.starts_with("start")).count()
+            };
+            assert_eq!(began(&both.old), begins, "today: {line}");
+            if let Some(what) = both.differ() {
+                found.differs(what, &done);
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
+/// Step 4: whatever follows a dictation that is worked on, with a start that
+/// ends nothing, a hold shortcut, an instruction's key pressed with the
+/// modifier that is down, and a command.
+#[test]
+fn step_4_whatever_follows_a_dictation() {
+    let with = With {
+        busy: true,
+        command: true,
+        ..KEYS_ALONE
+    };
+    let differ = on_each(
+        "after a dictation",
+        super::by_state::many_keys,
+        |desk, found| {
+            let start = after_a_dictation(desk, with);
+            let keys = |keys: &[&str]| -> Vec<String> {
+                keys.iter().map(|keys| keys.to_string()).collect()
+            };
+            let mut plays = |keys: Vec<String>, longest, with| {
+                let (mut done, mut down) = (Vec::new(), Vec::new());
+                go(&start, &keys, longest, with, &mut done, &mut down, found);
+            };
+            plays(keys(&["ctrl+f1", "f2", "ctrl+f9"]), 5, with);
+            let alone = With {
+                command: false,
+                ..with
+            };
+            plays(keys(&["ctrl+f1", "ctrl+f3"]), 7, alone);
+            plays(keys(&["ctrl+f1", "f3"]), 6, alone);
+        },
     );
     assert_eq!(differ, 0);
 }

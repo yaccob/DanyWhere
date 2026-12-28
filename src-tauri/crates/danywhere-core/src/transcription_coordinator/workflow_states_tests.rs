@@ -168,12 +168,18 @@ impl Desk {
     fn take(&mut self, step: Step) {
         let at = self.at();
         self.shared.app().told.now = self.now;
+        let layer = self.shared.app().layer.clone();
         let breaks = self.shared.app().breaks.is_some();
         let steps = catch_unwind(AssertUnwindSafe(|| self.steps(step, at)));
         match steps {
             Err(panic) if !breaks => resume_unwind(panic),
             Err(_) => self.recovers(),
             Ok(()) => {}
+        }
+        // The held key went, and other keys apply: the rules hear of it
+        // (`profile_sync::tell_the_rules`).
+        if self.control.is_some() && self.shared.app().layer != layer {
+            self.command(Command::WorkflowChanged);
         }
         if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
             self.finish();

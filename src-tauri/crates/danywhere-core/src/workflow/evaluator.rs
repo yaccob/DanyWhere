@@ -974,7 +974,12 @@ impl Evaluator {
             // meanwhile is as if it went up there.
             let place = &mut answer.place;
             let mut gone = place.origin.gone.clone();
-            gone.retain(|gone| !place.down.iter().any(|down| self.same(&down.keys, &gone.keys)));
+            gone.retain(|gone| {
+                !place
+                    .down
+                    .iter()
+                    .any(|down| self.same(&down.keys, &gone.keys))
+            });
             place.state = self.led_on(place.state, &gone);
         }
         let begins = before == Recording::None && after != Recording::None;
