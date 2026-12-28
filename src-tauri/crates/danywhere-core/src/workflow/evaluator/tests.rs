@@ -489,10 +489,114 @@ fn a_key_without_an_exit_is_the_app_s_until_it_goes_up() {
     assert_eq!(run.place.state, 1);
 }
 
+/// The key that ended a dictation, pressed again: its Shift went up with it,
+/// so it isn't the key without, which starts one; also while the last
+/// dictation is worked on, of which the evaluator knows nothing.
+#[test]
+fn a_modifier_from_before_the_last_recording_names_no_start() {
+    let stop = vec![Step::of(Action::StopRecording)];
+    let starts = |id, from, keys, to| {
+        let steps = vec![Step::of(Action::StartRecording)];
+        exit(id, from, On::Press, Some(keys), to, steps)
+    };
+    for circle in [0, 5] {
+        let workflow = workflow_of(vec![
+            exit("there", 0, On::Press, Some("f9"), 5, vec![]),
+            starts("starts", circle, "ctrl+f1", 1),
+            starts("holds", circle, "f2", 2),
+            exit("up", 2, On::Release, Some("f2"), circle, stop.clone()),
+            exit("ends", 1, On::Press, Some("shift+f2"), 3, stop.clone()),
+            exit("ended", 3, On::Release, Some("shift+f2"), circle, vec![]),
+        ]);
+        let mut run = Run::of(&workflow);
+        if circle != 0 {
+            run.press("f9");
+            run.release("f9");
+        }
+        run.press("ctrl+f1");
+        run.release("ctrl+f1");
+        assert_eq!(run.press("shift+f2").taken, ["ends"]);
+        // Also where another key comes before the end is up.
+        let other = run.press("shift+f2");
+        assert!(other.taken.is_empty() && !other.to_app, "a repeat");
+        run.release("shift+f2");
+        for _ in 0..2 {
+            let again = run.press("shift+f2");
+            assert!(again.taken.is_empty() && again.to_app, "{:?}", again.taken);
+            run.release("shift+f2");
+        }
+        assert_eq!(run.press("f2").taken, ["holds"]);
+    }
+}
+
+/// A key a recording's state ignores is the app's in front, unless that very
+/// combination does something in another state; one a named state without a
+/// recording ignores is not, one rest ignores is. Whoever has it, no other
+/// exit does.
+#[test]
+fn a_key_a_state_ignores_goes_where_its_combination_belongs() {
+    let nothing = |id, at, keys| exit(id, at, On::Press, Some(keys), at, vec![]);
+    let start = vec![Step::of(Action::StartRecording)];
+    let mut drawn = vec![
+        exit("starts", 0, On::Press, Some("ctrl+f1"), 1, start),
+        nothing("rest", 0, "ctrl+f4"),
+        nothing("records", 1, "ctrl+f2"),
+        exit(
+            "f2",
+            1,
+            On::Press,
+            Some("f2"),
+            3,
+            vec![Step::of(Action::StopRecording)],
+        ),
+        exit("named", 0, On::Press, Some("f9"), 2, vec![]),
+        nothing("idle", 2, "ctrl+f2"),
+    ];
+    for used in [false, true] {
+        if used {
+            let steps = vec![Step::of(Action::StopRecording)];
+            drawn.push(exit("used", 2, On::Press, Some("ctrl+f5"), 0, vec![]));
+            drawn.push(exit("ends", 5, On::Press, Some("ctrl+f2"), 0, steps));
+        }
+        let workflow = workflow_of(drawn.clone());
+        let evaluator = Evaluator::of(&workflow);
+        for (before, keys, to_app) in [
+            (vec![], "ctrl+f4", true),
+            (vec!["ctrl+f1"], "ctrl+f2", !used),
+            (vec!["f9"], "ctrl+f2", false),
+        ] {
+            let mut run = Run::of(&workflow);
+            before.iter().for_each(|keys| {
+                run.press(keys);
+            });
+            let place = run.place.clone();
+            let taken = evaluator.pressed_exit(&place, keys, |_| false);
+            assert_eq!(
+                taken.is_none(),
+                to_app,
+                "{before:?} {keys}, {used}: registered"
+            );
+            let ignored = run.press(keys);
+            assert_eq!(ignored.to_app, to_app, "{before:?} {keys}, {used}");
+            assert_eq!(
+                (run.place.state, &run.place.down),
+                (place.state, &place.down)
+            );
+        }
+    }
+}
+
 #[test]
 fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers() {
     let workflow = workflow_of(vec![
-        exit("hold", 0, On::Press, Some("ctrl+shift+space"), 1, vec![]),
+        exit(
+            "hold",
+            0,
+            On::Press,
+            Some("ctrl+shift+space"),
+            1,
+            vec![Step::of(Action::StartRecording)],
+        ),
         exit(
             "other",
             1,
@@ -530,8 +634,8 @@ fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers()
         run.press("ctrl+shift+space");
         assert_eq!(run.press(keys).taken, [taken], "{keys}");
     }
-    // ⇧ is down from the first combination, its key up or not, until a press
-    // without it: then it was pressed for the new one.
+    // While it records, ⇧ is down from the first combination, its key up or
+    // not, until a press without it: then it was pressed for the new one.
     let mut run = Run::of(&workflow);
     run.press("ctrl+shift+space");
     run.release("ctrl+shift+space");

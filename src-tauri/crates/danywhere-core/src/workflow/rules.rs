@@ -142,6 +142,21 @@ struct EventRule {
     id: String,
     needs: Needs,
     changes: Changes,
+    /// [`Leads::App`]: the key is the app's in front.
+    to: Option<Leads>,
+    /// But not in these cases.
+    #[serde(default)]
+    unless: Vec<Unless>,
+}
+
+/// Where a key a state ignores doesn't reach the app in front.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Unless {
+    /// In a named state in which nothing is recorded.
+    NamedStateWithoutRecording,
+    /// Where that very combination does something in another state.
+    DoesSomethingInAnotherState,
 }
 
 /// Where an event leads for which a state has no exit.
@@ -346,13 +361,35 @@ impl Rules {
         rule.needs.met(&now).then(|| rule.changes.of(&now).key)
     }
 
-    /// The key a press takes by `exit`, after it. One without steps that
-    /// leads back to its own state says that the state ignores the key.
+    /// The key a press takes by `exit`, after it.
     pub fn pressed(&self, exit: &Exit) -> KeyIs {
-        let ignores = exit.to == exit.from && exit.steps.is_empty();
-        let id = if ignores { "ignore" } else { "press" };
-        let rule = self.events.iter().find(|rule| rule.id == id);
+        let rule = self.press_by(exit);
         rule.and_then(|rule| rule.changes.key).unwrap_or(KeyIs::Up)
+    }
+
+    /// Whether `exit` says that its state ignores the key.
+    pub fn ignores(&self, exit: &Exit) -> bool {
+        exit.to == exit.from && exit.steps.is_empty()
+    }
+
+    /// Whether a press by `exit` belongs to the app in front all the same,
+    /// where `is` says which cases there are.
+    pub fn hands_on(&self, exit: &Exit, is: impl Fn(Unless) -> bool) -> bool {
+        let rule = self.press_by(exit);
+        rule.is_some_and(|rule| {
+            rule.to == Some(Leads::App) && !rule.unless.iter().any(|case| is(*case))
+        })
+    }
+
+    /// The rule for a press by `exit`: one without steps that leads back to
+    /// its own state says that the state ignores the key.
+    fn press_by(&self, exit: &Exit) -> Option<&EventRule> {
+        let id = if self.ignores(exit) {
+            "ignore"
+        } else {
+            "press"
+        };
+        self.events.iter().find(|rule| rule.id == id)
     }
 
     /// Whether the event `id`, which no key moves, can happen where

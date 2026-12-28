@@ -76,8 +76,8 @@ impl ByRules {
     }
 
     /// The circle without a recording each workflow is in that isn't at rest,
-    /// or came from, the keys down, and what the state needs registered.
-    pub(super) fn stands(&self) -> (Vec<(Arc<Kept>, u32)>, Vec<String>, Option<KeysOf>) {
+    /// or came from, and the keys down.
+    pub(super) fn stands(&self) -> (Vec<(Arc<Kept>, u32)>, Vec<String>) {
         let own = self.ready.iter().map(|ready| (ready, &self.place));
         let all = own.chain(self.homes.all());
         let circles = all.filter_map(|(ready, place)| {
@@ -92,15 +92,20 @@ impl ByRules {
             (state != REST && drawn).then(|| (ready.kept.clone(), state))
         });
         let held = self.reports.down();
-        let held: Vec<String> = held.into_iter().map(str::to_string).collect();
-        let keys = self.ready.as_ref().map(|ready| KeysOf {
-            kept: ready.kept.clone(),
-            now: self.keys_now(ready, &held),
-        });
-        (circles.collect(), held, keys)
+        let held = held.into_iter().map(str::to_string).collect();
+        (circles.collect(), held)
     }
 
-    /// What is registered where the run is.
+    /// What the state the run is in needs registered.
+    pub(super) fn needs(&self) -> Option<KeysOf> {
+        let held = self.reports.down();
+        let held: Vec<String> = held.into_iter().map(str::to_string).collect();
+        self.ready.as_ref().map(|ready| KeysOf {
+            kept: ready.kept.clone(),
+            now: self.keys_now(ready, &held),
+        })
+    }
+
     fn keys_now(&self, ready: &Ready, held: &[String]) -> KeysNow {
         let evaluator = &ready.evaluator;
         if self.own.is_some() {
