@@ -43,7 +43,7 @@ use serde_json::{Map, Value};
 
 use super::facts::system_facts;
 use super::migrations::loaded_keeping;
-use super::{load, stored_value, with_change_lock, SettingsFile};
+use super::{load, stored_value, with_change_lock, AppSettings, SettingsFile};
 
 mod restore;
 pub use restore::restore;
@@ -170,6 +170,7 @@ pub const RESET: &[&str] = &[
     "server_model_switch_due",
     "speech_models_chosen_by_person",
     "signed_in_server",
+    "speech_model_places_known",
     "remove_models_on_server",
     "too_short_hold_told",
     "not_set_up_told",
@@ -382,11 +383,16 @@ impl std::fmt::Display for ResetFailure {
 /// backup in `backup` (or the one an earlier reset left there); under the
 /// lock of `settings::update`, so no change comes between the backup and
 /// the reset. Where the backup can't be written, nothing changes.
+/// `signed_in`: whether a sign-in to the Sharplight server at an address
+/// outlasts the reset; its server is noted again at once, so that no later
+/// sign-in counts as the first one (`server_model_choice::signed_in`).
 pub fn reset_all(
     file: &dyn SettingsFile,
     backup: &dyn ResetBackup,
     now_ms: i64,
+    signed_in: &dyn Fn(&str) -> bool,
 ) -> Result<Reset, ResetFailure> {
+    let kept_sign_in = kept_sign_in(file, signed_in);
     let done = with_change_lock(|| {
         let raw = file.read();
         let current = stored_value(&load(file));
@@ -435,7 +441,9 @@ pub fn reset_all(
             }
         };
         let fresh = stored_value(&loaded_keeping(system_facts(), None, None).0);
-        file.write(reset_value(&current, &fresh));
+        let mut value = reset_value(&current, &fresh);
+        note_sign_in(&mut value, kept_sign_in.as_deref());
+        file.write(value);
         file.keep_workflows(crate::workflow::stored::Kept::default().to_json());
         // Completed and settled as every start reads them.
         let settings = load(file);
@@ -452,6 +460,26 @@ pub fn reset_all(
     })?;
     file.changed();
     Ok(done)
+}
+
+/// The address of the Sharplight server a sign-in is kept to. Asked before
+/// the settings' lock is held: a sign-in under way may wait for that one.
+fn kept_sign_in(file: &dyn SettingsFile, signed_in: &dyn Fn(&str) -> bool) -> Option<String> {
+    Some(load(file).sharplight_address).filter(|address| signed_in(address))
+}
+
+/// `server_model_choice::sign_in_outlasts` for settings as they are stored.
+fn note_sign_in(value: &mut Value, kept: Option<&str>) {
+    let Some(address) = kept else {
+        return;
+    };
+    let Ok(mut settings) = serde_json::from_value::<AppSettings>(value.clone()) else {
+        return;
+    };
+    crate::server_model_choice::sign_in_outlasts(&mut settings, address);
+    if let Some(map) = value.as_object_mut() {
+        map.insert("signed_in_server".into(), settings.signed_in_server.into());
+    }
 }
 
 /// Sets an earlier backup that doesn't read aside, so that the new one
@@ -509,12 +537,13 @@ pub fn reset_when_idle(
     file: &dyn SettingsFile,
     backup: &dyn ResetBackup,
     now_ms: impl FnOnce() -> i64,
+    signed_in: &dyn Fn(&str) -> bool,
     pause: &dyn Fn(std::time::Duration),
 ) -> Result<Reset, ResetFailure> {
     if !hold_when_idle(gate, WAITS_AT_MOST, pause) {
         return Err(ResetFailure::Busy);
     }
-    let done = reset_all(file, backup, now_ms());
+    let done = reset_all(file, backup, now_ms(), signed_in);
     if done.is_err() {
         gate.release();
     }
@@ -526,12 +555,13 @@ pub fn restore_when_idle(
     gate: &dyn crate::updates::install::StartsGate,
     file: &dyn SettingsFile,
     backup: &dyn ResetBackup,
+    signed_in: &dyn Fn(&str) -> bool,
     pause: &dyn Fn(std::time::Duration),
 ) -> Result<(), ResetFailure> {
     if !hold_when_idle(gate, WAITS_AT_MOST, pause) {
         return Err(ResetFailure::Busy);
     }
-    let done = restore(file, backup);
+    let done = restore(file, backup, signed_in);
     if done.is_err() {
         gate.release();
     }

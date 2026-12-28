@@ -81,12 +81,12 @@ fn lost(before: Before, since: Since, by_0_12_0: bool, restart: bool) -> Vec<&'s
         memory = as_0_12_0_wrote_them(&memory);
     }
     let backup = MemoryBackup::default();
-    reset_all(&memory, &backup, 1).unwrap();
+    reset_all(&memory, &backup, 1, &|_| false).unwrap();
     let last = since_the_reset(&memory, since);
     if restart {
         memory = restarted(&memory);
     }
-    restore(&memory, &backup).unwrap();
+    restore(&memory, &backup, &|_| false).unwrap();
     if restart {
         memory = restarted(&memory);
     }

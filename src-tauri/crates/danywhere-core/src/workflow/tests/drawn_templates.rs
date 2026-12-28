@@ -9,12 +9,17 @@ use super::view::settings_on;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::profiles::DEFAULT_PROFILE_ID;
+use crate::workflow::complete::testing::as_in_the_files;
 
 /// Each template taken over on this build's system: the lists' checks are
 /// that system's, so the others' views are held by their own builds.
 /// `DANYWHERE_WRITE_WORKFLOW_VIEWS=1` writes this system's anew.
 #[test]
 fn the_templates_the_drawer_is_checked_with_are_the_programs() {
+    as_in_the_files(templates);
+}
+
+fn templates() {
     let platform = crate::settings::system_platform();
     let name = match platform {
         KeyPlatform::Macos => "macos",
