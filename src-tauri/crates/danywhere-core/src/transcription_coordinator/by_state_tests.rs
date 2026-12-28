@@ -599,6 +599,170 @@ fn what_starts_does_so_while_the_key_that_ended_is_down() {
     assert_eq!(found.into_inner(), Vec::<String>::new());
 }
 
+/// The workflow of the lists with a start, two hold shortcuts, their keys with Shift
+/// as ends, and an instruction key.
+fn many_keys(settings: AppSettings, platform: KeyPlatform) -> AppSettings {
+    use crate::start_keys::StartKey;
+    let key = |id: &str, shortcut: &str| EndKey {
+        id: id.to_string(),
+        shortcut: shortcut.to_string(),
+        ..EndKey::default()
+    };
+    with_values(settings, platform, |values| {
+        values.start_keys = vec![StartKey {
+            id: "starts".to_string(),
+            shortcut: "ctrl+f1".to_string(),
+        }];
+        values.hold_keys = vec![key("hold_1", "f1"), key("hold_2", "f2")];
+        values.end_keys = vec![key("end_1", "shift+f1"), key("end_2", "shift+f2")];
+        values.instruction_keys = vec![key("instruction", "f3")];
+    })
+}
+
+/// A dictation is over, and the key that ended it, a hold shortcut with a
+/// modifier more, is pressed again: whatever became of that modifier, no
+/// dictation begins by itself, and the app in front gets the key, as today.
+#[test]
+fn an_end_key_pressed_again_starts_nothing() {
+    type Way = (&'static str, fn(&mut Desk));
+    const WAYS: [Way; 6] = [
+        ("at once", |_| {}),
+        ("a second later", |desk| desk.until(desk.now + 1_000)),
+        ("worked through", |desk| {
+            desk.until(desk.now + 100);
+            desk.finish();
+        }),
+        ("after another dictation was cancelled", |desk| {
+            desk.finish();
+            desk.tap("ctrl+f1");
+            desk.until(desk.now + 100);
+            desk.command(Command::Cancel);
+        }),
+        ("another key between", |desk| desk.tap("x")),
+        ("with Shift let go of between", |desk| {
+            desk.press("shift+x");
+            desk.release("shift+x");
+        }),
+    ];
+    let found = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let settings = many_keys(factory(platform, library), platform);
+        for end in ["shift+f2", "shift+f1"] {
+            for (what, way) in WAYS {
+                let mut did = Vec::new();
+                for (_, mut desk) in desks(&settings, platform, library) {
+                    desk.busy = true;
+                    desk.tap("ctrl+f1");
+                    desk.until(desk.now + 100);
+                    desk.tap(end);
+                    way(&mut desk);
+                    heard(&mut desk);
+                    desk.tap(end);
+                    desk.until(desk.now + 400);
+                    desk.finish();
+                    did.push(heard(&mut desk));
+                }
+                if did[0] != did[2] {
+                    let line = format!("{name}, {end}, {what}: {:?}, today {:?}", did[2], did[0]);
+                    println!("{line}");
+                    found.borrow_mut().push(line);
+                }
+            }
+        }
+    });
+    assert_eq!(found.into_inner(), Vec::<String>::new());
+}
+
+/// The same in a named state, whose dictation ⌃⌥F8 begins and ⌃⌥⇧F8 ends: once
+/// that is up, its Shift belongs to no combination any more.
+#[test]
+fn an_end_key_pressed_again_in_another_state_starts_nothing() {
+    let (starts, ends) = ("ctrl+alt+f8", "ctrl+alt+shift+f8");
+    let made = |platform, library| {
+        factory_with(platform, library, |known| {
+            vec![
+                exit(REST_, On::Press, "ctrl+alt+f9", TWO),
+                exit(TWO, On::Press, "ctrl+alt+f9", REST_),
+                doing(
+                    exit(TWO, On::Press, starts, THREE),
+                    &[Action::StartRecording],
+                ),
+                ending(THREE, ends, TWO, &known.end),
+            ]
+        })
+    };
+    let found = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let settings = made(platform, library);
+        for gap in [40, 400] {
+            let mut did = Vec::new();
+            for (_, mut desk) in desks(&settings, platform, library) {
+                desk.tap("ctrl+alt+f9");
+                desk.tap(starts);
+                desk.until(desk.now + 100);
+                desk.tap(ends);
+                desk.until(desk.now + gap);
+                desk.tap(ends);
+                desk.until(desk.now + 400);
+                did.push(heard(&mut desk));
+            }
+            if did[0] != did[2] {
+                let line = format!("{name}, {gap} ms: {:?}, today {:?}", did[2], did[0]);
+                found.borrow_mut().push(line);
+            }
+        }
+    });
+    assert_eq!(found.into_inner(), Vec::<String>::new());
+}
+
+/// A key drawn as doing nothing goes to the app in front or not as it does
+/// today. During a recording it goes there: ⌃⌥F7, which means nothing
+/// anywhere. But not one that does something in another state, as the
+/// instruction's key while the instruction is recorded: a ⇥ in front would lead
+/// on to the next field, and the text would go into that one.
+#[test]
+fn a_key_drawn_as_doing_nothing_goes_where_it_goes_today() {
+    const KEY: &str = "ctrl+alt+f7";
+    let found = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let made = factory_with(platform, library, |known| {
+            let free = Target::Circle(known.free);
+            vec![
+                exit(free, On::Press, KEY, free),
+                exit(REST_, On::Press, "ctrl+alt+f9", TWO),
+                exit(TWO, On::Press, "ctrl+alt+f9", REST_),
+                exit(TWO, On::Press, KEY, TWO),
+            ]
+        });
+        let start = known(&factory(platform, library), platform).key;
+        let cuts = match platform {
+            KeyPlatform::Linux => "ctrl+alt+shift+space",
+            _ => "tab",
+        };
+        let ways: [(&str, &[&str], &str, bool); 3] = [
+            ("in a recording", &[&start], KEY, true),
+            ("in the instruction", &[&start, cuts], cuts, false),
+            ("in another state", &["ctrl+alt+f9"], KEY, false),
+        ];
+        for (what, before, key, reaches) in ways {
+            for (who, mut desk) in desks(&made, platform, library) {
+                before.iter().for_each(|keys| desk.tap(keys));
+                heard(&mut desk);
+                desk.tap(key);
+                let app: &[&str] = if reaches { &[key] } else { &[] };
+                if let Err(wrong) = is(key, heard(&mut desk), &[], app) {
+                    let line = format!("{who}, {name}, {what}: {wrong}");
+                    println!("{line}");
+                    if who != "the rules, keys by the lists" {
+                        found.borrow_mut().push(line);
+                    }
+                }
+            }
+        }
+    });
+    assert_eq!(found.into_inner(), Vec::<String>::new());
+}
+
 /// A key whose press in a recording only leads on, and whose release or hold
 /// time ends it.
 #[test]
@@ -637,7 +801,7 @@ fn a_key_that_only_leads_on_is_heard_for_what_follows() {
 }
 
 /// A secret start in a named state: held back where the library can, else it
-/// shows at once; so too with ⌃ still down from the key that led there.
+/// shows at once; so too while the key that led there, ⌃ and all, is down.
 #[test]
 fn a_secret_start_in_another_state_is_heard() {
     const KEY: &str = "alt+f8";
@@ -666,7 +830,10 @@ fn a_secret_start_in_another_state_is_heard() {
     };
     for pressed in [KEY, "ctrl+alt+f8"] {
         let wrong = on_each(made, |desk, platform, library| {
-            desk.tap("ctrl+f9");
+            match pressed {
+                KEY => desk.tap("ctrl+f9"),
+                _ => desk.press("ctrl+f9"),
+            }
             is("⌃F9", heard(desk), &[], &[])?;
             let held_back =
                 (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);

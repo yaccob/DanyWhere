@@ -63,7 +63,7 @@ struct Hand {
 const REST_BETWEEN: Duration = Duration::from_millis(80);
 
 impl Hand {
-    fn new(who: DecidedBy, settings: &AppSettings) -> Self {
+    fn new(who: DecidedBy, settings: &AppSettings, prepared: bool) -> Self {
         let (tx, asked) = channel();
         let kept = KeptWorkflows::default();
         let made = kept.of(
@@ -72,34 +72,54 @@ impl Hand {
             settings.keyboard_implementation,
         );
         let made = &made.made;
-        let of = |start: bool| {
-            let mut exits = made.workflow.exits.iter();
-            let found = exits.find_map(|exit| {
+        let presses = |from: u32, does: Action| {
+            let exits = made.workflow.exits.iter();
+            exits.filter_map(move |exit| {
                 let id = match made.origins.get(&exit.id)? {
-                    Origin::Starts { binding_id } if start && exit.from == REST => {
-                        binding_id.clone()
-                    }
-                    Origin::Ends(EndChoice::Key(id)) if !start => id.clone(),
+                    Origin::Starts { binding_id } => binding_id.clone(),
+                    Origin::Ends(EndChoice::Key(id)) => id.clone(),
                     _ => return None,
                 };
-                let does = |step: &crate::workflow::Step| match start {
-                    true => step.action == Action::StartRecording,
-                    false => step.action == Action::StopRecording,
-                };
-                (exit.on == On::Press && exit.steps.iter().any(does))
-                    .then(|| (id, exit.keys.clone().unwrap()))
-            });
-            found.expect("a key for it")
+                let does = |step: &crate::workflow::Step| step.action == does;
+                (exit.on == On::Press && exit.from == from && exit.steps.iter().any(does))
+                    .then(|| (id, exit.keys.clone().unwrap(), exit.to))
+            })
         };
-        let (start, end) = (of(true), of(false));
+        // A key whose tap goes on recording, and one that ends it.
+        let tapped = |keys: &String, held: u32| {
+            let mut exits = made.workflow.exits.iter();
+            exits.find(|exit| {
+                exit.from == held && exit.on == On::Release && exit.keys.as_ref() == Some(keys)
+            })
+        };
+        let mut starts = presses(REST, Action::StartRecording);
+        let found = starts.find_map(|(id, keys, held)| {
+            let recorded = tapped(&keys, held)?.to;
+            let (end, ends, _) = presses(recorded, Action::StopRecording).next()?;
+            Some(((id, keys), (end, ends)))
+        });
+        let (start, end) = found.expect("a key that starts and one that ends");
+        // The app works the workflows out as it starts and tells the rules
+        // which one applies, before a key is registered.
+        let kept = KeptWorkflows::default();
+        if prepared {
+            kept.of(
+                settings,
+                KeyPlatform::Macos,
+                settings.keyboard_implementation,
+            );
+        }
         let app = App {
             settings: settings.clone(),
-            // Not worked out yet, as when the app starts.
-            kept: KeptWorkflows::default(),
+            kept,
             asked: tx,
         };
+        let coordinator = TranscriptionCoordinator::decided_by(who, app);
+        if prepared && coordinator.goes_by_rules() {
+            coordinator.workflow_changed();
+        }
         Self {
-            coordinator: TranscriptionCoordinator::decided_by(who, app),
+            coordinator,
             asked,
             start,
             end,
@@ -154,6 +174,8 @@ impl Hand {
 struct Took {
     /// The first dictation after the app's start.
     first: Vec<Duration>,
+    /// One whose key comes before the app is through with its start.
+    early: Vec<Duration>,
     /// The next one, whose server refused the last one at once.
     refused: Vec<Duration>,
     /// One that waited for a dictation whose server never answered, until
@@ -161,15 +183,21 @@ struct Took {
     given_up: Vec<Duration>,
 }
 
+/// Where [`Took::early`] is among what [`took`] gives.
+const EARLY: usize = 1;
+
 fn middle(of: &mut [Duration]) -> Duration {
     of.sort();
     of[of.len() / 2]
 }
 
-fn took(who: DecidedBy, settings: &AppSettings) -> [Duration; 3] {
+fn took(who: DecidedBy, settings: &AppSettings) -> [Duration; 4] {
     let mut took = Took::default();
     for _ in 0..7 {
-        let hand = Hand::new(who, settings);
+        let hand = Hand::new(who, settings, false);
+        let pressed = hand.tap(true);
+        took.early.push(hand.waits_for(Asked::Start) - pressed);
+        let hand = Hand::new(who, settings, true);
         let pressed = hand.tap(true);
         took.first.push(hand.waits_for(Asked::Start) - pressed);
         for _ in 0..3 {
@@ -189,6 +217,7 @@ fn took(who: DecidedBy, settings: &AppSettings) -> [Duration; 3] {
     }
     [
         middle(&mut took.first),
+        middle(&mut took.early),
         middle(&mut took.refused),
         middle(&mut took.given_up),
     ]
@@ -209,12 +238,18 @@ fn a_dictation_begins_as_soon_by_the_rules() {
         ),
     ] {
         let today = took(DecidedBy::Coordinator, &settings);
-        println!("{name}: first, after a refusal, after a silent server");
+        println!(
+            "{name}: first, before the app was through, after a refusal, after a silent server"
+        );
         println!("  the coordinator decides    {today:?}");
         for who in [DecidedBy::CoordinatorBesideRules, DecidedBy::Rules] {
             let took = took(who, &settings);
             println!("  {who:<26?} {took:?}");
-            for (took, today) in took.iter().zip(&today) {
+            for (at, (took, today)) in took.iter().zip(&today).enumerate() {
+                // The app is through before a key is registered.
+                if at == EARLY {
+                    continue;
+                }
                 if *took > *today + MAY_TAKE_LONGER {
                     late.push(format!("{name}, {who:?}: {took:?}, today {today:?}"));
                 }
