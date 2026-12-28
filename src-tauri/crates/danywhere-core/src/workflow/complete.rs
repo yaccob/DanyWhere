@@ -86,11 +86,14 @@ pub fn switched_on() -> bool {
 
 /// The switch on or off for one test, and what tests ask of a complete
 /// workflow.
-#[cfg(test)]
-pub(crate) mod testing {
-    use super::{DecidedBy, Exit, On, Workflow, REST};
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing {
+    #[cfg(test)]
+    use super::{DecidedBy, Workflow};
+    use super::{Exit, On, REST};
 
     /// Why `workflow` stays as it was, if it does.
+    #[cfg(test)]
     pub(crate) fn stays(workflow: &Workflow) -> Option<String> {
         let kept = super::completed(workflow).err()?;
         Some(format!("{kept:?}"))
@@ -100,7 +103,7 @@ pub(crate) mod testing {
     /// rest itself, or a circle that only waits for the keys still down to go
     /// up before it. So a test finds an end in a complete workflow and in an
     /// older one alike.
-    pub(crate) fn rests(exits: &[Exit], circle: u32) -> bool {
+    pub fn rests(exits: &[Exit], circle: u32) -> bool {
         let mut out = exits.iter().filter(|exit| exit.from == circle).peekable();
         circle == REST
             || out.peek().is_some()
@@ -110,11 +113,13 @@ pub(crate) mod testing {
     }
 
     /// Runs `check` on this thread as it is with the switch on.
+    #[cfg(test)]
     pub(crate) fn switched_on<T>(check: impl FnOnce() -> T) -> T {
         DecidedBy::Rules.while_it_decides(check)
     }
 
     /// Runs `check` on this thread as it is with the switch off.
+    #[cfg(test)]
     pub(crate) fn switched_off<T>(check: impl FnOnce() -> T) -> T {
         DecidedBy::Coordinator.while_it_decides(check)
     }

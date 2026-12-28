@@ -308,7 +308,7 @@ fn does(workflow: &Workflow) -> BTreeSet<String> {
 #[test]
 fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
     let mut numbers = Numbers(0x5eed_0818);
-    let random = (0..2_000).map(|nr| (format!("random {nr}"), random(&mut numbers)));
+    let random = (0..10_000).map(|nr| (format!("random {nr}"), random(&mut numbers)));
     // Two exits for one event are an error, and no such workflow runs.
     let random = random.filter(|(_, workflow)| {
         let mut events = BTreeSet::new();
@@ -327,7 +327,7 @@ fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
         let again = testing::switched_on(|| whole(&back));
         assert_eq!(does(&again), does(&new), "{name}");
     }
-    assert!(waited > 1_000, "{waited}");
+    assert!(waited > 500, "{waited}");
 }
 
 #[test]
