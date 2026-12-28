@@ -13,6 +13,7 @@ use crate::workflow::run::{self, Event, Position};
 use crate::workflow::{On, Origin, PiecesOverride, Step};
 
 mod at_random;
+mod completed;
 mod kept;
 
 pub(super) const WORK: &str = "profile_1795300000001";

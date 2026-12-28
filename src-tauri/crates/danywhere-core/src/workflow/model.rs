@@ -5,7 +5,7 @@
 //! (`Unknown`), so a workflow a newer app wrote reads, and writes again,
 //! as it was.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -454,6 +454,17 @@ impl Workflow {
             return Err(format!("workflow-newer:{}", workflow.format));
         }
         Ok(workflow)
+    }
+
+    /// The numbers no circle has, and no name is kept for, the next one
+    /// first: after the highest those left out below it.
+    pub fn free_circles(&self) -> impl Iterator<Item = u32> {
+        let mut taken: BTreeSet<u32> = self.circle_numbers().into_iter().collect();
+        taken.extend(self.circle_names.keys());
+        let highest = taken.last().copied().unwrap_or(REST);
+        (highest..=u32::MAX)
+            .chain(REST..highest)
+            .filter(move |circle| !taken.contains(circle))
     }
 
     /// Rest and every circle an exit leaves or reaches, rest first, the

@@ -1798,6 +1798,8 @@ mod workflow_taken_down;
 
 #[path = "workflow_states_tests.rs"]
 mod workflow_states;
+#[path = "workflow_waiting_tests.rs"]
+mod workflow_waiting;
 
 #[path = "workflow_built_up_tests.rs"]
 mod workflow_built_up;

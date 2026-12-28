@@ -998,13 +998,10 @@ fn circle(
             if let Some(nr) = news.get(&k) {
                 return Ok(*nr);
             }
-            let highest = workflow
-                .circle_numbers()
-                .into_iter()
-                .chain(news.values().copied())
-                .max()
+            let nr = workflow
+                .free_circles()
+                .find(|nr| !news.values().any(|new| new == nr))
                 .unwrap_or(REST);
-            let nr = highest + 1;
             news.insert(k, nr);
             Ok(nr)
         }

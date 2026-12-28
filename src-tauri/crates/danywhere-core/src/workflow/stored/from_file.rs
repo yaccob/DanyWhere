@@ -7,13 +7,13 @@
 use serde_json::Value;
 
 use super::{
-    as_changed, body, changed_form, check_names, lists_own, lossless, on_keys_beside, put_layer,
-    runs, shortcuts_beside, stored_form, switch_own, Making,
+    as_changed, body, changed_form, check_names, lists_make, lists_own, lossless, on_keys_beside,
+    put_layer, runs, shortcuts_beside, stored_form, switch_own, Making,
 };
 use crate::append_text::KeyPlatform;
 use crate::settings::AppSettings;
+use crate::workflow::complete::{circles_of, COMPLETE};
 use crate::workflow::edit::{HOLD_MS_MAX, HOLD_MS_MIN, LIKE, STANDS_FOR};
-use crate::workflow::from_lists::from_lists;
 use crate::workflow::model::{Action, Stored, Workflow, OTHER_KEY};
 
 /// Why a file's workflow isn't the imported profile's.
@@ -75,7 +75,7 @@ pub fn take(
         if own != Some(true) || !follows {
             return Taken::AsHere;
         }
-        let made = from_lists(&values, making.hold_ms, platform, making.library);
+        let made = lists_make(&values, making.hold_ms, platform, making.library);
         let ours = match by_its_switch {
             true => stored_form(&made.workflow, &making.checksum(&values), true),
             false => as_changed(&values, &made, &making),
@@ -169,7 +169,9 @@ fn readable(
 /// Leaves in `workflow` the fields this version knows: what another one
 /// wrote beside them would come in unnamed.
 fn known_fields(workflow: &mut Workflow) {
-    workflow.extra.retain(|name, _| name == STANDS_FOR);
+    workflow.extra.retain(|name, value| {
+        name == STANDS_FOR || name == COMPLETE && circles_of(value).is_some()
+    });
     let of_exits = workflow.exits.iter_mut().filter_map(|e| e.pieces.as_mut());
     for pieces in of_exits.chain([&mut workflow.defaults.pieces]) {
         pieces.extra.clear();
