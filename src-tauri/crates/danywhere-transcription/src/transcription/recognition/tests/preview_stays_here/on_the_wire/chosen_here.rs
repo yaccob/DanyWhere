@@ -24,13 +24,6 @@ fn for_here(model: &str) -> AppSettings {
     settings
 }
 
-impl Wire {
-    /// Bytes of audio and recordings that arrived so far.
-    fn arrived(&self) -> (usize, usize) {
-        (streamed(&self.stub), posted(&self.stub))
-    }
-}
-
 #[test]
 fn a_dictation_with_it_stays_here_and_shows_its_words_here() {
     let wire = Wire::open(&RecordingPreview::default(), &[]);
@@ -170,6 +163,20 @@ fn a_profile_for_this_computer_taken_up_mid_dictation_sends_nothing_more() {
     manager.wait_for_load();
     assert_eq!(manager.holding_engine(), Some(Engine::Server));
     assert_eq!(wire.stop(&here).expect("a text"), RecordingRuns::TEXT);
+    assert_eq!(wire.arrived(), sent);
+}
+
+/// The server reads slower than it is written to: what was on its way when
+/// the dictation ended arrives after that and is no byte of the next one.
+#[test]
+fn what_is_still_on_its_way_at_a_dictations_end_is_not_of_the_next_one() {
+    let wire = Wire::open(&RecordingPreview::default(), &[]);
+    wire.stub.read_slowly(std::time::Duration::from_millis(5));
+    wire.speak(&dictation(ULTRA));
+    assert!(wait_until(|| streamed(&wire.stub) > 0));
+    wire.test.manager.cancel_stream();
+    let sent = wire.arrived();
+    assert_eq!(wire.dictate(&for_here(ULTRA)), NOTHING_SENT);
     assert_eq!(wire.arrived(), sent);
 }
 
