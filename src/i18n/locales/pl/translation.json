@@ -3669,7 +3669,6 @@
         "removeBox": "Usuń pole",
         "removeEffect": "Usuń akcje przy puszczeniu",
         "removalEndless": "Po „{{remove}}” żaden klawisz nie kończy nagrania w {{circle}}.",
-        "changesAlso": "{{keys}} zmienia się też tutaj: {{circles}}.",
         "boxStays": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi.",
         "boxStaysRunning": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi, a nagranie trwa dalej.",
         "doAtRelease": "Zrób coś przy puszczeniu…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "W {{circle}} trwa nagranie, ale po tych akcjach nie. Dlatego klawisz tam nie prowadzi.",
         "recordsNoneThere": "W {{circle}} nic się nie nagrywa, ale po tych akcjach tak. Dlatego klawisz tam nie prowadzi."
+      },
+      "onlyThisKey": {
+        "start": "Start pozostaje na {{keys}}.",
+        "others_zero": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_one": "{{keys}} pozostaje w {{count}} innym polu.",
+        "others_two": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_few": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_many": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_other": "{{keys}} pozostaje w {{count}} innego pola.",
+        "thereToo": "Zmień też tam",
+        "there": "Nie zapisano: w tym stanie {{box}} ma już ten klawisz."
       }
     }
   },

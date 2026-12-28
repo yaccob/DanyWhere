@@ -3669,7 +3669,6 @@
         "removeBox": "Vak verwijderen",
         "removeEffect": "Acties bij het loslaten verwijderen",
         "removalEndless": "Na ‘{{remove}}’ beëindigt geen toets de opname in {{circle}}.",
-        "changesAlso": "{{keys}} verandert hier ook: {{circles}}.",
         "boxStays": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer.",
         "boxStaysRunning": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer en de opname loopt door.",
         "doAtRelease": "Iets doen bij het loslaten…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "In {{circle}} loopt een opname, maar na deze acties niet. Daarom leidt de toets daar niet heen.",
         "recordsNoneThere": "In {{circle}} wordt niets opgenomen, maar na deze acties wel. Daarom leidt de toets daar niet heen."
+      },
+      "onlyThisKey": {
+        "start": "De start blijft op {{keys}}.",
+        "others_zero": "{{keys}} blijft op {{count}} andere vakken.",
+        "others_one": "{{keys}} blijft op {{count}} ander vak.",
+        "others_two": "{{keys}} blijft op {{count}} andere vakken.",
+        "others_few": "{{keys}} blijft op {{count}} andere vakken.",
+        "others_many": "{{keys}} blijft op {{count}} andere vakken.",
+        "others_other": "{{keys}} blijft op {{count}} andere vakken.",
+        "thereToo": "Daar ook wijzigen",
+        "there": "Niet opgeslagen: in deze toestand heeft {{box}} die toets al."
       }
     }
   },

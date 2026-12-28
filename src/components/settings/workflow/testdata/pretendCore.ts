@@ -555,6 +555,38 @@ export const editedBy = (
           exit.keys === one.from ? { ...exit, keys: one.to } : exit,
         );
         return;
+      case "change_key": {
+        const presses = exits.filter(
+          ({ id, on }) => on === "press" && one.exits.includes(id),
+        );
+        if (presses.length !== one.exits.length)
+          throw new Error("The pretended program changes keys at presses only");
+        const moved = new Set(one.exits);
+        // With a press go the hold time and the release of its key.
+        for (const press of presses)
+          for (const exit of exits)
+            if (
+              exit.from === press.to &&
+              (exit.on === "release" || exit.on === "time") &&
+              same(exit.keys ?? "", press.keys ?? "")
+            )
+              moved.add(exit.id);
+        const beside = exits.some(
+          (exit) =>
+            exit.on === "press" &&
+            !moved.has(exit.id) &&
+            presses.some(
+              ({ to, keys }) =>
+                to === exit.to && same(keys ?? "", exit.keys ?? ""),
+            ),
+        );
+        if (beside)
+          throw new Error("The pretended program makes no state for a key");
+        exits = exits.map((exit) =>
+          moved.has(exit.id) ? { ...exit, keys: one.keys } : exit,
+        );
+        return;
+      }
       default:
         throw new Error(`The pretended program knows no ${one.op}`);
     }
@@ -676,6 +708,24 @@ export const toldOf = (
   return isAny(left) || isAny(by_command)
     ? { kind: "removed_with", ...left, by_command }
     : { kind: "changed" };
+};
+
+/** Where the key of the box `edit` put on another still is: the presses alone
+ * (`page.rs`, `Stays`). Nothing where there is none. */
+export const staysAfter = (workflow: Pretended, edit: WorkflowEdit) => {
+  if (edit.op !== "change_key") return undefined;
+  const { keys } = workflow.exits.find(({ id }) => edit.exits.includes(id))!;
+  const exits = workflow.exits
+    .filter(
+      (exit) =>
+        exit.on === "press" &&
+        exit.keys === keys &&
+        !edit.exits.includes(exit.id),
+    )
+    .map(({ id }) => id);
+  if (!exits.length || keys === null) return undefined;
+  const there_too = { op: "rename_key", from: keys, to: edit.keys };
+  return { keys, exits, moved: edit.exits, there_too: there_too as never };
 };
 
 /** What the program foresees of `edit`: refused with a code, or what goes

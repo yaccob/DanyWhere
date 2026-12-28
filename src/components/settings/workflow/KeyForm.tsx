@@ -43,8 +43,6 @@ export const KeyForm: React.FC<{
   taken: boolean;
   os: OSType;
   onCapturing: (capturing: boolean) => void;
-  /** What a change of the key does beside, said below it. */
-  keyNote?: string | null;
   /** What is to be said of this key alone, and its hold time. */
   notes?: React.ReactNode;
   actions: React.ReactNode;
@@ -62,7 +60,6 @@ export const KeyForm: React.FC<{
   taken,
   os,
   onCapturing,
-  keyNote = null,
   notes,
   actions,
   leads,
@@ -125,11 +122,6 @@ export const KeyForm: React.FC<{
           />
         )}
       </FormRow>
-      {keyNote && (
-        <p className="text-ink-2" data-testid="key-changes-also">
-          {keyNote}
-        </p>
-      )}
       <FormRow label={t("settings.workflow.edit.event")}>
         <Dropdown
           ariaLabel={t("settings.workflow.edit.event")}

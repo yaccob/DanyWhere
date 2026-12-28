@@ -3669,7 +3669,6 @@
         "removeBox": "Elimina el requadre",
         "removeEffect": "Elimina les accions en deixar anar",
         "removalEndless": "Després de «{{remove}}», cap tecla acaba la gravació en {{circle}}.",
-        "changesAlso": "{{keys}} canvia també aquí: {{circles}}.",
         "boxStays": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res.",
         "boxStaysRunning": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res, i la gravació continua.",
         "doAtRelease": "Fes alguna cosa en deixar anar…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "A {{circle}} hi ha una gravació en curs, però no després d'aquestes accions. Per això la tecla no hi porta.",
         "recordsNoneThere": "A {{circle}} no es grava res, però després d'aquestes accions sí. Per això la tecla no hi porta."
+      },
+      "onlyThisKey": {
+        "start": "L’inici continua amb {{keys}}.",
+        "others_zero": "{{keys}} continua en {{count}} requadres més.",
+        "others_one": "{{keys}} continua en {{count}} requadre més.",
+        "others_two": "{{keys}} continua en {{count}} requadres més.",
+        "others_few": "{{keys}} continua en {{count}} requadres més.",
+        "others_many": "{{keys}} continua en {{count}} requadres més.",
+        "others_other": "{{keys}} continua en {{count}} requadres més.",
+        "thereToo": "Canvia-ho també allà",
+        "there": "No desat: en aquest estat, {{box}} ja té aquesta tecla."
       }
     }
   },

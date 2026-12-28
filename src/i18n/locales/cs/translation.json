@@ -3669,7 +3669,6 @@
         "removeBox": "Odebrat pole",
         "removeEffect": "Odebrat akce při puštění",
         "removalEndless": "Po „{{remove}}“ žádná klávesa neukončí nahrávání {{circle}}.",
-        "changesAlso": "{{keys}} se změní i tady: {{circles}}.",
         "boxStays": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá.",
         "boxStaysRunning": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá a nahrávání běží dál.",
         "doAtRelease": "Udělat něco při puštění…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "V {{circle}} běží nahrávání, po těchto akcích ale ne. Klávesa tam proto nevede.",
         "recordsNoneThere": "V {{circle}} se nic nenahrává, po těchto akcích ale ano. Klávesa tam proto nevede."
+      },
+      "onlyThisKey": {
+        "start": "Začátek zůstává na {{keys}}.",
+        "others_zero": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_one": "{{keys}} zůstává u {{count}} dalšího pole.",
+        "others_two": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_few": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_many": "{{keys}} zůstává u {{count}} dalšího pole.",
+        "others_other": "{{keys}} zůstává u {{count}} dalších polí.",
+        "thereToo": "Změnit i tam",
+        "there": "Neuloženo: v tomto stavu už tuto klávesu má {{box}}."
       }
     }
   },

@@ -3669,7 +3669,6 @@
         "removeBox": "四角を削除",
         "removeEffect": "離したときのアクションを削除",
         "removalEndless": "「{{remove}}」の後は、{{circle}}の録音を終えるキーがなくなります。",
-        "changesAlso": "{{keys}} はここでも変わります：{{circles}}。",
         "boxStays": "「{{remove}}」を押しても四角は残ります。キーを離す操作は必ず図に描かれるためです。その後、この四角は何もしません。",
         "boxStaysRunning": "「{{remove}}」を押しても四角は残ります。キーを離す操作は必ず図に描かれるためです。その後、この四角は何もせず、録音は続きます。",
         "doAtRelease": "離したときの動作を追加…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "{{circle}}では録音中ですが、これらの動作の後は録音中ではありません。そのためキーはそこへ進みません。",
         "recordsNoneThere": "{{circle}}では録音しませんが、これらの動作の後は録音中です。そのためキーはそこへ進みません。"
+      },
+      "onlyThisKey": {
+        "start": "開始は {{keys}} のままです。",
+        "others_zero": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_one": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_two": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_few": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_many": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_other": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "thereToo": "そこも変更",
+        "there": "保存されませんでした: この状態では {{box}} がすでにそのキーを使っています。"
       }
     }
   },

@@ -22,6 +22,7 @@ import {
   NOTHING_YET,
   viewOf,
   type Pretended,
+  staysAfter,
 } from "./testdata/pretendCore";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -56,6 +57,7 @@ const made = (ways: Way[]): Pretended => {
 const ENDS = "stop_recording recognize post_process history insert send_key";
 /** ⌥ Space into state 2; there the space bar tapped starts a recording and,
  * tapped again, ends it. */
+const THERE_TOO = "Change There Too";
 const PLAN = made([
   [0, "press", "alt+space", 1],
   [1, "release", "alt+space", 2],
@@ -93,6 +95,7 @@ const show = async (workflow: Pretended) => {
     return ok({
       told: { kind: "changed" as const },
       undo: { back: was } as never,
+      stays: staysAfter(was, edit as unknown as WorkflowEdit),
     });
   });
   await renderPage(<WorkflowSettings />, {
@@ -242,44 +245,32 @@ test("what a new key is to do at its release is there again once it is only pres
   expect(doesNow()).toBe(late);
 });
 
-test("changing a key says in which other states it changes too, and does", async () => {
+test("another key goes to the box one clicked alone; the page says where the old one stays, and one press takes it there too", async () => {
   await show(PLAN);
   await openBox("press Space", 1);
-  expect(screen.getByTestId("key-changes-also").textContent).toBe(
-    "Space changes here too: state 2.",
-  );
   await press(button(/^Change Key/));
   await pressKeys("F8");
   await settle();
-  expect(ways().some((way) => way.includes(" space "))).toBe(false);
-  expect(ways().filter((way) => way.includes("press f8")).length).toBe(2);
+  const on = (way: string) => ways().filter((one) => one.includes(way)).length;
+  const pressed = () => [on("press f8"), on("press space")];
+  expect(pressed()).toEqual([1, 1]);
+  expect([on("release f8"), on("release space")]).toEqual([1, 1]);
+  const said = () => screen.getByTestId("workflow-message").textContent;
+  expect(said()).toBe("Saved. Space stays on 1 other box.");
   expect(rawTextIn()).toEqual([]);
+  await press(screen.getByRole("button", { name: THERE_TOO }));
+  await settle();
+  expect([...pressed(), on("release space")]).toEqual([2, 0, 0]);
+  expect(said()).toBe("Saved.");
+  expect(screen.queryByRole("button", { name: THERE_TOO }) === null).toBe(true);
+  // Each of the two is one step for Undo.
+  await undo();
+  expect(pressed()).toEqual([1, 1]);
+  await undo();
+  expect(pressed()).toEqual([0, 2]);
 });
 
-test("of many states only the first are named", async () => {
-  const keys = ["f1", "f2", "f3", "f4", "f5", "f6"];
-  await show(
-    made([
-      [0, "press", "f9", 1],
-      [1, "release", "f9", 0],
-      ...keys.flatMap((key, i): Way[] => [
-        [0, "press", key, 10 + i],
-        [10 + i, "release", key, 20 + i],
-        [20 + i, "press", "f9", 30 + i],
-        [30 + i, "release", "f9", 0],
-        // Else the five do the same and are one circle.
-        [20 + i, "press", `f1${i}`, 40 + i],
-        [40 + i, "release", `f1${i}`, 0],
-      ]),
-    ]),
-  );
-  await openBox("press F9");
-  expect(screen.getByTestId("key-changes-also").textContent).toMatch(
-    /^F9 changes here too: (state \d+, ){5}…\.$/,
-  );
-});
-
-test("a key that is nowhere else says nothing of that", async () => {
+test("a key that is nowhere else is said to stay nowhere", async () => {
   await show(
     made([
       [0, "press", "f9", 1],
@@ -289,7 +280,12 @@ test("a key that is nowhere else says nothing of that", async () => {
     ]),
   );
   await openBox("press F9");
-  expect(screen.queryByTestId("key-changes-also") === null).toBe(true);
+  await press(button(/^Change Key/));
+  await pressKeys("F7");
+  await settle();
+  expect(ways().filter((way) => way.includes("f7")).length).toBe(2);
+  expect(screen.getByTestId("workflow-message").textContent).toBe("Saved.");
+  expect(screen.queryByRole("button", { name: THERE_TOO }) === null).toBe(true);
 });
 
 test("a key led where no key leads out of any more: said before, kept, and Undo brings it back", async () => {

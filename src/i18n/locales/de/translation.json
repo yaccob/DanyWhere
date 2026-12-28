@@ -3669,7 +3669,6 @@
         "removeBox": "Kasten entfernen",
         "removeEffect": "Aktionen beim Loslassen entfernen",
         "removalEndless": "Nach „{{remove}}“ beendet keine Taste mehr die Aufnahme in {{circle}}.",
-        "changesAlso": "{{keys}} ändert sich damit auch hier: {{circles}}.",
         "boxStays": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr.",
         "boxStaysRunning": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr, und die Aufnahme läuft weiter.",
         "doAtRelease": "Beim Loslassen etwas tun …",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "In {{circle}} läuft eine Aufnahme, nach diesen Aktionen aber keine. Deshalb führt die Taste nicht dorthin.",
         "recordsNoneThere": "In {{circle}} läuft keine Aufnahme, nach diesen Aktionen aber schon. Deshalb führt die Taste nicht dorthin."
+      },
+      "onlyThisKey": {
+        "start": "Der Start bleibt auf {{keys}}.",
+        "others_zero": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_one": "An {{count}} anderen Kasten bleibt {{keys}}.",
+        "others_two": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_few": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_many": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_other": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "thereToo": "Dort auch ändern",
+        "there": "Nicht gespeichert: In diesem Zustand hat {{box}} die Taste schon."
       }
     }
   },

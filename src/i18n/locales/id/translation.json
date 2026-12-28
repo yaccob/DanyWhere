@@ -3669,7 +3669,6 @@
         "removeBox": "Hapus Kotak",
         "removeEffect": "Hapus Tindakan saat Dilepas",
         "removalEndless": "Setelah \"{{remove}}\", tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
-        "changesAlso": "{{keys}} juga berubah di sini: {{circles}}.",
         "boxStays": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa.",
         "boxStaysRunning": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa, dan rekaman berlanjut.",
         "doAtRelease": "Lakukan Sesuatu saat Dilepas…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "Rekaman berjalan di {{circle}}, tetapi tidak setelah tindakan ini. Karena itu tombol tidak menuju ke sana.",
         "recordsNoneThere": "Tidak ada yang direkam di {{circle}}, tetapi setelah tindakan ini ada. Karena itu tombol tidak menuju ke sana."
+      },
+      "onlyThisKey": {
+        "start": "Awal tetap memakai {{keys}}.",
+        "others_zero": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_one": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_two": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_few": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_many": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "others_other": "{{keys}} tetap ada di {{count}} kotak lain.",
+        "thereToo": "Ubah Juga di Sana",
+        "there": "Tidak disimpan: dalam keadaan ini, {{box}} sudah memakai tombol itu."
       }
     }
   },

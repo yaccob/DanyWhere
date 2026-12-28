@@ -3669,7 +3669,6 @@
         "removeBox": "Remove Box",
         "removeEffect": "Remove Actions at the Release",
         "removalEndless": "After “{{remove}}” no key ends the recording in {{circle}}.",
-        "changesAlso": "{{keys}} changes here too: {{circles}}.",
         "boxStays": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then.",
         "boxStaysRunning": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
         "doAtRelease": "Do Something at the Release…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "A recording runs in {{circle}}, but not after these actions. So the key doesn't lead there.",
         "recordsNoneThere": "Nothing is recorded in {{circle}}, but after these actions a recording runs. So the key doesn't lead there."
+      },
+      "onlyThisKey": {
+        "start": "The start stays on {{keys}}.",
+        "others_zero": "{{keys}} stays on {{count}} other boxes.",
+        "others_one": "{{keys}} stays on {{count}} other box.",
+        "others_two": "{{keys}} stays on {{count}} other boxes.",
+        "others_few": "{{keys}} stays on {{count}} other boxes.",
+        "others_many": "{{keys}} stays on {{count}} other boxes.",
+        "others_other": "{{keys}} stays on {{count}} other boxes.",
+        "thereToo": "Change There Too",
+        "there": "Not saved: in this state, {{box}} already has that key."
       }
     }
   },

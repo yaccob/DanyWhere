@@ -21,6 +21,7 @@ export type WorkflowTarget = { circle: number } | { new: number };
 export type WorkflowEdit =
   | { op: "set_event"; exit: string; on: string; keys: string | null }
   | { op: "rename_key"; from: string; to: string }
+  | { op: "change_key"; exits: string[]; keys: string }
   | { op: "set_target"; exit: string; to: WorkflowTarget }
   | {
       op: "add_exit";
@@ -86,7 +87,8 @@ const camel = (kind: string) =>
 
 /** The sentence for a refusal's code (`edit.rs`, `stored.rs`), under
  * `settings.workflow.refused`: by its kind, the code's part before `:`;
- * a profile a code names after `@` by `layerName`. `inDefaults`: the change
+ * a profile a code names after `@` by `layerName`, an exit by `named`.
+ * `inDefaults`: the change
  * was one of the defaults, so the sentence speaks of no profile. */
 export const refusalSentence = (
   code: string,
@@ -94,6 +96,7 @@ export const refusalSentence = (
   inDefaults: boolean,
   os: OSType,
   layerName: LayerName = storeLayerName(t),
+  named: (ids: string[]) => string[] = () => [],
 ): string => {
   const kind = code.split(":")[0];
   const rest = code.split(":").slice(1).join(":");
@@ -120,6 +123,14 @@ export const refusalSentence = (
       return profile
         ? r("keyOfProfileShortcut", { name, profile })
         : r("keyOfShortcut", { name });
+    }
+    case "key-in-state": {
+      const [box] = named([rest]);
+      return box
+        ? t("settings.workflow.onlyThisKey.there", {
+            box: t("settings.workflow.possible.quoted", { text: box }),
+          })
+        : r("breaks.keyTwice");
     }
     case "end-not-on-linux":
       // The core says it on Linux alone, so the key is written as there.
@@ -242,4 +253,21 @@ export const toldSentence = (
   // Chinese and Japanese set no space behind a full stop.
   const all = text.filter(Boolean).join(" ").replace(/。 /g, "。");
   return { text: all, end };
+};
+
+/** What the page says beside it where one box got another key and `where` is
+ * still on its old one, `keys`. */
+export const staysSentence = (
+  where: { boxes: number; isStart: boolean },
+  keys: string,
+  t: T,
+  os: OSType,
+): string => {
+  const key = formatKeyCombination(keys, os, t);
+  return where.isStart
+    ? t("settings.workflow.onlyThisKey.start", { keys: key })
+    : t("settings.workflow.onlyThisKey.others", {
+        count: where.boxes,
+        keys: key,
+      });
 };

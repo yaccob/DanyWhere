@@ -3669,7 +3669,6 @@
         "removeBox": "상자 제거",
         "removeEffect": "뗄 때의 동작 제거",
         "removalEndless": "'{{remove}}' 뒤에는 {{circle}}에서 녹음을 끝내는 키가 없습니다.",
-        "changesAlso": "{{keys}}: 여기에서도 바뀝니다: {{circles}}.",
         "boxStays": "'{{remove}}'를 눌러도 상자는 남습니다. 키를 떼는 동작은 항상 그려지기 때문입니다. 그 뒤에는 아무 동작도 하지 않습니다.",
         "boxStaysRunning": "'{{remove}}'를 눌러도 상자는 남습니다. 키를 떼는 동작은 항상 그려지기 때문입니다. 그 뒤에는 아무 동작도 하지 않으며 녹음은 계속됩니다.",
         "doAtRelease": "뗄 때 동작 추가…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "{{circle}}에서는 녹음이 진행 중이지만 이 동작들 뒤에는 그렇지 않습니다. 그래서 키가 그곳으로 이어지지 않습니다.",
         "recordsNoneThere": "{{circle}}에서는 녹음하지 않지만 이 동작들 뒤에는 녹음이 진행됩니다. 그래서 키가 그곳으로 이어지지 않습니다."
+      },
+      "onlyThisKey": {
+        "start": "시작은 계속 {{keys}}입니다.",
+        "others_zero": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_one": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_two": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_few": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_many": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_other": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "thereToo": "거기도 바꾸기",
+        "there": "저장하지 않음: 이 상태에서는 {{box}}에서 이미 그 키를 씁니다."
       }
     }
   },

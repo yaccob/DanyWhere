@@ -73,7 +73,7 @@ test("the state whose last box is gone is one", () => {
 });
 
 test("and so is each that only leads on to one, a recording too", () => {
-  const shown = without(4, "w2");
+  const shown = without(5, "w2");
   const letter = target(shown, "w3");
   expect(dead(shown.view)).toEqual([
     `${own(shown)}`,
@@ -219,7 +219,7 @@ test("a state that has a way back proposes a new state as before", async () => {
 });
 
 test("of several each press goes on to the next, and round again", async () => {
-  await show(without(4, "w2"));
+  await show(without(5, "w2"));
   expect(marks()).toBe(3);
   expect(line().textContent).toBe("No key leads back to rest from 3 states.");
   const went: string[] = [];
@@ -244,7 +244,7 @@ test("the sentence of where one stands says it to a screen reader alone, once, a
 });
 
 test("a recording no key ends keeps its own sentence, said in no note beside the line", async () => {
-  const shown = without(4, "w4");
+  const shown = without(5, "w4");
   const letter = target(shown, "w3");
   expect(dead(shown.view)).toEqual([`${letter} t`, `${letter}`]);
   shown.view.without_end = shown.view.no_way_to_rest.map(({ state }) => ({
@@ -554,7 +554,7 @@ test("the triangle lies in the picture, at its circle, on no number, name, line,
   for (const { view, editing } of [
     ...STATES,
     without(1, "w2"),
-    without(4, "w2"),
+    without(5, "w2"),
   ]) {
     const names = editing.circle_names;
     const drawn = await drawView(
@@ -607,7 +607,7 @@ test("the plus and the triangle of a circle share no place, at any size", async 
   for (const { view, editing } of [
     ...STATES,
     without(1, "w2"),
-    without(4, "w2"),
+    without(5, "w2"),
     tapped(),
   ]) {
     const drawn = await drawView(

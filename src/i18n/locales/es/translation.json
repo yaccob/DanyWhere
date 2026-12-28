@@ -3669,7 +3669,6 @@
         "removeBox": "Quitar recuadro",
         "removeEffect": "Quitar las acciones al soltar",
         "removalEndless": "Después de «{{remove}}», ninguna tecla termina la grabación en {{circle}}.",
-        "changesAlso": "{{keys}} cambia también aquí: {{circles}}.",
         "boxStays": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada.",
         "boxStaysRunning": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada y la grabación continúa.",
         "doAtRelease": "Hacer algo al soltar…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "En {{circle}} hay una grabación en curso, pero no después de estas acciones. Por eso la tecla no lleva allí.",
         "recordsNoneThere": "En {{circle}} no se graba nada, pero después de estas acciones sí. Por eso la tecla no lleva allí."
+      },
+      "onlyThisKey": {
+        "start": "El inicio sigue con {{keys}}.",
+        "others_zero": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_one": "{{keys}} sigue en {{count}} recuadro más.",
+        "others_two": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_few": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_many": "{{keys}} sigue en otros {{count}} de recuadros.",
+        "others_other": "{{keys}} sigue en otros {{count}} recuadros.",
+        "thereToo": "Cambiar también allí",
+        "there": "No guardado: en este estado, {{box}} ya tiene esa tecla."
       }
     }
   },

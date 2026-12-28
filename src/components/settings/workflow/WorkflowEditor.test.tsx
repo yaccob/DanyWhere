@@ -299,7 +299,7 @@ describe("changing the workflow", () => {
     expect(edit).toContain('"to":{"circle":');
   });
 
-  test("a key is changed with the keys pressed, in every exit that has it", async () => {
+  test("a key is changed with the keys pressed, at that box alone", async () => {
     await show();
     await chooseEndInList();
     const panel = screen.getByTestId("workflow-box");
@@ -307,9 +307,10 @@ describe("changing the workflow", () => {
     const before = button.getAttribute("aria-label");
     await press(button);
     await pressKeys("ControlLeft", "KeyE");
-    const edit = lastEdit()[1] as { op: string; from: string; to: string };
-    expect(edit.op).toBe("rename_key");
-    expect(edit.to).toBe("ctrl+e");
+    const edit = lastEdit()[1] as { op: string; exits: string[]; keys: string };
+    expect(edit.op).toBe("change_key");
+    expect(edit.exits.length).toBe(1);
+    expect(edit.keys).toBe("ctrl+e");
     expect(before).toContain("Space");
   });
 
@@ -322,7 +323,7 @@ describe("changing the workflow", () => {
     const panel = screen.getByTestId("workflow-box");
     await press(within(panel).getByRole("button", { name: /^Change Key: / }));
     await pressKeys("ControlLeft", "ShiftLeft", "KeyV");
-    expect((lastEdit()[1] as { op: string }).op).toBe("rename_key");
+    expect((lastEdit()[1] as { op: string }).op).toBe("change_key");
     expect(message()).toBe(
       "Not saved: that key belongs to the shortcut “Paste Last Transcript”; one press would set off both.",
     );
@@ -760,6 +761,7 @@ describe("the sentences", () => {
       ["delivery-not-carried-out:x3", /can't deliver the text/],
       ["end-steps-differ:x3", /Change them alike/],
       ["exit-not-found:x3", /isn't there any more/],
+      ["key-in-state:x3", /two things in one state/],
       ["circle-not-found:9", /isn't there any more/],
       ["not-editable", /newer DanyWhere/],
       ["entries-not-back:list", /couldn't bring back/],

@@ -90,14 +90,17 @@ impl Page {
     /// The circle the key that switches leads to, and its two boxes.
     fn state(&self) -> Option<(u32, String, String)> {
         let page = self.reads();
-        let switch = page.exits.iter().find(|exit| {
+        // There and back may be on two keys.
+        let is_a_switch = |exit: &EditableExit| {
             let keys = exit.keys.as_deref();
-            exit.from == REST && matches!(keys, Some("ctrl+f9" | "ctrl+f8"))
-        })?;
+            matches!(keys, Some("ctrl+f9" | "ctrl+f8"))
+        };
+        let mut at_rest = page.exits.iter().filter(|exit| exit.from == REST);
+        let switch = at_rest.find(|exit| is_a_switch(exit))?;
         let back = page
             .exits
             .iter()
-            .find(|exit| exit.from == switch.to && exit.keys == switch.keys)?;
+            .find(|exit| exit.from == switch.to && is_a_switch(exit))?;
         Some((switch.to, switch.id.clone(), back.id.clone()))
     }
 
@@ -237,7 +240,12 @@ fn holds(page: &Page, change: &str, before: &Desk, name: &str) {
     }
     desk.tap(switch);
     assert_eq!(desk.circle(), circle, "{name}");
-    let mut keys = vec![switch.to_string()];
+    // Its key changed at the box at rest alone, the one back is as it was.
+    let back = match change {
+        "another key" => "ctrl+f9",
+        _ => switch,
+    };
+    let mut keys = vec![back.to_string()];
     let later = |what: &str| {
         let names: Vec<_> = changes().into_iter().map(|(name, _)| name).collect();
         let at = |one: &str| names.iter().position(|name| name == one).unwrap();
@@ -268,7 +276,7 @@ fn holds(page: &Page, change: &str, before: &Desk, name: &str) {
         assert_eq!(desk.circle(), REST, "{name}");
         desk.tap(switch);
     }
-    desk.tap(switch);
+    desk.tap(back);
     assert_eq!(desk.circle(), REST, "{name}");
 }
 
@@ -1127,7 +1135,7 @@ fn read_without_a_way_back() {
         circles
     };
     let known = circles(&stored[0]);
-    let mut added = circles(&stored[4]);
+    let mut added = circles(&stored[5]);
     added.retain(|circle| !known.contains(circle));
     let (first, second) = (added[0], added[1]);
     // An exit can be added in the state itself, for one that only leads
@@ -1135,7 +1143,7 @@ fn read_without_a_way_back() {
     for (n, gone, expected) in [
         (1, "w2", vec![((first, 0), Some((first, 0)))]),
         (
-            4,
+            5,
             "w2",
             vec![
                 ((first, 0), Some((first, 0))),
@@ -1144,7 +1152,7 @@ fn read_without_a_way_back() {
             ],
         ),
         (
-            4,
+            5,
             "w4",
             vec![
                 ((second, 1), Some((second, 1))),

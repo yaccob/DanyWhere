@@ -3669,7 +3669,6 @@
         "removeBox": "Ta bort ruta",
         "removeEffect": "Ta bort åtgärder vid släpp",
         "removalEndless": "Efter ”{{remove}}” avslutar ingen tangent inspelningen i {{circle}}.",
-        "changesAlso": "{{keys}} ändras även här: {{circles}}.",
         "boxStays": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer.",
         "boxStaysRunning": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer, och inspelningen fortsätter.",
         "doAtRelease": "Gör något när tangenten släpps …",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "En inspelning pågår i {{circle}}, men inte efter de här åtgärderna. Därför leder tangenten inte dit.",
         "recordsNoneThere": "Inget spelas in i {{circle}}, men efter de här åtgärderna pågår en inspelning. Därför leder tangenten inte dit."
+      },
+      "onlyThisKey": {
+        "start": "Starten ligger kvar på {{keys}}.",
+        "others_zero": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "others_one": "{{keys}} ligger kvar på {{count}} annan ruta.",
+        "others_two": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "others_few": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "others_many": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "others_other": "{{keys}} ligger kvar på {{count}} andra rutor.",
+        "thereToo": "Ändra där också",
+        "there": "Inte sparat: i det här tillståndet har {{box}} redan den tangenten."
       }
     }
   },

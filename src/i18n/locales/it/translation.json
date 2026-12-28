@@ -3669,7 +3669,6 @@
         "removeBox": "Rimuovi riquadro",
         "removeEffect": "Rimuovi le azioni al rilascio",
         "removalEndless": "Dopo «{{remove}}» nessun tasto termina la registrazione {{circle}}.",
-        "changesAlso": "{{keys}} cambia anche qui: {{circles}}.",
         "boxStays": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla.",
         "boxStaysRunning": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla e la registrazione continua.",
         "doAtRelease": "Fai qualcosa al rilascio…",
@@ -3687,6 +3686,17 @@
         },
         "recordsThere": "In {{circle}} è in corso una registrazione, ma non dopo queste azioni. Per questo il tasto non porta lì.",
         "recordsNoneThere": "In {{circle}} non si registra nulla, ma dopo queste azioni sì. Per questo il tasto non porta lì."
+      },
+      "onlyThisKey": {
+        "start": "L’avvio resta su {{keys}}.",
+        "others_zero": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_one": "{{keys}} resta su {{count}} altro riquadro.",
+        "others_two": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_few": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_many": "{{keys}} resta su altri {{count}} di riquadri.",
+        "others_other": "{{keys}} resta su altri {{count}} riquadri.",
+        "thereToo": "Cambia anche lì",
+        "there": "Non salvato: in questo stato {{box}} ha già quel tasto."
       }
     }
   },
