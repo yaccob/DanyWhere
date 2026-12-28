@@ -11,7 +11,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::*;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
-use crate::workflow::keys::same_key;
 use crate::workflow::model::{Exit, OTHER_KEY};
 
 /// Every row of so many events is played, fewer in a large workflow, where
@@ -240,24 +239,12 @@ fn first_difference(
             if did.taken.iter().any(|exit| removed.contains(exit)) {
                 continue;
             }
-            let mut does = other.step(&place, &event, at);
+            let does = other.step(&place, &event, at);
             // A circle whose only exits left are releases lets go of its keys
             // for a press it has no exit for (`waits_for_releases_only`).
             let its_own = |exit: &Exit| removed.contains(&exit.id) && exit.from == place.state;
             if does.let_go != did.let_go && before.exits.iter().any(its_own) {
                 continue;
-            }
-            // A key a state ignores belongs to the app in front once no box
-            // does anything with it any more.
-            let presses_it = |exit: &Exit| {
-                let keys = exit.keys.as_deref().unwrap_or_default();
-                let pressed =
-                    matches!(&event, Happening::Press(pressed) if same_key(pressed, keys));
-                exit.on == On::Press && removed.contains(&exit.id) && pressed
-            };
-            let ignored = did.acts.is_empty() && did.place.state == place.state;
-            if ignored && does.to_app && before.exits.iter().any(presses_it) {
-                does.to_app = did.to_app;
             }
             // Where a cancel leads goes by the releases of the circle the
             // recording began in, and one of those is gone.
@@ -343,14 +330,7 @@ fn went_too_far(before: &Workflow, after: &Workflow, went: &[&Exit]) -> Vec<Stri
 /// that has to hold; what doesn't goes to `found`. The page after it.
 fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -> Option<Page> {
     let mut next = page.copy();
-    let waiting = page.waiting();
-    // A change is made to the workflow without what only waits for the keys of
-    // an end, which goes and comes with it; but not one of the waiting itself.
-    let as_changed = |workflow: Workflow| match exits.iter().any(|id| waiting.contains(*id)) {
-        true => workflow,
-        false => older(&workflow),
-    };
-    let before = as_changed(page.workflow());
+    let before = page.workflow();
     let what = format!("{what}, without {exits:?}");
     let mut say = |text: String| found.push(format!("{what}: {text}"));
     let done = match next.make(&removal(exits)) {
@@ -360,7 +340,7 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
             return None;
         }
     };
-    let after = as_changed(next.workflow());
+    let after = next.workflow();
     let removed: HashSet<String> = exits.iter().map(|exit| exit.to_string()).collect();
     if !next.reads().runs {
         say("doesn't run".to_string());
@@ -411,9 +391,7 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     if !new.is_empty() {
         say(format!("shown and never before: {new:?}"));
     }
-    let stored = next.workflow().exits;
-    let is_stored = |id: &String| stored.iter().any(|exit| exit.id == *id);
-    if let Some(unknown) = drawn.iter().find(|id| !is_stored(id)) {
+    if let Some(unknown) = drawn.iter().find(|id| !left(id)) {
         say(format!("shown and not stored: {unknown}"));
     }
     // What goes along could never happen any more.

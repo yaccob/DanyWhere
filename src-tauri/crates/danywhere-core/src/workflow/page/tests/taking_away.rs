@@ -7,7 +7,6 @@ use std::ops::Range;
 
 use super::*;
 use crate::settings::{KeyboardImplementation, SystemFacts};
-use crate::workflow::complete::changing::older;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::{random_values, Numbers};
 use crate::workflow::view::view;
@@ -80,17 +79,6 @@ impl Page {
             }
         }
         values
-    }
-
-    /// The exits that only wait for the keys an end left down to go up:
-    /// part of the box before them, they come and go with it, and nothing is
-    /// told of them.
-    fn waiting(&self) -> BTreeSet<String> {
-        let workflow = self.workflow();
-        let without = older(&workflow);
-        let stays = |id: &String| without.exits.iter().any(|exit| exit.id == *id);
-        let ids = workflow.exits.into_iter().map(|exit| exit.id);
-        ids.filter(|id| !stays(id)).collect()
     }
 
     /// The exits the picture shows.
@@ -473,7 +461,6 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
         let exit = exits[at].clone();
         let what = format!("{what}, {order:?}, {exit:?}");
         let before = page.holds();
-        let waiting = page.waiting();
         let done = page
             .remove(&exit.id)
             .unwrap_or_else(|code| panic!("{what}: refused with {code}"));
@@ -489,8 +476,7 @@ fn down_to_rest(page: &mut Page, order: Order, numbers: &mut Numbers, what: &str
             .map(|one| one.id.clone())
             .filter(|id| *id != exit.id && !left.contains(id) && !of_an_end(id))
             .collect();
-        // What went along is told, but for what only waited.
-        let gone: BTreeSet<String> = gone.difference(&waiting).cloned().collect();
+        // What went along is told.
         let told: BTreeSet<String> = match &done.told {
             Told::RemovedWith { exits, .. } => {
                 exits.iter().filter(|id| !of_an_end(id)).cloned().collect()
