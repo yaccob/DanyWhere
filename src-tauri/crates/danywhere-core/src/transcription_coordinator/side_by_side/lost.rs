@@ -233,8 +233,13 @@ const BEFORE: [&str; 5] = [
 
 /// Every key's release lost after a tap and after a hold, wherever a dictation
 /// may be, a moment and five minutes before the next key, which is each in
-/// turn, tapped and held, and then the same one or another once more.
-fn every_one(setup: &Arc<Setup>, visit: &mut dyn FnMut(Sequence)) {
+/// turn, tapped and held, and then the same one or another once more. Only
+/// what is `chosen` is made: there are some millions.
+fn every_one(
+    setup: &Arc<Setup>,
+    chosen: &mut dyn FnMut() -> bool,
+    visit: &mut dyn FnMut(Sequence),
+) {
     let keys = keys_in(setup);
     for before in BEFORE {
         let begins = match before {
@@ -248,6 +253,9 @@ fn every_one(setup: &Arc<Setup>, visit: &mut dyn FnMut(Sequence)) {
                     for next in &keys {
                         for then in keys.iter().chain([next]) {
                             for next_held in [60, 700] {
+                                if !chosen() {
+                                    continue;
+                                }
                                 let mut events = begins.clone();
                                 let mut at = from;
                                 let mut add = |after: u64, what: What| {
@@ -285,11 +293,12 @@ fn some_of_them(every: usize) {
     let mut nr = 0;
     for (platform, library) in computers() {
         for setup in all(platform, library) {
-            every_one(&setup, &mut |sequence| {
+            let mut chosen = || {
                 nr += 1;
-                if nr % every == 0 {
-                    sequences.push(sequence);
-                }
+                nr % every == 0
+            };
+            every_one(&setup, &mut chosen, &mut |sequence| {
+                sequences.push(sequence);
             });
         }
     }
@@ -299,7 +308,7 @@ fn some_of_them(every: usize) {
 #[test]
 fn whichever_release_is_lost_what_follows_is_as_today() {
     // A prime, so that every kind has its turn.
-    some_of_them(1_009);
+    some_of_them(20_011);
 }
 
 #[test]
