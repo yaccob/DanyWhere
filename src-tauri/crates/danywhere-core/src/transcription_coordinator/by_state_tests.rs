@@ -664,6 +664,61 @@ fn every_way(desk: &Desk, keys: &[String], more: usize, down: &mut Vec<String>, 
     }
 }
 
+// ---- While another app holds the keys ----------------------------------------
+
+/// macOS Secure Input: the fallback registers the state's keys through the
+/// system, none held back, and in a recording a start shortcut of rest too,
+/// its way out where no end key gets through (`key_lock`).
+#[test]
+fn the_fallback_registers_the_state_s_keys_and_the_way_out() {
+    use crate::key_lock::Does;
+    let platform = KeyPlatform::Macos;
+    let settings = factory(platform, KeyboardImplementation::HandyKeys);
+    let settings = with_values(settings, platform, |values| {
+        let first = &mut values.start_keys[0].shortcut;
+        *first = "ctrl+space".to_string();
+    });
+    // T starts and ends in another state; there ⌃Space does nothing.
+    let end = an_end(&settings, platform);
+    let edits = vec![
+        exit(REST_, On::Press, "ctrl+f9", TWO),
+        exit(TWO, On::Press, "ctrl+f9", REST_),
+        doing(
+            exit(TWO, On::Press, "ctrl+t", THREE),
+            &[Action::StartRecording],
+        ),
+        ending(THREE, "ctrl+t", TWO, &end),
+    ];
+    let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+    let mut desk = Desk::locked(&settings).by_rules();
+    desk.tap("ctrl+f9");
+    assert_eq!(desk.keys(), ["ctrl+f9", "ctrl+t"]);
+    desk.tap("ctrl+t");
+    assert!(desk.records());
+    let keys = desk.keys();
+    let has = |keys: &[String], key: &str| keys.iter().any(|one| one == key);
+    assert!(has(&keys, "ctrl+t") && has(&keys, "ctrl+space"), "{keys:?}");
+    assert!(!has(&keys, "ctrl+f9"), "it does nothing there: {keys:?}");
+    // What a lock is told by: only the key that ends this recording.
+    let app = desk.shared.app();
+    let does = Does::by_state(
+        &app.registered,
+        app.standing.keys().expect("the rules say it"),
+    );
+    let start = crate::start_keys::start_binding_id(&settings.start_keys[0].id);
+    let of = |keys: &str| {
+        let mut bindings = app.registered.values();
+        let found = bindings.find(|one| one.current_binding == keys);
+        vec![found.expect("registered").id.clone()]
+    };
+    let way_out = |stopped: &[String]| crate::key_lock::way_out(stopped, &does, &start);
+    assert!(way_out(&of("ctrl+t")));
+    assert!(!way_out(&of("ctrl+space")));
+    drop(app);
+    desk.tap("ctrl+t");
+    assert!(!desk.records());
+}
+
 // ---- A key whose release nobody reports --------------------------------------
 
 /// Which keys the system says are down.
