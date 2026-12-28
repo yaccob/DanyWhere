@@ -188,6 +188,42 @@ fn an_instruction_right_after_a_release_covers_no_other_one() {
     both.finds(7, |one| one.stands.records = Some(Recorded::Secret));
 }
 
+/// A recording that begins without a press of a start key is never meant, nor
+/// one the new flow loses.
+#[test]
+fn a_start_that_is_kept_covers_none_that_begins_by_itself() {
+    let both = Both::showing("34");
+    let numbers = both.numbers();
+    assert!(numbers.contains(&Some("34")), "{numbers:?}");
+    assert!(numbers.iter().all(Option::is_some), "{numbers:?}");
+    let users = &both.sequence.setup;
+    // The same without the start key: nothing asked for it.
+    let words = "0 press return, 700 release return, 1000 press return, 1700 release return, \
+                 2200 press shift+return, 2260 release shift+return, 3000 finished";
+    let other = Both::playing(users, words);
+    assert!(!other.numbers().contains(&Some("34")));
+    other.finds(6, begins);
+    // And with a moment between.
+    let words = words.replace(
+        "2200 press",
+        "1900 press ctrl+space, 1960 release ctrl+space, 2200 press",
+    );
+    let other = Both::playing(users, &words);
+    assert!(!other.numbers().contains(&Some("34")));
+    other.finds(8, |one| {
+        begins(one);
+        one.seen.push(Seen::Dropped);
+    });
+    // A switch at the moment a release is told late.
+    let states = super::setups::and_a_state(users);
+    let words = "0 press return, 700 release return, 1000 press space, 1140 release space, \
+                 1141 press alt+space, 1300 release alt+space, 1500 press shift+space, \
+                 1560 release shift+space, 2500 finished, 3000 press ctrl+space";
+    let numbers = Both::playing(&states, words).numbers();
+    assert!(numbers.contains(&Some("34")), "{numbers:?}");
+    assert!(numbers.iter().all(Option::is_some), "{numbers:?}");
+}
+
 /// 4 has the end key on the key whose release was lost, and no other key.
 #[test]
 fn a_lost_release_covers_only_the_key_it_was_lost_of() {

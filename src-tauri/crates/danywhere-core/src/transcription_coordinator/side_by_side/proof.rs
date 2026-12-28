@@ -996,24 +996,22 @@ fn every_short_sequence_of_the_user_s_keys_comes_out_alike() {
 fn the_user_s_keys_and_another_profile_come_out_alike() {
     let mut compared = Compared::default();
     let comes = |event: &Event| matches!(event.what, What::Profile(Some(_)));
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            let setup = setups::users_and_factory(platform, library);
-            let other = Some(setups::FACTORY.1);
-            let new = New::begin(&setup);
-            every_short(
-                &setup,
-                new,
-                other,
-                3,
-                usize::MAX,
-                &mut |events, today, new| {
-                    if events.iter().any(comes) {
-                        compared.takes("another profile", &setup, events, [today, new]);
-                    }
-                },
-            );
-        }
+    for (platform, library) in computers() {
+        let setup = setups::users_and_factory(platform, library);
+        let other = Some(setups::FACTORY.1);
+        let new = New::begin(&setup);
+        every_short(
+            &setup,
+            new,
+            other,
+            3,
+            usize::MAX,
+            &mut |events, today, new| {
+                if events.iter().any(comes) {
+                    compared.takes("another profile", &setup, events, [today, new]);
+                }
+            },
+        );
     }
     compared.ends("the user's keys and another profile");
 }
