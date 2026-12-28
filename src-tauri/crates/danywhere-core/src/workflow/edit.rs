@@ -265,6 +265,8 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     let pruned_exits = prune(&mut changed);
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
+    let back = matches!(edit, Edit::Replace { .. });
+    super::stored::forget_changed(workflow, &mut changed, back);
     let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
     let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
 

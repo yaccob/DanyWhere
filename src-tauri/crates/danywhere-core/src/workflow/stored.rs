@@ -1753,7 +1753,7 @@ pub use runs::{
 use runs::{readers, Reader};
 pub use start_over::start_over;
 pub use template::{apply_template, hold_as_it_was, undo_template, TemplateUndo};
-pub(in crate::workflow) use told_by_lists::BESIDE_CHOICE;
+pub(in crate::workflow) use told_by_lists::{forget_changed, BESIDE_CHOICE};
 pub use whose::{changed_in, ChangedIn, Whose, WhoseNow};
 
 #[cfg(test)]

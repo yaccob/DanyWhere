@@ -324,15 +324,16 @@ fn a_planned_change_names_each_layer_whose_changed_workflow_it_goes_into() {
 }
 
 /// The page asks about its own layer's starting picture itself; a profile's
-/// changed workflow takes along what the defaults say then.
+/// changed workflow that can't take the defaults' keys keeps its own.
 #[test]
-fn the_defaults_starting_picture_names_a_profile_whose_changed_workflow_takes_it() {
+fn the_defaults_starting_picture_names_a_profile_whose_changed_workflow_keeps_its_keys() {
     let start_over = || PlannedChange::StartOver {
         scope: Scope::Defaults,
     };
     let settings = crate::settings::load(&changed_in(FOLLOWS));
     let replaced = replaced_by(&settings, None, &[start_over()], platform());
-    assert_eq!(layers_of(&replaced), [FOLLOWS]);
+    assert!(replaced.is_empty(), "{replaced:?}");
+    assert_eq!(replaced.holds, [FOLLOWS]);
     let settings = crate::settings::load(&changed_in(DEFAULT_PROFILE_ID));
     let replaced = replaced_by(&settings, None, &[start_over()], platform());
     assert!(layers_of(&replaced).is_empty());
@@ -381,7 +382,7 @@ fn an_end_removed_in_the_defaults_diagram_names_a_profile_whose_changed_workflow
     assert_eq!(layers_of(&replaced), [FOLLOWS]);
 }
 
-/// Values reset in a profile: its mode goes into its changed workflow
+/// Values reset in a profile: its mode concerns its changed workflow
 /// where the defaults' is another, and a value beside the workflow doesn't.
 #[test]
 fn a_reset_in_a_profile_names_it_only_where_its_changed_workflow_takes_it() {
@@ -411,7 +412,9 @@ fn a_reset_in_a_profile_names_it_only_where_its_changed_workflow_takes_it() {
         };
         replaced_by(&settings, None, &[planned], platform())
     };
-    assert_eq!(layers_of(&reset(&["post_process_mode"])), [FOLLOWS]);
+    // The defaults never post-process, and the drawing goes on to a spoken
+    // instruction.
+    assert_eq!(reset(&["post_process_mode"]).blocked, [FOLLOWS]);
     assert!(layers_of(&reset(&["paste_method"])).is_empty());
 }
 
@@ -502,10 +505,15 @@ fn a_setup_nobody_asked_for_leaves_a_changed_workflow() {
     })
     .unwrap();
     let after = crate::settings::load(&memory);
-    let bare = |settings: &AppSettings| {
-        crate::workflow::edit::bare(&workflow_of(&layer(settings, DEFAULT_PROFILE_ID)))
+    // But for the ends that are asked to post-process.
+    let drawn = |settings: &AppSettings| {
+        let mut workflow = workflow_of(&layer(settings, DEFAULT_PROFILE_ID));
+        for exit in &mut workflow.exits {
+            exit.steps.retain(|step| step.action != Action::PostProcess);
+        }
+        crate::workflow::edit::bare(&workflow)
     };
-    assert_eq!(bare(&after), bare(&changed));
+    assert_eq!(drawn(&after), drawn(&changed));
     let set_up = replaced_by(
         &changed,
         None,

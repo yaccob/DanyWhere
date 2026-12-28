@@ -450,7 +450,9 @@ fn back_and_as_it_was(
             let (was, is) = (without_post_processing(was), without_post_processing(is));
             assert_eq!(was, is, "{mode:?}");
         }
-        for exit in &now.workflow.exits {
+        // With the first choice again an end does as it was drawn beside it.
+        let exits = now.workflow.exits.iter().filter(|_| *mode != choices[0]);
+        for exit in exits {
             if matches!(now.origins.get(&exit.id), Some(Origin::Ends(_))) {
                 let does = post_processes(exit);
                 assert!(*mode != Always || does, "{exit:?} doesn't");
@@ -527,6 +529,73 @@ fn a_box_drawn_anew_after_a_choice_stays_as_it_is_drawn_then() {
     let now = runs_drawn(&memory, D);
     let now = now.workflow.exits.iter().find(|other| other.id == exit.id);
     assert_eq!(now.unwrap().steps, steps);
+}
+
+/// What of `workflow`'s boxes is remembered beside a choice.
+fn remembered_at(memory: &MemoryFile, id: &str) -> Vec<String> {
+    let noted = &stored(memory, id)[crate::workflow::stored::BESIDE_CHOICE];
+    let boxes = noted.as_object().into_iter().flatten();
+    boxes.map(|(id, _)| id.clone()).collect()
+}
+
+/// The memory is no second source: it goes with its box, and with another
+/// drawing of it, and neither the run, the checks nor the page read it.
+#[test]
+fn what_is_remembered_goes_with_its_box_and_nothing_but_a_choice_reads_it() {
+    let memory = drawn(D, WithInstructionKey, false);
+    draw_post_processing(&memory, D);
+    set_mode(&memory, D, Never).unwrap();
+    let remembered = remembered_at(&memory, D);
+    assert!(remembered.len() > 1, "setup: {remembered:?}");
+    // Without it everything runs and shows the same.
+    let settings = crate::settings::load(&memory);
+    let mut without = settings.clone();
+    let defaults = without.default_values.as_mut().unwrap();
+    let workflow = defaults.workflow.as_mut().unwrap().as_object_mut();
+    let field = crate::workflow::stored::BESIDE_CHOICE;
+    assert!(workflow.unwrap().remove(field).is_some());
+    let runs = |settings: &AppSettings| {
+        let (made, source) = what_runs(settings, D);
+        (
+            crate::workflow::edit::bare(&made.workflow),
+            made.origins,
+            source,
+        )
+    };
+    assert_eq!(runs(&settings), runs(&without));
+    let view =
+        |settings| crate::workflow::view::view(settings, &Scope::Defaults, platform(), false);
+    assert!(view(&settings) == view(&without));
+
+    // Removed boxes, and one that ends otherwise.
+    let made = runs_drawn(&memory, D);
+    let of = |id: &str| {
+        let mut exits = made
+            .workflow
+            .exits
+            .iter()
+            .filter(|exit| remembered.contains(&exit.id));
+        let exit = exits.find(|exit| made.origins.get(&exit.id) == Some(&ends_with(id)));
+        exit.unwrap().clone()
+    };
+    let (gone, other) = (of("return"), of("shift_space"));
+    change_stored(
+        &memory,
+        D,
+        Edit::RemoveExit {
+            exit: gone.id.clone(),
+        },
+    );
+    let mut steps = other.steps.clone();
+    steps.push(Step::with_key(Action::SendKey, "Tab"));
+    let exit = other.id.clone();
+    change_stored(&memory, D, Edit::SetStepsOfEnd { exit, steps });
+    let left = remembered_at(&memory, D);
+    assert!(!left.contains(&gone.id), "a removed box is remembered");
+    assert!(
+        !left.contains(&other.id),
+        "a box that ends otherwise is remembered"
+    );
 }
 
 // ---- the end shortcuts --------------------------------------------------------

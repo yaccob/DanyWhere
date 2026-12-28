@@ -491,11 +491,13 @@ impl LayerChange<'_> {
     }
 
     /// The undo of the change that is newest in `layer`; `None` where the
-    /// change is none, or leaves something to be kept: a workflow the person
-    /// drew goes with an undo only where that undo put the one before it
-    /// back, never because the lists are what they were.
+    /// change is none, or leaves something to be kept: one no list makes goes
+    /// with an undo that puts no workflow back only where the undone change
+    /// had made it, of the state that is there again (a copy of the defaults',
+    /// with what the change says in it).
     fn taken_back(&self, layer: &mut KeptLayer, left: &Left, here: bool) -> Option<(Whose, bool)> {
-        if self.made != MadeBy::TakenBack || (left.drawn() && !self.put) {
+        let back = layer.before.first().is_some_and(|kept| self.is_now(kept));
+        if self.made != MadeBy::TakenBack || (left.drawn() && !self.put && !back) {
             return None;
         }
         // A profile that follows the defaults again leaves its workflow
@@ -509,7 +511,6 @@ impl LayerChange<'_> {
                 layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
             }
         };
-        let back = layer.before.first().is_some_and(|kept| self.is_now(kept));
         if !back {
             // More changes were taken back than states are kept: what is
             // left was taken back too.
