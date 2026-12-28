@@ -838,6 +838,16 @@ fn planned(id: &str, field: &str, value: Value) -> crate::workflow::planned::Pla
     }
 }
 
+/// The values of layer `id`, and its workflow apart where the lists make it,
+/// whose circles come back under other numbers with a box they had lost: one
+/// a person drew has to come back as it was, numbers and all.
+fn without_lists_numbers(settings: &AppSettings, id: &str) -> (ProfileValues, Value) {
+    let mut values = layer(settings, id);
+    let by_lists = values.workflow.as_ref().is_some_and(lossless);
+    let workflow = by_lists.then(|| values.workflow.take()).flatten();
+    (values, workflow.unwrap_or_default())
+}
+
 /// One undo brings the workflow, the lists and the choice back, wherever the
 /// change was made and whoever it reached.
 #[test]
@@ -882,7 +892,15 @@ fn one_undo_brings_each_of_these_changes_back() {
             .unwrap();
             let after = crate::settings::load(&memory);
             for id in [D, WORK, NEVER, FOLLOWS] {
-                assert!(layer(&after, id) == layer(&before, id), "{field} in {id}");
+                let (is, was) = (
+                    without_lists_numbers(&after, id),
+                    without_lists_numbers(&before, id),
+                );
+                assert!(is.0 == was.0, "{field} in {id}");
+                assert!(
+                    same_workflow(&is.1, &was.1),
+                    "{field}: the workflow of {id}"
+                );
                 let held = |settings: &AppSettings| {
                     let mut profiles = settings.profiles.iter();
                     let profile = profiles.find(|profile| profile.id == id)?;
