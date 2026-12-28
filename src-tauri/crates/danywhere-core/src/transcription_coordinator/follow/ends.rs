@@ -44,7 +44,7 @@ impl Follow {
         }
         let ran = step(&kept.made.workflow, &self.position, Event::Tick, now);
         let due = next_due(&kept.made.workflow, &ran.position)?;
-        Some(self.t0? + Duration::from_millis(due))
+        self.clock.at(due)
     }
 }
 

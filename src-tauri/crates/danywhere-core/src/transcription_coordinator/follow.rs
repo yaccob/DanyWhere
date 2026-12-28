@@ -80,10 +80,6 @@ use crate::workflow::decide::{decisions, Decision};
 use crate::workflow::run::{next_due, step, Event, Position};
 use crate::workflow::{same_state, CircleChange, Drives, Kept, Origin, REST};
 
-/// Before the first moment the run counts from, so that a key's stamp a
-/// little before the first event still counts.
-const BEFORE_FIRST: Duration = Duration::from_secs(3600);
-
 /// One thing a step of the coordinator did, in the words both sides share.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Done {
@@ -110,7 +106,7 @@ pub(super) struct Follow {
     /// doesn't run: the lists' keys end a recording then.
     unrun: Option<Arc<Kept>>,
     position: Position,
-    t0: Option<Instant>,
+    clock: RunClock,
     /// The profile whose keys apply changed since the recording began.
     switched: bool,
     /// Where the run was before the profile changed, in the workflow it
@@ -536,7 +532,7 @@ impl Follow {
                 return None;
             }
         }
-        Some(self.t0? + Duration::from_millis(due))
+        self.clock.at(due)
     }
 
     /// The key whose hold time passes next.
@@ -559,10 +555,7 @@ impl Follow {
     }
 
     fn ms(&mut self, at: Instant) -> u64 {
-        let t0 = *self
-            .t0
-            .get_or_insert_with(|| at.checked_sub(BEFORE_FIRST).unwrap_or(at));
-        at.saturating_duration_since(t0).as_millis() as u64
+        self.clock.ms(at)
     }
 
     fn run(&mut self, event: Event, at: Instant) {

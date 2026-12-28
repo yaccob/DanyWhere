@@ -81,6 +81,10 @@ pub struct Down {
     pub held_back: bool,
     /// Its press or its hold time began the recording that runs.
     pub began: bool,
+    /// That one is drawn to begin secretly, but nobody holds the key back, so
+    /// it shows ([`Place::shows_at_once`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shows: bool,
 }
 
 impl Down {
@@ -94,6 +98,16 @@ impl Down {
 }
 
 impl Place {
+    /// The recording a key just began shows, though it is drawn to begin
+    /// secretly (`held_back` in the rules): another key drops it no more than
+    /// any other one that shows, nor does its own.
+    pub fn shows_at_once(&mut self) {
+        let mut down = self.down.iter_mut();
+        if let Some(down) = down.find(|down| down.began) {
+            down.shows = true;
+        }
+    }
+
     /// Rest, no key down: where every run begins.
     pub fn rest() -> Self {
         Self {
@@ -403,6 +417,7 @@ impl Evaluator {
             held: false,
             held_back: false,
             began: false,
+            shows: false,
             ..down.clone()
         });
         origin.state = self.led_on(origin.stood, &origin.gone);
@@ -633,6 +648,15 @@ impl Evaluator {
         answer.place
     }
 
+    /// What is recorded at `place`: a recording drawn to begin secretly that
+    /// shows ([`Down::shows`]) is one of the text like any other.
+    fn recorded_at(&self, place: &Place) -> Recording {
+        match self.recording(place.state) {
+            Recording::Secret if place.down.iter().any(|down| down.shows) => Recording::Text,
+            recording => recording,
+        }
+    }
+
     /// What the release of each key down at `place` waits for (`bounce`): long
     /// where it ends, drops or cuts the recording, or, of the key that began
     /// it, would once the others are up, and not at all of the key that began
@@ -742,9 +766,9 @@ impl Evaluator {
             if let Some(exit) = self.find_or_defer(answer, &On::Press, find) {
                 return Some(exit);
             }
-            let recording = self.recording(answer.place.state);
+            let recording = self.recorded_at(&answer.place);
             let row = rules().unanswered(event_id(&On::Press), recording, false)?;
-            self.goes_by(answer, row);
+            self.goes_by(answer, row, recording);
             // Where it leads nothing is recorded, so it ends there.
             if row.then != Some(Then::TheEventAgain) || recording == Recording::None {
                 return None;
@@ -803,6 +827,7 @@ impl Evaluator {
                 other,
                 held_back: false,
                 began: false,
+                shows: false,
             });
         }
         self.take_by(answer, exit, &keys);
@@ -905,6 +930,7 @@ impl Evaluator {
             // It isn't the workflow's, or no more.
             return;
         };
+        let recording = self.recorded_at(place);
         let down = place.down.remove(at);
         self.leads_the_origin_on(place, &down);
         let mut ways = self.ways_from(place.state).iter();
@@ -919,10 +945,10 @@ impl Evaluator {
             }
             return;
         }
-        let recording = self.recording(place.state);
         let row = rules().unanswered(event_id(&On::Release), recording, down.began);
         if let Some(row) = row {
-            if self.goes_by(answer, row) && down.began && recording == Recording::Secret {
+            if self.goes_by(answer, row, recording) && down.began && recording == Recording::Secret
+            {
                 answer.passes_on(down.keys);
             }
         }
@@ -942,14 +968,13 @@ impl Evaluator {
             return;
         }
         if let Some(row) = rules().unanswered(id, recording, false) {
-            self.goes_by(answer, row);
+            self.goes_by(answer, row, recording);
         }
     }
 
-    /// What `row` says of an event without an exit; whether it dropped a
-    /// recording.
-    fn goes_by(&self, answer: &mut Answer, row: &Unanswered) -> bool {
-        let recording = self.recording(answer.place.state);
+    /// What `row` says of an event without an exit where `recording` ran;
+    /// whether it dropped that.
+    fn goes_by(&self, answer: &mut Answer, row: &Unanswered, recording: Recording) -> bool {
         answer.drops_the_work = row.drops_the_work();
         let drops = row.recorded(recording) != recording;
         if drops {

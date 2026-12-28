@@ -40,6 +40,11 @@ impl Own {
         Some((keys, since_ms))
     }
 
+    /// It has begun nothing yet, or letting go of a key that is down ends it.
+    pub(super) fn waits_or_is_held(&self) -> bool {
+        self.began.is_none() || self.cut_by.is_some()
+    }
+
     /// The microphone couldn't be cut: it records the text on, and its key
     /// may cut it again.
     pub(super) fn not_cut(&mut self) -> Option<DictationNr> {
@@ -74,6 +79,31 @@ impl ByRules {
             toggle(&ready.kept.made, name)
                 .is_some_and(|toggle| toggle.binding_id == binding_id && Some(&toggle.end) == end)
         })
+    }
+
+    /// A command from outside. Where the profile in front, in which the app
+    /// read it, says otherwise than the workflow the recording is in how it
+    /// ends one, that profile's end counts.
+    pub(super) fn command(
+        &mut self,
+        command: &crate::workflow::commands::Command,
+        effects: &mut Vec<Effect>,
+    ) {
+        let here = self.ready.as_ref().map(|ready| &ready.kept.made);
+        let read_here = here.map(|made| crate::workflow::commands::read(made, command.name));
+        let end = command
+            .end
+            .clone()
+            .filter(|_| read_here.as_ref() != Some(command));
+        let end = end.map(|end| self.end_as_begun(end));
+        let at = effects.len();
+        let happens = Happening::Command(command.name.to_string());
+        self.happens(&happens, self.now_ms, effects);
+        for effect in &mut effects[at..] {
+            if let (Effect::Stop { end: of, .. }, Some(end)) = (effect, &end) {
+                *of = end.clone();
+            }
+        }
     }
 
     /// A press of the field that dictates into itself, or a service's start:
@@ -152,9 +182,18 @@ impl ByRules {
             }
         }
         // The workflow rests meanwhile, but knows what goes up.
-        let Some(keys) = pressed(event).filter(|_| own.began.is_some()) else {
-            return pressed(event).is_some();
+        let Some(keys) = pressed(event) else {
+            return false;
         };
+        if own.began.is_none() {
+            // While it waits, the key that asks for the same start takes it
+            // back, and no other one does anything.
+            let exit = ready.evaluator.pressed_exit(&self.place, keys, |_| false);
+            if exit.and_then(|exit| ready.starts(exit)) == Some(own.binding_id) {
+                self.own = None;
+            }
+            return true;
+        }
         let presses = |exit: &&Exit| {
             let named = exit.keys.as_deref();
             exit.on == On::Press
@@ -178,7 +217,7 @@ impl ByRules {
                 effects.push(Effect::BeginInstruction {
                     binding_id: own.binding_id,
                     instruction_id: id,
-                    pressed_at: self.t0.unwrap_or_else(Instant::now) + Duration::from_millis(at_ms),
+                    pressed_at: self.clock.at(at_ms).unwrap_or_else(Instant::now),
                 });
             }
             return true;

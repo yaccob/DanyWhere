@@ -1967,6 +1967,7 @@ pub use by_rules::decided_by::DecidedBy;
 mod cancel;
 pub use cancel::{clean_up_audio, Cancelling, CleanUp, CleanUpAudio};
 mod classify;
+mod clock;
 use classify::{classify_busy_input, classify_ptt_event, BusyAction, PttAction};
 mod end_key;
 mod external;

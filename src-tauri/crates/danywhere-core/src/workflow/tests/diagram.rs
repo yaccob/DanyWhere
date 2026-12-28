@@ -398,6 +398,7 @@ impl<'w> Rules<'w> {
             other: false,
             held_back: false,
             began: false,
+            shows: false,
         });
         Place {
             state: played.position.circle,

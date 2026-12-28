@@ -166,7 +166,7 @@ impl ByRules {
             keys: keys.to_string(),
             what: What::Up,
         };
-        let now = self.t0? + Duration::from_millis(self.now_ms);
+        let now = self.clock.at(self.now_ms)?;
         carried.extend(run.hear(release.clone(), now));
         if !carried.starts_with(&past.carried) {
             debug!("A release came late, after its key's hold time did something");
