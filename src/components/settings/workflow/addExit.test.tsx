@@ -112,12 +112,12 @@ const pluses = () =>
 const plus = () => document.querySelector("[data-add-exit]")!;
 const field = () => screen.queryByRole("dialog");
 const title = () => field()?.getAttribute("aria-label");
-/** Where the keys are: the button that chooses the new exit's key. */
-const onChooseKey = () =>
+/** Where the keys are: at the first the form asks. */
+const onForm = () =>
   expectSame(
     document.activeElement,
-    within(screen.getByTestId("workflow-add")).getByRole("button", {
-      name: "Choose Key",
+    within(screen.getByTestId("workflow-add")).getByRole("combobox", {
+      name: "Event of the new exit",
     }),
   );
 const edits = () => callsOf("editWorkflow").map(([, edit]) => edit as unknown);
@@ -128,7 +128,7 @@ test("a circle under the pointer has a “+” that names its state, rest too, a
   await pointAt(circle(1));
   expect(pluses()).toEqual(["Add an exit from state 1 · Off"]);
   await pointAt(circle(0));
-  expect(pluses()).toEqual(["Add an exit from state 0"]);
+  expect(pluses()).toEqual(["Add an exit from rest (0)"]);
   const rect = box("press").querySelector("rect")!;
   await point(
     Number(rect.getAttribute("x")) + 4,
@@ -143,7 +143,9 @@ test("every circle of the factory's workflow has one", async () => {
   expect(circles().length).toBe(12);
   for (let n = 0; n < 12; n++) {
     await pointAt(circle(n));
-    expect(pluses()).toEqual([`Add an exit from state ${n}`]);
+    expect(pluses()).toEqual([
+      `Add an exit from ${n ? `state ${n}` : "rest (0)"}`,
+    ]);
   }
 });
 
@@ -184,7 +186,7 @@ for (const [what, open] of [
     await pointAt(circle(1));
     await press(plus());
     expect(title()).toBe("Add an exit from state 1 · Off");
-    onChooseKey();
+    onForm();
     // It says where one stands, and nothing was changed.
     expect(screen.getByTestId("workflow-stand").textContent).toContain(
       "State 1 · Off",
@@ -197,22 +199,22 @@ test("so it does where a recording runs, and at rest", async () => {
   for (const n of [1, 0, 8]) {
     await pointAt(circle(n));
     await press(plus());
-    expect(title()).toBe(`Add an exit from state ${n}`);
-    onChooseKey();
+    expect(title()).toBe(`Add an exit from ${n ? `state ${n}` : "rest (0)"}`);
+    onForm();
   }
 });
 
 test("a click on a circle opens its field as before, the keys not in the form", async () => {
   await showUsers();
   await click(circle(1));
-  expect(title()).toBe("Add an exit from state 1 · Off");
+  expect(title()).toBe("State 1 · Off");
   expect(field()!.contains(document.activeElement)).toBe(false);
 });
 
 test("the keyboard has it: the “+” is at the circle one stands on, N does what it does, and it is no stop of the Tab key", async () => {
   await showUsers();
   await act(async () => frame().focus());
-  expect(pluses()).toEqual(["Add an exit from state 0"]);
+  expect(pluses()).toEqual(["Add an exit from rest (0)"]);
   await key("ArrowRight");
   expect(pluses()).toEqual([]);
   await key("ArrowRight");
@@ -226,7 +228,7 @@ test("the keyboard has it: the “+” is at the circle one stands on, N does wh
   );
   await key("n");
   expect(title()).toBe("Add an exit from state 1 · Off");
-  onChooseKey();
+  onForm();
   // And back to the picture, where one stood.
   await key("Escape");
   expect(field() === null).toBe(true);
@@ -248,7 +250,7 @@ test("the field at a box leads on to a new exit of the state it leads to, and wh
     ]);
     await press(addButtons()[0]);
     expect(title()).toBe("Add an exit from state 1 · Off");
-    onChooseKey();
+    onForm();
     await key("Escape");
     expect(field() === null).toBe(true);
   }
@@ -262,7 +264,7 @@ test("the box of a key going up that is no exit says to add one, and has the but
   await click(box("release"));
   expect(field()!.textContent).toContain("isn't an exit of its own");
   expect(addButtons().map((one) => one.textContent)).toEqual([
-    "Add an exit from state 1",
+    "Add an exit from state 2",
   ]);
 });
 
@@ -279,22 +281,16 @@ test("the user's way: from state 1, ⌥ Space let go of leads to a new state", a
   await pointAt(circle(1));
   await press(plus());
   const form = within(screen.getByTestId("workflow-add"));
-  await press(form.getByRole("button", { name: "Choose Key" }));
-  await pressKeys("AltLeft", "Space");
-  const choose = async (name: string, option: string) => {
-    await press(form.getByRole("combobox", { name }));
-    await press(screen.getByRole("option", { name: option }));
-  };
-  await choose("Event of the new exit", "release");
-  await choose("Where the new exit leads", "a new state");
+  // All of it is proposed: the key is down there.
+  expect(form.getByText("Key: ⌥ Space")).toBeTruthy();
   await press(form.getByRole("button", { name: "Add" }));
   const [edit] = edits().slice(before) as { edits: unknown[] }[];
-  // Of the way back, which goes with it, `StateExitField.test.tsx` has more.
+  // Of the way back, which goes with it, `possibleHere.test.tsx` has more.
   expect(edit.edits[0]).toEqual({
     op: "add_exit",
     from: { circle: 1 },
     on: "release",
-    keys: "option+space",
+    keys: "alt+space",
     to: { new: 0 },
     steps: [],
     like: null,
@@ -363,5 +359,5 @@ test("a name typed in the field is stored when the “+” is pressed from there
   });
   await press(plus());
   expect(JSON.stringify(edits())).toContain('"name":"Quiet"');
-  onChooseKey();
+  onForm();
 });

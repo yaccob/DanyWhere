@@ -1,5 +1,5 @@
 // The name a person gave a circle in the picture (`Drawn.states`, `name`):
-// below its circle, broken into lines, clear of every box and line; without
+// below the one state that is called so, the circle with no key down, broken into lines, clear of every box and line; without
 // one the picture is the one it was, byte for byte; and what runs in a
 // circle a recording's end leads to: nothing. The views are the program's
 // own (`states.json`, a state added, named and used).
@@ -9,6 +9,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import i18next from "i18next";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
+import {
+  NOTHING_YET,
+  viewOf,
+} from "@/components/settings/workflow/testdata/pretendCore";
 import { nameLines } from "./draw";
 import { drawView } from "./drawView";
 import { phasesOf } from "./fromView";
@@ -35,6 +39,30 @@ assert.deepEqual(nameLines("Donaudampfschifffahrtsgesellschaft"), [
   "hrtsgesellschaft",
 ]);
 
+// The picture of nothing but rest is as wide as the words above it.
+const nothing = { ...viewOf(NOTHING_YET), cancel_keys: "escape" };
+for (const lng of ["en", "de"]) {
+  i18next.addResourceBundle(
+    lng,
+    "translation",
+    read(`../../i18n/locales/${lng}/translation.json`),
+  );
+  const { svg, width } = await drawView(
+    nothing,
+    "macos",
+    i18next.getFixedT(lng),
+  );
+  const [title, corner] = [
+    ...svg.matchAll(/<text x="([\d.]+)" y="32(?:\.0)?"[^>]*>([^<]*)</g),
+  ].map(([, x, words]) => ({ x: Number(x), words }));
+  assert.ok(corner.words.length > 0);
+  // Bold type of 18 pixels is wider than 9 for a letter, one of 12 than 5.
+  assert.ok(
+    title.x + title.words.length * 9 < corner.x - corner.words.length * 5,
+  );
+  assert.ok(corner.x <= width);
+}
+
 const states = read(
   "../../components/settings/workflow/testdata/states.json",
 ) as { view: WorkflowView; editing: WorkflowEditing }[];
@@ -52,10 +80,13 @@ for (const { view, editing } of states.slice(1)) {
   assert.deepEqual(named.problems, []);
   assert.equal(named.states.length, plain.states.length);
   const at = named.states.filter((state) => state.circles.includes(circle));
-  assert.ok(at.length > 0 && at.every((state) => state.name === name));
+  const called = named.states.filter((state) => state.name !== undefined);
+  assert.equal(called.length, 1);
+  assert.deepEqual([called[0].name, called[0].held], [name, []]);
+  assert.ok(at.includes(called[0]));
   assert.ok(named.svg.includes("meeting &amp; more</text>"));
   // The room of two lines below each stays free of boxes, circles and lines.
-  for (const { at: ring } of at) {
+  for (const { at: ring } of called) {
     const room = {
       left: ring.x + ring.width / 2 - 45,
       right: ring.x + ring.width / 2 + 45,

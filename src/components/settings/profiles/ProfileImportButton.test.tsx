@@ -301,6 +301,21 @@ describe("importing a profile file", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("a step's model for this computer is named with its place, and allowed as it is stored", async () => {
+    const steps: StepConsent[] = [
+      { kind: "speech_model", model: "this-computer/a-model" },
+      { kind: "speech_model", model: "a-model" },
+    ];
+    await pickFile(preview({ needs_consent: { ...NO_CONSENT, steps } }));
+    const text = visibleText();
+    expect(text).not.toContain("this-computer/");
+    expect(text).toContain("“a-model (on this computer)”");
+    expect(text).toContain("“a-model”");
+    await press(screen.getAllByRole("checkbox")[0]);
+    await press(importButton());
+    expect(consents()).toEqual([{ ...NO_CONSENT, steps: [steps[0]] }]);
+  });
+
   test("each thing a step wants has its box, unticked, and only the ticked go", async () => {
     const steps: StepConsent[] = [
       { kind: "program", path: SCRIPT },

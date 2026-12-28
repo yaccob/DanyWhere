@@ -181,8 +181,9 @@ fn no_sequence_moves_what_the_person_chose_since_the_first_sign_in() {
                     layers.push(copy);
                 }
             }
+            let settings = app.settings();
             for (layer, model) in &theirs {
-                let values = profiles::values_of(&app.settings(), layer).expect("the layer");
+                let values = profiles::values_of(&settings, layer).expect("the layer");
                 assert_eq!(
                     values.selected_model,
                     app_id(model),

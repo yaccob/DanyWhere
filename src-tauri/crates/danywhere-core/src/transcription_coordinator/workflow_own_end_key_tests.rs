@@ -61,7 +61,7 @@ fn lists(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings 
 }
 
 fn kept_of(settings: &AppSettings, platform: KeyPlatform) -> Arc<Kept> {
-    KeptWorkflows::default().of(settings, platform, settings.keyboard_implementation)
+    workflow_for(false, settings, platform, settings.keyboard_implementation)
 }
 
 /// The box of `kept`'s workflow `like` names.
