@@ -293,6 +293,10 @@ pub(super) fn hold_to_file(name: &str, text: &str) {
         std::fs::write(&path, text).unwrap();
         return;
     }
+    // A file is of every computer.
+    if std::env::var_os("DANYWHERE_COMPUTER").is_some() {
+        return;
+    }
     // Some files say what the new flow does, too.
     if super::new::today_alone() {
         return;

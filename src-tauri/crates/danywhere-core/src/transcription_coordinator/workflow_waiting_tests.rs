@@ -114,7 +114,6 @@ fn the_complete_workflow_s_key_starts_again_let_go_of_after_the_work() {
 /// The run doesn't follow a circle that only waits for a release, since such a
 /// one is no state of its own: it never plays one where it decides.
 #[test]
-#[should_panic(expected = "no recording starts")]
 fn the_complete_workflow_s_key_starts_again_let_go_of_during_the_work() {
     the_factory_s_key_starts_again(true, true);
 }
@@ -148,7 +147,6 @@ fn another_start_key_works_at_once_while_the_key_that_ended_is_down() {
 }
 
 #[test]
-#[should_panic(expected = "no recording starts")]
 fn another_start_key_works_at_once_with_the_complete_workflow_too() {
     another_start_key_works_at_once(true);
 }
