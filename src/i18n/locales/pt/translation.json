@@ -3441,11 +3441,11 @@
         "yes": "Substituir"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Altere isto no fluxo de trabalho",
+        "detail": "Esta alteração não se encaixa em um fluxo de trabalho que você mesmo alterou, por isso nada foi alterado. Altere lá, na caixa correspondente. Afeta: {{layers}}.",
+        "never": "“Nunca” não está disponível: o fluxo de trabalho que você alterou segue para uma instrução falada, que não existe com “Nunca”. Primeiro remova essas caixas do fluxo de trabalho.",
+        "modes": "Indisponível com o fluxo de trabalho que você alterou: {{modes}}. Em vez disso, escolha no fluxo de trabalho, com o passo “pós-processar” nas caixas das suas teclas.",
+        "holds": "Sem alteração, porque a mudança não se encaixa em um fluxo de trabalho próprio: {{profiles}}. Os atalhos e a escolha de quando pós-processar continuam lá como estavam."
       },
       "followsNow": {
         "title": "Seguir o fluxo de trabalho das configurações básicas?",

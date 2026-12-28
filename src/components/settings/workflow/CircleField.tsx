@@ -28,6 +28,8 @@ export const CircleField: React.FC<
     stuck: boolean;
     /** Opened to add an exit: the form for it has the focus. */
     adding: boolean;
+    /** Closes the field without an exit added (`StateExitField`). */
+    onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */
     onOpen: (part: Chosen) => void;
     commandsOpen: readonly CommandRow[];
@@ -37,6 +39,7 @@ export const CircleField: React.FC<
   warning,
   stuck,
   adding,
+  onCancel,
   onOpen,
   commandsOpen,
   onCommandsOpen,
@@ -76,7 +79,12 @@ export const CircleField: React.FC<
         title={adding ? undefined : t("settings.workflow.edit.add")}
       >
         <ReadyToFill now={adding}>
-          <StateExitField {...props} {...pickingFor("key")} onOpen={onOpen} />
+          <StateExitField
+            {...props}
+            {...pickingFor("key")}
+            onCancel={onCancel}
+            onOpen={onOpen}
+          />
         </ReadyToFill>
       </FieldSection>
       <CircleCommands

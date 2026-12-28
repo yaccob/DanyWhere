@@ -58,7 +58,7 @@ fn a_repeat_is_no_press_however_long_the_key_is_held() {
     for again in [
         Again::HeldOn,
         Again::ReleaseFirst { after_ms: QUIET_MS },
-        Again::Instead,
+        Again::AtItsRelease,
         Again::Anew,
         Again::PassedOver,
         Again::PassedOverIfTapped { hold_ms: HOLD },
@@ -78,25 +78,6 @@ fn a_repeat_is_no_press_however_long_the_key_is_held() {
             );
         }
     }
-}
-
-#[test]
-fn instead_of_the_lost_release_only_the_press_counts() {
-    let given = [
-        down(0, "f2"),
-        down(5_000, "shift+f2"),
-        up(5_060, "shift+f2"),
-    ];
-    assert_eq!(
-        events(Again::Instead, &given),
-        [
-            F2[0],
-            F2[1],
-            "5000 gone f2",
-            "5000 press shift+f2",
-            "5060 release shift+f2",
-        ]
-    );
 }
 
 #[test]
@@ -125,16 +106,23 @@ fn a_press_passed_over_leaves_the_key_held() {
     );
 }
 
+/// A key drawn to end the recording must not cut off what is said while it is
+/// down.
 #[test]
-fn whoever_asks_is_told_that_a_press_was_passed_over() {
-    let mut reports = KeyReports::new(LostRelease::StillHeld);
-    for report in [down(0, "f1"), down(5_000, "ctrl+f1")] {
-        reports.press(report, Again::PassedOver);
-        while reports.next(5_000, |_| None).is_some() {}
-    }
-    assert!(!reports.was_passed_over("shift+f1"), "it is under way");
-    reports.report(up(5_060, "ctrl+f1"));
-    assert_eq!(reports.next(6_000, |_| None), None);
-    assert!(reports.was_passed_over("shift+f1"));
-    assert_eq!(reports.down(), ["f1"]);
+fn a_press_can_wait_for_its_release() {
+    let given = [
+        down(0, "ctrl+f1"),
+        down(5_000, "shift+f1"),
+        up(5_900, "shift+f1"),
+    ];
+    assert_eq!(
+        events(Again::AtItsRelease, &given),
+        [
+            "0 press ctrl+f1",
+            "300 hold ctrl+f1",
+            "5900 release ctrl+f1 (lost)",
+            "5900 press shift+f1",
+            "5900 release shift+f1",
+        ]
+    );
 }

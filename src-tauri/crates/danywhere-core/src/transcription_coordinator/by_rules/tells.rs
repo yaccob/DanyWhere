@@ -100,7 +100,14 @@ impl ByRules {
 
     fn keys_now(&self, ready: &Ready, held: &[String]) -> KeysNow {
         let evaluator = &ready.evaluator;
-        if self.own.is_some() {
+        let made_with = ready.kept.made_with;
+        let platform =
+            made_with.map_or_else(crate::append_text::KeyPlatform::current, |with| with.1);
+        if self
+            .own
+            .as_ref()
+            .is_some_and(|own| own.binding_id().is_some())
+        {
             let ends = |keys: &&str| {
                 let (mut run, mut effects) = (self.clone(), Vec::new());
                 let press = Happening::Press(keys.to_string());
@@ -108,11 +115,10 @@ impl ByRules {
                 !effects.is_empty()
             };
             let names = evaluator.press_names().into_iter().filter(ends);
-            return KeysNow::ending(names.map(str::to_string), held);
+            // Those of rest stay, though they do nothing now, as today.
+            let rests = KeysNow::at(evaluator, &Place::rest(), &[], platform);
+            return KeysNow::ending(names.map(str::to_string), held, &rests);
         }
-        let made_with = ready.kept.made_with;
-        let platform =
-            made_with.map_or_else(crate::append_text::KeyPlatform::current, |with| with.1);
         // While a start waits nothing is recorded yet: whoever types is where
         // it was asked for.
         let there = matches!(self.orders.recorder(), Recorder::Waits(_));
@@ -139,12 +145,15 @@ impl ByRules {
     /// whatever comes before it; where no key is heard on this computer, a
     /// command from outside.
     pub(super) fn ends_by_a_key(&self, keys_heard: bool) -> bool {
-        if self.own.is_some() {
-            return true;
-        }
         let Some(ready) = &self.ready else {
             return true;
         };
+        if let Some(own) = &self.own {
+            return own.waits_or_is_held()
+                || !keys_heard
+                || !ready.kept.runs
+                || self.a_key_ends_own(ready);
+        }
         let evaluator = &ready.evaluator;
         let heard = |exit: &Exit| match exit.on {
             On::Command => !keys_heard,
@@ -174,6 +183,22 @@ impl ByRules {
             }
         }
         false
+    }
+
+    /// Whether a key that comes to DanyWhere ends the recording that belongs
+    /// to no workflow: one that ends a recording in any state.
+    fn a_key_ends_own(&self, ready: &Ready) -> bool {
+        let heard = ready.kept.heard_by_state();
+        let mut exits = ready.whole.workflow.exits.iter();
+        exits.any(|exit| {
+            let stops = |step: &crate::workflow::Step| step.action == Action::StopRecording;
+            let ends = exit.steps.iter().any(stops)
+                && !exit
+                    .steps
+                    .iter()
+                    .any(|step| step.action == Action::StartInstruction);
+            exit.on == On::Press && ends && heard.contains(&exit.id)
+        })
     }
 
     /// The end letting go of the key that holds the recording at `at` would

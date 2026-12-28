@@ -3441,11 +3441,11 @@
         "yes": "Ersätt"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Ändra detta i arbetsflödet",
+        "detail": "Den här ändringen passar inte in i ett arbetsflöde som du själv har ändrat, så ingenting har ändrats. Ändra det där, i rutan det gäller. Det gäller: {{layers}}.",
+        "never": "”Aldrig” går inte: arbetsflödet som du har ändrat går vidare till en talad instruktion, och någon sådan finns inte med ”Aldrig”. Ta först bort de rutorna ur arbetsflödet.",
+        "modes": "Går inte med arbetsflödet som du har ändrat: {{modes}}. Välj det i stället i arbetsflödet, med steget ”efterbearbeta” i rutorna för dina tangenter.",
+        "holds": "Oförändrat, eftersom ändringen inte passar in i ett eget arbetsflöde: {{profiles}}. Kortkommandona och valet av när efterbearbetning sker förblir där som de var."
       },
       "followsNow": {
         "title": "Följa grundinställningarnas arbetsflöde?",

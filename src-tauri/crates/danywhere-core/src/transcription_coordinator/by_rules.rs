@@ -41,16 +41,14 @@ pub(super) mod control;
 pub(super) mod decided_by;
 mod late;
 mod lost;
+use super::clock::RunClock;
 use late::Past;
+
 mod outside;
 use outside::Own;
 mod switch;
 use switch::{at_the_origin, Homes};
 mod tells;
-
-/// Before the first moment it counts from, so that a key's stamp a little
-/// before the first event still counts.
-const BEFORE_FIRST: Duration = Duration::from_secs(3600);
 
 /// What it hears, beside the workflow whose keys apply
 /// ([`ByRules::follows`]).
@@ -61,8 +59,8 @@ pub(super) enum Heard {
         keys: String,
         what: What,
     },
-    /// A command from outside, by its name in the workflow.
-    Command(String),
+    /// A command from outside, as the app read it in the profile in front.
+    Command(crate::workflow::commands::Command),
     /// A toggle of DanyWhere's own field, or a service that starts a
     /// recording: it belongs to no workflow, and `ends` says how the toggle
     /// ends what runs; none where it only starts.
@@ -115,7 +113,7 @@ impl Heard {
         match command {
             Command::Input(input) => {
                 let heard = match &input.external {
-                    Some(External::Command(command)) => Self::Command(command.name.to_string()),
+                    Some(External::Command(command)) => Self::Command(command.clone()),
                     Some(External::Own(end)) => own(&input.binding_id, Some(end)),
                     None => key(&input.hotkey_string, input.is_pressed, false),
                 };
@@ -277,7 +275,7 @@ pub(super) struct ByRules {
     held_back: Vec<String>,
     /// The library reported the hold of a key whose recording is secret still.
     held_unseen: bool,
-    t0: Option<Instant>,
+    clock: RunClock,
     now_ms: u64,
     /// How often the net caught something ([`outside`]).
     pub(super) torn: u32,
@@ -306,7 +304,7 @@ impl Default for ByRules {
             inserting: Vec::new(),
             held_back: Vec::new(),
             held_unseen: false,
-            t0: None,
+            clock: RunClock::default(),
             now_ms: 0,
             torn: 0,
             past: None,
@@ -371,7 +369,7 @@ impl ByRules {
             next.at_ms + if does { 0 } else { GRACE_MS }
         });
         let due = released.into_iter().chain(held).min()?;
-        Some(self.t0? + Duration::from_millis(due))
+        self.clock.at(due)
     }
 
     /// What only time does by `at_ms`.
@@ -449,10 +447,7 @@ impl ByRules {
     }
 
     fn ms(&mut self, at: Instant) -> u64 {
-        let t0 = *self
-            .t0
-            .get_or_insert_with(|| at.checked_sub(BEFORE_FIRST).unwrap_or(at));
-        at.saturating_duration_since(t0).as_millis() as u64
+        self.clock.ms(at)
     }
 
     fn next_hold(&self) -> Option<NextHold> {
@@ -492,10 +487,6 @@ impl ByRules {
                 KeyOn::Press => Happening::Press(keys),
                 KeyOn::Hold => Happening::Hold(keys),
                 KeyOn::Release => Happening::Release(keys),
-                KeyOn::Gone => {
-                    self.is_gone(&keys);
-                    continue;
-                }
                 KeyOn::Again => {
                     self.counts_anew(&keys, at_ms);
                     continue;
@@ -520,7 +511,7 @@ impl ByRules {
         let now = self.now_ms;
         match heard {
             Heard::Command(_) if self.own.is_some() => {}
-            Heard::Command(name) => self.happens(&Happening::Command(name), now, effects),
+            Heard::Command(command) => self.command(&command, effects),
             Heard::Own { binding_id, ends } => self.own(binding_id, ends, effects),
             Heard::Finish(end) => self.finish(end, effects),
             Heard::Cancel => self.cancel(effects),
@@ -595,14 +586,8 @@ impl ByRules {
             exit.is_some_and(|exit| self.orders.meets(&self.actions(exit)) == Meets::BreaksOff)
         };
         if answer.taken.iter().any(breaks_off)
-            || (answer.acts.is_empty()
-                && answer.place.state == self.place.state
+            || (answer.does_nothing_at(&self.place)
                 && pressed(event).is_some_and(|keys| self.takes_back(&ready, keys)))
-        {
-            self.orders.give_up_waiting();
-            answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
-        } else if answer.does_nothing_at(&self.place)
-            && pressed(event).is_some_and(|keys| self.takes_back(&ready, keys))
         {
             self.orders.give_up_waiting();
             answer = evaluator.step(&self.place, &Happening::Fail, at_ms);
@@ -764,6 +749,9 @@ impl ByRules {
                     by_key: from.on != On::Command,
                     held: self.is_held(),
                 });
+                if recording == Recording::Secret && !hidden {
+                    self.place.shows_at_once();
+                }
                 Some(match recording {
                     Recording::Instruction => Effect::StartInstruction {
                         binding_id,
@@ -801,7 +789,7 @@ impl ByRules {
                 Some(Effect::BeginInstruction {
                     binding_id,
                     instruction_id: cut.unwrap_or_default(),
-                    pressed_at: self.t0? + Duration::from_millis(self.now_ms),
+                    pressed_at: self.clock.at(self.now_ms)?,
                 })
             }
             Order::End { nr, from, .. } => {

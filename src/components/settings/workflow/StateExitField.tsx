@@ -1,4 +1,4 @@
-import React, { useEffect, useId } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -52,6 +52,8 @@ const P = "settings.workflow.possible";
  */
 export const StateExitField: React.FC<
   NewExitProps & {
+    /** Closes the field without an exit added; `onClose`: once one was. */
+    onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */
     onOpen: (part: Chosen) => void;
   }
@@ -67,6 +69,7 @@ export const StateExitField: React.FC<
   onTarget,
   onCapturing,
   onClose,
+  onCancel,
   onAdded,
   onOpen,
 }) => {
@@ -120,15 +123,20 @@ export const StateExitField: React.FC<
     why === null && code !== null
       ? refusalSentence(code, t, scope.kind === "defaults", os)
       : null;
+  const reasons = useRef<HTMLDivElement>(null);
+  const reason = why ? JSON.stringify(why) : refused;
+  useEffect(() => {
+    if (reason !== null) bringAbove(reasons.current);
+  }, [reason]);
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
   const choosesKey = on === "tap" || on === "press";
   const keyed = (which: string) => formatKeyCombination(which, os, t);
   const told = { editing, drawn, os, t, prompts };
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
-  const over = () => {
+  const over = (close: () => void) => {
     setForm(NOTHING_CHOSEN);
-    onClose();
+    close();
   };
   const add = async () => {
     if (!edit || why || refused || !(await onEdit(edit))) return;
@@ -139,7 +147,7 @@ export const StateExitField: React.FC<
       // Its release is the next thing to add, at the state it leads to.
       thenState: isNew && now.down.length > 0,
     });
-    over();
+    over(onClose);
   };
 
   const toBox = (exit: string) => {
@@ -198,7 +206,8 @@ export const StateExitField: React.FC<
           label={
             keys
               ? t("settings.workflow.edit.key", { keys: keyed(keys) })
-              : t("settings.workflow.edit.noKeyYet")
+              : // That none is chosen stands with "Add", which waits for it.
+                t(`${P}.whichKey`)
           }
         >
           <AddKeyButton
@@ -233,11 +242,6 @@ export const StateExitField: React.FC<
           />
         </FormRow>
       )}
-      {(why?.kind === "stillDown" ||
-        why?.kind === "stillDownTaken" ||
-        why?.kind === "taken") && (
-        <ImpossibleHere why={why} os={os} onInstead={put} toBox={toBox} />
-      )}
       {!atRest && choosesKey && !why && <TakesFromTyping keys={keys} os={os} />}
       <FormRow label={t("settings.workflow.edit.does")}>
         <Dropdown
@@ -266,19 +270,6 @@ export const StateExitField: React.FC<
         onSelect={(value) => put({ to: value })}
         onPick={() => onPicking(true)}
       />
-      {(why?.kind === "restPress" || why?.kind === "restKeys") && (
-        <ImpossibleHere why={why} os={os} onInstead={put} toBox={toBox} />
-      )}
-      {why?.kind === "needsHeld" && (
-        <HeldInstead
-          editing={editing}
-          drawn={drawn}
-          os={os}
-          circle={Number(now.to)}
-          down={now.down}
-          onInstead={(free) => put({ to: String(free) })}
-        />
-      )}
       {!isNew && on === "tap" && keys !== "" && !why && (
         <p className="text-ink-2">{t(`${P}.tapped`, { keys: keyed(keys) })}</p>
       )}
@@ -357,26 +348,63 @@ export const StateExitField: React.FC<
           )}
         </NewStatePart>
       )}
-      {refused !== null && (
-        <p role="status" className="text-error" data-testid="workflow-refused">
-          {refused}
-        </p>
-      )}
-      {/* In sight however long the form is and wherever one scrolled it. */}
-      <div className="sticky bottom-0 z-10 -mb-2 flex flex-wrap gap-2 bg-background pt-1 pb-2">
-        <Button
-          size="sm"
-          disabled={!edit || why !== null || refused !== null}
-          onClick={() => void add()}
-        >
-          {t("settings.workflow.edit.addConfirm")}
-        </Button>
-        <Button variant="secondary" size="sm" onClick={over}>
-          {t("settings.workflow.edit.cancel")}
-        </Button>
+      {/* In sight however long the form is and wherever one scrolled it, and
+          with the buttons why one of them can't be pressed. A low window has
+          no room for both beside the form: there the buttons stay, and the
+          reason is brought above them as it comes. */}
+      <div className="sticky bottom-0 z-10 -mb-2 space-y-1 bg-background pt-1 pb-2 low:contents">
+        <div ref={reasons} className="space-y-1">
+          {!keys && (
+            <p className="text-ink-2">{t("settings.workflow.edit.noKeyYet")}</p>
+          )}
+          <ImpossibleHere why={why} os={os} onInstead={put} toBox={toBox} />
+          {why?.kind === "needsHeld" && (
+            <HeldInstead
+              editing={editing}
+              drawn={drawn}
+              os={os}
+              circle={Number(now.to)}
+              down={now.down}
+              onInstead={(free) => put({ to: String(free) })}
+            />
+          )}
+          {refused !== null && (
+            <p
+              role="status"
+              className="text-error"
+              data-testid="workflow-refused"
+            >
+              {refused}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2 low:sticky low:bottom-0 low:z-10 low:-mb-2 low:bg-background low:pt-1 low:pb-2">
+          <Button
+            size="sm"
+            disabled={!edit || why !== null || refused !== null}
+            onClick={() => void add()}
+          >
+            {t("settings.workflow.edit.addConfirm")}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => over(onCancel)}>
+            {t("settings.workflow.edit.cancel")}
+          </Button>
+        </div>
       </div>
     </div>
   );
+};
+
+/** Scrolls the field so far that `reasons` stand above the buttons, from
+ * their first line on where they are higher than that. */
+const bringAbove = (reasons: HTMLElement | null) => {
+  const body = reasons?.closest("[data-field-body]");
+  const buttons = reasons?.nextElementSibling;
+  if (!reasons || !body || !buttons) return;
+  const at = reasons.getBoundingClientRect();
+  const low = at.bottom - buttons.getBoundingClientRect().top;
+  const high = at.top - body.getBoundingClientRect().top;
+  if (low > 0 || high < 0) body.scrollTop += Math.min(Math.max(low, 0), high);
 };
 
 /** The refusals of a way on which a key stays down for good. */

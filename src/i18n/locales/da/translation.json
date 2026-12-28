@@ -3441,11 +3441,11 @@
         "yes": "Erstat"
       },
       "stays": {
-        "title": "Change This in the Workflow",
-        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
-        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
-        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
-        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+        "title": "Skift det i arbejdsgangen",
+        "detail": "Denne ændring passer ikke ind i en arbejdsgang, du selv har ændret, så intet er ændret. Skift det dér, i den boks, det handler om. Det gælder: {{layers}}.",
+        "never": "“Aldrig” er ikke muligt: Den arbejdsgang, du har ændret, går videre til en talt instruktion, og den findes ikke med “Aldrig”. Fjern først de bokse fra arbejdsgangen.",
+        "modes": "Ikke muligt med den arbejdsgang, du har ændret: {{modes}}. Vælg det i stedet i arbejdsgangen, med trinnet “efterbehandl” i dine tasters bokse.",
+        "holds": "Uændret, fordi ændringen ikke passer ind i en egen arbejdsgang: {{profiles}}. Genvejene og valget af, hvornår der efterbehandles, forbliver dér, som de var."
       },
       "followsNow": {
         "title": "Følge grundindstillingernes arbejdsgang?",

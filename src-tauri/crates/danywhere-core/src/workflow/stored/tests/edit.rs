@@ -287,10 +287,8 @@ fn a_key_renamed_is_written_along_into_the_lists_which_say_all_of_it() {
     .unwrap();
     let defaults = layer(&settings, DEFAULT_PROFILE_ID);
     assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
-    assert_eq!(
-        body(&workflow_of(&defaults)),
-        made(&settings, &defaults, platform())
-    );
+    let lists_make = made(&settings, &defaults, platform());
+    is_made(&body(&workflow_of(&defaults)), &lists_make, renamed);
     let lists = serde_json::to_string(&(
         &defaults.start_keys,
         &defaults.hold_keys,
@@ -964,7 +962,10 @@ fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
         KeyPlatform::Macos,
     )
     .unwrap_err();
-    assert_eq!(refused.code, format!("end-steps-differ:{}", exits[0].id));
+    // The first of the others, in the order of the circles.
+    let others = exits[..exits.len() - 1].iter();
+    let first = others.min_by_key(|exit| exit.from).unwrap();
+    assert_eq!(refused.code, format!("end-steps-differ:{}", first.id));
     assert_eq!(serde_json::to_value(&settings).unwrap(), before);
     // All of them alike, in one change: stored, and every end through F6
     // carries those steps out.
@@ -1472,10 +1473,8 @@ fn a_changed_workflow_stored_without_its_entries_is_made_anew_and_kept_to_restor
     let kept = settle(&mut settings, platform(), None).kept;
     assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
     let defaults = layer(&settings, DEFAULT_PROFILE_ID);
-    assert_eq!(
-        body(&workflow_of(&defaults)),
-        made(&settings, &defaults, platform())
-    );
+    let lists_make = made(&settings, &defaults, platform());
+    is_made(&body(&workflow_of(&defaults)), &lists_make, "made anew");
     assert_eq!(
         kept.layers[DEFAULT_PROFILE_ID]
             .earlier

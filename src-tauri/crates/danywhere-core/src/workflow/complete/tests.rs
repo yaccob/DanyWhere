@@ -14,6 +14,7 @@ use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::edit::{apply, EditContext};
 use crate::workflow::model::{Action, OTHER_KEY};
+use crate::workflow::numbers::in_reading_order;
 use crate::workflow::templates::Template;
 use crate::workflow::{from_lists, CheckContext, Made, Step, TOGGLE};
 
@@ -36,6 +37,12 @@ fn of_template(template: Template, platform: KeyPlatform, library: KeyboardImple
 pub(super) fn factory(platform: KeyPlatform) -> Workflow {
     let library = KeyboardImplementation::factory_on(platform);
     of_template(Template::OneKeyTapPostProcesses, platform, library).workflow
+}
+
+/// `workflow`, the factory's, with the numbers its picture has.
+fn numbered(workflow: &Workflow, platform: KeyPlatform) -> Workflow {
+    let library = KeyboardImplementation::factory_on(platform);
+    in_reading_order(workflow, platform, library)
 }
 
 /// The factory's keys on macOS with ⌃F9 to a circle of its own and back, in
@@ -223,7 +230,7 @@ fn windows_and_linux_have_the_factory_s_workflow_laid_down_beside_macos_s() {
     ];
     let mut differ = Vec::new();
     for (platform, file) in files {
-        let mut completed = complete(&factory(platform));
+        let mut completed = numbered(&complete(&factory(platform)), platform);
         completed.extra.clear();
         let wanted: Value = serde_json::from_str(file).unwrap();
         if completed.to_json() != wanted {
@@ -237,7 +244,7 @@ fn windows_and_linux_have_the_factory_s_workflow_laid_down_beside_macos_s() {
 #[test]
 fn macos_s_factory_workflow_is_the_one_laid_down() {
     let [(wanted, _), _] = laid_down();
-    let completed = complete(&factory(Macos));
+    let completed = numbered(&complete(&factory(Macos)), Macos);
     let differ: Vec<_> = (0..completed.exits.len().max(wanted.exits.len()))
         .map(|at| (completed.exits.get(at), wanted.exits.get(at)))
         .filter(|(is, wanted)| is != wanted)

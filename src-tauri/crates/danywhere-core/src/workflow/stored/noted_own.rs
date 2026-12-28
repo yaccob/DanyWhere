@@ -23,8 +23,8 @@ use serde_json::Value;
 
 use super::beside_lists::once_stored;
 use super::{
-    check_names, couple, holds_own, lists_make, lists_own, lossless, same_workflow, stored_form,
-    switch_own, Making, FIELD,
+    check_names, couple, holds_own, lists_own, lossless, same_workflow, stored_form, switch_own,
+    Making, FIELD,
 };
 use crate::append_text::KeyPlatform;
 use crate::profiles::Profile;
@@ -216,8 +216,8 @@ impl NotedOwn {
             let own = lists_own(profile) || switch_own(profile, theirs);
             match was {
                 CameFrom::Lists if own => {
-                    let (values, hold_ms) = (&profile.values, making.hold_ms);
-                    let made = lists_make(values, hold_ms, platform, making.library);
+                    let values = &profile.values;
+                    let made = making.made_after(values, values.workflow.as_ref());
                     let stored = stored_form(&made.workflow, &making.checksum(values), true);
                     profile.values.workflow = Some(stored);
                     profile.own.insert(FIELD.to_string());

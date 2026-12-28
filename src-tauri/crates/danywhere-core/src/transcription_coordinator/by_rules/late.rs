@@ -7,7 +7,9 @@
 //! a release says that its key was tapped, all that is heard again, in the
 //! order it came, by a run that knows how long the key was down. That run goes
 //! on where it carries out what was carried out already; where a hold time did
-//! something no run can take back, the release counts as it came.
+//! something no run can take back, the release counts as it came. No release
+//! counts from before the last thing a person did, as with the coordinator:
+//! where another key came after the hold time, the key was held.
 
 use super::*;
 
@@ -21,6 +23,18 @@ enum Told {
     Follows(Option<Arc<Kept>>, Option<String>, Instant),
     MayLeave(bool),
     IsOf(Option<u64>),
+}
+
+impl Told {
+    /// When somebody did what this tells of; none where time alone passed, or
+    /// the app says something of itself.
+    fn done_at(&self) -> Option<Instant> {
+        match self {
+            Self::Heard(Heard::Key { .. } | Heard::Command(_) | Heard::Own { .. }, at)
+            | Self::Follows(_, _, at) => Some(*at),
+            _ => None,
+        }
+    }
 }
 
 /// A key that was down for less time than the clock let pass: its press at
@@ -38,6 +52,8 @@ pub(super) struct Past {
     /// The run before that.
     before: ByRules,
     since_ms: u64,
+    /// When the last thing happened that somebody did.
+    done_ms: u64,
     told: Vec<Told>,
     carried: Vec<Effect>,
     short: Vec<Short>,
@@ -121,6 +137,7 @@ impl ByRules {
         let past = Past {
             before: self.clone(),
             since_ms: at_ms,
+            done_ms: at_ms,
             told: Vec::new(),
             carried: Vec::new(),
             short: Vec::new(),
@@ -134,8 +151,10 @@ impl ByRules {
         if self.reports.down().is_empty() || self.past.as_mut().is_some_and(over) {
             self.past = None;
         }
+        let done_ms = told.as_ref().and_then(Told::done_at).map(|at| self.ms(at));
         if let Some(past) = &mut self.past {
             let past = Arc::make_mut(past);
+            past.done_ms = past.done_ms.max(done_ms.unwrap_or_default());
             past.told.extend(told);
             past.carried.extend_from_slice(effects);
         }
@@ -151,7 +170,8 @@ impl ByRules {
             return None;
         }
         let past = self.past.as_ref()?;
-        let was_down_ms = at_ms.saturating_sub(pressed_ms);
+        let done_ms = past.done_ms.max(at_ms);
+        let was_down_ms = done_ms.saturating_sub(pressed_ms);
         let mut short = past.short.clone();
         short.push(Short {
             keys: keys.to_string(),
@@ -166,7 +186,7 @@ impl ByRules {
             keys: keys.to_string(),
             what: What::Up,
         };
-        let now = self.t0? + Duration::from_millis(self.now_ms);
+        let now = self.clock.at(self.now_ms)?;
         carried.extend(run.hear(release.clone(), now));
         if !carried.starts_with(&past.carried) {
             debug!("A release came late, after its key's hold time did something");
@@ -178,6 +198,7 @@ impl ByRules {
             told: [&past.told[..], &[Told::Heard(release, now)]].concat(),
             carried,
             short,
+            done_ms,
             ..Past::clone(past)
         }));
         *self = run;

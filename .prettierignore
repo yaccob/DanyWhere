@@ -54,6 +54,7 @@ src-tauri/crates/danywhere-core/src/workflow/workflow-rules.schema.json
 src-tauri/crates/danywhere-core/src/workflow/factory-macos.json
 src-tauri/crates/danywhere-core/src/workflow/factory-windows.json
 src-tauri/crates/danywhere-core/src/workflow/factory-linux.json
+src-tauri/crates/danywhere-core/src/workflow/factory-numbers.json
 src-tauri/crates/danywhere-core/src/workflow/tests/rules_cases.json
 
 # The program's views of the workflow, held byte for byte by tests
@@ -70,3 +71,4 @@ src/lib/workflowDiagram/testdata/users-keys-model.json
 src/lib/workflowDiagram/widths.json
 # The same with many start keys, written by the core's test beside them
 src/lib/workflowDiagram/testdata/manyKeys.json
+src/lib/workflowDiagram/testdata/factoryPictures.json
