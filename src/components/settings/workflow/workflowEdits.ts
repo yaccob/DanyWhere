@@ -145,6 +145,17 @@ export const refusalSentence = (
   }
 };
 
+/** What the page says of a change. */
+export interface Said {
+  text: string;
+  /** The end of `text` that is read whatever the room: how to take back what
+   * went along unasked. */
+  end?: string;
+}
+
+/** Stands for the list while a sentence is parted at it. */
+const LIST = "\u0000";
+
 /** How many exits that went with a change are named. */
 const NAMED_AT_MOST = 4;
 
@@ -155,24 +166,34 @@ export const toldSentence = (
   t: T,
   language: string,
   named: (ids: string[]) => string[],
-): string => {
+): Said => {
   switch (told.kind) {
     case "changed":
-      return t("settings.workflow.edit.told.changed");
+      return { text: t("settings.workflow.edit.told.changed") };
     case "unchanged":
-      return t("settings.workflow.edit.told.unchanged");
+      return { text: t("settings.workflow.edit.told.unchanged") };
     case "removed_with": {
       const exits = [...new Set(named(told.exits))];
       // A whole branch is no list anybody reads.
-      if (!exits.length || exits.length > NAMED_AT_MOST)
-        return t("settings.workflow.edit.told.removedWith");
-      return t("settings.workflow.possible.removedWith", {
-        exits: new Intl.ListFormat(language, { type: "conjunction" }).format(
-          exits.map((exit) =>
-            t("settings.workflow.possible.quoted", { text: exit }),
-          ),
+      if (!exits.length || exits.length > NAMED_AT_MOST) {
+        const text = t("settings.workflow.edit.told.removedWith");
+        return { text, end: text };
+      }
+      const list = new Intl.ListFormat(language, {
+        type: "conjunction",
+      }).format(
+        exits.map((exit) =>
+          t("settings.workflow.possible.quoted", { text: exit }),
         ),
-      });
+      );
+      const [before, after] = t("settings.workflow.possible.removedWith", {
+        exits: LIST,
+      }).split(LIST);
+      return {
+        text: before + list + after,
+        // Without the full stop that ends the list's sentence.
+        end: after.replace(/^[.。।]\s*/u, ""),
+      };
     }
   }
 };
