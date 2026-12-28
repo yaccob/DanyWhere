@@ -201,8 +201,8 @@ fn renoted(stored: &Value, values: &ProfileValues, hold_ms: u64, sha256: &str) -
 /// `rename`: the same keys under other names. `lists`: the values of its
 /// layer before and after the same renaming, where that changed them; one
 /// changed beside those lists is noted beside them now, so that [`settle`]
-/// keeps it. `None` where nothing changes, and for one the lists say all
-/// of, which they make anew.
+/// keeps it. One the lists say all of they make anew, and find each circle by
+/// the keys that lead there, by their new names. `None` where nothing changes.
 pub(crate) fn with_renamed_keys(
     stored: &Value,
     lists: Option<(&ProfileValues, &ProfileValues)>,
@@ -212,8 +212,9 @@ pub(crate) fn with_renamed_keys(
     let renamed = |exit: &Value| rename(exit.get("keys")?.as_str()?);
     let exits = stored.get("exits").and_then(Value::as_array);
     let renames = exits.is_some_and(|exits| exits.iter().any(|exit| renamed(exit).is_some()));
-    let noted = lists.filter(|(before, _)| beside_lists_of(stored, before, hold_ms));
-    if (!renames && noted.is_none()) || lossless(stored) {
+    let beside = |before| !lossless(stored) && beside_lists_of(stored, before, hold_ms);
+    let noted = lists.filter(|(before, _)| beside(before));
+    if !renames && noted.is_none() {
         return None;
     }
     let mut now = stored.clone();

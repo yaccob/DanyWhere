@@ -63,11 +63,19 @@ fn combination_has_to_be(
 const DRAWN: &str = "drawn_numbers";
 
 /// The number of each state in the picture of `workflow`, by its circle and
-/// how many keys are down in it.
+/// how many keys are down in it. Where the lists make the workflow, without
+/// those that wait for a release: with a key by a name nobody could read they
+/// waited for other keys.
 fn states_called(workflow: &Value) -> std::collections::BTreeSet<(u32, usize, u32)> {
     let workflow = Workflow::from_json(workflow).unwrap();
     let states = crate::workflow::diagram::diagram(&workflow).states;
-    let called = states.into_iter().map(|state| {
+    let waits = match workflow.extra["from_lists"]["lossless"] == json!(true) {
+        true => crate::workflow::complete::changing::waits(&workflow),
+        false => Vec::new(),
+    };
+    let states = states.into_iter();
+    let states = states.filter(|state| !waits.contains(&state.circle));
+    let called = states.map(|state| {
         let number = state.number.unwrap_or(state.circle);
         (state.circle, state.held.len(), number)
     });
