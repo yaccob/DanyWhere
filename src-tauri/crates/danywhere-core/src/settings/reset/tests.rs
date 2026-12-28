@@ -173,7 +173,7 @@ fn reset_and_restore(version: &str, stored: &Value) {
     let file = MemoryFile::holding(stored.clone());
     let before = now_in(&file);
     let backup = MemoryBackup::default();
-    let done = reset_all(&file, &backup, 1_797_900_000_000).expect("the reset");
+    let done = reset_all(&file, &backup, 1_797_900_000_000, &|_| false).expect("the reset");
     assert!(!done.earlier_backup_kept, "{version}");
     let after = now_in(&file);
     let fresh = fresh();
@@ -290,7 +290,7 @@ fn reset_and_restore(version: &str, stored: &Value) {
         }
     }
 
-    restore(&file, &backup).expect("the restore");
+    restore(&file, &backup, &|_| false).expect("the restore");
     assert_eq!(
         backup.held(),
         None,
@@ -337,7 +337,7 @@ fn a_backup_that_cant_be_written_resets_nothing() {
     let before = now_in(&file);
     let writes = file.writes();
     let backup = MemoryBackup::refusing("the disk is full");
-    let refused = reset_all(&file, &backup, 1);
+    let refused = reset_all(&file, &backup, 1, &|_| false);
     assert!(
         matches!(refused, Err(ResetFailure::BackupNotWritten(_))),
         "{refused:?}"
@@ -353,7 +353,7 @@ fn a_second_reset_keeps_the_first_backup_and_a_restore_brings_the_state_before_t
     let file = MemoryFile::holding(stored);
     let before = now_in(&file);
     let backup = MemoryBackup::default();
-    let first = reset_all(&file, &backup, 1_000).unwrap();
+    let first = reset_all(&file, &backup, 1_000, &|_| false).unwrap();
     // The person changes something after the reset, and resets again.
     crate::settings::update(&file, |settings| {
         settings.debug_mode = true;
@@ -361,7 +361,7 @@ fn a_second_reset_keeps_the_first_backup_and_a_restore_brings_the_state_before_t
         Ok(())
     })
     .unwrap();
-    let second = reset_all(&file, &backup, 2_000).unwrap();
+    let second = reset_all(&file, &backup, 2_000, &|_| false).unwrap();
     assert_eq!(first.backup_made_at_ms, 1_000);
     assert_eq!(
         second,
@@ -371,7 +371,7 @@ fn a_second_reset_keeps_the_first_backup_and_a_restore_brings_the_state_before_t
         }
     );
     assert_eq!(backup_made_at(&backup), Some(1_000));
-    restore(&file, &backup).unwrap();
+    restore(&file, &backup, &|_| false).unwrap();
     // The state before the first reset, with the word added since, which
     // the person wrote themselves.
     let back = now_in(&file);
@@ -405,9 +405,9 @@ fn a_workflow_built_after_the_reset_is_previous_once_the_backup_is_back() {
     let file = MemoryFile::default();
     let before = built(&file, 700);
     let backup = MemoryBackup::default();
-    reset_all(&file, &backup, 1).unwrap();
+    reset_all(&file, &backup, 1, &|_| false).unwrap();
     let since = built(&file, 900);
-    restore(&file, &backup).unwrap();
+    restore(&file, &backup, &|_| false).unwrap();
     let settings = load(&file);
     assert!(same_workflow(
         of_layer(&settings, "default").unwrap(),
@@ -438,11 +438,11 @@ fn a_process_ended_between_backup_and_reset_leaves_the_settings_and_a_backup_tha
     let file = MemoryFile::holding(stored);
     let before = now_in(&file);
     let backup = MemoryBackup::default();
-    reset_all(&EndsAfterBackup(&file), &backup, 7).unwrap();
+    reset_all(&EndsAfterBackup(&file), &backup, 7, &|_| false).unwrap();
     // The next start reads the old settings, with the backup beside them.
     assert_eq!(differences(&before, &now_in(&file)), Vec::<String>::new());
     assert_eq!(backup_made_at(&backup), Some(7));
-    restore(&file, &backup).unwrap();
+    restore(&file, &backup, &|_| false).unwrap();
     assert_eq!(differences(&before, &now_in(&file)), Vec::<String>::new());
 }
 
@@ -451,7 +451,7 @@ fn a_key_changed_after_the_reset_keeps_its_value_of_today_at_the_restore() {
     let (_, stored) = old_files().pop().unwrap();
     let file = MemoryFile::holding(stored);
     let backup = MemoryBackup::default();
-    reset_all(&file, &backup, 1).unwrap();
+    reset_all(&file, &backup, 1, &|_| false).unwrap();
     crate::settings::update(&file, |settings| {
         settings.server_address = "wss://server.invalid".into();
         settings.server_access_key = Secret::new("dw-made-up-after-reset");
@@ -467,7 +467,7 @@ fn a_key_changed_after_the_reset_keeps_its_value_of_today_at_the_restore() {
         Ok(())
     })
     .unwrap();
-    restore(&file, &backup).unwrap();
+    restore(&file, &backup, &|_| false).unwrap();
     let back = load(&file);
     assert_eq!(back.server_address, "wss://server.invalid");
     assert_eq!(back.server_access_key.expose(), "dw-made-up-after-reset");
@@ -498,7 +498,7 @@ fn a_profile_s_key_for_a_provider_without_one_in_the_defaults_becomes_the_defaul
     })
     .unwrap();
     let backup = MemoryBackup::default();
-    reset_all(&file, &backup, 1).unwrap();
+    reset_all(&file, &backup, 1, &|_| false).unwrap();
     let after = load(&file);
     assert!(after.profiles.is_empty());
     assert_eq!(
@@ -517,7 +517,7 @@ fn a_profile_s_key_for_a_provider_without_one_in_the_defaults_becomes_the_defaul
 fn nothing_is_restored_without_a_backup() {
     let file = MemoryFile::default();
     assert_eq!(
-        restore(&file, &MemoryBackup::default()),
+        restore(&file, &MemoryBackup::default(), &|_| false),
         Err(ResetFailure::NoBackup)
     );
 }
@@ -567,11 +567,18 @@ fn a_reset_waits_for_the_dictation_under_way_and_then_holds_new_starts_for_the_r
     let file = MemoryFile::holding(stored);
     let gate = BusyFor::looks(5);
     let paused = std::sync::Mutex::new(Vec::new());
-    let done = reset_when_idle(&gate, &file, &MemoryBackup::default(), || 3, &|wait| {
-        // While the dictation runs, nothing is reset yet.
-        assert!(load(&file).onboarding_completed);
-        paused.lock().unwrap().push(wait)
-    });
+    let done = reset_when_idle(
+        &gate,
+        &file,
+        &MemoryBackup::default(),
+        || 3,
+        &|_| false,
+        &|wait| {
+            // While the dictation runs, nothing is reset yet.
+            assert!(load(&file).onboarding_completed);
+            paused.lock().unwrap().push(wait)
+        },
+    );
     assert!(done.is_ok(), "{done:?}");
     assert_eq!(paused.lock().unwrap().len(), 5);
     assert!(gate.held(), "new starts go before the restart");
@@ -584,7 +591,14 @@ fn a_dictation_that_doesnt_end_in_time_keeps_every_setting() {
     let file = MemoryFile::holding(stored);
     let before = now_in(&file);
     let gate = BusyFor::looks(u32::MAX);
-    let done = reset_when_idle(&gate, &file, &MemoryBackup::default(), || 3, &|_| {});
+    let done = reset_when_idle(
+        &gate,
+        &file,
+        &MemoryBackup::default(),
+        || 3,
+        &|_| false,
+        &|_| {},
+    );
     assert_eq!(done, Err(ResetFailure::Busy));
     assert!(!gate.held());
     assert_eq!(differences(&before, &now_in(&file)), Vec::<String>::new());
@@ -599,11 +613,12 @@ fn a_reset_that_does_nothing_lets_new_starts_go_again() {
         &file,
         &MemoryBackup::refusing("read-only"),
         || 3,
+        &|_| false,
         &|_| {},
     );
     assert!(matches!(done, Err(ResetFailure::BackupNotWritten(_))));
     assert!(!gate.held());
-    let restored = restore_when_idle(&gate, &file, &MemoryBackup::default(), &|_| {});
+    let restored = restore_when_idle(&gate, &file, &MemoryBackup::default(), &|_| false, &|_| {});
     assert_eq!(restored, Err(ResetFailure::NoBackup));
     assert!(!gate.held());
 }

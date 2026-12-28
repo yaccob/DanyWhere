@@ -77,8 +77,8 @@ fn the_defaults_starting_picture_leaves_a_profile_with_its_switch_its_own_workfl
 }
 
 #[test]
-fn the_defaults_lists_that_take_the_check_away_leave_a_profile_its_own_workflow() {
-    // One end of the defaults' doesn't check: once the lists make their
+fn a_template_of_the_defaults_that_takes_the_check_away_leaves_a_profile_its_own_workflow() {
+    // One end of the defaults' doesn't check: once a template makes their
     // workflow anew, their switch goes off, as the profile's is.
     let memory = own_by_its_switch(false);
     let end = page_of(&memory, &Scope::Defaults)
@@ -91,7 +91,11 @@ fn the_defaults_lists_that_take_the_check_away_leave_a_profile_its_own_workflow(
     assert_ne!(steps.len(), end.steps.as_array().unwrap().len());
     let edit = json!({ "op": "set_steps_of_end", "exit": end.id, "steps": steps });
     edited(&memory, &Scope::Defaults, edit);
-    end_in_the_list(&memory, &Scope::Defaults, "end_1795307930036", "f7");
+    crate::settings::update_made(&memory, MadeBy::Anew, |settings| {
+        let template = crate::workflow::templates::Template::SeparateKeys;
+        apply_template(settings, &Scope::Defaults, template, platform()).map(|_| ())
+    })
+    .unwrap();
     let settings = crate::settings::load(&memory);
     let check = |scope: &Scope| values_of(&settings, scope).unwrap().word_list_llm_check;
     assert!(!check(&Scope::Defaults) && !check(&profile_scope()));

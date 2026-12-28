@@ -94,7 +94,8 @@ impl TranscriptionManager {
         }
         warn!(
             "Transcription model '{}' is no longer loaded: {}",
-            model_id, error
+            danywhere_core::model_choice::for_log(model_id),
+            error
         );
         self.events.send(CoreEvent::ModelState(ModelState {
             kind: ModelStateKind::Unloaded,
@@ -217,7 +218,10 @@ impl TranscriptionManager {
 
     pub fn load_model(&self, model_id: &str) -> Result<()> {
         let load_start = std::time::Instant::now();
-        debug!("Starting to load model: {}", model_id);
+        debug!(
+            "Starting to load model: {}",
+            danywhere_core::model_choice::for_log(model_id)
+        );
         self.note_load_failure(None);
 
         // Emit loading started event
@@ -247,7 +251,10 @@ impl TranscriptionManager {
         let model_info = match known {
             Some(model_info) => model_info,
             None => {
-                let error_msg = format!("Model not found: {}", model_id);
+                let error_msg = format!(
+                    "Model not found: {}",
+                    danywhere_core::model_choice::model_of(model_id)
+                );
                 self.events.send(CoreEvent::ModelState(ModelState {
                     kind: ModelStateKind::LoadingFailed,
                     model_id: Some(model_id.to_string()),
@@ -314,7 +321,7 @@ impl TranscriptionManager {
             "Loaded the speech model '{}' in {} (requested the CPU alone: {}, backend '{}', \
              device '{}', supports_streaming={}, supports_translate={}, \
              supports_language_detect={})",
-            model_id,
+            danywhere_core::model_choice::for_log(model_id),
             holder_name(holder),
             spec.cpu_only,
             info.backend,
@@ -352,7 +359,7 @@ impl TranscriptionManager {
         let load_duration = load_start.elapsed();
         debug!(
             "Successfully loaded transcription model: {} (took {}ms)",
-            model_id,
+            danywhere_core::model_choice::for_log(model_id),
             load_duration.as_millis()
         );
         Ok(())
@@ -374,6 +381,7 @@ impl TranscriptionManager {
         if *is_loading {
             return false;
         }
+        self.take_as_here(model);
 
         // DanyWhere: a model the CPU runs while the speech helper rests on
         // the GPU or is prepared for it there goes to the GPU after that, and
@@ -405,7 +413,8 @@ impl TranscriptionManager {
         // (`danywhere_core::server_dictation`).
         if self.load_goes_nowhere(&wanted) {
             info!(
-                "Not loading the model '{wanted}': it doesn't run here, and the server can't take it now"
+                "Not loading the model '{}': it doesn't run here, and the server can't take it now",
+                danywhere_core::model_choice::for_log(&wanted)
             );
             return false;
         }
@@ -424,7 +433,11 @@ impl TranscriptionManager {
                     .store(false, Ordering::Release);
             }
             if let Err(e) = self_clone.load_model(&wanted) {
-                error!("Failed to load model {}: {}", wanted, e);
+                error!(
+                    "Failed to load model {}: {}",
+                    danywhere_core::model_choice::for_log(&wanted),
+                    e
+                );
                 // DanyWhere: a server that didn't take a model that doesn't
                 // run here is said by the dictation's end, with why.
                 let server_needed = e

@@ -29,13 +29,16 @@ pub(super) struct PendingSetup {
     pub plan: Plan,
     pub info: LoadedInfo,
     pub settings: AppSettings,
+    /// DanyWhere: no piece goes to a server, whoever holds a model by then.
+    pub stays: bool,
 }
 
 impl ChunkSetup {
     /// The setup, resolving a pending one with `audio`.
     fn resolve(&mut self, tm: &TranscriptionManager, audio: &[f32]) -> &RunSetup {
         if let Self::Pending(pending) = self {
-            let setup = tm.setup_for(&pending.info, &pending.settings, &pending.plan, audio);
+            let mut setup = tm.setup_for(&pending.info, &pending.settings, &pending.plan, audio);
+            setup.run_options.only_here |= pending.stays;
             *self = Self::Ready(Box::new(setup));
         }
         match self {

@@ -13,11 +13,12 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use danywhere_core::audio_stream::LiveFrames;
-use danywhere_core::end_keys::EndChoice;
+use danywhere_core::end_keys::{EndChoice, EndKey};
 use danywhere_core::events::testing::RecordingSink;
 use danywhere_core::events::CoreEvent;
 use danywhere_core::live_preview::testing::RecordingPreview;
 use danywhere_core::live_preview::PreviewEngine;
+use danywhere_core::profiles::ProfileValues;
 use danywhere_core::recognition::testing::RecordingRuns;
 use danywhere_core::settings::{AppSettings, OverlayStyle};
 use danywhere_core::speech_engine::SpeechEngine;
@@ -25,6 +26,7 @@ use danywhere_core::speech_server::{PreviewThroughServer, ServerLink, ServerReco
 use danywhere_core::transcription_coordinator::{
     Cancelling, DictationPhase, EffectRunner, RecordingPhase, TranscriptionCoordinator,
 };
+use danywhere_core::workflow::{make, Kept};
 
 use super::testing::manager_previewed_and_transcribed_by;
 use super::TranscriptionManager;
@@ -44,6 +46,7 @@ pub(crate) const SOON: Duration = Duration::from_secs(30);
 pub(crate) const GRACE: Duration = Duration::from_millis(50);
 /// The hold shortcut, alone on its combination.
 pub(crate) const HOLD_KEY: &str = "hold_key:hold_alone";
+const HOLD_COMBINATION: &str = "ctrl+alt+space";
 
 /// The `k`-th frame of a recording (from 1): every sample the same value,
 /// another one per frame, so that a server's samples tell the frames
@@ -242,6 +245,27 @@ pub(crate) struct Keys {
     did: Arc<Mutex<Did>>,
     /// When the key went down, for the recorder's first frame.
     pressed: Arc<Mutex<Instant>>,
+    /// The workflow the hold shortcut makes, which the app always hands over.
+    kept: Arc<Kept>,
+}
+
+/// The workflow of a hold shortcut alone.
+fn hold_alone() -> Arc<Kept> {
+    let settings = danywhere_core::settings::get_default_settings();
+    let mut values = ProfileValues::from_settings(&settings);
+    values.start_keys = Vec::new();
+    values.end_keys = Vec::new();
+    values.instruction_keys = Vec::new();
+    values.hold_keys = vec![EndKey {
+        id: "hold_alone".to_string(),
+        shortcut: HOLD_COMBINATION.to_string(),
+        ..EndKey::default()
+    }];
+    let hold_ms = HOLD_TIME.as_millis() as u64;
+    let platform = danywhere_core::settings::system_platform();
+    let kept = make(&values, hold_ms, platform, settings.keyboard_implementation);
+    assert!(kept.runs);
+    Arc::new(kept)
 }
 
 impl Keys {
@@ -293,6 +317,9 @@ impl EffectRunner for Keys {
             ..Default::default()
         }
     }
+    fn workflow(&mut self) -> Option<Arc<Kept>> {
+        Some(Arc::clone(&self.kept))
+    }
 }
 
 /// The coordinator with the app's runner over `manager`.
@@ -311,6 +338,7 @@ impl Coordinated {
             recorder: None,
             did: Arc::clone(&did),
             pressed: Arc::clone(&pressed),
+            kept: hold_alone(),
         });
         Self {
             coordinator,
@@ -324,7 +352,7 @@ impl Coordinated {
         let at = Instant::now();
         *self.pressed.lock().unwrap() = at;
         self.coordinator
-            .send_input(HOLD_KEY, "ctrl+alt+space", true, HOLD_TIME, at);
+            .send_input(HOLD_KEY, HOLD_COMBINATION, true, HOLD_TIME, at);
         at
     }
 
@@ -343,7 +371,7 @@ impl Coordinated {
             }
         }
         self.coordinator
-            .send_input(HOLD_KEY, "ctrl+alt+space", false, HOLD_TIME, at);
+            .send_input(HOLD_KEY, HOLD_COMBINATION, false, HOLD_TIME, at);
     }
 
     /// The hold shortcut, down since `pressed`, stays down until the hold

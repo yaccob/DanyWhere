@@ -86,7 +86,7 @@ fn overlay_done(events: &[Event]) -> bool {
 /// A dictation ended with the end shortcut that post-processes, with
 /// post-processing set up.
 fn dictate_post_processing(ports: &FakePorts) -> Arc<TranscriptionCoordinator> {
-    let mut settings = post_process_settings(&no_server());
+    let mut settings = with_two_ends(post_process_settings(&no_server()));
     let end = settings
         .end_keys
         .iter_mut()
@@ -96,7 +96,7 @@ fn dictate_post_processing(ports: &FakePorts) -> Arc<TranscriptionCoordinator> {
     let coordinator = Arc::new(coordinator_with(ports, settings));
     ports.tell(&coordinator);
     toggle_press(&coordinator);
-    coordinator.finish_with_end_key(POST_PROCESS_ID);
+    second_end_press(&coordinator);
     coordinator
 }
 
