@@ -68,13 +68,20 @@ impl App {
     }
 
     /// The system and the library the shortcuts come through.
-    fn machine(&self) -> (KeyPlatform, KeyboardImplementation) {
+    pub(super) fn machine(&self) -> (KeyPlatform, KeyboardImplementation) {
         let through = if self.locked {
             KeyboardImplementation::Tauri
         } else {
             self.library
         };
         (self.platform, through)
+    }
+
+    /// Whether another app holds the keys from now on.
+    pub(super) fn locks(&mut self, locked: bool) {
+        self.locked = locked;
+        self.registered.clear();
+        self.sync();
     }
 
     /// `combo` as it is reported: the system's shortcuts know no side.
@@ -372,9 +379,7 @@ impl Desk {
         let desk = Self::new(settings, KeyPlatform::Macos, library);
         {
             let mut app = desk.shared.app();
-            app.locked = true;
-            app.registered.clear();
-            app.sync();
+            app.locks(true);
         }
         desk
     }

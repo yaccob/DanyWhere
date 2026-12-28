@@ -51,7 +51,7 @@ pub(super) fn sequence(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence 
 const AT_WORK: &str = "0 press $key, 60 release $key, 1000 press $ends, 1060 release $ends";
 
 /// Which of the six computers it is.
-fn nr(platform: KeyPlatform, library: KeyboardImplementation) -> usize {
+pub(super) fn nr(platform: KeyPlatform, library: KeyboardImplementation) -> usize {
     let system = match platform {
         KeyPlatform::Macos => 0,
         KeyPlatform::Windows => 1,

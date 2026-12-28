@@ -30,7 +30,8 @@
 //   bun scripts/flow-coverage.ts --functions    # also a line per function
 //   bun scripts/flow-coverage.ts --missing      # also every place that never ran
 //   bun scripts/flow-coverage.ts --test <name>  # only the tests whose name holds this
-//   bun scripts/flow-coverage.ts --measured     # read the last run again, build and run nothing
+//   bun scripts/flow-coverage.ts --play <file>  # only the sequences of a file, see side_by_side/reached.rs
+//   bun scripts/flow-coverage.ts --measured     # read the last run again, run nothing
 //
 // It needs `rustup component add llvm-tools`.
 
@@ -42,7 +43,9 @@ import { join, resolve } from "path";
 export const CORE = "src-tauri/crates/danywhere-core/src/";
 
 /** The tests that play both flows. */
-const TESTS = "transcription_coordinator::side_by_side::";
+const TESTS = "transcription_coordinator::tests::side_by_side::";
+/** The one of them that plays a file's sequences. */
+const PLAYS = `${TESTS}proof::plays_the_sequences_of_a_file`;
 
 /** What decides during a dictation, below CORE. */
 const DECIDING = [
@@ -93,7 +96,7 @@ export interface Place {
   /** The function around it, with its type: `Follow::run`. */
   name: string;
   region: Region;
-  /** What stands there, its first line only. */
+  /** What stands there, its first line only, or that all of it never ran. */
   code: string;
 }
 
@@ -158,7 +161,7 @@ export function functionsOf(source: string): Named[] {
   let around = { name: "", to: -1 };
   lines.forEach((line, at) => {
     const block = line.match(
-      /^(?:pub(?:\([\w ]+\))? )?(?:impl(?:<[^{]*?>)? (?:[^{]* for )?|trait )([\w:]+)/,
+      /^(?:pub(?:\([\w: ]+\))? )?(?:impl(?:<[^{]*?>)? (?:[^{]* for )?|trait )(\w+(?:::\w+)*)/,
     );
     if (block) {
       around = {
@@ -166,7 +169,7 @@ export function functionsOf(source: string): Named[] {
         to: endOfItem(lines, at),
       };
     }
-    const name = line.match(/^\s*(?:pub(?:\([\w ]+\))? )?(?:const )?fn (\w+)/);
+    const name = line.match(/^\s*(?:pub(?:\([\w: ]+\))? )?(?:const )?fn (\w+)/);
     if (!name) return;
     found.push({
       name: (at <= around.to ? around.name : "") + name[1],
@@ -218,7 +221,8 @@ export interface Counted {
 export interface Measured {
   files: Map<string, Counted>;
   functions: Map<string, Counted>;
-  /** What never ran; of a region within another that didn't, the outer. */
+  /** What never ran; of a region within another that didn't, the outer, and
+   * of a function that never ran, one for all of it. */
   missing: Place[];
 }
 
@@ -252,6 +256,29 @@ const holds = (outer: Region, inner: Region): boolean =>
   (outer[0] < inner[0] || (outer[0] === inner[0] && outer[1] <= inner[1])) &&
   (outer[2] > inner[2] || (outer[2] === inner[2] && outer[3] >= inner[3]));
 
+/** Where the lines of the log stand in a source, from the bracket on that
+ * opens after `debug!` or the like: line, column, line, column. */
+export function logLines(source: string): Region[] {
+  const lines = bare(source);
+  const found: Region[] = [];
+  lines.forEach((line, at) => {
+    const macro = line.match(/\b(?:trace|debug|info|warn|error)!\(/);
+    if (!macro) return;
+    const from = macro.index! + macro[0].length;
+    let depth = 1;
+    for (let one = at; one < lines.length; one++) {
+      for (let c = one === at ? from : 0; c < lines[one].length; c++) {
+        if (lines[one][c] === "(") depth++;
+        if (lines[one][c] === ")" && --depth === 0) {
+          found.push([at + 1, from + 1, one + 1, c + 1, 0]);
+          return;
+        }
+      }
+    }
+  });
+  return found;
+}
+
 /** What ran of `sources` (by path below CORE), told by `exported`, whose
  * paths begin with `root`. */
 export function measure(
@@ -272,6 +299,7 @@ export function measure(
     if (!segments) continue;
     const text = source.split("\n");
     const tests = testLines(source);
+    const logs = logLines(source);
     const functions = functionsOf(source);
     const counted = nothing();
     measured.files.set(file, counted);
@@ -287,20 +315,29 @@ export function measure(
       add(of(line), "lines", ran);
     }
     let outer: Region | undefined;
+    const never: [Region, string][] = [];
     for (const region of regionsOf(exported, path)) {
       if (tests.has(region[0])) continue;
       const ran = region[4] > 0;
       add(counted, "regions", ran);
       add(of(region[0]), "regions", ran);
       if (ran || (outer && holds(outer, region))) continue;
+      // The tests write no log, so what a line of it says is never worked
+      // out. That the line was come by tells the region it stands in.
+      if (logs.some((one) => holds(one, region))) continue;
       outer = region;
+      never.push([region, around(functions, region[0])]);
+    }
+    const whole = new Set<string>();
+    for (const [region, name] of never) {
       const [l1, c1, l2, c2] = region;
-      measured.missing.push({
-        file,
-        name: around(functions, l1),
-        region,
-        code: text[l1 - 1].slice(c1 - 1, l1 === l2 ? c2 - 1 : undefined).trim(),
-      });
+      // Of a function that never ran at all, its first line says it.
+      const all = measured.functions.get(`${file}\t${name}`)?.regions[0] === 0;
+      if (all && whole.has(name)) continue;
+      if (all) whole.add(name);
+      const one = text[l1 - 1].slice(c1 - 1, l1 === l2 ? c2 - 1 : undefined);
+      const code = all ? "(all of it)" : one.trim();
+      measured.missing.push({ file, name, region, code });
     }
   }
   return measured;
@@ -392,19 +429,28 @@ function run(
   return done.stdout ?? "";
 }
 
+const where = ({ file, region, name, code }: Place): string =>
+  `${CORE}${file}:${region[0]}  ${name}  ${code}`;
+
 function main(args: string[]): number {
   const root = resolve(import.meta.dir, "..");
   const tauri = join(root, "src-tauri");
   const work = join(tauri, "target/flow-coverage");
   const profile = join(work, "flow.profdata");
-  const known = ["--functions", "--missing", "--measured", "--test"];
-  const at = args.indexOf("--test");
-  const only = at < 0 ? undefined : args[at + 1];
-  const odd = args.filter((one, nr) => !known.includes(one) && nr !== at + 1);
-  if (odd.length > 0 || (at >= 0 && !only)) {
-    console.error(`usage: bun scripts/flow-coverage.ts [${known.join("] [")}]`);
-    return 2;
+  const flags = ["--functions", "--missing", "--measured"];
+  const named = new Map<string, string>();
+  for (let at = 0; at < args.length; at++) {
+    if (flags.includes(args[at])) continue;
+    if (!["--test", "--play"].includes(args[at]) || !args[at + 1]) {
+      console.error(
+        `usage: bun scripts/flow-coverage.ts [${flags.join("] [")}] [--test <name> | --play <file>]`,
+      );
+      return 2;
+    }
+    named.set(args[at], args[++at]);
   }
+  const plays = named.get("--play");
+  const only = plays === undefined ? named.get("--test") : PLAYS;
 
   const host = run("rustc", ["-vV"]).match(/^host: (.+)$/m)![1];
   const sysroot = run("rustc", ["--print", "sysroot"]).trim();
@@ -445,11 +491,22 @@ function main(args: string[]): number {
     const raw = join(work, "raw");
     rmSync(raw, { recursive: true, force: true });
     mkdirSync(raw, { recursive: true });
-    run(program, [only ?? TESTS], {
-      cwd: join(tauri, "crates/danywhere-core"),
-      env: { LLVM_PROFILE_FILE: join(raw, "%p-%m.profraw") },
-      shown: true,
-    });
+    const tests = plays
+      ? [PLAYS, "--ignored", "--nocapture"]
+      : [only ?? TESTS];
+    // None by that name would pass, with nothing measured.
+    if (!run(program, [...tests, "--list"]).includes(": test")) {
+      console.error(`no test is named ${tests[0]}`);
+      return 1;
+    }
+    const cwd = join(tauri, "crates/danywhere-core");
+    const file = plays ? { DANYWHERE_PLAY: resolve(plays) } : {};
+    const env = { LLVM_PROFILE_FILE: join(raw, "%p-%m.profraw"), ...file };
+    // One at a time and behind all else, for it takes a while: other builds on
+    // the computer go first.
+    const calm = process.platform === "win32" ? [] : ["nice", "-n", "19"];
+    const [first, ...rest] = [...calm, program, ...tests, "--test-threads=1"];
+    run(first, rest, { cwd, env, shown: true });
     const profiles = readdirSync(raw).map((one) => join(raw, one));
     run(tool("llvm-profdata"), ["merge", "-sparse", "-o", profile, ...profiles]); // prettier-ignore
   }
@@ -481,6 +538,8 @@ function main(args: string[]): number {
     console.log(`\n${table(names(beside.functions))}`);
   }
   if (only) {
+    if (args.includes("--missing"))
+      for (const one of measured.missing) console.log(where(one));
     console.log(`\nOnly the tests named ${only} ran: no answer is looked at.`);
     return 0;
   }
@@ -494,7 +553,7 @@ function main(args: string[]): number {
   for (const [kind, says] of Object.entries(KINDS))
     console.log(`${String(count(kind as Kind)).padStart(5)} ${kind}: ${says}`);
   const told = ([place, answer]: [Place, Answer | undefined]) =>
-    `${CORE}${place.file}:${place.region[0]}  ${place.name}  ${place.code}` +
+    where(place) +
     (answer ? `\n      ${answer.kind}: ${answer.why}` : "");
   if (args.includes("--missing")) console.log(places.map(told).join("\n"));
   const without = places.filter(([, answer]) => !answer);

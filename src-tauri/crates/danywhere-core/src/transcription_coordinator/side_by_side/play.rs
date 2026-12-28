@@ -161,7 +161,11 @@ pub(super) fn part(events: &[Event], today: &[Moment]) -> Part {
             Seen::Ends(outcome) if outcome.post.is_some() => Part::Instruction,
             Seen::Begins(Recorded::Text) | Seen::Ends(_) | Seen::Dropped => Part::Text,
             Seen::ToApp(_) => Part::Keys,
-            Seen::NotOpened | Seen::Cancelled { .. } | Seen::BrokeOff => Part::Rest,
+            Seen::NotOpened
+            | Seen::Cancelled { .. }
+            | Seen::BrokeOff
+            | Seen::StartHeld
+            | Seen::WouldEnd(_) => Part::Rest,
         });
     }
     part

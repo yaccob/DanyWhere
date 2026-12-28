@@ -10,6 +10,7 @@ import {
   answered,
   functionsOf,
   linesRun,
+  logLines,
   measure,
   readAnswers,
   table,
@@ -21,7 +22,7 @@ const SOURCE = `use std::fmt;
 
 impl<T: Copy> Follow<T> {
     /// A brace in a comment: {
-    pub(super) fn runs(&self) -> bool {
+    pub(in super::super) fn runs(&self) -> bool {
         if self.lost {
             warn!("lost: }}");
             return false;
@@ -51,6 +52,10 @@ mod tests;
 mod inline {
     fn helper() {}
 }
+
+pub trait Runner: Send + 'static {
+    fn starts(&self) {}
+}
 `;
 
 // ---- the source ------------------------------------------------------------
@@ -61,6 +66,7 @@ assert.deepEqual(functionsOf(SOURCE), [
   { name: "Follow::fmt", from: 20, to: 20 },
   { name: "alone", from: 23, to: 25 },
   { name: "helper", from: 33, to: 33 },
+  { name: "Runner::starts", from: 37, to: 37 },
 ]);
 assert.deepEqual(
   [...testLines(SOURCE)],
@@ -92,6 +98,9 @@ assert.deepEqual(
   ],
 );
 
+// What a line of the log says is no place of its own.
+assert.deepEqual(logLines(SOURCE), [[7, 19, 7, 29, 0]]);
+
 // ---- the whole -------------------------------------------------------------
 
 const ROOT = "/repo/core/src/";
@@ -100,6 +109,7 @@ const regions = (branch: number): number[][] => [
   [5, 5, 6, 21, 3, 0, 0, 0],
   [6, 22, 9, 10, branch, 0, 0, 0],
   [7, 13, 7, 30, 0, 0, 0, 0],
+  [7, 20, 7, 25, 0, 0, 0, 0],
   [10, 9, 10, 13, 3, 0, 0, 0],
   // A gap, no code.
   [9, 10, 10, 9, 0, 0, 0, 3],
@@ -140,11 +150,11 @@ const sources = new Map([
 const never = measure(exported(0, 0), sources, ROOT);
 assert.deepEqual(
   [...never.files],
-  [["follow.rs", { lines: [4, 10], regions: [2, 5] }]],
+  [["follow.rs", { lines: [4, 10], regions: [2, 6] }]],
 );
 assert.deepEqual(never.functions.get("follow.rs\tFollow::runs"), {
   lines: [4, 7],
-  regions: [2, 4],
+  regions: [2, 5],
 });
 // The region inside the branch isn't told beside it, and no test's is.
 assert.deepEqual(never.missing, [
@@ -158,16 +168,16 @@ assert.deepEqual(never.missing, [
     file: "follow.rs",
     name: "alone",
     region: [23, 1, 25, 2, 0],
-    code: "fn alone(a: char) -> bool {",
+    code: "(all of it)",
   },
 ]);
 
 // One copy that took the branch is enough; what is inside is told then.
 const once = measure(exported(0, 2), sources, ROOT);
-assert.deepEqual(once.files.get("follow.rs")?.regions, [3, 5]);
+assert.deepEqual(once.files.get("follow.rs")?.regions, [3, 6]);
 assert.deepEqual(
   once.missing.map((one) => one.code),
-  ['warn!("lost: }}")', "fn alone(a: char) -> bool {"],
+  ['warn!("lost: }}")', "(all of it)"],
 );
 
 // ---- the answers -----------------------------------------------------------
@@ -208,8 +218,8 @@ assert.deepEqual(
 // ---- the table -------------------------------------------------------------
 
 assert.deepEqual(table(never.files).split("\n").slice(1), [
-  "follow.rs       4/10   40 %        2/5   40 %",
-  "all             4/10   40 %        2/5   40 %",
+  "follow.rs       4/10   40 %        2/6   33 %",
+  "all             4/10   40 %        2/6   33 %",
 ]);
 
 // ---- the real answers ------------------------------------------------------
