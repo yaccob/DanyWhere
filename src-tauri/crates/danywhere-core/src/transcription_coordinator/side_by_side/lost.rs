@@ -17,7 +17,11 @@ use crate::settings::KeyboardImplementation;
 
 /// ⌃F1 starts; F1 and F2 hold; ⇧F1 and ⇧F2 end; F3 instructs. "OFF" is the
 /// moment at which the release is lost, or comes late.
-const PATTERNS: [(&str, &str); 28] = [
+const PATTERNS: [(&str, &str); 31] = [
+    // The recording runs on although a key that holds nothing is pressed.
+    ("the hold key, then for long the start key", "0 press f1, 700 OFF f1, 300000 press ctrl+f1, 300060 release ctrl+f1, 301000 finished"),
+    ("the hold key and the instruction key, then the end key", "0 press f2, 700 press f3, 1400 OFF f2, 1500 lose the release of f3, 300000 press shift+f2, 300060 release shift+f2, 301000 press shift+f2, 301060 release shift+f2, 302000 finished"),
+    ("the other hold key and the instruction key, then its end key", "0 press f1, 700 press f3, 1400 OFF f1, 1500 lose the release of f3, 300000 press shift+f1, 300060 release shift+f1, 301000 press shift+f1, 301060 release shift+f1, 302000 finished"),
     // The start key, which may hold too.
     ("the start key, then the hold key on it", "0 press ctrl+f1, 700 OFF ctrl+f1, 300000 press f1, 301000 release f1, 302000 press shift+f1, 302060 release shift+f1, 303000 finished, 304000 finished"),
     ("the start key, then an end key on it", "0 press ctrl+f1, 700 OFF ctrl+f1, 300000 press shift+f1, 300060 release shift+f1, 303000 finished"),

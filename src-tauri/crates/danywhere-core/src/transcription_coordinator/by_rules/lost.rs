@@ -67,6 +67,12 @@ impl ByRules {
                     },
                 }
             }
+            // Another key holds it too, which nobody heard go up either.
+            Waits::Short if !same && !waiting && ready.ends_once_all_are_up(&self.place, keys) => {
+                Again::EveryMissingRelease {
+                    after_ms: ready.quiet_for(keys),
+                }
+            }
             Waits::Short if !same => Again::ReleaseFirst { after_ms },
             Waits::Short => {
                 let counts = match waiting {
@@ -85,24 +91,20 @@ impl ByRules {
     }
 
     /// What a press of `keys` means, another combination on the main key of a
-    /// key that holds the recording. It does nothing. If it is one that ends a
-    /// recording, its release does what the lost one would have done; any other
-    /// may be a modifier tapped while the key is held. Of a recording that waited
-    /// for the one before the coordinator only remembers the key, and there none
-    /// but such a one does anything.
+    /// key that holds the recording. It does nothing. If the workflow knows it,
+    /// its release does what the lost one would have done, once the key was quiet
+    /// for long enough that it is no modifier tapped while that is held. Of a
+    /// recording that waited for the one before the coordinator only remembers
+    /// the key, and there only one that ends a recording does so.
     fn another_on_it(&self, ready: &Ready, keys: &str, waiting: bool) -> Again {
-        match waiting {
-            true => Again::PassedOver,
-            false if ready.ends_somewhere(keys) => Again::TheMissingRelease {
-                after_ms: match ready.only_in_a_recording(keys) {
-                    true => QUIET_MS,
-                    // One that starts as well is as often a modifier tapped
-                    // while its key is held.
-                    false => LONG_QUIET_MS,
-                },
-            },
-            false if self.held_since_it_waited => Again::PassedOver,
-            false => Again::HeldOn,
+        let its_release = Again::TheMissingRelease {
+            after_ms: ready.quiet_for(keys),
+        };
+        match (waiting, self.held_since_it_waited) {
+            (true, _) => Again::PassedOver,
+            (_, true) if !ready.ends_somewhere(keys) => Again::PassedOver,
+            _ if ready.knows(keys) => its_release,
+            _ => Again::HeldOn,
         }
     }
 
@@ -155,6 +157,33 @@ impl Ready {
                 && self.idle.contains(&exit.from)
                 && exit.keys.as_deref().is_some_and(named)
         })
+    }
+
+    /// Whether some press names `keys`.
+    fn knows(&self, keys: &str) -> bool {
+        let names = self.evaluator.press_names();
+        let mut names = names.into_iter();
+        names.any(|named| crate::key_sides::same_press(named, keys))
+    }
+
+    /// For how long a key was quiet when a press of `keys` on it says that it
+    /// went up: a combination that starts a recording as well is as often a
+    /// modifier tapped while its key is held.
+    fn quiet_for(&self, keys: &str) -> u64 {
+        match self.only_in_a_recording(keys) {
+            true => QUIET_MS,
+            false => LONG_QUIET_MS,
+        }
+    }
+
+    /// Whether `keys` end a recording, and this one is over once every key down
+    /// at `place` is up.
+    fn ends_once_all_are_up(&self, place: &Place, keys: &str) -> bool {
+        let last_first = place.down.iter().rev();
+        let after = last_first.fold(place.clone(), |after, down| {
+            self.evaluator.let_go(&after, &down.reported)
+        });
+        self.ends_somewhere(keys) && self.idle.contains(&after.state)
     }
 
     /// Whether a press of `keys` ends a recording in some state.

@@ -189,6 +189,9 @@ pub enum Again {
     /// The key counts as still held, but its hold time from this press on
     /// ([`KeyOn::Again`]).
     Anew,
+    /// The same for every key that is down: with this press's release they all
+    /// went up, the last one pressed first.
+    EveryMissingRelease { after_ms: u64 },
     /// The key counts as still held, and neither this press nor its release is
     /// an event.
     PassedOver,
@@ -311,6 +314,8 @@ enum PassesOver {
     /// Until its release, which ends what the lost one didn't; then this press
     /// counts, if there is one.
     Till(Option<(Report, Keys)>),
+    /// Until its release, which is that of every key down.
+    TillEveryOne,
 }
 
 /// Who says when a press's hold time passes.
@@ -794,7 +799,11 @@ impl KeyReports {
                 Again::HeldOn | Again::TheMissingRelease { .. } | Again::ReleaseFirst { .. } => {
                     Press::Nothing
                 }
-                Again::OnlyTheRelease { after_ms } if !itself_quiet(after_ms) => Press::Nothing,
+                Again::OnlyTheRelease { after_ms } | Again::EveryMissingRelease { after_ms }
+                    if !itself_quiet(after_ms) =>
+                {
+                    Press::Nothing
+                }
                 _ if !quiet(QUIET_MS) => Press::Nothing,
                 Again::Anew => Press::Anew(index),
                 again => Press::PassedOver(index, again),
@@ -840,6 +849,7 @@ impl KeyReports {
                     self.down[index].passes_over = Some(match again {
                         Again::AtItsRelease => PassesOver::Till(Some((report, keys))),
                         Again::OnlyTheRelease { .. } => PassesOver::Till(None),
+                        Again::EveryMissingRelease { .. } => PassesOver::TillEveryOne,
                         _ => PassesOver::Always,
                     });
                     None
@@ -881,6 +891,18 @@ impl KeyReports {
                 }
                 match self.down[index].passes_over.take() {
                     Some(PassesOver::Always) => return None,
+                    Some(PassesOver::TillEveryOne) => {
+                        let order = &mut self.reported_up;
+                        for key in self.down.iter_mut().rev().filter(|key| key.up.is_none()) {
+                            *order += 1;
+                            key.up = Some(Up {
+                                at_ms,
+                                settled: true,
+                                order: *order,
+                            });
+                        }
+                        return None;
+                    }
                     Some(PassesOver::Till(press)) => {
                         let lost = self.down.remove(index);
                         if let Some((press, pressed)) = press {
@@ -929,7 +951,7 @@ impl KeyReports {
             let quiet_ms = at_ms.saturating_sub(key.itself_ms);
             let missing = match again {
                 Again::TheMissingRelease { after_ms } => quiet_ms >= after_ms,
-                _ => false,
+                _ => matches!(press, Press::PassedOver(..)),
             };
             key.pressed_ms = at_ms;
             if key.keys == *keys {
