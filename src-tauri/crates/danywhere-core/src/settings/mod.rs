@@ -689,19 +689,24 @@ pub type Generation = (u64, u64);
 /// The workflows kept for the profiles the change deleted go with them; a
 /// layer the settings lost otherwise (a file set aside) stays.
 ///
-/// What was kept for a deleted profile that comes back is `back`.
+/// What was kept for a deleted profile that comes back is in `back`.
 ///
-/// The state each layer had in `before` is kept beside the settings too
-/// where the change gave it another workflow
-/// (`workflow::stored::note_changes`).
+/// The state each layer had in `before`, or a profile that comes back when
+/// it was deleted, is kept beside the settings too where the change gave it
+/// another workflow (`workflow::stored::note_changes`): whatever changes the
+/// settings comes through here, so nothing takes a workflow a person built
+/// away without it.
 fn store(
     file: &dyn SettingsFile,
     made: crate::workflow::stored::MadeBy,
     before: Option<&AppSettings>,
-    back: Option<(String, crate::workflow::stored::KeptLayer)>,
+    back: Option<ProfileBack>,
     mut settings: AppSettings,
 ) {
     let _ = crate::profile_layers::route_flat(&mut settings);
+    // Before the workflows are brought in line: what is another by the
+    // change itself.
+    let changed = before.map(|before| crate::workflow::stored::changed_in(before, &settings));
     let kept = kept_workflows(file);
     let mut left = kept.clone();
     if let Some(before) = before {
@@ -713,22 +718,33 @@ fn store(
             left.layers
                 .retain(|id, _| !has(before, id) || has(&settings, id));
         }
-        if let Some((id, layer)) = back {
-            if before.profiles.iter().all(|profile| profile.id != id) {
-                left.get_or_insert_default().layers.insert(id, layer);
-            }
-        }
     }
+    let before = before.map(|before| {
+        let mut before = std::borrow::Cow::Borrowed(before);
+        let gone = |back: &ProfileBack| {
+            let mut there = before.profiles.iter();
+            there.all(|profile| profile.id != back.profile.id)
+        };
+        if let Some(back) = back.filter(gone) {
+            if let Some(layer) = back.kept {
+                let layers = &mut left.get_or_insert_default().layers;
+                layers.insert(back.profile.id.clone(), layer);
+            }
+            before.to_mut().profiles.push(back.profile);
+        }
+        before
+    });
     let mut settled = crate::workflow::stored::settle_after_change(
         &mut settings,
         system_platform(),
         left.as_ref(),
     );
-    if let Some(before) = before {
+    if let (Some(before), Some(changed)) = (before, changed) {
         crate::workflow::stored::note_changes(
             made,
-            before,
+            &before,
             &settings,
+            &changed,
             &mut settled.kept,
             system_platform(),
             chrono::Utc::now().timestamp_millis(),
@@ -736,6 +752,14 @@ fn store(
     }
     file.write(stored_value(&settings));
     keep_workflows(file, kept.as_ref(), &settled.kept);
+}
+
+/// A deleted profile that comes back.
+pub struct ProfileBack {
+    /// As it was when it was deleted.
+    pub profile: crate::profiles::Profile,
+    /// What was kept of its workflow beside the settings.
+    pub kept: Option<crate::workflow::stored::KeptLayer>,
 }
 
 /// The workflows `file` keeps beside the settings.
@@ -809,20 +833,22 @@ pub fn update_made(
     update_through(file, made, None, change)
 }
 
-/// [`update`] by a change that brings a deleted profile back: `kept`, its id
-/// and what was kept of its workflow beside the settings, is kept again.
-pub fn update_with_kept(
+/// [`update`] by a change that brings a deleted profile back: what was kept
+/// of its workflow beside the settings is kept again, and so is the workflow
+/// it was deleted with where it comes back with another.
+pub fn update_with_back(
     file: &dyn SettingsFile,
-    kept: Option<(String, crate::workflow::stored::KeptLayer)>,
+    back: ProfileBack,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
-    update_through(file, crate::workflow::stored::MadeBy::Changed, kept, change)
+    let made = crate::workflow::stored::MadeBy::Changed;
+    update_through(file, made, Some(back), change)
 }
 
 fn update_through(
     file: &dyn SettingsFile,
     made: crate::workflow::stored::MadeBy,
-    back: Option<(String, crate::workflow::stored::KeptLayer)>,
+    back: Option<ProfileBack>,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
     let before = std::cell::OnceCell::new();
