@@ -17,7 +17,7 @@ use danywhere_core::dictation_flow::{
 };
 use danywhere_core::dictation_key_inserts::ClipboardReason;
 use danywhere_core::dictation_snapshot::{build, DictationSnapshot, SnapshotInputs};
-use danywhere_core::end_keys::{EndChoice, EndKey, POST_PROCESS_ID};
+use danywhere_core::end_keys::{with_two_ends, EndChoice, EndKey, POST_PROCESS_ID};
 use danywhere_core::llm_test_server::{llm_server, no_server, POLISHED};
 use danywhere_core::start_keys::FACTORY_START_ID;
 
@@ -1336,6 +1336,20 @@ struct FlowRunner {
     /// so the start shortcut, which no end shortcut shares its combination
     /// with, ends the recording (`key_lock::way_out`).
     way_out: bool,
+    /// The workflow the keys follow, which the app always hands over.
+    kept: std::sync::Arc<danywhere_core::workflow::Kept>,
+}
+
+/// The workflow the keys of `settings` make, or the one they hold.
+fn kept_of(settings: &AppSettings) -> std::sync::Arc<danywhere_core::workflow::Kept> {
+    let kept = danywhere_core::workflow::make(
+        &ProfileValues::from_settings(settings),
+        settings.hold_threshold_ms,
+        danywhere_core::append_text::KeyPlatform::current(),
+        settings.keyboard_implementation,
+    );
+    assert!(kept.runs);
+    std::sync::Arc::new(kept)
 }
 
 impl EffectRunner for FlowRunner {
@@ -1412,6 +1426,10 @@ impl EffectRunner for FlowRunner {
         }
     }
 
+    fn workflow(&mut self) -> Option<std::sync::Arc<danywhere_core::workflow::Kept>> {
+        Some(std::sync::Arc::clone(&self.kept))
+    }
+
     /// Drops the recording's own hold, as the app does.
     fn recording_cancelled(&mut self) {
         drop(self.hold.take());
@@ -1440,8 +1458,16 @@ fn coordinator_taking(
 ) -> TranscriptionCoordinator {
     let mut settings = settings;
     ensure_profiles(&mut settings);
+    let mut keys = settings.clone();
+    if way_out {
+        // No end shortcut shares the start shortcut's combination.
+        let start = keys.start_keys[0].shortcut.clone();
+        keys.end_keys.retain(|end| end.shortcut != start);
+        (keys.workflow, keys.default_values) = (None, None);
+    }
     TranscriptionCoordinator::with_runner(FlowRunner {
         ports: ports.clone(),
+        kept: kept_of(&keys),
         settings,
         hold: None,
         collected,
@@ -1449,14 +1475,30 @@ fn coordinator_taking(
     })
 }
 
+/// Taps the factory's start shortcut.
 fn toggle_press(coordinator: &TranscriptionCoordinator) {
-    coordinator.send_input(
-        START,
-        "ctrl+space",
-        true,
-        Duration::ZERO,
-        std::time::Instant::now(),
-    );
+    let platform = danywhere_core::append_text::KeyPlatform::current();
+    let (keys, _) = danywhere_core::start_keys::factory_combinations_on(platform);
+    for pressed in [true, false] {
+        coordinator.send_input(
+            START,
+            keys,
+            pressed,
+            Duration::ZERO,
+            std::time::Instant::now(),
+        );
+    }
+}
+
+/// Taps the second end shortcut ([`POST_PROCESS_ID`]) of settings with
+/// `end_keys::with_two_ends`, under which it ends on every system.
+fn second_end_press(coordinator: &TranscriptionCoordinator) {
+    let platform = danywhere_core::append_text::KeyPlatform::current();
+    let (_, keys) = danywhere_core::start_keys::factory_combinations_on(platform);
+    for pressed in [true, false] {
+        let now = std::time::Instant::now();
+        coordinator.send_end_key(POST_PROCESS_ID, keys, pressed, Duration::ZERO, now);
+    }
 }
 
 // ---- A DanyWhere server that post-processes (`post_process_place`) -----
@@ -1747,6 +1789,10 @@ mod insert_button_flow;
 // DanyWhere: "Insert" while no key ends the recording with its text
 // (`flow/offered_recording_flow.rs`).
 mod offered_recording_flow;
+
+// DanyWhere: a recording added in the workflow with an end of its own
+// (`flow/own_end_flow.rs`).
+mod own_end_flow;
 
 // DanyWhere: "Insert" while a language model's answer is waited for
 // (`flow/insert_now_flow.rs`).
