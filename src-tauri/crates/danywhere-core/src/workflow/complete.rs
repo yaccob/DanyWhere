@@ -18,10 +18,7 @@
 //! One such: another start key pressed while the end key is still down starts
 //! today, and the end key's release has an exit where that leads.
 //!
-//! Which keys are down is what is down on every way into a circle, of the
-//! keys whose release it has an exit for: any other may have gone up. "Any
-//! other key" ([`OTHER_KEY`]) has no release a workflow could name, so it
-//! doesn't count.
+//! Which keys are down in a circle, [`Down`] says.
 //!
 //! The coordinator doesn't know such circles: another start key does nothing
 //! in them, and the tray and the overlay would tell of a new circle after
@@ -36,13 +33,14 @@
 //! A workflow is completed once: what [`COMPLETE`] marks stays as it is, or a
 //! release a person took away would be back with the next read.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
 use super::checks::{check, errors, CheckContext};
-use super::keys::{normalized, release_of_keys, Keys, Up};
-use super::model::{Action, Exit, Extra, On, Workflow, OTHER_KEY, REST};
+use super::down::{named, names, Down, Held};
+use super::keys::{release_of_keys, Keys, Up};
+use super::model::{Exit, Extra, On, Workflow, REST};
 use super::walk::Walk;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
@@ -356,24 +354,6 @@ fn made(workflow: &Workflow) -> Vec<u32> {
     mark.and_then(circles_of).unwrap_or_default()
 }
 
-/// The combination a key that is down was pressed as.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct Pressed {
-    normalized: String,
-    name: String,
-}
-
-/// The keys down, each by its place in [`Down::keys`]: a combination is its
-/// main key, so of two on one key only one is down.
-type Held = BTreeMap<usize, Pressed>;
-
-/// The combinations of `held` in their order.
-fn names(held: &Held) -> Vec<&Pressed> {
-    let mut names: Vec<&Pressed> = held.values().collect();
-    names.sort();
-    names
-}
-
 /// Every set of some of `held`, itself among them, none empty.
 fn parts(held: &Held) -> Vec<Held> {
     (1..1usize << held.len())
@@ -384,109 +364,6 @@ fn parts(held: &Held) -> Vec<Held> {
                 .collect()
         })
         .collect()
-}
-
-/// The keys down in both, one pressed as another combination on the other
-/// way by the first of their names.
-fn in_both(a: &Held, b: &Held) -> Held {
-    a.iter()
-        .filter_map(|(key, pressed)| Some((*key, pressed.min(b.get(key)?).clone())))
-        .collect()
-}
-
-/// The keys that are down in each circle whichever way leads into it.
-struct Down {
-    /// The keys the exits press, each once.
-    keys: Vec<Keys>,
-    in_circle: HashMap<u32, Held>,
-}
-
-impl Down {
-    fn of(workflow: &Workflow) -> Self {
-        let mut keys: Vec<Keys> = Vec::new();
-        for exit in workflow.exits.iter().filter(|exit| exit.on == On::Press) {
-            let read = named(exit).and_then(Keys::of);
-            let new = read.filter(|read| !keys.iter().any(|known| known.same_key(read)));
-            keys.extend(new);
-        }
-        let mut down = Self {
-            keys,
-            in_circle: HashMap::from([(REST, Held::new())]),
-        };
-        let mut open = VecDeque::from([REST]);
-        // Every circle again whenever one of its keys turns out not to be
-        // sure: each has only finitely many to lose.
-        while let Some(circle) = open.pop_front() {
-            for exit in workflow.exits_from(circle) {
-                let Some(mut after) = down.after(exit) else {
-                    continue;
-                };
-                let released: Vec<usize> = workflow
-                    .exits_from(exit.to)
-                    .filter(|exit| exit.on == On::Release)
-                    .filter_map(|exit| down.key(named(exit)?))
-                    .collect();
-                after.retain(|key, _| released.contains(key) && exit.to != REST);
-                let sure = match down.in_circle.get(&exit.to) {
-                    Some(known) => in_both(known, &after),
-                    None => after,
-                };
-                if down.in_circle.get(&exit.to) != Some(&sure) {
-                    down.in_circle.insert(exit.to, sure);
-                    open.push_back(exit.to);
-                }
-            }
-        }
-        down
-    }
-
-    fn key(&self, name: &str) -> Option<usize> {
-        let read = Keys::of(name)?;
-        self.keys.iter().position(|known| known.same_key(&read))
-    }
-
-    /// The keys surely down once `exit` was taken; `None` where nothing leads
-    /// to its circle or it can't happen there.
-    fn after(&self, exit: &Exit) -> Option<Held> {
-        let mut held = self.in_circle.get(&exit.from)?.clone();
-        let name = named(exit).unwrap_or_default();
-        if let Some(key) = self.key(name) {
-            let pressed = Pressed {
-                normalized: normalized(name),
-                name: name.to_string(),
-            };
-            match exit.on {
-                On::Press if held.contains_key(&key) => return None,
-                On::Press => {
-                    held.insert(key, pressed);
-                }
-                On::Time => {
-                    held.entry(key).or_insert(pressed);
-                }
-                On::Release => {
-                    held.remove(&key);
-                }
-                _ => {}
-            }
-        }
-        // Handed on to the app in front, a key is no longer the workflow's.
-        for step in &exit.steps {
-            if step.action == Action::PassKey {
-                if let Some(key) = step.key.as_deref().and_then(|name| self.key(name)) {
-                    held.remove(&key);
-                }
-            }
-        }
-        Some(held)
-    }
-}
-
-/// The combination `exit` waits for; `None` for any other key, a command and
-/// an event this version doesn't know.
-fn named(exit: &Exit) -> Option<&str> {
-    let name = exit.keys.as_deref()?.trim();
-    let of_a_key = matches!(exit.on, On::Press | On::Release | On::Time);
-    (of_a_key && name != OTHER_KEY).then_some(name)
 }
 
 /// The next free ids, `x1`, `x2` and so on, after the highest there is.
