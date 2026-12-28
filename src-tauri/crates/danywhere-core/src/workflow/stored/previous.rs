@@ -37,9 +37,10 @@
 //!   bringing that back is the way back.
 //!
 //! [`previous`] is the newest state kept that would change something now,
-//! but for those DanyWhere made anew; where the layer's workflow is one a
-//! person chose (a template, the starting picture) or DanyWhere made, the
-//! newest one a person built ([`Whose`]).
+//! but for those DanyWhere made anew; where something replaced what a person
+//! built there as a whole (a template, the starting picture, the lists), the
+//! newest such one, whatever was changed bit by bit since
+//! ([`whose::replaced_whole`]).
 //! What is newest says the list's order, never a time: a clock can be set
 //! back ([`in_order`]).
 //! It is brought back whole or not at all: [`restore`] refuses, with a
@@ -55,7 +56,7 @@ use sha2::{Digest, Sha256};
 
 use super::runs::why_not;
 use super::template::{put_state, TemplateUndo};
-use super::whose::{self, ChangedIn, Templates, Whose};
+use super::whose::{self, ChangedIn, Seen, Templates, Whose};
 use super::{
     bare, body, changed_form, check_names, from_lists_of, holds_own, keys_beside_layers,
     layer_values, lists_checksum, lists_make, lists_read_by, lossless, noted_origins, of_layer,
@@ -118,6 +119,10 @@ pub struct StateBefore {
     /// ([`whose::keep_few`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub after_a_gap: bool,
+    /// Something replaced it as a whole ([`whose::replaced_whole`]), where
+    /// the state after it, which says so, is not kept.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub replaced_whole: bool,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -354,6 +359,7 @@ pub fn note_changes(
                 whose: Some(was.0),
                 made_anew: was.1,
                 after_a_gap: false,
+                replaced_whole: false,
                 extra: Extra::new(),
             },
             undo: left,
@@ -432,6 +438,7 @@ pub fn keep_built(
                 whose: Some(Whose::Built),
                 made_anew: false,
                 after_a_gap: false,
+                replaced_whole: true,
                 extra: Extra::new(),
             },
         );
@@ -668,10 +675,24 @@ pub struct Previous {
     whose: Whose,
     /// DanyWhere made it anew ([`StateBefore::made_anew`]).
     made_anew: bool,
+    /// An earlier state, brought back, replaced it.
+    by_restore: bool,
+    /// Something replaced it as a whole ([`StateBefore::replaced_whole`]).
+    whole: bool,
     brings: Brings,
 }
 
 impl Previous {
+    fn seen(&self) -> Seen {
+        Seen {
+            whose: self.whose,
+            made_anew: self.made_anew,
+            drawn: self.workflow().is_some_and(|workflow| !lossless(workflow)),
+            follows: self.workflow().is_none(),
+            whole: self.whole,
+        }
+    }
+
     /// The workflow it brings back; `None` for a profile that then follows
     /// the defaults' again.
     pub fn workflow(&self) -> Option<&Value> {
@@ -683,10 +704,12 @@ impl Previous {
 }
 
 /// What was replaced last in layer `id` and can be brought back, of all that
-/// is kept and would change something: beside a workflow a person built
-/// there ([`Whose`]) the newest state, beside any other the newest one they
-/// built, if there is one; one DanyWhere made anew only where there is no
-/// other, or as the way back from a state brought back; `None` where nothing
+/// is kept and would change something: right after a state was brought back
+/// the one it replaced, else what the person had before something replaced
+/// it as a whole ([`whose::replaced_whole`]), however much they changed bit
+/// by bit since. Where nothing did, beside a workflow a person built there
+/// ([`Whose`]) the newest state, beside any other the newest one they built;
+/// one DanyWhere made anew only where there is no other. `None` where nothing
 /// is kept, or the layer isn't there.
 pub fn previous(
     settings: &AppSettings,
@@ -704,7 +727,18 @@ pub fn previous(
         let mut states = states.iter().filter(|state| of(state));
         states.find(|state| !changes_nothing(settings, state, id, platform))
     };
-    let built = match whose::of_now(settings, Some(layer), id, &templates) {
+    let changes = |state: &Previous| !changes_nothing(settings, state, id, platform);
+    if let Some(back) = states.first().filter(|state| state.by_restore) {
+        if changes(back) {
+            return Some(back.clone());
+        }
+    }
+    let now = whose::of_now(settings, Some(layer), id, &templates);
+    let seen: Vec<Seen> = states.iter().map(Previous::seen).collect();
+    if let Some(at) = whose::replaced_whole(now, &seen, &|at| changes(&states[at])) {
+        return Some(states[at].clone());
+    }
+    let built = match now {
         // Lists the person changed themselves are theirs too, but only
         // beside what they built after that.
         (Whose::Built, false) => first(&|state| !state.made_anew || state.whose == Whose::Built),
@@ -737,6 +771,8 @@ fn in_order(layer: &KeptLayer, templates: &Templates) -> Vec<Previous> {
                 at_ms: kept.at_ms,
                 whose: whose::of_state(kept),
                 made_anew: kept.made_anew && !(place == 0 && kept.by_restore),
+                by_restore: kept.by_restore,
+                whole: kept.by_restore || kept.replaced_whole,
                 brings: Brings::State(read_state(&kept.state)?, kept.names_left.clone()),
             })
         })
@@ -767,6 +803,8 @@ fn in_order(layer: &KeptLayer, templates: &Templates) -> Vec<Previous> {
                 at_ms: earlier.at_ms,
                 whose: templates.tell(Some(&earlier.workflow), None, &[]).0,
                 made_anew: false,
+                by_restore: false,
+                whole: true,
                 brings: Brings::Workflow(earlier.workflow.clone()),
             },
         );

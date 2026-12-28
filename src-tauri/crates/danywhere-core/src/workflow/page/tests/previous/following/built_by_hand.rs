@@ -6,6 +6,7 @@ use super::*;
 use crate::workflow::templates::Template;
 
 mod backup;
+mod in_one_layer;
 mod one_thing_changed;
 mod two_windows;
 
@@ -91,6 +92,7 @@ fn as_0_12_0_wrote_them(memory: &MemoryFile) -> MemoryFile {
             state.remove("whose");
             state.remove("made_anew");
             state.remove("after_a_gap");
+            state.remove("replaced_whole");
         }
     }
     MemoryFile::holding(memory.stored().unwrap()).with_kept(kept)
@@ -339,16 +341,11 @@ fn a_change_made_by_hand_since_is_never_passed_over() {
     let (memory, own) = replaced_and_made_anew();
     let done = hold_ms(&memory, &profile_scope(), 900);
     let newer = workflow_in(&memory, &profile_scope());
-    // What DanyWhere had made anew isn't offered in place of the template
-    // the person chose.
-    let chosen = one_press(&copy_of(&memory), &profile_scope());
-    let of_the_template = with_profile();
-    built(&of_the_template, &profile_scope(), 700);
-    template(&of_the_template, &profile_scope(), Template::SeparateKeys);
-    assert!(same(
-        &chosen,
-        &workflow_in(&of_the_template, &profile_scope())
-    ));
+    // One change by hand after the template doesn't take the place of what
+    // the template replaced, and the next press leads back to that change.
+    let trial = copy_of(&memory);
+    assert!(same(&one_press(&trial, &profile_scope()), &own));
+    assert!(same(&one_press(&trial, &profile_scope()), &newer));
     // The change taken back, the built one is offered as before it.
     let undone = copy_of(&memory);
     edited(&undone, &profile_scope(), done.undo.unwrap());
