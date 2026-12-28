@@ -17,7 +17,7 @@ use danywhere_core::end_keys::EndChoice;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
-    Cancelling, DictationPhase, EffectRunner, KeysNow, PhaseChange, RecordingPhase,
+    Cancelling, DecidedBy, DictationPhase, EffectRunner, KeysNow, PhaseChange, RecordingPhase,
     TranscriptionCoordinator,
 };
 use danywhere_core::workflow::Kept;
@@ -27,12 +27,22 @@ use danywhere_transcription::transcription::TranscriptionManager;
 /// associated `TranscriptionCoordinator::new`: once the coordinator lives in
 /// the core crate, the app can't add inherent methods to it (E0116).
 pub fn app_coordinator(app: AppHandle) -> TranscriptionCoordinator {
-    TranscriptionCoordinator::with_runner(AppEffects {
+    // DanyWhere: a test build may let the workflow's rules alone decide
+    // (`transcription_coordinator::DecidedBy`); the coordinator does else.
+    let who = DecidedBy::choose(
+        &app.config().identifier,
+        cfg!(debug_assertions),
+        danywhere_core::env_vars::env_var_os(DecidedBy::VARIABLE).as_deref(),
+    );
+    log::info!("What a key does to a dictation is decided by: {who:?}");
+    let effects = AppEffects {
         app,
         secret: None,
         keys_now: None,
         layer_now: None,
-    })
+        stopped: None,
+    };
+    TranscriptionCoordinator::decided_by(who, effects)
 }
 
 fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {
@@ -54,6 +64,8 @@ struct AppEffects {
     /// The layer the workflow of that step is of: the profile whose keys
     /// apply, by its id (`EffectRunner::workflow_layer`).
     layer_now: Option<String>,
+    /// The recording session stopped last, whose end names it.
+    stopped: Option<u64>,
 }
 
 /// [`AppEffects::read_keys_and_layer`], for whoever has the app alone.
@@ -139,7 +151,12 @@ impl EffectRunner for AppEffects {
             debug!("Stop of '{binding_id}' while it was secret: shown first");
             self.reveal(binding_id);
         }
+        self.stopped = Some(crate::actions::current_recording_session(&self.app));
         crate::actions::stop_transcription(&self.app, binding_id, hotkey, end);
+    }
+
+    fn stopped_session(&mut self) -> Option<u64> {
+        self.stopped
     }
 
     fn discard(&mut self, binding_id: &str) {
@@ -371,6 +388,11 @@ impl EffectRunner for AppEffects {
     fn stands(&mut self, standing: &danywhere_core::transcription_coordinator::Standing) {
         crate::shortcut::profile_sync::kept_workflows(&self.app).stand(standing.clone());
         crate::shortcut::profile_sync::sync_now(&self.app);
+    }
+
+    fn records(&mut self) -> Option<bool> {
+        let recorder = self.app.try_state::<Arc<AudioRecordingManager>>()?;
+        Some(recorder.is_recording())
     }
 
     fn insert_offered(&mut self, offer: Option<u32>, binding_id: &str, before: bool) {

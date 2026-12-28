@@ -3,7 +3,7 @@
 //! changes it.
 
 use super::*;
-use crate::workflow::complete::{testing, testing::switched_on, COMPLETE};
+use crate::workflow::complete::{testing, testing::switched_off, testing::switched_on, COMPLETE};
 use crate::workflow::edit::Target;
 use crate::workflow::stored::runs::why_not;
 use crate::workflow::templates::Template;
@@ -165,21 +165,23 @@ fn a_new_installation_and_a_template_store_a_complete_workflow() {
 
 #[test]
 fn with_the_switch_off_an_older_workflow_is_used_as_the_file_has_it() {
-    for platform in SYSTEMS {
-        for changed in [false, true] {
-            let mut settings = older(platform, changed);
-            settle(&mut settings, platform, None);
-            let stored = stored_in(&settings);
-            let values = settings.default_values.clone().unwrap();
-            assert_eq!(
-                followed(&settings, values.clone()).workflow,
-                Some(stored.clone())
-            );
-            let kept = make(&values, settings.hold_threshold_ms, platform, LIBRARY);
-            assert!(kept.runs && !kept.has_states());
-            assert_eq!(kept.made.workflow.exits, exits(&stored));
+    switched_off(|| {
+        for platform in SYSTEMS {
+            for changed in [false, true] {
+                let mut settings = older(platform, changed);
+                settle(&mut settings, platform, None);
+                let stored = stored_in(&settings);
+                let values = settings.default_values.clone().unwrap();
+                assert_eq!(
+                    followed(&settings, values.clone()).workflow,
+                    Some(stored.clone())
+                );
+                let kept = make(&values, settings.hold_threshold_ms, platform, LIBRARY);
+                assert!(kept.runs && !kept.has_states());
+                assert_eq!(kept.made.workflow.exits, exits(&stored));
+            }
         }
-    }
+    });
 }
 
 /// Letting go of the start key at rest starts a recording that runs on, drawn
@@ -247,9 +249,10 @@ fn ones_that_stay() -> [(&'static str, Vec<Exit>); 3] {
             "Loses(\"d0\")",
             vec![release(1, "ctrl+space", REST, ending())],
         ),
-        // Every way back to rest starts again as the key goes up.
+        // The same into the recording T starts: every way back to rest would
+        // start again as the key goes up.
         (
-            "Brings(\"no-way-to-rest\")",
+            "Brings(\"release-without-press\")",
             with_f9(release(REST, "ctrl+f9", 13, start())),
         ),
     ]
