@@ -55,7 +55,7 @@ the lost release of the end key, factory on macos with handy-keys
   3100 release ctrl+space        => nothing
 
 
-# 5. a key that does nothing now, during a recording
+# 5. a key that does nothing now, during a recording or while a start waits
 # today: every key that does something in some recording is taken from the app in front
 # then:  only those that do something now; the others reach the app
 
@@ -101,19 +101,31 @@ a key without a box goes up in a state, two-ways-in on macos with handy-keys
   2500 release ctrl+f9           => [nothing]; keys: ctrl+f7 ctrl+f9 ctrl+space
 
 
-# 10. the instruction's key with a modifier nothing holds down
-# today: it is taken as the instruction's key all through a recording
-# then:  it is another combination, and the app's in front
+# G. a key held whose release ends nothing
+# today: it is said to hold the recording
+# then:  the recording is said to run on by itself, as it does
 
-tapped, ctrl+tab, the user's keys on macos with handy-keys
-  from part 3
-     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+shift+tab ctrl+space ctrl+tab escape return shift+return shift+space shift+tab space tab
-    60 release ctrl+space        => [records]
-  1000 press ctrl+tab            => goes on to the instruction
-  1060 release ctrl+tab          => nothing
-  1500 press return              => ends: post-processed by the instruction, inserted, then key Enter; [at work]; keys: ctrl+return ctrl+shift+return ctrl+space return shift+space space
-  1560 release return            => nothing
-  2000 finished                  => [nothing]
+held, and let go of, ends-if-tapped on macos with handy-keys
+  from part 2
+     0 press ctrl+x              => records the text; [records, held]; keys: ctrl+x escape
+       later                     => [records, held, offers Insert]
+  1000 release ctrl+x            => [records, offers Insert]
+  2000 press ctrl+space          => the app gets ctrl+space
+  2060 release ctrl+space        => nothing
+  2500 finished                  => nothing
+
+
+# 9. a hold key held back on macOS whose box begins a recording that shows
+# today: the lists hold it back: it records unseen until its hold time passed
+# then:  it shows at once, as drawn, and a tap doesn't drop it
+
+a start drawn to show, tapped, drawn-open on macos with handy-keys
+  from part 4
+     0 press ctrl+x              => records secretly; [nothing, held]; keys: ctrl+space ctrl+x
+   100 release ctrl+x            => the recording shows; the app gets ctrl+x; [records]; keys: ctrl+space ctrl+x escape
+  1000 press ctrl+space          => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space ctrl+x
+  1060 release ctrl+space        => nothing
+  1500 finished                  => [nothing]
 
 
 # 11. an end key with the modifier of the key that holds the recording
@@ -130,7 +142,7 @@ shift+space held, shift+return, the user's keys on macos with handy-keys
   2000 finished                  => [nothing]
 
 
-# 15. a key still down after a cancel
+# 15. a key still down after a cancel, or after the end by another
 # today: it is the app's in front again at once, where the workflow has no use for it
 # then:  it stays taken until it goes up, so that its release is heard
 
@@ -216,6 +228,32 @@ a tap, and another 20 ms after it, factory on macos with handy-keys
     50 press ctrl+space          => nothing
     80 release ctrl+space        => [records]
   1000 cancel                    => cancels the recording; [nothing]; keys: ctrl+space
+
+
+# 24. the same key again within 15 ms of a release that ended no recording
+# today: it is a press of its own
+# then:  it is a bounce, and the key never went up
+
+the key that switches is reported again 5 ms after its release, option-space-and-space on macos with handy-keys
+  from part 1
+     0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
+   100 release alt+space         => nothing
+   105 press alt+space           => [nothing]; keys: alt+space ctrl+space
+   110 release alt+space         => nothing
+
+
+# 21. a modifier goes up first, and the system reports the key still down as pressed
+# today: that is a press of the key with the modifiers left, and may begin a recording
+# then:  a key is pressed again only once it went up itself
+
+Option goes up first, and Space is reported, option-space-and-space on macos with handy-keys
+  from part 3
+     0 press alt+space           => [nothing, in "Dictate with Space"]; keys: alt+space space
+   100 press space               => records the text; [records, in "Dictate with Space"]; keys: alt+space ctrl+space ctrl+tab escape space tab
+   700 release space             => nothing
+  1500 press space               => ends: post-processed with earlier dictations, inserted, then " "; [at work, in "Dictate with Space"]; keys: alt+space space
+  1530 release space             => nothing
+  2000 finished                  => [nothing, in "Dictate with Space"]
 
 
 # 17. a box at the hold time that goes on to the instruction

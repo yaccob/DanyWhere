@@ -1847,119 +1847,6 @@ fn recover_after_panic(
     }
 }
 
-fn run_effect(
-    runner: &mut impl EffectRunner,
-    state: &mut CoordinatorState,
-    reported: &mut Reported,
-    effect: Effect,
-) {
-    state.follow.saw(&effect);
-    reported.beside.saw(&effect);
-    // What is registered follows the keys down, so they are told before a
-    // start or an end changes what is wanted.
-    publish_standing(runner, state, reported);
-    publish_offer(runner, state, reported, true);
-    match effect {
-        Effect::Start {
-            binding_id,
-            hotkey_string,
-        } => {
-            // DanyWhere: the start shows from its beginning, before the
-            // microphone opens (the tray did so before the phase existed),
-            // unless an update's restart holds starts off.
-            if !claim_start(runner, reported, DictationPhase::Starting) {
-                runner.start_held(&binding_id);
-                state.on_start_result(&binding_id, false);
-                runner.phase(RecordingPhase::StartFailed);
-                return;
-            }
-            runner.hold_back_server_audio(state.held_back.is_some());
-            let started = runner.start(&binding_id, &hotkey_string);
-            state.on_start_result(&binding_id, started);
-            // DanyWhere: a start that failed was heard all the same.
-            runner.phase(if started {
-                RecordingPhase::Started
-            } else {
-                RecordingPhase::StartFailed
-            });
-        }
-        Effect::Stop {
-            binding_id,
-            hotkey_string,
-            end,
-        } => {
-            let end = state.follow.in_the_dictations_ids(end);
-            runner.stop(&binding_id, &hotkey_string, &end);
-            runner.phase(RecordingPhase::Stopped);
-        }
-        Effect::Discard { binding_id } => {
-            let overlay_shows = runner.overlay_shows();
-            runner.discard(&binding_id);
-            runner.phase(RecordingPhase::Cancelled);
-            runner.recording_cancelled();
-            // Only a hold shortcut alone released too soon is discarded.
-            runner.held_too_short(&binding_id, overlay_shows);
-        }
-        Effect::BeginInstruction {
-            binding_id,
-            instruction_id,
-            pressed_at,
-        } => {
-            let began = runner.begin_instruction(&binding_id, &instruction_id, pressed_at);
-            state.on_instruction_result(began);
-            if let Some(id) = state.instruction_key_holding() {
-                runner.instruction_key_holds(&id);
-            }
-        }
-        Effect::StartInstruction {
-            binding_id,
-            hotkey_string,
-        } => from_rest::run(runner, state, reported, &binding_id, &hotkey_string),
-        Effect::StartSecret {
-            binding_id,
-            hotkey_string,
-        } => {
-            let secret = DictationPhase::Recording {
-                locked: false,
-                shown: false,
-            };
-            if !claim_start(runner, reported, secret) {
-                // Nothing shows yet: a tap goes to the app in front as if
-                // DanyWhere weren't there; only a hold is told.
-                state.on_start_result(&binding_id, false);
-                state.secret_held = Some(binding_id);
-                return;
-            }
-            let started = runner.start_secret(&binding_id, &hotkey_string);
-            state.on_start_result(&binding_id, started);
-        }
-        Effect::TellStartHeld { binding_id } => runner.start_held(&binding_id),
-        Effect::Reveal { binding_id } => {
-            announce(runner, reported, DictationPhase::Starting);
-            // A press reported as a hold holds nothing back.
-            runner.hold_back_server_audio(false);
-            let revealed = runner.reveal(&binding_id);
-            state.on_start_result(&binding_id, revealed);
-            if revealed {
-                runner.phase(RecordingPhase::Started);
-            }
-        }
-        Effect::DiscardSecret { binding_id } => runner.discard_secret(&binding_id),
-        Effect::Cancel(cancelling) => {
-            runner.cancel(&cancelling);
-            // A cancel while transcribing ends the take too.
-            if cancelling.told() {
-                runner.phase(RecordingPhase::Cancelled);
-            }
-            // DanyWhere: a recording dropped before its stop; a stopped
-            // one is the dictation's.
-            if cancelling.recording {
-                runner.recording_cancelled();
-            }
-        }
-    }
-}
-
 mod between;
 mod by_rules;
 use by_rules::beside::handle_step;
@@ -1986,7 +1873,7 @@ use instruction::InstructionPress;
 mod phase;
 mod publish;
 pub use phase::{DictationPhase, FlowStep, PhaseBoard, PhaseChange, StartsHolder, StartsHolders};
-use publish::{announce, claim_start, publish_phase, publish_standing, Reported};
+use publish::{announce, claim_start, publish_phase, run_effect, Reported};
 mod standing;
 pub use standing::Standing;
 

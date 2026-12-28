@@ -138,8 +138,11 @@ pub(super) fn a_letter_ends(platform: KeyPlatform, library: KeyboardImplementati
     setup_named("j-ends", platform, library)
 }
 
+/// The sequences of a group, each with its name.
+type Named = &'static [(&'static str, &'static str)];
+
 /// The groups, each a workflow with its sequences.
-const REACHED: &[(&str, &str, &[(&str, &str)])] = &[
+const REACHED: &[(&str, &str, Named)] = &[
     (
         "another app holds the keys",
         "users",

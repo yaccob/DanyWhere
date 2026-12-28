@@ -52,10 +52,14 @@ impl ByRules {
             // The instruction key, with whichever modifiers.
             Waits::No if same || !ready.ends_somewhere(keys) => Again::Anew,
             // Its release would change nothing of the recording, but the press
-            // ends it: not before that key is up again, since whatever is said
-            // meanwhile belongs to it.
+            // ends it. An end key does so once it is up again, since whatever
+            // is said meanwhile belongs to it; a key that starts one as well
+            // may be held to speak, and only its next press counts.
             Waits::Short if !same && !waiting && ready.ends_after(&self.place, down, keys) => {
-                Again::AtItsRelease
+                match ready.only_in_a_recording(keys) {
+                    true => Again::AtItsRelease,
+                    false => Again::OnlyTheRelease,
+                }
             }
             Waits::Short if !same => Again::ReleaseFirst { after_ms },
             Waits::Short => {
@@ -78,19 +82,12 @@ impl ByRules {
     /// key that holds the recording: it does nothing, and its release does what
     /// the lost one would have done. Of a recording that waited for the one
     /// before the coordinator only remembers the key, and there only what ends
-    /// a recording does, or a key held.
+    /// a recording does.
     fn another_on_it(&self, ready: &Ready, keys: &str, waiting: bool) -> Again {
-        if waiting {
-            return Again::PassedOver;
-        }
-        if !self.held_since_it_waited || ready.ends_somewhere(keys) {
-            return Again::HeldOn;
-        }
-        match ready.kept.has_states() {
-            true => Again::PassedOverIfTapped {
-                hold_ms: ready.whole.workflow.hold_ms,
-            },
-            false => Again::PassedOver,
+        let waited = self.held_since_it_waited;
+        match waiting || waited && !ready.ends_somewhere(keys) {
+            true => Again::PassedOver,
+            false => Again::HeldOn,
         }
     }
 

@@ -72,7 +72,7 @@ const OTHER_WRITES = new Set([
 
 /** Receivers of a `write` of another kind beside the port: a conversion to
  * JSON, and the backup of a reset. */
-const OTHER_RECEIVERS = /^(?:self \.)?json ?\.|^backup ?\./;
+const OTHER_RECEIVERS = /^(?:self ?\.)?json ?\.|^backup ?\./;
 
 /** The Rust files of the app and its crates, without test files. */
 function rustFiles(folder: string): string[] {

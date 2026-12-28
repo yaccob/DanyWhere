@@ -95,7 +95,7 @@ ctrl+space, short, other keys, let go of, the user's keys
   from part 4
      0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
    100 profile other keys        => nothing
-   160 release ctrl+space        => [records, offers Insert]; keys: ctrl+alt+f5
+   160 release ctrl+space        => [records]; keys: ctrl+alt+f5
   1100 cancel                    => cancels the recording; [nothing]
   1200 finished                  => nothing
 
@@ -2205,7 +2205,7 @@ A7 another app that doesn't know the key, let go of soon, the user's keys
   from part 4
      0 press ctrl+space          => records the text; [records, held]; keys: ctrl+return ctrl+shift+return ctrl+space
    100 profile other keys        => nothing
-   200 release ctrl+space        => [records, offers Insert]; keys: ctrl+alt+f5
+   200 release ctrl+space        => [records]; keys: ctrl+alt+f5
   1000 press ctrl+alt+f5         => ends: as spoken, inserted, then " "; [at work]
   1060 release ctrl+alt+f5       => nothing
   1500 finished                  => [nothing]
