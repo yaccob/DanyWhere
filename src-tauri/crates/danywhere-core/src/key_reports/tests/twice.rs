@@ -43,7 +43,7 @@ fn a_key_pressed_again_after_20_ms_counts_twice_unless_its_release_ends_somethin
 #[test]
 fn another_combination_on_the_key_is_a_press_of_its_own_once_the_key_was_up() {
     for ends in [false, true] {
-        for gap in [15, 20, 40, 60, 100] {
+        for gap in [5, 10, 15, 20, 40, 60, 100] {
             let next = [
                 down(0, "alt+space"),
                 up(30, "alt+space"),

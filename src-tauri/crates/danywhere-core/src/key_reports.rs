@@ -29,11 +29,12 @@
 //!   dictation, whatever other keys do meanwhile, and counts in the state
 //!   there is then; every other one [`SHORT_GRACE_MS`], so that a key pressed
 //!   twice quickly counts twice, and another key's press settles it at once,
-//!   so nothing overtakes it. Another combination on the main key, pressed
-//!   after the short time, is a press of its own in either case: a held key
-//!   doesn't change its combination by going up. The event carries the moment
-//!   the key really went up. A key held back is reported by the library that
-//!   judged it: its release doesn't wait.
+//!   so nothing overtakes it. Another combination on the main key is a press
+//!   of its own in either case, however soon, but for one reported together
+//!   with the release ([`AT_ONCE_MS`]), a repeat of the key held on without
+//!   its modifier. The event carries the moment the key really went up. A key
+//!   held back is reported by the library that judged it: its release doesn't
+//!   wait.
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows.
@@ -68,6 +69,11 @@ pub const GRACE_MS: u64 = 50;
 
 /// How long every other release waits.
 pub const SHORT_GRACE_MS: u64 = 15;
+
+/// How soon after its release a press of the same main key in another
+/// combination is still that release's: a system that repeats a held key as
+/// releases and presses reports the two at once, with the modifiers there are.
+pub const AT_ONCE_MS: u64 = 3;
 
 /// How often a key whose release nobody reports is read.
 pub const READ_EVERY_MS: u64 = 50;
@@ -565,7 +571,7 @@ impl KeyReports {
         let key = &self.down[index];
         if let Some(up) = key.up {
             let another = key.keys != *keys && !up.settled;
-            return match another && at_ms >= up.at_ms + SHORT_GRACE_MS {
+            return match another && at_ms >= up.at_ms + AT_ONCE_MS {
                 true => Press::AfterUp,
                 false => Press::TakesBack(index),
             };

@@ -136,18 +136,17 @@ fn expect(
         }
         return;
     }
-    let answer = evaluator.step(place, &Happening::Press(keys.to_string()), 0);
+    // Nobody says at rest that the modifiers of the last key went up.
+    let mut place = place.clone();
+    if evaluator.is_rest(&place) {
+        place.modifiers = 0;
+    }
+    let answer = evaluator.step(&place, &Happening::Press(keys.to_string()), 0);
     let taken = answer.taken.last();
     let taken = taken.and_then(|id| whole.exits.iter().find(|exit| exit.id == *id));
     let taken = taken.filter(|exit| exit.on == On::Press);
     let does = taken.is_some_and(|exit| exit.keys.as_deref() != Some(OTHER_KEY));
     let from_rest = taken.is_some_and(|exit| exit.from == REST);
-    // Nobody says at rest that the modifiers of the last key went up.
-    let very = evaluator
-        .press_names()
-        .iter()
-        .any(|name| identical_press(name, keys));
-    let at_rest = evaluator.is_rest(place) && !very;
     let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
     let types = from_rest && !has_typing_guard(keys);
     let system = library_takes(keys, library) && (mac || !types);
@@ -156,7 +155,7 @@ fn expect(
         assert!(there.is_none() || does && system, "{told}: {keys}");
         return;
     }
-    let wanted = does && !at_rest && system;
+    let wanted = does && system;
     assert_eq!(there.is_some(), wanted, "{told}: {keys}");
     let Some(there) = there else {
         return;

@@ -52,6 +52,7 @@ fn the_times_are_those_of_the_rules() {
     let bounce = rule(&rules(), "bounce");
     assert_eq!(bounce["press_quiet_ms"], BOUNCE_MS);
     assert_eq!(bounce["release_waits_ms"], SHORT_GRACE_MS);
+    assert_eq!(bounce["another_combination_after_ms"], AT_ONCE_MS);
     assert_eq!(bounce["release_that_ends_or_cuts_waits_ms"], GRACE_MS);
     assert_eq!(bounce["release_of_the_instruction_key_waits_ms"], 0);
     assert_eq!(

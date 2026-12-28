@@ -124,6 +124,15 @@ impl Compared {
     }
 }
 
+/// Whether the app in front, which got the keys `today`, gets them all by the
+/// rules, in their order (`now`). It may get more: a key that does nothing in
+/// the state there is was taken from it all the same (wanted, no. 5: the rule
+/// `taken`), and that it did nothing is compared before.
+fn gets_what_it_got(today: &[String], now: &[String]) -> bool {
+    let mut now = now.iter();
+    today.iter().all(|key| now.any(|got| got == key))
+}
+
 /// The same keyboard at two desks.
 #[derive(Clone)]
 struct Both {
@@ -213,7 +222,7 @@ impl Both {
             return Some(format!("dropped though it showed: {:?}", did.1));
         }
         let reached = (old.reached(), new.reached());
-        if reached.0 != reached.1 {
+        if !gets_what_it_got(&reached.0, &reached.1) {
             return Some(format!(
                 "reached the app: the coordinator {:?}, the rules {:?}",
                 reached.0, reached.1

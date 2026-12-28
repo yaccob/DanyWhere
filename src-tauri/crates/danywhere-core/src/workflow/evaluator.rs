@@ -550,7 +550,9 @@ impl Evaluator {
         };
         let alone = |keys: &str| {
             let others = place.down.iter().rev().filter(|down| down.keys != keys);
-            others.fold(place.clone(), |place, down| self.let_go(&place, &down.reported))
+            others.fold(place.clone(), |place, down| {
+                self.let_go(&place, &down.reported)
+            })
         };
         let of = |down: &Down| {
             let instructs = !down.began
@@ -617,7 +619,12 @@ impl Evaluator {
     }
 
     fn press(&self, answer: &mut Answer, keys: &str, at_ms: u64, left_out: &dyn Fn(&Exit) -> bool) {
-        if answer.place.down.iter().any(|down| self.is_down(down, keys)) {
+        if answer
+            .place
+            .down
+            .iter()
+            .any(|down| self.is_down(down, keys))
+        {
             return;
         }
         let modifiers = self.read(keys).map_or(0, |keys| keys.modifiers());

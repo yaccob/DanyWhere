@@ -338,8 +338,6 @@ fn start_and_cut(settings: &AppSettings, platform: KeyPlatform) -> Option<[Strin
 /// the microphone stays open; by the rules the dictation ends with its text,
 /// as it does today on macOS and Windows.
 fn two_fast_keys(gaps: &[u64]) {
-    const FIRST_THE_START: [(bool, bool); 4] =
-        [(false, true), (true, true), (false, false), (true, false)];
     let (mut played, mut better, mut wrong) = (0, 0, Vec::new());
     let desks = std::cell::RefCell::new(Vec::new());
     everywhere(|platform, library, name| {
@@ -373,7 +371,8 @@ fn two_fast_keys(gaps: &[u64]) {
                             continue;
                         }
                         let ends = is.0.iter().any(|did| did == "stop_recording") && !is.1;
-                        if is_linux && order == FIRST_THE_START && held == 400 && *h < 50 && ends {
+                        let last_the_cut = order[3] == (true, false);
+                        if is_linux && last_the_cut && held == 400 && *h < 50 && ends {
                             better += 1;
                             continue;
                         }
@@ -554,10 +553,10 @@ fn a_key_that_only_leads_on_is_heard_for_what_follows() {
 }
 
 /// A secret start in a named state: held back where the library can, else it
-/// shows at once.
+/// shows at once; so too with ⌃ still down from the key that led there.
 #[test]
 fn a_secret_start_in_another_state_is_heard() {
-    const KEY: &str = "ctrl+alt+f8";
+    const KEY: &str = "alt+f8";
     let made = |platform, library| {
         factory_with(platform, library, |known| {
             let mut dropped = doing(
@@ -581,27 +580,29 @@ fn a_secret_start_in_another_state_is_heard() {
             ]
         })
     };
-    let wrong = on_each(made, |desk, platform, library| {
-        desk.tap("ctrl+f9");
-        is("⌃F9", heard(desk), &[], &[])?;
-        let held_back =
-            (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-        let (start, tapped, held): (_, &[&str], &[&str]) = match held_back {
-            true => ("start_secret", &[KEY], &["reveal_recording"]),
-            false => ("start_recording", &[], &[]),
-        };
-        desk.press(KEY);
-        is("the press", heard(desk), &[start], &[])?;
-        desk.release(KEY);
-        is("the tap", heard(desk), &["discard_recording"], tapped)?;
-        desk.press(KEY);
-        is("the next press", heard(desk), &[start], &[])?;
-        desk.until(desk.now + 400);
-        is("the hold", heard(desk), held, &[])?;
-        desk.release(KEY);
-        is("the end", heard(desk), &["stop_recording"], &[])
-    });
-    assert_eq!(wrong, Vec::<String>::new());
+    for pressed in [KEY, "ctrl+alt+f8"] {
+        let wrong = on_each(made, |desk, platform, library| {
+            desk.tap("ctrl+f9");
+            is("⌃F9", heard(desk), &[], &[])?;
+            let held_back =
+                (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+            let (start, tapped, held): (_, &[&str], &[&str]) = match held_back {
+                true => ("start_secret", &[pressed], &["reveal_recording"]),
+                false => ("start_recording", &[], &[]),
+            };
+            desk.press(pressed);
+            is("the press", heard(desk), &[start], &[])?;
+            desk.release(pressed);
+            is("the tap", heard(desk), &["discard_recording"], tapped)?;
+            desk.press(pressed);
+            is("the next press", heard(desk), &[start], &[])?;
+            desk.until(desk.now + 400);
+            is("the hold", heard(desk), held, &[])?;
+            desk.release(pressed);
+            is("the end", heard(desk), &["stop_recording"], &[])
+        });
+        assert_eq!(wrong, Vec::<String>::new(), "{pressed}");
+    }
 }
 
 /// Every key that is down stays registered, and as it was, on every way the
