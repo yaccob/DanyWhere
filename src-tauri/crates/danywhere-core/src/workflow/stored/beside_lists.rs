@@ -376,7 +376,15 @@ impl Change {
                     profile.values.workflow = Some(kept);
                     told.holds.push(id);
                 }
-                _ => told.blocked.push(id),
+                other => {
+                    if std::env::var_os("ZZ").is_some() {
+                        let now = settings.profiles[index].clone();
+                        let then = before.profiles.iter().find(|then| then.id == now.id).unwrap();
+                        let of = |p: &Profile| serde_json::json!([p.values.start_keys, p.values.hold_keys, p.values.end_keys, p.values.instruction_keys, p.values.post_process_mode, p.own, p.own_entries]);
+                        eprintln!("ZZ {} THEN {}\nZZ NOW {}", match other { Some(Stays::Carried(_)) => "carried", Some(Stays::Not) => "not", _ => "another" }, of(then), of(&now));
+                    }
+                    told.blocked.push(id)
+                }
             }
         }
     }

@@ -306,7 +306,7 @@ fn a_file_of_before_the_states_offers_the_built_one_too() {
     // Only the workflows the lists replaced, as a version before 0.12.0.
     let memory = with_profile();
     let own = built(&memory, &profile_scope(), 700);
-    end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6");
+    let memory = end_by_an_older_app(&memory, SECOND_END, "f6");
     let mut kept = memory.kept().unwrap();
     kept["layers"][PROFILE]
         .as_object_mut()
@@ -382,28 +382,26 @@ fn reset(memory: &MemoryFile, fields: &[&str]) {
 }
 
 #[test]
-fn what_the_lists_make_of_a_reset_and_the_next_changes_never_stands_before_it() {
+fn a_reset_and_the_next_changes_go_into_what_was_built() {
     let memory = with_profile();
     let end = "end_1795307930036";
     end_in_the_list(&memory, &profile_scope(), end, "f7");
     let own = built(&memory, &profile_scope(), 700);
     reset(&memory, &["end_keys"]);
     assert!(same(&one_press(&copy_of(&memory), &profile_scope()), &own));
+    let but_the_end = workflow_in(&memory, &profile_scope());
     // The lists again and again, here and in the defaults.
     for n in 0..6 {
         let more = format!("end_17953079301{n:02}");
         end_in_the_list(&memory, &profile_scope(), &more, "f9");
         end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6");
-        assert!(same(&one_press(&copy_of(&memory), &profile_scope()), &own));
+        assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 700);
         reset(&memory, &["end_keys"]);
         end_gone(&memory, &Scope::Defaults, SECOND_END);
         let memory = restarted(&memory);
-        assert!(same(&one_press(&memory, &profile_scope()), &own));
+        assert!(same(&workflow_in(&memory, &profile_scope()), &but_the_end));
     }
-    // To and fro, and what is built then is what counts.
-    let lists = workflow_in(&memory, &profile_scope());
-    assert!(same(&one_press(&memory, &profile_scope()), &own));
-    assert!(same(&one_press(&memory, &profile_scope()), &lists));
+    // What is built then is what counts.
     let newer = built(&memory, &profile_scope(), 900);
     end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6");
     assert!(same(&one_press(&memory, &profile_scope()), &newer));
@@ -437,7 +435,7 @@ fn an_undo_elsewhere_never_drops_what_was_built_since() {
 }
 
 #[test]
-fn a_built_one_of_the_defaults_is_kept_the_same_way() {
+fn a_built_one_of_the_defaults_stays_as_it_is() {
     let memory = with_profile();
     let own = built(&memory, &Scope::Defaults, 700);
     for n in 0..7 {
@@ -445,9 +443,8 @@ fn a_built_one_of_the_defaults_is_kept_the_same_way() {
         end_in_the_list(&memory, &Scope::Defaults, &id, "f9");
         end_gone(&memory, &Scope::Defaults, &id);
     }
-    let now = workflow_in(&memory, &Scope::Defaults);
-    assert!(!same(&now, &own));
-    assert!(same(&one_press(&memory, &Scope::Defaults), &own));
+    // An end that comes and goes leaves what is drawn as it was.
+    assert!(same(&workflow_in(&memory, &Scope::Defaults), &own));
 }
 
 #[test]

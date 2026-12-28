@@ -47,7 +47,11 @@ impl Wider {
             .into_iter()
             .map(|id| (id, self.runs_built(id), self.drawn(id), self.model.now(id)))
             .collect();
-        crate::settings::update(&self.model.memory, change).unwrap();
+        match crate::settings::update(&self.model.memory, change) {
+            // Not said in what the person drew, so nothing is changed.
+            Err(code) if code.starts_with(crate::workflow::stored::STAYS) => return,
+            made => drop(made.unwrap()),
+        }
         for (id, ran, drawn, before) in was {
             let now = self.model.now(id);
             if same(&before, &now) {

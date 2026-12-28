@@ -48,13 +48,13 @@ fn since_the_reset(memory: &MemoryFile, since: Since) -> Option<(Value, String)>
         Since::EndInTheList | Since::EndInTheListThenATemplate => end(),
         _ => drop(built(memory, &scope, 900)),
     }
+    // The end goes into what is drawn.
+    if since == Since::DrawnThenAnEndInTheList {
+        end();
+    }
     let own = has(memory, &scope);
-    match since {
-        Since::DrawnThenATemplate | Since::EndInTheListThenATemplate => {
-            template(memory, &scope, Template::OneKeyAsSpoken);
-        }
-        Since::DrawnThenAnEndInTheList => end(),
-        _ => {}
+    if let Since::DrawnThenATemplate | Since::EndInTheListThenATemplate = since {
+        template(memory, &scope, Template::OneKeyAsSpoken);
     }
     Some(own)
 }

@@ -1735,7 +1735,7 @@ mod told_by_lists;
 mod whose;
 pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
-    keep_changed, leaves_changed, refusal, replaced_by, replaced_by_steps, ReplacedWorkflows,
+    keep_changed, leaves_changed, refusal, replaced_by, replaced_by_steps, ReplacedWorkflows, STAYS,
 };
 use completed::{completed, lists_make};
 pub use keys_beside::bindings_beside_workflows;

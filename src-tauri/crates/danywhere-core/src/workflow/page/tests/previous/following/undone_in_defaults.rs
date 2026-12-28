@@ -220,8 +220,10 @@ pub(super) fn made(memory: &MemoryFile, planned: PlannedChange) -> Result<Option
         PlannedChange::RestorePrevious { scope, .. } => own = Some(brought_back(memory, scope)?),
         planned => make(memory, planned)?,
     }
-    let asks = !asked.is_empty();
-    Ok(if asks { Some(asked.undo) } else { own })
+    // `bringsBack` of the window.
+    let brings_back = [&asked.layers, &asked.carried, &asked.holds];
+    let whole = brings_back.iter().any(|layers| !layers.is_empty()) || !asked.follows.is_empty();
+    Ok(if whole { Some(asked.undo) } else { own })
 }
 
 /// The page's undo by what [`made`] gave.
@@ -820,6 +822,13 @@ struct Counts {
 /// The defaults with two ends, one of which doesn't check the names, and
 /// three profiles.
 pub(super) fn three_profiles() -> MemoryFile {
+    let memory = three_profiles_by_the_lists();
+    one_end_unchecked(&memory, &Scope::Defaults);
+    memory
+}
+
+/// [`three_profiles`] before anybody changed a workflow.
+pub(super) fn three_profiles_by_the_lists() -> MemoryFile {
     let memory = with_second_end();
     crate::settings::update(&memory, |settings| {
         for id in [OTHER, THIRD] {
@@ -840,7 +849,6 @@ pub(super) fn three_profiles() -> MemoryFile {
         entry_id: SECOND_END.to_string(),
     };
     make(&memory, &off).unwrap();
-    one_end_unchecked(&memory, &Scope::Defaults);
     memory
 }
 

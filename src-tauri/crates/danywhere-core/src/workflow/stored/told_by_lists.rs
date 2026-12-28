@@ -22,8 +22,8 @@
 //!   leading where they lead and doing what they do there, with what its own
 //!   entry says otherwise; where they differ among themselves nobody says
 //!   which it is like;
-//! - one taken away loses its boxes where they are the lists' own, and one
-//!   with another key gets it at its boxes;
+//! - one taken away loses its boxes where they are the lists' own or do what
+//!   another end does in that phase, and one with another key gets it at its boxes;
 //! - a start, hold or instruction shortcut that is new or gone, or has
 //!   another key than one it shared it with, changes which states there are:
 //!   only the person can say that, in the drawing.
@@ -469,7 +469,17 @@ fn boxes_gone(
             && exit.steps == listed.steps
             && exit.pieces == listed.pieces
             && (exit.to == REST || marked.contains(&exit.to));
-        if !as_listed {
+        // What another end does in that phase too, as one the lists had new.
+        let phase = phases.get(&exit.from);
+        let as_another = workflow.exits.iter().any(|other| {
+            let origin = origins.get(&other.id);
+            phases.get(&other.from) == phase
+                && on_press(other)
+                && origin.is_some_and(|origin| is.has(origin))
+                && matches!(origin, Some(Origin::Ends(EndChoice::Key(_))))
+                && (other.to, &other.steps, &other.pieces) == (exit.to, &exit.steps, &exit.pieces)
+        });
+        if !as_listed && !(on_press(exit) && as_another) {
             return None;
         }
         gone.insert(exit.id.clone());

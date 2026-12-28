@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 
 use super::sequences::Random;
 use super::undone_in_defaults::{
-    any_change, difference, held, made, scope_of, three_profiles, undone, AllHeld, Held, OTHER,
-    THIRD,
+    any_change, difference, held, made, scope_of, three_profiles, three_profiles_by_the_lists,
+    undone, AllHeld, Held, OTHER, THIRD,
 };
 use super::*;
 use crate::fake_app::FakeApp;
@@ -295,13 +295,12 @@ fn checks_the_names(memory: &MemoryFile, id: &str) -> bool {
 
 const SWITCH: &str = "word_list_llm_check";
 
-/// Takes the second end from the defaults, whose switch of the names' check
-/// goes off with it, and says what undoes that.
-fn without_the_second_end(memory: &MemoryFile) -> Value {
-    let change = PlannedChange::RemoveEntry {
+/// Makes the defaults' workflow from a template, whose switch of the names'
+/// check goes off with it, and says what undoes that.
+fn from_a_template(memory: &MemoryFile) -> Value {
+    let change = PlannedChange::ApplyTemplate {
         scope: Scope::Defaults,
-        field: "end_keys".to_string(),
-        entry_id: SECOND_END.to_string(),
+        template: Template::SeparateKeys,
     };
     let undo = made(memory, change).unwrap().expect("an undo");
     assert!(!checks_the_names(memory, "default"));
@@ -324,8 +323,8 @@ fn switched(memory: &MemoryFile, id: &str, on: bool) {
 #[test]
 fn an_import_of_an_import_follows_the_defaults_again_after_the_undo_as_the_original_does() {
     let memory = three_profiles();
-    let undo = without_the_second_end(&memory);
-    let first = imported(&memory, OTHER, BASE, "the removal");
+    let undo = from_a_template(&memory);
+    let first = imported(&memory, OTHER, BASE, "the template");
     let second = imported(&memory, &first, BASE + 1, "the import");
     // Also where the one between is gone.
     crate::settings::update(&memory, |settings| {
@@ -347,7 +346,7 @@ fn what_a_person_set_in_an_import_before_the_change_stays_after_the_undo() {
     let memory = three_profiles();
     let twin = imported(&memory, OTHER, BASE, "nothing");
     switched(&memory, &twin, true);
-    let undo = without_the_second_end(&memory);
+    let undo = from_a_template(&memory);
     undone(&memory, &Scope::Defaults, &undo).unwrap();
     switched(&memory, "default", false);
     assert!(!checks_the_names(&memory, OTHER));
@@ -388,7 +387,7 @@ fn an_import_has_an_end_of_the_defaults_its_own_covered_again_as_the_original_do
         build_export(&crate::settings::load(memory), from, "Default", None).unwrap()
     };
     for from in [PROFILE, OTHER, THIRD] {
-        let memory = three_profiles();
+        let memory = three_profiles_by_the_lists();
         end_on(&memory, from, "end_own", "f8");
         let unknown_there = export(&memory, from);
         end_on(&memory, "default", "end_theirs", "f8");
