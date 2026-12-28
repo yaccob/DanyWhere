@@ -1,11 +1,12 @@
 //! Which workflow runs for a layer's values, the stored one or the lists',
 //! and what its ends do then.
 
-use super::{beside_lists_of, body, checksum, from_lists_of, lossless, made_from};
+use super::{beside_lists_of, body, checksum, from_lists_of, lists_make, lossless, made_from};
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::checks::{self, check, errors, CheckContext};
+use crate::workflow::complete::whole;
 use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
 use crate::workflow::model::{Defaults, Stored, Workflow};
@@ -43,7 +44,7 @@ pub fn runs(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> (Made, Source) {
-    let made = from_lists(values, hold_ms, platform, library);
+    let made = lists_make(values, hold_ms, platform, library);
     let Some(stored) = &values.workflow else {
         return (made, Source::Lists);
     };
@@ -58,7 +59,7 @@ pub fn runs(
     let Ok(workflow) = Workflow::from_json(stored) else {
         return (made, Source::Lists);
     };
-    let workflow = body(&workflow);
+    let workflow = whole(&body(&workflow));
     if lossless(stored) {
         if workflow == made.workflow {
             return (Made { workflow, ..made }, Source::Stored);
@@ -146,7 +147,7 @@ pub fn why_not(
     let Ok(workflow) = Workflow::from_json(stored) else {
         return Some("previous-of-a-newer-version".to_string());
     };
-    match runs_as_stored(&body(&workflow), values, hold_ms, platform, library) {
+    match runs_as_stored(&whole(&body(&workflow)), values, hold_ms, platform, library) {
         Err(why) => Some(why.code),
         Ok(_) => Some("previous-comes-back-otherwise".to_string()),
     }
