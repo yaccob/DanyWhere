@@ -159,41 +159,65 @@ const LIST = "\u0000";
 /** How many exits that went with a change are named. */
 const NAMED_AT_MOST = 4;
 
-/** What the page says after a change that went in; `named`: the exits of
- * these ids in words, as they stood before it. */
+/** What went with a change, or left the picture, in words, as it stood before:
+ * each state with how many boxes it had, and the exits of states that stay. */
+export interface Along {
+  states: { name: string; boxes: number }[];
+  exits: string[];
+}
+
+/** `along` as one list. */
+const listOf = (along: Along, t: T, language: string): string => {
+  const boxes = (count: number) =>
+    t("settings.workflow.stand.boxes", { count });
+  const exits = [...new Set(along.exits)];
+  return new Intl.ListFormat(language, { type: "conjunction" }).format([
+    ...along.states.map(({ name, boxes: count }) =>
+      count ? `${name} (${boxes(count)})` : name,
+    ),
+    // A whole branch is no list anybody reads.
+    ...(exits.length > NAMED_AT_MOST
+      ? [boxes(exits.length)]
+      : exits.map((text) => t("settings.workflow.possible.quoted", { text }))),
+  ]);
+};
+
+/** What the page says after a change that went in; `named`: these circles and
+ * exits in words, as they stood before it. */
 export const toldSentence = (
   told: Told,
   t: T,
   language: string,
-  named: (ids: string[]) => string[],
+  named: (circles: number[], exits: string[]) => Along,
 ): Said => {
-  switch (told.kind) {
-    case "changed":
-      return { text: t("settings.workflow.edit.told.changed") };
-    case "unchanged":
-      return { text: t("settings.workflow.edit.told.unchanged") };
-    case "removed_with": {
-      const exits = [...new Set(named(told.exits))];
-      // A whole branch is no list anybody reads.
-      if (!exits.length || exits.length > NAMED_AT_MOST) {
-        const text = t("settings.workflow.edit.told.removedWith");
-        return { text, end: text };
-      }
-      const list = new Intl.ListFormat(language, {
-        type: "conjunction",
-      }).format(
-        exits.map((exit) =>
-          t("settings.workflow.possible.quoted", { text: exit }),
-        ),
-      );
-      const [before, after] = t("settings.workflow.possible.removedWith", {
-        exits: LIST,
-      }).split(LIST);
-      return {
-        text: before + list + after,
-        // Without the full stop that ends the list's sentence.
-        end: after.replace(/^[.。।]\s*/u, ""),
-      };
-    }
+  const e = (name: string, values?: Record<string, string>) =>
+    t(`settings.workflow.edit.told.${name}`, values);
+  if (told.kind !== "removed_with") return { text: e(told.kind) };
+  const isAny = ({ states, exits }: Along) => states.length + exits.length > 0;
+  const gone = named(told.circles, told.exits);
+  const unseen = named(told.by_command.circles, told.by_command.exits);
+  if (!isAny(gone) && !isAny(unseen)) {
+    // Only what the picture didn't show.
+    const text = e("removedWith");
+    return { text, end: text };
   }
+  const why =
+    !gone.states.length && gone.exits.length <= NAMED_AT_MOST
+      ? t("settings.workflow.possible.removedWith", { exits: LIST })
+      : e("wentWith", { what: LIST });
+  const [before, after] = why.split(LIST);
+  // Without the full stop that ends the list's sentence.
+  const end = after.replace(/^[.。।]\s*/u, "");
+  const text = [
+    isAny(gone)
+      ? before +
+        listOf(gone, t, language) +
+        after.slice(0, after.length - end.length).trimEnd()
+      : e("changed"),
+    isAny(unseen) && e("onlyByCommand", { what: listOf(unseen, t, language) }),
+    end,
+  ];
+  // Chinese and Japanese set no space behind a full stop.
+  const all = text.filter(Boolean).join(" ").replace(/。 /g, "。");
+  return { text: all, end };
 };

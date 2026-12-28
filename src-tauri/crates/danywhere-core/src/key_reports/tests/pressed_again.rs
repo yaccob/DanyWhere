@@ -141,3 +141,45 @@ fn a_press_can_be_only_the_lost_release() {
         ]
     );
 }
+
+/// A library that makes up for a release it missed reports it with the next
+/// press of that main key, at the same moment; elsewhere two such reports are
+/// the system's repeat of a key held on.
+#[test]
+fn a_release_noticed_with_the_next_press_is_one() {
+    let told = |notices: bool, waits: Waits, next: &str| {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.notices_lost_releases(notices);
+        reports.set_waits([("ctrl+f1", waits)]);
+        for report in [
+            down(0, "ctrl+f1"),
+            up(400, "ctrl+f1"),
+            down(400, next),
+            up(900, next),
+        ] {
+            reports.report(report);
+        }
+        take(&mut reports, 2_000, None)
+    };
+    let held_on = ["0 press ctrl+f1", "900 release ctrl+f1"];
+    for next in ["f1", "ctrl+f1"] {
+        let one: Vec<String> = [
+            "0 press ctrl+f1".to_string(),
+            "400 release ctrl+f1".to_string(),
+            format!("400 press {next}"),
+            format!("900 release {next}"),
+        ]
+        .into();
+        for waits in [Waits::Short, Waits::Long, Waits::No] {
+            assert_eq!(told(false, waits, next), held_on, "{waits:?}, {next}");
+            // Pressed again, the key that holds the recording holds it on.
+            let holds_on = waits == Waits::Long && next == "ctrl+f1";
+            let expected = if holds_on {
+                held_on.map(String::from).to_vec()
+            } else {
+                one.clone()
+            };
+            assert_eq!(told(true, waits, next), expected, "{waits:?}, {next}");
+        }
+    }
+}

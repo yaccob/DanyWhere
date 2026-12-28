@@ -75,6 +75,8 @@ enum Does {
     Field,
     /// The dictation at work is worked through.
     Worked,
+    /// The way back to rest, from the tray's menu.
+    ToRest,
     /// The application in front changes to one of the other profile, or back.
     Switch,
     /// The dictation at work goes on to its post-processing.
@@ -196,6 +198,7 @@ impl Both {
             Does::Release(keys) => self.each(|desk| desk.release(keys)),
             Does::Wait => self.each(|desk| desk.until(desk.now + 400)),
             Does::Escape => self.each(Desk::escape),
+            Does::ToRest => self.each(|desk| desk.command(Command::ToRest)),
             Does::Cancel => self.each(|desk| {
                 desk.until(desk.now + 60);
                 desk.command(Command::Cancel);
@@ -817,13 +820,14 @@ fn holds_f_keys(desk: &Desk) -> bool {
 }
 
 /// How `line`, words apart by blanks, is played: a key goes down (`+f1`), up
-/// (`-f1`) or is tapped, or `wait`, `toggle`, `worked` and `switch`.
+/// (`-f1`) or is tapped, or `wait`, `toggle`, `worked`, `switch` and `rest`.
 fn read(line: &str) -> Vec<Does> {
     let one = |word: &str| match word {
         "wait" => vec![Does::Wait],
         "toggle" => vec![Does::Command(TOGGLE)],
         "worked" => vec![Does::Worked],
         "switch" => vec![Does::Switch],
+        "rest" => vec![Does::ToRest],
         word if word.starts_with('+') => vec![Does::Press(word[1..].into())],
         word if word.starts_with('-') => vec![Does::Release(word[1..].into())],
         word => vec![Does::Press(word.into()), Does::Release(word.into())],
@@ -1022,6 +1026,89 @@ fn a_recording_drawn_secret_that_shows_is_not_dropped_by_another_key() {
         }
     });
     assert_eq!(differ, 0);
+}
+
+/// The way back to rest, asked for while a start waits, takes that back, whether
+/// a key or a command asked for it, its key is up, down or just let go of.
+#[test]
+fn no_start_that_waited_begins_once_the_way_back_to_rest_was_asked_for() {
+    const LINES: [&str; 8] = [
+        "key key key rest worked",
+        "key key +key wait -key rest worked",
+        "key key +key wait rest worked -key",
+        "key key +key rest -key worked",
+        "key key toggle rest worked",
+        "key key key rest key worked",
+        "key key rest key worked key",
+        "key rest key worked",
+    ];
+    for made in [|settings: AppSettings, _| settings, the_user_s] {
+        let differ = on_each("the way back to rest", made, |desk, found| {
+            let with = With {
+                busy: true,
+                ..KEYS_ALONE
+            };
+            let app = desk.shared.app();
+            let start = app.keys().start_keys[0].shortcut.clone();
+            drop(app);
+            for line in LINES {
+                let mut both = Both::at(desk, with);
+                both.each(|desk| desk.fast = true);
+                let done = read(&line.replace("key", &start));
+                for does in &done {
+                    both.each(|desk| desk.until(desk.now + 60));
+                    both.does(does);
+                }
+                found.sequences += 1;
+                if let Some(what) = both.differ() {
+                    found.differs(what, &done);
+                }
+            }
+        });
+        assert_eq!(differ, 0);
+    }
+}
+
+/// While a key holds a recording, the system reports another combination on it
+/// down and up, as with ⇧ tapped meanwhile: only the key's own release ends it.
+/// Where the other one is a key of the workflow too (the factory's on Linux),
+/// today's flow forgets which key holds, and the recording runs on.
+#[test]
+fn another_combination_on_the_key_that_holds_ends_nothing() {
+    const PAIRS: [(&str, &str); 3] = [
+        ("ctrl+return", "ctrl+shift+return"),
+        ("ctrl+space", "ctrl+shift+space"),
+        ("ctrl+alt+space", "ctrl+alt+shift+space"),
+    ];
+    const LINES: [&str; 3] = [
+        "+held wait +other -other -held",
+        "+held wait +other -other wait -held",
+        "+held +other -other wait -held",
+    ];
+    for made in [|settings: AppSettings, _| settings, the_user_s] {
+        let differ = on_each("another combination", made, |desk, found| {
+            for (held, other) in PAIRS {
+                for line in LINES {
+                    let mut both = Both::at(desk, KEYS_ALONE);
+                    let line = line.replace("held", held).replace("other", other);
+                    let done = read(&line);
+                    let (last, before) = done.split_last().unwrap();
+                    before.iter().for_each(|does| both.does(does));
+                    let [today, new] = [&both.old, &both.new].map(|desk| desk.records());
+                    assert_eq!(new, today, "until then: {line}");
+                    both.does(last);
+                    assert!(!both.new.records(), "it ends: {line}");
+                    found.sequences += 1;
+                    let runs_on = new && both.old.records();
+                    assert!(!runs_on || other == "ctrl+alt+shift+space", "{line}");
+                    if let Some(what) = both.differ().filter(|_| !runs_on) {
+                        found.differs(what, &done);
+                    }
+                }
+            }
+        });
+        assert_eq!(differ, 0);
+    }
 }
 
 /// Two start keys while a dictation is worked on, the factory's and one drawn:

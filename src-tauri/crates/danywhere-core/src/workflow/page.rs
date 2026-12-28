@@ -314,7 +314,23 @@ pub fn editing(
 /// ([`brings_an_unheard_end`]), or `since::CHANGED_SINCE` for an undo that
 /// would write over what changed since. Called under
 /// `update_settings`' lock.
+///
+/// Told with it is what left the picture beside the box it was made to
+/// ([`left_picture`]).
 pub fn edit(
+    settings: &mut AppSettings,
+    scope: &Scope,
+    edit: &Value,
+    platform: KeyPlatform,
+) -> Result<WorkflowEdited, String> {
+    let before = settings.clone();
+    let mut done = change(settings, scope, edit, platform)?;
+    done.told = left_picture::told(done.told, &before, settings, scope, edit);
+    Ok(done)
+}
+
+/// [`edit`], told as the workflow alone says it.
+fn change(
     settings: &mut AppSettings,
     scope: &Scope,
     edit: &Value,
@@ -400,16 +416,16 @@ pub fn factory_values() -> ProfileValues {
         .unwrap_or_else(|| ProfileValues::from_settings(&factory))
 }
 
-/// Why [`edit`] wouldn't take `change` of `scope`'s workflow as it is stored
+/// Why [`edit`] wouldn't take `edit` of `scope`'s workflow as it is stored
 /// now, by the refusal's code; `None` where it would. Nothing is changed: the
 /// form of a new exit asks before the person adds it.
 pub fn refusal(
     settings: &AppSettings,
     scope: &Scope,
-    change: &Value,
+    edit: &Value,
     platform: KeyPlatform,
 ) -> Option<String> {
-    edit(&mut settings.clone(), scope, change, platform).err()
+    change(&mut settings.clone(), scope, edit, platform).err()
 }
 
 /// The starting picture of `scope` (`stored::start_over`): the defaults'
@@ -471,6 +487,7 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
     Ok(())
 }
 
+mod left_picture;
 pub mod previous;
 
 #[cfg(test)]

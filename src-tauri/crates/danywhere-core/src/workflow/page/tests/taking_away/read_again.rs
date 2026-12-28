@@ -36,7 +36,7 @@ impl Page {
         crate::workflow::complete::whole(&stored)
     }
 
-    fn copy(&self) -> Page {
+    pub(super) fn copy(&self) -> Page {
         Page {
             settings: self.settings.clone(),
             scope: self.scope.clone(),
@@ -449,7 +449,10 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
         say(format!("told {says:?}, went {ids:?}"));
     }
     let circles = match &done.told {
-        Told::RemovedWith { circles, .. } => circles.clone(),
+        Told::RemovedWith { circles, .. } => {
+            let drawn = circles.iter().filter(|circle| !waits.contains(circle));
+            drawn.copied().collect()
+        }
         _ => Vec::new(),
     };
     let mut lost = before.circle_numbers();

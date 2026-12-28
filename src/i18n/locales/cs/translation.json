@@ -3190,6 +3190,8 @@
           "changed": "Uloženo.",
           "unchanged": "Nic se nezměnilo.",
           "removedWith": "Uloženo. Co šlo dosáhnout jen touto cestou, zmizelo s ní; Zpět to vrátí.",
+          "wentWith": "Uloženo. Zároveň zmizelo: {{what}}. „Zpět“ to vrátí.",
+          "onlyByCommand": "Už není v diagramu: {{what}}; vede tam jen příkaz zvenčí.",
           "undone": "Vráceno zpět.",
           "startedOver": "Výchozí obraz je zpět.",
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",

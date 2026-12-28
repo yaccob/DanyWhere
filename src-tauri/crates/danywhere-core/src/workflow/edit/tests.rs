@@ -648,7 +648,8 @@ fn a_circle_that_loses_its_last_way_in_goes_with_what_only_it_reached_and_undo_b
         edited.told,
         Told::RemovedWith {
             circles: vec![time.to],
-            exits: leaving
+            exits: leaving,
+            by_command: ByCommand::default(),
         }
     );
     passes(&edited.workflow, &checks);
@@ -981,11 +982,13 @@ fn an_edit_reads_from_its_json_form() {
     let told = serde_json::to_value(Told::RemovedWith {
         circles: vec![4],
         exits: vec!["x18".to_string()],
+        by_command: ByCommand::default(),
     })
     .unwrap();
     assert_eq!(
         told,
-        json!({ "kind": "removed_with", "circles": [4], "exits": ["x18"] })
+        json!({ "kind": "removed_with", "circles": [4], "exits": ["x18"],
+                "by_command": { "circles": [], "exits": [] } })
     );
 }
 

@@ -3190,6 +3190,8 @@
           "changed": "Zapisano.",
           "unchanged": "Nic się nie zmieniło.",
           "removedWith": "Zapisano. To, do czego dało się dojść tylko tą drogą, zniknęło razem z nią; Cofnij to przywraca.",
+          "wentWith": "Zapisano. Zniknęło też: {{what}}. „Cofnij” to przywróci.",
+          "onlyByCommand": "Nie ma już na diagramie: {{what}}; prowadzi tam tylko polecenie z zewnątrz.",
           "undone": "Cofnięto.",
           "startedOver": "Diagram początkowy wrócił.",
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",

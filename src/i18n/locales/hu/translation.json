@@ -3190,6 +3190,8 @@
           "changed": "Mentve.",
           "unchanged": "Nem változott semmi.",
           "removedWith": "Mentve. Ami csak így volt elérhető, az vele ment; a Visszavonás visszahozza.",
+          "wentWith": "Mentve. Vele ment: {{what}}. A „Visszavonás” visszahozza.",
+          "onlyByCommand": "Már nincs az ábrán: {{what}}; oda már csak kívülről érkező parancs vezet.",
           "undone": "Visszavonva.",
           "startedOver": "A kiindulási ábra visszatért.",
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",

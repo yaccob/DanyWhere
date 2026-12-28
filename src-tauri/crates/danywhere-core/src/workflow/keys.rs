@@ -54,7 +54,7 @@ impl Keys {
     }
 
     /// Its modifiers by kind ([`kinds`]).
-    pub(super) fn modifiers(&self) -> u8 {
+    pub(crate) fn modifiers(&self) -> u8 {
         self.modifiers
     }
 
