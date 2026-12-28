@@ -12,6 +12,7 @@ use crate::workflow::complete::{
     complete, complete as complete_anew, is_marked, made, whole, COMPLETE,
 };
 use crate::workflow::edit::{apply, Edit, EditContext, Edited, Refused, Target, Told};
+use crate::workflow::keys::same_key;
 use crate::workflow::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{CheckContext, Made};
@@ -636,4 +637,40 @@ fn a_change_that_changes_nothing_leaves_the_workflow_as_it_is() {
     assert_eq!(edited.told, Told::Unchanged);
     let without_note = crate::workflow::edit::bare(&edited.workflow);
     assert_eq!(without_note, old);
+}
+
+/// A release goes by the main key: where rest begins a recording as ⌃⌥⇧Space
+/// goes up, the state that waits for ⌃⌥Space does it for that one too, and the
+/// older form has that box once, as it was drawn.
+#[test]
+fn what_rest_does_as_a_key_goes_up_comes_back_once() {
+    let releases = |workflow: &Workflow, keys: &str| {
+        let at_rest = workflow.exits_from(REST).filter(|exit| {
+            let own = exit.keys.as_deref();
+            exit.on == On::Release && own.is_some_and(|own| same_key(own, keys))
+        });
+        at_rest.count()
+    };
+    let mut played = 0;
+    for (name, old, _) in every_workflow() {
+        let presses = |exit: &&Exit| exit.from == REST && exit.on == On::Press;
+        for start in old.exits.iter().filter(presses) {
+            let keys = start.keys.as_deref().unwrap();
+            let shares = |other: &Exit| {
+                let own = other.keys.as_deref().unwrap_or_default();
+                other.id != start.id && own != keys && same_key(own, keys)
+            };
+            if !old.exits.iter().filter(presses).any(shares) {
+                continue;
+            }
+            let mut changed = old.clone();
+            let at = changed.exits.iter_mut().find(|exit| exit.id == start.id);
+            at.unwrap().on = On::Release;
+            let was = releases(&changed, keys);
+            let back = super::older(&complete(&changed));
+            assert_eq!(releases(&back, keys), was, "{name}, {}", start.id);
+            played += 1;
+        }
+    }
+    assert!(played > 0);
 }

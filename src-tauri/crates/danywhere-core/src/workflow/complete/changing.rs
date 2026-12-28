@@ -22,7 +22,7 @@ use serde_json::Value;
 use super::{anew, made, switched_on, COMPLETE};
 use crate::workflow::down::{names, Down};
 use crate::workflow::edit::{keep_origins_of_its_exits, Edit, Edited, Target, Told};
-use crate::workflow::keys::normalized;
+use crate::workflow::keys::{normalized, same_key};
 use crate::workflow::model::{Exit, On, Workflow, REST};
 
 /// A circle that waits, as it was before the change.
@@ -338,7 +338,12 @@ fn without(workflow: &Workflow, circles: &[u32]) -> Workflow {
         exit.from = REST;
         let nothing = exit.steps.is_empty() && exit.to == REST;
         let mut at_rest = exits.iter().filter(|other| other.from == REST);
-        let there = at_rest.any(|other| other.on == On::Release && key_of(other) == key_of(&exit));
+        // A release goes by the main key: that of ⌃⌥Space is ⌃⌥⇧Space's too.
+        let same = |other: &Exit| match (&other.keys, &exit.keys) {
+            (Some(other), Some(own)) => same_key(other, own),
+            _ => false,
+        };
+        let there = at_rest.any(|other| other.on == On::Release && same(other));
         if !nothing && !there {
             exits.push(exit);
         }
