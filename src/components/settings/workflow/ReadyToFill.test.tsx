@@ -11,7 +11,12 @@ const PLACES: Record<string, [top: number, bottom: number]> = {
   "data-form-foot": [210, 260],
 };
 const observer = globalThis.ResizeObserver;
-const placeOf = Element.prototype.getBoundingClientRect;
+// Where the other tests that lay something out replace it too: one replaced
+// at `Element` isn't asked once another test has put back its own here.
+const placeOf = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "getBoundingClientRect",
+);
 let laidOut: (() => void)[] = [];
 
 beforeEach(() => {
@@ -26,7 +31,7 @@ beforeEach(() => {
       laidOut = laidOut.filter((one) => one !== this.tell);
     }
   } as unknown as typeof ResizeObserver;
-  Element.prototype.getBoundingClientRect = function (this: Element) {
+  HTMLElement.prototype.getBoundingClientRect = function () {
     const name = Object.keys(PLACES).find((one) => this.hasAttribute(one));
     const [top, bottom] = name ? PLACES[name] : [0, 20];
     const by =
@@ -39,7 +44,15 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   globalThis.ResizeObserver = observer;
-  Element.prototype.getBoundingClientRect = placeOf;
+  if (placeOf)
+    Object.defineProperty(
+      HTMLElement.prototype,
+      "getBoundingClientRect",
+      placeOf,
+    );
+  else
+    delete (HTMLElement.prototype as Partial<HTMLElement>)
+      .getBoundingClientRect;
 });
 
 const show = (now: boolean, asked: boolean) => {

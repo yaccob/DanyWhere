@@ -158,7 +158,11 @@ interface Row {
   from: number;
   event: string;
   does: string;
+  /** The circle its line goes to. */
   to: number;
+  /** Where one is said to be then: that circle, or the one after it where it
+   * holds only while the key is down. */
+  lands: number;
 }
 const numberIn = (text: string) => Number(/\d+/.exec(text)?.[0] ?? 0);
 const rows = (): Row[] =>
@@ -167,12 +171,14 @@ const rows = (): Row[] =>
       const cells = [...row.children];
       const text = (i: number) => cells[i].textContent!.trim();
       const opens = row.querySelector<HTMLElement>('[data-opens^="box"]')!;
+      const [lands, whileDown] = text(3).split(", while the key is down: ");
       return {
         k: numberIn(opens.dataset.opens!),
         from: numberIn(text(0)),
         event: text(1).replace(/\s*\(doesn't work here\)$/, ""),
         does: text(2),
-        to: numberIn(text(3)),
+        to: numberIn(whileDown ?? lands),
+        lands: numberIn(lands),
       };
     },
   );
@@ -711,10 +717,15 @@ bothWays(
     // ⌥ Space tapped leads to a state, and tapped there back to rest.
     await addAt(way, { from: 0, codes: ["AltLeft", "Space"] }, async () => {});
     const state = () => {
-      const pressed = theRow({ from: 0, event: "press ⌥ Space" }).to;
-      return theRow({ from: pressed, event: "release ⌥ Space" }).to;
+      const pressed = theRow({ from: 0, event: "press ⌥ Space" });
+      const { to } = theRow({ from: pressed.to, event: "release ⌥ Space" });
+      expect(pressed.lands).toBe(to);
+      return to;
     };
     expect(rows().length).toBe(rest + 4);
+    const back = theRow({ from: state(), event: "press ⌥ Space" });
+    expect(back.lands).toBe(0);
+    expect(theRow({ from: back.to, event: "release ⌥ Space" }).to).toBe(0);
     // The space bar dictates there alone, and comes back.
     // With the end the form proposes, which the workflow had none like.
     await addAt(way, { from: state(), codes: ["Space"] }, () =>
