@@ -5,9 +5,11 @@
 //!
 //! No rule stands here. [`KeysNow::at`] asks the evaluator of each key the
 //! workflow names what its press would do in this very place
-//! ([`Evaluator::pressed_exit`]), so a state that only waits for releases, a
-//! start that waits for the last dictation, and a key pressed with a modifier
-//! that is still down come out as the run takes them. What a system or a
+//! ([`Evaluator::pressed_exit`]), so a state that only waits for releases and
+//! a key pressed with a modifier that is still down come out as the run takes
+//! them. While a start waits for the last dictation nothing is recorded yet,
+//! and the place is the one it was asked for in: its keys stay registered,
+//! whatever has asked, and none of them reaches the app in front. What a system or a
 //! keyboard library can't do is asked where it is known
 //! (`key_combo::registration`, [`library_takes`]):
 //! - a key is held back from the app in front only where its exit begins a
@@ -21,8 +23,7 @@
 //! - the combinations on a main key that is down, by what they do once it is
 //!   up: whoever types the same key again quickly may be faster than the
 //!   release, which waits for a bounce (`key_reports`);
-//! - while a start waits, the key that takes it back, and during a recording
-//!   one that brings back the state it leads back to;
+//! - during a recording one that brings back the state it leads back to;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
 //!   (`key_lock`).
@@ -81,14 +82,12 @@ fn subsets(among: u8) -> impl Iterator<Item = u8> {
 }
 
 impl KeysNow {
-    /// What `place` needs, where the exits `left_out` names count as not
-    /// drawn ([`Evaluator::step_without`]) and `held` are the combinations
-    /// down as they were reported. `platform` says how modifiers are written.
+    /// What `place` needs, where `held` are the combinations down as they were
+    /// reported. `platform` says how modifiers are written.
     pub fn at(
         evaluator: &Evaluator,
         place: &Place,
         held: &[String],
-        left_out: impl Fn(&Exit) -> bool,
         platform: KeyPlatform,
     ) -> Self {
         let mut found = Self {
@@ -104,7 +103,7 @@ impl KeysNow {
         }
         let names = evaluator.press_names();
         let mut add = |place: &Place, combo: &str| {
-            if let Some(exit) = evaluator.pressed_exit(place, combo, &left_out) {
+            if let Some(exit) = evaluator.pressed_exit(place, combo, |_| false) {
                 found.put(KeyNow::of(evaluator, exit, combo));
             }
         };
@@ -159,11 +158,6 @@ impl KeysNow {
             });
         }
         found
-    }
-
-    /// `combos` as well, whose presses do nothing by an exit of the place.
-    pub fn hears_too<'c>(&mut self, combos: impl Iterator<Item = &'c str>) {
-        combos.for_each(|combo| self.put(KeyNow::only_down(combo)));
     }
 
     /// The first one of a combination stays.
@@ -440,7 +434,7 @@ pub fn heard(
             state,
             ..Place::rest()
         };
-        let now = KeysNow::at(&evaluator, &place, &[], |_| false, platform);
+        let now = KeysNow::at(&evaluator, &place, &[], platform);
         heard.extend(
             now.on(platform, library, today)
                 .filter_map(|key| key.exit.clone()),
