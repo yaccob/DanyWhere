@@ -464,8 +464,8 @@ fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
 
 /// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
 /// keys ("Users", "Example", "ShiftEnds", "ByRelease", "F9AndT", "Secret",
-/// "Many" or
-/// "Factory") and the events, as the files have them, on the computer of `DANYWHERE_COMPUTER`.
+/// "Many", "Factory", or one of the tests' files without its spaces) and the
+/// events, as the files have them, on the computer of `DANYWHERE_COMPUTER`.
 #[test]
 #[ignore = "plays what DANYWHERE_PLAY says"]
 fn one_sequence_is_told_in_full() {
@@ -480,7 +480,19 @@ fn one_sequence_is_told_in_full() {
             "F9AndT" => setups::f9_and_t(platform, library),
             "Secret" => setups::secret(platform, library),
             "Many" => setups::many_keys(platform, library),
-            _ => setups::as_new(platform, library),
+            "Factory" => setups::as_new(platform, library),
+            // One of the tests' files, by its name without its spaces.
+            name => {
+                let mut all = files::workflows_of_files().into_iter();
+                let there = |one: &Arc<Setup>| {
+                    let same = (one.platform, one.library) == (platform, library);
+                    same && one.name.replace(' ', "").starts_with(name)
+                };
+                match all.find(there) {
+                    Some(setup) => setup,
+                    None => continue,
+                }
+            }
         };
         let sequence = sequences::sequence(&setup, "", words);
         let events = &sequence.events;
