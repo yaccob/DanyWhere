@@ -39,6 +39,9 @@ pub(super) const PROFILES: [(&str, &str); 5] = [
     ("longer hold time", LONGER),
 ];
 
+/// The profile of [`users_and_factory`], by the name a sequence calls it by.
+pub(super) const FACTORY: (&str, &str) = ("the factory's", "profile_factory");
+
 /// The key that ends in [`OTHER_END`]: on Linux, where only what starts is
 /// registered during a recording, the factory's second one that starts.
 pub(super) fn other_end(platform: KeyPlatform) -> &'static str {
@@ -147,6 +150,27 @@ pub(super) fn users(platform: KeyPlatform, library: KeyboardImplementation) -> A
     let settings = of_lists("", platform, library, &keys).settings.clone();
     let settings = with_profiles(settings, platform);
     setup("the user's keys", platform, library, settings)
+}
+
+/// The user's keys, and a profile that has the factory's ([`FACTORY`]).
+pub(super) fn users_and_factory(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Setup> {
+    let factory = factory(platform, library);
+    let its = ProfileValues::from_settings(&factory);
+    let mut settings = users(platform, library).settings.clone();
+    let profile = crate::profiles::profile_for_test(&settings, FACTORY.1, FACTORY.0, |values| {
+        *values = its.clone()
+    });
+    settings.profiles.push(profile);
+    stored::settle(&mut settings, platform, None);
+    setup(
+        "the user's keys and the factory's",
+        platform,
+        library,
+        settings,
+    )
 }
 
 /// The keys of `values` alone.

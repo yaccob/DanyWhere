@@ -23,6 +23,7 @@ use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 
+use super::super::super::by_rules::control::Control;
 use super::super::today::{outcome_in, Outcome};
 use super::super::workflow_states::App;
 use super::super::*;
@@ -108,8 +109,9 @@ struct Side {
     /// The profile of the app in front; none: the defaults.
     front: Option<String>,
     outcomes: Outcomes,
-    /// The layer the recording began in.
+    /// The layer the recording began in, and the binding it runs under.
     began: String,
+    binding: String,
     opens: bool,
     /// Whether a recording can be cut for its instruction.
     cuts: bool,
@@ -179,11 +181,12 @@ impl Side {
         self.hears(Told::Holds(keys.to_string(), values, layer));
     }
 
-    fn starts(&mut self, keys: &str, what: Recorded) -> bool {
+    fn starts(&mut self, binding_id: &str, keys: &str, what: Recorded) -> bool {
         if !self.opens {
             self.sees(Seen::NotOpened);
             return false;
         }
+        self.binding = binding_id.to_string();
         self.microphone = true;
         self.instruction = what == Recorded::Instruction;
         self.key_holds(keys);
@@ -237,15 +240,16 @@ impl Side {
 }
 
 impl EffectRunner for Side {
-    fn start(&mut self, _binding_id: &str, hotkey: &str) -> bool {
-        self.starts(hotkey, Recorded::Text)
+    fn start(&mut self, binding_id: &str, hotkey: &str) -> bool {
+        self.starts(binding_id, hotkey, Recorded::Text)
     }
-    fn start_instruction(&mut self, _binding_id: &str, hotkey: &str) -> bool {
-        self.starts(hotkey, Recorded::Instruction)
+    fn start_instruction(&mut self, binding_id: &str, hotkey: &str) -> bool {
+        self.starts(binding_id, hotkey, Recorded::Instruction)
     }
     /// It counts as begun even where the microphone failed: that is told
     /// once it shows (`coordinator_effects`).
-    fn start_secret(&mut self, _binding_id: &str, hotkey: &str) -> bool {
+    fn start_secret(&mut self, binding_id: &str, hotkey: &str) -> bool {
+        self.binding = binding_id.to_string();
         self.microphone = self.opens;
         self.secret = true;
         self.key_holds(hotkey);
@@ -395,6 +399,8 @@ pub(super) struct Today {
     /// The number of the offer that stands, and of the last that did.
     offer: Option<u32>,
     withdrawn: Option<u32>,
+    /// The run by the rules, where it decides instead of the coordinator.
+    rules: Option<Box<Control<Side>>>,
 }
 
 impl Today {
@@ -404,6 +410,9 @@ impl Today {
 
     /// One step of the coordinator's thread (`handle::with_runner`).
     fn take(&mut self, step: Step) {
+        if self.rules.is_some() {
+            return self.take_by_rules(step);
+        }
         let (side, state, reported) = (&mut self.side, &mut self.state, &mut self.reported);
         let handled = catch_unwind(AssertUnwindSafe(|| {
             handle_step(side, state, reported, step);
@@ -412,6 +421,42 @@ impl Today {
             recover_after_panic(&mut self.side, &mut self.state, &mut self.reported);
         }
         self.look_at_offer();
+    }
+
+    /// The same with the run by the rules deciding (`by_rules::control::run`).
+    fn take_by_rules(&mut self, step: Step) {
+        let command = match step {
+            Step::Command(command) => Some(command),
+            _ => None,
+        };
+        let at = self.at();
+        let Some(mut control) = self.rules.take() else {
+            return;
+        };
+        std::mem::swap(&mut control.runner, &mut self.side);
+        if catch_unwind(AssertUnwindSafe(|| control.take(command, at))).is_err() {
+            control.recover();
+        }
+        std::mem::swap(&mut control.runner, &mut self.side);
+        if self.offer != control.offer {
+            self.withdrawn = self.offer.or(self.withdrawn);
+            self.offer = control.offer;
+        }
+        self.rules = Some(control);
+    }
+
+    /// The same app and keyboard, with the run by the rules deciding.
+    pub(super) fn by_rules(mut self) -> Self {
+        let control = Control::new(self.side.clone(), self.board.clone());
+        self.rules = Some(Box::new(control));
+        self
+    }
+
+    fn next_deadline(&self) -> Option<(Instant, Step)> {
+        match &self.rules {
+            Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
+            None => self.state.next_deadline(),
+        }
     }
 
     /// Whether "Insert" is offered now. The coordinator works it out by the
@@ -601,9 +646,8 @@ impl Today {
             layer: Some(self.side.layer()),
             hold_threshold: Duration::from_millis(HOLD_MS),
         };
-        let binding_id = self.state.recording_binding().map(str::to_string);
         let end = self.board.end_if_let_go(|| keys, self.at());
-        let end = end.map(|end| self.side.outcome(&binding_id.unwrap_or_default(), &end));
+        let end = end.map(|end| self.side.outcome(&self.side.binding, &end));
         self.side.sees(Seen::WouldEnd(end));
     }
 
@@ -630,6 +674,7 @@ impl Flow for Today {
                 front: None,
                 outcomes: setup.outcomes.clone(),
                 began: DEFAULT_PROFILE_ID.to_string(),
+                binding: String::new(),
                 opens: true,
                 cuts: true,
                 microphone: false,
@@ -650,6 +695,7 @@ impl Flow for Today {
             changes: 0,
             offer: None,
             withdrawn: None,
+            rules: None,
         }
     }
 
@@ -657,7 +703,7 @@ impl Flow for Today {
         loop {
             let held_back = self.down.iter().find(|down| down.press == Press::Back);
             let held = held_back.map(|down| down.since + HOLD_MS);
-            let due = self.state.next_deadline().map(|(at, step)| {
+            let due = self.next_deadline().map(|(at, step)| {
                 let at = at.saturating_duration_since(self.t0).as_millis() as u64;
                 (at.max(self.side.now), step)
             });
@@ -777,6 +823,16 @@ impl Flow for Today {
     fn stands(&mut self) -> Stands {
         let app = &mut self.side.app;
         let kept = app.kept();
+        let (records, secret) = match &self.rules {
+            Some(control) => match control.phase() {
+                DictationPhase::Recording { shown, .. } => (true, !shown),
+                _ => (false, false),
+            },
+            None => (
+                self.state.recording_binding().is_some(),
+                self.state.is_secret(),
+            ),
+        };
         let circle = app.standing.circle_of(&kept);
         let name = kept.made.workflow.circle_name(circle);
         let mut keys: Vec<String> = app
@@ -789,8 +845,8 @@ impl Flow for Today {
         }
         keys.sort();
         Stands {
-            records: self.state.recording_binding().map(|_| {
-                if self.state.is_secret() {
+            records: records.then(|| {
+                if secret {
                     Recorded::Secret
                 } else if self.side.instruction {
                     Recorded::Instruction

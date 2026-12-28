@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::settings_store::{update_settings, update_settings_made};
 use danywhere_core::end_keys::EndKey;
@@ -150,12 +150,16 @@ pub async fn get_workflow_view(
 ) -> Result<Option<danywhere_core::workflow::view::WorkflowView>, String> {
     let settings = crate::settings_store::get_settings(&app);
     let wayland = crate::app_ports::key_test::wayland();
+    let by_rules = app
+        .try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+        .is_some_and(|coordinator| coordinator.goes_by_rules());
     tauri::async_runtime::spawn_blocking(move || {
-        danywhere_core::workflow::view::view(
+        danywhere_core::workflow::view::view_by(
             &settings,
             &scope,
             danywhere_core::settings::system_platform(),
             wayland,
+            by_rules,
         )
     })
     .await

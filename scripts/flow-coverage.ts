@@ -4,7 +4,7 @@
 // src-tauri/crates/danywhere-core/src/transcription_coordinator/side_by_side/
 // play the same keys through today's flow and the new one; a line of today's
 // that none of them runs isn't compared. This builds the core's tests with
-// coverage, runs only those of the comparison, and says for each file that
+// coverage, runs only those of the comparison, with today's flow alone, and says for each file that
 // decides something during a dictation how many of its lines and regions ran.
 // A region is a piece of code between two branches: one that never ran is a
 // branch never taken.
@@ -407,11 +407,17 @@ export function table(rows: Map<string, Counted>): string {
   ].join("\n");
 }
 
-/** Runs a program and hands back what it prints; the script ends with it. */
+/** Runs a program and hands back what it prints. Where it fails, the script
+ * ends, or goes on without a word of it where `goesOn` takes that. */
 function run(
   program: string,
   args: string[],
-  options: { cwd?: string; env?: Record<string, string>; shown?: boolean } = {},
+  options: {
+    cwd?: string;
+    env?: Record<string, string>;
+    shown?: boolean;
+    goesOn?: () => void;
+  } = {},
 ): string {
   const done = spawnSync(program, args, {
     cwd: options.cwd,
@@ -420,7 +426,10 @@ function run(
     encoding: "utf8",
     maxBuffer: 1 << 30,
   });
-  if (done.status !== 0) {
+  // Killed, it has no status: what it ran isn't written then.
+  if (typeof done.status === "number" && done.status !== 0 && options.goesOn) {
+    options.goesOn();
+  } else if (done.status !== 0) {
     console.error(
       `${program} ${args.join(" ")}: ${done.error?.message ?? `exit code ${done.status}`}`,
     );
@@ -487,6 +496,7 @@ function main(args: string[]): number {
     console.error("cargo named no test program");
     return 1;
   }
+  let failed = false;
   if (!args.includes("--measured")) {
     const raw = join(work, "raw");
     rmSync(raw, { recursive: true, force: true });
@@ -501,12 +511,20 @@ function main(args: string[]): number {
     }
     const cwd = join(tauri, "crates/danywhere-core");
     const file = plays ? { DANYWHERE_PLAY: resolve(plays) } : {};
-    const env = { LLVM_PROFILE_FILE: join(raw, "%p-%m.profraw"), ...file };
+    const env = {
+      LLVM_PROFILE_FILE: join(raw, "%p-%m.profraw"),
+      // The two flows share code: what the new one runs of it isn't measured.
+      DANYWHERE_TODAY_ALONE: "1",
+      ...file,
+    };
+    const goesOn = () => {
+      failed = true;
+    };
     // One at a time and behind all else, for it takes a while: other builds on
     // the computer go first.
     const calm = process.platform === "win32" ? [] : ["nice", "-n", "19"];
     const [first, ...rest] = [...calm, program, ...tests, "--test-threads=1"];
-    run(first, rest, { cwd, env, shown: true });
+    run(first, rest, { cwd, env, shown: true, goesOn });
     const profiles = readdirSync(raw).map((one) => join(raw, one));
     run(tool("llvm-profdata"), ["merge", "-sparse", "-o", profile, ...profiles]); // prettier-ignore
   }
@@ -537,6 +555,10 @@ function main(args: string[]): number {
     console.log(`\n${table(names(measured.functions))}`);
     console.log(`\n${table(names(beside.functions))}`);
   }
+  if (failed)
+    console.log(
+      "\nA test failed: what it didn't come to play is missing in these numbers.",
+    );
   if (only) {
     if (args.includes("--missing"))
       for (const one of measured.missing) console.log(where(one));

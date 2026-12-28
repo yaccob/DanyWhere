@@ -28,6 +28,7 @@ fn every_state(workflow: &Workflow) -> Walk {
         reaching: HashSet::new(),
         released: HashSet::new(),
         time_without_key: BTreeSet::new(),
+        rest_with_key: BTreeSet::new(),
     };
     index.insert(WalkState::rest(), 0);
     let mut at = 0;

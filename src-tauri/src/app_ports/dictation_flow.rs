@@ -891,7 +891,7 @@ impl Session for AppPorts {
             typed.on_finished(self.session);
         }
         if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
-            c.notify_processing_finished();
+            c.finished(self.session);
         }
         // The pipeline just freed its large transient buffers (captured PCM,
         // WAV copy, engine scratch); hand the cached pages back to the OS so

@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use super::super::today::Outcome;
 use super::play::Moment;
-use super::setups::PROFILES;
+use super::setups::{FACTORY, PROFILES};
 use super::{Event, Part, Recorded, Seen, Shown, Stands, What};
 use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
@@ -28,7 +28,8 @@ pub(super) fn event(what: &What) -> String {
         What::Failed => "failed".to_string(),
         What::Profile(None) => "profile defaults".to_string(),
         What::Profile(Some(id)) => {
-            let name = PROFILES.iter().find(|(_, one)| one == id);
+            let mut all = PROFILES.iter().chain([&FACTORY]);
+            let name = all.find(|(_, one)| one == id);
             format!("profile {}", name.map_or(*id, |(name, _)| name))
         }
         What::Microphone(true) => "microphone opens".to_string(),
@@ -67,7 +68,8 @@ fn what(words: &str) -> What {
         return What::ReleaseLost(keys);
     }
     if let Some(name) = after("profile ") {
-        let profile = PROFILES.iter().find(|(one, _)| *one == name);
+        let mut all = PROFILES.iter().chain([&FACTORY]);
+        let profile = all.find(|(one, _)| *one == name);
         assert!(profile.is_some() || name == "defaults", "profile {name}?");
         return What::Profile(profile.map(|(_, id)| *id));
     }
@@ -284,6 +286,10 @@ pub(super) fn hold_to_file(name: &str, text: &str) {
         .join(name);
     if std::env::var_os(WRITES).is_some_and(|value| value == "1") {
         std::fs::write(&path, text).unwrap();
+        return;
+    }
+    // Some files say what the new flow does, too.
+    if super::new::today_alone() {
         return;
     }
     let kept = std::fs::read_to_string(&path)

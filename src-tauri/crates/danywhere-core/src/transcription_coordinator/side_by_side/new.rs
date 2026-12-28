@@ -1,15 +1,47 @@
-//! The new flow's place. Until it is there, today's plays here a second
-//! time, so that the comparison itself is held to something: alike with
-//! nothing changed, and found out with a mistake built in on purpose
-//! ([`Mistake`]).
+//! The new flow: the run by the workflow's rules
+//! ([`super::super::super::by_rules`]) deciding, in the same app and at the
+//! same keyboard as today's. And today's a second time ([`Second`]), so that
+//! the comparison itself is held to something: alike with nothing changed,
+//! and found out with a mistake built in on purpose ([`Mistake`]).
 
 use super::today::Today;
 use super::{Flow, Recorded, Seen, Setup, Shown, Stands, What};
 
-/// **Name the new flow here.**
-pub(super) type New = Second;
+/// The run by the workflow's rules.
+#[derive(Clone)]
+pub(super) struct New(Today);
+
+impl Flow for New {
+    fn begin(setup: &Setup) -> Self {
+        let today = Today::begin(setup);
+        Self(if today_alone() {
+            today
+        } else {
+            today.by_rules()
+        })
+    }
+    fn until(&mut self, ms: u64) {
+        self.0.until(ms);
+    }
+    fn happens(&mut self, what: &What) {
+        self.0.happens(what);
+    }
+    fn seen(&mut self) -> Vec<(u64, Seen)> {
+        self.0.seen()
+    }
+    fn stands(&mut self) -> Stands {
+        self.0.stands()
+    }
+}
+
+/// Whether today's flow plays the new one's part too, so that a measurement
+/// of what ran counts nothing the new one ran (`scripts/flow-coverage.ts`).
+pub(super) fn today_alone() -> bool {
+    std::env::var_os("DANYWHERE_TODAY_ALONE").is_some_and(|value| value == "1")
+}
+
 /// Whether that is still today's, a second time.
-pub(super) const IS_TODAYS: bool = true;
+pub(super) const IS_TODAYS: bool = false;
 
 /// A mistake a flow could have, as a person would meet it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

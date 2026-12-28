@@ -1,15 +1,16 @@
 //! Where the new flow is meant to differ from today's: each difference with
 //! its reason, the shortest sequence that shows it ([`sequences`]) and the
-//! places where it may show ([`Meant::at`]). A difference at another place
-//! is a mistake. The places are read off what goes in, the workflow and what
+//! places where it may show ([`places`]). A difference at another place is a
+//! mistake. The places are read off what goes in, the workflow and what
 //! today's flow does, never off what the new one does.
 //!
-//! The numbers are those of the list the user was told; 2 (the hold time
-//! counting anew at a change of the app) and 6 (a workflow with an error) were
-//! struck off it when today's flow, played, turned out to do the same, and so
-//! was 9 (a start that shows, on a key the system holds back). 14 is alike in
-//! both now. 16, 19 and 20 are mistakes of today's flow
-//! this comparison found.
+//! The numbers are those of the list the user was told. 2 (the hold time
+//! counting anew at a change of the app), 6 (a workflow with an error) and 9
+//! (a start that shows, on a key the system holds back) were struck off it
+//! when today's flow, played, turned out to do the same; the new one does as
+//! today at 12 (the release of the instruction's key) and 14 (that key held
+//! while a dictation is worked on). 16, 19 and 20 are mistakes of today's
+//! flow this comparison found.
 //!
 //! What today does in each of them is held in `side_by_side/meant.txt`.
 //!
@@ -36,7 +37,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 16] = [
+pub(super) const MEANT: [Meant; 15] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -120,12 +121,6 @@ pub(super) const MEANT: [Meant; 16] = [
         name: "a box at the hold time that goes on to the instruction",
         today: "it does nothing",
         then: "it is done once the hold time passed, counted from when the recording began",
-    },
-    Meant {
-        nr: "12",
-        name: "the release of the instruction's key ends the dictation",
-        today: "at once",
-        then: "after the 50 ms every release waits that ends one",
     },
     Meant {
         nr: "13",
@@ -287,16 +282,14 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if next.is_some_and(|next| next.at - event.at < WAITS_MS) {
                     add("7", None, nr..nr + 2);
                     let mut seen = of_event(nr).flat_map(|moment| &moment.seen);
-                    match seen.find(|one| matches!(one, Seen::Ends(_) | Seen::Begins(_))) {
-                        Some(Seen::Ends(_)) => add("12", None, nr..end),
-                        Some(_) => add("13", None, nr..end),
-                        None => {}
+                    if seen.any(|one| matches!(one, Seen::Begins(_))) {
+                        add("13", None, nr..end);
                     }
                 }
                 if at_work > 0 && starts_at_release(&workflow(setup, layer), keys) {
                     add("1", None, nr..end);
                 }
-                let last = of_event(nr).last();
+                let last = of_event(nr).next_back();
                 if last.is_some_and(|moment| moment.stands.records == Some(Recorded::Secret)) {
                     add("16", None, nr..end);
                 }
@@ -327,7 +320,7 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if let Some(what) = recorded {
                     let over = (nr..end).find(|at| {
                         of_event(*at)
-                            .last()
+                            .next_back()
                             .is_some_and(|one| one.stands.records.is_none())
                     });
                     let other = workflow(setup, layer);
