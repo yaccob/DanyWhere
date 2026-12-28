@@ -31,6 +31,17 @@ pub fn without_recording(workflow: &Workflow) -> HashSet<u32> {
         .collect()
 }
 
+/// Whether `workflow` has another circle without a recording than rest in
+/// which keys mean something of their own. One that only waits for the
+/// release of the keys an end left down is none: it is on the way to rest, a
+/// person neither goes there nor stays, and the workflow of the lists alone
+/// has such circles once it is complete.
+pub fn has_states(workflow: &Workflow) -> bool {
+    let waits = super::complete::changing::waits(workflow);
+    let mut idle = without_recording(workflow).into_iter();
+    idle.any(|circle| circle != REST && !waits.contains(&circle))
+}
+
 /// How the key of a start drives the recording.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Drives {

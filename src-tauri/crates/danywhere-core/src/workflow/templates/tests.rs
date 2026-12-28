@@ -242,7 +242,7 @@ fn on_request_is_the_mode_each_template_s_workflow_is_made_with() {
             .exits
             .iter()
             .filter(|exit| {
-                exit.to == REST
+                crate::workflow::complete::testing::rests(&made.workflow.exits, exit.to)
                     && exit.on != On::Command
                     && phases.get(&exit.from) == Some(&Phase::Text)
             })

@@ -363,5 +363,16 @@
       "same_press": false,
       "identical_press": false
     }
+  ],
+  "one_key_about": "Whether two combinations have the same key that goes down last and is let go of (`workflow::keys::same_key`; the window's `mainKeyOf`): of modifiers only, the same kinds, whichever side.",
+  "one_key": [
+    { "a": "option_left", "b": "option_right", "one": true },
+    { "a": "option", "b": "option_right", "one": true },
+    { "a": "fn", "b": "fn", "one": true },
+    { "a": "ctrl+f13", "b": "shift+f13", "one": true },
+    { "a": "option_right", "b": "option_right+space", "one": false },
+    { "a": "ctrl_left+shift", "b": "ctrl_right+shift", "one": true },
+    { "a": "ctrl", "b": "ctrl+shift", "one": false },
+    { "a": "f9", "b": "f8", "one": false }
   ]
 }

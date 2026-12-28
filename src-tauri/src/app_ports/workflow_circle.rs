@@ -51,10 +51,7 @@ fn of(app: &AppHandle, keys: &AppSettings, layer: &str) -> (WorkflowCircleNow, S
     );
     let standing = workflows.standing();
     let circle = standing.circle_of(&kept);
-    (
-        WorkflowCircleNow::of(layer, &kept.made.workflow, circle),
-        standing,
-    )
+    (WorkflowCircleNow::of(layer, &kept, circle), standing)
 }
 
 /// Tells the windows and the tray where another circle applies than told
@@ -96,7 +93,7 @@ pub(crate) fn tell(app: &AppHandle, keys: &AppSettings, layer: &str) {
 }
 
 /// The circle told last; rest before the first.
-fn told(app: &AppHandle) -> Option<WorkflowCircleNow> {
+pub(crate) fn told(app: &AppHandle) -> Option<WorkflowCircleNow> {
     let told = app.try_state::<Told>()?;
     let told = told.0.lock().unwrap_or_else(PoisonError::into_inner);
     told.as_ref().map(|(now, _)| now.clone())
