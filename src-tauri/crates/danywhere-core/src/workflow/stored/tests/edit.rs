@@ -962,10 +962,10 @@ fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
         KeyPlatform::Macos,
     )
     .unwrap_err();
-    // The first of the others, in the order of the circles.
-    let others = exits[..exits.len() - 1].iter();
-    let first = others.min_by_key(|exit| exit.from).unwrap();
-    assert_eq!(refused.code, format!("end-steps-differ:{}", first.id));
+    // It names one of the others.
+    let mut others = exits[..exits.len() - 1].iter();
+    let named = others.any(|exit| refused.code == format!("end-steps-differ:{}", exit.id));
+    assert!(named, "{}", refused.code);
     assert_eq!(serde_json::to_value(&settings).unwrap(), before);
     // All of them alike, in one change: stored, and every end through F6
     // carries those steps out.

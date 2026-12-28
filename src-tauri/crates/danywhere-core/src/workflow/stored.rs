@@ -509,14 +509,18 @@ impl<J: JsonConversion> Making<J> {
             return made.clone();
         }
         let made = lists_make(values, self.hold_ms, self.platform, self.library);
-        let made = self
-            .json
-            .write(&with_note(&made.workflow, sha256, true))
-            .unwrap_or(Value::Null);
+        let made = self.in_file_form(&made, sha256);
         self.made
             .borrow_mut()
             .insert(sha256.to_string(), made.clone());
         made
+    }
+
+    /// `made` in its file form, noted as what the lists of `sha256` make.
+    fn in_file_form(&self, made: &Made, sha256: &str) -> Value {
+        self.json
+            .write(&with_note(&made.workflow, sha256, true))
+            .unwrap_or(Value::Null)
     }
 
     /// What the lists of `values` make after the stored workflow `was`
@@ -649,11 +653,7 @@ fn made_anew(
     });
     let was = back.as_ref().map(|(stored, _)| stored).or(was);
     let workflow = match was {
-        Some(_) => {
-            let made = making.made_after(values, was);
-            let made = with_note(&made.workflow, &sha256, true);
-            making.json.write(&made).unwrap_or(Value::Null)
-        }
+        Some(_) => making.in_file_form(&making.made_after(values, was), &sha256),
         None => making.made(values, &sha256),
     };
     let same = |other: &Value| match (

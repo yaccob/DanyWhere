@@ -23,6 +23,7 @@ use crate::workflow::stored::{
 };
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::Numbers;
+use crate::workflow::view::view;
 use crate::workflow::{page, CheckContext};
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
@@ -859,11 +860,16 @@ fn another_choice_when_to_post_process_moves_no_number() {
             let was = ways(&read(&stored_in(&crate::settings::load(&memory))));
             assert_eq!(was, ways(&read(&stored_in(&before))), "{name}");
             for mode in ["always", "never", "with_instruction_key"] {
-                crate::settings::update(&memory, |settings| {
+                let changed = crate::settings::update(&memory, |settings| {
                     set_default_values(settings, &[("post_process_mode", json!(mode))])
-                })
-                .unwrap();
+                });
                 let is = read(&stored_in(&crate::settings::load(&memory)));
+                if let Err(refused) = changed {
+                    // "Never" would take away the state the person named.
+                    assert_eq!((mode, &*refused), ("never", "workflow-stays:default"));
+                    assert_eq!(ways(&is), was, "{name} {mode}");
+                    continue;
+                }
                 let mut presses = is.exits_from(REST).filter(|exit| exit.on == On::Press);
                 assert_eq!(presses.next().unwrap().to, 1, "{name} {mode}");
                 if mode != "never" {
@@ -874,5 +880,45 @@ fn another_choice_when_to_post_process_moves_no_number() {
             }
         }
     });
-    assert!(played >= 36, "{played}");
+    assert!(played >= 32, "{played}");
+}
+
+/// The window's picture of a new installation, where nobody has a settings
+/// file yet, with the switch on: the very picture whose numbers
+/// `readingOrder.test.ts` reads, on this system.
+#[test]
+fn a_start_without_a_settings_file_shows_the_picture_that_is_read_in_order() {
+    let platform = crate::settings::system_platform();
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../src/lib/workflowDiagram/testdata/factoryPictures.json");
+    let pictures: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    switched_on(|| {
+        let settings = crate::settings::load(&MemoryFile::default());
+        let shown = view(&settings, &Scope::Defaults, platform, false).unwrap();
+        let name = picture(platform, settings.keyboard_implementation);
+        let mut read = &pictures[&name];
+        if let Some(same) = read["same_as"].as_str() {
+            read = &pictures[same];
+        }
+        assert_eq!(
+            &serde_json::to_value(shown.diagram).unwrap(),
+            read,
+            "{name}"
+        );
+    });
+}
+
+/// A settings file without a word of the shortcuts isn't a new
+/// installation's: it reads as one from before the shortcuts of today, two
+/// keys to hold and no spoken instruction, and its workflow is numbered as
+/// any other.
+#[test]
+fn a_file_without_shortcuts_has_those_of_before_not_the_factory_s() {
+    for platform in SYSTEMS {
+        let library = KeyboardImplementation::HandyKeys;
+        let settings = crate::settings::loaded_for(&facts(platform), json!({}));
+        let made = as_before(values(&settings), platform, library);
+        assert!(!is_factory(&made, platform, library), "{platform:?}");
+        eprintln!("{platform:?} {:?}", ways(&made));
+    }
 }
