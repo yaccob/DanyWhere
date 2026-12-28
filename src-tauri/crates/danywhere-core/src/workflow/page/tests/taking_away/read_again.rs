@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::*;
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
+use crate::workflow::happening::happening;
 use crate::workflow::model::{Exit, OTHER_KEY};
 
 /// Every row of so many events is played, fewer in a large workflow, where
@@ -466,6 +467,53 @@ fn on_every_machine(at_length: bool, check: impl Fn(String, Page) -> Vec<String>
         each.flatten().collect()
     });
     none(&found);
+}
+
+/// Any other key that is one the workflow names elsewhere is that key when it
+/// is let go of: where "any other key" leads into a circle that waits for the
+/// release of F7, F7 is the way out of it, though no exit names its press.
+#[test]
+fn any_other_key_let_go_of_is_the_key_it_is() {
+    let mut page = Page::new(KeyPlatform::Linux, KeyboardImplementation::HandyKeys);
+    let exit = |id: &str, from: u32, on: &str, keys: &str, to: u32| json!({ "id": id, "from": from, "on": on, "keys": keys, "to": to, "steps": [] });
+    page.put(&json!([
+        exit("1", 0, "press", "f9", 1),
+        exit("3", 1, "release", "f9", 2),
+        exit("4", 2, "press", "other", 3),
+        exit("5", 3, "release", "f7", 0),
+        exit("6", 3, "press", "f8", 4),
+        exit("7", 4, "release", "f8", 0),
+    ]))
+    .unwrap();
+    let workflow = page.workflow();
+    let can = happening(&workflow).unwrap();
+    let release = |exit: &&Exit| exit.keys.as_deref() == Some("f7") && exit.on == On::Release;
+    let id = &workflow.exits.iter().find(release).unwrap().id;
+    assert!(reached(&workflow, 20_000).contains_key(id));
+    assert!(can.contains(id));
+    assert!(page.reads().runs);
+}
+
+/// The exits that can happen are those some row of events takes, a cancel
+/// among them, and no other: what a change takes along goes by that.
+#[test]
+fn what_can_happen_is_what_some_row_of_events_does() {
+    on_every_machine(false, |what, page| {
+        let workflow = page.workflow();
+        let can = happening(&workflow).expect("few places");
+        let does = reached(&workflow, 20_000);
+        let mut found = Vec::new();
+        for exit in workflow.exits {
+            if can.contains(&exit.id) != does.contains_key(&exit.id) {
+                let row = does.get(&exit.id);
+                found.push(format!(
+                    "{what}, [{}]: happens by {row:?}, {exit:?}",
+                    exit.id
+                ));
+            }
+        }
+        found
+    });
 }
 
 /// Takes every box away by itself.

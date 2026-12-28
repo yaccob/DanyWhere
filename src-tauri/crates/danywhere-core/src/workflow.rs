@@ -127,6 +127,7 @@ pub mod edit;
 pub mod ends;
 pub mod evaluator;
 pub(crate) mod from_lists;
+mod happening;
 mod impossible;
 mod kept;
 mod keys;

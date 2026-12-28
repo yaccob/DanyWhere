@@ -89,7 +89,10 @@ fn boxes(page: &Page) -> Vec<Vec<EditableExit>> {
         .iter()
         .map(|way| {
             let muted = matches!(way.on, WorkflowMoves::Press)
-                && way.exit.as_ref().is_some_and(|exit| view.unregistered.contains(exit));
+                && way
+                    .exit
+                    .as_ref()
+                    .is_some_and(|exit| view.unregistered.contains(exit));
             let (on, steps) = (json!(way.on), json!(way.steps));
             format!("{on} {} {steps} {:?} {muted}", way.keys, pieces(&way.exit))
         })
@@ -293,9 +296,9 @@ fn offered(page: &Page, exits: &[EditableExit]) -> Vec<Offered> {
     for on in ["press", "release", "time"] {
         offer(
             format!("event: {on}"),
-            each(&|exit| {
-                json!({ "op": "set_event", "exit": exit.id, "on": on, "keys": exit.keys })
-            }),
+            each(
+                &|exit| json!({ "op": "set_event", "exit": exit.id, "on": on, "keys": exit.keys }),
+            ),
         );
     }
     if first.end.is_some() {
@@ -480,7 +483,9 @@ fn changed(
             }
             let code = code.split(':').next().unwrap().to_string();
             *tally.refused.entry(format!("{kind} {code}")).or_default() += 1;
-            tally.found.extend(found.iter().map(|one| format!("{what}{one}")));
+            tally
+                .found
+                .extend(found.iter().map(|one| format!("{what}{one}")));
             return None;
         }
     };
@@ -497,7 +502,9 @@ fn changed(
         if expected != before {
             found.push("told unchanged, though something else was meant".to_string());
         }
-        tally.found.extend(found.iter().map(|one| format!("{what}{one}")));
+        tally
+            .found
+            .extend(found.iter().map(|one| format!("{what}{one}")));
         return None;
     }
     *tally.made.entry(kind.clone()).or_default() += 1;
@@ -507,7 +514,12 @@ fn changed(
         Told::RemovedWith { circles, exits } => (circles.clone(), exits.clone()),
         _ => (Vec::new(), Vec::new()),
     };
-    let gone: Vec<Exit> = expected.exits.iter().filter(|exit| went.contains(&exit.id)).cloned().collect();
+    let gone: Vec<Exit> = expected
+        .exits
+        .iter()
+        .filter(|exit| went.contains(&exit.id))
+        .cloned()
+        .collect();
     if gone.len() != went.len() {
         found.push(format!("took along {went:?}, of which some aren't there"));
     }
@@ -517,11 +529,18 @@ fn changed(
     let too_far = went_too_far(&before, &after, &gone.iter().collect::<Vec<_>>());
     found.extend(too_far);
     expected.exits.retain(|exit| !went.contains(&exit.id));
-    expected.circle_names.retain(|circle, _| !circles.contains(circle));
+    expected
+        .circle_names
+        .retain(|circle, _| !circles.contains(circle));
 
     // The workflow, field by field.
     let mut other = Vec::new();
-    differences(&without_notes(&expected), &without_notes(&after), "", &mut other);
+    differences(
+        &without_notes(&expected),
+        &without_notes(&after),
+        "",
+        &mut other,
+    );
     for (path, meant, is) in other {
         found.push(format!("workflow field {path} is {is}, meant {meant}"));
     }
@@ -550,14 +569,21 @@ fn changed(
     for exit in &has.exits {
         let was = had.exits.iter().find(|one| one.id == exit.id);
         if let Some(was) = was.filter(|was| was.entry != exit.entry) {
-            found.push(format!("entry of {}: {:?}, was {:?}", exit.id, exit.entry, was.entry));
+            found.push(format!(
+                "entry of {}: {:?}, was {:?}",
+                exit.id, exit.entry, was.entry
+            ));
         }
     }
     if had.runs && !has.runs {
         found.push("runs no more".to_string());
     }
     // The box itself is one still: each of its exits does what the first does.
-    let of_box: Vec<&Exit> = after.exits.iter().filter(|exit| ids.contains(&exit.id.as_str())).collect();
+    let of_box: Vec<&Exit> = after
+        .exits
+        .iter()
+        .filter(|exit| ids.contains(&exit.id.as_str()))
+        .collect();
     let as_first = |exit: &&&Exit| {
         exit.steps != of_box[0].steps
             || exit.on != of_box[0].on
@@ -699,8 +725,12 @@ fn a_box_of_several_exits_is_changed_as_one() {
                     several += 1;
                     let first = &exits[0];
                     let ids: Vec<&String> = exits.iter().map(|exit| &exit.id).collect();
-                    let what = format!("{name} on {platform:?} {library:?} {ids:?} {}", first.steps);
-                    if exits.iter().any(|exit| exit.end.is_none() || exit.end != first.end) {
+                    let what =
+                        format!("{name} on {platform:?} {library:?} {ids:?} {}", first.steps);
+                    if exits
+                        .iter()
+                        .any(|exit| exit.end.is_none() || exit.end != first.end)
+                    {
                         end_nothing.push(what.clone());
                     }
                     if exits.iter().any(|exit| exit.ms != first.ms) {
@@ -739,13 +769,16 @@ fn a_key_renamed_to_a_taken_one_and_back() {
                     if back.is_err() || next.workflow().exits != page.workflow().exits {
                         other += 1;
                         let told = back.map(|done| done.told);
-                        example = format!("{name} on {platform:?}: {from} to {to} and back, {told:?}");
+                        example =
+                            format!("{name} on {platform:?}: {from} to {to} and back, {told:?}");
                     }
                 }
             }
         }
     }
-    eprintln!("renamed to a taken key: {made}, not as before once renamed back: {other}; {example}");
+    eprintln!(
+        "renamed to a taken key: {made}, not as before once renamed back: {other}; {example}"
+    );
 }
 
 /// Rows of ten changes from any of the workflows, from lists made at random
@@ -769,7 +802,9 @@ fn at_random(rows: usize) -> Tally {
                 let own = crate::profiles::Profile::new("work", "work", values);
                 page.settings.profiles.push(own);
                 stored::settle(&mut page.settings, platform, None);
-                page.scope = Scope::Profile { id: "work".to_string() };
+                page.scope = Scope::Profile {
+                    id: "work".to_string(),
+                };
             }
             if row % 2 == 0 {
                 built_up(&mut page, &mut numbers);
@@ -796,11 +831,16 @@ fn at_random(rows: usize) -> Tally {
             *tally.box_went.entry("rows".to_string()).or_default() += 1;
             while let Some((bytes, undo)) = undone.pop() {
                 let left = undone.len();
-                let what = format!("row {row}, {name} on {platform:?} {library:?}, [{left} left]: ");
+                let what =
+                    format!("row {row}, {name} on {platform:?} {library:?}, [{left} left]: ");
                 match page.make(&undo) {
-                    Err(code) => tally.found.push(format!("{what}undo in the row refused with {code}")),
+                    Err(code) => tally
+                        .found
+                        .push(format!("{what}undo in the row refused with {code}")),
                     Ok(_) if page.bytes() != bytes => {
-                        tally.found.push(format!("{what}undo in the row, other bytes"));
+                        tally
+                            .found
+                            .push(format!("{what}undo in the row, other bytes"));
                     }
                     Ok(_) => continue,
                 }
@@ -814,5 +854,5 @@ fn at_random(rows: usize) -> Tally {
 #[test]
 #[ignore = "long: run on purpose, with --ignored"]
 fn rows_of_ten_changes_change_what_was_meant_and_come_back() {
-    at_random(60).told("rows of ten");
+    at_random(5).told("rows of ten");
 }

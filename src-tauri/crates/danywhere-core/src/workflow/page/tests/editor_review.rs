@@ -43,9 +43,12 @@ const INSTRUCTION_END: [&str; 5] = [
 
 fn find(page: &Page, from: u64, on: &str, keys: &str) -> Option<Value> {
     let exits = serde_json::to_value(page.reads().exits).unwrap();
-    exits.as_array().unwrap().iter().cloned().find(|exit| {
-        exit["from"] == from && exit["on"] == on && exit["keys"] == keys
-    })
+    exits
+        .as_array()
+        .unwrap()
+        .iter()
+        .cloned()
+        .find(|exit| exit["from"] == from && exit["on"] == on && exit["keys"] == keys)
 }
 
 fn leads(page: &Page, from: u64, on: &str, keys: &str) -> u64 {
@@ -86,7 +89,10 @@ fn sometimes_down(page: &mut Page) -> Result<u64, String> {
     page.remove(back["id"].as_str().unwrap())?;
     page.make(&exit(at(0), "press", "f14", at(state), &[]))?;
     let down = page.reads().keys_at;
-    let down = down.iter().find(|one| u64::from(one.circle) == state).unwrap();
+    let down = down
+        .iter()
+        .find(|one| u64::from(one.circle) == state)
+        .unwrap();
     println!("REVIEW down in {state}: {:?}", down.down);
     Ok(state)
 }
@@ -149,9 +155,15 @@ fn every_event_takes_every_action_the_form_offers_where_none_records() {
             };
             let offers = [
                 ("tap at rest", ended(tap(at(0), "f17", 1, new(0), &starts))),
-                ("press at rest", exit(at(0), "press", "f17", new(0), &starts)),
+                (
+                    "press at rest",
+                    exit(at(0), "press", "f17", new(0), &starts),
+                ),
                 ("time", exit(at(held), "time", "f16", new(0), &starts)),
-                ("release", ended(vec![exit(at(held), "release", "f16", new(0), &starts)])),
+                (
+                    "release",
+                    ended(vec![exit(at(held), "release", "f16", new(0), &starts)]),
+                ),
             ];
             for (what, change) in offers {
                 if let Some(code) = refusal(&page.settings, &DEFAULTS, &change, platform) {
@@ -182,7 +194,11 @@ fn the_picture_shows_every_exit_and_no_way_twice() {
             }
             seen.push(one);
         }
-        for exit in serde_json::to_value(page.reads().exits).unwrap().as_array().unwrap() {
+        for exit in serde_json::to_value(page.reads().exits)
+            .unwrap()
+            .as_array()
+            .unwrap()
+        {
             let times = ways.iter().filter(|way| way["exit"] == exit["id"]).count();
             let at = format!("{} {} {}", exit["from"], exit["on"], exit["keys"]);
             if times == 0 {
