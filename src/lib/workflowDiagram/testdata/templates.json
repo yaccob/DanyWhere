@@ -2927,26 +2927,26 @@
         { "circle": 1, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 12, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
-          "circle": 2,
+          "circle": 4,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 4, "held": [], "main_keys": [] },
-        { "circle": 3, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 3, "held": [], "main_keys": [] },
+        { "circle": 2, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 13, "held": [], "main_keys": [] },
         { "circle": 14, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
-        { "circle": 8, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 5, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 9, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 6, "held": ["ctrl+space"], "main_keys": ["space"] },
         {
-          "circle": 6,
+          "circle": 5,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 10, "held": [], "main_keys": [] },
-        { "circle": 11, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 7, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 11, "held": [], "main_keys": [] },
+        { "circle": 10, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 8, "held": ["ctrl+space"], "main_keys": ["space"] },
         {
-          "circle": 9,
+          "circle": 7,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         }
@@ -3859,26 +3859,26 @@
         { "circle": 1, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 12, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
-          "circle": 2,
+          "circle": 4,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 4, "held": [], "main_keys": [] },
-        { "circle": 3, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 3, "held": [], "main_keys": [] },
+        { "circle": 2, "held": ["ctrl+space"], "main_keys": ["space"] },
         { "circle": 13, "held": [], "main_keys": [] },
         { "circle": 14, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
-        { "circle": 8, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 5, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 9, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 6, "held": ["ctrl+space"], "main_keys": ["space"] },
         {
-          "circle": 6,
+          "circle": 5,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         },
-        { "circle": 10, "held": [], "main_keys": [] },
-        { "circle": 11, "held": ["tab"], "main_keys": ["tab"] },
-        { "circle": 7, "held": ["ctrl+space"], "main_keys": ["space"] },
+        { "circle": 11, "held": [], "main_keys": [] },
+        { "circle": 10, "held": ["tab"], "main_keys": ["tab"] },
+        { "circle": 8, "held": ["ctrl+space"], "main_keys": ["space"] },
         {
-          "circle": 9,
+          "circle": 7,
           "held": ["ctrl+space", "tab"],
           "main_keys": ["space", "tab"]
         }

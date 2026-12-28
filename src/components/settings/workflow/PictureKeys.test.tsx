@@ -193,7 +193,7 @@ const drawnAgain = async (before: string) => {
 };
 
 const TAP =
-  "Release Control+Space: nothing. Leads to state 4. Box 3 of 3 in state 1.";
+  "Release Control+Space: nothing. Leads to state 3. Box 3 of 3 in state 1.";
 const REST = "Rest (0), 1 box.";
 const CIRCLE = "State 1: text recording runs, held: Control+Space, 3 boxes.";
 /** From rest to the box a tap goes over. */
@@ -244,7 +244,7 @@ test("the arrows follow the lines and go to the neighbours, Home to rest; Space,
   await key("ArrowLeft");
   expect(sentence()).toBe(CIRCLE);
   await key("ArrowDown");
-  expect(sentence()).toStartWith("State 2:");
+  expect(sentence()).toStartWith("State 4:");
   await key("Home");
   expect(sentence()).toBe(REST);
   for (const [name, init] of [
@@ -439,7 +439,7 @@ test("a box's target is chosen from circle to circle: Enter takes one, Escape le
   await press(pick());
   expect(inPicture()).toBe(true);
   // It begins at the circle the box leads to now.
-  expect(sentence()).toStartWith("State 4: ");
+  expect(sentence()).toStartWith("State 3: ");
   for (const name of [
     "ArrowUp",
     "ArrowLeft",
@@ -694,7 +694,7 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   expect((await tabs(20)).slice(-7)).toEqual([
     "Leads to",
     "Choose in the Picture",
-    "Add an exit from state 3",
+    "Add an exit from state 2",
     "Remove Exit",
     "More",
     // The closed list below the picture is one stop; after it the page ends.

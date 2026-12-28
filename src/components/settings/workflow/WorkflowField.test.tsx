@@ -1895,7 +1895,7 @@ describe("below the diagram, and without a mouse", () => {
     await press(screen.getByText("As a List"));
     await press(
       list().getByRole("button", {
-        name: "Change “press ⌃ Space” in state 4",
+        name: "Change “press ⌃ Space” in state 3",
       }),
     );
     const remove = inField().getByRole("button", { name: "Remove “space”" });

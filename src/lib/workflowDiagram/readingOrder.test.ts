@@ -3,7 +3,8 @@
 // bottom, on every system and in every language. The core gives them their
 // numbers (`src-tauri/crates/danywhere-core/src/workflow/numbers.rs`) from
 // `factory-numbers.json`; only the drawer knows where a state stands, so
-// where the file is wrong this says what belongs into it.
+// where the file is wrong this says what belongs into it. The pictures are
+// those of the complete workflow, with the releases before rest.
 // Run with: bun src/lib/workflowDiagram/readingOrder.test.ts
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -71,7 +72,7 @@ for (const language of readdirSync(join(import.meta.dir, LOCALES))) {
   }
 }
 assert.deepEqual(Object.fromEntries(wrong), {}, "factory-numbers.json");
-assert.ok(drawn >= 28 * 6, `${drawn} drawn`);
+assert.ok(drawn >= 28 * 3, `${drawn} drawn`);
 
 console.log(`reading order of the factory's workflow: ok, ${drawn} pictures`);
 // ELK's bundled worker keeps the process open.

@@ -93,7 +93,7 @@ assert.equal(walk(factory, rest, "up"), rest);
     kind: "box",
     k: all[0].k,
   });
-  assert.equal(name(factory, at(["down", "down"])), "circle 3");
+  assert.equal(name(factory, at(["down", "down"])), "circle 2");
   assert.equal(name(factory, at(["down", "up"])), "circle 1");
 }
 // A way back to rest ends there, and ← takes it back.
@@ -219,7 +219,7 @@ const boxNamed = (drawn: Drawn, from: number, event: string) =>
   assert.equal(name(after, plain.at), "circle 0");
   // Its circle gone as well: at rest.
   const empty = await drawnOf(VIEWS["one-start-key"]);
-  const away = standThere(at(factory.boxes.find((b) => b.from === 9)!.k), {
+  const away = standThere(at(factory.boxes.find((b) => b.from === 7)!.k), {
     before: factory,
     after: empty,
     followed: { boxes: new Map(), circles: new Map(), merged: new Map() },
@@ -342,10 +342,10 @@ const inGerman = await drawView(
   });
   const all = (of: Chosen[]) =>
     of.map((at) => says("factory-macos", inGerman, at));
-  assert.deepEqual(all([circle(0), circle(1), circle(4)]), [
+  assert.deepEqual(all([circle(0), circle(1), circle(3)]), [
     "Ruhe (0), 1 Kasten.",
     "Zustand 1: Textaufnahme läuft, gehalten: Control+Leertaste, 3 Kästen.",
-    "Zustand 4: Textaufnahme läuft, 2 Kästen.",
+    "Zustand 3: Textaufnahme läuft, 2 Kästen.",
   ]);
   const box = (from: number, event: string): Chosen => ({
     kind: "box",
@@ -354,13 +354,13 @@ const inGerman = await drawView(
   assert.deepEqual(
     all([
       box(1, "⌃ Leertaste festhalten"),
-      box(4, "⌃ Leertaste drücken"),
+      box(3, "⌃ Leertaste drücken"),
       box(1, "⇥ drücken"),
     ]).map((text) => text.replace(/\d (von \d)/, "n $1")),
     [
-      "Control+Leertaste festhalten: nichts. Führt zu Zustand 3. Kasten n von 3 in Zustand 1.",
-      "Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe. Kasten n von 2 in Zustand 4.",
-      "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 2. Kasten n von 3 in Zustand 1.",
+      "Control+Leertaste festhalten: nichts. Führt zu Zustand 2. Kasten n von 3 in Zustand 1.",
+      "Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe. Kasten n von 2 in Zustand 3.",
+      "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 4. Kasten n von 3 in Zustand 1.",
     ],
   );
 }

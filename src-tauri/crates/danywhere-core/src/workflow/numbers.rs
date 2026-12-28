@@ -7,7 +7,11 @@
 //!   ([`in_reading_order`]). Only the drawer knows where a circle stands, so
 //!   `factory-numbers.json` holds what comes of it, and
 //!   `src/lib/workflowDiagram/readingOrder.test.ts` draws the pictures and
-//!   says the file's lists wherever they aren't the ones read there.
+//!   says the file's lists wherever they aren't the ones read there. The
+//!   picture is that of the complete workflow; the older form
+//!   ([`super::complete::whole`]) has the same numbers, so nothing changes its
+//!   own on the way back. The circles that wait for a release stand last, so
+//!   none is missing there.
 //! - Any other keeps the numbers it has. Where its lists make it anew, a
 //!   circle that is still there keeps its number and a new one gets the next
 //!   free one ([`numbered_like`]), as a change on the page does. So which
@@ -19,7 +23,7 @@ use std::sync::OnceLock;
 
 use serde_json::Value;
 
-use super::complete::{circles_of, complete, is_marked, COMPLETE};
+use super::complete::{circles_of, complete, COMPLETE};
 use super::from_lists::from_lists;
 use super::keys::normalized;
 use super::model::{Exit, Workflow, REST};
@@ -89,8 +93,8 @@ pub(super) fn is_factory_of_before(stored: &Value) -> bool {
     before.any(|before| exits == Some(before))
 }
 
-/// `factory-numbers.json`: by system, library and form the circles of the
-/// factory's workflow as [`from_lists`] and [`complete`] number them, in the
+/// `factory-numbers.json`: by system and library the circles of the factory's
+/// complete workflow as [`from_lists`] and [`complete`] number them, in the
 /// order its picture is read, without rest.
 fn read_as() -> &'static HashMap<String, Vec<u32>> {
     static READ: OnceLock<HashMap<String, Vec<u32>>> = OnceLock::new();
@@ -102,7 +106,7 @@ fn read_as() -> &'static HashMap<String, Vec<u32>> {
 
 /// The name one picture of the factory's workflow has in
 /// `factory-numbers.json`.
-fn picture(platform: KeyPlatform, library: KeyboardImplementation, complete: bool) -> String {
+fn picture(platform: KeyPlatform, library: KeyboardImplementation) -> String {
     let system = match platform {
         KeyPlatform::Macos => "macos",
         KeyPlatform::Windows => "windows",
@@ -113,18 +117,17 @@ fn picture(platform: KeyPlatform, library: KeyboardImplementation, complete: boo
         KeyboardImplementation::Tauri => "tauri",
         KeyboardImplementation::None => "none",
     };
-    let form = if complete { "complete" } else { "older" };
-    format!("{system}-{library}-{form}")
+    format!("{system}-{library}")
 }
 
 /// `workflow`, the factory's ([`is_factory`]), complete or not, numbered as
-/// its picture is read.
+/// the picture of the complete one is read.
 pub(super) fn in_reading_order(
     workflow: &Workflow,
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Workflow {
-    let picture = picture(platform, library, is_marked(workflow));
+    let picture = picture(platform, library);
     let read = read_as().get(&picture).into_iter().flatten();
     renumbered(workflow, &read.copied().zip(1..).collect())
 }

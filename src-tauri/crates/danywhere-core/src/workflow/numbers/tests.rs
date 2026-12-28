@@ -10,6 +10,7 @@ use crate::end_keys::{EndChoice, EndKey};
 use crate::profile_layers::{propagate, set_default_values, Scope};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, PostProcessMode};
+use crate::workflow::complete::is_marked;
 use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::diagram::diagram;
 use crate::workflow::edit::{apply, bare, EditContext};
@@ -29,13 +30,14 @@ const LIBRARIES: [KeyboardImplementation; 2] = [
     KeyboardImplementation::Tauri,
 ];
 
-/// Every system with every library, with completing off and on.
+/// Every system with every library, with completing off and on; the name is
+/// the picture's.
 fn each(mut check: impl FnMut(KeyPlatform, KeyboardImplementation, bool, &str)) {
     for platform in SYSTEMS {
         for library in LIBRARIES {
-            let name = |complete| picture(platform, library, complete);
-            switched_off(|| check(platform, library, false, &name(false)));
-            switched_on(|| check(platform, library, true, &name(true)));
+            let name = picture(platform, library);
+            switched_off(|| check(platform, library, false, &name));
+            switched_on(|| check(platform, library, true, &name));
         }
     }
 }
@@ -133,10 +135,18 @@ fn ways(workflow: &Workflow) -> BTreeMap<String, (u32, u32)> {
         .collect()
 }
 
+/// The circles of `workflow` that completing made, in their order.
+fn made_to_wait(workflow: &Workflow) -> Vec<u32> {
+    let mark = workflow.extra.get(COMPLETE);
+    let mut circles = mark.and_then(circles_of).unwrap_or_default();
+    circles.sort_unstable();
+    circles
+}
+
 #[test]
 fn the_factory_s_circles_have_every_number_from_one_on_once() {
     let mut pictures = BTreeSet::new();
-    each(|platform, library, _, name| {
+    each(|platform, library, complete, name| {
         pictures.insert(name.to_string());
         let settings = new_installation(platform, library);
         let numbered = read(&stored_in(&settings));
@@ -150,12 +160,33 @@ fn the_factory_s_circles_have_every_number_from_one_on_once() {
             .find(|exit| exit.on == On::Press)
             .unwrap();
         assert_eq!(first.to, 1, "{name}");
-        let read = read_as().get(name).map(Vec::len);
-        assert_eq!(read, Some(circles.len() - 1), "{name}");
+        let waits = made_to_wait(&numbered);
+        let last = count - waits.len() as u32..count;
+        assert_eq!(waits, last.collect::<Vec<_>>(), "{name}");
+        assert_eq!(waits.is_empty(), !complete, "{name}");
+        if complete {
+            let read = read_as().get(name).map(Vec::len);
+            assert_eq!(read, Some(circles.len() - 1), "{name}");
+        }
         assert_eq!(runs(&settings, platform).1, Source::Stored, "{name}");
     });
     let file: BTreeSet<String> = read_as().keys().cloned().collect();
     assert_eq!(file, pictures);
+}
+
+#[test]
+fn the_factory_s_circles_are_called_the_same_in_the_older_form() {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let of = || read(&stored_in(&new_installation(platform, library)));
+            let (older, complete) = (ways(&switched_off(of)), ways(&switched_on(of)));
+            for (exit, (from, to)) in older {
+                let now = complete[&exit];
+                assert_eq!(now.0, from, "{platform:?} {library:?} {exit}");
+                assert!(now.1 == to || to == REST, "{platform:?} {library:?} {exit}");
+            }
+        }
+    }
 }
 
 /// The factory's pictures as the drawer's test of their numbers draws them
@@ -164,7 +195,10 @@ fn the_factory_s_circles_have_every_number_from_one_on_once() {
 #[test]
 fn the_pictures_the_numbers_are_read_from_are_the_programs() {
     let mut pictures = serde_json::Map::new();
-    each(|platform, library, _, name| {
+    each(|platform, library, complete, name| {
+        if !complete {
+            return;
+        }
         let workflow = read(&stored_in(&new_installation(platform, library)));
         let drawn = serde_json::to_value(diagram(&workflow)).unwrap();
         let same = pictures.iter().find(|(_, before)| **before == drawn);
@@ -305,9 +339,11 @@ fn drawn_changes(workflow: &Workflow) -> Vec<(&'static str, Value)> {
     let (first, led_on) = starts
         .find_map(|first| Some((first, runs_on(&first)?)))
         .unwrap();
-    let ends = exits()
-        .find(|exit| exit.to == REST && exit.on == On::Press && exit.from != REST)
-        .unwrap();
+    let ends_by_a_key = |exit: &&Exit| {
+        let inserts = exit.steps.iter().any(|step| step.action == Action::Insert);
+        exit.on == On::Press && inserts
+    };
+    let ends = exits().find(ends_by_a_key).unwrap();
     let highest = *workflow.circle_numbers().iter().max().unwrap();
     let mut steps = ends.steps.clone();
     steps.retain(|step| step.action != Action::TypeText);
@@ -766,7 +802,7 @@ fn with_an_end_of_ones_own(platform: KeyPlatform, library: KeyboardImplementatio
 fn the_way_back_to_the_older_form_and_on_again_keeps_every_number() {
     for platform in SYSTEMS {
         for library in LIBRARIES {
-            let name = picture(platform, library, true);
+            let name = picture(platform, library);
             // Stored complete: by the lists, and drawn in the picture.
             let by_lists = switched_on(|| with_an_end_of_ones_own(platform, library));
             let drawn = switched_on(|| {

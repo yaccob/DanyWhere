@@ -431,7 +431,7 @@ describe("the sentence under the closed row", () => {
   const one = circleOne(view);
   /** A command that only goes on, to the spoken instruction. */
   const GOES_ON = (id: string, keys: string) =>
-    exit(id, one, "command", keys, 2, ["start_instruction"]);
+    exit(id, one, "command", keys, 4, ["start_instruction"]);
 
   const inCircleOne: [string, EditableExit[], string][] = [
     ["no command", [START("c1", "toggle", one)], ENDS_NOTHING],
@@ -550,7 +550,7 @@ describe("the sentence under the closed row", () => {
     expect(commandsStored().length).toBe(1);
     expect(said()).toBe(CONTROLS);
     // Added as the form proposes it, it does what an end of the circle does.
-    await clickCircle("3");
+    await clickCircle("2");
     expect(said()).toBe(ENDS_NOTHING);
     await openRow();
     await press(row().getByRole("button", { name: "Add a Command" }));
