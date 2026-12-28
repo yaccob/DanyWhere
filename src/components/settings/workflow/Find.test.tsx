@@ -208,7 +208,7 @@ const stands = () => frame().querySelectorAll("[data-stands]").length;
 const marks = () => screen.getByTestId("workflow-marks");
 const field = () =>
   screen.getByRole("combobox", {
-    name: "Key, step, prompt or state",
+    name: "Key, action, prompt or state",
   }) as HTMLInputElement;
 const entries = () =>
   [...document.querySelectorAll<HTMLElement>("[data-finds]")].map(

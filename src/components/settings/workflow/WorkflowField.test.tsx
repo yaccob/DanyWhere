@@ -1001,7 +1001,7 @@ describe("what stands in the field", () => {
   test("a change of an end another key reaches too says so once saved, with what it does there now", async () => {
     const said = () => inField().getByTestId("workflow-message").textContent;
     const add = async (step: string) => {
-      await press(inField().getByRole("combobox", { name: "Add a step" }));
+      await press(inField().getByRole("combobox", { name: "Add an action" }));
       await press(screen.getByRole("option", { name: step }));
     };
     alsoEnds = "f5";
@@ -1028,7 +1028,7 @@ describe("what stands in the field", () => {
   test("a change of an end reached one way alone says it is saved, no more", async () => {
     await show();
     await click(tapped());
-    await press(inField().getByRole("combobox", { name: "Add a step" }));
+    await press(inField().getByRole("combobox", { name: "Add an action" }));
     await press(screen.getByRole("option", { name: "press a key" }));
     expect(inField().getByTestId("workflow-message").textContent).toBe(
       "Saved.",
@@ -1053,7 +1053,7 @@ describe("what stands in the field", () => {
   test("a list opened in it lies over the window, not cut off by the field", async () => {
     await show();
     await click(tapped());
-    await press(inField().getByRole("combobox", { name: "Add a step" }));
+    await press(inField().getByRole("combobox", { name: "Add an action" }));
     const list = screen.getByRole("listbox");
     expect(list.style.position).toBe("fixed");
     expect(within(list).getAllByRole("option").length > 3).toBe(true);

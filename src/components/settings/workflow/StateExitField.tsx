@@ -1,13 +1,12 @@
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
-import { Input } from "../../ui/Input";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
-import { LeadsTo } from "./BoxField";
-import { CIRCLE_NAME_MAX, phaseOfCircle } from "./circleFacts";
+import { effectsOf } from "./boxActions";
+import { phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { EarlierDictations } from "./EarlierDictations";
 import { effectOptions } from "./effectWords";
@@ -18,20 +17,18 @@ import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
 import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
-import { NewStatePart } from "./NewStatePart";
+import { LeadsTo } from "./LeadsTo";
+import { NewStateForm } from "./NewStateForm";
 import { eventsHere, keysDownAt, keysFor } from "./possibleHere";
 import {
   addingOf,
   chosenOf,
   effectInto,
-  effectsOf,
-  endingsOf,
   filled,
   impossible,
   NEW,
   NOTHING_CHOSEN,
   targetsOf,
-  waysBackTo,
   type Impossible,
   type StateExit,
 } from "./stateExit";
@@ -74,7 +71,6 @@ export const StateExitField: React.FC<
   onOpen,
 }) => {
   const { t } = useTranslation();
-  const nameId = useId();
   const prompts = useSettingsStore(
     (s) => s.settings?.post_process_prompts ?? NO_PROMPTS,
   );
@@ -105,8 +101,7 @@ export const StateExitField: React.FC<
   });
 
   const now = filled(editing, from, form);
-  const { on, keys, back } = now;
-  const { name } = form;
+  const { on, keys } = now;
   const edit = addingOf(editing, from, form);
   // Whatever the lists offer, the program has the last word, before one adds.
   const code = useRefusal(scope, edit);
@@ -166,16 +161,6 @@ export const StateExitField: React.FC<
     false,
     told,
   );
-  const ends = effectOptions(
-    endingsOf(editing, now.phase),
-    now.phase,
-    true,
-    told,
-  );
-  const backs = waysBackTo(editing).map((value) =>
-    stateOption(Number(value), drawn, t),
-  );
-
   return (
     <div className="space-y-2" data-testid="workflow-add">
       <FormRow label={t("settings.workflow.edit.event")}>
@@ -274,79 +259,16 @@ export const StateExitField: React.FC<
         <p className="text-ink-2">{t(`${P}.tapped`, { keys: keyed(keys) })}</p>
       )}
       {isNew && !(why && "keys" in why) && (
-        <NewStatePart
-          why={
-            now.down.length === 0
-              ? on === "tap" && keys
-                ? t(`${P}.newAfterTap`, { keys: keyed(keys) })
-                : t(`${P}.newState`)
-              : t(`${P}.needsRelease`, { keys: now.down.map(keyed).join(", ") })
-          }
-        >
-          {now.phase === "idle" && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <label htmlFor={nameId}>
-                {t("settings.workflow.edit.newStateName")}
-              </label>
-              <Input
-                id={nameId}
-                variant="compact"
-                maxLength={CIRCLE_NAME_MAX}
-                value={name}
-                onChange={(event) => put({ name: event.target.value })}
-              />
-            </div>
-          )}
-          {now.down.length === 0 && keys !== "" && (
-            <>
-              <FormRow
-                grouped
-                label={t(`${P}.${now.phase === "idle" ? "left" : "ended"}By`, {
-                  keys: keyed(back.keys),
-                })}
-              >
-                <AddKeyButton
-                  captureId={(at) => `workflow_state:back:${at}`}
-                  label={t("settings.workflow.edit.chooseOtherKey")}
-                  pressKeys={t("settings.workflow.edit.pressKeys")}
-                  onAdd={(captured) => put({ backKeys: captured })}
-                  onCapturingChange={onCapturing}
-                />
-              </FormRow>
-              {back.keys !== keys && (
-                <TakesFromTyping keys={back.keys} os={os} />
-              )}
-              {back.does && (
-                <FormRow label={t(`${P}.thenText`)}>
-                  <Dropdown
-                    ariaLabel={t(`${P}.thenText`)}
-                    compact
-                    options={ends}
-                    menuClassName={menuFor(ends)}
-                    selectedValue={back.does.id}
-                    onSelect={(value) =>
-                      put({ backDoes: value, backEarlier: "" })
-                    }
-                  />
-                </FormRow>
-              )}
-              <EarlierDictations
-                of={back.does}
-                onChange={(backEarlier) => put({ backEarlier })}
-              />
-              <FormRow label={t(`${P}.backTo`)}>
-                <Dropdown
-                  ariaLabel={t(`${P}.backTo`)}
-                  compact
-                  options={backs}
-                  menuClassName={menuFor(backs)}
-                  selectedValue={back.to}
-                  onSelect={(value) => put({ backTo: value })}
-                />
-              </FormRow>
-            </>
-          )}
-        </NewStatePart>
+        <NewStateForm
+          now={now}
+          form={form}
+          put={put}
+          editing={editing}
+          drawn={drawn}
+          os={os}
+          prompts={prompts}
+          onCapturing={onCapturing}
+        />
       )}
       {/* In sight however long the form is and wherever one scrolled it, and
           with the buttons why one of them can't be pressed. A low window has

@@ -183,7 +183,7 @@ describe("the previous state", () => {
     });
     await open();
     expect(visibleText(question())).toContain(
-      "No longer there, but named in its steps: the speech model “my-finetune.gguf” and a prompt.",
+      "No longer there, but named in its actions: the speech model “my-finetune.gguf” and a prompt.",
     );
   });
 

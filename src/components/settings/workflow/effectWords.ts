@@ -13,7 +13,7 @@ import {
 import type { OSType } from "@/lib/utils/keyboard";
 import { circleName, exitName } from "./circleNames";
 import type { CirclePhase } from "./circleFacts";
-import { SWITCH, type Effect } from "./stateExit";
+import { SWITCH, type Effect } from "./boxActions";
 import { asDrawn, POST_PROCESS } from "./stepsOfExit";
 
 interface Told {
@@ -67,9 +67,13 @@ const wordsOf = (
     t(`settings.workflow.steps.${name}`),
   );
   const does = lines.filter((line) => !end || !finishes.includes(line));
-  return does.length
-    ? does.join(t("settings.workflow.steps.separator"))
-    : t("settings.workflow.possible.textOnlyHistory");
+  // A text that goes nowhere else is said too.
+  const kept =
+    steps.some((step) => step.do === "history") &&
+    lines.length === lines.filter((line) => finishes.includes(line)).length;
+  if (kept || !does.length)
+    does.push(t("settings.workflow.possible.textOnlyHistory"));
+  return does.join(t("settings.workflow.steps.separator"));
 };
 
 /** `effects` as the options of a list. */

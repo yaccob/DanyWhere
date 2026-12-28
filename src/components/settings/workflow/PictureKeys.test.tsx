@@ -38,6 +38,7 @@ import { drawnAlone, standing } from "@/test/workflowWays";
 import { EntryName } from "./EntryName";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowSettings } from "./WorkflowSettings";
+import { asDrawn, type Step } from "./stepsOfExit";
 import stored from "./testdata/views.json";
 
 setDefaultTimeout(60_000);
@@ -93,6 +94,10 @@ const change = (edit: Record<string, unknown>) => {
     const to = view.diagram.states.findIndex((s) => s.circle === circle);
     for (const one of all)
       if (one.exit === edit.exit) one.to = circle === 0 ? null : to;
+  } else if (edit.op === "set_steps_of_end") {
+    for (const one of all)
+      if (one.exit === edit.exit)
+        one.steps = (edit.steps as Step[]).map(asDrawn);
   } else if (edit.op === "add_exit")
     all.push({
       ...structuredClone(all.find((one) => one.from === 1)!),
@@ -1155,9 +1160,11 @@ for (const [os, seed] of ORDERS)
       } else if (
         did === "Enter" &&
         onControl &&
-        (edits()[made] as { op?: string } | undefined)?.op === "set_target"
+        ["set_target", "set_steps_of_end"].includes(
+          (edits()[made] as { op?: string } | undefined)?.op ?? "",
+        )
       ) {
-        // The list of circles in the field, opened by Home, had the keys.
+        // A list in the field, of circles or of actions, had the keys.
       } else if (typed === null && now() !== before) {
         // Nothing but that number, stored now that its field is left.
         const stored = { ...(JSON.parse(before) as WorkflowView) };
