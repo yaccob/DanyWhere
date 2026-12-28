@@ -61,7 +61,7 @@ fn a_repeat_is_no_press_however_long_the_key_is_held() {
         Again::AtItsRelease,
         Again::Anew,
         Again::PassedOver,
-        Again::PassedOverIfTapped { hold_ms: HOLD },
+        Again::OnlyTheRelease,
     ] {
         for name in ["f2", "shift+f2"] {
             let mut given = vec![down(0, "shift+f2")];
@@ -98,12 +98,6 @@ fn a_press_passed_over_leaves_the_key_held() {
     let only = ["0 press f1", "300 hold f1"];
     assert_eq!(events(Again::PassedOver, &given(5_060)), only);
     assert_eq!(events(Again::PassedOver, &given(9_000)), only);
-    let if_tapped = Again::PassedOverIfTapped { hold_ms: HOLD };
-    assert_eq!(events(if_tapped, &given(5_060)), only);
-    assert_eq!(
-        events(if_tapped, &given(5_300)),
-        [only[0], only[1], "5300 release f1"]
-    );
 }
 
 /// A key drawn to end the recording must not cut off what is said while it is
@@ -123,6 +117,27 @@ fn a_press_can_wait_for_its_release() {
             "5900 release ctrl+f1 (lost)",
             "5900 press shift+f1",
             "5900 release shift+f1",
+        ]
+    );
+}
+
+#[test]
+fn a_press_can_be_only_the_lost_release() {
+    let given = [
+        down(0, "ctrl+f1"),
+        down(5_000, "f1"),
+        up(5_900, "f1"),
+        down(8_000, "f1"),
+        up(8_060, "f1"),
+    ];
+    assert_eq!(
+        events(Again::OnlyTheRelease, &given),
+        [
+            "0 press ctrl+f1",
+            "300 hold ctrl+f1",
+            "5900 release ctrl+f1 (lost)",
+            "8000 press f1",
+            "8060 release f1",
         ]
     );
 }
