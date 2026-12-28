@@ -216,6 +216,22 @@ fn is_now(state: &TemplateUndo, settings: &AppSettings, id: &str) -> bool {
     }
 }
 
+/// Whether the same lists, whatever their names, make the workflow of
+/// `state` and the own one layer `id` of `settings` has now.
+fn same_lists_make_both(state: &TemplateUndo, settings: &AppSettings, id: &str) -> bool {
+    let without_names = |state: &TemplateUndo| {
+        let mut lists = state.lists.clone();
+        for entry in lists.values_mut().filter_map(Value::as_array_mut).flatten() {
+            entry.as_object_mut().map(|entry| entry.remove("name"));
+        }
+        lists
+    };
+    let by_lists = |state: &TemplateUndo| state.workflow.as_ref().is_some_and(lossless);
+    by_lists(state)
+        && TemplateUndo::of(settings, id)
+            .is_ok_and(|now| by_lists(&now) && without_names(state) == without_names(&now))
+}
+
 pub(super) fn read_state(state: &Value) -> Option<TemplateUndo> {
     serde_json::from_value(state.clone()).ok()
 }
@@ -478,9 +494,13 @@ struct LayerChange<'a> {
 }
 
 impl LayerChange<'_> {
-    /// Whether the layer has the workflow of `kept` now.
+    /// Whether the layer has the workflow of `kept` now, or the same lists
+    /// make both: that one takes the hold time and the keyboard library the
+    /// app has now.
     fn is_now(&self, kept: &StateBefore) -> bool {
-        read_state(&kept.state).is_some_and(|state| is_now(&state, self.now, self.id))
+        read_state(&kept.state).is_some_and(|state| {
+            is_now(&state, self.now, self.id) || same_lists_make_both(&state, self.now, self.id)
+        })
     }
 
     /// Whose the workflow of now is by itself, and whether it was made anew.
