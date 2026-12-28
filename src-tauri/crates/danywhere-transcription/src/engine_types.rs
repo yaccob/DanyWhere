@@ -33,6 +33,10 @@ pub struct RunOptions {
     /// The word lists' terms, the most important first, for a model that
     /// takes them; empty for every other.
     pub vocabulary: Vec<String>,
+    /// DanyWhere: the audio stays on this computer
+    /// (`danywhere_core::model_choice::only_here`): no server gets it, also
+    /// where one holds the model meanwhile.
+    pub only_here: bool,
 }
 
 /// A run's text.

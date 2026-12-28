@@ -64,7 +64,10 @@ fn changed(layer: &str, end_keys: &str, added: &str) -> AppSettings {
         .collect();
     let ends = before
         .iter()
-        .find(|exit| exit.to == REST && exit.keys.as_deref() == Some("ctrl+return"))
+        .find(|exit| {
+            crate::workflow::complete::testing::rests(&before, exit.to)
+                && exit.keys.as_deref() == Some("ctrl+return")
+        })
         .expect("the end's box")
         .clone();
     edits.push(Edit::RemoveExit {
@@ -104,7 +107,7 @@ impl Keyboard {
     /// of the settings' library, what is registered goes through Tauri's.
     pub(super) fn locked(settings: &AppSettings) -> Self {
         let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::Tauri);
-        let through = KeptWorkflows::default().of(settings, platform, library);
+        let through = workflow_for(false, settings, platform, library);
         let on = |recording| {
             let mut keys = registered(settings, &through, platform, library, recording);
             keys.retain(|one| heard_under_secure_input(&one.current_binding));

@@ -11,6 +11,7 @@ use super::stream::StreamFinalizeReply;
 use super::TranscriptionManager;
 use crate::engine_types::{EngineError, LoadedInfo};
 use danywhere_core::decode_policy::{live_decode, LiveDecode};
+use danywhere_core::recognition::Engine;
 use danywhere_core::settings::AppSettings;
 use helper_stream::HelperStream;
 pub(super) use stream_file::FirstText;
@@ -49,7 +50,7 @@ impl TranscriptionManager {
             info!(
                 "Live preview: model '{}' isn't loaded; streaming is unavailable, using batch \
                  transcription",
-                model_id
+                danywhere_core::model_choice::for_log(model_id)
             );
             return None;
         };
@@ -57,7 +58,7 @@ impl TranscriptionManager {
         info!(
             "Live preview: model '{}' arch='{}' variant='{}' supports_streaming={} \
              supports_translate={} languages={:?}",
-            model_id,
+            danywhere_core::model_choice::for_log(model_id),
             info.arch,
             info.variant,
             caps.supports_streaming,
@@ -111,7 +112,17 @@ impl<'a> LiveSession<'a> {
                 LiveDecoder::Stream(stream, Box::new(setup))
             }
             LiveDecode::Chunked => {
-                info!("Live long-form chunking started (model '{}')", model_id);
+                // A recording for this computer, or that may end with a step
+                // for it, sends no piece before its end.
+                let stays = danywhere_core::step_models::stays_while_spoken(&settings);
+                if stays && tm.holding_engine() == Some(Engine::Server) {
+                    info!("This dictation or one of its ends runs here; it is transcribed once it ends");
+                    return None;
+                }
+                info!(
+                    "Live long-form chunking started (model '{}')",
+                    danywhere_core::model_choice::for_log(model_id)
+                );
                 let chunks = ChunkedDecode::new(
                     tm,
                     tm.cancels.mark(),
@@ -119,11 +130,12 @@ impl<'a> LiveSession<'a> {
                         plan,
                         info: info.clone(),
                         settings,
+                        stays,
                     })),
                     model_id,
                     tm.piece_limits(),
                 );
-                LiveDecoder::Chunked(Box::new(chunks.sent_while_spoken(heard)))
+                LiveDecoder::Chunked(Box::new(chunks.sent_while_spoken(heard && !stays)))
             }
         };
         Some(Self { decoder })

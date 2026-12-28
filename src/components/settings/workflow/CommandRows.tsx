@@ -4,6 +4,7 @@ import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
+import { canBeLedTo } from "./circleFacts";
 import { circleName } from "./circleNames";
 import {
   COMMANDS,
@@ -77,7 +78,7 @@ export const CommandRows: React.FC<
                 circle,
               })}: ${t("settings.workflow.edit.target")}`}
               compact
-              options={editing.circles.map((value) => ({
+              options={canBeLedTo(editing, first.to).map((value) => ({
                 value: String(value),
                 label: circleName(value, drawn, t, "to"),
               }))}

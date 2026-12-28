@@ -12,6 +12,7 @@
 
 use std::rc::Rc;
 
+use super::workflow_states::app::worked_out;
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -316,7 +317,8 @@ pub(super) fn key_name(combo: &str) -> String {
 /// The workflow `values` make on `platform` with `library`, as the app
 /// keeps it (`workflow::KeptWorkflows`): made once per process, so that the
 /// run beside the coordinator ([`super::follow`]) costs no making at a
-/// press here either.
+/// press here either. As the coordinator that decides reads it, not
+/// complete, whoever decides by default.
 fn kept_of(
     values: &ProfileValues,
     platform: KeyPlatform,
@@ -333,7 +335,10 @@ fn kept_of(
     if let Some(kept) = KEPT.lock().unwrap().get(&key) {
         return kept.clone();
     }
-    let kept = Arc::new(crate::workflow::make(values, HOLD_MS, platform, library));
+    let kept = worked_out(false, || {
+        crate::workflow::make(values, HOLD_MS, platform, library)
+    });
+    let kept = Arc::new(kept);
     KEPT.lock().unwrap().entry(key).or_insert(kept).clone()
 }
 

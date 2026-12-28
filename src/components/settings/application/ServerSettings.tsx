@@ -1,3 +1,4 @@
+import { modelOf } from "@/lib/modelChoice";
 import React, { useCallback, useEffect, useId, useState } from "react";
 import { SERVER_LOOK_MS } from "@/lib/serverLook";
 import type { TFunction } from "i18next";
@@ -113,6 +114,7 @@ const PLACE_TEXT: Record<ServerModelPlace, string> = {
   no_session: `${TEXTS}.models.noSession`,
   not_offered: `${TEXTS}.models.notOffered`,
   not_asked: `${TEXTS}.models.notAsked`,
+  chosen_here: `${TEXTS}.models.chosenHere`,
 };
 
 /** The catalog's models by their ids, which is how a server names its own. */
@@ -153,8 +155,8 @@ const nameOfChosen = (
   listed: ModelInfo[],
   t: TFunction,
 ): string => {
-  const own = listed.find((model) => model.id === id);
-  return own ? getTranslatedModelName(own, t) : id;
+  const own = listed.find((model) => model.id === modelOf(id));
+  return own ? getTranslatedModelName(own, t) : modelOf(id);
 };
 
 /** What the state line says and what its dot shows. */
@@ -674,6 +676,11 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
     place,
   );
   const session = line?.kind === "connected" ? state : null;
+  /** The server's models this app can dictate with: a DanyWhere server may
+   * offer one no catalog here knows. */
+  const dictateWithModels = (session?.text_models ?? []).filter(
+    (id) => sharplight || CATALOG_BY_ID.has(id),
+  );
 
   /** Who chose a model: the defaults and the profiles, by their names. A
    * profile that is gone meanwhile is left out. */
@@ -817,10 +824,13 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
           person has a way to them besides the onboarding (finding 5 b of
           the sidecar's qa/2026-12-11_1606_auftrag-onboarding-fehler-beheben.md);
           the app also chooses one for the person's languages by itself
-          (`server_model_choice`). */}
-      {sharplight && session && session.text_models.length > 0 && (
+          (`server_model_choice`). With a DanyWhere server it is the way to
+          the server's model for a person who chose theirs for this computer
+          before the server was there: that choice stays until they take
+          another. */}
+      {session && dictateWithModels.length > 0 && (
         <ListGroup title={t(`${TEXTS}.sharplight.dictateWith`)}>
-          {session.text_models.map((id) => {
+          {dictateWithModels.map((id) => {
             const inUse = isInUse(id, currentModel);
             return (
               <ListRow

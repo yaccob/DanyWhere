@@ -15,6 +15,7 @@
  */
 
 import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
+import { stateNumbers } from "./stateNumbers";
 import { SPACING, straighten, type JumpRoom } from "./straighten";
 
 /** What the drawer uses of an ELK instance. */
@@ -56,7 +57,8 @@ export type Moves = "press" | "release" | "time";
 export interface DrawState {
   held: string[];
   /** The circle's number as a larger picture writes it, for an excerpt
-   * of that picture; numbered by the layout where not given. */
+   * of that picture; where not given, the one of the workflow's circle
+   * (`stateNumbers.ts`), and without that one the layout numbers it. */
   number?: number;
   /** The workflow's circle it shows, for a page that changes it. */
   circle?: number;
@@ -65,6 +67,13 @@ export interface DrawState {
   name?: string;
   /** Nothing leads there: drawn grey and dashed. */
   dead?: boolean;
+}
+
+/** What a box does in one step: the action, and what it does it with ("with
+ * the instruction"), which is none of its own. */
+export interface DrawAction {
+  does: string;
+  with: string[];
 }
 
 /** One way out of a state. */
@@ -84,6 +93,9 @@ export interface DrawTransition {
   /** What it does, one step per line, each after a bullet; where given,
    * the box draws these lines in place of `text`. */
   steps?: string[];
+  /** The same steps with what each is done with apart, which the box then
+   * draws below its action, set in and without a bullet. */
+  actions?: DrawAction[];
   /** Drawn grey and dashed: the system doesn't register its key. */
   muted: boolean;
   /** It never happens: drawn grey and dashed as a muted one, with its
@@ -461,6 +473,10 @@ export function mergedGraph(
       (s.number ?? -1) + 1e6 * named.indexOf(s.name ?? ""),
     ]),
   );
+  // Rest as a target is a block of its own from the start: with that of a
+  // state without a number and a name, a key that leads away from rest and
+  // back would do the same at both ends, and the two were drawn as one.
+  const REST_BLOCK = -2;
   for (;;) {
     const sigs = new Map<string, number>(),
       nb = new Map<number, number>();
@@ -476,7 +492,7 @@ export function mergedGraph(
               b.other,
               b.sig,
               b.muted,
-              b.to === null ? -1 : block.get(b.to)!,
+              b.to === null ? REST_BLOCK : block.get(b.to)!,
             ]),
         ),
       ]);
@@ -504,7 +520,7 @@ export function mergedGraph(
       b.other,
       b.sig,
       b.muted,
-      b.to === null ? -1 : block.get(b.to)!,
+      b.to === null ? REST_BLOCK : block.get(b.to)!,
     ]);
   const happens = new Set(allBoxes.filter((b) => !b.dead).map(boxKey));
   const boxes = allBoxes
@@ -522,7 +538,8 @@ export function mergedGraph(
     if (circle !== undefined && !kept.circles.includes(circle))
       kept.circles.push(circle);
   }
-  const blockOf = (to: number | null) => (to === null ? -1 : block.get(to)!);
+  const blockOf = (to: number | null) =>
+    to === null ? REST_BLOCK : block.get(to)!;
   for (const b of allBoxes) {
     if (!b.exit) continue;
     const r = rep.get(block.get(b.from)!)!;
@@ -596,11 +613,43 @@ function orderStates(g: Merged, startOrder: string[]) {
 /** The bullet before each step of a box drawn line by line. */
 export const BULLET = "• ";
 
-/** The lines under a box's event: its steps after bullets, else its text
- * on one line, else none. */
-function lowerLines(b: DrawTransition): string[] {
-  if (b.steps?.length) return b.steps.map((s) => BULLET + s);
-  return b.text ? [b.text] : [];
+/** How far in the line below an action begins: under its words. */
+const INDENT = 11;
+
+/** The longest line of what an action is done with, in characters: more goes
+ * on below, so that the box stays narrow. */
+const WITH_LINE = 38;
+
+/** A line under a box's event, and how far in it begins. */
+interface LowerLine {
+  text: string;
+  indent: number;
+}
+
+/** What an action is done with in lines, broken between two of them only. */
+function withLines(all: readonly string[]): string[] {
+  const lines: string[] = [];
+  all.forEach((one, i) => {
+    const text = i < all.length - 1 ? `${one},` : one;
+    const last = lines[lines.length - 1];
+    if (last !== undefined && last.length + 1 + text.length <= WITH_LINE)
+      lines[lines.length - 1] = `${last} ${text}`;
+    else lines.push(text);
+  });
+  return lines;
+}
+
+/** The lines under a box's event: its steps after bullets, each with what it
+ * is done with below it, else its text on one line, else none. */
+function lowerLines(b: DrawTransition): LowerLine[] {
+  const plain = (text: string) => ({ text, indent: 0 });
+  if (b.actions?.length)
+    return b.actions.flatMap((action) => [
+      plain(BULLET + action.does),
+      ...withLines(action.with).map((text) => ({ text, indent: INDENT })),
+    ]);
+  if (b.steps?.length) return b.steps.map((s) => plain(BULLET + s));
+  return b.text ? [plain(b.text)] : [];
 }
 
 /** The longest line of a circle's name, in characters: a longer name goes on
@@ -635,12 +684,20 @@ export function nameLines(name: string): string[] {
 /** How a box names its event: in words, or as keycaps (`caps.ts`). */
 export type KeyLook = "words" | "caps";
 
-/** The room a circle's name takes below it; nothing for one without. */
-function nameLabel(
-  name: string | undefined,
+/** How a circle is laid out: the room to the next one, which only those of a
+ * stored workflow ask for (a pattern stays as it was approved), and the room
+ * its name takes below it. */
+function circleOptions(
+  { name, circles }: Merged["states"][number],
   widths: Widths,
 ): Pick<ElkNode, "labels" | "layoutOptions"> {
-  if (!name) return {};
+  const layoutOptions: Record<string, string> = {
+    "elk.portConstraints": "FIXED_SIDE",
+  };
+  if (circles.length)
+    layoutOptions["elk.spacing.individual"] =
+      `elk.spacing.nodeNode:${SPACING.circle}`;
+  if (!name) return { layoutOptions };
   const lines = nameLines(name);
   return {
     labels: [
@@ -651,7 +708,7 @@ function nameLabel(
       },
     ],
     layoutOptions: {
-      "elk.portConstraints": "FIXED_SIDE",
+      ...layoutOptions,
       "elk.nodeLabels.placement": "OUTSIDE V_BOTTOM H_CENTER",
     },
   };
@@ -703,8 +760,7 @@ function elkGraph(
       width: 2 * r,
       height: 2 * r,
       ports,
-      layoutOptions: { "elk.portConstraints": "FIXED_SIDE" },
-      ...nameLabel(stateOf.get(sid)!.name, widths),
+      ...circleOptions(stateOf.get(sid)!, widths),
     });
   }
   boxes.forEach((b, k) => {
@@ -724,7 +780,12 @@ function elkGraph(
       headH = CAP_ROW;
     }
     const w =
-      Math.max(head, ...lines.map((l) => fits(widths, l, false))) + 2 * PAD + 2;
+      Math.max(
+        head,
+        ...lines.map((l) => l.indent + fits(widths, l.text, false)),
+      ) +
+      2 * PAD +
+      2;
     const h = headH + (lines.length ? lines.length * LINE + 6 : 0);
     b.bw = w;
     b.bh = h;
@@ -943,6 +1004,8 @@ export interface DrawnBox {
   text: string;
   /** Its steps, one per line, where the box draws them so. */
   steps: string[];
+  /** The same steps, with what each is done with apart. */
+  actions: DrawAction[];
   /** Its keycaps, where the box draws its event so. */
   caps: Cap[];
   /** The circle it leads to; null for rest. */
@@ -1262,7 +1325,15 @@ function render(
         );
         lines.forEach((line, i) =>
           parts.push(
-            T(x + PAD, hl + (i + 1) * LINE, line, FS, "normal", "start", ink),
+            T(
+              x + PAD + line.indent,
+              hl + (i + 1) * LINE,
+              line.text,
+              FS,
+              "normal",
+              "start",
+              ink,
+            ),
           ),
         );
       }
@@ -1278,7 +1349,12 @@ function render(
     }
     if (ids) parts.push("</g>");
   }
-  const W = L.width! + 2 * M,
+  // The words above it stand side by side also where the graph is narrower.
+  const above =
+    (fits(widths, words.title, true) * 18) / FS +
+    2 * PAD +
+    fits(widths, words.corner, false);
+  const W = Math.max(L.width!, above) + 2 * M,
     H = L.height! + TOP + M + (words.footer ? FOOT : 0);
   const head = [
     T(M, 32, words.title, 18, "bold"),
@@ -1374,11 +1450,13 @@ async function drawLaidOut(
     L = await elk.layout(graph);
     straighten(L, JUMP_ROOM);
   }
-  const given = new Map(
-    merged.states.flatMap((s) =>
-      s.number === undefined ? [] : [[s.id, s.number] as [number, number]],
-    ),
-  );
+  const given = merged.states.some((s) => s.number !== undefined)
+    ? new Map(
+        merged.states.flatMap((s) =>
+          s.number === undefined ? [] : [[s.id, s.number] as [number, number]],
+        ),
+      )
+    : (stateNumbers(merged.states, 0) ?? new Map<number, number>());
   const r = render(
     boxes,
     L,
@@ -1423,6 +1501,8 @@ async function drawLaidOut(
         event: b.event!,
         text: b.text,
         steps: b.steps ?? [],
+        actions:
+          b.actions ?? (b.steps ?? []).map((does) => ({ does, with: [] })),
         caps: b.caps ?? [],
         to: b.to === null ? null : numbered(b.to),
         muted: isGrey(b),
