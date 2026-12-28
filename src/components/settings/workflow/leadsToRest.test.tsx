@@ -5,7 +5,7 @@ import { expect, test } from "bun:test";
 import type { EditableExit } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { goesOnFrom } from "./AddFromBox";
-import { leadsTo } from "./circleFacts";
+import { canBeLedTo, leadsTo } from "./circleFacts";
 
 const exit = (id: string, from: number, on: string, to: number, does = "") =>
   ({
@@ -34,6 +34,12 @@ test("an end leads to rest where only the release of its key comes between", () 
   expect(to(STARTS, ENDS, GOES_UP, exit("x4", 2, "press", 1))).toBe(2);
   expect(to(STARTS, ENDS)).toBe(2);
   expect(leadsTo({ exits: [STARTS, ENDS] }, STARTS)).toBe(1);
+});
+
+test("no exit is led to such a state on purpose, only the one that leads there names it", () => {
+  const editing = { exits: [STARTS, ENDS, GOES_UP], circles: [0, 1, 2] };
+  expect(canBeLedTo(editing)).toEqual([0, 1]);
+  expect(canBeLedTo(editing, ENDS.to)).toEqual([0, 1, 2]);
 });
 
 test("beside such an end one goes on from the state it leaves", () => {

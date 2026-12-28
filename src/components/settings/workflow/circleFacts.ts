@@ -54,17 +54,33 @@ export const onlyWaits = <
 export const leadsTo = (
   editing: Pick<WorkflowEditing, "exits">,
   exit: EditableExit,
-): number =>
-  onlyWaits(editing.exits, exit.to, (one) => stepsOf(one).length > 0)
-    ? 0
-    : exit.to;
+): number => (isOnTheWay(editing, exit.to) ? 0 : exit.to);
 
-/** The circles in `phase`, in the workflow's order. */
+const isOnTheWay = (
+  editing: Pick<WorkflowEditing, "exits">,
+  circle: number,
+): boolean =>
+  onlyWaits(editing.exits, circle, (one) => stepsOf(one).length > 0);
+
+/** The circles an exit can be led to, and `there`, where it leads. What only
+ * waits before rest is no place to choose: whoever leads an exit to rest gets
+ * the releases that belong to its own way. */
+export const canBeLedTo = (
+  editing: Pick<WorkflowEditing, "exits" | "circles">,
+  there?: number,
+): number[] =>
+  editing.circles.filter(
+    (circle) => circle === there || !isOnTheWay(editing, circle),
+  );
+
+/** The circles in `phase` an exit can be led to, in the workflow's order. */
 export const circlesIn = (
   editing: Pick<WorkflowEditing, "exits" | "circles" | "keys_at">,
   phase: CirclePhase,
 ): number[] =>
-  editing.circles.filter((circle) => phaseOfCircle(editing, circle) === phase);
+  canBeLedTo(editing).filter(
+    (circle) => phaseOfCircle(editing, circle) === phase,
+  );
 
 /** Whether a recording runs in each of `circles` and no command from outside
  * ends it there. Which exit ends one the program says (`EditableExit.end`);

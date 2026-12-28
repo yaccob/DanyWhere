@@ -7,7 +7,7 @@ import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { LeadsTo, type FieldProps } from "./BoxField";
-import { leadsTo, phaseOfCircle } from "./circleFacts";
+import { canBeLedTo, leadsTo, phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
@@ -188,7 +188,7 @@ export const NewCommandField: React.FC<NewExitProps> = ({
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={[
-          ...editing.circles.map((circle) => stateOption(circle, drawn, t)),
+          ...canBeLedTo(editing).map((circle) => stateOption(circle, drawn, t)),
           { value: NEW, label: t("settings.workflow.edit.newCircle") },
         ]}
         selected={to}
