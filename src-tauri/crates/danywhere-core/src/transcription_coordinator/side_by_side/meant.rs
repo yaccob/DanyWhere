@@ -45,7 +45,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 22] = [
+pub(super) const MEANT: [Meant; 24] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -108,7 +108,7 @@ pub(super) const MEANT: [Meant; 22] = [
     },
     Meant {
         nr: "19",
-        name: "a recording begun at a release that is cancelled, or doesn't open",
+        name: "a recording begun at a release that is cancelled, doesn't open, or goes on in another profile",
         today: "back in the state that waits for that release: no key does anything any more",
         then: "back in the last state in which nothing was recorded and no key was down",
     },
@@ -161,6 +161,18 @@ pub(super) const MEANT: [Meant; 22] = [
         then: "it ends the recording",
     },
     Meant {
+        nr: "32",
+        name: "the instruction's key right after the release of the key whose start had waited",
+        today: "the instruction ends as soon as it began: that release still counts",
+        then: "it goes on until its end key",
+    },
+    Meant {
+        nr: "33",
+        name: "another combination on the key that is down in a recording",
+        today: "it is the app's in front",
+        then: "it is taken: it can only come where nobody heard that key go up",
+    },
+    Meant {
         nr: "28",
         name: "a state that waits only for a release",
         today: "no key does anything until that key is up",
@@ -168,7 +180,7 @@ pub(super) const MEANT: [Meant; 22] = [
     },
     Meant {
         nr: "29",
-        name: "a key that ended a dictation, or was down as it ended, and still is",
+        name: "a key that ended a dictation, or was down as it ended, until its release is heard",
         today: "it is the app's in front again at once, where the workflow has no use for it",
         then: "it stays taken until it goes up, or the app would get its repeats",
     },
@@ -288,6 +300,19 @@ pub(super) fn ends_at_release(kept: &Kept, keys: &str) -> bool {
     })
 }
 
+/// Whether a box at the press of `keys` goes on to the instruction.
+fn instructs_at_a_press(kept: &Kept, keys: &str) -> bool {
+    kept.made.workflow.exits.iter().any(|exit| {
+        let mut steps = exit.steps.iter();
+        exit.on == On::Press
+            && exit
+                .keys
+                .as_deref()
+                .is_some_and(|one| main_key(one) == main_key(keys))
+            && steps.any(|step| step.action == Action::StartInstruction)
+    })
+}
+
 /// Whether a box at the press of `keys` ends a recording, by that very
 /// combination.
 fn ends_at_a_press(kept: &Kept, keys: &str) -> bool {
@@ -361,6 +386,10 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
     let mut at_a_release = false;
     // The key whose press began the recording that runs.
     let mut begun_with: Option<&str> = None;
+    // The key whose release began it.
+    let mut begun_at: Option<&str> = None;
+    // Whether that start had waited for the last dictation.
+    let mut had_waited = false;
     // The keys whose release was lost, until they are pressed again.
     let mut lost: Vec<&str> = Vec::new();
     // The key that asked last for the start that waits.
@@ -400,6 +429,17 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 let just_up = |event: &Event| matches!(&event.what, What::Release(up) if main_key(up) == main_key(keys));
                 let last = events[..nr].iter().rfind(|one| just_up(one));
                 let apart = last.map(|last| event.at - last.at);
+                let soon = events[..nr].last().is_some_and(|last| {
+                    let start = begun_with.map(|keys| What::Release(keys.to_string()));
+                    Some(&last.what) == start.as_ref() && event.at - last.at < WAITS_MS
+                });
+                if recorded == Some(Recorded::Text)
+                    && had_waited
+                    && soon
+                    && instructs_at_a_press(&workflow(setup, layer), keys)
+                {
+                    add("32", None, nr..nr + 1);
+                }
                 let since_the_start = begun_with.is_some_and(|start: &str| {
                     let late = nr > 0 && last.is_some_and(|last| *last == events[nr - 1]);
                     let on_it = start != keys && main_key(start) == main_key(keys);
@@ -480,7 +520,11 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                         exit.on == On::Release
                             && own.is_some_and(|one| main_key(one) == main_key(keys))
                     });
-                    if waits && seen.all(|one| *one == theirs) {
+                    let stands = |one: &Moment| (one.circle, one.stands.records);
+                    let after = of_event(pressed).next_back().map(stands);
+                    let was = before(pressed).map(stands);
+                    let stayed = was.is_none_or(|was| after == Some(was));
+                    if waits && stayed && seen.all(|one| *one == theirs) {
                         add("8", None, nr..nr + 1);
                     }
                 }
@@ -515,6 +559,12 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
             }
             What::Profile(front) => {
                 layer = front.unwrap_or(DEFAULT_PROFILE_ID);
+                // The state that waits for that release is none of the other's.
+                let of = workflow(setup, layer);
+                let there = begun_at.is_some_and(|keys| starts_at_release(&of, keys));
+                if at_a_release && recorded.is_some() && !there {
+                    add("19", None, nr..end);
+                }
                 if let Some(what) = recorded {
                     let over = (nr..end).find(|at| {
                         of_event(*at)
@@ -565,6 +615,11 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
         }
         if of_event(nr).any(|moment| moment.seen.iter().any(|one| matches!(one, Seen::Begins(_)))) {
             at_a_release = matches!(event.what, What::Release(_));
+            begun_at = match &event.what {
+                What::Release(keys) => Some(keys),
+                _ => None,
+            };
+            had_waited = matches!(event.what, What::Finished | What::Failed);
             begun_with = match &event.what {
                 What::Press(keys) => Some(keys),
                 What::Finished | What::Failed => asked_with,
