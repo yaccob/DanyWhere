@@ -14,7 +14,7 @@ import { createContext, useContext } from "react";
 import type { WorkflowEditing } from "@/bindings";
 import { useScopedDraft } from "@/hooks/useScopedDraft";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
-import { changeDrafts } from "@/stores/scopedDraftStore";
+import { changeDrafts, useScopedDrafts } from "@/stores/scopedDraftStore";
 import { phaseOfCircle } from "./circleFacts";
 import type { Renumbered } from "./followPicture";
 
@@ -53,6 +53,18 @@ export const useNewExitDraft = <T extends object>(
       ),
   ];
 };
+
+/** Whether a form of the field opened as `opening` at `place` waits for its
+ * "Add": something is chosen in it, or it is the one for a command, which
+ * proposes all of it and is there only once it was asked for (`true`). */
+export const useFormWaits = (place: string, opening: number): boolean =>
+  useScopedDrafts(({ drafts }) =>
+    Object.entries(drafts[place] ?? {}).some(
+      ([name, { value, unsaved }]) =>
+        name.startsWith(draftsOfOpening(opening)) &&
+        (unsaved || value === true),
+    ),
+  );
 
 /** The field opened as `opening` is closed: what was begun in it at `place`
  * is over. */

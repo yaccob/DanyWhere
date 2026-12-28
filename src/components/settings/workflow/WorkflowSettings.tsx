@@ -53,7 +53,7 @@ import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
-import { endDrafts, FieldOpening } from "./newExitDrafts";
+import { endDrafts, FieldOpening, useFormWaits } from "./newExitDrafts";
 import { OneOf } from "./OneOf";
 import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
@@ -316,6 +316,7 @@ export const WorkflowSettings: React.FC = () => {
     close,
     nameAlong: (circles, exits) =>
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
+    opening,
   });
   /** The person closes the field: with it goes what of a key was added before
    * the page asked in it for what comes next. */
@@ -439,6 +440,26 @@ export const WorkflowSettings: React.FC = () => {
   const box = clickable ? boxOf(drawn, chosen) : undefined;
   const circle = clickable ? circleOf(drawn, chosen) : undefined;
   const openAt = box || circle ? chosen : null;
+  const restAsked = !!circle && asksForRest(drawn!, inPicture!.view!, circle);
+  /** An exit begun in the field, which ends what was said of the change
+   * before it. */
+  const begun = useFormWaits(place, opening);
+  useLayoutEffect(() => {
+    if (begun) quiet();
+  }, [begun, quiet]);
+  // What came of a change is said once: over the page while something is
+  // open there, at the commands in the picture's place, in the field it was
+  // made in, else above the diagram. There too while the field holds an exit
+  // that waits for "Add", the one it was opened for, the one the page asks for
+  // or one begun: "Saved." below that one would be read as its own.
+  const waits = adding || restAsked || begun;
+  const saidIn = openPanel
+    ? "panel"
+    : message?.inCommands
+      ? "commands"
+      : openAt && message?.opening === opening && (message.refused || !waits)
+        ? "field"
+        : "above";
   const takes = !clickable ? "none" : picking ? "circles" : "all";
   /** The prompts a step takes that names none, as the layer has them. */
   const promptsOf = (): string => {
@@ -570,7 +591,7 @@ export const WorkflowSettings: React.FC = () => {
       // What lies over the page has Escape first.
       capturing={capturing || openPanel !== null}
       takesFocus={byList && !adding}
-      message={message?.inCommands || openPanel ? null : message}
+      message={saidIn === "field" ? message : null}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
       {inPicture!.view!.keys_unheard && (
@@ -597,7 +618,7 @@ export const WorkflowSettings: React.FC = () => {
           {...fieldProps()}
           circle={circle!}
           warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
-          toRest={asksForRest(drawn!, inPicture!.view!, circle!)}
+          toRest={restAsked}
           stuck={stuck}
           adding={adding}
           onOpen={(at) => {
@@ -649,10 +670,6 @@ export const WorkflowSettings: React.FC = () => {
       ]
     : [];
 
-  // An answer is said once: over the page while something is open there,
-  // else in the field, at the commands in the picture's place, or above the
-  // diagram.
-  const above = !openPanel && !field && !message?.inCommands ? message : null;
   return (
     <div
       className="w-full space-y-6"
@@ -718,7 +735,7 @@ export const WorkflowSettings: React.FC = () => {
               states={states}
               notes={notes}
               clickable={clickable}
-              message={above}
+              message={saidIn === "above" ? message : null}
               drawing={!!drawn && !field && drawing}
             />
           )}
@@ -756,7 +773,7 @@ export const WorkflowSettings: React.FC = () => {
                 exits={commandsOf(editing)}
                 named
               />
-              {!openPanel && message?.inCommands && (
+              {saidIn === "commands" && (
                 <Said message={message} drawing={drawing} />
               )}
             </div>

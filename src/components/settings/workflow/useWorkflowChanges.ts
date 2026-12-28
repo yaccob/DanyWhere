@@ -105,12 +105,18 @@ const renamedBy = (edit: WorkflowEdit): Renamed | null =>
  * in the place of a picture that can't be drawn. */
 type Place = "field" | "panel" | "commands";
 
-/** What came of the last change; `inCommands` where it was made at the
- * commands from outside in the picture's place, below what else says it,
- * and is answered there. */
-export interface Message extends Said {
-  refused: boolean;
+/** Where a change was made, for what is said of it: `inCommands` at the
+ * commands from outside in the picture's place, below what else says it;
+ * `opening` in the field, or by "Undo" beside it, and in which opening of the
+ * field. */
+interface MadeAt {
   inCommands?: boolean;
+  opening?: number;
+}
+
+/** What came of the last change, and where that was made. */
+export interface Message extends Said, MadeAt {
+  refused: boolean;
 }
 
 interface Asked {
@@ -125,6 +131,8 @@ interface Asked {
   nameAlong: (circles: number[], exits: string[]) => Along;
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
+  /** Which opening of the field the page shows (`FieldOpening`). */
+  opening: number;
 }
 
 export const useWorkflowChanges = ({
@@ -133,12 +141,15 @@ export const useWorkflowChanges = ({
   picture: { behind, begin, refuse, unmark, readAgain, toRest },
   close,
   nameAlong,
+  opening,
 }: Asked) => {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
   // As the page shows them when a change is made.
   const nameNow = useRef(nameAlong);
   nameNow.current = nameAlong;
+  const openingNow = useRef(opening);
+  openingNow.current = opening;
   const [message, setMessage] = useState<Message | null>(null);
   // Undo for the page's session, per layer: each entry the change that
   // undoes one (`Done.undo`), or what takes a template back, newest last.
@@ -159,7 +170,7 @@ export const useWorkflowChanges = ({
   const underWay = useRef(0);
   /** A change came while the one before it was still being made, and wasn't:
    * the page says so, also beside what comes of the one before. */
-  const tooSoon = useRef<{ inCommands: boolean; at: number } | null>(null);
+  const tooSoon = useRef<{ made: MadeAt; at: number } | null>(null);
   /** The person goes on: a change turned down before is no longer said. One
    * that this very press turned down, a text left by it, still is; true
    * then. */
@@ -231,7 +242,7 @@ export const useWorkflowChanges = ({
 
   /** Says what came of a change. */
   const say = useCallback(
-    (said: string | Said, refused: boolean, inCommands = false) => {
+    (said: string | Said, refused: boolean, made: MadeAt = {}) => {
       const { text, end } = typeof said === "string" ? { text: said } : said;
       const second = tooSoon.current;
       const more = second ? ` ${t("settings.workflow.edit.tooSoon")}` : "";
@@ -239,7 +250,7 @@ export const useWorkflowChanges = ({
         text: text + more,
         end: end && end + more,
         refused: refused || second !== null,
-        inCommands: second ? second.inCommands : inCommands,
+        ...(second?.made ?? made),
       });
     },
     [t],
@@ -252,9 +263,9 @@ export const useWorkflowChanges = ({
       edit: JsonValue,
       renamed: Renamed | null,
       from: Place | "undo",
+      made: MadeAt,
       saved?: string,
     ): Promise<boolean> => {
-      const inCommands = from === "commands";
       try {
         const of: Scope = JSON.parse(scopeKey);
         const beside = await askBeside(of, {
@@ -272,7 +283,7 @@ export const useWorkflowChanges = ({
           say(
             refusalSentence(answer.error, t, of.kind === "defaults", os),
             true,
-            inCommands,
+            made,
           );
           return false;
         }
@@ -283,7 +294,7 @@ export const useWorkflowChanges = ({
         if (layer.current !== scopeKey) return true;
         const { told, undo } = answer.data;
         if (from !== "undo") {
-          const made: Undo | null =
+          const entry: Undo | null =
             undo == null
               ? null
               : {
@@ -298,8 +309,8 @@ export const useWorkflowChanges = ({
                       }),
                   goesOn: half.current !== null,
                 };
-          latest.current = made;
-          if (made) setUndos((before) => [...before, made]);
+          latest.current = entry;
+          if (entry) setUndos((before) => [...before, entry]);
         }
         say(
           from === "undo"
@@ -307,12 +318,12 @@ export const useWorkflowChanges = ({
             : (told.kind === "changed" && saved) ||
                 toldSentence(told, t, language, named),
           false,
-          inCommands,
+          made,
         );
         return true;
       } catch {
         refuse();
-        say(t("settings.workflow.edit.failed"), true, inCommands);
+        say(t("settings.workflow.edit.failed"), true, made);
         return false;
       }
     },
@@ -335,19 +346,23 @@ export const useWorkflowChanges = ({
    * made, and the page says so. */
   const editFrom = useCallback(
     (from: Place) => async (edit: WorkflowEdit, saved?: string) => {
-      const inCommands = from === "commands";
+      // Its answer may come once the person opened another field.
+      const made: MadeAt = {
+        inCommands: from === "commands",
+        opening: from === "field" ? openingNow.current : undefined,
+      };
       if (underWay.current > 0 || behind(from === "field")) {
-        tooSoon.current = { inCommands, at: Date.now() };
+        tooSoon.current = { made, at: Date.now() };
         setMessage({
           text: t("settings.workflow.edit.tooSoon"),
           refused: true,
-          inCommands,
+          ...made,
         });
         return false;
       }
       tooSoon.current = null;
       return inLine(() =>
-        run(edit as unknown as JsonValue, renamedBy(edit), from, saved),
+        run(edit as unknown as JsonValue, renamedBy(edit), from, made, saved),
       );
     },
     [run, inLine, behind, t],
@@ -358,20 +373,23 @@ export const useWorkflowChanges = ({
 
   /** Takes the changes of one step back, the newest first: each undo goes in
    * only where the workflow stands as its change left it. */
-  const takeBack = async (step: Undo[]) => {
+  const takeBack = async (step: Undo[], made: MadeAt) => {
     if (half.current && step.includes(half.current)) half.current = null;
     for (const one of [...step].reverse()) {
       const done =
         "replaced" in one
-          ? await bringBack(one.replaced)
-          : await run(one.edit, one.renamed, "undo");
+          ? await bringBack(one.replaced, made)
+          : await run(one.edit, one.renamed, "undo", made);
       if (!done) return;
       setUndos((before) => before.filter((other) => other !== one));
     }
   };
   /** Takes the last change back, one still under way too: what it takes
    * back is a whole workflow, so it needs nothing the page shows. */
-  const undo = () => inLine(() => takeBack(lastStep(undosNow.current)));
+  const undo = () => {
+    const made = { opening: openingNow.current };
+    return inLine(() => takeBack(lastStep(undosNow.current), made));
+  };
 
   /** A change of the form of a new exit went in: `asksOn`, the page asks for
    * what comes next with the same key, else the key is whole. */
@@ -385,10 +403,12 @@ export const useWorkflowChanges = ({
     if (!half.current) return;
     const step = lastStep(undosNow.current);
     if (!step.includes(half.current)) return;
+    // Said of the field left, not of the one opened instead.
+    const made = { opening: openingNow.current };
     void inLine(async () => {
       const last = undosNow.current[undosNow.current.length - 1];
       if (layer.current === scopeKey && last !== step[step.length - 1]) return;
-      await takeBack(step);
+      await takeBack(step, made);
     });
   };
   // The page left, or turned to another layer, with the window open.
@@ -506,12 +526,15 @@ export const useWorkflowChanges = ({
   };
   /** Brings back what a template, a state brought back or another change
    * replaced; true where it went. */
-  const bringBack = async (undone: JsonValue): Promise<boolean> => {
+  const bringBack = async (
+    undone: JsonValue,
+    made: MadeAt,
+  ): Promise<boolean> => {
     try {
       const answer = await commands.undoWorkflowTemplate(undone);
       if (answer.status === "error") {
         if (overtaken(answer.error)) return false;
-        say(t("settings.workflow.edit.failed"), true);
+        say(t("settings.workflow.edit.failed"), true, made);
         return false;
       }
       close();
@@ -520,7 +543,7 @@ export const useWorkflowChanges = ({
       await useSettingsStore.getState().refreshSettings();
       return true;
     } catch {
-      say(t("settings.workflow.edit.failed"), true);
+      say(t("settings.workflow.edit.failed"), true, made);
       return false;
     }
   };
