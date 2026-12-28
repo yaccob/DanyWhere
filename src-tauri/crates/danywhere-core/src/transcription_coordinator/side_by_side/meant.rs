@@ -307,20 +307,15 @@ pub(super) fn ends_at_release(kept: &Kept, keys: &str) -> bool {
 }
 
 /// Whether a box at the press of `keys`, that very combination, begins a
-/// recording in some state, or only leads into another state.
-fn starts_or_switches(kept: &Kept, keys: &str) -> (bool, bool) {
-    let mut found = (false, false);
-    for exit in &kept.made.workflow.exits {
-        let own = exit.keys.as_deref();
-        if exit.on == On::Press && own.is_some_and(|one| one.trim() == keys) {
-            let mut steps = exit.steps.iter();
-            let begins =
-                |action: &Action| matches!(action, Action::StartRecording | Action::StartSecret);
-            found.0 |= steps.any(|step| begins(&step.action));
-            found.1 |= exit.steps.is_empty();
-        }
-    }
-    found
+/// recording in some state.
+fn starts_at_a_press(kept: &Kept, keys: &str) -> bool {
+    kept.made.workflow.exits.iter().any(|exit| {
+        let begins =
+            |action: &Action| matches!(action, Action::StartRecording | Action::StartSecret);
+        exit.on == On::Press
+            && exit.keys.as_deref().is_some_and(|one| one.trim() == keys)
+            && exit.steps.iter().any(|step| begins(&step.action))
+    })
 }
 
 /// Whether a box at the press of `keys` goes on to the instruction.
@@ -411,8 +406,6 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
     let mut begun_with: Option<&str> = None;
     // A start asked for while the release before it hadn't counted: 34.
     let mut asked_early = false;
-    // The state was switched at the very moment a release was told late: 34.
-    let mut switched_late = false;
     // The key whose release began it.
     let mut begun_at: Option<&str> = None;
     // Whether that start had waited for the last dictation.
@@ -440,23 +433,12 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                     asked_with = Some(keys);
                 }
                 let let_go = events[..nr].last().and_then(|last| match &last.what {
-                    What::Release(up) if up != keys => Some((up, event.at - last.at)),
+                    What::Release(up) if up != keys => Some(event.at - last.at),
                     _ => None,
                 });
-                let (starts, switches) = starts_or_switches(&workflow(setup, layer), keys);
-                if recorded.is_none() && starts {
-                    asked_early = at_work > 0 && let_go.is_some_and(|(_, ago)| ago < WAITS_MS);
-                    let theirs = Seen::ToApp(keys.clone());
-                    let lost = of_event(nr).any(|moment| moment.seen.contains(&theirs));
-                    if std::mem::take(&mut switched_late) && lost {
-                        add("34", Some(Of::Dictation), nr..nr + 1);
-                        add("34", Some(Of::Said), nr..end);
-                        add("34", Some(Of::Keys), nr..end);
-                    }
+                if recorded.is_none() && starts_at_a_press(&workflow(setup, layer), keys) {
+                    asked_early = at_work > 0 && let_go.is_some_and(|ago| ago < WAITS_MS);
                 }
-                let on_it = |up: &str| main_key(up) == main_key(keys);
-                switched_late |=
-                    switches && let_go.is_some_and(|(up, ago)| on_it(up) && ago <= AT_ONCE_MS);
                 // An end key on the key whose release was lost: today it ends
                 // at its second press, or never.
                 let of = workflow(setup, layer);

@@ -214,14 +214,15 @@ fn a_start_that_is_kept_covers_none_that_begins_by_itself() {
         begins(one);
         one.seen.push(Seen::Dropped);
     });
-    // A switch at the moment a release is told late.
+    // Nor a start in a state the new flow stayed in though the key that leads
+    // out of it was pressed.
     let states = super::setups::and_a_state(users);
     let words = "0 press return, 700 release return, 1000 press space, 1140 release space, \
-                 1141 press alt+space, 1300 release alt+space, 1500 press shift+space, \
-                 1560 release shift+space, 2500 finished, 3000 press ctrl+space";
-    let numbers = Both::playing(&states, words).numbers();
-    assert!(numbers.contains(&Some("34")), "{numbers:?}");
-    assert!(numbers.iter().all(Option::is_some), "{numbers:?}");
+                 1141 press alt+space, 1300 release alt+space, 2500 finished, \
+                 3000 press ctrl+space";
+    assert!(!Both::playing(&states, words)
+        .numbers()
+        .contains(&Some("34")));
 }
 
 /// 4 has the end key on the key whose release was lost, and no other key.

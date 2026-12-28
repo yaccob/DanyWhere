@@ -463,7 +463,7 @@ fn begun_unasked(sequence: &Sequence, moments: &[Moment]) -> (usize, Vec<u64>) {
 }
 
 /// One sequence through both flows, told in full: `DANYWHERE_PLAY` names whose
-/// keys ("Users", "Example", "ShiftEnds", "ByRelease", "F9AndT", "Secret",
+/// keys ("Users", "UsersState", "Example", "ShiftEnds", "ByRelease", "F9AndT", "Secret",
 /// "Many", "Factory", or one of the tests' files without its spaces) and the
 /// events, as the files have them, on the computer of `DANYWHERE_COMPUTER`.
 #[test]
@@ -479,6 +479,7 @@ fn one_sequence_is_told_in_full() {
             "ByRelease" => setups::starts_at_release(platform, library),
             "F9AndT" => setups::f9_and_t(platform, library),
             "Secret" => setups::secret(platform, library),
+            "UsersState" => setups::and_a_state(&setups::users(platform, library)),
             "Many" => setups::many_keys(platform, library),
             "Factory" => setups::as_new(platform, library),
             // One of the tests' files, by its name without its spaces.
