@@ -47,6 +47,7 @@ use crate::workflow::complete::changing::older;
 use crate::workflow::complete::{complete, is_marked};
 use crate::workflow::edit::{apply, bare, EditContext};
 use crate::workflow::model::{Defaults, Stored, Workflow};
+use crate::workflow::numbers::same_but_for_numbers;
 use crate::workflow::templates::Template;
 
 const MODE: &str = "post_process_mode";
@@ -109,6 +110,21 @@ pub(super) fn noted(
             workflow: String::new(),
         }),
     }
+}
+
+/// What is noted of the workflow `before` keeps, said of `now`, where that is
+/// the same one with other numbers ([`crate::workflow::numbers`]).
+pub(super) fn still(before: &KeptLayer, now: &Value) -> Option<WhoseNow> {
+    let noted = before.whose_now.clone()?;
+    if *now == before.workflow || noted.workflow != digest(&before.workflow) {
+        return Some(noted);
+    }
+    let read = |stored: &Value| Workflow::from_json(stored).ok().map(|read| bare(&read));
+    let same = read(&before.workflow)
+        .zip(read(now))
+        .is_some_and(|(was, is)| same_but_for_numbers(&was, &is));
+    let workflow = if same { digest(now) } else { noted.workflow };
+    Some(WhoseNow { workflow, ..noted })
 }
 
 /// Whose the workflow of layer `id` of `settings` is, and whether DanyWhere

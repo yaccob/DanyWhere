@@ -90,6 +90,7 @@ use super::edit::{
 };
 use super::from_lists::{from_lists, Made, Origin};
 use super::model::{Extra, Stored, Workflow};
+use super::numbers::{is_factory_of_before, same_but_for_numbers};
 use crate::append_text::KeyPlatform;
 use crate::json_conversion::{JsonConversion, Serde};
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
@@ -516,6 +517,14 @@ impl<J: JsonConversion> Making<J> {
             .insert(sha256.to_string(), made.clone());
         made
     }
+
+    /// What the lists of `values` make after the stored workflow `was`
+    /// ([`lists_make_after`]).
+    fn made_after(&self, values: &ProfileValues, was: Option<&Value>) -> Made {
+        let was = was.and_then(|was| Workflow::from_json_through(self.json, was).ok());
+        let (platform, library) = (self.platform, self.library);
+        lists_make_after(values, self.hold_ms, platform, library, was.as_ref())
+    }
 }
 
 /// One layer's workflow after [`settle`] (`None` for a profile that
@@ -533,7 +542,9 @@ struct Layer {
 /// comes without one; `None` where neither is so, and where one the lists
 /// say all of isn't what they make in this build (review of W9:
 /// it would stay stale in the file).
-/// That last comparison runs only where `compare_lossless`: a read of the
+/// Which numbers its circles have is no part of that comparison
+/// ([`super::numbers`]).
+/// It runs only where `compare_lossless`: a read of the
 /// file, not a change this build made ([`settle_after_change`]).
 fn current(
     making: &Making<impl JsonConversion>,
@@ -551,6 +562,10 @@ fn current(
             noted_origins(&workflow)?;
         }
     }
+    // The factory's, in the numbers it had before: those of its picture now.
+    if lossless(&found) && is_factory_of_before(&found) {
+        return None;
+    }
     if compare_lossless && lossless(&found) {
         let made = making.made(values, &making.checksum(values));
         let same = matches!(
@@ -558,7 +573,7 @@ fn current(
                 Workflow::from_json_through(making.json, &found),
                 Workflow::from_json_through(making.json, &made),
             ),
-            (Ok(found), Ok(made)) if whole(&body(&found)) == whole(&body(&made))
+            (Ok(found), Ok(made)) if same_but_for_numbers(&whole(&body(&found)), &whole(&body(&made)))
         );
         if !same {
             return None;
@@ -604,19 +619,35 @@ fn current_noted(
 /// workflow the lists couldn't say, one that doesn't read or is of a newer
 /// form; for a layer an older app wrote without one, the one `kept` keeps,
 /// where it is such. One the old lists said all of is what they said: the
-/// lists as they are now replace it, as a change of them here does.
+/// lists as they are now replace it, as a change of them here does. Its
+/// circles keep the numbers they had in the workflow before, `followed` for a
+/// profile that followed the defaults' until now ([`lists_make_after`]).
 fn made_anew(
     making: &Making<impl JsonConversion>,
     values: &ProfileValues,
     kept: Option<&KeptLayer>,
+    followed: Option<&Value>,
 ) -> Layer {
     let sha256 = making.checksum(values);
-    let workflow = making.made(values, &sha256);
+    // The one before it: the layer's own, else the one it had when an older
+    // app dropped it, or the defaults' it followed until now.
+    let left = kept
+        .map(|kept| &kept.workflow)
+        .filter(|left| !left.is_null());
+    let was = values.workflow.as_ref().or(left).or(followed);
+    let workflow = match was {
+        Some(_) => {
+            let made = making.made_after(values, was);
+            let made = with_note(&made.workflow, &sha256, true);
+            making.json.write(&made).unwrap_or(Value::Null)
+        }
+        None => making.made(values, &sha256),
+    };
     let same = |other: &Value| match (
         Workflow::from_json_through(making.json, other),
         Workflow::from_json_through(making.json, &workflow),
     ) {
-        (Ok(other), Ok(made)) => whole(&bare(&other)) == whole(&bare(&made)),
+        (Ok(other), Ok(made)) => same_but_for_numbers(&whole(&bare(&other)), &whole(&bare(&made))),
         _ => false,
     };
     let says_more = |stored: &Value| {
@@ -884,7 +915,7 @@ fn settle_with(
                 workflow: Some(workflow),
                 earlier: None,
             },
-            None => made_anew(&making, defaults, kept_default),
+            None => made_anew(&making, defaults, kept_default, None),
         };
         put(&mut defaults.workflow, layer.workflow.as_ref());
         defaults_workflow = layer.workflow.clone().unwrap_or(Value::Null);
@@ -946,7 +977,10 @@ fn settle_with(
                     workflow: Some(workflow),
                     earlier: None,
                 },
-                None => made_anew(&making, &profile.values, kept),
+                None => {
+                    let followed = followed_until_now.as_ref();
+                    made_anew(&making, &profile.values, kept, followed)
+                }
             }
         };
         put(&mut profile.values.workflow, layer.workflow.as_ref());
@@ -1011,17 +1045,18 @@ fn kept_now(kept: Option<&Kept>, layers: BTreeMap<String, Layer>) -> Kept {
             }
             None => before.and_then(|before| before.earlier.clone()),
         };
+        let workflow = layer.workflow.unwrap_or(Value::Null);
         now.layers.insert(
             id,
             KeptLayer {
-                workflow: layer.workflow.unwrap_or(Value::Null),
+                whose_now: before.and_then(|before| whose::still(before, &workflow)),
+                workflow,
                 sha256: layer.sha256,
                 earlier,
                 older,
                 before: before
                     .map(|before| before.before.clone())
                     .unwrap_or_default(),
-                whose_now: before.and_then(|before| before.whose_now.clone()),
                 extra: before
                     .map(|before| before.extra.clone())
                     .unwrap_or_default(),
@@ -1430,6 +1465,8 @@ pub fn store_edited(
     let values = layer_values(settings, id)?;
     let made = lists_make(&values, making.hold_ms, platform, making.library);
     let lossless = if same_shape(workflow, &made.workflow) {
+        let (hold_ms, library) = (making.hold_ms, making.library);
+        let made = lists_make_after(&values, hold_ms, platform, library, Some(workflow));
         put_as_lists_say(settings, id, &made, &making)?;
         true
     } else if let Some(next) = written_back(settings, id, workflow, &made, platform) {
@@ -1520,7 +1557,7 @@ fn keep_own(settings: &mut AppSettings, id: &str, making: &Making<impl JsonConve
         return;
     }
     let values = &profile.values;
-    let made = lists_make(values, making.hold_ms, making.platform, making.library);
+    let made = making.made_after(values, values.workflow.as_ref());
     profile.values.workflow = Some(as_changed(values, &made, making));
 }
 
@@ -1657,7 +1694,8 @@ fn written_back(
     }
     let making = Making::of(&next, platform);
     let values = layer_values(&next, id).ok()?;
-    let made = lists_make(&values, making.hold_ms, platform, making.library);
+    let (hold_ms, library) = (making.hold_ms, making.library);
+    let made = lists_make_after(&values, hold_ms, platform, library, Some(workflow));
     if !same_shape(workflow, &made.workflow) {
         return None;
     }
@@ -1731,7 +1769,7 @@ pub(crate) use beside_lists::{brought_beside, same_lists};
 pub use beside_lists::{
     keep_changed, leaves_changed, replaced_by, replaced_by_steps, ReplacedWorkflows,
 };
-use completed::{completed, lists_make};
+use completed::{completed, lists_make, lists_make_after};
 pub use keys_beside::bindings_beside_workflows;
 use keys_beside::{keys_beside_layers, on_keys_beside, shortcuts_beside};
 pub use let_go::FollowsNow;
