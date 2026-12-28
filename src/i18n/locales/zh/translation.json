@@ -8,6 +8,8 @@
     "openHistory": "打开历史记录",
     "unloadModel": "卸载模型",
     "model": "模型",
+    "modelOnServer": "{{model}}（在服务器上）",
+    "modelHere": "{{model}}（在这台电脑上）",
     "quit": "退出",
     "cancel": "取消",
     "secureInputWarning": "⚠ 快捷键被 Secure Input 阻止",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}：在这台电脑上听写（模型 {{model}}）",
     "waitsInHistory": "⚠ {{reason}}：听写在历史记录中等待",
     "reasonNoServer": "未设置服务器",
+    "reasonNotHere": "语音模型不在这台电脑上",
     "reasonNotSignedIn": "已退出服务器登录",
     "reasonSignInExpired": "服务器登录已过期",
     "reasonSignInMisconfigured": "服务器登录设置不正确",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}。它提供哪些模型，会在它再次响应后显示在这里。",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "这台电脑上也有。服务器不响应时，由这台电脑转录。",
+      "staysHere": "您的声音留在这台电脑上。",
       "downloadAlso": "也将 {{name}} 下载到这台电脑",
       "serverOnlyHere": "这台电脑上已有的语音模型不再能在此运行。您可以删除它们。",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为没有与服务器的连接。",
           "notOffered": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为服务器不提供这个模型。",
           "notAsked": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为这是您自己的模型文件，没有服务器认识它。",
+          "chosenHere": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为该模型是为这台电脑选择的。",
           "profile": "配置文件“{{name}}”"
         },
         "lastTitle": "上次听写",
@@ -2996,12 +3001,9 @@
         "finishText": "完成文本录音",
         "startInstruction": "开始指令录音",
         "finishInstruction": "完成指令录音",
-        "textRuns": "文本录音继续",
-        "instructionRuns": "指令录音继续",
         "postProcess": "后处理",
-        "postProcessWith": "使用“{{prompt}}”后处理",
-        "postProcessInstruction": "按指令后处理",
-        "postProcessInstructionWith": "按指令和“{{prompt}}”后处理",
+        "withInstruction": "附带指令",
+        "withPrompt": "使用“{{prompt}}”",
         "withEarlier": "带上之前的听写",
         "withoutEarlier": "不带之前的听写",
         "insert": "插入",
@@ -3034,7 +3036,7 @@
         "larger": "放大",
         "fit": "适应宽度",
         "percent": "{{percent}}%",
-        "help": "拖动或滚动以移动；Ctrl 加滚轮、双指捏合、+ 和 − 可调整大小；0 适应宽度。"
+        "help": "拖动或滚动以移动；{{ctrl}} 加滚轮、双指捏合、+ 和 − 可调整大小；0 适应宽度。"
       },
       "list": {
         "title": "列表形式",
@@ -3146,7 +3148,6 @@
         "noKeyYet": "尚未选择按键",
         "noBackKeyYet": "从新状态回到空闲：尚未选择按键",
         "backKey": "从新状态回到空闲：用 {{keys}}",
-        "backKeyTo": "从新状态回到{{circle}}：用 {{keys}}",
         "backDoes": "返回途中会执行",
         "event": "事件",
         "newEvent": "新出口的事件",
@@ -3177,7 +3178,6 @@
         "addConfirm": "添加",
         "from": "从",
         "does": "执行",
-        "doesNothing": "无",
         "command": "命令",
         "commandOf": "{{circle}} 中的命令",
         "commandIn": "{{circle}} 中的 {{command}}",
@@ -3210,11 +3210,6 @@
         "circleName": "名称",
         "circleNameShown": "显示在图中的圆旁；此状态生效期间，也显示在悬浮窗和 DanyWhere 图标处。没有名称时显示编号。",
         "circleNameInPicture": "显示在图中的圆旁。",
-        "endKey": "结束按键：{{keys}}",
-        "chooseEndKey": "选择结束按键",
-        "endsLike": "结束方式同",
-        "noOwnEnd": "新分支目前还不能有自己的结束方式：它的结束方式与现有的某一个完全相同。更改那个结束的步骤，这里也会随之更改。",
-        "thenBackTo": "之后返回",
         "takesFromTyping": "此状态生效期间，你无法输入“{{keys}}”。",
         "needsHeld": "在{{circle}}中，录音以按住 {{keys}} 为前提。",
         "runsOnFree": "在{{circle}}中，无需按住按键录音也会继续。",
@@ -3445,6 +3440,13 @@
         "ask": "此更改会替换你自己更改过的工作流，你在其中所做的更改将会丢失。受影响的有：",
         "yes": "替换"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "遵循基本设置的工作流？",
         "ask": "此更改会去掉使配置文件“{{profile}}”拥有自己工作流的最后一项。之后它将遵循基本设置的工作流，以下内容将来自那里：",
@@ -3522,10 +3524,70 @@
         "count_other": "{{count}} 条提示"
       },
       "greyBox": "目前没有任何按键通向这里。这个方框不起作用。",
+      "deadEnd": {
+        "here": "从这里没有按键能回到空闲。",
+        "fix": "添加一个通往空闲的出口。",
+        "missing": "{{state}}缺少一个出口。",
+        "from": "从{{state}}没有按键能回到空闲。",
+        "fromSeveral_zero": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_one": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_two": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_few": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_many": "从 {{count}} 个状态没有按键能回到空闲。",
+        "fromSeveral_other": "从 {{count}} 个状态没有按键能回到空闲。",
+        "inside": "DanyWhere 目前在这里：{{state}}。托盘菜单中的“{{toRest}}”可带你离开。"
+      },
       "withoutEnd": {
         "here": "从这里没有按键能得到录音的文本。悬浮窗和托盘菜单中的“{{insert}}”会结束录音，并在不使用语言模型的情况下插入文本。",
         "commands": "来自外部的 {{commands}} 也能结束录音。",
         "note": "在标有警告三角的状态中，没有按键能结束录音并保留文本。悬浮窗和托盘菜单中的“{{insert}}”可以。"
+      },
+      "possible": {
+        "events": {
+          "tap": "轻按",
+          "press": "按下",
+          "time": "按住",
+          "release": "松开"
+        },
+        "eventIs": {
+          "tap": "按下按键后立即松开。",
+          "press": "仅指按下的动作，适用于按住和松开需要执行不同操作的情况。",
+          "time": "按键保持按下，直到达到按住时间。",
+          "release": "按键重新弹起。"
+        },
+        "whichKey": "按键",
+        "stillDown": "{{keys}} 在此状态中已经按下，无法再次按下。必须先松开它。",
+        "stillDownInstead": "改用“松开”",
+        "stillDownTaken": "{{keys}} 在此状态中已经按下，无法再次按下。这里的“松开”也已经有方框了。",
+        "openBox": "打开该方框",
+        "taken": "{{keys}} 在此状态中已有对应的方框。请选择其他按键，或更改那个方框。",
+        "restPress": "松开 {{keys}} 之后才会进入空闲。“轻按”已包含松开。",
+        "restPressInstead": "改用“轻按”",
+        "restKeys": "{{keys}} 也松开之后才会进入空闲。请先让出口通向一个新状态，再在那里添加松开。",
+        "restKeysInstead": "通向新状态",
+        "tapped": "按下和松开 {{keys}} 会一起添加。",
+        "newAfterTap": "按下并松开 {{keys}} 后，此状态生效。这两个动作会随之添加，返回的路径也一样。",
+        "newState": "返回的路径会随之添加。之后可在新状态的圆上添加其他出口。",
+        "needsRelease": "按着 {{keys}} 期间，此状态生效。松开时会发生什么，接下来就可以设置。",
+        "leftBy": "离开方式：轻按 {{keys}}",
+        "endedBy": "结束方式：轻按 {{keys}}",
+        "thenText": "之后",
+        "backTo": "返回",
+        "textOnlyHistory": "仅存入历史记录",
+        "earlier": "带上之前的听写",
+        "asThere": "与{{circle}} 中的“{{exit}}”相同",
+        "nameHere": "此状态的名称",
+        "severalNumbers": "根据当时按下的按键不同，图表会多次显示此状态。",
+        "nameWaits": "尚未保存：请离开输入框或按 Enter。",
+        "nameStored": "名称已保存。",
+        "rest": "空闲",
+        "quoted": "“{{text}}”",
+        "removedWith": "已保存。不可能再发生的部分也一并移除：{{exits}}。“撤销”可以恢复。",
+        "refused": {
+          "keyStillDown": "未保存：{{keys}} 在那个状态中已经按下，无法在那里再次按下。必须先松开它。",
+          "keyAlreadyHeld": "未保存：在那个状态中，{{keys}} 的按住时间已过。在那里只能松开它。",
+          "restWithKeyDown": "未保存：松开 {{keys}} 之后才会进入空闲。请先让出口通向一个会松开它的状态。"
+        }
       },
       "addHere": {
         "hint": "指向一个圆，就会出现“+”：它会在那里添加一个出口，即一个按键及其作用。"
@@ -3647,12 +3709,14 @@
     "serverNeededForDictationTitle": "听写需要服务器",
     "serverNeededForDictation": "此电脑没有自己的语音模型，因此这次听写现在无法转录。录音保存在历史记录中：服务器恢复工作后可在那里重新转录，或在模型中下载一个语音模型。",
     "serverNeededForDictationServerOnly": "DanyWhere 的语音模型无法在这台电脑上运行，因此这次听写现在无法转录。录音保存在历史记录中：服务器恢复工作后，可在那里重新转录。",
+    "recordingKeptModelNotHere": "录音保留在历史记录中。之后请在那里重新转录。",
     "serverNeededForDictationSignIn": "此电脑没有自己的语音模型，因此这次听写现在无法转录。请打开服务器设置并登录；录音保留在历史记录中，之后可在那里重新转录。",
     "serverNeededSignIn": "登录",
     "modelNoLongerSupportedTitle": "语音模型不再受支持",
     "modelNoLongerSupported": "DanyWhere 不再运行你选择的 {{models}}：部分模型系列和旧 .bin 格式的 Whisper 文件已不再受支持。请在“模型”中检查你的选择。",
     "serverNeededReason": {
       "noServer": "尚未设置服务器。",
+      "notHere": "为这台电脑选择的语音模型不在这台电脑上。请在“模型”中下载它，或选择其他模型。",
       "notSignedIn": "您尚未登录服务器：请重新登录。",
       "notUnlocked": "服务器不允许此账户进入：请使用受邀的账户登录，或向邀请您的人索取邀请。",
       "signInExpired": "您在服务器上的登录已过期：请重新登录。",
@@ -3666,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "已退出服务器登录",
+      "notHere": "语音模型不在这台电脑上",
       "signInExpired": "服务器登录已过期",
       "notUnlocked": "服务器未允许进入",
       "signInMisconfigured": "服务器登录设置不正确",

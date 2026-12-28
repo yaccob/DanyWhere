@@ -39,6 +39,7 @@ fn set(bindings: &[(&str, &str)]) -> Registered {
 
 fn target(bindings: &[(&str, &str)]) -> Target {
     Target {
+        how: Default::default(),
         wanted: set(bindings),
         frozen: Vec::new(),
         held: Vec::new(),

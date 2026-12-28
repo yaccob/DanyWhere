@@ -156,13 +156,13 @@ pub(in crate::workflow) fn bring_back(
 
 /// What the lists of `values` make in `settings` on `platform`.
 fn made(settings: &AppSettings, values: &ProfileValues, platform: KeyPlatform) -> Workflow {
-    from_lists(
+    let made = from_lists(
         values,
         settings.hold_threshold_ms,
         platform,
         settings.keyboard_implementation,
-    )
-    .workflow
+    );
+    whole(&made.workflow)
 }
 
 fn sha_of(settings: &AppSettings, values: &ProfileValues, platform: KeyPlatform) -> String {
@@ -256,7 +256,8 @@ fn every_layer_of_every_file_holds_the_workflow_its_lists_make_on_every_system_a
                 assert_eq!(settings.keyboard_implementation, library);
                 for (id, values) in layers(&settings) {
                     let case = format!("{version}, {id}, {platform:?}, {library:?}");
-                    let workflow = workflow_of(&values);
+                    // One a file has already stays as it is there.
+                    let workflow = whole(&workflow_of(&values));
                     assert_eq!(
                         body(&workflow),
                         made(&settings, &values, platform),
@@ -813,7 +814,7 @@ fn the_stored_workflow_runs_where_it_is_what_the_lists_make() {
                     runs(&values, settings.hold_threshold_ms, platform, library);
                 assert_eq!(source, Source::Stored, "{id} {platform:?} {library:?}");
                 let lists = from_lists(&values, settings.hold_threshold_ms, platform, library);
-                assert_eq!(made_now.workflow, lists.workflow);
+                assert_eq!(made_now.workflow, whole(&lists.workflow));
                 assert_eq!(made_now.origins, lists.origins);
                 // The other library's lists run, made for it.
                 let other = LIBRARIES

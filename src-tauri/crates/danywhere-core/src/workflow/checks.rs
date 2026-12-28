@@ -11,9 +11,7 @@
 //!   where a modifier that is down as part of a held key counts as down;
 //! - "time passed" only for a key that is down there and whose hold time
 //!   runs, never at rest ([`Problem::TimeWhereNoneRuns`]);
-//! - from every circle, with whatever keys can be down there, a way leads
-//!   to rest ([`Problem::NoWayToRest`]), and every circle is reached
-//!   ([`Problem::Unreachable`]);
+//! - every circle is reached ([`Problem::Unreachable`]);
 //! - each action only where what it needs is true ([`Problem::StepNeeds`]),
 //!   by the recording's phase, which every way into a circle has to agree
 //!   on ([`Problem::PhaseConflict`]), and no exit into rest, or another
@@ -28,6 +26,13 @@
 //!   command, event, action and piece rule this version knows.
 //!
 //! Hints:
+//! - from a circle, with keys that can be down there, no way leads to rest
+//!   ([`Problem::NoWayToRest`]), since a person may take every box away
+//!   (user, 2026-12-27): "Back to Rest" in the tray's menu leads out, out of
+//!   a recording Escape; and a hold time in a circle that is also reached
+//!   without its key down ([`Problem::TimeNotAlways`]). What is added or
+//!   changed is refused where it leaves no way to rest
+//!   (`super::edit::taken_away`);
 //! - a step's prompt the library doesn't hold (any more): the dictation is
 //!   post-processed without it, as today ([`Problem::UnknownPrompt`]);
 //! - a key this system doesn't register: the exit stays for another
@@ -52,9 +57,11 @@
 //! Keys are compared as the run compares them ([`super::keys`],
 //! [`super::walk`]), so what the checks let through never hangs.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
-use super::keys::readable;
+use super::happening::happening;
+use super::keys::{readable, same_key};
 use super::model::{
     Action, After, Exit, On, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
@@ -164,9 +171,14 @@ pub enum Problem {
     KeyTwice { circle: u32, exits: [String; 2] },
     /// The key the exit releases isn't down in its circle.
     ReleaseWithoutPress { exit: String },
-    /// "Time passed" at rest, or for a key that isn't down in its circle.
+    /// "Time passed" at rest, or for a key that is never down in its circle.
     TimeWhereNoneRuns { exit: String },
-    /// With keys that can be down in `circle`, no way leads back to rest.
+    /// "Time passed" for a key that may be up already in its circle, as
+    /// where the box of its release was taken away: it passes wherever the
+    /// key is down. A hint.
+    TimeNotAlways { exit: String },
+    /// With keys that can be down in `circle`, no way leads back to rest. A
+    /// hint.
     NoWayToRest { circle: u32 },
     /// No way leads from rest to `circle`.
     Unreachable { circle: u32 },
@@ -242,7 +254,7 @@ impl Problem {
         match self {
             Self::KeyTwice { .. } => "key-twice",
             Self::ReleaseWithoutPress { .. } => "release-without-press",
-            Self::TimeWhereNoneRuns { .. } => "time-where-none-runs",
+            Self::TimeWhereNoneRuns { .. } | Self::TimeNotAlways { .. } => "time-where-none-runs",
             Self::NoWayToRest { .. } => "no-way-to-rest",
             Self::Unreachable { .. } => "unreachable",
             Self::StepNeeds { .. } => "step-needs",
@@ -280,6 +292,8 @@ impl Problem {
                 need: Need::PassingKeys,
                 ..
             }
+            | Self::NoWayToRest { .. }
+            | Self::TimeNotAlways { .. }
             | Self::UnknownPrompt { .. }
             | Self::NotOnThisSystem { .. }
             | Self::InsertBeforePostProcess { .. }
@@ -481,22 +495,43 @@ pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
             problems.push(Problem::NoWayToRest { circle: nr });
         }
     }
+    // The walk knows no key any other key's exit took: where it finds none, the
+    // evaluator says whether there is one.
+    let can = OnceCell::new();
+    let happens = |exit: &Exit| {
+        let can = can.get_or_init(|| happening(workflow).unwrap_or_default());
+        can.contains(&exit.id)
+    };
     for exit in &workflow.exits {
         if !reached.contains(&exit.from) {
             continue;
         }
-        if exit.on == On::Release && !walk.released.contains(&exit.id) {
+        if exit.on == On::Release && !walk.released.contains(&exit.id) && !happens(exit) {
             problems.push(Problem::ReleaseWithoutPress {
                 exit: exit.id.clone(),
             });
         }
         if walk.time_without_key.contains(&exit.id) {
-            problems.push(Problem::TimeWhereNoneRuns {
-                exit: exit.id.clone(),
+            let id = exit.id.clone();
+            let passes = passes_somewhere(exit, walk) || exit.from != REST && happens(exit);
+            problems.push(if passes {
+                Problem::TimeNotAlways { exit: id }
+            } else {
+                Problem::TimeWhereNoneRuns { exit: id }
             });
         }
     }
     problems
+}
+
+/// Whether the hold time `exit` waits for runs in its circle on some way
+/// there.
+fn passes_somewhere(exit: &Exit, walk: &Walk) -> bool {
+    let keys = exit.keys.as_deref().unwrap_or_default();
+    exit.from != REST
+        && walk.states.iter().any(|state| {
+            state.circle == exit.from && state.timing().iter().any(|down| same_key(down, keys))
+        })
 }
 
 /// Where a recording is between two events.

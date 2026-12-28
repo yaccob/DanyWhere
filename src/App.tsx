@@ -53,6 +53,7 @@ import {
 import { useSetupScreens } from "./stores/setupScreensStore";
 import { commands, type ServerOffer } from "@/bindings";
 import { permissionsSatisfied } from "@/components/onboarding/permissionGate";
+import { modelOf } from "@/lib/modelChoice";
 import { deleteRetiredModel } from "@/lib/models/retired";
 import { NoticePanel } from "@/components/notices/NoticePanel";
 import { WorkflowGuard } from "./components/shared/WorkflowGuard";
@@ -213,7 +214,7 @@ function App() {
       if (hasCompletedOnboarding) {
         // Returning user - check if they need to grant permissions first
         const retiredModelId = await getMigrationModelId(
-          settingsResult.data.selected_model ?? "",
+          modelOf(settingsResult.data.selected_model ?? ""),
         );
         setMigrationModelId(retiredModelId);
         const guideDue =
@@ -295,7 +296,7 @@ function App() {
       console.info("Model migration: no old-format models on disk");
       return;
     }
-    const selected = settings?.selected_model;
+    const selected = modelOf(settings?.selected_model ?? "");
     setMigrationModelId(
       retired.find((m) => m.id === selected)?.id ?? retired[0].id,
     );

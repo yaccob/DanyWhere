@@ -6,6 +6,7 @@ import { AROUND_PLUS, plusPlace } from "./addPlace";
 import type { Meant } from "./belongingLines";
 import { drawnName } from "./circleNames";
 import { circleOf, type Chosen } from "./followPicture";
+import { warningPlaces } from "./withoutEnd";
 
 /** An event that is the "+"'s own: the picture under it is not dragged, the
  * focus stays where it is, and the circle one came from stays the one pointed
@@ -29,8 +30,10 @@ export const AddExitMark: React.FC<{
   takes: "all" | "circles" | "none";
   /** The parts at which it is shown, where they are circles. */
   at: (Meant | null)[];
+  /** The circles with a warning triangle, by their ids. */
+  warned?: ReadonlySet<number>;
   onAdd?: (circle: Chosen) => void;
-}> = ({ drawn, scale, from, takes, at, onAdd }) => {
+}> = ({ drawn, scale, from, takes, at, warned, onAdd }) => {
   const { t } = useTranslation();
   if (takes !== "all" || !onAdd) return null;
   const circles = new Set(
@@ -39,10 +42,11 @@ export const AddExitMark: React.FC<{
     ),
   );
   if (circles.size === 0) return null;
+  const marks = warned ? [...warningPlaces(drawn, warned).values()] : [];
   return (
     <div className="relative h-0 w-0">
       {[...circles].map((circle) => {
-        const { x, y, r } = plusPlace(drawn, circle, scale);
+        const { x, y, r } = plusPlace(drawn, circle, scale, marks);
         const label = t("settings.workflow.edit.addFrom", {
           circle: drawnName(circle.number, drawn, t, "from"),
         });
