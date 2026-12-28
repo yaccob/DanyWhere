@@ -901,7 +901,10 @@ mod tests {
             on: On::Press,
             keys: Some("f9".to_string()),
         }));
-        let end = ends.iter().find(|exit| exit.to == REST).unwrap();
+        let end = ends
+            .iter()
+            .find(|exit| crate::workflow::complete::testing::rests(&exits, exit.to))
+            .unwrap();
         let add =
             |from: Target, to: Target, steps: Vec<Step>, like: Option<&String>| Edit::AddExit {
                 from,

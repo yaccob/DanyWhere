@@ -46,6 +46,19 @@ impl Keys {
         self.main.is_some()
     }
 
+    /// Its modifiers by kind ([`kinds`]).
+    pub(super) fn modifiers(&self) -> u8 {
+        self.modifiers
+    }
+
+    /// Whether `pressed` is `self` with modifiers added that are among
+    /// `down`, those of the keys down from before; so is a modifier pressed
+    /// as a key of its own.
+    pub(super) fn is_with(&self, pressed: &Keys, down: u8) -> bool {
+        let added = pressed.modifiers & !self.modifiers;
+        self.main == pressed.main && self.modifiers & !pressed.modifiers == 0 && added & !down == 0
+    }
+
     /// Whether `self` and `other` are one key for a release and the hold
     /// time: the same main key, or, of modifiers only, the same kinds.
     pub(super) fn same_key(&self, other: &Keys) -> bool {

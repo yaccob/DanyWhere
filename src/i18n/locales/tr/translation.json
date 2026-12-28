@@ -2996,12 +2996,7 @@
         "finishText": "metin kaydını tamamla",
         "startInstruction": "talimat kaydını başlat",
         "finishInstruction": "talimat kaydını tamamla",
-        "textRuns": "metin kaydı sürüyor",
-        "instructionRuns": "talimat kaydı sürüyor",
         "postProcess": "son işle",
-        "postProcessWith": "“{{prompt}}” ile son işle",
-        "postProcessInstruction": "talimatla son işle",
-        "postProcessInstructionWith": "talimat ve “{{prompt}}” ile son işle",
         "withEarlier": "önceki diktelerle",
         "withoutEarlier": "önceki dikteler olmadan",
         "insert": "ekle",
@@ -3034,7 +3029,7 @@
         "larger": "Büyüt",
         "fit": "Genişliğe Sığdır",
         "percent": "%{{percent}}",
-        "help": "Taşımak için sürükle veya kaydır; Ctrl ve tekerlek, bir kıstırma, + ve − boyutu değiştirir; 0 genişliğe sığdırır."
+        "help": "Taşımak için sürükle veya kaydır; {{ctrl}} ve tekerlek, bir kıstırma, + ve − boyutu değiştirir; 0 genişliğe sığdırır."
       },
       "list": {
         "title": "Liste Olarak",
@@ -3146,7 +3141,6 @@
         "noKeyYet": "Henüz tuş seçilmedi",
         "noBackKeyYet": "Yeni durumdan beklemeye dönüş: henüz tuş seçilmedi",
         "backKey": "Yeni durumdan beklemeye dönüş: {{keys}} ile",
-        "backKeyTo": "Yeni durumdan {{circle}} dönüş: {{keys}} ile",
         "backDoes": "Dönüş yolunda şunu yapar",
         "event": "Olay",
         "newEvent": "Yeni çıkışın olayı",
@@ -3177,7 +3171,6 @@
         "addConfirm": "Ekle",
         "from": "Nereden",
         "does": "Yapar",
-        "doesNothing": "hiçbir şey",
         "command": "Komut",
         "commandOf": "{{circle}} komut",
         "commandIn": "{{circle}} {{command}}",
@@ -3210,11 +3203,6 @@
         "circleName": "Ad",
         "circleNameShown": "Diyagramda dairenin yanında, bu durum geçerli olduğu sürece de ekran katmanında ve DanyWhere simgesinde görünür. Ad yoksa numara görünür.",
         "circleNameInPicture": "Diyagramda dairenin yanında görünür.",
-        "endKey": "Bitiren tuş: {{keys}}",
-        "chooseEndKey": "Bitiş Tuşunu Seç",
-        "endsLike": "Şunun gibi biter",
-        "noOwnEnd": "Yeni bir dalın henüz kendi bitişi olamaz: tam olarak mevcut bitişlerden biri gibi biter. O bitişin adımlarını değiştirirsen burada da değişir.",
-        "thenBackTo": "Sonra dönülecek yer:",
         "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” yazamazsın.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
@@ -3522,10 +3510,70 @@
         "count_other": "{{count}} not"
       },
       "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
+      "deadEnd": {
+        "here": "Buradan hiçbir tuş beklemeye döndürmüyor.",
+        "fix": "Oraya götüren bir çıkış ekle.",
+        "missing": "Buradan bir çıkış eksik: {{state}}.",
+        "from": "Hiçbir tuş buradan beklemeye döndürmüyor: {{state}}.",
+        "fromSeveral_zero": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_one": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_two": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_few": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_many": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "fromSeveral_other": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
+        "inside": "DanyWhere şu anda burada: {{state}}. Tepsi menüsündeki “{{toRest}}” seni oradan çıkarır."
+      },
       "withoutEnd": {
         "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
         "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
         "note": "Uyarı üçgeniyle işaretli durumlarda hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
+      },
+      "possible": {
+        "events": {
+          "tap": "dokunma",
+          "press": "basma",
+          "time": "basılı tutma",
+          "release": "bırakma"
+        },
+        "eventIs": {
+          "tap": "Tuşa basıp hemen bırakmak.",
+          "press": "Yalnızca basma anı; tuşu basılı tutmak ile bırakmak farklı şeyler yapacaksa.",
+          "time": "Tuş, basılı tutma süresi dolana kadar basılı kalır.",
+          "release": "Tuş yeniden yukarı kalkar."
+        },
+        "whichKey": "Tuş",
+        "stillDown": "{{keys}} bu durumda zaten basılı; bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
+        "stillDownInstead": "“bırakma” seç",
+        "stillDownTaken": "{{keys}} bu durumda zaten basılı; bu tuşa yeniden basılamaz. Burada “bırakma” için de zaten bir kutu var.",
+        "openBox": "O Kutuyu Aç",
+        "taken": "{{keys}} için bu durumda zaten böyle bir kutu var. Başka bir tuş seç ya da o kutuyu değiştir.",
+        "restPress": "Bekleme ancak {{keys}} bırakılınca başlar. “dokunma” bırakmayı da içerir.",
+        "restPressInstead": "“dokunma” seç",
+        "restKeys": "Bekleme ancak {{keys}} de bırakılınca başlar. Çıkışı önce yeni bir duruma götür ve bırakmayı orada ekle.",
+        "restKeysInstead": "Yeni Bir Duruma Götür",
+        "tapped": "{{keys}} için basma ve bırakma birlikte eklenir.",
+        "newAfterTap": "{{keys}} tuşuna basılıp tuş bırakılınca geçerli olur. İkisi de onunla birlikte eklenir, dönüş yolu da.",
+        "newState": "Dönüş yolu onunla birlikte eklenir. Diğer çıkışları sonra yeni durumun dairesinde eklersin.",
+        "needsRelease": "{{keys}} basılı olduğu sürece geçerlidir. Bırakılınca ne olacağını hemen ardından belirlersin.",
+        "leftBy": "Çıkış: {{keys}} tuşuna dokun",
+        "endedBy": "Bitiriş: {{keys}} tuşuna dokun",
+        "thenText": "Sonra",
+        "backTo": "Dönüş:",
+        "textOnlyHistory": "yalnızca geçmişe",
+        "earlier": "önceki diktelerle",
+        "asThere": "{{circle}} “{{exit}}” için olduğu gibi",
+        "nameHere": "Bu durumun adı",
+        "severalNumbers": "Şema bu durumu, orada hangi tuşların basılı olduğuna göre birden çok kez gösterir.",
+        "nameWaits": "Henüz kaydedilmedi: alandan çık ya da Enter tuşuna bas.",
+        "nameStored": "Ad kaydedildi.",
+        "rest": "Bekleme",
+        "quoted": "“{{text}}”",
+        "removedWith": "Kaydedildi. Artık gerçekleşemeyecek olanlar da gitti: {{exits}}. “Geri Al” onları geri getirir.",
+        "refused": {
+          "keyStillDown": "Kaydedilmedi: {{keys}} o durumda zaten basılı; orada bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
+          "keyAlreadyHeld": "Kaydedilmedi: {{keys}} için basılı tutma süresi o durumda çoktan doldu. Orada yalnızca bırakılabilir.",
+          "restWithKeyDown": "Kaydedilmedi: bekleme ancak {{keys}} bırakılınca başlar. Çıkışı önce tuşun bırakıldığı bir duruma götür."
+        }
       },
       "addHere": {
         "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir çıkış, yani bir tuş ve yaptığı işi ekler."

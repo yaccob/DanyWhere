@@ -74,42 +74,74 @@ pub fn anew(workflow: &Workflow) -> Workflow {
 
 /// Whether a workflow is completed as it is read ([`WHEN_READ`]).
 pub fn switched_on() -> bool {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     if testing::is_on() {
         return true;
     }
     WHEN_READ
 }
 
-/// The switch on for one test.
-#[cfg(test)]
+/// The switch on for one test, or for all of them.
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) mod testing {
     use std::cell::Cell;
 
-    thread_local!(static ON: Cell<bool> = const { Cell::new(false) });
+    thread_local!(static ON: Cell<Option<bool>> = const { Cell::new(None) });
+
+    /// Set, every test runs as with the switch on: how the tests are held to
+    /// both ([`super::WHEN_READ`]).
+    const EVERY_TEST: &str = "DANYWHERE_TEST_COMPLETE_WORKFLOWS";
 
     pub(super) fn is_on() -> bool {
-        ON.get()
+        static EVERY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let every = || *EVERY.get_or_init(|| std::env::var_os(EVERY_TEST).is_some());
+        ON.get().unwrap_or_else(every)
     }
 
     /// Why `workflow` stays as it was, if it does.
+    #[cfg(test)]
     pub(crate) fn stays(workflow: &super::Workflow) -> Option<String> {
         let kept = super::completed(workflow).err()?;
         Some(format!("{kept:?}"))
     }
 
+    /// Whether `circle` is rest for a test that looks for what leads there:
+    /// rest itself, or a circle that only waits for the keys still down to go
+    /// up before it. So a test finds an end in a complete workflow and in an
+    /// older one alike.
+    #[cfg(test)]
+    pub(crate) fn rests(exits: &[super::Exit], circle: u32) -> bool {
+        let mut out = exits.iter().filter(|exit| exit.from == circle).peekable();
+        circle == super::REST
+            || out.peek().is_some()
+                && out.all(|exit| {
+                    exit.on == super::On::Release && exit.steps.is_empty() && rests(exits, exit.to)
+                })
+    }
+
     /// Runs `check` on this thread as it is with the switch on.
-    pub(crate) fn switched_on(check: impl FnOnce()) {
-        // Off again after a test that panics, too.
-        struct Off;
-        impl Drop for Off {
+    #[cfg(test)]
+    pub(crate) fn switched_on<T>(check: impl FnOnce() -> T) -> T {
+        switched(true, check)
+    }
+
+    /// Runs `check` on this thread as it is with the switch off.
+    #[cfg(test)]
+    pub(crate) fn switched_off<T>(check: impl FnOnce() -> T) -> T {
+        switched(false, check)
+    }
+
+    #[cfg(test)]
+    fn switched<T>(on: bool, check: impl FnOnce() -> T) -> T {
+        // As it was again after a test that panics, too.
+        struct Was(Option<bool>);
+        impl Drop for Was {
             fn drop(&mut self) {
-                ON.set(false);
+                ON.set(self.0);
             }
         }
-        let _off = Off;
-        ON.set(true);
-        check();
+        let _was = Was(ON.replace(Some(on)));
+        check()
     }
 }
 
@@ -501,6 +533,8 @@ impl Ids {
         format!("x{}", self.last)
     }
 }
+
+pub(super) mod changing;
 
 #[cfg(test)]
 mod tests;
