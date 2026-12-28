@@ -190,12 +190,13 @@ fn changed_by_a_person(
     (there, back): (String, String),
 ) -> bool {
     let stored = of_layer(settings, layer).expect("a workflow");
-    let end = Workflow::from_json(stored)
-        .unwrap()
-        .exits
-        .into_iter()
-        .find(|exit| exit.from != REST && exit.to == REST && exit.on == On::Press)
-        .expect("an end");
+    let exits = Workflow::from_json(stored).unwrap().exits;
+    let mut ends = exits.iter().filter(|exit| {
+        exit.from != REST
+            && exit.on == On::Press
+            && crate::workflow::complete::testing::rests(&exits, exit.to)
+    });
+    let end = ends.next().expect("an end").clone();
     let edits = vec![
         Edit::AddExit {
             from: Target::Circle(REST),

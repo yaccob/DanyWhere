@@ -1,4 +1,4 @@
-import React, { useId } from "react";
+import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEditing } from "@/bindings";
 import { useDraft } from "@/hooks/useDraft";
@@ -24,6 +24,9 @@ export const CircleNameField: React.FC<{
   const stored = names.find((name) => name !== null) ?? "";
   const { draft, type, put, back, isTyped } = useDraft(stored, editing);
 
+  /** Whether the text shown was stored since the field opened. */
+  const [isStored, setStored] = useState(false);
+
   const store = () => {
     if (!isTyped()) return;
     const name = draft.trim();
@@ -43,11 +46,12 @@ export const CircleNameField: React.FC<{
     ).then((done) => {
       // Not stored, the field shows what is.
       if (!done) back();
+      setStored(done);
     });
   };
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id}>{t("settings.workflow.edit.circleName")}</label>
+      <label htmlFor={id}>{t("settings.workflow.possible.nameHere")}</label>
       <Input
         id={id}
         variant="compact"
@@ -55,7 +59,10 @@ export const CircleNameField: React.FC<{
         aria-describedby={`${id}-where`}
         maxLength={CIRCLE_NAME_MAX}
         value={draft}
-        onChange={(event) => type(event.target.value)}
+        onChange={(event) => {
+          type(event.target.value);
+          setStored(false);
+        }}
         onBlur={store}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.nativeEvent.isComposing) store();
@@ -67,6 +74,11 @@ export const CircleNameField: React.FC<{
             ? "settings.workflow.edit.circleNameShown"
             : "settings.workflow.edit.circleNameInPicture",
         )}
+      </p>
+      <p role="status" className="text-xs text-ink-2">
+        {draft.trim() !== stored
+          ? t("settings.workflow.possible.nameWaits")
+          : isStored && t("settings.workflow.possible.nameStored")}
       </p>
     </div>
   );

@@ -48,6 +48,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+pub mod by_state;
+
 use super::kept::Kept;
 use super::keys::{kinds, readable, same_key, with_held_modifiers as is_with};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
@@ -564,7 +566,7 @@ pub fn recording_bindings_of(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<ShortcutBinding> {
-    let has_states = super::without_recording(&made.workflow).len() > 1;
+    let has_states = super::states::has_states(&made.workflow);
     let mut at_rest: Vec<String> = registered_at_rest(values, made, platform, library)
         .into_iter()
         .map(|binding| binding.current_binding)
@@ -717,7 +719,7 @@ pub(super) fn ends_never_heard(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Vec<(&str, &str)> {
-    if platform != KeyPlatform::Linux || super::without_recording(&made.workflow).len() > 1 {
+    if platform != KeyPlatform::Linux || super::states::has_states(&made.workflow) {
         return Vec::new();
     }
     let at_rest = |exit: &Exit, keys: &str| {
@@ -1156,6 +1158,21 @@ fn keys_of(binding: &ShortcutBinding) -> String {
     binding.current_binding.trim().to_lowercase()
 }
 
+/// Where a workflow is, for whoever registers its keys.
+#[derive(Debug, Clone, Copy)]
+pub enum At<'a> {
+    /// The circle without a recording it is in.
+    Circle(u32),
+    /// The state the run by the rules is in, by what it needs registered.
+    State(&'a by_state::KeysNow),
+}
+
+impl From<u32> for At<'_> {
+    fn from(circle: u32) -> Self {
+        Self::Circle(circle)
+    }
+}
+
 /// Every binding the app registers, by its id, while `kept` is the workflow
 /// of the keys of `settings`: all along `starting`, the bindings the
 /// keyboard library registers at its start (the whole app's shortcuts and
@@ -1173,15 +1190,26 @@ fn keys_of(binding: &ShortcutBinding) -> String {
 /// (`transcription_coordinator::Standing`): in another than rest exactly
 /// that circle's keys are registered beside the whole app's shortcuts
 /// ([`in_state`]). During a recording it doesn't matter.
-pub fn registered_now(
+///
+/// Where the run by the rules decides, `at` has the list of what is
+/// registered in the state it is in ([`by_state`]), and that alone holds.
+pub fn registered_now<'a>(
     mut starting: Vec<ShortcutBinding>,
     settings: &AppSettings,
     recording: bool,
-    circle: u32,
+    at: impl Into<At<'a>>,
     platform: KeyPlatform,
     library: KeyboardImplementation,
     kept: &Kept,
 ) -> BTreeMap<String, ShortcutBinding> {
+    let circle = match at.into() {
+        At::Circle(circle) => circle,
+        At::State(now) => {
+            return by_state::registered(
+                starting, settings, recording, now, platform, library, kept,
+            )
+        }
+    };
     let values = ProfileValues::from_settings(settings);
     let in_a_state = kept.runs && !recording && circle != REST;
     if in_a_state {
