@@ -49,8 +49,14 @@ impl ByRules {
         let waiting = matches!(self.orders.recorder(), Recorder::Waits(_));
         let (_, release) = waits.next()?;
         Some(match release {
-            Waits::No if same => Again::Anew,
-            // Its release would change nothing of the recording.
+            // The instruction key, with whichever modifiers.
+            Waits::No if same || !ready.ends_somewhere(keys) => Again::Anew,
+            // Its release would change nothing of the recording, but the press
+            // ends it: not before that key is up again, since whatever is said
+            // meanwhile belongs to it.
+            Waits::Short if !same && !waiting && ready.ends_after(&self.place, down, keys) => {
+                Again::AtItsRelease
+            }
             Waits::Short if !same => Again::ReleaseFirst { after_ms },
             Waits::Short => {
                 let counts = match waiting {
@@ -64,43 +70,28 @@ impl ByRules {
                 }
             }
             Waits::Long if same => Again::HeldOn,
-            Waits::No | Waits::Long => self.another_on_it(ready, down, keys, waiting),
+            Waits::No | Waits::Long => self.another_on_it(ready, keys, waiting),
         })
     }
 
-    /// What a press of `keys` means, another combination on the main key of
-    /// `down`, which holds the recording. The coordinator takes it one way in a
-    /// workflow with states between recordings, where every key goes through
-    /// the run, and another in one without; and one way in a dictation that
-    /// waited for the one before, whose key it only remembered.
-    fn another_on_it(&self, ready: &Ready, down: &Down, keys: &str, waiting: bool) -> Again {
-        let states = ready.kept.has_states();
+    /// What a press of `keys` means, another combination on the main key of a
+    /// key that holds the recording: it does nothing, and its release does what
+    /// the lost one would have done. Of a recording that waited for the one
+    /// before the coordinator only remembers the key, and there only what ends
+    /// a recording does, or a key held.
+    fn another_on_it(&self, ready: &Ready, keys: &str, waiting: bool) -> Again {
         if waiting {
             return Again::PassedOver;
         }
-        let drawn = ready.ends_without(&self.place, down, keys);
-        if self.held_since_it_waited {
-            return match states && !self.reports.was_passed_over(keys) {
-                true => Again::PassedOverIfTapped {
-                    hold_ms: ready.whole.workflow.hold_ms,
-                },
-                false if drawn => Again::Instead,
-                false if ready.ends_somewhere(keys) => Again::HeldOn,
-                false => Again::PassedOver,
-            };
+        if !self.held_since_it_waited || ready.ends_somewhere(keys) {
+            return Again::HeldOn;
         }
-        // An end shortcut that starts nothing has its own way there.
-        match drawn && !states && ready.only_in_a_recording(keys) {
-            true => Again::Instead,
-            false => Again::HeldOn,
+        match ready.kept.has_states() {
+            true => Again::PassedOverIfTapped {
+                hold_ms: ready.whole.workflow.hold_ms,
+            },
+            false => Again::PassedOver,
         }
-    }
-
-    /// The key of `keys` is up, whatever its release would have done.
-    pub(super) fn is_gone(&mut self, keys: &str) {
-        let mut place = self.place.clone();
-        place.down.retain(|down| !same_key(&down.reported, keys));
-        self.stands_at(place);
     }
 
     /// The hold time of `keys`, still down, counts from `at_ms`: where it
@@ -166,12 +157,10 @@ impl Ready {
         })
     }
 
-    /// Whether a press of `keys` ends the recording at `place` if `down` isn't
-    /// down.
-    fn ends_without(&self, place: &Place, down: &Down, keys: &str) -> bool {
-        let mut place = place.clone();
-        place.down.retain(|one| one.reported != down.reported);
-        let exit = self.evaluator.pressed_exit(&place, keys, |_| false);
+    /// Whether a press of `keys` ends the recording once `down` is up.
+    fn ends_after(&self, place: &Place, down: &Down, keys: &str) -> bool {
+        let after = self.evaluator.let_go(place, &down.reported);
+        let exit = self.evaluator.pressed_exit(&after, keys, |_| false);
         exit.is_some_and(|exit| {
             let mut steps = exit.steps.iter();
             steps.any(|step| step.action == Action::StopRecording)
