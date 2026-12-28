@@ -8,7 +8,12 @@
 // comes from the defaults' then.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { act, cleanup, screen, within } from "@testing-library/react";
-import type { FollowsNow, PlannedChange, PostProcessMode, ReplacedWorkflows } from "@/bindings";
+import type {
+  FollowsNow,
+  PlannedChange,
+  PostProcessMode,
+  ReplacedWorkflows,
+} from "@/bindings";
 import { commands } from "@/bindings";
 import { ProfileOverview } from "@/components/settings/profiles/ProfileOverview";
 import { ProfileScopedPage } from "@/components/settings/profiles/ProfileScopedPage";

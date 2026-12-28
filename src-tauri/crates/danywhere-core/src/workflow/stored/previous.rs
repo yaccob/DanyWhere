@@ -595,18 +595,34 @@ impl LayerChange<'_> {
         replaced && by_lists && whose::in_place_of_drawn(&left.state, &layer.before)
     }
 
+    /// The layer's workflow in `settings` without its keys.
+    fn but_the_keys(&self, settings: &AppSettings) -> Option<Value> {
+        let stored = of_layer(settings, self.id)?;
+        let mut workflow = bare(&Workflow::from_json(stored).ok()?);
+        for exit in &mut workflow.exits {
+            exit.keys = None;
+            for step in &mut exit.steps {
+                if step.action == crate::workflow::Action::PassKey {
+                    step.key = None;
+                }
+            }
+        }
+        Some(workflow.to_json())
+    }
+
     /// Keeps `left` where a change elsewhere took it away: once, as the
     /// person left it. What DanyWhere makes of it with each further change
     /// elsewhere isn't kept, so it takes no other state's place, nor is a
-    /// workflow a person changed that such a change carries along, its keys
-    /// renamed ([`super::keep_changed`]).
+    /// workflow a person changed whose keys alone such a change renames
+    /// ([`super::keep_changed`]); one it changes otherwise is kept once too.
     fn keep_from_elsewhere(&self, layer: &mut KeptLayer, left: Left) -> (Whose, bool) {
         let whose = left.state.whose.unwrap_or(Whose::Chosen);
         let changed = |settings: &AppSettings| {
             holds_own(settings, self.id)
                 && of_layer(settings, self.id).is_some_and(|stored| !lossless(stored))
         };
-        if changed(self.before) && changed(self.now) {
+        let both = changed(self.before) && changed(self.now);
+        if both && self.but_the_keys(self.before) == self.but_the_keys(self.now) {
             return (whose, left.made_anew);
         }
         let first = layer.before.first();
@@ -627,6 +643,9 @@ impl LayerChange<'_> {
             whose::keep_few(&mut layer.before);
         }
         match back {
+            // Still theirs, with what the change elsewhere says in it.
+            None if both => (whose, true),
+            Some(whose) if both => (whose, false),
             // One a person changed is gone, and what came in its place is
             // DanyWhere's, also where it is what they had before that one.
             _ if changed(self.before) => (Whose::Chosen, true),
