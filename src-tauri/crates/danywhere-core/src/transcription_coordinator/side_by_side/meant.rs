@@ -97,7 +97,7 @@ pub(super) const MEANT: [Meant; 18] = [
     },
     Meant {
         nr: "15",
-        name: "a key still down after a cancel",
+        name: "a key still down after a cancel, or after the end by another",
         today: "it is the app's in front again at once, where the workflow has no use for it",
         then: "it stays taken until it goes up, so that its release is heard",
     },
@@ -472,6 +472,14 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
         }
         if waits {
             waits_at.push(nr);
+        }
+        let mut over = of_event(nr).flat_map(|moment| &moment.seen);
+        if !down.is_empty() && over.any(|one| matches!(one, Seen::Ends(_))) {
+            let up = events[nr..].iter().rposition(|event| {
+                matches!(&event.what, What::Release(keys) if down.iter().any(|(one, _)| one == keys))
+            });
+            let until = up.map_or(end, |after| nr + after + 1);
+            add("15", Some(Of::Keys), nr..until);
         }
         let ended = of_event(nr).flat_map(|moment| &moment.seen);
         at_work += ended.filter(|one| matches!(one, Seen::Ends(_))).count();
