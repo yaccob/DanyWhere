@@ -469,8 +469,18 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 }
                 if let Some(at) = down.iter().rposition(|(one, _)| one == keys) {
                     let (_, pressed) = down.remove(at);
-                    let theirs = |moment: &Moment| moment.seen.contains(&Seen::ToApp(keys.clone()));
-                    if of_event(pressed).any(theirs) {
+                    // Its press did nothing, whoever had it, and a box waits
+                    // for its release.
+                    let theirs = Seen::ToApp(keys.clone());
+                    let mut seen = of_event(pressed).flat_map(|moment| &moment.seen);
+                    let of = workflow(setup, layer);
+                    let mut exits = of.made.workflow.exits.iter();
+                    let waits = exits.any(|exit| {
+                        let own = exit.keys.as_deref();
+                        exit.on == On::Release
+                            && own.is_some_and(|one| main_key(one) == main_key(keys))
+                    });
+                    if waits && seen.all(|one| *one == theirs) {
                         add("8", None, nr..nr + 1);
                     }
                 }
