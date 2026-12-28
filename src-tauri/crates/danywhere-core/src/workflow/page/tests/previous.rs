@@ -1380,3 +1380,65 @@ fn a_change_taken_back_keeps_a_name_given_to_an_end_since() {
 }
 
 mod following;
+
+/// The numbers the picture calls the states of `scope`'s workflow by, each
+/// with its circle and the keys down in it.
+fn numbers_shown(memory: &MemoryFile, scope: &Scope) -> Vec<(u32, Vec<String>, u32)> {
+    let settings = crate::settings::load(memory);
+    let view = crate::workflow::view::view(&settings, scope, platform(), false).unwrap();
+    let states = view.diagram.states.into_iter();
+    states
+        .map(|state| {
+            let number = state.number.unwrap_or(state.circle);
+            (state.circle, state.held, number)
+        })
+        .collect()
+}
+
+/// The release out of state 1 taken away draws that state twice, and the
+/// workflow notes which has the number: the state before a further change has
+/// it, once it is brought back after a restart, by its undo as well.
+#[test]
+fn a_state_brought_back_has_the_numbers_it_was_shown_with() {
+    let check = || {
+        for scope in [Scope::Defaults, profile_scope()] {
+            let memory = memory_as_stored();
+            let settings = crate::settings::load(&memory);
+            let workflow = values_of(&settings, &scope).unwrap().workflow.unwrap();
+            let exits = workflow["exits"].as_array().unwrap();
+            let release = exits
+                .iter()
+                .find(|exit| exit["on"] == "release" && exit["from"] == 1)
+                .unwrap();
+            let first = numbers_shown(&memory, &scope);
+            let change = json!({ "op": "remove_exit", "exit": release["id"] });
+            let undo = edited(&memory, &scope, change).undo.unwrap();
+            let shown = numbers_shown(&memory, &scope);
+            assert!(shown.len() > 1 && shown[1] == first[1], "{shown:?}");
+            assert!(shown.iter().filter(|state| state.0 == 1).count() > 1);
+            let memory = restarted(&memory);
+            assert_eq!(numbers_shown(&memory, &scope), shown);
+            started_over(&memory, &scope);
+            assert_ne!(numbers_shown(&memory, &scope), shown);
+            let memory = restarted(&memory);
+            brought_back(&memory, &scope).unwrap();
+            let memory = restarted(&memory);
+            assert_eq!(numbers_shown(&memory, &scope), shown);
+            edited(&memory, &scope, undo);
+            assert_eq!(numbers_shown(&memory, &scope), first);
+        }
+    };
+    crate::workflow::complete::testing::switched_on(check);
+    crate::workflow::complete::testing::switched_off(check);
+}
+
+/// Settings of a new installation with one profile, as they are stored.
+fn memory_as_stored() -> MemoryFile {
+    let mut settings = crate::settings::load(&MemoryFile::default());
+    let mut profile = crate::profiles::profile_for_test(&settings, PROFILE, "Work", |_| {});
+    profile.own.clear();
+    settings.profiles.push(profile);
+    let memory = MemoryFile::holding(serde_json::to_value(&settings).unwrap());
+    let _ = crate::settings::load(&memory);
+    memory
+}

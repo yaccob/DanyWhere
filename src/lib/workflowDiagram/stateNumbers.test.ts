@@ -13,32 +13,15 @@ import { stateNumbers } from "./stateNumbers";
 import { completeWorkflows } from "./testdata/completeViews";
 import { testViews, systemOf } from "./testdata/pictures";
 
-const state = (id: number, circles: number[], held: string[] = []) => ({
-  id,
-  circles,
-  held,
-});
+const state = (id: number, called: number[]) => ({ id, called });
 const numbers = (...states: ReturnType<typeof state>[]) =>
   [...stateNumbers(states, 0)!].sort(([a], [b]) => a - b).map(([, n]) => n);
 
+// Drawn for several: the lowest. Rest is 0, whatever it stands for.
 assert.deepEqual(
-  numbers(state(0, [0]), state(1, [7]), state(2, [3])),
-  [0, 7, 3],
+  numbers(state(0, [0, 9]), state(1, [7]), state(2, [6, 2])),
+  [0, 7, 2],
 );
-// Drawn for several: the lowest. More than once: the one with the fewest keys
-// down has the number, the others count on, in no order of the picture's.
-assert.deepEqual(
-  numbers(
-    state(0, [0, 9]),
-    state(1, [4], ["b"]),
-    state(2, [6, 2]),
-    state(3, [4]),
-    state(4, [4], ["a"]),
-  ),
-  [0, 11, 2, 4, 10],
-);
-// A state that shows rest's circle otherwise is not rest.
-assert.deepEqual(numbers(state(0, [0]), state(1, [0], ["a"])), [0, 1]);
 // A pattern has no circles: the layout numbers it.
 assert.equal(stateNumbers([state(0, []), state(1, [])], 0), null);
 
@@ -94,6 +77,30 @@ assert.deepEqual(
   (await drawn(added)).slice(before.length).map(([number]) => number),
   [15, 16],
 );
+
+// The key down in a state let go of without a box for it draws the state a
+// second time, under the number the core gives that (`numbers/drawn.rs`).
+const twice = structuredClone(view);
+const [, one] = twice.diagram.states;
+const again = twice.diagram.states.length;
+twice.diagram.states.push({
+  circle: one.circle,
+  number: 40,
+  held: [],
+  main_keys: [],
+});
+const letGo = twice.diagram.transitions.find(
+  ({ from, on }) => from === 1 && on === "release",
+)!;
+twice.diagram.transitions.push({ ...way(again, "press", null) });
+Object.assign(letGo, { to: again, exit: null, steps: [] });
+const both = (await drawn(twice)).filter(([, circles]) =>
+  (circles as number[]).includes(one.circle),
+);
+assert.deepEqual(both, [
+  [one.circle, [one.circle], one.held],
+  [40, [one.circle], []],
+]);
 
 // The room between two circles, in every picture of the tests.
 let least = Infinity;

@@ -62,6 +62,8 @@ export interface DrawState {
   number?: number;
   /** The workflow's circle it shows, for a page that changes it. */
   circle?: number;
+  /** The number the core calls it by, where that isn't its circle's. */
+  called?: number;
   /** The name a person gave it, below the circle; the circles without one
    * are drawn as if there were no names. */
   name?: string;
@@ -428,6 +430,8 @@ export interface Merged {
     name?: string;
     /** The workflow's circles of the states merged into it. */
     circles: number[];
+    /** The numbers the core calls those states by. */
+    called: number[];
     /** Nothing leads to any of them. */
     dead: boolean;
   }[];
@@ -450,6 +454,7 @@ export function mergedGraph(
     number: graph.states[s].number,
     name: graph.states[s].name,
     circles: [] as number[],
+    called: [] as number[],
     dead: !!graph.states[s].dead,
   }));
   const allBoxes: Box[] = graph.trans
@@ -534,7 +539,8 @@ export function mergedGraph(
   // and the exits each box stands for, its merged states' too.
   for (const s of allStates) {
     const kept = keep.find((k) => k.id === rep.get(block.get(s.id)!))!;
-    const circle = graph.states[order[s.id]].circle;
+    const { circle, called = circle } = graph.states[order[s.id]];
+    if (called !== undefined) kept.called.push(called);
     if (circle !== undefined && !kept.circles.includes(circle))
       kept.circles.push(circle);
   }

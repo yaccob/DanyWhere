@@ -24,6 +24,7 @@ use crate::workflow::down::{named, names, Down};
 use crate::workflow::edit::{keep_origins_of_its_exits, Edit, Edited, Target, Told};
 use crate::workflow::keys::{normalized, same_key};
 use crate::workflow::model::{Exit, On, Workflow, REST};
+use crate::workflow::numbers::drawn::beside_circles;
 
 /// A circle that waits, as it was before the change.
 struct Waits {
@@ -142,9 +143,11 @@ impl Older {
             }
         }
         let mut free = older.free_circles();
+        let shown = beside_circles(&self.was);
         for circle in circles {
             if !numbers.contains_key(&circle) {
-                let taken: Vec<u32> = numbers.values().copied().collect();
+                let mut taken: Vec<u32> = numbers.values().copied().collect();
+                taken.extend(&shown);
                 let number = free.by_ref().find(|number| !taken.contains(number));
                 numbers.insert(circle, number.unwrap_or(circle));
             }
@@ -221,7 +224,8 @@ pub fn waits(workflow: &Workflow) -> Vec<u32> {
     those_that_wait(workflow, BTreeSet::new())
 }
 
-fn puts_back(edit: &Edit) -> bool {
+/// Whether `edit` is an undo, or holds one.
+pub(in crate::workflow) fn puts_back(edit: &Edit) -> bool {
     match edit {
         Edit::Replace { .. } => true,
         Edit::Several { edits } => edits.iter().any(puts_back),

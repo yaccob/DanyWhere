@@ -4713,16 +4713,21 @@
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         },
-        { "circle": 1, "held": ["ctrl+alt+space"], "main_keys": ["space"] },
-        { "circle": 7, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        {
+          "circle": 1,
+          "held": ["ctrl+alt+space"],
+          "main_keys": ["space"],
+          "number": 7
+        },
+        { "circle": 8, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
           "circle": 4,
           "held": ["ctrl+alt+shift+space"],
           "main_keys": ["space"]
         },
         { "circle": 1, "held": [], "main_keys": [] },
-        { "circle": 8, "held": [], "main_keys": [] },
-        { "circle": 9, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
+        { "circle": 9, "held": [], "main_keys": [] },
+        { "circle": 10, "held": ["ctrl+shift+i"], "main_keys": ["i"] },
         {
           "circle": 3,
           "held": ["ctrl+alt+shift+space"],

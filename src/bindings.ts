@@ -10958,6 +10958,11 @@ export type WorkflowPrompt = { id: string; name: string }
  */
 export type WorkflowState = { circle: number; 
 /**
+ * The number it is called by, where that isn't its circle's
+ * (`numbers/drawn.rs`).
+ */
+number?: number | null; 
+/**
  * The keys down, as the workflow names them, in their order.
  */
 held: string[]; 
