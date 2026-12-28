@@ -93,13 +93,16 @@ fn on(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence {
 /// over with, none where it still runs.
 type Came = Vec<(usize, Option<(usize, &'static str)>)>;
 
-fn came_of(moments: &[Moment]) -> Came {
+fn came_of(events: &[Event], moments: &[Moment]) -> Came {
     let mut came = Came::new();
+    // Of two events at one moment the first.
+    let first = |nr: usize| events.partition_point(|event| event.at < events[nr].at);
     for moment in moments {
+        let nr = first(moment.event);
         for seen in &moment.seen {
             let over = match seen {
                 Seen::Begins(_) => {
-                    came.push((moment.event, None));
+                    came.push((nr, None));
                     continue;
                 }
                 Seen::Ends(_) => "ends",
@@ -107,7 +110,7 @@ fn came_of(moments: &[Moment]) -> Came {
                 _ => continue,
             };
             if let Some((_, open @ None)) = came.last_mut() {
-                *open = Some((moment.event, over));
+                *open = Some((nr, over));
             }
         }
     }
@@ -131,7 +134,7 @@ fn came_of(moments: &[Moment]) -> Came {
 fn wrong(sequence: &Sequence) -> Option<String> {
     let events = &sequence.events;
     let (today, new) = (played::<Today>(sequence), played::<New>(sequence));
-    let (was, is) = (came_of(&today), came_of(&new));
+    let (was, is) = (came_of(events, &today), came_of(events, &new));
     let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
     let lost = events.iter().find_map(|event| match &event.what {
         What::ReleaseLost(keys) => Some(main(keys)),
@@ -149,10 +152,22 @@ fn wrong(sequence: &Sequence) -> Option<String> {
         && was.iter().zip(&is).all(|((began, was), (begins, is))| {
             let held = lost.is_some() && presses(*began);
             let later = |nr: usize| was.is_some_and(|(was, _)| nr == was + 1);
+            // Today a recording held for long is dropped where another start key
+            // comes with the release that ends it, and what was said is lost.
+            let kept = |nr: usize, over: &str| *was == Some((nr, "is dropped")) && over == "ends";
+            // Of a recording that waited for the one before, today only the
+            // second press of an end key on that main key ends it.
+            let by_an_end_key = |nr: usize| {
+                let before = was.is_none_or(|(was, _)| nr < was);
+                before && matches!(&events[nr].what, What::Release(keys) if keys.contains("shift+"))
+            };
             began == begins
                 && (was == is
                     || is.is_some_and(|(nr, over)| {
-                        over == "ends" && lets_go(nr) && (held || later(nr))
+                        kept(nr, over)
+                            || over == "ends"
+                                && lets_go(nr)
+                                && (held || later(nr) || by_an_end_key(nr))
                     }))
         });
     // An end key's release lost, and that very key starts as well.
@@ -288,6 +303,121 @@ fn every_one(
     }
 }
 
+/// Keys pressed within the time a release waits, or together with one that is
+/// told late.
+const FAST: [(&str, &str); 14] = [
+    ("the start key twice within ten milliseconds, and held", "0 press f2, 700 release f2, 750 press ctrl+f1, 880 release ctrl+f1, 890 press ctrl+f1, 1490 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished"),
+    ("the start key twice within ten milliseconds", "0 press f2, 700 release f2, 750 press ctrl+f1, 880 release ctrl+f1, 890 press ctrl+f1, 950 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished"),
+    ("the start key with the release that ends the instruction", "0 press f1, 700 press f3, 760 release f3, 1000 release f1, 1000 press ctrl+f1, 1400 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished, 3500 finished"),
+    ("the start key with the release that ends the text", "0 press f1, 1000 release f1, 1000 press ctrl+f1, 1400 release ctrl+f1, 2000 press shift+f2, 2060 release shift+f2, 3000 finished, 3500 finished"),
+    ("the key that switches with the release of a start that waits", "0 press f1, 700 release f1, 1000 press f1, 1350 release f1, 1350 press alt+f1, 1700 release alt+f1, 2200 press shift+f2, 2260 release shift+f2, 3000 finished, 3300 press f2, 4000 release f2, 4300 finished"),
+    ("the start key told late, and at once again", "0 press f2, 700 release f2, 1000 press ctrl+f1, 1080 release ctrl+f1, 1080 press ctrl+f1, 1140 release ctrl+f1, 1500 press shift+f1, 1560 release shift+f1, 3000 finished, 3500 finished"),
+    ("the start key right after the release that ends the instruction", "0 press f2, 700 press f3, 760 release f3, 1000 release f2, 1020 press ctrl+f1, 1040 release ctrl+f1, 1500 press shift+f2, 1560 release shift+f2, 2500 finished, 3000 finished"),
+    ("the start key right after the release that ends the text", "0 press f2, 700 release f2, 720 press ctrl+f1, 740 release ctrl+f1, 1500 press shift+f1, 1560 release shift+f1, 2500 finished, 3000 finished"),
+    ("the start key right after a tap", "0 press f2, 60 release f2, 80 press ctrl+f1, 140 release ctrl+f1, 1500 press shift+f1, 1560 release shift+f1, 2500 finished"),
+    ("a hold key tapped at work", "0 press f2, 700 release f2, 1000 press f2, 1060 release f2, 1080 finished, 3000 finished"),
+    ("the hold key bounces after the instruction key", "0 press f2, 700 press f3, 760 release f3, 1000 release f2, 1020 press f2, 1800 release f2, 2500 finished"),
+    ("a start taken back with a key the end let go of", "0 press ctrl+f1, 700 press f2, 760 release f2, 900 command toggle, 1500 release ctrl+f1, 1501 press ctrl+f1, 1560 release ctrl+f1, 2500 finished, 3000 finished"),
+    ("a start with a key a cancel let go of", "0 press ctrl+f1, 700 cancel, 1500 release ctrl+f1, 1501 press ctrl+f1, 1560 release ctrl+f1, 2500 press shift+f2, 2560 release shift+f2, 3000 finished"),
+    ("an end key on one a cancel let go of", "0 press ctrl+f1, 700 cancel, 900 command toggle, 1500 release ctrl+f1, 1501 press shift+f1, 1560 release shift+f1, 3000 finished"),
+];
+
+#[test]
+fn fast_keys_around_a_release_do_what_they_do_today() {
+    let on_each = |(platform, library)| all(platform, library);
+    let setups = computers().into_iter().flat_map(on_each);
+    let sequences = setups.flat_map(|setup| {
+        let each = FAST.iter();
+        each.map(move |(name, words)| on(&setup, name, words))
+    });
+    // Only our library tells of a release together with the next press; from
+    // the system's shortcuts two such reports are a repeat.
+    let at_once = |sequence: &Sequence| {
+        let mut pairs = sequence.events.windows(2);
+        pairs.any(|pair| pair[1].at - pair[0].at <= 1)
+    };
+    let ours = |sequence: &Sequence| sequence.setup.library == KeyboardImplementation::HandyKeys;
+    let told = sequences.filter(|sequence| ours(sequence) || !at_once(sequence));
+    all_are_right("fast keys around a release", told);
+}
+
+/// Every key's release heard only with the next press of its main key, at the
+/// very same moment, as our library makes up for one it missed: whatever that
+/// press is, and whatever comes after it.
+fn heard_with_the_next(setup: &Arc<Setup>) -> Vec<Sequence> {
+    let keys = keys_in(setup);
+    let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
+    let mut all = Vec::new();
+    for before in BEFORE {
+        let begins = match before {
+            "" => Vec::new(),
+            words => on(setup, "", words).events,
+        };
+        let from = begins.last().map_or(0, |event| event.at + 500);
+        for late in &keys {
+            for (held, cut) in [(140, false), (900, false), (900, true)] {
+                for next in keys.iter().filter(|next| main(next) == main(late)) {
+                    for next_held in [60, 700] {
+                        for then in keys.iter().filter(|then| main(then) == main(late)) {
+                            let mut events = begins.clone();
+                            let mut add = |at: u64, what: What| {
+                                events.push(Event {
+                                    at: from + at,
+                                    what,
+                                });
+                            };
+                            add(0, What::Press(late.clone()));
+                            if cut {
+                                let tab = on(setup, "", "0 press f3, 60 release f3").events;
+                                add(500, tab[0].what.clone());
+                                add(560, tab[1].what.clone());
+                            }
+                            add(held, What::Release(late.clone()));
+                            add(held, What::Press(next.clone()));
+                            add(held + next_held, What::Release(next.clone()));
+                            add(2_000, What::Press(then.clone()));
+                            add(2_060, What::Release(then.clone()));
+                            add(3_000, What::Finished);
+                            add(4_000, What::Finished);
+                            all.push(Sequence {
+                                name: "heard with the next press".to_string(),
+                                setup: setup.clone(),
+                                events,
+                                at_once: false,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    all
+}
+
+fn heard_with_the_next_everywhere(every: usize) {
+    let our_library = |computer: &(KeyPlatform, KeyboardImplementation)| {
+        computer.1 == KeyboardImplementation::HandyKeys
+    };
+    let computers = computers().into_iter().filter(our_library);
+    let setups = computers.flat_map(|(platform, library)| all(platform, library));
+    let sequences = setups.flat_map(|setup| heard_with_the_next(&setup));
+    all_are_right(
+        "a release heard with the next press",
+        sequences.step_by(every),
+    );
+}
+
+#[test]
+fn a_release_heard_with_the_next_press_changes_nothing_of_what_follows() {
+    heard_with_the_next_everywhere(31);
+}
+
+#[test]
+#[ignore = "long: run on purpose, with --ignored"]
+fn a_release_heard_with_the_next_press_changes_nothing_at_length() {
+    heard_with_the_next_everywhere(1);
+}
+
 fn some_of_them(every: usize) {
     let mut sequences = Vec::new();
     let mut nr = 0;
@@ -316,36 +446,4 @@ fn whichever_release_is_lost_what_follows_is_as_today() {
 fn whichever_release_is_lost_what_follows_is_as_today_at_length() {
     let every = std::env::var("DANYWHERE_EVERY").ok();
     some_of_them(every.map_or(1, |every| every.parse().expect("a number")));
-}
-
-/// Scratch: the lines of SCRATCH841, each through both flows.
-#[test]
-#[ignore = "scratch"]
-fn scratch_841() {
-    let lines = std::env::var("SCRATCH841").unwrap();
-    for (platform, library) in computers() {
-        for setup in all(platform, library) {
-            for words in lines.split(';').filter(|line| !line.trim().is_empty()) {
-                let sequence = on(&setup, "", words);
-                for (flow, moments) in [
-                    (
-                        "today",
-                        super::play::played::<super::today::Today>(&sequence),
-                    ),
-                    ("new", super::play::played::<super::new::New>(&sequence)),
-                ] {
-                    let name = format!("{flow}, {}", setup.name);
-                    eprintln!(
-                        "{}",
-                        super::told::paragraph(
-                            &name,
-                            super::Part::Rest,
-                            &sequence.events,
-                            &moments
-                        )
-                    );
-                }
-            }
-        }
-    }
 }

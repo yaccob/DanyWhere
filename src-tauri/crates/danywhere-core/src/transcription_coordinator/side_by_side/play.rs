@@ -1,7 +1,8 @@
 //! Plays a sequence through a flow and notes what is to be seen, one
 //! [`Moment`] after the other, and holds two such notes against each other.
 
-use super::meant::{self, Meant};
+use super::exact::exactly;
+use super::meant::{self, Meant, Places};
 use super::{Event, Flow, Part, Recorded, Seen, Sequence, Setup, Stands, What};
 
 /// A release may wait this long for a repeat before it counts, so what
@@ -19,6 +20,9 @@ pub(super) struct Moment {
     pub later: bool,
     pub seen: Vec<Seen>,
     pub stands: Stands,
+    /// The number of the state the workflow is in, to tell a cause by; never
+    /// held against the other flow's.
+    pub circle: u32,
 }
 
 /// A flow at a sequence, event by event; cloned, it goes on from where it
@@ -67,7 +71,9 @@ impl<F: Flow> Player<F> {
         let mut seen = Vec::new();
         self.work(&mut seen);
         let (event, stands) = (self.events - 1, self.flow.stands());
+        let circle = self.flow.circle();
         self.moments.push(Moment {
+            circle,
             event,
             later,
             seen,
@@ -107,7 +113,9 @@ impl<F: Flow> Player<F> {
             self.work(&mut seen);
             if !seen.is_empty() {
                 let (event, stands) = (self.events - 1, self.flow.stands());
+                let circle = self.flow.circle();
                 self.moments.push(Moment {
+                    circle,
                     event,
                     later: false,
                     seen,
@@ -198,7 +206,9 @@ pub(super) enum Of {
     Keys,
 }
 
-/// The first place at which two flows differ, one for each [`Of`].
+/// A place at which two flows differ: for each [`Of`] the first, and the
+/// first behind each that is meant and changes nothing about the dictation
+/// ([`exactly`]).
 #[derive(Debug, Clone)]
 pub(super) struct Difference {
     pub of: Of,
@@ -221,8 +231,9 @@ fn nothing() -> Stands {
     }
 }
 
-fn side(moment: &Moment, of: Of) -> Moment {
+pub(super) fn side(moment: &Moment, of: Of) -> Moment {
     let mut moment = moment.clone();
+    moment.circle = 0;
     match of {
         Of::Dictation => {
             moment.seen.retain(|one| !matches!(one, Seen::ToApp(_)));
@@ -255,6 +266,7 @@ pub(super) fn settled(moments: &[Moment]) -> Vec<Moment> {
             Some(last) if last.event == moment.event && !last.later && !moment.later => {
                 last.seen.extend(moment.seen.iter().cloned());
                 last.stands = moment.stands.clone();
+                last.circle = moment.circle;
             }
             _ => settled.push(moment.clone()),
         }
@@ -276,27 +288,41 @@ pub(super) fn differences(
         return Vec::new();
     }
     let mut found = Vec::new();
+    let mut places = None;
     for of in [Of::Dictation, Of::Said, Of::Keys] {
-        let differs = (0..today.len().max(new.len())).find(|at| {
-            let one = |moments: &[Moment]| moments.get(*at).map(|moment| side(moment, of));
-            one(today) != one(new)
-        });
-        let Some(at) = differs else { continue };
-        let records = today
-            .get(at)
-            .is_some_and(|one| one.stands.records.is_some());
-        let (today_s, new_s) = (today.get(at).cloned(), new.get(at).cloned());
-        let event = today_s
-            .as_ref()
-            .or(new_s.as_ref())
-            .map_or(0, |one| one.event);
-        found.push(Difference {
-            of,
-            event,
-            today: today_s,
-            new: new_s,
-            meant: meant::meant(setup, events, today, (event, records), of),
-        });
+        let mut told: Vec<&str> = Vec::new();
+        for at in 0..today.len().max(new.len()) {
+            let (then, now) = (today.get(at), new.get(at));
+            let one = |moment: Option<&Moment>| moment.map(|moment| side(moment, of));
+            if one(then) == one(now) {
+                continue;
+            }
+            let event = then.or(now).map_or(0, |one| one.event);
+            let records = then.is_some_and(|one| one.stands.records.is_some());
+            let places = places.get_or_insert_with(|| Places::of(setup, events, today));
+            let during = places.during_a_recording(event, records);
+            let exact = then.zip(now).and_then(|(then, now)| {
+                exactly(setup, events, today, (event, during), [then, now], of)
+            });
+            let meant = match exact {
+                Some(exact) => meant::of_nr(exact.nr),
+                None => places.meant(event, of),
+            };
+            let again = exact.is_some_and(|exact| told.contains(&exact.nr));
+            if !again {
+                found.push(Difference {
+                    of,
+                    event,
+                    today: then.cloned(),
+                    new: now.cloned(),
+                    meant,
+                });
+            }
+            match exact {
+                Some(exact) if !exact.from_there => told.push(exact.nr),
+                _ => break,
+            }
+        }
     }
     found
 }

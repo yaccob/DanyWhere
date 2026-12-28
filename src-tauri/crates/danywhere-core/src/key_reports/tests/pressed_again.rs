@@ -26,7 +26,7 @@ fn held_on_the_release_is_the_one_that_was_missing() {
         up(5_060, "shift+f2"),
     ];
     assert_eq!(
-        events(Again::HeldOn, &given),
+        events(Again::TheMissingRelease { after_ms: QUIET_MS }, &given),
         [F2[0], F2[1], "5060 release f2"]
     );
 }
@@ -57,6 +57,7 @@ fn the_lost_release_comes_first_once_the_key_was_quiet() {
 fn a_repeat_is_no_press_however_long_the_key_is_held() {
     for again in [
         Again::HeldOn,
+        Again::TheMissingRelease { after_ms: QUIET_MS },
         Again::ReleaseFirst { after_ms: QUIET_MS },
         Again::AtItsRelease,
         Again::Anew,
@@ -140,4 +141,131 @@ fn a_press_can_be_only_the_lost_release() {
             "8060 release f1",
         ]
     );
+}
+
+/// A library that makes up for a release it missed reports it with the next
+/// press of that main key, at the same moment; elsewhere two such reports are
+/// the system's repeat of a key held on.
+#[test]
+fn a_release_noticed_with_the_next_press_is_one() {
+    let told = |notices: bool, waits: Waits, next: &str| {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.notices_lost_releases(notices);
+        reports.set_waits([("ctrl+f1", waits)]);
+        for report in [
+            down(0, "ctrl+f1"),
+            up(400, "ctrl+f1"),
+            down(400, next),
+            up(900, next),
+        ] {
+            reports.report(report);
+        }
+        take(&mut reports, 2_000, None)
+    };
+    let both = |next: &str| {
+        let next = [format!("400 press {next}"), format!("900 release {next}")];
+        let first = ["0 press ctrl+f1", "400 release ctrl+f1"].map(String::from);
+        [first, next].concat()
+    };
+    let held_on = ["0 press ctrl+f1", "900 release ctrl+f1"];
+    let alone = ["0 press ctrl+f1", "400 release ctrl+f1"];
+    for next in ["f1", "ctrl+f1"] {
+        assert_eq!(told(false, Waits::Short, next), held_on);
+        assert_eq!(told(false, Waits::Long, next), held_on);
+        assert_eq!(told(false, Waits::No, next), alone);
+        assert_eq!(told(true, Waits::Short, next), both(next));
+        assert_eq!(told(true, Waits::No, next), both(next));
+    }
+    // Pressed again, the key that holds the recording holds it on; another
+    // combination on it was pressed for that recording, which is over.
+    assert_eq!(told(true, Waits::Long, "ctrl+f1"), held_on);
+    assert_eq!(told(true, Waits::Long, "f1"), alone);
+}
+
+/// A key let go of, by a cancel or an end, goes up as any other: a press right
+/// after that is one, though the workflow hears nothing of the release.
+#[test]
+fn a_key_let_go_of_that_goes_up_can_be_pressed_at_once() {
+    for (at, next) in [(900, "ctrl+f1"), (900, "f1"), (901, "ctrl+f1"), (901, "f1")] {
+        let mut reports = KeyReports::new(LostRelease::ReleaseFirst);
+        reports.notices_lost_releases(true);
+        reports.set_waits([]);
+        reports.report(down(0, "ctrl+f1"));
+        assert_eq!(take(&mut reports, 500, None), ["0 press ctrl+f1"]);
+        reports.let_go_all();
+        reports.report(up(900, "ctrl+f1"));
+        assert_eq!(take(&mut reports, 900, None), [""; 0]);
+        reports.report(down(at, next));
+        assert_eq!(take(&mut reports, at, None), [format!("{at} press {next}")]);
+        reports.report(up(1_500, next));
+        assert_eq!(
+            take(&mut reports, 2_000, None),
+            [format!("1500 release {next}")]
+        );
+    }
+}
+
+/// While the instruction is recorded, the release of a key the library holds
+/// back ends it no sooner than that of any other: what is pressed right after it
+/// is still pressed during that. Else the library's word counts at once.
+#[test]
+fn a_key_held_back_waits_only_where_the_caller_says_so() {
+    for (waits, first) in [(true, "1020 press x"), (false, "1000 release f2")] {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.waits_though_held_back(waits);
+        reports.set_waits([("f2", Waits::Long)]);
+        for report in [held_back(0, "f2"), up(1_000, "f2"), down(1_020, "x")] {
+            reports.report(report);
+        }
+        let events = take(&mut reports, 1_100, None);
+        assert_eq!(events.len(), 3, "{events:?}");
+        assert_eq!(events[1], first);
+    }
+}
+
+/// ⌃Space holds a recording, and ⇧ is tapped meanwhile: that is another
+/// combination too, and may be one the workflow knows.
+#[test]
+fn a_modifier_tapped_while_the_key_is_held_is_no_release() {
+    for (at, ends) in [(1_000, "2000"), (4_000, "4060")] {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.set_waits([("ctrl+space", Waits::Long)]);
+        let after_ms = LONG_QUIET_MS;
+        for report in [
+            down(0, "ctrl+space"),
+            down(at, "ctrl+shift+space"),
+            up(at + 60, "ctrl+shift+space"),
+            up(at.max(1_000) + 1_000, "ctrl+space"),
+        ] {
+            reports.press(report, Again::TheMissingRelease { after_ms });
+        }
+        let events = take(&mut reports, 10_000, None);
+        assert_eq!(events[1], format!("{ends} release ctrl+space"));
+        assert_eq!(events.len(), 2, "{events:?}");
+    }
+}
+
+#[test]
+fn where_each_press_counts_none_takes_a_release_back() {
+    for (each, presses) in [(true, 2), (false, 1)] {
+        for gap in [0, 3, 10, 14] {
+            let mut reports = KeyReports::new(LostRelease::StillHeld);
+            reports.each_press_counts(each);
+            reports.set_waits([("ctrl+f1", Waits::Short)]);
+            for report in [
+                down(0, "ctrl+f1"),
+                up(130, "ctrl+f1"),
+                down(130 + gap, "ctrl+f1"),
+                up(400, "ctrl+f1"),
+            ] {
+                reports.report(report);
+            }
+            let events = take(&mut reports, 1_000, None);
+            let count = events
+                .iter()
+                .filter(|event| event.contains("press"))
+                .count();
+            assert_eq!(count, presses, "{gap} ms: {events:?}");
+        }
+    }
 }

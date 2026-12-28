@@ -34,7 +34,8 @@
 //!   with the release ([`AT_ONCE_MS`]), a repeat of the key held on without
 //!   its modifier. The event carries the moment the key really went up. A key
 //!   held back is reported by the library that judged it: its release doesn't
-//!   wait.
+//!   wait, but for one that ends an instruction
+//!   ([`KeyReports::waits_though_held_back`]).
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows. Where nothing says
@@ -87,6 +88,11 @@ pub const QUIET_MS: u64 = 350;
 /// itself: longer than the longest time a system can be set to wait before it
 /// repeats a key.
 pub const LONG_QUIET_MS: u64 = 3_000;
+
+/// How soon after a release a press of the same main key is the one with which
+/// a library noticed that release ([`KeyReports::notices_lost_releases`]): at
+/// the same moment, but for the clock's next millisecond.
+pub const NOTICED_MS: u64 = 1;
 
 /// How often a key whose release nobody reports is read.
 pub const READ_EVERY_MS: u64 = 50;
@@ -162,9 +168,14 @@ pub enum LostRelease {
 /// it is a repeat: the key may have gone up with nobody hearing it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Again {
-    /// The key counts as still held: the press is no event, and its release is
-    /// the one that was missing.
+    /// The key counts as still held: the press is no event, and that of another
+    /// combination with modifiers more has a release of its own, as when one is
+    /// tapped while the key is held.
     HeldOn,
+    /// The press is no event, and whatever combination it is, its release is the
+    /// one that was missing, once the key was quiet for so long; before that the
+    /// key counts as still held.
+    TheMissingRelease { after_ms: u64 },
     /// The lost release comes first, then the press, once the key was quiet
     /// for so long.
     ReleaseFirst { after_ms: u64 },
@@ -223,6 +234,14 @@ pub enum KeyOn {
 #[derive(Debug, Clone)]
 pub struct KeyReports {
     lost_release: LostRelease,
+    /// [`Self::notices_lost_releases`].
+    notices: bool,
+    /// [`Self::waits_though_held_back`].
+    waits_though_held_back: bool,
+    /// [`Self::passes_over_noticed`].
+    passes_over_noticed: bool,
+    /// [`Self::each_press_counts`].
+    each_press_counts: bool,
     /// What the releases of the keys down wait for in the state the workflow
     /// is in. Until somebody says it, each waits [`GRACE_MS`] or for the press
     /// of another key.
@@ -231,9 +250,7 @@ pub struct KeyReports {
     waiting: VecDeque<(Report, Keys, Again)>,
     /// The keys that are down, in the order of their presses.
     down: Vec<DownKey>,
-    /// The keys that went up lately, each with the moment until which a press
-    /// of it is a bounce.
-    lately: Vec<(Keys, u64)>,
+    lately: Vec<WentUp>,
     /// When it was asked last.
     asked_ms: u64,
     /// The moment of the last report, or of the last event where that is
@@ -243,6 +260,18 @@ pub struct KeyReports {
     told_ms: u64,
     /// How many releases were reported, for their order within a moment.
     reported_up: u64,
+}
+
+/// A key that went up lately.
+#[derive(Debug, Clone)]
+struct WentUp {
+    keys: Keys,
+    since_ms: u64,
+    up_ms: u64,
+    /// Until then a press of it is a bounce.
+    quiet_ms: u64,
+    /// A press it was noticed by is none ([`KeyReports::passes_over_noticed`]).
+    passes_over: bool,
 }
 
 /// A key that is down.
@@ -263,6 +292,10 @@ struct DownKey {
     silent: bool,
     /// Nobody reports its release.
     unheard: bool,
+    /// Combinations on the same main key with modifiers more that were reported
+    /// down since, as while the key repeats: each has a release of its own. One
+    /// with a modifier less is the key itself, whose modifier went up first.
+    others: Vec<Keys>,
     up: Option<Up>,
 }
 
@@ -331,6 +364,10 @@ impl KeyReports {
     pub fn new(lost_release: LostRelease) -> Self {
         Self {
             lost_release,
+            notices: false,
+            waits_though_held_back: false,
+            passes_over_noticed: false,
+            each_press_counts: false,
             waits: None,
             waiting: VecDeque::new(),
             down: Vec::new(),
@@ -347,6 +384,43 @@ impl KeyReports {
     /// that led to another one.
     pub fn set_lost_release(&mut self, lost_release: LostRelease) {
         self.lost_release = lost_release;
+    }
+
+    /// Whether whoever reports the keys makes up for a release it missed with
+    /// the next press of that main key: the two come at the same moment then,
+    /// and are a release and a press. Else they are the system's repeat of a
+    /// key that is held.
+    pub fn notices_lost_releases(&mut self, notices: bool) {
+        self.notices = notices;
+    }
+
+    /// Whether the release of a key the library holds back waits as any other
+    /// where it ends the recording: while the instruction is recorded, which
+    /// other keys go on with. Else that library's word counts at once.
+    pub fn waits_though_held_back(&mut self, waits: bool) {
+        self.waits_though_held_back = waits;
+    }
+
+    /// Whether a press of another combination that comes with a release it was
+    /// noticed by belongs to what that release ends, and is none, also where
+    /// the library holds the key back: while an instruction is recorded, or a
+    /// start waits. Of any other key that holds a recording it always does,
+    /// since the release only counts a moment later.
+    pub fn passes_over_noticed(&mut self, passes_over: bool) {
+        self.passes_over_noticed = passes_over;
+    }
+
+    /// Whether a press takes back no release, however soon it comes: while a
+    /// start waits that its key only asks for, and each press asks for it or
+    /// takes it back. One too few would begin a dictation nobody wants any more.
+    pub fn each_press_counts(&mut self, each: bool) {
+        self.each_press_counts = each;
+    }
+
+    /// Whether a press at `at_ms` came with such a release, at `up_ms`, of a key
+    /// pressed at `since_ms`.
+    fn is_noticed(&self, since_ms: u64, up_ms: u64, at_ms: u64) -> bool {
+        self.notices && at_ms <= up_ms + NOTICED_MS && at_ms >= since_ms + BOUNCE_MS
     }
 
     /// What the releases of the keys down wait for from now on; like
@@ -382,7 +456,20 @@ impl KeyReports {
             .filter(|_| at_once)
             .map(|up| up.at_ms + SHORT_GRACE_MS);
         let until = (key.since_ms + BOUNCE_MS).max(quiet.unwrap_or_default());
-        self.lately.push((key.keys, until));
+        let passes_over = self.notices
+            && self.waits(&key) == Some(Waits::Long)
+            && (!key.held_back || self.passes_over_noticed);
+        let until = until.max(match (passes_over, key.up) {
+            (true, Some(up)) => up.at_ms + NOTICED_MS + 1,
+            _ => 0,
+        });
+        self.lately.push(WentUp {
+            passes_over,
+            up_ms: key.up.map_or(until, |up| up.at_ms),
+            since_ms: key.since_ms,
+            keys: key.keys,
+            quiet_ms: until,
+        });
     }
 
     /// Takes in what was reported. Hand in every report there is before
@@ -516,7 +603,9 @@ impl KeyReports {
             }
             let moments = self.down.iter_mut();
             let presses = moments.flat_map(|key| [&mut key.since_ms, &mut key.pressed_ms]);
-            let lately = self.lately.iter_mut().map(|(_, at_ms)| at_ms);
+            let lately = self.lately.iter_mut();
+            let lately =
+                lately.flat_map(|key| [&mut key.since_ms, &mut key.up_ms, &mut key.quiet_ms]);
             for at_ms in presses.chain(lately).chain([&mut self.told_ms]) {
                 *at_ms = at_ms.saturating_sub(back);
             }
@@ -649,13 +738,31 @@ impl KeyReports {
                 return Press::Nothing;
             }
             let mut lately = self.lately.iter();
-            let bounced = lately.find(|(key, at)| key.same_key(keys) && bounces(*at));
-            return bounced.map_or(Press::New, |(_, until)| Press::Bounce(until - BOUNCE_MS));
+            let bounced = lately.find(|key| {
+                let bounces = match self.is_noticed(key.since_ms, key.up_ms, at_ms) {
+                    true => key.passes_over,
+                    false => bounces(key.quiet_ms),
+                };
+                key.keys.same_key(keys) && bounces
+            });
+            return bounced.map_or(Press::New, |key| {
+                Press::Bounce(key.quiet_ms.saturating_sub(BOUNCE_MS))
+            });
         };
         let key = &self.down[index];
         if let Some(up) = key.up {
-            let another = key.keys != *keys && !up.settled;
-            return match another && at_ms >= up.at_ms + AT_ONCE_MS {
+            let another = key.keys != *keys;
+            let noticed = self.is_noticed(key.since_ms, up.at_ms, at_ms);
+            // Where its release ends the recording, the key pressed again goes on
+            // holding that.
+            let goes_on = !another && self.waits_alone(key);
+            let is_one = match noticed || self.each_press_counts {
+                true => !goes_on,
+                false => another && at_ms >= up.at_ms + AT_ONCE_MS,
+            };
+            return match is_one && !up.settled {
+                // The workflow hears nothing of the release of a key let go of.
+                true if key.silent => Press::AfterLost(index),
                 true => Press::AfterUp,
                 false => Press::TakesBack(index),
             };
@@ -669,7 +776,9 @@ impl KeyReports {
             let quiet = |ms: u64| at_ms >= key.pressed_ms + ms;
             return match again {
                 Again::ReleaseFirst { after_ms } if quiet(after_ms) => Press::AfterLost(index),
-                Again::HeldOn | Again::ReleaseFirst { .. } => Press::Nothing,
+                Again::HeldOn | Again::TheMissingRelease { .. } | Again::ReleaseFirst { .. } => {
+                    Press::Nothing
+                }
                 _ if !quiet(QUIET_MS) => Press::Nothing,
                 Again::Anew => Press::Anew(index),
                 again => Press::PassedOver(index, again),
@@ -742,6 +851,17 @@ impl KeyReports {
             }
             What::Up => {
                 let index = self.index_of(&keys)?;
+                // Where the release ends a recording, only that of the
+                // combination that is down is one, not that of another one
+                // reported meanwhile.
+                let key = &self.down[index];
+                let other = key.others.iter().position(|other| *other == keys);
+                if let Some(other) = other.filter(|_| self.waits(key) == Some(Waits::Long)) {
+                    let key = &mut self.down[index];
+                    key.others.remove(other);
+                    key.passes_over = None;
+                    return None;
+                }
                 match self.down[index].passes_over.take() {
                     Some(PassesOver::Always) => return None,
                     Some(PassesOver::Till(press)) => {
@@ -760,9 +880,10 @@ impl KeyReports {
                 }
                 self.reported_up += 1;
                 let order = self.reported_up;
+                let waits = self.waits_though_held_back && self.waits_alone(&self.down[index]);
                 let key = &mut self.down[index];
                 key.unheard = false;
-                let settled = key.held_back;
+                let settled = key.held_back && !waits;
                 key.up.get_or_insert(Up {
                     at_ms,
                     settled,
@@ -787,14 +908,25 @@ impl KeyReports {
     fn pressed(&mut self, down: Down, keys: &Keys, at_ms: u64, again: Again) -> Press {
         let press = self.what_press(down, keys, at_ms, again);
         if let Some(index) = self.index_of(keys) {
-            self.down[index].pressed_ms = at_ms;
+            let key = &mut self.down[index];
+            let quiet_ms = at_ms.saturating_sub(key.pressed_ms);
+            let missing = match again {
+                Again::TheMissingRelease { after_ms } => quiet_ms >= after_ms,
+                _ => false,
+            };
+            key.pressed_ms = at_ms;
+            let own = key.keys.modifiers();
+            let more = key.keys != *keys && keys.modifiers() & own == own;
+            if more && !missing && !key.others.contains(keys) {
+                key.others.push(keys.clone());
+            }
         }
         press
     }
 
     fn press_down(&mut self, report: Report, down: Down, keys: Keys) -> KeyEvent {
         let (name, at_ms) = (report.keys.clone(), report.at_ms);
-        self.lately.retain(|(_, until_ms)| at_ms < *until_ms);
+        self.lately.retain(|key| at_ms < key.quiet_ms);
         self.down.push(DownKey::of(report, down, keys));
         self.tell(KeyOn::Press, name, at_ms)
     }
@@ -821,6 +953,7 @@ impl DownKey {
             held_back: down.held_back,
             silent: false,
             unheard: false,
+            others: Vec::new(),
             up: None,
         }
     }

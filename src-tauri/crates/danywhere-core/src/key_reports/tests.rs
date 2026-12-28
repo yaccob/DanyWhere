@@ -254,6 +254,30 @@ fn a_release_the_system_reports_with_a_modifier_waits_for_the_main_key() {
     assert_eq!(reports.next_due(|_| None), None);
 }
 
+/// ⌃Space holds a recording, and ⇧ is tapped meanwhile: the system reports
+/// ⌃⇧Space down and up, and ⌃Space as it goes up itself. Where its release
+/// ends nothing the first one of the two is as good as the other.
+#[test]
+fn another_combination_on_a_key_that_holds_a_recording_ends_nothing() {
+    for (waits, up_at) in [(Waits::Long, 1_050), (Waits::Short, 615)] {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.report(down(100, "ctrl+space"));
+        assert_eq!(take(&mut reports, 100, None).len(), 1);
+        reports.set_waits([("ctrl+space", waits)]);
+        reports.report(down(500, "ctrl+shift+space"));
+        reports.report(up(600, "ctrl+shift+space"));
+        assert!(take(&mut reports, 610, None).is_empty(), "{waits:?}");
+        if waits == Waits::Long {
+            assert_eq!(reports.down(), ["ctrl+space"]);
+            reports.report(up(1_000, "ctrl+space"));
+        }
+        assert!(take(&mut reports, up_at - 1, None).is_empty(), "{waits:?}");
+        let released = take(&mut reports, up_at, None);
+        assert_eq!(released.len(), 1, "{waits:?}: {released:?}");
+        assert!(reports.down().is_empty(), "{waits:?}");
+    }
+}
+
 #[test]
 fn a_shortcut_registered_anew_while_its_key_is_down_reports_a_repeat() {
     // Unregistered at 100, registered again at 200: the library reports the
