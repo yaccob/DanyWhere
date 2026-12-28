@@ -535,14 +535,14 @@ pub struct ReplacedWorkflows {
     pub follows: Vec<FollowsNow>,
     /// The layers whose changed workflow can't take the change, which isn't
     /// made then ([`refusal`]).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub blocked: Vec<String>,
     /// The layers whose changed workflow the change goes into.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub carried: Vec<String>,
     /// The profiles that keep their lists and their choice as their own,
     /// since their changed workflow doesn't take the change of the defaults.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub holds: Vec<String>,
     /// What brings them back with the lists and the mode they stood beside,
     /// and those of the layers changed, as `undo_workflow_template` takes
