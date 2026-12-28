@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Samo tam, kjer se zavrže vnaprej začeto snemanje, in samo na Macu.",
           "standsAlready": "Je že v tem okviru.",
           "takeAwayFirst": "Ne gre skupaj z „{{action}}“. Najprej to odstranite.",
-          "addFirst": "Najprej potrebuje „{{action}}“."
+          "addFirst": "Najprej potrebuje „{{action}}“.",
+          "wholeBox": "Spada k temu okviru in izgine samo z njim („{{remove}}“).",
+          "neededBy": "Potrebuje ga „{{action}}“. Najprej to odstranite.",
+          "noBoxThere": "Tipka tu za to še nima okvira.",
+          "busyThere": "Tisti okvir že nekaj naredi: „{{exit}}“.",
+          "liesBetween": "Vmes je „{{exit}}“ in ne bi več ustrezalo. Najprej to odstranite."
         },
         "text": "Besedilo",
         "keyOf": "Tipka: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Dodano besedilo.",
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
           "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
-        }
+        },
+        "applies": "Velja",
+        "appliesOf": "Kdaj velja „{{step}}“",
+        "moments": {
+          "press": "ob pritisku tipke",
+          "time": "po držanju tipke",
+          "release": "ob spustitvi tipke"
+        },
+        "leadsWithout": "Brez tega dejanja okviri za njim nimajo več posnetka. Izberite, kam ta okvir potem vodi.",
+        "removeConfirm": "Odstrani dejanje"
       },
       "templates": {
         "heading": "Začni s predlogo",

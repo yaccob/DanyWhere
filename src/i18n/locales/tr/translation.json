@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Yalnızca önceden başlatılmış bir kaydın atıldığı yerde ve yalnızca Mac'te.",
           "standsAlready": "Zaten bu kutuda.",
           "takeAwayFirst": "“{{action}}” ile birlikte olmaz. Önce onu kaldırın.",
-          "addFirst": "Önce “{{action}}” gerekir."
+          "addFirst": "Önce “{{action}}” gerekir.",
+          "wholeBox": "Bu kutuya aittir ve yalnızca onunla birlikte silinir (“{{remove}}”).",
+          "neededBy": "“{{action}}” buna ihtiyaç duyar. Önce onu kaldırın.",
+          "noBoxThere": "Tuşun burada bunun için henüz bir kutusu yok.",
+          "busyThere": "O kutu zaten bir şey yapıyor: “{{exit}}”.",
+          "liesBetween": "Arada “{{exit}}” var ve artık uymaz. Önce onu kaldırın."
         },
         "text": "Metin",
         "keyOf": "Tuş: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Eklenen bir metin.",
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
           "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
-        }
+        },
+        "applies": "Geçerli olduğu an",
+        "appliesOf": "“{{step}}” ne zaman geçerli",
+        "moments": {
+          "press": "tuşa basınca",
+          "time": "tuş basılı tutulduktan sonra",
+          "release": "tuş bırakılınca"
+        },
+        "leadsWithout": "Bu eylem olmadan sonraki kutuların kaydı kalmaz. Bu kutunun o zaman nereye götüreceğini seçin.",
+        "removeConfirm": "Eylemi Kaldır"
       },
       "templates": {
         "heading": "Bir şablonla başla",

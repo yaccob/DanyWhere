@@ -1,9 +1,13 @@
 //! What a box can do where, as the page offers it and as the checks take it:
 //! one table of cases (`box_actions_cases.json`), which the window's test
 //! (`src/components/settings/workflow/boxActions.test.ts`) reads too, so that
-//! neither side has a rule of its own.
+//! neither side has a rule of its own. The second half of the table is of an
+//! action a box has: the workflow once it is gone, or applies at another moment
+//! of its key, as the page makes it, and what it would be where the page says
+//! that something in between doesn't fit it.
 
 use serde::Deserialize;
+use serde_json::Value;
 
 use super::*;
 use crate::workflow::model::Step;
@@ -13,6 +17,92 @@ struct Case {
     phase: String,
     steps: String,
     stands: bool,
+}
+
+/// An action of the box `of` that goes or applies at another moment (`to`).
+#[derive(Deserialize)]
+struct Moved {
+    ways: Vec<String>,
+    of: String,
+    to: String,
+    stands: bool,
+    /// Left out where the page has a reason of its own, such as a box that
+    /// does something already.
+    then: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Row {
+    Has(Case),
+    Moved(Moved),
+}
+
+fn rows() -> Vec<Row> {
+    serde_json::from_str(include_str!("../box_actions_cases.json")).expect("the cases")
+}
+
+fn context() -> CheckContext {
+    CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys)
+}
+
+/// The workflow of `ways`, each a box as `0 press f9 1: start_recording`.
+fn workflow(ways: &[String]) -> Workflow {
+    let exits: Vec<Value> = ways
+        .iter()
+        .enumerate()
+        .map(|(at, way)| {
+            let (exit, does) = way.split_once(':').expect("a box");
+            let parts: Vec<&str> = exit.split(' ').collect();
+            let steps: Vec<Step> = does.split_whitespace().map(step).collect();
+            serde_json::json!({
+                "id": format!("w{at}"),
+                "from": parts[0].parse::<u32>().expect("a state"),
+                "on": parts[1],
+                "keys": parts[2],
+                "to": parts[3].parse::<u32>().expect("a state"),
+                "steps": steps,
+            })
+        })
+        .collect();
+    serde_json::from_value(serde_json::json!({ "format": 1, "hold_ms": 300, "exits": exits }))
+        .expect("a workflow")
+}
+
+#[test]
+fn an_action_goes_or_moves_where_the_page_says_so_and_nowhere_else() {
+    let rows = rows();
+    let moved: Vec<&Moved> = rows
+        .iter()
+        .filter_map(|row| match row {
+            Row::Moved(moved) => Some(moved),
+            Row::Has(_) => None,
+        })
+        .collect();
+    let wrong = |ways: &[String]| -> Vec<Problem> {
+        check(&workflow(ways), &context())
+            .into_iter()
+            // The table says nothing of the pieces, and a branch still being
+            // built, as the user's, has no way to rest before and after.
+            .filter(|problem| {
+                !matches!(
+                    problem,
+                    Problem::PiecesInPart | Problem::NoWayToRest { .. }
+                )
+            })
+            .collect()
+    };
+    for case in &moved {
+        let name = format!("{:?}: {} {}", case.ways, case.of, case.to);
+        assert_eq!(wrong(&case.ways), [], "{name}: before");
+        let Some(then) = &case.then else {
+            assert!(!case.stands, "{name}: without what it is then");
+            continue;
+        };
+        let after = wrong(then);
+        assert_eq!(after.is_empty(), case.stands, "{name}: {after:?}");
+    }
+    assert!(moved.len() > 20);
 }
 
 /// The step named `name`, with what it can't be without.
@@ -28,9 +118,14 @@ fn step(name: &str) -> Step {
 
 #[test]
 fn the_checks_take_what_the_page_offers_and_nothing_else_of_the_table() {
-    let cases: Vec<Case> =
-        serde_json::from_str(include_str!("../box_actions_cases.json")).expect("the cases");
-    let context = CheckContext::new(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let cases: Vec<Case> = rows()
+        .into_iter()
+        .filter_map(|row| match row {
+            Row::Has(case) => Some(case),
+            Row::Moved(_) => None,
+        })
+        .collect();
+    let context = context();
     let wrong: Vec<String> = cases
         .iter()
         .filter_map(|case| {

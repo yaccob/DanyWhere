@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Nur wo eine im Voraus gestartete Aufnahme verworfen wird, und nur auf dem Mac.",
           "standsAlready": "Steht schon in diesem Kasten.",
           "takeAwayFirst": "Geht nicht zusammen mit „{{action}}“. Entferne das zuerst.",
-          "addFirst": "Braucht zuerst „{{action}}“."
+          "addFirst": "Braucht zuerst „{{action}}“.",
+          "wholeBox": "Gehört fest zu diesem Kasten und verschwindet nur mit ihm („{{remove}}“).",
+          "neededBy": "„{{action}}“ braucht diese Aktion. Entferne das zuerst.",
+          "noBoxThere": "Dafür hat die Taste hier noch keinen Kasten.",
+          "busyThere": "Dieser Kasten tut schon etwas: „{{exit}}“.",
+          "liesBetween": "Dazwischen liegt „{{exit}}“, das passt dann nicht mehr. Entferne das zuerst."
         },
         "text": "Text",
         "keyOf": "Taste: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Ein angehängter Text.",
           "send_key": "Ein Tastendruck an die App vorne.",
           "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war."
-        }
+        },
+        "applies": "Gilt",
+        "appliesOf": "Wann „{{step}}“ gilt",
+        "moments": {
+          "press": "beim Drücken",
+          "time": "nach dem Festhalten",
+          "release": "beim Loslassen"
+        },
+        "leadsWithout": "Ohne diese Aktion fehlt den Kästen danach die Aufnahme. Wähle, wohin dieser Kasten dann führt.",
+        "removeConfirm": "Aktion entfernen"
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",

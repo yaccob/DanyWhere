@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Tylko tam, gdzie odrzucane jest nagranie rozpoczęte z wyprzedzeniem, i tylko na Macu.",
           "standsAlready": "Jest już w tym polu.",
           "takeAwayFirst": "Nie łączy się z „{{action}}”. Najpierw to usuń.",
-          "addFirst": "Najpierw potrzebuje „{{action}}”."
+          "addFirst": "Najpierw potrzebuje „{{action}}”.",
+          "wholeBox": "Należy do tego pola i znika tylko razem z nim („{{remove}}”).",
+          "neededBy": "Potrzebuje tego „{{action}}”. Najpierw to usuń.",
+          "noBoxThere": "Klawisz nie ma tu jeszcze pola do tego.",
+          "busyThere": "Tamto pole już coś robi: „{{exit}}”.",
+          "liesBetween": "Pomiędzy jest „{{exit}}” i już by nie pasowało. Najpierw to usuń."
         },
         "text": "Tekst",
         "keyOf": "Klawisz: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Dołączony tekst.",
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
           "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
-        }
+        },
+        "applies": "Działa",
+        "appliesOf": "Kiedy działa „{{step}}”",
+        "moments": {
+          "press": "przy naciśnięciu klawisza",
+          "time": "po przytrzymaniu klawisza",
+          "release": "przy puszczeniu klawisza"
+        },
+        "leadsWithout": "Bez tej akcji pola po niej nie mają już nagrania. Wybierz, dokąd to pole ma wtedy prowadzić.",
+        "removeConfirm": "Usuń akcję"
       },
       "templates": {
         "heading": "Zacznij od szablonu",

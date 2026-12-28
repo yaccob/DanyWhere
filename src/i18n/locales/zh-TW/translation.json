@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "只能用在捨棄提前開始的錄音時，而且僅限 Mac。",
           "standsAlready": "已在這個方框中。",
           "takeAwayFirst": "不能與「{{action}}」同時使用。請先移除它。",
-          "addFirst": "需要先有「{{action}}」。"
+          "addFirst": "需要先有「{{action}}」。",
+          "wholeBox": "它屬於這個方框，只會隨方框一起消失（「{{remove}}」）。",
+          "neededBy": "「{{action}}」需要它。請先移除那個動作。",
+          "noBoxThere": "這個按鍵在這裡還沒有對應的方框。",
+          "busyThere": "那個方框已有動作：「{{exit}}」。",
+          "liesBetween": "中間有「{{exit}}」，屆時將不再適用。請先移除它。"
         },
         "text": "文字",
         "keyOf": "按鍵：{{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "附加的一段文字。",
           "send_key": "向最前面的應用程式傳送一次按鍵。",
           "check_names": "當某個詞與詞彙表中的項目相似時，整段文字會傳送給語言模型，由它判斷是否指的是該項目。"
-        }
+        },
+        "applies": "生效時機",
+        "appliesOf": "「{{step}}」何時生效",
+        "moments": {
+          "press": "按下按鍵時",
+          "time": "按住按鍵後",
+          "release": "放開按鍵時"
+        },
+        "leadsWithout": "沒有這個動作，後面的方框就沒有錄音了。請選擇這個方框屆時通向哪裡。",
+        "removeConfirm": "移除動作"
       },
       "templates": {
         "heading": "從範本開始",

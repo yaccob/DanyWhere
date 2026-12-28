@@ -2,7 +2,9 @@
  * DanyWhere: what a box can do at its place, the one answer for the form
  * that adds one (`StateExitField`) and for the field that gives one there is
  * an action more (`AddAction`): every action by its name, with the steps the
- * box then has, or why it can't be there.
+ * box then has, or why it can't be there. And of an action a box has
+ * (`BoxSteps`): whether it can go (`withoutAction`), and at which moment of
+ * its key it can apply (`momentsOf`), or why not.
  *
  * Which step finds what it needs, and what runs after it, says the
  * workflow's rules file (`effects`, `exit_ends`), which this reads as the
@@ -12,6 +14,7 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
+import { mainKeyOf } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import { endsOf, phaseOfCircle, type CirclePhase } from "./circleFacts";
 import { added, POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
@@ -288,8 +291,15 @@ export type Cannot = {
     | "standsAlready"
     | "takeAwayFirst"
     | "addFirst"
-    | "neverPostProcesses";
+    | "neverPostProcesses"
+    | "wholeBox"
+    | "neededBy"
+    | "noBoxThere"
+    | "busyThere"
+    | "liesBetween";
   action?: string;
+  /** The box it is about, by an exit of it. */
+  exit?: string;
 };
 
 /** An action for the list at a box: what the box does once it is added, or
@@ -468,3 +478,170 @@ const spokenAt = (steps: readonly Step[], phase: CirclePhase): boolean =>
     ),
     phase,
   ) === "instruction";
+
+// ---- an action a box has -------------------------------------------------------
+
+/** Whether `step` begins a recording, or a spoken instruction in one: an
+ * action that can go though something else runs afterwards then, and that can
+ * apply at another moment of its key. */
+export const starts = (step: Step): boolean => step.do.startsWith("start_");
+
+/** What `steps`, those of a box where `phase` runs, are without the action at
+ * `at`; or why it can't go by itself. What begins a spoken instruction in a
+ * recording goes with the end of what was spoken before. */
+export const withoutAction = (
+  steps: readonly Step[],
+  at: number,
+  phase: CirclePhase,
+): { steps: Step[]; cannot: null } | { steps: null; cannot: Cannot } => {
+  const step = steps[at];
+  const rest = steps.filter((_, i) => i !== at);
+  if (starts(step))
+    return { steps: stands(rest, phase) ? rest : [], cannot: null };
+  if (!OF_THE_TEXT.some((action) => step.do.startsWith(action)))
+    return { steps: null, cannot: { because: "wholeBox" } };
+  // What this version doesn't know it says nothing of; the program does.
+  if (stands(rest, phase) || !stands(steps, phase))
+    return { steps: rest, cannot: null };
+  const needs = rest.find((one) => ruleOf(one)?.beside?.includes(step.do));
+  return {
+    steps: null,
+    cannot: needs
+      ? { because: "neededBy", action: needs.do }
+      : { because: "wholeBox" },
+  };
+};
+
+/** A moment of a key: it goes down, its hold time is over, it goes up. */
+export type Moment = "press" | "time" | "release";
+
+/** One moment of a box's key for an action of the box: the exits it would
+ * stand at, and the steps each exit has with it there; or why it can't. */
+export type AtMoment = { on: Moment } & (
+  | { cannot: null; at: EditableExit[]; steps: Map<EditableExit, Step[]> }
+  | { cannot: Cannot }
+);
+
+const sameKey = (a: EditableExit, b: EditableExit) =>
+  a.keys !== null && b.keys !== null && mainKeyOf(a.keys) === mainKeyOf(b.keys);
+
+/** The boxes of the key of `exit` on its one way down and up again: the
+ * presses, what waits for the hold time after them, the releases, and of
+ * those the ones after the hold time. */
+const wayOfKey = (
+  { exits }: Pick<WorkflowEditing, "exits">,
+  of: EditableExit,
+) => {
+  const on = (event: Moment, is: (exit: EditableExit) => boolean) =>
+    exits.filter((exit) => exit.on === event && sameKey(exit, of) && is(exit));
+  const heldInto = on("time", ({ to }) => to === of.from);
+  const down =
+    of.on === "press"
+      ? of.to
+      : of.on === "release" && heldInto.length > 0
+        ? heldInto[0].from
+        : of.from;
+  const time = on("time", ({ from }) => from === down);
+  const afterHold = on("release", ({ from }) =>
+    time.some(({ to }) => to === from),
+  );
+  return {
+    press: on("press", ({ to }) => to === down),
+    time,
+    release: [...on("release", ({ from }) => from === down), ...afterHold],
+    afterHold,
+  };
+};
+
+/** Whether everything in `exits` finds the recording it needs, and every
+ * state is reached with the same one. */
+const fits = (exits: readonly EditableExit[]): boolean => {
+  const phases = new Map<number, CirclePhase>([[0, "idle"]]);
+  for (const [circle, phase] of phases)
+    for (const exit of exits) {
+      if (exit.from !== circle) continue;
+      if (!stands(stepsOf(exit), phase)) return false;
+      const after = phaseThrough(stepsOf(exit), phase);
+      if (!phases.has(exit.to)) phases.set(exit.to, after);
+      if (phases.get(exit.to) !== after) return false;
+    }
+  return true;
+};
+
+/** The moments of its key at which the action `step` of the box `box`, the
+ * exits it stands for, can apply, the one it does among them. Moved, it stands
+ * at the boxes of that moment, and what runs between the two changes: so
+ * nothing else may hang on that. */
+export const momentsOf = (
+  editing: Pick<WorkflowEditing, "exits" | "keys_at">,
+  box: readonly EditableExit[],
+  step: Step,
+): AtMoment[] => {
+  const ways = box.map((exit) => wayOfKey(editing, exit));
+  const all = (of: (way: (typeof ways)[number]) => EditableExit[]) => [
+    ...new Set(ways.flatMap(of)),
+  ];
+  const now = box[0].on as Moment;
+  const held = all(({ afterHold }) => afterHold);
+  /** The boxes of `on`, seen from those of `other`. */
+  const boxesOf = (on: Moment, other: Moment) =>
+    on === "release" && other === "time" ? held : all((way) => way[on]);
+  const isAt = (exit: EditableExit) =>
+    stepsOf(exit).some((one) => one.do === step.do);
+
+  const at = (on: Moment): AtMoment => {
+    const there = boxesOf(on, now);
+    const here = boxesOf(now, on).filter(isAt);
+    if (on === now) return { on, cannot: null, at: [...box], steps: new Map() };
+    if (step.do === "start_secret")
+      return { on, cannot: { because: "onlyToHold" } };
+    // What a key does in a recording it does as an instruction shortcut.
+    if (stepsOf(box[0]).some((one) => one.do === "stop_recording"))
+      return { on, cannot: { because: "noInstructionKey" } };
+    if (there.length === 0) return { on, cannot: { because: "noBoxThere" } };
+    const busy = there.find((exit) => stepsOf(exit).length > 0);
+    if (busy)
+      return {
+        on,
+        cannot: { because: "busyThere", exit: busy.id },
+      };
+    const steps = new Map([
+      ...here.map((exit): [EditableExit, Step[]] => [
+        exit,
+        stepsOf(exit).filter((one) => one.do !== step.do),
+      ]),
+      ...there.map((exit): [EditableExit, Step[]] => [exit, [step]]),
+    ]);
+    const then = editing.exits.map((exit) =>
+      steps.has(exit)
+        ? { ...exit, steps: steps.get(exit) as unknown as typeof exit.steps }
+        : exit,
+    );
+    if (fits(then) || !fits(editing.exits))
+      return { on, cannot: null, at: there, steps };
+    // In a state between the two something else runs then.
+    const pressed = all(({ press }) => press).map(({ to }) => to);
+    const afterHold = held.map(({ from }) => from);
+    const between =
+      on === "time" || now === "time"
+        ? on === "press" || now === "press"
+          ? pressed
+          : afterHold
+        : [...pressed, ...afterHold];
+    const other = editing.exits.find(
+      (exit) =>
+        !steps.has(exit) &&
+        (between.includes(exit.from) || between.includes(exit.to)),
+    );
+    return { on, cannot: { because: "liesBetween", exit: other?.id } };
+  };
+  return (["press", "time", "release"] as const)
+    .filter(
+      (on) =>
+        on !== "time" ||
+        now === "time" ||
+        (all(({ time }) => time).length > 0 &&
+          (now === "press" || box.every((exit) => held.includes(exit)))),
+    )
+    .map(at);
+};

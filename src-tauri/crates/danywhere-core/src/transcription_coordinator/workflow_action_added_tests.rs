@@ -1,8 +1,9 @@
 //! An action given to a box that only led on, as the page "Workflow" does it
 //! (user, 2026-12-28), with the changes it hands over: a key let go of in a
 //! state without a recording starts one from then on, a key of the state it
-//! leads to ends it, and nothing begins or runs on by itself. By the run of
-//! the rules, on every system.
+//! leads to ends it, and nothing begins or runs on by itself. And one a box has
+//! that goes, or applies as the key goes up in the place of down (user,
+//! 2026-12-27). By the run of the rules, on every system.
 
 use serde_json::{json, Value};
 
@@ -271,5 +272,144 @@ fn at_the_hold_time_an_instruction_begins_or_goes_on() {
         );
         desk.finish();
         assert_eq!(desk.circle(), REST, "{name}");
+    });
+}
+
+fn ends() -> Value {
+    json!([
+        { "do": "stop_recording" }, { "do": "recognize" }, { "do": "history" }, { "do": "insert" },
+    ])
+}
+
+/// The user's case: in "Off" [`KEY`] starts a recording as it goes down;
+/// tapped again it ends it, back to "Off". With it "Off" and the state
+/// [`KEY`] is down in.
+fn begun_in_off(platform: KeyPlatform, library: KeyboardImplementation) -> (AppSettings, u32, u32) {
+    let (mut settings, off, held) = his(platform, library);
+    let press = exit(&settings, platform, off, "press", KEY);
+    changed(
+        &mut settings,
+        platform,
+        of_the_box(&press, json!([{ "do": "start_recording" }])),
+    );
+    let runs = exit(&settings, platform, held, "release", KEY).to;
+    changed(
+        &mut settings,
+        platform,
+        json!({ "op": "several", "edits": [
+            add(json!({ "circle": runs }), "press", KEY, json!({ "new": 0 }), ends()),
+            add(json!({ "new": 0 }), "release", KEY, json!({ "circle": off }), json!([])),
+        ] }),
+    );
+    (settings, off, held)
+}
+
+/// Two dictations from "Off", each begun and ended with [`KEY`], and back to
+/// rest: `at_release` says when the recording begins.
+fn dictates_twice(
+    settings: &AppSettings,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    off: u32,
+    at_release: bool,
+    name: &str,
+) {
+    let mut desk = Desk::new(settings, platform, library).by_rules();
+    desk.tap(INTO);
+    assert_eq!(desk.circle(), off, "{name}");
+    for nr in 1..=2 {
+        assert!(!desk.records(), "{name}: {nr}: nothing begins by itself");
+        desk.press(KEY);
+        assert_eq!(desk.records(), !at_release, "{name}: {nr}: down");
+        desk.release(KEY);
+        assert!(desk.records(), "{name}: {nr}: up: {:?}", desk.did());
+        desk.tap(KEY);
+        assert!(!desk.records(), "{name}: {nr}: ended: {:?}", desk.did());
+        desk.finish();
+        assert_eq!(desk.circle(), off, "{name}: {nr}: and leads back");
+        desk.did();
+    }
+    desk.tap(INTO);
+    assert_eq!(desk.circle(), REST, "{name}");
+    assert!(!desk.records(), "{name}");
+}
+
+#[test]
+fn a_start_moves_from_the_press_to_letting_go_and_back() {
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let (mut settings, off, held) = begun_in_off(platform, library);
+        let before = serde_json::to_value(exits(&settings, platform)).unwrap();
+
+        let start = json!([{ "do": "start_recording" }]);
+        let press = exit(&settings, platform, off, "press", KEY);
+        let release = exit(&settings, platform, held, "release", KEY);
+        changed(
+            &mut settings,
+            platform,
+            json!({ "op": "several", "edits": [
+                of_the_box(&press, json!([])), of_the_box(&release, start.clone()),
+            ] }),
+        );
+        dictates_twice(&settings, platform, library, off, true, name);
+
+        changed(
+            &mut settings,
+            platform,
+            json!({ "op": "several", "edits": [
+                of_the_box(&release, json!([])), of_the_box(&press, start),
+            ] }),
+        );
+        assert_eq!(
+            serde_json::to_value(exits(&settings, platform)).unwrap(),
+            before,
+            "{name}: as it was"
+        );
+        dictates_twice(&settings, platform, library, off, false, name);
+    });
+}
+
+/// Without the action nothing begins, the boxes of its recording are gone, and
+/// one undo brings them back.
+#[test]
+fn a_start_taken_away_begins_nothing_and_leaves_no_recording() {
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let (mut settings, off, held) = begun_in_off(platform, library);
+        let before = serde_json::to_value(exits(&settings, platform)).unwrap();
+        let press = exit(&settings, platform, off, "press", KEY);
+        let release = exit(&settings, platform, held, "release", KEY);
+        let away = of_the_box(&press, json!([]));
+        assert!(
+            refusal(&settings, &Scope::Defaults, &away, platform).is_some(),
+            "{name}: its end has nothing to end"
+        );
+        let undo = changed(
+            &mut settings,
+            platform,
+            json!({ "op": "several", "edits": [
+                away,
+                { "op": "set_target", "exit": release.id, "to": { "circle": off } },
+            ] }),
+        );
+        let mut desk = Desk::new(&settings, platform, library).by_rules();
+        desk.tap(INTO);
+        for _ in 0..3 {
+            desk.tap(KEY);
+            assert!(!desk.records(), "{name}: {:?}", desk.did());
+            assert_eq!(desk.circle(), off, "{name}");
+        }
+        desk.tap(INTO);
+        assert_eq!(desk.circle(), REST, "{name}");
+        changed(&mut settings, platform, undo);
+        assert_eq!(
+            serde_json::to_value(exits(&settings, platform)).unwrap(),
+            before,
+            "{name}: one undo takes it back"
+        );
     });
 }

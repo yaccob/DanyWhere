@@ -3590,5 +3590,481 @@
     "phase": "instruction",
     "steps": "reveal_recording stop_recording recognize history insert send_key",
     "stands": false
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 1:", "1 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 2: start_recording",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2: start_recording",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 1:", "1 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2: start_recording",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "press",
+    "stands": true,
+    "then": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2:",
+      "2 press f8 3:",
+      "3 release f8 4: start_recording",
+      "4 press f9 5: stop_recording recognize history insert",
+      "5 release f9 2:"
+    ],
+    "of": "3 release f8",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 2:",
+      "2 press f8 3:",
+      "3 release f8 2:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2:",
+      "2 press f8 3:",
+      "3 release f8 4: start_recording",
+      "4 press f9 5: stop_recording recognize history insert",
+      "5 release f9 2:"
+    ],
+    "of": "3 release f8",
+    "to": "press",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 2:",
+      "2 press f8 3: start_recording",
+      "3 release f8 4:",
+      "4 press f9 5: stop_recording recognize history insert",
+      "5 release f9 2:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 2:", "2 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": false,
+    "because": "busyThere"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 0: stop_recording recognize history insert",
+      "3 press f9 4: stop_recording recognize history insert",
+      "4 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 5:", "5 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 0: stop_recording recognize history insert",
+      "3 press f9 4: stop_recording recognize history insert",
+      "4 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "time",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1:",
+      "1 time f9 2: start_recording",
+      "1 release f9 3:",
+      "2 release f9 0: stop_recording recognize history insert",
+      "3 press f9 4: stop_recording recognize history insert",
+      "4 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 0: stop_recording recognize history insert",
+      "3 press f9 4: stop_recording recognize history insert",
+      "4 release f9 0:"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": false,
+    "because": "busyThere"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 5:", "5 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "0 press f9",
+    "to": "time",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1:",
+      "1 time f9 2: start_recording",
+      "1 release f9 3:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 time f9 2:",
+      "1 release f9 3:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 time f9 2:",
+      "1 release f9 3: start_recording",
+      "2 release f9 3: start_recording",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "1 time f9",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2:",
+      "2 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "1 time f9",
+    "to": "press",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1: start_recording",
+      "1 release f9 0:",
+      "1 time f9 2:",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 3:",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ],
+    "of": "1 time f9",
+    "to": "release",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2:",
+      "2 release f9 3: start_recording",
+      "3 press f8 4: stop_recording recognize history insert",
+      "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "1 time f9",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 3:",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "1 time f9",
+    "to": "press",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1: start_recording",
+      "1 release f9 0:",
+      "1 time f9 2:",
+      "2 release f9 0: stop_recording recognize history insert"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 0:",
+      "1 time f9 2: start_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "1 time f9",
+    "to": "release",
+    "stands": false,
+    "because": "busyThere"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press f8 4: stop_recording recognize history insert",
+      "1 release f9 2:",
+      "2 press f8 3: stop_recording recognize history insert",
+      "3 release f8 0:",
+      "4 release f9 3:"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 5:", "5 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press f8 4: stop_recording recognize history insert",
+      "1 release f9 2:",
+      "2 press f8 3: stop_recording recognize history insert",
+      "3 release f8 0:",
+      "4 release f9 3:"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1:",
+      "1 press f8 4: stop_recording recognize history insert",
+      "1 release f9 2: start_recording",
+      "2 press f8 3: stop_recording recognize history insert",
+      "3 release f8 0:",
+      "4 release f9 3:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "0 press f7 1:",
+      "1 release f9 2: start_recording",
+      "1 release f7 0:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1:",
+      "0 press f7 1:",
+      "1 release f9 0:",
+      "1 release f7 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "0 press f7 1:",
+      "1 release f9 2: start_recording",
+      "1 release f7 0:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "press",
+    "stands": false,
+    "because": "liesBetween",
+    "then": [
+      "0 press f9 1: start_recording",
+      "0 press f7 1:",
+      "1 release f9 2:",
+      "1 release f7 0:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "3 release f9 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_secret",
+      "1 time f9 2: reveal_recording",
+      "1 release f9 0: discard_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 3:", "3 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_secret",
+      "1 time f9 2: reveal_recording",
+      "1 release f9 0: discard_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "time",
+    "stands": false,
+    "because": "onlyToHold"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_secret",
+      "1 time f9 2: reveal_recording",
+      "1 release f9 0: discard_recording",
+      "2 release f9 0: stop_recording recognize history insert"
+    ],
+    "of": "0 press f9",
+    "to": "release",
+    "stands": false,
+    "because": "onlyToHold"
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2: start_instruction",
+      "2 press f9 3: stop_recording recognize post_process_with_instruction history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "away",
+    "stands": true,
+    "then": ["0 press f9 1:", "1 release f9 0:"]
+  },
+  {
+    "ways": [
+      "0 press f9 1:",
+      "1 release f9 2: start_instruction",
+      "2 press f9 3: stop_recording recognize post_process_with_instruction history insert",
+      "3 release f9 0:"
+    ],
+    "of": "1 release f9",
+    "to": "press",
+    "stands": true,
+    "then": [
+      "0 press f9 1: start_instruction",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize post_process_with_instruction history insert",
+      "3 release f9 0:"
+    ]
   }
 ]

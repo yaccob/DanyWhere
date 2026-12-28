@@ -3388,7 +3388,12 @@
           "passOnlyHeldBack": "Alleen waar een vooraf gestarte opname wordt verworpen, en alleen op de Mac.",
           "standsAlready": "Staat al in dit vak.",
           "takeAwayFirst": "Gaat niet samen met ‘{{action}}’. Verwijder dat eerst.",
-          "addFirst": "Heeft eerst ‘{{action}}’ nodig."
+          "addFirst": "Heeft eerst ‘{{action}}’ nodig.",
+          "wholeBox": "Hoort bij dit vak en verdwijnt alleen samen ermee (‘{{remove}}’).",
+          "neededBy": "‘{{action}}’ heeft het nodig. Verwijder dat eerst.",
+          "noBoxThere": "De toets heeft hier daarvoor nog geen vak.",
+          "busyThere": "Dat vak doet al iets: ‘{{exit}}’.",
+          "liesBetween": "‘{{exit}}’ ligt ertussen en zou niet meer passen. Verwijder dat eerst."
         },
         "text": "Tekst",
         "keyOf": "Toets: {{key}}",
@@ -3443,7 +3448,16 @@
           "type_text": "Een toegevoegde tekst.",
           "send_key": "Een toetsaanslag naar de app op de voorgrond.",
           "check_names": "Lijkt een woord op een item van de woordenlijsten, dan gaat de hele tekst naar een taalmodel dat beslist of dat item bedoeld was."
-        }
+        },
+        "applies": "Geldt",
+        "appliesOf": "Wanneer ‘{{step}}’ geldt",
+        "moments": {
+          "press": "bij het indrukken van de toets",
+          "time": "na het ingedrukt houden van de toets",
+          "release": "bij het loslaten van de toets"
+        },
+        "leadsWithout": "Zonder deze actie hebben de vakken erna geen opname meer. Kies waar dit vak dan naartoe leidt.",
+        "removeConfirm": "Actie verwijderen"
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
