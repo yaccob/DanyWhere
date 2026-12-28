@@ -36,7 +36,7 @@ const KNOWN: Record<string, { calls: string[]; reason: string }> = {
   },
   [`${CORE}/settings/reset.rs`]: {
     calls: [
-      "file.write(reset_value(&current, &fresh))",
+      "file.write(value)",
       "file.keep_workflows(crate::workflow::stored::Kept::default().to_json())",
     ],
     reason: "the backup written before holds the workflows and all kept states",

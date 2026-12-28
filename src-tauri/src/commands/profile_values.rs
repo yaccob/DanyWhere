@@ -3,7 +3,9 @@
 //! then applied to what is in use (`profile_effects::apply`).
 
 use crate::app_ports::AppSide;
-use tauri::AppHandle;
+use danywhere_transcription::transcription::TranscriptionManager;
+use std::sync::Arc;
+use tauri::{AppHandle, Manager};
 
 use crate::settings_store::{self, update_settings, update_settings_made};
 use danywhere_core::profile_layers;
@@ -60,8 +62,18 @@ pub fn set_profile_value(
     field: String,
     value: serde_json::Value,
 ) -> Result<(), String> {
+    let transcription = app.try_state::<Arc<TranscriptionManager>>();
+    let transcription = transcription.as_deref();
+    let link = transcription.and_then(|transcription| transcription.server_link());
     change(&app, |settings| {
-        danywhere_core::server_model_choice::set_by_person(settings, &scope, &field, value)
+        danywhere_core::server_model_choice::taken_by_person(
+            settings,
+            &scope,
+            &field,
+            value,
+            &|model| danywhere_core::server_dictation::may_select_without_files(link, model),
+            &|model| transcription.is_some_and(|transcription| transcription.runs_here(model)),
+        )
     })
 }
 

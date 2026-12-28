@@ -302,7 +302,7 @@ impl Found {
         let (old, new) = (last.old.words(), last.new.words());
         self.is_kept(&new, done);
         self.missed.retain(|(kind, mistake)| {
-            let words = mistake.of(*kind, &new);
+            let words = mistake.of(kind, &new);
             !apart(&old, &words).iter().any(|(found, _)| found == kind)
         });
         for (kind, how) in apart(&old, &new) {
