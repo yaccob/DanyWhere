@@ -5,15 +5,17 @@
 //!
 //! - **Its name** ([`CircleSign`]): the one the person gave the circle, else
 //!   "State 2" with the number the workflow's picture writes in it. That
-//!   number is the picture's own, given column by column as it is laid out,
-//!   not the circle's in the stored workflow, so a window that draws tells
+//!   number is the picture's own: the circle's in the stored workflow, but
+//!   where several are drawn as one or one more than once
+//!   (`src/lib/workflowDiagram/stateNumbers.ts`), so a window that draws tells
 //!   it ([`CircleNumbers`]); until then the state is named without one.
 //! - **The overlay** ([`CircleTeller`]) says it for [`SHOWN_FOR`] at each
 //!   change a key, a dictation's end or the way back to rest made, once no
 //!   dictation and no notice has the overlay. Where another workflow
 //!   applies, since the application in front changed, it says nothing.
-//! - **The tray** ([`tray_circle`]) has it as long as it applies, with the
-//!   line that brings the workflow back to rest.
+//! - **The tray** ([`tray_circle`]) has it as long as it applies, above the
+//!   line that brings the workflow back to rest, which stands there wherever
+//!   the workflow isn't at rest (`tray_menu::to_rest`).
 //! - **Neither there** to see (the overlay off, no tray icon): the system's
 //!   notification says it instead.
 
@@ -158,15 +160,12 @@ pub struct TrayCircle {
     pub title: Option<String>,
     /// The tooltip's line, elsewhere.
     pub tooltip: Option<String>,
-    /// Whether "Back to Rest" does something: not while a recording runs.
-    pub can_leave: bool,
 }
 
 /// The tray's part for `sign`; `None` at rest, where the tray looks as it
 /// does without states.
 pub fn tray_circle(
     sign: &CircleSign,
-    recording: bool,
     platform: KeyPlatform,
     strings: &TrayStrings,
 ) -> Option<TrayCircle> {
@@ -182,7 +181,6 @@ pub fn tray_circle(
         line,
         title,
         tooltip,
-        can_leave: !recording,
     })
 }
 

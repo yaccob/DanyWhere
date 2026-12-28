@@ -8,13 +8,14 @@
 // speech models (`speech_here`) the backend puts "/server_only" after the
 // id: a download wouldn't help there, so the explanation doesn't offer one.
 import type { Translate } from "./displayNames";
-import { SERVER_PAGE } from "./navigation";
+import { SERVER_PAGE, type SettingsLocation } from "./navigation";
 import type { OpenPageAction } from "./noticeActions";
 
 /** The reason ids the backend sends, as the keys of their sentences under
  * errors.serverNeededReason. */
 const REASONS = new Map<string, string>([
   ["no_server", "noServer"],
+  ["not_here", "notHere"],
   ["not_signed_in", "notSignedIn"],
   ["not_unlocked", "notUnlocked"],
   ["sign_in_expired", "signInExpired"],
@@ -27,6 +28,12 @@ const REASONS = new Map<string, string>([
   ["unknown", "unknown"],
 ]);
 
+/** The model is chosen for this computer and its files aren't here. */
+const NOT_HERE = "not_here";
+
+/** The page the model is downloaded on. */
+const MODELS_PAGE: SettingsLocation = { kind: "defaults", page: "models" };
+
 /** The reasons a new sign-in mends: nobody signed in, or the sign-in has
  * ended (finding 3 of the sidecar's
  * qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md). */
@@ -37,6 +44,7 @@ const SIGNED_OUT = new Set(["not_signed_in", "sign_in_expired"]);
  * what the person can tell apart and act on reads there already, in the
  * words the tray's and the footer's line use (`reasonLabel`). */
 const OWN_TITLES = new Map<string, string>([
+  ["not_here", "notHere"],
   ["not_signed_in", "notSignedIn"],
   ["sign_in_expired", "signInExpired"],
   ["not_unlocked", "notUnlocked"],
@@ -88,11 +96,13 @@ export const serverNeededExplanation = (
 ): string => {
   const { id, serverOnly } = read(detail);
   const general = t(
-    SIGNED_OUT.has(id)
-      ? "errors.serverNeededForDictationSignIn"
-      : serverOnly
-        ? "errors.serverNeededForDictationServerOnly"
-        : "errors.serverNeededForDictation",
+    id === NOT_HERE
+      ? "errors.recordingKeptModelNotHere"
+      : SIGNED_OUT.has(id)
+        ? "errors.serverNeededForDictationSignIn"
+        : serverOnly
+          ? "errors.serverNeededForDictationServerOnly"
+          : "errors.serverNeededForDictation",
   );
   return joined(reasonSentence(t, id), general);
 };
@@ -118,13 +128,24 @@ export const serverNeededTitle = (detail?: string | null): string | null => {
   return own ? `errors.serverNeededTitles.${own}` : null;
 };
 
-/** The notice's button for the reason id in its `detail`: it opens the
+/** The page where the reason `id` is mended, and its button's text key. */
+export const reasonPage = (
+  id: string,
+): { label: string; location: SettingsLocation } =>
+  id === NOT_HERE
+    ? { label: "settings.models.title", location: MODELS_PAGE }
+    : {
+        label: SIGNED_OUT.has(id)
+          ? "errors.serverNeededSignIn"
+          : "errors.serverDidNotTranscribeOpen",
+        location: SERVER_PAGE,
+      };
+
+/** The notice's button for the reason id in its `detail`: it opens the page
+ * Models where a model chosen for this computer isn't on it, else the
  * page Server, where the person signs in, and says so when signing in is
  * what helps. */
 export const serverNeededAction = (detail?: string | null): OpenPageAction => ({
   kind: "open_page",
-  label: SIGNED_OUT.has(read(detail).id)
-    ? "errors.serverNeededSignIn"
-    : "errors.serverDidNotTranscribeOpen",
-  location: SERVER_PAGE,
+  ...reasonPage(read(detail).id),
 });

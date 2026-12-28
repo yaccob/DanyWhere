@@ -36,7 +36,7 @@ const KNOWN: Record<string, { calls: string[]; reason: string }> = {
   },
   [`${CORE}/settings/reset.rs`]: {
     calls: [
-      "file.write(reset_value(&current, &fresh))",
+      "file.write(value)",
       "file.keep_workflows(crate::workflow::stored::Kept::default().to_json())",
     ],
     reason: "the backup written before holds the workflows and all kept states",
@@ -72,7 +72,7 @@ const OTHER_WRITES = new Set([
 
 /** Receivers of a `write` of another kind beside the port: a conversion to
  * JSON, and the backup of a reset. */
-const OTHER_RECEIVERS = /^(?:self \.)?json ?\.|^backup ?\./;
+const OTHER_RECEIVERS = /^(?:self ?\.)?json ?\.|^backup ?\./;
 
 /** The Rust files of the app and its crates, without test files. */
 function rustFiles(folder: string): string[] {

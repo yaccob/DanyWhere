@@ -462,7 +462,7 @@ fn with_own_start() -> (Arc<Kept>, EndChoice) {
         .find(|exit| {
             exit.on == On::Press
                 && exit.from != 0
-                && exit.to == 0
+                && crate::workflow::complete::testing::rests(&lists.workflow.exits, exit.to)
                 && exit.steps.first().map(|step| &step.action) == Some(&Action::StopRecording)
         })
         .unwrap()
