@@ -48,6 +48,8 @@ pub struct Kept {
     pub roles: std::collections::HashMap<String, crate::start_keys::Roles>,
     /// The circles without a recording ([`super::without_recording`]).
     pub idle: std::collections::HashSet<u32>,
+    /// [`Self::has_states`].
+    pub states: bool,
     /// The exits whose press comes to DanyWhere (`registration::heard`): with
     /// which keys a recording can be ended here ([`super::without_end`]).
     pub heard: std::collections::HashSet<String>,
@@ -257,6 +259,7 @@ impl Kept {
             }
         };
         Self {
+            states: super::states::has_states(&made.workflow),
             made,
             runs,
             roles,
@@ -269,9 +272,10 @@ impl Kept {
     }
 
     /// Whether it has another circle without a recording than rest: a key
-    /// may only switch there. Never in a workflow the lists make.
+    /// may only switch there ([`super::states::has_states`]). Never in a
+    /// workflow the lists make.
     pub fn has_states(&self) -> bool {
-        self.idle.len() > 1
+        self.states
     }
 }
 

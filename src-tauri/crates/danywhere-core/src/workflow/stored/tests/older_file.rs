@@ -245,9 +245,10 @@ fn ones_that_stay() -> [(&'static str, Vec<Exit>); 3] {
             "Loses(\"d0\")",
             vec![release(1, "ctrl+space", REST, ending())],
         ),
-        // Every way back to rest starts again as the key goes up.
+        // The same into the recording T starts: every way back to rest would
+        // start again as the key goes up.
         (
-            "Brings(\"no-way-to-rest\")",
+            "Brings(\"release-without-press\")",
             with_f9(release(REST, "ctrl+f9", 13, start())),
         ),
     ]

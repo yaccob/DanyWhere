@@ -445,7 +445,11 @@ fn found(workflow: &Workflow, from: u32, on: On, keys: &str) -> Exit {
 
 /// A circle that waits for ⌃Space alone, with the exit out of it.
 fn waits_for_start(workflow: &Workflow) -> (u32, Exit) {
-    let alone = |circle: &u32| workflow.exits_from(*circle).count() == 1;
+    let alone = |circle: &u32| {
+        let mut out = workflow.exits_from(*circle);
+        let first = out.next().and_then(|exit| exit.keys.as_deref());
+        out.next().is_none() && first == Some("ctrl+space")
+    };
     let circle = made(workflow).into_iter().find(alone).unwrap();
     let release = workflow.exits_from(circle).next().unwrap().clone();
     (circle, release)
@@ -476,16 +480,12 @@ fn the_last_end_by_a_key_takes_the_state_that_waits_for_it_along() {
     // ⌃F9 is down as the named state is left for rest, and nowhere else.
     let end = old.exits.iter().find(|exit| exit.id == "u2").unwrap();
     let waits = end.to;
-    let release = old.exits_from(waits).next().unwrap().id.clone();
     let remove = Edit::RemoveExit {
         exit: "u2".to_string(),
     };
     let edited = switched_on(|| made_to(&old, &remove, Macos)).unwrap();
-    let told = Told::RemovedWith {
-        circles: vec![waits],
-        exits: vec![release],
-    };
-    assert_eq!(edited.told, told);
+    // Part of the box, it isn't told apart.
+    assert_eq!(edited.told, Told::Changed);
     assert!(!edited.workflow.circle_numbers().contains(&waits));
     assert!(!made(&edited.workflow).contains(&waits));
 }

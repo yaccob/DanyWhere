@@ -86,8 +86,8 @@ impl Older {
         self.waits.iter().map(|waits| waits.circle).collect()
     }
 
-    /// `edited`, made to [`Self::workflow`], complete, with what the picture
-    /// loses by it told.
+    /// `edited`, made to [`Self::workflow`], complete. What is told stays: a
+    /// circle that waits comes and goes with the box before it, as part of it.
     pub fn completed(&self, edited: Edited) -> Edited {
         if edited.told == Told::Unchanged {
             return Edited {
@@ -99,8 +99,7 @@ impl Older {
         self.keep_numbers(&edited.workflow, &mut workflow);
         self.keep_ids(&mut workflow);
         keep_origins_of_its_exits(&mut workflow);
-        let told = self.told(edited.told, &workflow);
-        Edited { workflow, told }
+        Edited { workflow, ..edited }
     }
 
     /// Gives the circles made in `now`, of `older`, the numbers they had.
@@ -200,35 +199,18 @@ impl Older {
             });
         }
     }
-
-    /// `told` of the older form, and which of the circles that waited are
-    /// gone from `now` with their exits.
-    fn told(&self, told: Told, now: &Workflow) -> Told {
-        let left = now.circle_numbers();
-        let gone = self
-            .waits
-            .iter()
-            .filter(|waits| !left.contains(&waits.circle));
-        let (mut circles, mut exits) = match told {
-            Told::RemovedWith { circles, exits } => (circles, exits),
-            _ => (Vec::new(), Vec::new()),
-        };
-        for waits in gone {
-            circles.push(waits.circle);
-            exits.extend(waits.out.iter().map(|(_, id)| id.clone()));
-        }
-        if circles.is_empty() && exits.is_empty() {
-            return Told::Changed;
-        }
-        Told::RemovedWith { circles, exits }
-    }
 }
 
 /// `workflow` as an older file has it: without the circles that still only
 /// wait. [`super::complete`] makes the same of it again.
 pub fn older(workflow: &Workflow) -> Workflow {
-    let circles = those_that_wait(workflow, BTreeSet::new());
-    without(workflow, &circles)
+    without(workflow, &waits(workflow))
+}
+
+/// The circles of `workflow` that only wait for the release of the keys an
+/// end left down: those completing made, but where a person drew at one.
+pub fn waits(workflow: &Workflow) -> Vec<u32> {
+    those_that_wait(workflow, BTreeSet::new())
 }
 
 fn puts_back(edit: &Edit) -> bool {
