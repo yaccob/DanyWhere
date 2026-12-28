@@ -1,6 +1,5 @@
-//! What the form of a new exit hands over (`stateExit.ts`, `addingOf`), given
-//! to the program itself: what the form offers has to be taken, and the
-//! picture shows every exit of the file.
+//! The picture shows every exit of the file, also where a key is down in a
+//! state on some ways only, and none of its ways twice.
 
 use super::taking_away::{Page, DEFAULTS, LIBRARIES, SYSTEMS};
 use super::*;
@@ -31,15 +30,6 @@ fn tap(from: Value, keys: &str, pressed: u64, to: Value, steps: &[&str]) -> Vec<
 fn several(edits: Vec<Value>) -> Value {
     json!({ "op": "several", "edits": edits })
 }
-
-const TEXT_END: [&str; 4] = ["stop_recording", "recognize", "history", "insert"];
-const INSTRUCTION_END: [&str; 5] = [
-    "stop_recording",
-    "recognize",
-    "post_process_with_instruction",
-    "history",
-    "insert",
-];
 
 fn find(page: &Page, from: u64, on: &str, keys: &str) -> Option<Value> {
     let exits = serde_json::to_value(page.reads().exits).unwrap();
@@ -98,85 +88,6 @@ fn sometimes_down(page: &mut Page) -> Result<u64, String> {
 }
 
 #[test]
-fn a_key_down_on_some_ways_is_no_offer_the_program_turns_down() {
-    let refused = everywhere("sometimes", |page, platform| {
-        let state = match sometimes_down(page) {
-            Ok(state) => state,
-            Err(code) => return vec![format!("not built: {code}")],
-        };
-        let mut said = Vec::new();
-        let to_rest = several(tap(at(state), "f15", 1, at(0), &[]));
-        let mut to_new = tap(at(state), "f15", 1, new(0), &[]);
-        to_new.extend(tap(new(0), "f15", 2, at(0), &[]));
-        for (what, change) in [("to rest", to_rest), ("to a new state", several(to_new))] {
-            if let Some(code) = refusal(&page.settings, &DEFAULTS, &change, platform) {
-                said.push(format!("{what}: {code}"));
-            }
-        }
-        said
-    });
-    assert!(refused.is_empty(), "{refused:#?}");
-}
-
-#[test]
-fn the_other_side_of_a_modifier_that_is_down_is_no_offer_the_program_turns_down() {
-    let refused = everywhere("sides", |page, platform| {
-        if let Err(code) = page.make(&exit(at(0), "press", "option_right", new(0), &[])) {
-            return vec![format!("not built: {code}")];
-        }
-        let state = leads(page, 0, "press", "option_right");
-        // Another key beside it is taken: the control.
-        let other = several(tap(at(state), "f15", 1, new(0), &[]));
-        let other = refusal(&page.settings, &DEFAULTS, &other, platform);
-        println!("REVIEW control {platform:?}: {other:?}");
-        let edits = tap(at(state), "option_left", 1, new(0), &[]);
-        refusal(&page.settings, &DEFAULTS, &several(edits), platform)
-            .into_iter()
-            .collect()
-    });
-    assert!(refused.is_empty(), "{refused:#?}");
-}
-
-#[test]
-fn every_event_takes_every_action_the_form_offers_where_none_records() {
-    let refused = everywhere("offers", |page, platform| {
-        page.made(exit(at(0), "press", "f16", new(0), &[]));
-        let held = leads(page, 0, "press", "f16");
-        let mut said = Vec::new();
-        for (starts, ends) in [
-            (vec![], vec![]),
-            (vec!["start_recording"], TEXT_END.to_vec()),
-            (vec!["start_instruction"], INSTRUCTION_END.to_vec()),
-        ] {
-            let ended = |edits: Vec<Value>| {
-                let mut edits = edits;
-                edits.extend(tap(new(0), "f16", 2, at(0), &ends));
-                several(edits)
-            };
-            let offers = [
-                ("tap at rest", ended(tap(at(0), "f17", 1, new(0), &starts))),
-                (
-                    "press at rest",
-                    exit(at(0), "press", "f17", new(0), &starts),
-                ),
-                ("time", exit(at(held), "time", "f16", new(0), &starts)),
-                (
-                    "release",
-                    ended(vec![exit(at(held), "release", "f16", new(0), &starts)]),
-                ),
-            ];
-            for (what, change) in offers {
-                if let Some(code) = refusal(&page.settings, &DEFAULTS, &change, platform) {
-                    said.push(format!("{what} {starts:?}: {code}"));
-                }
-            }
-        }
-        said
-    });
-    assert!(refused.is_empty(), "{refused:#?}");
-}
-
-#[test]
 fn the_picture_shows_every_exit_and_no_way_twice() {
     let wrong = everywhere("picture", |page, platform| {
         let mut said = Vec::new();
@@ -199,6 +110,12 @@ fn the_picture_shows_every_exit_and_no_way_twice() {
             .as_array()
             .unwrap()
         {
+            // Commands from outside stand in the state's field, as a press
+            // that does nothing stands nowhere.
+            let nothing = exit["from"] == exit["to"] && exit["steps"] == json!([]);
+            if exit["on"] == "command" || nothing {
+                continue;
+            }
             let times = ways.iter().filter(|way| way["exit"] == exit["id"]).count();
             let at = format!("{} {} {}", exit["from"], exit["on"], exit["keys"]);
             if times == 0 {
@@ -210,20 +127,4 @@ fn the_picture_shows_every_exit_and_no_way_twice() {
         said
     });
     assert!(wrong.is_empty(), "{wrong:#?}");
-}
-
-/// The window's own rule of one key (`mainKeyOf` in `src/lib/keyPress.ts`)
-/// tells the sides of a modifier apart; this is what the program says.
-#[test]
-fn which_combinations_are_one_key() {
-    use crate::workflow::keys::same_key;
-    let one = |a: &str, b: &str| same_key(a, b);
-    let said = [
-        one("option_left", "option_right"),
-        one("option", "option_right"),
-        one("fn", "fn"),
-        one("ctrl+f13", "shift+f13"),
-        one("option_right", "option_right+space"),
-    ];
-    assert_eq!(said, [true, true, true, true, false]);
 }

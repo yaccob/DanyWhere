@@ -2997,6 +2997,8 @@
         "startInstruction": "התחלת הקלטת הוראה",
         "finishInstruction": "השלמת הקלטת ההוראה",
         "postProcess": "עיבוד משלים",
+        "withInstruction": "עם ההוראה",
+        "withPrompt": "עם “{{prompt}}”",
         "withEarlier": "עם הכתבות קודמות",
         "withoutEarlier": "בלי הכתבות קודמות",
         "insert": "הוספה",

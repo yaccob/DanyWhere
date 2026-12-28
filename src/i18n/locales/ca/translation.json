@@ -2997,6 +2997,8 @@
         "startInstruction": "inicia l'enregistrament de la instrucció",
         "finishInstruction": "completa l'enregistrament de la instrucció",
         "postProcess": "postprocessa",
+        "withInstruction": "amb la instrucció",
+        "withPrompt": "amb «{{prompt}}»",
         "withEarlier": "amb dictats anteriors",
         "withoutEarlier": "sense dictats anteriors",
         "insert": "insereix",

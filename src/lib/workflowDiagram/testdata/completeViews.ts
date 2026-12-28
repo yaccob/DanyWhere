@@ -114,7 +114,11 @@ const viewOf = (all: Exit[], ways: WayStep[][]): WorkflowView => {
 
 export const completeWorkflows = (): Complete[] =>
   (read("tests/rules_cases.json").cases as Case[]).flatMap((one) => {
-    if (!WHOLE.includes(one.workflow)) return [];
+    // The cases of the starts that wait begin anywhere and tell no whole way.
+    const waits = one.ways.some((way) =>
+      way.some((step) => "recorder" in step),
+    );
+    if (!WHOLE.includes(one.workflow) || waits) return [];
     // A key that goes up after something else than a box took the workflow
     // elsewhere is no way through the picture either.
     const ways = one.ways.filter((way) =>

@@ -8328,8 +8328,8 @@ total_bytes: number;
  */
 protected_bytes: number }
 /**
- * What a storage limit would delete now, for the question before it is
- * chosen.
+ * What a storage limit would delete now if every clearing under way were
+ * taken back, for the question before it is chosen.
  */
 export type RecordingsOverLimit = { 
 /**

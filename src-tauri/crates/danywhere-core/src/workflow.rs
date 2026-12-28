@@ -120,6 +120,7 @@
 mod checks;
 mod circle_now;
 pub mod commands;
+pub mod complete;
 mod dead_ends;
 pub mod decide;
 pub mod diagram;

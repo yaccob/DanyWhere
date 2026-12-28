@@ -2997,6 +2997,8 @@
         "startInstruction": "instructieopname starten",
         "finishInstruction": "instructieopname afronden",
         "postProcess": "naverwerken",
+        "withInstruction": "met de instructie",
+        "withPrompt": "met “{{prompt}}”",
         "withEarlier": "met eerdere dictaten",
         "withoutEarlier": "zonder eerdere dictaten",
         "insert": "invoegen",

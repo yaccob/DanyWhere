@@ -7,7 +7,7 @@
 // too.
 import assert from "node:assert/strict";
 import table from "../../src-tauri/crates/danywhere-core/src/key_sides_cases.json";
-import { identicalPress, samePress } from "./keyPress";
+import { identicalPress, mainKeyOf, samePress } from "./keyPress";
 
 assert.ok(table.cases.length > 50, `too few cases: ${table.cases.length}`);
 let wrong = 0;
@@ -34,6 +34,12 @@ for (const c of table.cases) {
     c,
   );
 }
+for (const { a, b, one } of table.one_key) {
+  if ((mainKeyOf(a) === mainKeyOf(b)) === one) continue;
+  wrong += 1;
+  console.error(`one key, ${a} and ${b}: expected ${one}`);
+}
+
 assert.equal(wrong, 0, `${wrong} checks of ${table.cases.length} cases differ`);
 
 console.log(`keyPress: ${table.cases.length} cases OK`);

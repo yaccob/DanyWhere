@@ -2997,6 +2997,8 @@
         "startInstruction": "spustit nahrávání pokynu",
         "finishInstruction": "dokončit nahrávání pokynu",
         "postProcess": "následně zpracovat",
+        "withInstruction": "s pokynem",
+        "withPrompt": "s „{{prompt}}“",
         "withEarlier": "s dřívějšími diktáty",
         "withoutEarlier": "bez dřívějších diktátů",
         "insert": "vložit",

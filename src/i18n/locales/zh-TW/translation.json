@@ -2997,6 +2997,8 @@
         "startInstruction": "開始指令錄音",
         "finishInstruction": "完成指令錄音",
         "postProcess": "後處理",
+        "withInstruction": "附帶指令",
+        "withPrompt": "使用「{{prompt}}」",
         "withEarlier": "帶上之前的聽寫",
         "withoutEarlier": "不帶之前的聽寫",
         "insert": "插入",

@@ -151,14 +151,12 @@ pub fn report_opened(app: &AppHandle) {
     let _ = disk.flush();
 }
 
-/// DanyWhere: whether opening the settings file found none at all: one
-/// sign of a new installation (`danywhere_storage::history_clear::at_start`);
-/// an empty, unreadable or restored file is no such sign.
+/// DanyWhere: whether opening the settings file found none at all, nor
+/// anything of an earlier run beside it: one sign of a new installation
+/// (`danywhere_storage::history_clear::at_start`); an empty, unreadable or
+/// restored file is no such sign.
 pub fn settings_file_new(app: &AppHandle) -> bool {
-    matches!(
-        disk(app).opened(),
-        danywhere_storage::settings_disk::Opened::Fresh
-    )
+    disk(app).new_installation()
 }
 
 /// Writes what is not on disk yet and keeps a backup of what the run leaves;
@@ -193,6 +191,10 @@ impl SettingsFile for AppSettingsFile<'_> {
 
     fn write(&self, value: serde_json::Value) {
         disk(self.0).write(value);
+    }
+
+    fn earlier_run(&self) -> bool {
+        disk(self.0).earlier_run()
     }
 
     fn window_marks(&self) -> Option<&WindowMarks> {
