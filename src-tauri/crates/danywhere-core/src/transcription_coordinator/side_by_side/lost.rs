@@ -152,6 +152,9 @@ fn wrong(sequence: &Sequence) -> Option<String> {
         && was.iter().zip(&is).all(|((began, was), (begins, is))| {
             let held = lost.is_some() && presses(*began);
             let later = |nr: usize| was.is_some_and(|(was, _)| nr == was + 1);
+            // Today a recording held for long is dropped where another start key
+            // comes with the release that ends it, and what was said is lost.
+            let kept = |nr: usize, over: &str| *was == Some((nr, "is dropped")) && over == "ends";
             // Of a recording that waited for the one before, today only the
             // second press of an end key on that main key ends it.
             let by_an_end_key = |nr: usize| {
@@ -161,7 +164,10 @@ fn wrong(sequence: &Sequence) -> Option<String> {
             began == begins
                 && (was == is
                     || is.is_some_and(|(nr, over)| {
-                        over == "ends" && lets_go(nr) && (held || later(nr) || by_an_end_key(nr))
+                        kept(nr, over)
+                            || over == "ends"
+                                && lets_go(nr)
+                                && (held || later(nr) || by_an_end_key(nr))
                     }))
         });
     // An end key's release lost, and that very key starts as well.
@@ -322,7 +328,15 @@ fn fast_keys_around_a_release_do_what_they_do_today() {
         let each = FAST.iter();
         each.map(move |(name, words)| on(&setup, name, words))
     });
-    all_are_right("fast keys around a release", sequences);
+    // Only our library tells of a release together with the next press; from
+    // the system's shortcuts two such reports are a repeat.
+    let at_once = |sequence: &Sequence| {
+        let mut pairs = sequence.events.windows(2);
+        pairs.any(|pair| pair[1].at - pair[0].at <= 1)
+    };
+    let ours = |sequence: &Sequence| sequence.setup.library == KeyboardImplementation::HandyKeys;
+    let told = sequences.filter(|sequence| ours(sequence) || !at_once(sequence));
+    all_are_right("fast keys around a release", told);
 }
 
 /// Every key's release heard only with the next press of its main key, at the
@@ -430,36 +444,4 @@ fn whichever_release_is_lost_what_follows_is_as_today() {
 fn whichever_release_is_lost_what_follows_is_as_today_at_length() {
     let every = std::env::var("DANYWHERE_EVERY").ok();
     some_of_them(every.map_or(1, |every| every.parse().expect("a number")));
-}
-
-/// Scratch: the lines of SCRATCH841, each through both flows.
-#[test]
-#[ignore = "scratch"]
-fn scratch_841() {
-    let lines = std::env::var("SCRATCH841").unwrap();
-    for (platform, library) in computers() {
-        for setup in all(platform, library) {
-            for words in lines.split(';').filter(|line| !line.trim().is_empty()) {
-                let sequence = on(&setup, "", words);
-                for (flow, moments) in [
-                    (
-                        "today",
-                        super::play::played::<super::today::Today>(&sequence),
-                    ),
-                    ("new", super::play::played::<super::new::New>(&sequence)),
-                ] {
-                    let name = format!("{flow}, {}", setup.name);
-                    eprintln!(
-                        "{}",
-                        super::told::paragraph(
-                            &name,
-                            super::Part::Rest,
-                            &sequence.events,
-                            &moments
-                        )
-                    );
-                }
-            }
-        }
-    }
 }

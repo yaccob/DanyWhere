@@ -173,8 +173,9 @@ pub enum Again {
     /// tapped while the key is held.
     HeldOn,
     /// The press is no event, and whatever combination it is, its release is the
-    /// one that was missing.
-    TheMissingRelease,
+    /// one that was missing, once the key was quiet for so long; before that the
+    /// key counts as still held.
+    TheMissingRelease { after_ms: u64 },
     /// The lost release comes first, then the press, once the key was quiet
     /// for so long.
     ReleaseFirst { after_ms: u64 },
@@ -765,7 +766,7 @@ impl KeyReports {
             let quiet = |ms: u64| at_ms >= key.pressed_ms + ms;
             return match again {
                 Again::ReleaseFirst { after_ms } if quiet(after_ms) => Press::AfterLost(index),
-                Again::HeldOn | Again::TheMissingRelease | Again::ReleaseFirst { .. } => {
+                Again::HeldOn | Again::TheMissingRelease { .. } | Again::ReleaseFirst { .. } => {
                     Press::Nothing
                 }
                 _ if !quiet(QUIET_MS) => Press::Nothing,
@@ -898,7 +899,11 @@ impl KeyReports {
         let press = self.what_press(down, keys, at_ms, again);
         if let Some(index) = self.index_of(keys) {
             let key = &mut self.down[index];
-            let missing = again == Again::TheMissingRelease && at_ms >= key.pressed_ms + QUIET_MS;
+            let quiet_ms = at_ms.saturating_sub(key.pressed_ms);
+            let missing = match again {
+                Again::TheMissingRelease { after_ms } => quiet_ms >= after_ms,
+                _ => false,
+            };
             key.pressed_ms = at_ms;
             let own = key.keys.modifiers();
             let more = key.keys != *keys && keys.modifiers() & own == own;

@@ -26,7 +26,7 @@ fn held_on_the_release_is_the_one_that_was_missing() {
         up(5_060, "shift+f2"),
     ];
     assert_eq!(
-        events(Again::TheMissingRelease, &given),
+        events(Again::TheMissingRelease { after_ms: QUIET_MS }, &given),
         [F2[0], F2[1], "5060 release f2"]
     );
 }
@@ -57,7 +57,7 @@ fn the_lost_release_comes_first_once_the_key_was_quiet() {
 fn a_repeat_is_no_press_however_long_the_key_is_held() {
     for again in [
         Again::HeldOn,
-        Again::TheMissingRelease,
+        Again::TheMissingRelease { after_ms: QUIET_MS },
         Again::ReleaseFirst { after_ms: QUIET_MS },
         Again::AtItsRelease,
         Again::Anew,
@@ -220,5 +220,27 @@ fn a_key_held_back_waits_only_where_the_caller_says_so() {
         let events = take(&mut reports, 1_100, None);
         assert_eq!(events.len(), 3, "{events:?}");
         assert_eq!(events[1], first);
+    }
+}
+
+/// ⌃Space holds a recording, and ⇧ is tapped meanwhile: that is another
+/// combination too, and may be one the workflow knows.
+#[test]
+fn a_modifier_tapped_while_the_key_is_held_is_no_release() {
+    for (at, ends) in [(1_000, "2000"), (4_000, "4060")] {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.set_waits([("ctrl+space", Waits::Long)]);
+        let after_ms = LONG_QUIET_MS;
+        for report in [
+            down(0, "ctrl+space"),
+            down(at, "ctrl+shift+space"),
+            up(at + 60, "ctrl+shift+space"),
+            up(at.max(1_000) + 1_000, "ctrl+space"),
+        ] {
+            reports.press(report, Again::TheMissingRelease { after_ms });
+        }
+        let events = take(&mut reports, 10_000, None);
+        assert_eq!(events[1], format!("{ends} release ctrl+space"));
+        assert_eq!(events.len(), 2, "{events:?}");
     }
 }
