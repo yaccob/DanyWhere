@@ -4,6 +4,9 @@
 //! releases and hold times can come, and which states reach rest again. The
 //! checks and [`super::meaning`] read it.
 //!
+//! Which event can happen to a key, and what it makes of it, the rules say
+//! ([`super::rules`]); how a combination's modifiers go up, the keyboard.
+//!
 //! A key that is down and that nothing waits for any more is left out of a
 //! state ([`Ways::forgotten`]). Kept, every key once pressed could be down
 //! or up at rest, whichever others are, and the states doubled with every
@@ -12,8 +15,10 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
+use super::down::Down;
 use super::keys::{release_of_keys, Keys, Up};
-use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::rules::{event_id, rules, KeyIs, Leads, Recording};
 use super::run::Exits;
 
 /// At most this many combinations down at once while the walk follows
@@ -53,6 +58,26 @@ impl WalkState {
             .collect()
     }
 
+    /// What the key `keys` is here, by the keys it names.
+    pub fn key(&self, keys: &str) -> KeyIs {
+        let mut held = self.held.iter();
+        match held.find(|(name, _)| super::keys::same_key(name, keys)) {
+            None => KeyIs::Up,
+            Some((_, false)) => KeyIs::Down,
+            Some((_, true)) => KeyIs::Held,
+        }
+    }
+
+    /// The keys down here once the one of that name is `now`.
+    fn held_with(&self, name: &str, now: KeyIs) -> BTreeSet<(String, bool)> {
+        let others = self.held.iter().filter(|(other, _)| other != name);
+        let key = (name.to_string(), now == KeyIs::Held);
+        others
+            .cloned()
+            .chain((now != KeyIs::Up).then_some(key))
+            .collect()
+    }
+
     /// The fewest events that can lead from here to `other`: one moves one
     /// key at most.
     fn at_least_to(&self, other: &WalkState) -> usize {
@@ -70,6 +95,11 @@ impl WalkState {
 pub(super) struct Walk {
     pub states: Vec<WalkState>,
     pub edges: Vec<Vec<usize>>,
+    /// Beside each of `edges` the exit it takes, by its place in the
+    /// workflow; none for a key that goes up where no exit waits for it.
+    pub by: Vec<Vec<Option<usize>>>,
+    /// The states with a way the caps cut off.
+    pub cut: HashSet<usize>,
     /// The states from which rest is reached; a state with a way the caps
     /// cut off counts as reaching it, since that isn't known.
     pub reaching: HashSet<usize>,
@@ -77,6 +107,9 @@ pub(super) struct Walk {
     pub released: HashSet<String>,
     /// The time exits taken somewhere without their key's time running.
     pub time_without_key: BTreeSet<String>,
+    /// The exits that led to rest with a key rest can't have, with its name;
+    /// every such key only in a walk that names it ([`Walk::of_key`]).
+    pub rest_with_key: BTreeSet<(String, String)>,
 }
 
 impl Walk {
@@ -88,7 +121,19 @@ impl Walk {
     /// The walk through `workflow` whose states name `asked` too wherever
     /// they are down, also where nothing waits for them.
     pub fn with_keys(workflow: &Workflow, asked: &[String]) -> Self {
-        Self::along(&Ways::of(workflow, asked))
+        Self::by(&Ways::of(workflow, asked))
+    }
+
+    /// The walk through `workflow` whose states name `keys` wherever they
+    /// are down, with whether their hold time passed, also where nothing
+    /// waits for either; by the rules alone, which know a key a state
+    /// ignores and one handed on, as the run doesn't.
+    pub fn of_key(workflow: &Workflow, keys: &str) -> Self {
+        let mut ways = Ways::of(workflow, &[]);
+        if let Some(asked) = Keys::of(keys) {
+            ways.name_everywhere(asked);
+        }
+        Self::by(&ways)
     }
 
     /// The walk through `workflow` on which a key goes down, too, where no
@@ -98,19 +143,21 @@ impl Walk {
     pub fn with_every_press(workflow: &Workflow, but: &[u32]) -> Self {
         let mut ways = Ways::of(workflow, &[]);
         ways.follow_every_press(workflow, but);
-        Self::along(&ways)
+        Self::by(&ways)
     }
 
-    fn along(ways: &Ways) -> Self {
+    fn by(ways: &Ways) -> Self {
         let mut walk = Walk {
             states: Vec::new(),
             edges: Vec::new(),
+            by: Vec::new(),
+            cut: HashSet::new(),
             reaching: HashSet::new(),
             released: HashSet::new(),
             time_without_key: BTreeSet::new(),
+            rest_with_key: BTreeSet::new(),
         };
         let mut index: HashMap<WalkState, usize> = HashMap::new();
-        let mut cut: HashSet<usize> = HashSet::new();
         let mut queue = VecDeque::new();
         let mut add = |state: WalkState, walk: &mut Walk, queue: &mut VecDeque<usize>| {
             if let Some(found) = index.get(&state) {
@@ -123,33 +170,60 @@ impl Walk {
             index.insert(state.clone(), at);
             walk.states.push(state);
             walk.edges.push(Vec::new());
+            walk.by.push(Vec::new());
             queue.push_back(at);
             Some(at)
         };
         add(WalkState::rest(), &mut walk, &mut queue);
         while let Some(at) = queue.pop_front() {
             let state = walk.states[at].clone();
-            for next in ways.next(&state, &mut walk) {
+            for (exit, next) in ways.next(&state, &mut walk) {
                 match add(ways.forgotten(next), &mut walk, &mut queue) {
-                    Some(to) => walk.edges[at].push(to),
+                    Some(to) => {
+                        walk.edges[at].push(to);
+                        walk.by[at].push(exit);
+                    }
                     None => {
-                        cut.insert(at);
+                        walk.cut.insert(at);
                     }
                 }
             }
         }
+        walk.reaching = walk.reaching_by(|_, _| true);
+        walk
+    }
+
+    /// The states as they are come to: rest as it begins, and every one an
+    /// exit leads to. One only a key brings that goes up where no exit waits
+    /// for it is what became of a state while it lasted.
+    pub fn come_to(&self) -> HashSet<usize> {
+        let ways = self.edges.iter().zip(&self.by);
+        let by_exits = ways.flat_map(|(tos, by)| tos.iter().zip(by));
+        by_exits
+            .filter(|(_, exit)| exit.is_some())
+            .map(|(to, _)| *to)
+            .chain([0])
+            .collect()
+    }
+
+    /// The states from which rest is reached by the ways that count alone,
+    /// each asked for by the place of its state and the exit it takes (`by`);
+    /// [`Self::reaching`] where every one does.
+    pub fn reaching_by(&self, counts: impl Fn(usize, Option<usize>) -> bool) -> HashSet<usize> {
         // Backwards from rest.
-        let mut into: Vec<Vec<usize>> = vec![Vec::new(); walk.states.len()];
-        for (from, tos) in walk.edges.iter().enumerate() {
-            for &to in tos {
-                into[to].push(from);
+        let mut into: Vec<Vec<usize>> = vec![Vec::new(); self.states.len()];
+        for (from, (tos, by)) in self.edges.iter().zip(&self.by).enumerate() {
+            for (&to, &exit) in tos.iter().zip(by) {
+                if counts(from, exit) {
+                    into[to].push(from);
+                }
             }
         }
-        let mut reaching: HashSet<usize> = walk
+        let mut reaching: HashSet<usize> = self
             .states
             .iter()
             .enumerate()
-            .filter(|(at, state)| state.circle == REST || cut.contains(at))
+            .filter(|(at, state)| state.circle == REST || self.cut.contains(at))
             .map(|(at, _)| at)
             .collect();
         let mut back: VecDeque<usize> = reaching.iter().copied().collect();
@@ -160,8 +234,37 @@ impl Walk {
                 }
             }
         }
-        walk.reaching = reaching;
-        walk
+        reaching
+    }
+}
+
+/// The keys a circle, or one further on before rest, waits for the release or
+/// the hold time of: down in a circle, they still matter there.
+pub(super) struct WaitedFor {
+    keys: Vec<Keys>,
+    circles: Awaited,
+}
+
+impl WaitedFor {
+    pub fn of(workflow: &Workflow) -> Self {
+        let ways = Ways::of(workflow, &[]);
+        let circles = ways.waited_for_until(Some(REST), |_, way, key| {
+            matches!(way.exit.on, On::Release | On::Time)
+                && way.keys.as_ref().is_some_and(|keys| keys.same_key(key))
+        });
+        Self {
+            keys: ways.pressed,
+            circles,
+        }
+    }
+
+    /// Whether the key `down` is one of `circle`'s.
+    pub fn is(&self, circle: u32, down: &str) -> bool {
+        let Some((awaited, down)) = self.circles.get(&circle).zip(Keys::of(down)) else {
+            return false;
+        };
+        let mut keys = self.keys.iter().zip(awaited);
+        keys.any(|(keys, awaited)| *awaited && keys.same_key(&down))
     }
 }
 
@@ -191,7 +294,7 @@ pub(super) fn first_reached(
             if seen.held.len() == state.held.len() && among.contains(&&seen) {
                 return Some(state.circle);
             }
-            for next in ways.next(&state, &mut Nothing) {
+            for (_, next) in ways.next(&state, &mut Nothing) {
                 let left = among.iter().map(|to| next.at_least_to(to)).min();
                 if left.is_none_or(|left| events + 1 + left > most) {
                     further = true;
@@ -213,6 +316,8 @@ trait Told {
     fn released(&mut self, exit: &Exit);
     /// This exit's key isn't timing.
     fn not_timing(&mut self, exit: &Exit);
+    /// This exit led to `state`.
+    fn led_to(&mut self, exit: &Exit, state: &WalkState);
 }
 
 impl Told for Walk {
@@ -227,6 +332,17 @@ impl Told for Walk {
             self.time_without_key.insert(exit.id.clone());
         }
     }
+
+    fn led_to(&mut self, exit: &Exit, state: &WalkState) {
+        if state.circle != REST {
+            return;
+        }
+        for (name, held) in &state.held {
+            if !rules().at_rest(if *held { KeyIs::Held } else { KeyIs::Down }) {
+                self.rest_with_key.insert((exit.id.clone(), name.clone()));
+            }
+        }
+    }
 }
 
 struct Nothing;
@@ -234,11 +350,14 @@ struct Nothing;
 impl Told for Nothing {
     fn released(&mut self, _: &Exit) {}
     fn not_timing(&mut self, _: &Exit) {}
+    fn led_to(&mut self, _: &Exit, _: &WalkState) {}
 }
 
 /// An exit with its keys read.
 struct Way<'w> {
     exit: &'w Exit,
+    /// Its place in the workflow.
+    at: usize,
     /// `None` for any other key, a command and what doesn't read.
     keys: Option<Keys>,
 }
@@ -258,9 +377,18 @@ struct Ways<'w> {
     awaited: Awaited,
     /// The keys whose hold time can still matter there.
     timed: Awaited,
+    /// The key every state names ([`Walk::of_key`]).
+    asked: Option<Asked>,
     /// The keys whose being down can matter and that no exit there takes,
     /// where the walk follows them ([`Walk::with_every_press`]).
     untaken: HashMap<u32, Vec<&'w str>>,
+}
+
+/// A key asked for, and the circles its press or hold time began a secret
+/// recording into.
+struct Asked {
+    keys: Keys,
+    holds_a_secret_in: HashSet<u32>,
 }
 
 impl<'w> Ways<'w> {
@@ -268,7 +396,7 @@ impl<'w> Ways<'w> {
         let mut out: HashMap<u32, Vec<Way>> = HashMap::new();
         let mut pressed: Vec<Keys> = Vec::new();
         let mut index: HashMap<&str, usize> = HashMap::new();
-        for exit in &workflow.exits {
+        for (at, exit) in workflow.exits.iter().enumerate() {
             let name = exit.keys.as_deref().unwrap_or_default();
             let any_other = exit.on == On::Press && name == OTHER_KEY;
             let keys = match exit.on {
@@ -281,7 +409,9 @@ impl<'w> Ways<'w> {
                     pressed.len() - 1
                 });
             }
-            out.entry(exit.from).or_default().push(Way { exit, keys });
+            out.entry(exit.from)
+                .or_default()
+                .push(Way { exit, at, keys });
         }
         let mut ways = Self {
             out,
@@ -289,18 +419,20 @@ impl<'w> Ways<'w> {
             index,
             awaited: Awaited::new(),
             timed: Awaited::new(),
+            asked: None,
             untaken: HashMap::new(),
         };
         let asked: Vec<Keys> = asked.iter().filter_map(|keys| Keys::of(keys)).collect();
-        let surely = ways.surely_down();
+        let surely = Down::of(workflow);
         ways.awaited = ways.waited_for(|circle, way, key| match (&way.exit.on, &way.keys) {
             (On::Release | On::Time, Some(keys)) if keys.same_key(key) => true,
             // Modifiers that go up while they are part of a held key.
             (On::Release, Some(keys)) => {
                 keys.shares_modifiers(key)
                     && !surely
+                        .in_circle
                         .get(&circle)
-                        .is_some_and(|down| down.iter().any(|down| down.same_key(keys)))
+                        .is_some_and(|down| down.keys().any(|at| surely.keys[*at].same_key(keys)))
             }
             _ => false,
         });
@@ -313,6 +445,34 @@ impl<'w> Ways<'w> {
             }
         }
         ways
+    }
+
+    /// Every state names `asked` where it is down.
+    fn name_everywhere(&mut self, asked: Keys) {
+        for awaited in self.awaited.values_mut().chain(self.timed.values_mut()) {
+            for (awaited, key) in awaited.iter_mut().zip(&self.pressed) {
+                *awaited |= asked.same_key(key);
+            }
+        }
+        let begins = |way: &&Way| {
+            let mut steps = way.exit.steps.iter();
+            steps.any(|step| step.action == Action::StartSecret)
+                && way.keys.as_ref().is_some_and(|keys| keys.same_key(&asked))
+        };
+        let holds_a_secret_in = self.out.values().flatten().filter(begins);
+        self.asked = Some(Asked {
+            holds_a_secret_in: holds_a_secret_in.map(|way| way.exit.to).collect(),
+            keys: asked,
+        });
+    }
+
+    /// What a press by `exit` makes of the key: by the run's walk always
+    /// down; the rules know a press that says its state ignores the key.
+    fn pressed_by(&self, exit: &Exit) -> KeyIs {
+        match &self.asked {
+            Some(_) => rules().pressed(exit),
+            None => KeyIs::Down,
+        }
     }
 
     fn follow_every_press(&mut self, workflow: &'w Workflow, but: &[u32]) {
@@ -345,49 +505,19 @@ impl<'w> Ways<'w> {
             .collect()
     }
 
-    /// The keys that are down in a circle however it is reached, of those
-    /// whose release it waits for: any other may have gone up.
-    fn surely_down(&self) -> HashMap<u32, Vec<Keys>> {
-        let waits = |circle: u32, key: &Keys| {
-            self.out_of(circle).iter().any(|way| {
-                way.exit.on == On::Release
-                    && way.keys.as_ref().is_some_and(|keys| keys.same_key(key))
-            })
-        };
-        let mut down: HashMap<u32, Vec<Keys>> = HashMap::from([(REST, Vec::new())]);
-        let mut queue = VecDeque::from([REST]);
-        // Every circle again whenever one of its keys turns out not to be
-        // sure: each has only finitely many to lose.
-        while let Some(circle) = queue.pop_front() {
-            for way in self.out_of(circle) {
-                let mut after = down[&circle].clone();
-                if let Some(keys) = &way.keys {
-                    after.retain(|key| !key.same_key(keys));
-                    if matches!(way.exit.on, On::Press | On::Time) {
-                        after.push(keys.clone());
-                    }
-                }
-                let to = way.exit.to;
-                after.retain(|key| waits(to, key));
-                if let Some(known) = down.get_mut(&to) {
-                    let before = known.len();
-                    known.retain(|key| after.iter().any(|after| after.same_key(key)));
-                    if known.len() == before {
-                        continue;
-                    }
-                } else {
-                    down.insert(to, after);
-                }
-                queue.push_back(to);
-            }
-        }
-        down
-    }
-
     /// For each circle, the pressed keys `waits` holds for there or in a
     /// circle that is reached from there before the key would be pressed
     /// anew.
     fn waited_for(&self, waits: impl Fn(u32, &Way, &Keys) -> bool) -> Awaited {
+        self.waited_for_until(None, waits)
+    }
+
+    /// [`Self::waited_for`], but not beyond the circle `end`.
+    fn waited_for_until(
+        &self,
+        end: Option<u32>,
+        waits: impl Fn(u32, &Way, &Keys) -> bool,
+    ) -> Awaited {
         let mut awaited: Awaited = self
             .circles()
             .into_iter()
@@ -405,6 +535,9 @@ impl<'w> Ways<'w> {
         }
         let mut queue: VecDeque<u32> = awaited.keys().copied().collect();
         while let Some(circle) = queue.pop_front() {
+            if end == Some(circle) {
+                continue;
+            }
             let there = awaited[&circle].clone();
             for way in into.get(&circle).into_iter().flatten() {
                 let here = awaited.get_mut(&way.exit.from).expect("its circle");
@@ -447,82 +580,127 @@ impl<'w> Ways<'w> {
         }
     }
 
+    /// The key of `state` that is the same as `keys`, by its name there.
+    fn found<'s>(&self, state: &'s WalkState, keys: &Keys) -> Option<(&'s str, KeyIs)> {
+        let mut held = state.held.iter();
+        let (name, held) = held.find(|(name, _)| self.keys(name).same_key(keys))?;
+        Some((name, if *held { KeyIs::Held } else { KeyIs::Down }))
+    }
+
     /// Every state one event leads to from `state`: its exits in their
-    /// order, then each key that goes up where no exit waits for it.
-    fn next(&self, state: &WalkState, told: &mut impl Told) -> Vec<WalkState> {
-        let mut next: Vec<WalkState> = Vec::new();
-        let to = |circle: u32, held: BTreeSet<(String, bool)>| WalkState { circle, held };
-        let down = || state.held.iter().map(|(name, _)| self.keys(name));
+    /// order, each named by its place, then each key that goes up where no
+    /// exit waits for it.
+    fn next<T: Told>(&self, state: &WalkState, told: &mut T) -> Vec<(Option<usize>, WalkState)> {
+        let mut next: Vec<(Option<usize>, WalkState)> = Vec::new();
+        let mut take = |way: &Way, held: BTreeSet<(String, bool)>, told: &mut T| {
+            let exit = way.exit;
+            let circle = exit.to;
+            let after = self.handed_on(exit, WalkState { circle, held });
+            told.led_to(exit, &after);
+            next.push((Some(way.at), after));
+        };
         for way in self.out_of(state.circle) {
             let exit = way.exit;
-            match (&exit.on, &way.keys) {
-                (On::Press, None) => {
-                    if exit.keys.as_deref() == Some(OTHER_KEY) {
-                        next.push(to(exit.to, state.held.clone()));
-                    }
+            let Some(keys) = &way.keys else {
+                match exit.on {
+                    On::Press if exit.keys.as_deref() != Some(OTHER_KEY) => {}
+                    On::Release => {}
+                    On::Time => told.not_timing(exit),
+                    // Any other key and a command move no key of a state.
+                    _ => take(way, state.held.clone(), told),
                 }
-                (On::Press, Some(keys)) => {
-                    if state.held.len() < MOST_HELD && !down().any(|down| down.same_key(keys)) {
-                        let name = exit.keys.as_deref().unwrap_or_default().trim();
-                        let mut held = state.held.clone();
-                        held.insert((name.to_string(), false));
-                        next.push(to(exit.to, held));
-                    }
+                continue;
+            };
+            let up = || (exit.keys.as_deref().unwrap_or_default().trim(), KeyIs::Up);
+            let (name, is) = self.found(state, keys).unwrap_or_else(up);
+            let can = match exit.on {
+                On::Press => state.held.len() < MOST_HELD,
+                // The checks take a time at rest for wrong whatever is down.
+                On::Time => state.circle != REST || self.asked.is_some(),
+                _ => true,
+            };
+            match rules().after(&exit.on, is).filter(|_| can) {
+                Some(_) if exit.on == On::Press => {
+                    take(way, state.held_with(name, self.pressed_by(exit)), told);
                 }
-                (On::Release, None) => {}
-                (On::Release, Some(keys)) => match release_of_keys(down().map(Some), keys) {
-                    Up::Held(index) => {
+                Some(after) => {
+                    if exit.on == On::Release {
                         told.released(exit);
-                        let held = state.held.iter().enumerate();
-                        let left = held.filter(|(at, _)| *at != index);
-                        next.push(to(exit.to, left.map(|(_, key)| key.clone()).collect()));
                     }
-                    Up::Modifiers => {
+                    take(way, state.held_with(name, after), told);
+                }
+                None if exit.on == On::Time => told.not_timing(exit),
+                None if exit.on == On::Release => {
+                    let down = state.held.iter().map(|(name, _)| Some(self.keys(name)));
+                    if release_of_keys(down, keys) == Up::Modifiers {
                         told.released(exit);
-                        next.push(to(exit.to, state.held.clone()));
-                    }
-                    Up::Nothing => {}
-                },
-                (On::Time, keys) => {
-                    let mut held = state.held.iter();
-                    let timing = keys.as_ref().and_then(|keys| {
-                        held.find(|(name, passed)| !passed && self.keys(name).same_key(keys))
-                    });
-                    match timing {
-                        Some(down) if state.circle != REST => {
-                            let mut held = state.held.clone();
-                            held.remove(down);
-                            held.insert((down.0.clone(), true));
-                            next.push(to(exit.to, held));
-                        }
-                        _ => told.not_timing(exit),
+                        take(way, state.held.clone(), told);
                     }
                 }
-                (On::Command | On::Unknown(_), _) => next.push(to(exit.to, state.held.clone())),
+                None => {}
             }
         }
         for name in self.untaken.get(&state.circle).into_iter().flatten() {
             let keys = self.keys(name);
-            if state.held.len() < MOST_HELD && !down().any(|down| down.same_key(keys)) {
-                let mut held = state.held.clone();
-                held.insert((name.to_string(), false));
-                next.push(to(state.circle, held));
+            if state.held.len() < MOST_HELD && self.found(state, keys).is_none() {
+                let held = state.held_with(name, KeyIs::Down);
+                let circle = state.circle;
+                next.push((None, WalkState { circle, held }));
             }
         }
         // A key goes up where no exit waits for it all the same.
-        for down in &state.held {
-            let keys = self.keys(&down.0);
+        for (name, held) in &state.held {
+            let keys = self.keys(name);
             let waited_for = self.out_of(state.circle).iter().any(|way| {
                 way.exit.on == On::Release
                     && way.keys.as_ref().is_some_and(|waits| waits.same_key(keys))
             });
-            if !waited_for {
-                let mut held = state.held.clone();
-                held.remove(down);
-                next.push(to(state.circle, held));
+            let is = if *held { KeyIs::Held } else { KeyIs::Down };
+            if waited_for || self.drops_the_recording(state.circle, keys) {
+                continue;
+            }
+            let row = rules().unanswered(event_id(&On::Release), Recording::None, false);
+            if let Some(after) = row.map(|row| row.key().unwrap_or(is)) {
+                let held = state.held_with(name, after);
+                let circle = state.circle;
+                next.push((None, WalkState { circle, held }));
             }
         }
         next
+    }
+
+    /// Whether `keys` going up, for which `circle` has no exit, drops the
+    /// secret recording they began and so leads back to where it came from.
+    fn drops_the_recording(&self, circle: u32, keys: &Keys) -> bool {
+        let Some(asked) = &self.asked else {
+            return false;
+        };
+        let release = event_id(&On::Release);
+        let row = rules().unanswered(release, Recording::Secret, true);
+        asked.keys.same_key(keys)
+            && asked.holds_a_secret_in.contains(&circle)
+            && row.is_some_and(|row| row.to != Leads::Same)
+    }
+
+    /// `state`, come to by `exit`, once its steps moved the key asked for
+    /// themselves: one handed on to the app in front is the workflow's no
+    /// more.
+    fn handed_on(&self, exit: &Exit, mut state: WalkState) -> WalkState {
+        let Some(asked) = &self.asked else {
+            return state;
+        };
+        for step in &exit.steps {
+            let named = step.key.as_deref().and_then(Keys::of);
+            if !named.is_some_and(|named| named.same_key(&asked.keys)) {
+                continue;
+            }
+            let found = self.found(&state, &asked.keys);
+            let name = found.map(|(name, _)| name.to_string());
+            if let (Some(name), Some(now)) = (name, rules().moves_its_key(&step.action)) {
+                state.held = state.held_with(&name, now);
+            }
+        }
+        state
     }
 }
 

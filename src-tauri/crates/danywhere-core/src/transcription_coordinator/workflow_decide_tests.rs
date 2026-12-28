@@ -37,6 +37,7 @@ fn every_end_s_entry_does_what_its_steps_do_in_every_case() {
                         EndChoice::Start(_) => "start",
                         EndChoice::InsertOnly => "insert only",
                         EndChoice::AsSpoken => "as spoken",
+                        EndChoice::OfBox(_) => "of a box",
                         EndChoice::Instruction(_) => "instruction",
                         EndChoice::AfterInstructionKey(_) => "after instruction key",
                         EndChoice::ByNoKey(_) => "by no key",
