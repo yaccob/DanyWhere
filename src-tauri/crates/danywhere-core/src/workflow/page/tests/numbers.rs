@@ -61,7 +61,7 @@ fn a_state_keeps_its_number_whatever_is_added_before_between_or_behind() {
             let open = |page: &Page| -> Vec<u32> {
                 let states = page.reads().keys_at.into_iter();
                 states
-                    .filter(|state| state.circle != 0 && state.down.is_empty())
+                    .filter(|state| state.circle != 0 && !state.down.iter().any(|key| key.always))
                     .filter(|state| matches!(state.phase, StatePhase::Idle))
                     .map(|state| state.circle)
                     .collect()

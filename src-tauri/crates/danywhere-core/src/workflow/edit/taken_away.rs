@@ -153,7 +153,12 @@ pub(super) fn never_again(
             }
             !goes
         });
-        if changed.exits.len() == before {
+        // A key a box has there already isn't taken from that box: the run
+        // takes one of the two only, and the checks turn the change down.
+        let twice = new
+            .iter()
+            .any(|one| matches!(one, Problem::KeyTwice { .. }));
+        if changed.exits.len() == before && !twice {
             // The run itself says it, where the keys down are too many for
             // the checks to tell apart.
             let unseen = no_longer_shown(workflow, changed);

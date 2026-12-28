@@ -18,6 +18,7 @@ import { settingsWith } from "@/test/fixtures";
 import { withSizes } from "@/test/layout";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
+import { useSettingsStore } from "@/stores/settingsStore";
 import states from "./testdata/states.json";
 import { WorkflowSettings } from "./WorkflowSettings";
 
@@ -30,7 +31,12 @@ const STATES = states as unknown as {
 }[];
 const CARD = { width: 340, height: 330 };
 
-const show = async (frameSize: { width: number; height: number }) => {
+/** `tells`: the program says that the settings changed, as it does after
+ * each stored change, `ms` after the answer; before it where that is null. */
+const show = async (
+  frameSize: { width: number; height: number },
+  tells?: { ms: number | null },
+) => {
   setOsType("macos");
   withSizes({
     '[data-testid="workflow-picture"]': {
@@ -44,10 +50,22 @@ const show = async (frameSize: { width: number; height: number }) => {
     },
   });
   let now = 0;
-  mockCommand("getWorkflowView", async () => ok(STATES[now].view));
+  const readsAgain = () => {
+    const { settings } = useSettingsStore.getState();
+    useSettingsStore.setState({ settings: structuredClone(settings) });
+  };
+  mockCommand("getWorkflowView", async () => {
+    const { view } = STATES[now];
+    if (tells) await new Promise((resolve) => setTimeout(resolve, 40));
+    return ok(view);
+  });
   mockCommand("getWorkflowEditing", async () => STATES[now].editing);
   mockCommand("editWorkflow", async () => {
     now = 1;
+    if (tells?.ms === null) {
+      readsAgain();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    } else if (tells) setTimeout(() => readsAgain(), tells.ms!);
     return ok({ told: { kind: "changed" as const }, undo: null as never });
   });
   await renderPage(<WorkflowSettings />, { settings: settingsWith({}) });
@@ -113,8 +131,13 @@ const addState = async () => {
   await pressKeys("ControlLeft", "F9");
   const add = within(field()!).getByRole("button", { name: "Add" });
   await press(add);
+  // The picture may come before the answer; the field opens with that.
   await waitFor(
-    () => expect(picture().textContent?.includes("English")).toBe(true),
+    () =>
+      expect(
+        picture().textContent!.includes("English") &&
+          !!field()?.textContent?.includes("“press ⌃F9”"),
+      ).toBe(true),
     { timeout: 20_000 },
   );
   await settle();
@@ -130,13 +153,16 @@ const branch = () => {
   return [...boxes, state];
 };
 
-for (const [name, size, larger] of [
-  ["as it fits", { width: 1000, height: 500 }, 0],
-  ["made large", { width: 1000, height: 500 }, 6],
-  ["in a narrow window", { width: 620, height: 640 }, 6],
+for (const [name, size, larger, tells] of [
+  ["as it fits", { width: 1000, height: 500 }, 0, undefined],
+  ["made large", { width: 1000, height: 500 }, 6, undefined],
+  ["in a narrow window", { width: 620, height: 640 }, 6, undefined],
+  ["told before the answer", { width: 1000, height: 500 }, 6, { ms: null }],
+  ["told after it", { width: 1000, height: 500 }, 6, { ms: 100 }],
+  ["told with the answer", { width: 1000, height: 500 }, 6, { ms: 0 }],
 ] as const)
   test(`an exit added is in sight with its state and its way back, the picture ${name}`, async () => {
-    await show(size);
+    await show(size, tells);
     for (let i = 0; i < larger; i++)
       await press(screen.getByRole("button", { name: "Larger" }));
     const before = scale();

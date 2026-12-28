@@ -960,17 +960,21 @@ export const WorkflowPicture: React.FC<Props> = ({
     lastAt.current = { at, drawn, narrow };
     // The same field at its box in the picture drawn anew, or back where it
     // was once a target is chosen.
-    if (was && (was.drawn !== drawn || (was.narrow && !narrow))) {
+    // What was just added is another box, also where the form that added it
+    // wasn't closed before its picture came.
+    const isAdded = was?.drawn !== drawn && added?.drawn === drawn;
+    if (was && !isAdded && (was.drawn !== drawn || (was.narrow && !narrow))) {
       placing.current.place("least");
       return;
     }
-    if (was?.at !== at) {
+    const anew = isAdded || was?.at !== at;
+    if (anew) {
       spots.current = {};
       pinned.current = null;
     }
     if (narrow) spots.current.line = undefined;
     placing.current.bringIn();
-    placing.current.place("whole", bring && was?.at !== at);
+    placing.current.place("whole", bring && anew);
   }, [open, at, drawn, opened, narrow, bring]);
 
   // The part the keyboard stands on is in sight as it moves on, as the
