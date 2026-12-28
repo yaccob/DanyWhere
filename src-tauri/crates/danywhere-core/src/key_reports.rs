@@ -263,8 +263,9 @@ struct DownKey {
     silent: bool,
     /// Nobody reports its release.
     unheard: bool,
-    /// Other combinations on the same main key reported down since, as with
-    /// one modifier more while the key repeats: each has a release of its own.
+    /// Combinations on the same main key with modifiers more that were reported
+    /// down since, as while the key repeats: each has a release of its own. One
+    /// with a modifier less is the key itself, whose modifier went up first.
     others: Vec<Keys>,
     up: Option<Up>,
 }
@@ -803,7 +804,9 @@ impl KeyReports {
         if let Some(index) = self.index_of(keys) {
             let key = &mut self.down[index];
             key.pressed_ms = at_ms;
-            if key.keys != *keys && !key.others.contains(keys) {
+            let own = key.keys.modifiers();
+            let more = key.keys != *keys && keys.modifiers() & own == own;
+            if more && !key.others.contains(keys) {
                 key.others.push(keys.clone());
             }
         }

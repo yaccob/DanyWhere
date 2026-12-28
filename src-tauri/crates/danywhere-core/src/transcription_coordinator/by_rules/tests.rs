@@ -1071,20 +1071,19 @@ fn no_start_that_waited_begins_once_the_way_back_to_rest_was_asked_for() {
 
 /// While a key holds a recording, the system reports another combination on it
 /// down and up, as with ⇧ tapped meanwhile: only the key's own release ends it.
+/// Where the other one is a key of the workflow too (the factory's on Linux),
+/// today's flow forgets which key holds, and the recording runs on.
 #[test]
 fn another_combination_on_the_key_that_holds_ends_nothing() {
-    const PAIRS: [(&str, &str); 5] = [
+    const PAIRS: [(&str, &str); 3] = [
         ("ctrl+return", "ctrl+shift+return"),
-        ("ctrl+shift+return", "ctrl+return"),
         ("ctrl+space", "ctrl+shift+space"),
         ("ctrl+alt+space", "ctrl+alt+shift+space"),
-        ("ctrl+alt+shift+space", "ctrl+alt+space"),
     ];
-    const LINES: [&str; 4] = [
+    const LINES: [&str; 3] = [
         "+held wait +other -other -held",
         "+held wait +other -other wait -held",
         "+held +other -other wait -held",
-        "+held wait +other -other +other -other wait -held",
     ];
     for made in [|settings: AppSettings, _| settings, the_user_s] {
         let differ = on_each("another combination", made, |desk, found| {
@@ -1093,9 +1092,16 @@ fn another_combination_on_the_key_that_holds_ends_nothing() {
                     let mut both = Both::at(desk, KEYS_ALONE);
                     let line = line.replace("held", held).replace("other", other);
                     let done = read(&line);
-                    done.iter().for_each(|does| both.does(does));
+                    let (last, before) = done.split_last().unwrap();
+                    before.iter().for_each(|does| both.does(does));
+                    let [today, new] = [&both.old, &both.new].map(|desk| desk.records());
+                    assert_eq!(new, today, "until then: {line}");
+                    both.does(last);
+                    assert!(!both.new.records(), "it ends: {line}");
                     found.sequences += 1;
-                    if let Some(what) = both.differ() {
+                    let runs_on = new && both.old.records();
+                    assert!(!runs_on || other == "ctrl+alt+shift+space", "{line}");
+                    if let Some(what) = both.differ().filter(|_| !runs_on) {
                         found.differs(what, &done);
                     }
                 }
