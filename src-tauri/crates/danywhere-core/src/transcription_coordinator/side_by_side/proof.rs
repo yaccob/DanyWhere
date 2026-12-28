@@ -101,6 +101,10 @@ impl Compared {
 
     fn plays(&mut self, sequence: &Sequence) -> Vec<Moment> {
         let today = played::<Today>(sequence);
+        if told::writes() {
+            // The files hold what today's flow does, and nothing else.
+            return today;
+        }
         let new = played::<New>(sequence);
         let both = [today.as_slice(), new.as_slice()];
         self.takes(&sequence.name, &sequence.setup, &sequence.events, both);

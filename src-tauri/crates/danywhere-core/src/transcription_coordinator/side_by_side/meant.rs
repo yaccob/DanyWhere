@@ -317,9 +317,10 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if recorded.is_some() {
                     let of = workflow(setup, layer);
                     let held: Vec<&str> = down.iter().map(|(one, _)| *one).collect();
+                    // It shows at once, or never.
                     match by_another_combination(&of, keys, &held) {
-                        Some(true) => add("11", None, nr..end),
-                        Some(false) => add("10", None, nr..end),
+                        Some(true) => add("11", None, nr..nr + 2),
+                        Some(false) => add("10", None, nr..nr + 2),
                         None => {}
                     }
                 }

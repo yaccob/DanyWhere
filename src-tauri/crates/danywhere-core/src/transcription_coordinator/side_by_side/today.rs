@@ -362,6 +362,8 @@ pub(super) struct Today {
     reported: Reported,
     t0: Instant,
     down: Vec<Down>,
+    /// The layer whose keys applied when the coordinator was told last.
+    told: String,
     /// How often the workflow was changed.
     changes: u64,
     /// The number of the offer that stands, and of the last that did.
@@ -389,6 +391,16 @@ impl Today {
             recover_after_panic(&mut self.side, &mut self.state, &mut self.reported);
         }
         self.look_at_offer();
+        self.tell_of_another_layer();
+    }
+
+    /// A pass of the shortcuts after which another layer's keys apply tells the
+    /// coordinator (`app_ports::workflow_circle::tell`), as when the key that
+    /// kept those of the layer before goes up.
+    fn tell_of_another_layer(&mut self) {
+        if self.told != self.side.app.layer_name() {
+            self.workflow_changed();
+        }
     }
 
     /// The same with the run by the rules deciding (`by_rules::control::run`).
@@ -621,6 +633,7 @@ impl Today {
     }
 
     fn workflow_changed(&mut self) {
+        self.told = self.side.app.layer_name();
         self.command(Command::WorkflowChanged);
         // The offer follows the keys that apply ahead of the run: by this
         // clock too.
@@ -658,6 +671,7 @@ impl Flow for Today {
             // Behind the real clock, which some steps still read.
             t0: Instant::now() - Duration::from_secs(1800),
             down: Vec::new(),
+            told: DEFAULT_PROFILE_ID.to_string(),
             changes: 0,
             offer: None,
             withdrawn: None,
@@ -784,7 +798,7 @@ impl Flow for Today {
         }
         keys.sort();
         Stands {
-            records: records.then(|| {
+            records: records.then_some({
                 if secret {
                     Recorded::Secret
                 } else if self.side.instruction {
