@@ -980,7 +980,7 @@ fn the_state_before_the_last_change_is_offered_also_after_the_clock_was_set_back
 }
 
 #[test]
-fn a_workflow_the_lists_replaced_before_the_clock_was_set_back_stays_behind() {
+fn a_workflow_the_lists_replaced_before_the_clock_was_set_back_is_offered() {
     let memory = fresh();
     hold_ms(&memory, &Scope::Defaults, 700);
     end_in_the_list(&memory, &Scope::Defaults, "end_1795307930035", "f6");
@@ -993,10 +993,14 @@ fn a_workflow_the_lists_replaced_before_the_clock_was_set_back_stays_behind() {
     }
     let memory = MemoryFile::holding(memory.stored().unwrap()).with_kept(kept);
     hold_ms(&memory, &Scope::Defaults, 900);
-    // The state with F6 in its lists, not the 700 ms the lists replaced.
+    // What the lists replaced as a whole, then what the first press replaced,
+    // with F6 in its lists, whatever the clock said.
     let previous = offered(&memory, &Scope::Defaults).unwrap();
-    assert_ne!(previous.changes.hold_ms, Some(700));
+    assert_eq!(previous.changes.hold_ms, Some(700));
     brought_back(&memory, &Scope::Defaults).unwrap();
+    assert_eq!(page_of(&memory, &Scope::Defaults).hold_ms, 700);
+    brought_back(&memory, &Scope::Defaults).unwrap();
+    assert_eq!(page_of(&memory, &Scope::Defaults).hold_ms, 900);
     let page = page_of(&memory, &Scope::Defaults);
     assert!(page
         .exits

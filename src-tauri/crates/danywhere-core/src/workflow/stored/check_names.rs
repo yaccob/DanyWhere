@@ -43,11 +43,16 @@ fn could_check(exit: &Exit) -> bool {
 
 /// Whether every end of `workflow` that could check the names does: what
 /// the switch says of a workflow the lists make.
-fn every_end_checks(workflow: &Workflow) -> bool {
+pub(super) fn every_end_checks(workflow: &Workflow) -> bool {
     workflow
         .exits
         .iter()
         .all(|exit| !could_check(exit) || checks_names(&exit.steps))
+}
+
+/// Whether an end of `workflow` checks the names.
+pub(super) fn some_end_checks(workflow: &Workflow) -> bool {
+    workflow.exits.iter().any(|exit| checks_names(&exit.steps))
 }
 
 fn set_check(exit: &mut Exit, check: bool) {
@@ -69,7 +74,7 @@ fn noted(mut stored: Value, switch: bool) -> Value {
 
 /// The changed workflow `stored` with the check in every end that could
 /// (`check`) or in none, whatever its steps said.
-fn in_every_end(stored: Value, check: bool) -> Value {
+pub(super) fn in_every_end(stored: Value, check: bool) -> Value {
     let Stored::Known(mut workflow) = Stored::read(&stored) else {
         return stored;
     };

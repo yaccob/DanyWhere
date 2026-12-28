@@ -14,6 +14,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::keys::{release_of_keys, Keys, Up};
 use super::model::{Exit, On, Workflow, OTHER_KEY, REST};
+use super::run::Exits;
 
 /// At most this many combinations down at once while the walk follows
 /// the ways, and at most this many states: a person has ten fingers, and
@@ -87,7 +88,20 @@ impl Walk {
     /// The walk through `workflow` whose states name `asked` too wherever
     /// they are down, also where nothing waits for them.
     pub fn with_keys(workflow: &Workflow, asked: &[String]) -> Self {
-        let ways = Ways::of(workflow, asked);
+        Self::along(&Ways::of(workflow, asked))
+    }
+
+    /// The walk through `workflow` on which a key goes down, too, where no
+    /// exit takes it, but in the circles `but`. The run keeps such a key
+    /// down, and its release counts wherever it is let go of; the checks
+    /// don't follow it.
+    pub fn with_every_press(workflow: &Workflow, but: &[u32]) -> Self {
+        let mut ways = Ways::of(workflow, &[]);
+        ways.follow_every_press(workflow, but);
+        Self::along(&ways)
+    }
+
+    fn along(ways: &Ways) -> Self {
         let mut walk = Walk {
             states: Vec::new(),
             edges: Vec::new(),
@@ -244,6 +258,9 @@ struct Ways<'w> {
     awaited: Awaited,
     /// The keys whose hold time can still matter there.
     timed: Awaited,
+    /// The keys whose being down can matter and that no exit there takes,
+    /// where the walk follows them ([`Walk::with_every_press`]).
+    untaken: HashMap<u32, Vec<&'w str>>,
 }
 
 impl<'w> Ways<'w> {
@@ -272,6 +289,7 @@ impl<'w> Ways<'w> {
             index,
             awaited: Awaited::new(),
             timed: Awaited::new(),
+            untaken: HashMap::new(),
         };
         let asked: Vec<Keys> = asked.iter().filter_map(|keys| Keys::of(keys)).collect();
         let surely = ways.surely_down();
@@ -295,6 +313,22 @@ impl<'w> Ways<'w> {
             }
         }
         ways
+    }
+
+    fn follow_every_press(&mut self, workflow: &'w Workflow, but: &[u32]) {
+        let mut exits = Exits::of(workflow);
+        let mut names: Vec<(&'w str, usize)> = self.index.iter().map(|(k, v)| (*k, *v)).collect();
+        names.sort_unstable();
+        for (&circle, awaited) in &self.awaited {
+            if but.contains(&circle) {
+                continue;
+            }
+            let untaken = names
+                .iter()
+                .filter(|(name, key)| awaited[*key] && exits.pressed(circle, name).is_none());
+            let untaken = untaken.map(|(name, _)| *name).collect();
+            self.untaken.insert(circle, untaken);
+        }
     }
 
     fn out_of(&self, circle: u32) -> &[Way<'w>] {
@@ -465,6 +499,14 @@ impl<'w> Ways<'w> {
                     }
                 }
                 (On::Command | On::Unknown(_), _) => next.push(to(exit.to, state.held.clone())),
+            }
+        }
+        for name in self.untaken.get(&state.circle).into_iter().flatten() {
+            let keys = self.keys(name);
+            if state.held.len() < MOST_HELD && !down().any(|down| down.same_key(keys)) {
+                let mut held = state.held.clone();
+                held.insert((name.to_string(), false));
+                next.push(to(state.circle, held));
             }
         }
         // A key goes up where no exit waits for it all the same.

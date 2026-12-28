@@ -389,6 +389,35 @@ fn a_second_reset_keeps_the_first_backup_and_a_restore_brings_the_state_before_t
     assert_eq!(others, Vec::<String>::new());
 }
 
+#[test]
+fn a_workflow_built_after_the_reset_is_previous_once_the_backup_is_back() {
+    use crate::settings::system_platform;
+    use crate::workflow::stored::{of_layer, previous, same_workflow};
+    let built = |file: &MemoryFile, ms: u32| {
+        crate::settings::update(file, |settings| {
+            let edit = serde_json::json!({ "op": "set_hold_ms", "ms": ms });
+            let scope = crate::profile_layers::Scope::Defaults;
+            crate::workflow::page::edit(settings, &scope, &edit, system_platform()).map(|_| ())
+        })
+        .unwrap();
+        of_layer(&load(file), "default").unwrap().clone()
+    };
+    let file = MemoryFile::default();
+    let before = built(&file, 700);
+    let backup = MemoryBackup::default();
+    reset_all(&file, &backup, 1).unwrap();
+    let since = built(&file, 900);
+    restore(&file, &backup).unwrap();
+    let settings = load(&file);
+    assert!(same_workflow(
+        of_layer(&settings, "default").unwrap(),
+        &before
+    ));
+    let kept = crate::settings::kept_workflows(&file);
+    let offered = previous(&settings, kept.as_ref(), "default", system_platform()).unwrap();
+    assert!(same_workflow(offered.workflow().unwrap(), &since));
+}
+
 /// The file as a process that ended right after the backup left it: the
 /// settings never written.
 struct EndsAfterBackup<'a>(&'a MemoryFile);
