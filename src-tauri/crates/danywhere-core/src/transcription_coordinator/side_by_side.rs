@@ -20,6 +20,8 @@
 //!   whichever flow plays it.
 //! - [`meant`]: where the new flow is meant to differ, each with its reason
 //!   and where it may; a difference anywhere else is a failure.
+//! - [`exact`]: those of them that change nothing about a dictation, told by
+//!   their cause and by exactly what differs.
 //! - [`places`]: every line of the rules that is about a dictation, and every
 //!   rule of today's flow that has none, with what was played there
 //!   (`side_by_side/places.tsv`).
@@ -41,6 +43,10 @@ use crate::settings::{AppSettings, KeyboardImplementation};
 
 #[path = "side_by_side/always.rs"]
 mod always;
+#[path = "side_by_side/exact.rs"]
+mod exact;
+#[path = "side_by_side/exact_tests.rs"]
+mod exact_tests;
 #[path = "side_by_side/files.rs"]
 mod files;
 #[path = "side_by_side/lost.rs"]
@@ -225,6 +231,8 @@ trait Flow: Clone {
     /// What was to be seen since asked last, each with its moment.
     fn seen(&mut self) -> Vec<(u64, Seen)>;
     fn stands(&mut self) -> Stands;
+    /// The number of the state the workflow is in.
+    fn circle(&mut self) -> u32;
 }
 
 /// The part of the work on the new flow from which on a sequence has to

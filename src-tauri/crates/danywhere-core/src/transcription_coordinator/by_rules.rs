@@ -517,7 +517,15 @@ impl ByRules {
             Heard::Own { binding_id, ends } => self.own(binding_id, ends, effects),
             Heard::Finish(end) => self.finish(end, effects),
             Heard::Cancel => self.cancel(effects),
-            Heard::ToRest => self.happens(&Happening::Reset, now, effects),
+            Heard::ToRest => {
+                // A start that waits is taken back with it.
+                if matches!(self.orders.recorder(), Recorder::Waits(_)) {
+                    self.orders.give_up_waiting();
+                    self.happens(&Happening::Fail, now, effects);
+                }
+                self.own.take_if(|own| own.binding_id().is_none());
+                self.happens(&Happening::Reset, now, effects);
+            }
             // One that comes while nothing is worked on is of a dictation from
             // before a crash, and ends nothing.
             Heard::Worked(of) if of.is_some_and(|of| self.session.is_some_and(|at| at != of)) => {

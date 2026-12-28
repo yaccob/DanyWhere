@@ -4408,6 +4408,10 @@ export type Availability = "available" |
 export type AvailableAccelerators = { transcribe: string[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
+ * Circles and exits only a command from outside still leads to.
+ */
+export type ByCommand = { circles: number[]; exits: string[] }
+/**
  * The short texts the browser shows after the callback, and on a tab of a
  * try that is over (`loopback::KeptPorts`), in the app's language.
  */
@@ -10022,7 +10026,13 @@ export type Told =
  * they reached, and the exits that can never happen any more (undo
  * brings them back).
  */
-{ kind: "removed_with"; circles: number[]; exits: string[] }
+{ kind: "removed_with"; circles: number[]; exits: string[]; 
+/**
+ * Still in the workflow, but no key leads there any more, only a
+ * command from outside: the picture shows them no longer
+ * (`page::left_picture`).
+ */
+by_command: ByCommand }
 /**
  * "Hardware Acceleration" on the Debug page: the speech models compute
  * where the engine chooses, or on the CPU. Since the user's 358 b a

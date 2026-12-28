@@ -3190,6 +3190,8 @@
           "changed": "Guardado.",
           "unchanged": "Nada cambió.",
           "removedWith": "Guardado. Lo que solo se alcanzaba por ahí se fue con ello; Deshacer lo recupera.",
+          "wentWith": "Guardado. Con ello desapareció: {{what}}. «Deshacer» lo recupera.",
+          "onlyByCommand": "Ya no está en el diagrama: {{what}}; solo lleva allí un comando desde fuera.",
           "undone": "Deshecho.",
           "startedOver": "La imagen inicial ha vuelto.",
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",

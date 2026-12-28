@@ -32,6 +32,9 @@ impl Flow for New {
     fn stands(&mut self) -> Stands {
         self.0.stands()
     }
+    fn circle(&mut self) -> u32 {
+        self.0.circle()
+    }
 }
 
 /// Whether today's flow plays the new one's part too, so that a measurement
@@ -144,5 +147,9 @@ impl Flow for Second {
             stands.shown = Shown::Nothing;
         }
         stands
+    }
+
+    fn circle(&mut self) -> u32 {
+        self.today.circle()
     }
 }

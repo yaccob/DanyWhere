@@ -66,6 +66,8 @@ fn begins_with(name: &str) -> AppSettings {
     match name {
         // Its boxes go one by one until none is left, and come back.
         "factory" => {}
+        // A state gets a name and leaves the picture with the box before it.
+        "named" => {}
         // From one key that starts and ends, up to several boxes and down
         // again.
         "small" => {
@@ -80,7 +82,7 @@ fn begins_with(name: &str) -> AppSettings {
         "large" => settings.default_values = Some(super::users_keys::users_keys()),
         _ => panic!("no such sequence: {name}"),
     }
-    if name != "factory" {
+    if !["factory", "named"].contains(&name) {
         // Their workflow was never the factory's, whose numbers it would keep.
         settings.default_values.as_mut().unwrap().workflow = None;
     }

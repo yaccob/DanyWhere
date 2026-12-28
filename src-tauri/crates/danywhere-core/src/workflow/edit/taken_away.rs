@@ -153,14 +153,18 @@ pub(super) fn never_again(
         .filter(|exit| workflow.exits.contains(exit))
         .map(|exit| exit.id.clone())
         .collect();
-    let Some(before) = happening(workflow) else {
-        return gone;
-    };
-    while let Some(now) = happening(changed) {
+    let before = happening(workflow);
+    loop {
+        let now = happening(changed);
+        let came_to_nothing = by_the_checks(changed, &had, context);
+        let turned = |id: &String| match (&before, &now) {
+            (Some(before), Some(now)) => before.contains(id) != now.contains(id),
+            _ => false,
+        };
         let count = changed.exits.len();
         changed.exits.retain(|exit| {
-            let turned = before.contains(&exit.id) != now.contains(&exit.id);
-            let goes = turned && left_alone.contains(&exit.id);
+            let goes = left_alone.contains(&exit.id)
+                && (turned(&exit.id) || came_to_nothing.contains(&exit.id));
             if goes {
                 gone.push(exit.id.clone());
             }
@@ -172,6 +176,20 @@ pub(super) fn never_again(
         gone.extend(prune(changed));
     }
     gone
+}
+
+/// The exits of `changed` the checks find waiting for a key that is down there
+/// on no way, beside what they `had` found before. One the evaluator held for
+/// impossible before too goes with the box that is taken away: left there, the
+/// checks would refuse the change, and every box can be taken away.
+fn by_the_checks(changed: &Workflow, had: &[Problem], context: &CheckContext) -> HashSet<String> {
+    let found = check(changed, context).into_iter();
+    let new = found.filter(|problem| !had.contains(problem));
+    new.filter_map(|problem| match problem {
+        Problem::TimeWhereNoneRuns { exit } | Problem::ReleaseWithoutPress { exit } => Some(exit),
+        _ => None,
+    })
+    .collect()
 }
 
 /// Whether the two have the same exits by what moves them and where they

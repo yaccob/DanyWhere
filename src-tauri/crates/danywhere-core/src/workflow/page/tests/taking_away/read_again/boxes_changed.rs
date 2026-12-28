@@ -525,9 +525,32 @@ fn changed(
 
     // What the program says it took along.
     let (circles, went) = match &done.told {
-        Told::RemovedWith { circles, exits } => (circles.clone(), exits.clone()),
+        Told::RemovedWith { circles, exits, .. } => (circles.clone(), exits.clone()),
         _ => (Vec::new(), Vec::new()),
     };
+    // Told only what stood in the picture before, and not any more.
+    let shown_of = page.workflow();
+    let (drawn, shows) = (page.drawn(), next.drawn());
+    let stood = |id: &&String| shown_of.exits.iter().any(|exit| exit.id == **id);
+    if let Some(id) = went.iter().find(|id| !stood(id)) {
+        found.push(format!("told {id}, which wasn't there"));
+    }
+    if let Some(id) = went
+        .iter()
+        .find(|id| shows.contains(*id) && drawn.contains(*id))
+    {
+        found.push(format!("told {id}, which is still shown"));
+    }
+    // A state that waits is made by the program, so nobody meant it.
+    let waits = crate::workflow::complete::changing::waits(&shown_of);
+    let waiting = |id: &String| {
+        let mut exits = shown_of
+            .exits
+            .iter()
+            .filter(|exit| waits.contains(&exit.from));
+        exits.any(|exit| exit.id == *id)
+    };
+    let went: Vec<String> = went.into_iter().filter(|id| !waiting(id)).collect();
     let gone: Vec<Exit> = expected
         .exits
         .iter()

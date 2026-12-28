@@ -218,7 +218,18 @@ pub enum Told {
     RemovedWith {
         circles: Vec<u32>,
         exits: Vec<String>,
+        /// Still in the workflow, but no key leads there any more, only a
+        /// command from outside: the picture shows them no longer
+        /// (`page::left_picture`).
+        by_command: ByCommand,
     },
+}
+
+/// Circles and exits only a command from outside still leads to.
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq, specta::Type)]
+pub struct ByCommand {
+    pub circles: Vec<u32>,
+    pub exits: Vec<String>,
 }
 
 /// Why a change was refused; nothing was stored. Its code names the
@@ -343,6 +354,7 @@ fn applied(
         Told::RemovedWith {
             circles: pruned_circles,
             exits: pruned_exits,
+            by_command: ByCommand::default(),
         }
     };
     Ok(Edited {

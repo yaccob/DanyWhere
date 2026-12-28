@@ -3190,6 +3190,8 @@
           "changed": "Shranjeno.",
           "unchanged": "Nič se ni spremenilo.",
           "removedWith": "Shranjeno. Kar je bilo dosegljivo le tako, je šlo zraven; Razveljavi to vrne.",
+          "wentWith": "Shranjeno. Odstranjeno je bilo tudi: {{what}}. »Razveljavi« to vrne.",
+          "onlyByCommand": "Ni več v diagramu: {{what}}; tja vodi samo še ukaz od zunaj.",
           "undone": "Razveljavljeno.",
           "startedOver": "Začetna slika je nazaj.",
           "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",

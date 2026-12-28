@@ -3190,6 +3190,8 @@
           "changed": "已儲存。",
           "unchanged": "沒有任何更改。",
           "removedWith": "已儲存。只能經由此途徑到達的部分也一併移除；「復原」可以還原。",
+          "wentWith": "已儲存。一併移除：{{what}}。「復原」可以還原。",
+          "onlyByCommand": "圖中不再顯示：{{what}}；只有來自外部的指令還能到達那裡。",
           "undone": "已復原。",
           "startedOver": "起始圖已恢復。",
           "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。",
