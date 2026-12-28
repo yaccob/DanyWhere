@@ -714,12 +714,16 @@ impl Evaluator {
 
     /// The modifiers, by kind, that count at `place` as down from an earlier
     /// combination (`which_exit`): while a recording shows those a finger may
-    /// have left there, else none.
+    /// have left there, else only one that is itself a key that is down.
     fn modifiers_from_before(&self, place: &Place) -> u8 {
-        match self.recording(place.state) {
-            Recording::None | Recording::Secret => 0,
-            Recording::Text | Recording::Instruction => place.modifiers,
+        let recording = self.recording(place.state);
+        if !matches!(recording, Recording::None | Recording::Secret) {
+            return place.modifiers;
         }
+        let down = place.down.iter().filter(|down| !down.began);
+        let alone =
+            down.filter_map(|down| self.read(&down.reported).filter(|keys| !keys.has_main()));
+        place.modifiers & alone.fold(0, |all, keys| all | keys.modifiers())
     }
 
     /// The exit a press of `keys`, which are up, takes at the place of
