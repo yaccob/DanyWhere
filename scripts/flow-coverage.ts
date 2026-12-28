@@ -501,9 +501,7 @@ function main(args: string[]): number {
     const raw = join(work, "raw");
     rmSync(raw, { recursive: true, force: true });
     mkdirSync(raw, { recursive: true });
-    const tests = plays
-      ? [PLAYS, "--ignored", "--nocapture"]
-      : [only ?? TESTS];
+    const tests = plays ? [PLAYS, "--ignored", "--nocapture"] : [only ?? TESTS];
     // None by that name would pass, with nothing measured.
     if (!run(program, [...tests, "--list"]).includes(": test")) {
       console.error(`no test is named ${tests[0]}`);
@@ -520,10 +518,10 @@ function main(args: string[]): number {
     const goesOn = () => {
       failed = true;
     };
-    // One at a time and behind all else, for it takes a while: other builds on
+    // Two at a time and behind all else, for it takes a while: other builds on
     // the computer go first.
     const calm = process.platform === "win32" ? [] : ["nice", "-n", "19"];
-    const [first, ...rest] = [...calm, program, ...tests, "--test-threads=1"];
+    const [first, ...rest] = [...calm, program, ...tests, "--test-threads=2"];
     run(first, rest, { cwd, env, shown: true, goesOn });
     const profiles = readdirSync(raw).map((one) => join(raw, one));
     run(tool("llvm-profdata"), ["merge", "-sparse", "-o", profile, ...profiles]); // prettier-ignore
@@ -575,8 +573,7 @@ function main(args: string[]): number {
   for (const [kind, says] of Object.entries(KINDS))
     console.log(`${String(count(kind as Kind)).padStart(5)} ${kind}: ${says}`);
   const told = ([place, answer]: [Place, Answer | undefined]) =>
-    where(place) +
-    (answer ? `\n      ${answer.kind}: ${answer.why}` : "");
+    where(place) + (answer ? `\n      ${answer.kind}: ${answer.why}` : "");
   if (args.includes("--missing")) console.log(places.map(told).join("\n"));
   const without = places.filter(([, answer]) => !answer);
   for (const one of without) problems.push(`no answer: ${told(one)}`);

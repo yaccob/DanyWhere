@@ -12,7 +12,7 @@ use super::sequences::{nr, sequence, Group};
 use super::setups::*;
 use super::{Sequence, Setup};
 use crate::append_text::KeyPlatform;
-use crate::settings::KeyboardImplementation;
+use crate::settings::KeyboardImplementation::{self, HandyKeys};
 use crate::workflow::{stored, Exit};
 
 type Make = fn(KeyPlatform, KeyboardImplementation) -> Arc<Setup>;
@@ -53,10 +53,6 @@ const DRAWN: &[(&str, &str)] = &[
     (
         "f8-taps",
         "0 press ctrl+f8 1 starts; 1 press ctrl+f8 0 ends",
-    ),
-    (
-        "f8-holds",
-        "0 press ctrl+f8 1 starts; 1 release ctrl+f8 0 ends",
     ),
     (
         "f8-or-f7-holds",
@@ -230,6 +226,10 @@ const REACHED: &[(&str, &str, &[(&str, &str)])] = &[
                 "0 press $key, 60 release $key, 1000 press $ends, 1060 release $ends, 1200 press $key, 1500 press $key, 2000 finished",
             ),
             (
+                "a crash while a key is down, and a cancel",
+                "0 press $key, 500 breaks, 600 cancel, 1000 release $key, 1500 press $key, 1560 release $key",
+            ),
+            (
                 "a crash while it records",
                 "0 press $key, 60 release $key, 500 breaks, 1000 press $key, 1060 release $key",
             ),
@@ -273,7 +273,7 @@ const REACHED: &[(&str, &str, &[(&str, &str)])] = &[
         &[
             (
                 "another key before the hold time",
-                "0 press ctrl+x, 100 press f8, 160 release f8, 1000 release ctrl+x, 1500 press ctrl+space, 1560 release ctrl+space, 2000 finished",
+                "0 press ctrl+x, 100 press ctrl+space, 160 release ctrl+space, 1000 release ctrl+x, 1500 press ctrl+space, 1560 release ctrl+space, 2000 finished",
             ),
         ],
     ),
@@ -295,6 +295,10 @@ const REACHED: &[(&str, &str, &[(&str, &str)])] = &[
         "one key starts and ends, and no command",
         "f8-taps",
         &[
+            (
+                "the field's button at work",
+                "0 press ctrl+f8, 60 release ctrl+f8, 1000 press ctrl+f8, 1060 release ctrl+f8, 1200 field's button, 1500 finished",
+            ),
             (
                 "a command at work",
                 "0 press ctrl+f8, 60 release ctrl+f8, 1000 press ctrl+f8, 1060 release ctrl+f8, 1200 command toggle, 1500 finished",
@@ -518,10 +522,20 @@ fn boxes(drawn: &str) -> Vec<Exit> {
 /// [`hold_runs_on`], drawn on macOS with handy-keys, where a recording is
 /// secret until its hold time passed.
 fn drawn_secret(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
-    let there = hold_runs_on(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let there = hold_runs_on(KeyPlatform::Macos, HandyKeys);
+    settled_on("drawn-secret", platform, library, &there)
+}
+
+/// The workflow of `there`, opened on another computer.
+fn settled_on(
+    name: &str,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    there: &Setup,
+) -> Arc<Setup> {
     let mut settings = there.settings.clone();
     stored::settle(&mut settings, platform, None);
-    setup("drawn-secret", platform, library, settings)
+    setup(name, platform, library, settings)
 }
 
 /// ⌃X holds here ([`secret`]) and in the profile with another end, where it
@@ -537,6 +551,8 @@ fn held_elsewhere(platform: KeyPlatform, library: KeyboardImplementation) -> Arc
 }
 
 /// The workflow of that name, or `boxes` and its boxes as [`DRAWN`] has them.
+/// Where the page takes no such box here, for its key can't be registered,
+/// it was drawn on macOS.
 fn setup_named(name: &str, platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
     if let Some((_, make)) = SETUPS.iter().find(|(one, _)| *one == name) {
         return make(platform, library);
@@ -547,8 +563,12 @@ fn setup_named(name: &str, platform: KeyPlatform, library: KeyboardImplementatio
         .or_else(|| name.strip_prefix("boxes "))
         .unwrap_or_else(|| panic!("no workflow {name}"));
     let name = known.map_or("boxes", |(name, _)| *name);
-    of_boxes(name, platform, library, &boxes(drawn))
-        .unwrap_or_else(|why| panic!("the page refuses {name}, {drawn}: {why}"))
+    let drawn = boxes(drawn);
+    of_boxes(name, platform, library, &drawn).unwrap_or_else(|_| {
+        let there = of_boxes(name, KeyPlatform::Macos, HandyKeys, &drawn);
+        let there = there.unwrap_or_else(|why| panic!("the page refuses {name}: {why}"));
+        settled_on(name, platform, library, &there)
+    })
 }
 
 pub(super) fn reached(platform: KeyPlatform, library: KeyboardImplementation) -> &'static [Group] {
