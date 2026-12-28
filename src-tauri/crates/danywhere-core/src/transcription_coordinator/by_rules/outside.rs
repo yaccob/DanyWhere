@@ -7,6 +7,7 @@
 use log::error;
 
 use super::*;
+use crate::append_text::KeyPlatform;
 use crate::workflow::commands::toggle;
 use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
@@ -194,12 +195,16 @@ impl ByRules {
             }
             return true;
         }
-        let presses = |exit: &&Exit| {
-            let named = exit.keys.as_deref();
-            exit.on == On::Press
-                && named.is_some_and(|named| crate::key_sides::same_press(named, keys))
+        let made_with = ready.kept.made_with;
+        let platform = made_with.map_or_else(KeyPlatform::current, |with| with.1);
+        let named = ready.presses_with_more(platform);
+        let is_it = |(name, _): &&(String, &Exit)| crate::key_sides::same_press(name, keys);
+        // What is drawn for that very combination, else what it counts as.
+        let first = named.iter().find(is_it).map(|(_, exit)| exit.keys.clone());
+        let exits = || {
+            let all = named.iter().filter(is_it).map(|(_, exit)| *exit);
+            all.filter(|exit| Some(&exit.keys) == first.as_ref())
         };
-        let exits = || ready.whole.workflow.exits.iter().filter(presses);
         let cuts = exits().find_map(|exit| match ready.decided(exit).first() {
             Some(Decision::Instruction { id }) => Some(id.clone()),
             _ => None,

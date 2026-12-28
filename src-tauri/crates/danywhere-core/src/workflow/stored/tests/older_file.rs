@@ -30,10 +30,19 @@ fn older(platform: KeyPlatform, changed: bool) -> AppSettings {
     older_of(settings, platform, changed)
 }
 
+/// The circle of the recording that runs on: a command from outside starts it.
+fn runs_on(exits: &[Exit]) -> u32 {
+    let mut exits = exits.iter();
+    let starts = exits.find(|exit| exit.from == REST && exit.on == On::Command);
+    starts.unwrap().to
+}
+
 /// `settings` with the workflow of their defaults as the last build wrote it.
 fn older_of(settings: AppSettings, platform: KeyPlatform, changed: bool) -> AppSettings {
     let name = |made: &mut Made| {
-        made.workflow.circle_names.insert(1, "Runs on".to_string());
+        let circle = runs_on(&made.workflow.exits);
+        let name = "Runs on".to_string();
+        made.workflow.circle_names.insert(circle, name);
     };
     older_with(settings, platform, changed.then_some(name))
 }
@@ -122,12 +131,17 @@ fn the_page_the_checks_and_the_picture_have_what_the_one_who_decides_runs() {
 
 /// F7 ends the recording that runs on as the start key does.
 fn one_more_end(settings: &AppSettings) -> Edit {
-    let end = exits(&stored_in(settings))
-        .into_iter()
-        .find(|exit| exit.from == 1 && exit.on == On::Press && !exit.steps.is_empty())
-        .unwrap();
+    let exits = exits(&stored_in(settings));
+    let circle = runs_on(&exits);
+    let ends = |exit: &&Exit| {
+        exit.from == circle
+            && exit.on == On::Press
+            && !exit.steps.is_empty()
+            && testing::rests(&exits, exit.to)
+    };
+    let end = exits.iter().find(ends).unwrap().clone();
     Edit::AddExit {
-        from: Target::Circle(1),
+        from: Target::Circle(circle),
         on: On::Press,
         keys: Some("ctrl+f7".to_string()),
         ms: None,

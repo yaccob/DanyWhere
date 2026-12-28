@@ -78,6 +78,24 @@ pub struct KeysNow {
     phase: StatePhase,
 }
 
+/// `name` with each set of modifiers of `more` added, by kind.
+pub fn with_more(name: &str, more: &[u8], platform: KeyPlatform) -> Vec<String> {
+    let Ok(hotkey) = name.trim().parse::<Hotkey>() else {
+        return Vec::new();
+    };
+    let with = |more: &u8| {
+        let modifiers = hotkey.modifiers | of_kinds(*more);
+        recorded_string(
+            Hotkey {
+                modifiers,
+                ..hotkey
+            },
+            platform,
+        )
+    };
+    more.iter().map(with).collect()
+}
+
 impl KeysNow {
     /// What `place` needs, where `held` are the combinations down as they were
     /// reported. `platform` says how modifiers are written.
@@ -111,16 +129,8 @@ impl KeysNow {
             let Some(exit) = evaluator.pressed_exit(place, name, |_| false) else {
                 continue;
             };
-            let Ok(hotkey) = name.trim().parse::<Hotkey>() else {
-                continue;
-            };
-            for more in evaluator.modifiers_more(place, exit) {
-                let modifiers = hotkey.modifiers | of_kinds(more);
-                let with_them = Hotkey {
-                    modifiers,
-                    ..hotkey
-                };
-                add(place, &recorded_string(with_them, platform));
+            for combo in with_more(name, &evaluator.modifiers_more(place, exit), platform) {
+                add(place, &combo);
             }
         }
         for down in &place.down {

@@ -22,6 +22,7 @@ use super::random_lists::{random_values, Numbers};
 use super::{ending, every_context, exit};
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
+use crate::workflow::complete::testing::rests;
 use crate::workflow::{Action, TOGGLE};
 
 /// The states a walk over the drawing's own ways doesn't come to rest from,
@@ -514,18 +515,28 @@ fn a_press_not_registered_and_a_command_lead_nobody_back() {
     let left = exits.find(|exit| exit.id == "w2").unwrap().from;
     let without = no_way_to_rest(&read, &drawn, Some(&heard), &[]);
     assert_eq!(circles(without, &drawn), BTreeSet::from([left]));
-    let nothing_leads_there = no_way_to_rest(&read, &drawn, Some(&heard), &[3]);
+    let shows_it = |index: &u32| drawn.states[*index as usize].circle == left;
+    let there: Vec<u32> = (0..drawn.states.len() as u32).filter(shows_it).collect();
+    let nothing_leads_there = no_way_to_rest(&read, &drawn, Some(&heard), &there);
     assert_eq!(circles(nothing_leads_there, &drawn), none);
     let unheard = no_way_to_rest(&read, &drawn, None, &[]);
     assert_eq!(circles(unheard, &drawn), none);
 
-    // 1, the recording that runs on, ends by x8 or over the instruction;
-    // 7, the instruction, by x30. Without both only commands end them.
-    read.exits
-        .retain(|exit| exit.id != "x8" && exit.id != "x30");
+    // The recording that runs on ends by a press or over the instruction, and
+    // the instruction by a press. Without both only commands end them.
+    let does = |exit: &Exit, action: Action| exit.steps.iter().any(|step| step.action == action);
+    let (ends, others): (Vec<Exit>, Vec<Exit>) = read.exits.iter().cloned().partition(|exit| {
+        exit.on == On::Press && does(exit, Action::StopRecording) && rests(&read.exits, exit.to)
+    });
+    let of_instruction = ends
+        .iter()
+        .filter(|exit| does(exit, Action::PostProcessWithInstruction));
+    let instruction: BTreeSet<u32> = of_instruction.map(|exit| exit.from).collect();
+    assert_eq!((ends.len(), instruction.len()), (2, 1), "{ends:?}");
+    read.exits = others;
     let drawn = diagram(&read);
     let presses = read.exits.iter().filter(|exit| exit.on == On::Press);
     let heard: HashSet<String> = presses.map(|exit| exit.id.clone()).collect();
     let found = no_way_to_rest(&read, &drawn, Some(&heard), &[]);
-    assert!(circles(found, &drawn).is_superset(&BTreeSet::from([7])));
+    assert!(circles(found, &drawn).is_superset(&instruction));
 }

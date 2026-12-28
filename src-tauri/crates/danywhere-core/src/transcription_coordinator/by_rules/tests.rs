@@ -16,7 +16,7 @@ use super::workflow_states::{
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
-use crate::settings::AppSettings;
+use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS};
@@ -933,6 +933,91 @@ fn a_dictation_held_on_the_main_key_of_the_one_before_ends_with_its_release() {
                     let done = [read(before), done].concat();
                     found.differs(what, &done);
                 }
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
+/// A service starts a dictation, which belongs to no workflow: ⌃⇥ goes on to
+/// its instruction as ⇥ does, where ⌃Space holds one, and the keys end it that
+/// end any.
+#[test]
+fn a_service_s_dictation_hears_the_keys_of_one_in_the_workflow() {
+    const LINES: [&str; 8] = [
+        "ctrl+tab space",
+        "+ctrl+tab wait -ctrl+tab",
+        "tab ctrl+tab return",
+        "shift+tab shift+return",
+        "alt+tab space",
+        "ctrl+space ctrl+f7 space",
+        "ctrl+return space",
+        "return worked ctrl+space ctrl+tab space",
+    ];
+    let differ = on_each("a service's dictation", the_user_s, |desk, found| {
+        for line in LINES {
+            let mut both = Both::at(desk, KEYS_ALONE);
+            both.each(|desk| {
+                desk.until(desk.now + 90);
+                desk.command(Command::StartLocked {
+                    binding_id: "start_key:start".to_string(),
+                });
+            });
+            let done = read(line);
+            done.iter().for_each(|does| both.does(does));
+            found.sequences += 1;
+            if let Some(what) = both.differ() {
+                found.differs(format!("{what}, {line}"), &done);
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
+/// A workflow drawn on macOS, where ⌃X records secretly until its hold time
+/// passed: where the key isn't held back its recording shows at once, and
+/// another key meanwhile neither drops it nor starts another one.
+#[test]
+fn a_recording_drawn_secret_that_shows_is_not_dropped_by_another_key() {
+    const LINES: [&str; 6] = [
+        "+ctrl+x ctrl+space -ctrl+x",
+        "+ctrl+x ctrl+space wait -ctrl+x",
+        "+ctrl+x ctrl+f7 wait -ctrl+x",
+        "+ctrl+x tab wait -ctrl+x",
+        "+ctrl+x wait ctrl+space -ctrl+x",
+        "ctrl+x ctrl+space ctrl+space",
+    ];
+    let mut settings = factory(KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let hold = crate::end_keys::EndKey {
+        id: "x".to_string(),
+        shortcut: "ctrl+x".to_string(),
+        ..Default::default()
+    };
+    settings.hold_keys = vec![hold];
+    let values = ProfileValues::from_settings(&settings);
+    let drawn = with_values(values, settings, KeyPlatform::Macos);
+    // A change of one's own, so that it stays elsewhere as it is drawn.
+    let edits = vec![
+        exit(REST_, On::Press, "ctrl+alt+f9", TWO),
+        exit(TWO, On::Press, "ctrl+alt+f9", REST_),
+    ];
+    let drawn = edited(&drawn, DEFAULT_PROFILE_ID, edits, KeyPlatform::Macos);
+    let made = |settings: AppSettings, platform| {
+        let mut there = AppSettings {
+            keyboard_implementation: settings.keyboard_implementation,
+            ..drawn.clone()
+        };
+        stored::settle(&mut there, platform, None);
+        there
+    };
+    let differ = on_each("drawn secret", made, |desk, found| {
+        for line in LINES {
+            let mut both = Both::at(desk, KEYS_ALONE);
+            let done = read(line);
+            done.iter().for_each(|does| both.does(does));
+            found.sequences += 1;
+            if let Some(what) = both.differ() {
+                found.differs(what, &done);
             }
         }
     });
