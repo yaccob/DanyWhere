@@ -97,7 +97,7 @@ pub(super) const MEANT: [Meant; 18] = [
     },
     Meant {
         nr: "15",
-        name: "a key still down after a cancel",
+        name: "a key still down after a cancel, or after the end by another",
         today: "it is the app's in front again at once, where the workflow has no use for it",
         then: "it stays taken until it goes up, so that its release is heard",
     },
@@ -220,11 +220,11 @@ fn starts_at_release(kept: &Kept, keys: &str) -> bool {
 /// Whether handy-keys holds `keys` back on macOS by its name in the lists,
 /// though its box begins a recording that shows.
 fn shows_though_held_back(setup: &Setup, kept: &Kept, keys: &str) -> bool {
-    use crate::settings::KeyboardImplementation::HandyKeys;
-    let holds = |one: &crate::end_keys::EndKey| main_key(&one.shortcut) == main_key(keys);
-    setup.platform == crate::append_text::KeyPlatform::Macos
-        && setup.library == HandyKeys
-        && setup.settings.hold_keys.iter().any(holds)
+    let same = |one: &&crate::settings::ShortcutBinding| {
+        crate::key_sides::identical_press(&one.current_binding, keys)
+    };
+    let binding = setup.app.registered.values().find(same);
+    binding.is_some_and(|one| setup.app.holds_back(one).is_some())
         && kept.made.workflow.exits.iter().any(|exit| {
             let mut steps = exit.steps.iter();
             exit.on == On::Press
@@ -234,19 +234,14 @@ fn shows_though_held_back(setup: &Setup, kept: &Kept, keys: &str) -> bool {
         })
 }
 
-/// Whether some box at the release of `keys` ends or drops a recording.
+/// Whether some box at the release of `keys` ends a recording.
 fn ends_at_release(kept: &Kept, keys: &str) -> bool {
     kept.made.workflow.exits.iter().any(|exit| {
         let own = exit.keys.as_deref();
         let mut steps = exit.steps.iter();
         exit.on == On::Release
             && own.is_some_and(|one| main_key(one) == main_key(keys))
-            && steps.any(|step| {
-                matches!(
-                    step.action,
-                    Action::StopRecording | Action::DiscardRecording
-                )
-            })
+            && steps.any(|step| step.action == Action::StopRecording)
     })
 }
 
@@ -472,6 +467,14 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
         }
         if waits {
             waits_at.push(nr);
+        }
+        let mut over = of_event(nr).flat_map(|moment| &moment.seen);
+        if !down.is_empty() && over.any(|one| matches!(one, Seen::Ends(_))) {
+            let up = events[nr..].iter().rposition(|event| {
+                matches!(&event.what, What::Release(keys) if down.iter().any(|(one, _)| one == keys))
+            });
+            let until = up.map_or(end, |after| nr + after + 1);
+            add("15", Some(Of::Keys), nr..until);
         }
         let ended = of_event(nr).flat_map(|moment| &moment.seen);
         at_work += ended.filter(|one| matches!(one, Seen::Ends(_))).count();

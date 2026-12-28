@@ -21,6 +21,7 @@ use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::start_keys::StartKey;
 use crate::transcription_coordinator::DecidedBy::{self, Coordinator, Rules};
+use crate::workflow::complete::changing::older;
 use crate::workflow::complete::{complete, is_marked};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::stored::{self, Source};
@@ -526,6 +527,11 @@ fn what_is_shown_is_what_runs_whoever_decides() {
         let runs = complete(&by_rules.made.workflow);
         assert_eq!(by_rules.made.workflow, runs, "{}", setup.name);
         let stored = workflow_of(settings, DEFAULT_PROFILE_ID);
+        // Stored where the rules decide by default, it is complete already.
+        let stored = match is_marked(&stored) {
+            true => older(&stored),
+            false => stored,
+        };
         if before.runs {
             assert_eq!(before.made.workflow.exits, stored.exits, "{}", setup.name);
         }

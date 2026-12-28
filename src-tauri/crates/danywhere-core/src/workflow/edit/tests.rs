@@ -55,7 +55,7 @@ fn exit_where(workflow: &Workflow, find: impl Fn(&Exit) -> bool) -> &Exit {
     workflow.exits.iter().find(|exit| find(exit)).unwrap()
 }
 
-/// The press that ends a recording that runs on (macOS factory: x8).
+/// The press that ends a recording that runs on.
 fn press_end(workflow: &Workflow) -> &Exit {
     exit_where(workflow, |exit| {
         exit.on == On::Press

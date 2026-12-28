@@ -7,10 +7,12 @@
 use super::*;
 use crate::end_keys::{EndChoice, EndKey};
 use crate::settings::PostProcessMode;
+use crate::workflow::complete::changing::older;
 use crate::workflow::edit::HOLD_MS_MIN;
 use crate::workflow::tests::users_keys::users_keys;
 use crate::workflow::{Exit, TOGGLE};
 
+mod complete_too;
 mod unasked;
 
 const D: &str = DEFAULT_PROFILE_ID;
@@ -150,11 +152,18 @@ fn ends_with(id: &str) -> Origin {
     Origin::Ends(EndChoice::Key(id.to_string()))
 }
 
-/// What runs in layer `id`, which has to be the stored workflow.
+/// What runs in layer `id`, which has to be the stored workflow, as the
+/// person drew it: without the circles that wait for a release where it is
+/// complete, which are what completing the drawing makes.
 fn runs_drawn(memory: &MemoryFile, id: &str) -> Made {
     let (made, source) = what_runs(&crate::settings::load(memory), id);
     assert_eq!(source, Source::Stored, "the lists' workflow runs in {id}");
-    made
+    let workflow = older(&made.workflow);
+    assert!(
+        same_shape(&made.workflow, &workflow),
+        "{id}: a circle that waits doesn't fit what leads there"
+    );
+    Made { workflow, ..made }
 }
 
 fn stored(memory: &MemoryFile, id: &str) -> Value {
@@ -829,6 +838,16 @@ fn planned(id: &str, field: &str, value: Value) -> crate::workflow::planned::Pla
     }
 }
 
+/// The values of layer `id`, and its workflow apart where the lists make it,
+/// whose circles come back under other numbers with a box they had lost: one
+/// a person drew has to come back as it was, numbers and all.
+fn without_lists_numbers(settings: &AppSettings, id: &str) -> (ProfileValues, Value) {
+    let mut values = layer(settings, id);
+    let by_lists = values.workflow.as_ref().is_some_and(lossless);
+    let workflow = by_lists.then(|| values.workflow.take()).flatten();
+    (values, workflow.unwrap_or_default())
+}
+
 /// One undo brings the workflow, the lists and the choice back, wherever the
 /// change was made and whoever it reached.
 #[test]
@@ -873,7 +892,15 @@ fn one_undo_brings_each_of_these_changes_back() {
             .unwrap();
             let after = crate::settings::load(&memory);
             for id in [D, WORK, NEVER, FOLLOWS] {
-                assert!(layer(&after, id) == layer(&before, id), "{field} in {id}");
+                let (is, was) = (
+                    without_lists_numbers(&after, id),
+                    without_lists_numbers(&before, id),
+                );
+                assert!(is.0 == was.0, "{field} in {id}");
+                assert!(
+                    same_workflow(&is.1, &was.1),
+                    "{field}: the workflow of {id}"
+                );
                 let held = |settings: &AppSettings| {
                     let mut profiles = settings.profiles.iter();
                     let profile = profiles.find(|profile| profile.id == id)?;

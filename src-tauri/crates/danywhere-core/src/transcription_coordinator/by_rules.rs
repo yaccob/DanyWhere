@@ -234,6 +234,8 @@ struct Runs {
     /// Letting go of what was down as it began ends it; else it was locked
     /// from the start, whatever another key does.
     held: bool,
+    /// It waited for the dictation before it.
+    waited: bool,
 }
 
 /// The run.
@@ -527,6 +529,10 @@ impl ByRules {
                     let orders = self.orders.worked(nr);
                     self.held_since_it_waited = !orders.is_empty();
                     self.carry_out(orders, effects);
+                    // Nothing was recorded until now.
+                    if let Some(runs) = &mut self.runs {
+                        runs.waited = true;
+                    }
                 }
                 self.begin_own(effects);
             }
@@ -748,6 +754,7 @@ impl ByRules {
                     began: ready.clone(),
                     by_key: from.on != On::Command,
                     held: self.is_held(),
+                    waited: false,
                 });
                 if recording == Recording::Secret && !hidden {
                     self.place.shows_at_once();

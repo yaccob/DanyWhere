@@ -905,6 +905,11 @@ impl Evaluator {
         keys: &str,
         left_out: &dyn Fn(&Exit) -> bool,
     ) -> Option<&'e Exit> {
+        // The exits for other keys there say that the first one is typed,
+        // which a key whose recording shows already isn't.
+        if self.recording(place.state) != self.recorded_at(place) {
+            return None;
+        }
         let presses = || {
             let ways = self.ways_from(place.state).iter();
             ways.filter(|way| way.exit.on == On::Press && !left_out(&way.exit))

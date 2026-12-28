@@ -171,15 +171,15 @@ pub enum Again {
     /// The press is no event for now. Once the key goes up again the lost
     /// release comes first, then the press and its release.
     AtItsRelease,
+    /// The press is no event, nor is its release: that is the lost one, and
+    /// the next press counts as any other.
+    OnlyTheRelease,
     /// The key counts as still held, but its hold time from this press on
     /// ([`KeyOn::Again`]).
     Anew,
     /// The key counts as still held, and neither this press nor its release is
     /// an event.
     PassedOver,
-    /// The same where that is shorter than so long; else its release is the
-    /// one that was missing.
-    PassedOverIfTapped { hold_ms: u64 },
 }
 
 /// What the release of a key that is down waits for (`bounce`).
@@ -270,10 +270,9 @@ struct DownKey {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum PassesOver {
     Always,
-    /// If its release comes before this moment.
-    Before(u64),
-    /// Until its release: this press counts then.
-    Till(Report, Keys),
+    /// Until its release, which ends what the lost one didn't; then this press
+    /// counts, if there is one.
+    Till(Option<(Report, Keys)>),
 }
 
 /// Who says when a press's hold time passes.
@@ -714,10 +713,8 @@ impl KeyReports {
                 }
                 Press::PassedOver(index, again) => {
                     self.down[index].passes_over = Some(match again {
-                        Again::AtItsRelease => PassesOver::Till(report, keys),
-                        Again::PassedOverIfTapped { hold_ms } => {
-                            PassesOver::Before(at_ms + hold_ms)
-                        }
+                        Again::AtItsRelease => PassesOver::Till(Some((report, keys))),
+                        Again::OnlyTheRelease => PassesOver::Till(None),
                         _ => PassesOver::Always,
                     });
                     None
@@ -747,18 +744,19 @@ impl KeyReports {
                 let index = self.index_of(&keys)?;
                 match self.down[index].passes_over.take() {
                     Some(PassesOver::Always) => return None,
-                    Some(PassesOver::Before(ms)) if at_ms < ms => return None,
-                    Some(PassesOver::Till(press, pressed)) => {
+                    Some(PassesOver::Till(press)) => {
                         let lost = self.down.remove(index);
-                        let press = Report { at_ms, ..press };
-                        self.waiting.push_front((report, keys, Again::HeldOn));
-                        self.waiting.push_front((press, pressed, Again::HeldOn));
+                        if let Some((press, pressed)) = press {
+                            let press = Report { at_ms, ..press };
+                            self.waiting.push_front((report, keys, Again::HeldOn));
+                            self.waiting.push_front((press, pressed, Again::HeldOn));
+                        }
                         return Some(KeyEvent {
                             lost: true,
                             ..self.tell(KeyOn::Release, lost.name, at_ms)
                         });
                     }
-                    _ => {}
+                    None => {}
                 }
                 self.reported_up += 1;
                 let order = self.reported_up;

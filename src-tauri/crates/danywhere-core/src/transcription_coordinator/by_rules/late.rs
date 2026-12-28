@@ -7,9 +7,11 @@
 //! a release says that its key was tapped, all that is heard again, in the
 //! order it came, by a run that knows how long the key was down. That run goes
 //! on where it carries out what was carried out already; where a hold time did
-//! something no run can take back, the release counts as it came. No release
-//! counts from before the last thing a person did, as with the coordinator:
-//! where another key came after the hold time, the key was held.
+//! something no run can take back, the release counts as it came. As with the
+//! coordinator, no release counts from before the last thing a person did:
+//! where another key came after the hold time, the key was held. Only while a
+//! start waits for the dictation before it, and in the recording that comes of
+//! it, the release counts from when it was whatever else was pressed.
 
 use super::*;
 
@@ -171,7 +173,12 @@ impl ByRules {
         }
         let past = self.past.as_ref()?;
         let done_ms = past.done_ms.max(at_ms);
-        let was_down_ms = done_ms.saturating_sub(pressed_ms);
+        let waited = self.runs.as_ref().map_or_else(
+            || matches!(self.orders.recorder(), Recorder::Waits(_)),
+            |runs| runs.waited,
+        );
+        let up_ms = if waited { at_ms } else { done_ms };
+        let was_down_ms = up_ms.saturating_sub(pressed_ms);
         let mut short = past.short.clone();
         short.push(Short {
             keys: keys.to_string(),
