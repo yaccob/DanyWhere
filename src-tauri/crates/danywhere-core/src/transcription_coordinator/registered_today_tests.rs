@@ -10,8 +10,10 @@ use super::workflow_proof::{library_name, system_name, LIBRARIES, SYSTEMS};
 use super::workflow_states::{factory, Desk, WORK};
 use super::*;
 use crate::append_text::KeyPlatform;
+use crate::end_keys::EndKey;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::start_keys::StartKey;
 use crate::workflow::{stored, TOGGLE};
 
 /// A profile whose keys are others than the defaults'.
@@ -41,9 +43,26 @@ fn all_keys() -> Vec<Keys> {
             });
             let mine = ProfileValues::from_settings(&users);
             let factory = with_values(plain, platform, |_| {});
+            let key = |shortcut: &str| EndKey {
+                id: format!("key_{shortcut}"),
+                shortcut: shortcut.to_string(),
+                ..EndKey::default()
+            };
+            // One that is held back, one that starts and ends, one that ends.
+            let few = with_values(factory.clone(), platform, |values| {
+                values.start_keys = vec![StartKey {
+                    id: "starts".to_string(),
+                    shortcut: "ctrl+space".to_string(),
+                }];
+                values.hold_keys = vec![key("ctrl+x")];
+                values.end_keys = vec![key("ctrl+space"), key("f8")];
+                values.instruction_keys.clear();
+            });
+            let fews = ProfileValues::from_settings(&few);
             let both = [
                 ("the factory's keys", factory, &factorys, &mine),
                 ("the user's keys", users, &mine, &factorys),
+                ("few keys", few, &fews, &factorys),
             ];
             for (name, mut settings, values, others) in both {
                 for (id, values) in [(WORK, values), (OTHER, others)] {
@@ -153,6 +172,18 @@ impl Both {
             }
         })
     }
+    /// Whether the main key of `keys` is down.
+    fn is_down(&self, keys: &str) -> bool {
+        let mut down: Vec<&str> = Vec::new();
+        for what in &self.way {
+            if let Some(key) = what.strip_suffix(" ↓") {
+                down.push(key);
+            } else if let Some(key) = what.strip_suffix(" ↑") {
+                down.retain(|down| *down != key);
+            }
+        }
+        down.iter().any(|down| same_main_key(down, keys))
+    }
     /// What each flow carried out.
     fn did(&self) -> [Vec<String>; 2] {
         self.desks.clone().map(|mut desk| desk.did())
@@ -238,6 +269,14 @@ fn situations(keys: &Keys) -> Vec<(String, Both)> {
                 &up.finish(),
             );
         }
+        let waits = both.command();
+        add(&format!("processing{still}, a start by a command"), &waits);
+        if let Some(end) = down {
+            add(
+                "processing, a start by a command, the end key up since",
+                &waits.release(end),
+            );
+        }
     }
     found
 }
@@ -303,59 +342,108 @@ fn what_is_registered_is_what_it_is_today() {
     assert!(differs.is_empty(), "{} kinds differ", differs.len());
 }
 
+/// What a flow came to: what it carried out, what the app in front got, and
+/// whether it records.
+type Came = (Vec<String>, Vec<String>, bool);
+
+impl Both {
+    /// Plays on until nothing waits any more; what each came to.
+    fn ends(self) -> (String, [Came; 2]) {
+        let mut both = self.holds().finish().holds();
+        let came = both.desks.each_mut();
+        let came = came.map(|desk| (desk.did(), desk.reached(), desk.records()));
+        (both.way.join(", "), came)
+    }
+}
+
+/// Plays `ways` with all keys, and what came of it differently.
+fn come_alike(ways: impl Fn(&Keys) -> Vec<Both>) {
+    let (mut played, mut begun) = (0, 0);
+    let mut wrong = Vec::new();
+    for keys in all_keys() {
+        for both in ways(&keys) {
+            let (way, [today, new]) = both.ends();
+            played += 1;
+            begun += usize::from(today.2);
+            if today != new {
+                wrong.push(format!(
+                    "{}: {way}\n    today {today:?}\n    new   {new:?}",
+                    keys.name
+                ));
+            }
+        }
+    }
+    println!(
+        "{played} played, a dictation runs at the end of {begun} today, {} differ",
+        wrong.len()
+    );
+    wrong.iter().for_each(|wrong| println!("{wrong}"));
+    assert!(played > 100, "only {played}");
+    assert!(wrong.is_empty(), "{} differ", wrong.len());
+}
+
+/// Each way a dictation ends with a key that is down still, with that key.
+fn ended(keys: &Keys) -> Vec<(Both, String)> {
+    let mut found = Vec::new();
+    let is_over = |desk: &Desk| matches!(desk.phase(), DictationPhase::Processing { .. });
+    let all = keys.keys();
+    for from in [keys.both().tap(&keys.start()), keys.both().command()] {
+        for end in &all {
+            found.push((from.clone().press(end), end.clone()));
+        }
+    }
+    for held in &all {
+        found.push((keys.both().press(held).holds().command(), held.clone()));
+    }
+    found.retain(|(both, _)| both.desks.iter().all(is_over));
+    found
+}
+
 /// The key that ended a dictation is down still: a key that starts begins the
 /// next one, once the last is worked through, and at once where it is.
 #[test]
 fn a_start_key_counts_while_the_end_key_is_down() {
-    let mut wrong = Vec::new();
-    let mut played = 0;
-    for keys in all_keys() {
-        let all = keys.keys();
-        let start = keys.start();
-        for from in [keys.both().tap(&start), keys.both().command()] {
-            for end in &all {
-                let ended = from.clone().press(end);
-                let is_over =
-                    |desk: &Desk| matches!(desk.phase(), DictationPhase::Processing { .. });
-                if !ended.desks.iter().all(is_over) {
-                    continue;
-                }
-                for next in all.iter().filter(|next| !same_main_key(next, end)) {
-                    for front in [None, Some(WORK), Some(OTHER)] {
-                        for worked_first in [false, true] {
-                            let mut both = ended.clone();
-                            both = match front {
-                                Some(front) => both.profile(Some(front)),
-                                None => both,
-                            };
-                            both = match worked_first {
-                                true => both.finish().press(next),
-                                false => both.press(next).finish(),
-                            };
-                            both = both.holds().release(end);
-                            for desk in &mut both.desks {
-                                desk.until(desk.now + 400);
-                            }
-                            played += 1;
-                            let [today, new] = both
-                                .desks
-                                .each_mut()
-                                .map(|desk| (desk.did(), desk.reached(), desk.records()));
-                            if today != new {
-                                let way = both.way.join(", ");
-                                wrong.push(format!(
-                                    "{}: {way}\n    today {today:?}\n    new   {new:?}",
-                                    keys.name
-                                ));
-                            }
-                        }
-                    }
+    come_alike(|keys| {
+        let mut ways = Vec::new();
+        for (ended, end) in ended(keys) {
+            for front in [None, Some(WORK), Some(OTHER)] {
+                let there = match front {
+                    Some(front) => ended.clone().profile(Some(front)),
+                    None => ended.clone(),
+                };
+                let next = keys.keys().into_iter();
+                for next in next.filter(|next| !same_main_key(next, &end)) {
+                    let first = there.clone().press(&next);
+                    ways.push(first.clone().finish().release(&end));
+                    ways.push(first.release(&end).finish());
+                    ways.push(there.clone().finish().press(&next).release(&end));
                 }
             }
         }
-    }
-    println!("{played} played, {} differ", wrong.len());
-    wrong.iter().for_each(|wrong| println!("{wrong}"));
-    assert!(played > 100, "only {played}");
-    assert!(wrong.is_empty(), "{} differ", wrong.len());
+        ways
+    });
+}
+
+/// A start waits for the last dictation, and another key is pressed, tapped or
+/// held on: it does what it does today, and is the app's in front or not.
+#[test]
+fn another_key_while_a_start_waits_does_what_it_does_today() {
+    come_alike(|keys| {
+        let mut ways = Vec::new();
+        for (ended, end) in ended(keys) {
+            let by_a_key = ended.clone().release(&end).tap(&keys.start());
+            let by_a_command = ended.clone().command();
+            for next in keys.keys() {
+                for waits in [&by_a_key, &by_a_command] {
+                    let is_down = |keys: &str| waits.is_down(keys);
+                    if is_down(&next) {
+                        continue;
+                    }
+                    ways.push(waits.clone().tap(&next));
+                    ways.push(waits.clone().press(&next));
+                }
+            }
+        }
+        ways
+    });
 }
