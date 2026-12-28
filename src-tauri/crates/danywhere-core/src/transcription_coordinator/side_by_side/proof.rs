@@ -19,7 +19,7 @@ use super::new::{Mistake, New, Second, MISTAKES};
 use super::play::{differences, part, played, played_by, Moment, Of, Player};
 use super::sequences::{Group, Whose};
 use super::today::Today;
-use super::{files, places, sequences, setups, told};
+use super::{files, places, reached, sequences, setups, told};
 use super::{Event, Flow, Part, Seen, Sequence, Setup, Shown, What, HOLD_MS};
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation::{self, HandyKeys};
@@ -497,6 +497,35 @@ fn the_dangerous_places_come_out_alike_and_as_told() {
     let text = told_everywhere(&mut compared, sequences::dangerous);
     told::hold_to_file("dangerous.txt", &text);
     compared.ends("the dangerous places");
+}
+
+/// The lines of today's flow that nothing else here reaches.
+#[test]
+fn what_leads_to_the_lines_left_is_alike_and_as_told() {
+    let mut compared = Compared::default();
+    let text = told_everywhere(&mut compared, reached::reached);
+    told::hold_to_file("reached.txt", &text);
+    compared.ends("the lines left");
+}
+
+/// Plays the sequences of the file `DANYWHERE_PLAY` names, and prints what
+/// today's flow does with them: `bun scripts/flow-coverage.ts --play <file>`.
+#[test]
+#[ignore = "plays what a file says: run on purpose, with --ignored"]
+fn plays_the_sequences_of_a_file() {
+    let path = std::env::var("DANYWHERE_PLAY").expect("DANYWHERE_PLAY names a file");
+    for sequence in reached::from_file(&path) {
+        let moments = played::<Today>(&sequence);
+        let from = part(&sequence.events, &moments);
+        let name = &sequence.setup.name;
+        println!(
+            "{}",
+            told::paragraph(name, from, &sequence.events, &moments)
+        );
+        for wrong in broken(&sequence.events, &moments) {
+            println!("  wrong at {wrong}");
+        }
+    }
 }
 
 /// Every place of the rules and of today's flow, with what was played there.

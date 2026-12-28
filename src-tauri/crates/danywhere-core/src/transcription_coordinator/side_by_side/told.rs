@@ -6,6 +6,7 @@
 use std::fmt::Write;
 use std::path::PathBuf;
 
+use super::super::today::Outcome;
 use super::play::Moment;
 use super::setups::{FACTORY, PROFILES};
 use super::{Event, Part, Recorded, Seen, Shown, Stands, What};
@@ -40,6 +41,18 @@ pub(super) fn event(what: &What) -> String {
         What::Away => "away".to_string(),
         What::Breaks => "breaks".to_string(),
         What::Waits => "wait".to_string(),
+        What::ServiceEnds => "service ends it".to_string(),
+        What::ServiceStarts => "service starts one".to_string(),
+        What::CopyLast => "copy last ends it".to_string(),
+        What::Button => "overlay's button".to_string(),
+        What::PostProcesses => "post-processes".to_string(),
+        What::Inserting => "text goes in".to_string(),
+        What::Inserted => "text is in".to_string(),
+        What::StartsHeld(true) => "update holds starts".to_string(),
+        What::StartsHeld(false) => "update lets go".to_string(),
+        What::Locked(true) => "keys taken by another app".to_string(),
+        What::Locked(false) => "keys free again".to_string(),
+        What::Looks => "look at the pill".to_string(),
     }
 }
 
@@ -77,6 +90,18 @@ fn what(words: &str) -> What {
         "away" => What::Away,
         "breaks" => What::Breaks,
         "wait" => What::Waits,
+        "service ends it" => What::ServiceEnds,
+        "service starts one" => What::ServiceStarts,
+        "copy last ends it" => What::CopyLast,
+        "overlay's button" => What::Button,
+        "post-processes" => What::PostProcesses,
+        "text goes in" => What::Inserting,
+        "text is in" => What::Inserted,
+        "update holds starts" => What::StartsHeld(true),
+        "update lets go" => What::StartsHeld(false),
+        "keys taken by another app" => What::Locked(true),
+        "keys free again" => What::Locked(false),
+        "look at the pill" => What::Looks,
         "command toggle" => What::Command(TOGGLE),
         "command toggle_post_process" => What::Command(TOGGLE_POST_PROCESS),
         _ => panic!("{words:?} is no event"),
@@ -127,40 +152,45 @@ pub(super) fn seen(seen: &Seen) -> String {
         },
         Seen::BrokeOff => "says that the dictation broke off".to_string(),
         Seen::ToApp(keys) => format!("the app gets {keys}"),
-        Seen::Ends(end) => {
-            let mut text = "ends:".to_string();
-            match &end.post {
-                None => text.push_str(" as spoken"),
-                Some(post) => {
-                    text.push_str(" post-processed");
-                    if post.instruction {
-                        text.push_str(" by the instruction");
-                    }
-                    if let Some(prompt) = &post.prompt {
-                        write!(text, " with prompt {prompt}").unwrap();
-                    }
-                    if post.earlier {
-                        text.push_str(" with earlier dictations");
-                    }
-                    if !post.context {
-                        text.push_str(" without the context");
-                    }
-                }
+        Seen::StartHeld => "says that an update holds the start".to_string(),
+        Seen::WouldEnd(None) => "let go of now it would go on".to_string(),
+        Seen::WouldEnd(Some(end)) => format!("let go of now it would {}", ending("end:", end)),
+        Seen::Ends(end) => ending("ends:", end),
+    }
+}
+
+fn ending(begins: &str, end: &Outcome) -> String {
+    let mut text = begins.to_string();
+    match &end.post {
+        None => text.push_str(" as spoken"),
+        Some(post) => {
+            text.push_str(" post-processed");
+            if post.instruction {
+                text.push_str(" by the instruction");
             }
-            text.push_str(if end.insert {
-                ", inserted"
-            } else {
-                ", onto the clipboard"
-            });
-            if !end.text.is_empty() {
-                write!(text, ", then {:?}", end.text).unwrap();
+            if let Some(prompt) = &post.prompt {
+                write!(text, " with prompt {prompt}").unwrap();
             }
-            for key in &end.keys {
-                write!(text, ", then key {key}").unwrap();
+            if post.earlier {
+                text.push_str(" with earlier dictations");
             }
-            text
+            if !post.context {
+                text.push_str(" without the context");
+            }
         }
     }
+    text.push_str(if end.insert {
+        ", inserted"
+    } else {
+        ", onto the clipboard"
+    });
+    if !end.text.is_empty() {
+        write!(text, ", then {:?}", end.text).unwrap();
+    }
+    for key in &end.keys {
+        write!(text, ", then key {key}").unwrap();
+    }
+    text
 }
 
 fn shows(stands: &Stands) -> String {
@@ -261,6 +291,10 @@ pub(super) fn hold_to_file(name: &str, text: &str) {
         .join(name);
     if writes() {
         std::fs::write(&path, text).unwrap();
+        return;
+    }
+    // Some files say what the new flow does, too.
+    if super::new::today_alone() {
         return;
     }
     let kept = std::fs::read_to_string(&path)

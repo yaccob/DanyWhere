@@ -154,9 +154,7 @@ impl Desk {
         let desk = Self::new(settings, KeyPlatform::Macos, library);
         {
             let mut app = desk.shared.app();
-            app.locked = true;
-            app.registered.clear();
-            app.sync();
+            app.locks(true);
         }
         desk
     }
