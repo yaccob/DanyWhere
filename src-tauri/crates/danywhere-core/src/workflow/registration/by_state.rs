@@ -7,11 +7,13 @@
 //! workflow names what its press would do in this very place
 //! ([`Evaluator::pressed_exit`]), so a state that only waits for releases and
 //! a key pressed with a modifier that is still down come out as the run takes
-//! them. While a start waits for the last dictation nothing is recorded yet,
-//! and the place is the one it was asked for in, or that of the workflow in
-//! front since: its keys stay registered, whatever has asked, and none of them
-//! reaches the app in front. What a system or a keyboard library can't do is
-//! asked where it is known (`key_combo::registration`, [`library_takes`]):
+//! them, and so does a key that leaves a secret recording as any other key and
+//! begins one where that leads. While a start waits for the last dictation
+//! nothing is recorded yet, and the place is the one it was asked for in, or
+//! that of the workflow in front since: its keys stay registered, whatever has
+//! asked, and none of them reaches the app in front. What a system or a
+//! keyboard library can't do is asked where it is known
+//! (`key_combo::registration`, [`library_takes`]):
 //! - a key is held back from the app in front only where its exit begins a
 //!   recording secretly, and only by handy-keys on macOS; elsewhere such a
 //!   key is taken at once;
