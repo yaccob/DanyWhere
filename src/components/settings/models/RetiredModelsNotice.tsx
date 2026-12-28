@@ -5,6 +5,7 @@ import { Loader2, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { commands, type RetiredModel } from "@/bindings";
 import { useModelStore } from "@/stores/modelStore";
+import { modelOf } from "@/lib/modelChoice";
 import { deleteRetiredModel } from "@/lib/models/retired";
 import { useModelSize } from "@/hooks/useModelSize";
 
@@ -24,7 +25,7 @@ const RetiredModelsNotice: React.FC = () => {
     commands.getRetiredModels().then(setOnDisk);
   }, []);
 
-  const retired = onDisk.filter((m) => m.id !== currentModel);
+  const retired = onDisk.filter((m) => m.id !== modelOf(currentModel));
 
   if (retired.length === 0) return null;
 

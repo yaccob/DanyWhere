@@ -139,6 +139,7 @@ const DEFAULT_ANSWERS: Partial<
   getSelectionOnRequest: () => true,
   // No workflow changed by the person that a change would replace.
   getWorkflowsReplacedBy: () => ({ layers: [], follows: [], undo: [] }),
+  getPostProcessModesNotFitting: () => ok([]),
   // A build without an input method (`input_method::NotAvailable`).
   getInputMethodStatus: () => ({
     available: false,

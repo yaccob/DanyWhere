@@ -56,6 +56,7 @@ const picture = (
       text,
       event: `${on} ${key}`,
       steps: [],
+      actions: [],
       caps: [],
       muted: false,
       k,

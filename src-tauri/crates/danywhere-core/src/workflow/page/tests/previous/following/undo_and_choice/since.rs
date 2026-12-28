@@ -58,10 +58,14 @@ fn undo_of(memory: &MemoryFile, id: &str, changed: Changed) -> (Value, Vec<Strin
     let settings = crate::settings::load(memory);
     let replaced = replaced_by(&settings, kept.as_ref(), &[planned], platform());
     let own = change(memory, id, changed);
-    let asked = !(replaced.layers.is_empty() && replaced.follows.is_empty());
+    // `bringsBack` of the window.
+    let into = [&replaced.carried, &replaced.holds];
+    let asked = !(replaced.layers.is_empty() && replaced.follows.is_empty())
+        || into.iter().any(|layers| !layers.is_empty());
     let mut layers = vec![id.to_string()];
     if id == DEFAULT_PROFILE_ID && asked && changed != Changed::PreviousState {
-        layers.extend(replaced.layers.into_iter().filter(|layer| layer != id));
+        let all = [replaced.layers, replaced.carried, replaced.holds].concat();
+        layers.extend(all.into_iter().filter(|layer| layer != id));
         return (json!(replaced.undo), layers);
     }
     (own, layers)
@@ -112,14 +116,16 @@ fn change_since(memory: &MemoryFile, id: &str, what: Since) -> bool {
     match what {
         Since::Choice => {
             let now = mode_in(memory, id);
-            let other = MODES.into_iter().find(|mode| *mode != now).unwrap();
-            choose(memory, id, other);
+            let mut others = MODES.into_iter().filter(|mode| *mode != now);
+            assert!(others.any(|mode| choice_taken(memory, id, mode).is_some()));
         }
         Since::ChoiceReset if in_a_profile => {
-            crate::settings::update(memory, |settings| {
+            // Not made where the drawing can't take the defaults' choice.
+            let done = crate::settings::update(memory, |settings| {
                 crate::profile_layers::reset_values(settings, id, &[MODE.to_string()])
-            })
-            .unwrap();
+            });
+            let stays = |code: String| code.starts_with(crate::workflow::stored::STAYS);
+            assert!(done.err().is_none_or(stays));
         }
         Since::Key => {
             edited(memory, &scope, key_of(&end(), "f11"));
@@ -468,7 +474,8 @@ fn a_state_brought_back_in_the_defaults_leaves_the_profiles_alone_or_names_them(
         };
         let named = replaced_by(&settings, kept.as_ref(), &[planned], platform());
         let asked = named.layers.iter().any(|layer| layer == PROFILE)
-            || named.follows.iter().any(|one| one.profile == PROFILE);
+            || named.follows.iter().any(|one| one.profile == PROFILE)
+            || named.carried.iter().any(|layer| layer == PROFILE);
         let own = settings.profiles[0].own.contains(MODE);
         let (mode, checks) = (mode_in(&memory, PROFILE), checks_names(&memory, PROFILE));
         let changed = settings.profiles[0].values.workflow.clone();

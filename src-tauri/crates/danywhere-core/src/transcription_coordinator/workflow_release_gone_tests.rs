@@ -34,8 +34,7 @@ fn a_start_and_a_hold(platform: KeyPlatform, library: KeyboardImplementation) ->
 }
 
 fn exits_of(settings: &AppSettings, platform: KeyPlatform) -> Vec<Exit> {
-    KeptWorkflows::default()
-        .of(settings, platform, settings.keyboard_implementation)
+    workflow_for(false, settings, platform, settings.keyboard_implementation)
         .made
         .workflow
         .exits
@@ -183,6 +182,41 @@ fn a_secret_recording_without_its_hold_time_is_dropped() {
     assert_eq!(keyboard.did, ["start_secret"]);
     keyboard.release("ctrl+x");
     assert_eq!(keyboard.did, ["start_secret", "discard_recording"]);
+    assert_eq!(keyboard.phase(), (false, false));
+}
+
+/// Nor does one run on unseen where the box that drops it at its key's
+/// release is gone: a tap is the application's in front, and only a hold
+/// shows the recording.
+#[test]
+fn a_secret_recording_is_dropped_by_a_tap_also_without_its_release() {
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let whole = a_start_and_a_hold(platform, library);
+    let exits = exits_of(&whole, platform);
+    let secret = exits
+        .iter()
+        .find(|exit| {
+            let mut steps = exit.steps.iter();
+            steps.any(|step| step.action == Action::StartSecret)
+        })
+        .expect("it starts secretly");
+    let release = exits
+        .iter()
+        .find(|exit| exit.from == secret.to && exit.on == On::Release)
+        .expect("its release");
+    let settings =
+        without(&whole, std::slice::from_ref(&release.id), platform).expect("the page takes it");
+    let mut keyboard = Keyboard::new(&settings, platform, library);
+    keyboard.press("ctrl+x");
+    keyboard.release("ctrl+x");
+    assert_eq!(keyboard.phase(), (false, false));
+    assert_eq!(keyboard.did[..2], ["start_secret", "discard_recording"]);
+    keyboard.did.clear();
+    // Held, it shows and ends as ever.
+    keyboard.press("ctrl+x");
+    keyboard.until(keyboard.now + HOLD_MS + 100);
+    assert_eq!(keyboard.phase(), (true, true));
+    keyboard.release("ctrl+x");
     assert_eq!(keyboard.phase(), (false, false));
 }
 
@@ -428,7 +462,7 @@ fn whatever_boxes_are_gone_at_length() {
 type Lists = fn(&mut Numbers, KeyPlatform, KeyboardImplementation) -> AppSettings;
 
 fn as_drawn_on_every_machine(rounds: usize, orders: usize, lists: Lists) {
-    let sums: Vec<[usize; 6]> = std::thread::scope(|scope| {
+    let sums: Vec<[usize; 5]> = std::thread::scope(|scope| {
         let machines = SYSTEMS
             .into_iter()
             .flat_map(|system| LIBRARIES.map(|library| (system, library)));
@@ -442,10 +476,10 @@ fn as_drawn_on_every_machine(rounds: usize, orders: usize, lists: Lists) {
             .map(|one| one.join().expect("as drawn"))
             .collect()
     });
-    let [changed, refused, pressed, starts, ended, offered] =
+    let [changed, pressed, starts, ended, offered] =
         std::array::from_fn(|at| sums.iter().map(|one| one[at]).sum::<usize>());
     eprintln!(
-        "{changed} boxes taken away, {refused} refused, {pressed} edges, {starts} starts, \
+        "{changed} boxes taken away, {pressed} edges, {starts} starts, \
          {ended} recordings ended after the last key was up, {offered} moments with \"Insert\""
     );
     assert!(changed > 0 && starts > 0 && ended > 0 && offered > 0);
@@ -457,9 +491,9 @@ fn random_orders(
     rounds: usize,
     orders: usize,
     lists: Lists,
-) -> [usize; 6] {
+) -> [usize; 5] {
     let mut numbers = Numbers(0x654_2026_1224);
-    let [mut changed, mut refused, mut pressed, mut starts, mut ended, mut offered] = [0; 6];
+    let [mut changed, mut pressed, mut starts, mut ended, mut offered] = [0; 5];
     for round in 0..rounds {
         let mut settings = lists(&mut numbers, platform, library);
         let mut gone = Vec::new();
@@ -492,13 +526,25 @@ fn random_orders(
                 break;
             }
             let exit = one(&mut numbers, &boxes);
+            // Without its release a circle keeps its hold time, which then
+            // passes at a further press too. A tap of a held-back key drops
+            // its secret recording all the same
+            // (`a_secret_recording_is_dropped_by_a_tap_also_without_its_release`),
+            // and an instruction key held once more ends nothing, though it
+            // is drawn to.
+            let its_time = |other: &Exit| {
+                other.on == On::Time && other.from == exit.from && other.keys == exit.keys
+            };
+            if exit.on == On::Release && exits.iter().any(its_time) {
+                continue;
+            }
             match without(&settings, std::slice::from_ref(&exit.id), platform) {
                 Ok(next) => {
                     gone.push(format!("{:?} {:?} in {}", exit.on, exit.keys, exit.from));
                     settings = next;
                     changed += 1;
                 }
-                Err(_) => refused += 1,
+                Err(refused) => panic!("{exit:?}: {refused}"),
             }
         }
         let shown = Shown::of(&settings, platform, library);
@@ -587,11 +633,18 @@ fn random_orders(
             }
             if keyboard.phase().0 {
                 ended += 1;
-                let ends = keys.iter().any(|combo| {
+                let pressed = |keyboard: &Keyboard, combo: &str| {
                     let mut keyboard = keyboard.clone();
                     keyboard.did.clear();
                     keyboard.press(combo);
-                    keyboard.did.iter().any(|did| did.starts_with("stop_"))
+                    let ends = keyboard.did.iter().any(|did| did.starts_with("stop_"));
+                    keyboard.release(combo);
+                    (ends, keyboard)
+                };
+                // At once, or once another key went on to the instruction.
+                let ends = keys.iter().any(|combo| {
+                    let (ends, after) = pressed(&keyboard, combo);
+                    ends || after.phase().0 && keys.iter().any(|then| pressed(&after, then).0)
                 });
                 let mut last = keyboard.clone();
                 last.state.look_at_offer(last.at(), true);
@@ -609,7 +662,7 @@ fn random_orders(
             }
         }
     }
-    [changed, refused, pressed, starts, ended, offered]
+    [changed, pressed, starts, ended, offered]
 }
 
 #[path = "workflow_release_gone_offers_tests.rs"]

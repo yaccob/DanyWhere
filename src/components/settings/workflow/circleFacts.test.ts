@@ -64,5 +64,5 @@ const cases: [string, number[], boolean][] = [
   ["no circle", [], false],
 ];
 for (const [what, circles, says] of cases)
-  assert.equal(noCommandEnds({ exits }, circles), says, what);
+  assert.equal(noCommandEnds({ exits, keys_at: [] }, circles), says, what);
 console.log(`circleFacts.test.ts: ${cases.length} cases passed`);

@@ -42,6 +42,7 @@ use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::tray::{tray_count, tray_undos, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
+use danywhere_core::model_choice;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
@@ -79,7 +80,9 @@ struct MenuInputs {
     notice: Option<NoticeCode>,
     model_loaded: bool,
     selected_model: String,
-    /// `(id, name)` of downloaded models, sorted by name.
+    /// `(choice, label)` of the downloaded models, sorted by name; a model
+    /// the server offers too has a line for each place
+    /// (`danywhere_core::model_choice::lines`).
     downloaded_models: Vec<(String, String)>,
     locale: String,
     /// DanyWhere: the new version that waits, neither installed nor
@@ -104,9 +107,12 @@ struct MenuInputs {
     /// (`danywhere_core::context_keys::tray`).
     collected: TrayCount,
     /// DanyWhere: the state the workflow is in, other than rest: its name
-    /// beside the icon or in the tooltip, and the menu's two lines
+    /// beside the icon or in the tooltip, and the menu's line
     /// (`danywhere_core::circle_sign`).
     circle: Option<TrayCircle>,
+    /// DanyWhere: the way back to rest, wherever the workflow isn't there,
+    /// and whether it does something now (`tray_menu::to_rest`).
+    to_rest: Option<bool>,
     /// DanyWhere: a dictation's wait for a language model that "Insert" ends
     /// (`danywhere_core::insert_now`): the number of its offer, which a
     /// click names, so a menu still open ends no other dictation's wait.
@@ -538,6 +544,23 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
         .map(|m| (m.id, m.name))
         .collect();
     downloaded_models.sort_by(|a, b| a.1.cmp(&b.1));
+    let strings = get_tray_translations(Some(settings.app_language.clone()));
+    let link = tm.server_link();
+    let downloaded_models: Vec<(String, String)> = model_choice::lines(
+        &downloaded_models,
+        &|id| danywhere_core::server_dictation::may_select_without_files(link, id),
+        &settings.selected_model,
+    )
+    .into_iter()
+    .map(|line| {
+        let label = match line.place {
+            Some(model_choice::Place::Server) => &strings.model_on_server,
+            Some(model_choice::Place::Here) => &strings.model_here,
+            None => "{{model}}",
+        };
+        (line.choice, label.replace("{{model}}", line.name))
+    })
+    .collect();
     // The busy menu has no language submenu, so skip the detector lookup (a
     // disk probe) on the dictation path. Going idle rebuilds it fresh.
     let model_manager = app.state::<Arc<ModelManager>>();
@@ -586,7 +609,6 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     };
     // DanyWhere: read at every look, so the numbers are right from the
     // tray's first look after a start on.
-    let strings = get_tray_translations(Some(settings.app_language.clone()));
     let collection = app.try_state::<Arc<ContextCollection>>();
     let mut collected = tray_count(
         // DanyWhere: the pieces of both collections, text and context.
@@ -602,7 +624,6 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     }
     let circle = tray_circle(
         &crate::app_ports::workflow_circle::sign_told(app),
-        icon_state == TrayIconState::Recording,
         KeyPlatform::current(),
         &strings,
     );
@@ -626,6 +647,8 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             text_to,
             collected,
             circle,
+            to_rest: crate::app_ports::workflow_circle::told(app)
+                .and_then(|now| tray_menu::to_rest(&now, icon_state == TrayIconState::Recording)),
             insert_now: Some(crate::app_ports::dictation_state(app).insert_now().offer())
                 .filter(|offer| offer.stands)
                 .map(|offer| offer.turn),
@@ -1312,6 +1335,7 @@ mod tests {
             text_to: Vec::new(),
             collected: TrayCount::default(),
             circle: None,
+            to_rest: None,
             insert_now: None,
             insert_recording: None,
         }
