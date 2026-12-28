@@ -24,7 +24,6 @@ const SPACE: &str = "space";
 /// [`FlowRunner`] whose keys follow a workflow.
 struct Following {
     flow: FlowRunner,
-    kept: Arc<Kept>,
 }
 
 impl EffectRunner for Following {
@@ -53,7 +52,7 @@ impl EffectRunner for Following {
         self.flow.recording_cancelled();
     }
     fn workflow(&mut self) -> Option<Arc<Kept>> {
-        Some(Arc::clone(&self.kept))
+        self.flow.workflow()
     }
 }
 
@@ -165,8 +164,8 @@ fn dictated(on: &str, ending: serde_json::Value) -> (Vec<String>, usize) {
             hold: None,
             collected: collection,
             way_out: false,
+            kept: Arc::new(kept),
         },
-        kept: Arc::new(kept),
     });
     let edge = |binding: &str, keys: &str, down: bool| {
         coordinator.send_input(binding, keys, down, HOLD, Instant::now());

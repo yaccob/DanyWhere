@@ -171,8 +171,8 @@ pub(super) fn part(events: &[Event], today: &[Moment]) -> Part {
 /// event `nr` comes: the press of another one then comes too early.
 fn ended_and_still_down(events: &[Event], today: &[Moment], nr: usize) -> bool {
     let ends = |moment: &&Moment| moment.seen.iter().any(|one| matches!(one, Seen::Ends(_)));
-    let ended = today.iter().filter(|moment| moment.event < nr);
-    let Some(ended) = ended.filter(ends).next_back() else {
+    let mut before = today.iter().filter(|moment| moment.event < nr);
+    let Some(ended) = before.rfind(ends) else {
         return false;
     };
     let What::Press(keys) = &events[ended.event].what else {
@@ -228,7 +228,7 @@ fn side(moment: &Moment, of: Of) -> Moment {
 }
 
 /// `moments` with those of an event itself as one.
-fn settled(moments: &[Moment]) -> Vec<Moment> {
+pub(super) fn settled(moments: &[Moment]) -> Vec<Moment> {
     let mut settled: Vec<Moment> = Vec::with_capacity(moments.len());
     for moment in moments {
         match settled.last_mut() {
@@ -262,6 +262,9 @@ pub(super) fn differences(
             one(today) != one(new)
         });
         let Some(at) = differs else { continue };
+        let records = today
+            .get(at)
+            .is_some_and(|one| one.stands.records.is_some());
         let (today_s, new_s) = (today.get(at).cloned(), new.get(at).cloned());
         let event = today_s
             .as_ref()
@@ -272,7 +275,7 @@ pub(super) fn differences(
             event,
             today: today_s,
             new: new_s,
-            meant: meant::meant(setup, events, today, event, of),
+            meant: meant::meant(setup, events, today, (event, records), of),
         });
     }
     found

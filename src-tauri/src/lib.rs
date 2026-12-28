@@ -196,7 +196,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // answer goes back to the server once it has a session again.
     {
         let transcription = transcription_manager.clone();
-        server.when_session_opens(move || transcription.server_session_opened());
+        let app = app_handle.clone();
+        server.when_session_opens(move || {
+            transcription.server_session_opened();
+            let app = app.clone();
+            // It may write the settings; the link's runtime must not wait.
+            tauri::async_runtime::spawn_blocking(move || {
+                server_model_choice::note_places_from_before(&app)
+            });
+        });
     }
     let recording_manager = Arc::new(
         danywhere_audio::recorder::AudioRecordingManager::new(
@@ -294,6 +302,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_managers::put_back_at_cleanup(app_handle, recording_manager.clone());
     app_handle.manage(model_manager.clone());
     app_handle.manage(transcription_manager.clone());
+    // DanyWhere: an older version's choices of a speech model say where they
+    // run from now on (`server_model_choice`).
+    server_model_choice::note_places_from_before(app_handle);
     app_handle.manage(speech_helper);
     app_handle.manage(server);
     app_handle.manage(sharplight.clone());
@@ -556,7 +567,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     let by = crate::server_model_choice::ChosenBy::Person;
                     match commands::models::switch_active_model(&app_clone, &model_id, by) {
                         Ok(()) => {
-                            log::info!("Model switched to {} via tray.", model_id);
+                            let model = danywhere_core::model_choice::for_log(&model_id);
+                            log::info!("Model switched to {model} via tray.");
                         }
                         Err(e) => {
                             log::error!("Failed to switch model via tray: {}", e);
@@ -1400,6 +1412,9 @@ pub fn run(cli_args: CliArgs) {
                 log::info!("Overlay: layer shell found: {layer_shell}");
             }
             log::info!("DanyWhere {}", *build_info::VERSION_WITH_COMMIT);
+            // DanyWhere: whether the coordinator or the workflow's rules
+            // decide a dictation, before anything reads the settings.
+            coordinator_effects::choose_who_decides(app.handle());
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, DANYWHERE_KEEP_VULKAN_IMPLICIT_LAYERS={}",

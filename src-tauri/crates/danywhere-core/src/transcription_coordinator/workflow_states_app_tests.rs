@@ -7,6 +7,30 @@ use crate::workflow::during_recording;
 use crate::workflow::registration::by_state::{alike, how, keep_how, with_way_out, How};
 use crate::workflow::registration::{keep_held, library_takes, registered_now, with_held};
 
+/// Works a workflow out for the run by the rules, or for the coordinator, as
+/// the app where that one decides: completed for the rules alone, whichever
+/// decides by default (`DecidedBy::BY_DEFAULT`). Every test that plays the
+/// coordinator, or holds the two against each other, asks here.
+pub fn worked_out<T>(by_rules: bool, work_out: impl FnOnce() -> T) -> T {
+    use crate::workflow::complete::testing::{switched_off, switched_on};
+    match by_rules {
+        true => switched_on(work_out),
+        false => switched_off(work_out),
+    }
+}
+
+/// The workflow of `keys` for the one of the two that decides ([`worked_out`]).
+pub fn workflow_for(
+    by_rules: bool,
+    keys: &AppSettings,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Kept> {
+    worked_out(by_rules, || {
+        KeptWorkflows::default().of(keys, platform, library)
+    })
+}
+
 /// The app around the coordinator, as `coordinator_effects` and
 /// `shortcut::profile_sync` are: it keeps the settings, the workflows and
 /// what is registered.
@@ -15,6 +39,9 @@ pub struct App {
     pub settings: AppSettings,
     /// The profile whose keys apply, none for the defaults.
     pub layer: Option<String>,
+    /// The one in front, and the key that may keep the other's keys.
+    pub front: Option<String>,
+    pub holds: super::super::side_by_side::today::Holds,
     pub platform: KeyPlatform,
     pub library: KeyboardImplementation,
     /// Another app holds the keys (macOS Secure Input): the shortcuts come
@@ -30,6 +57,8 @@ pub struct App {
     /// How each of them is, where the run by the rules says it.
     pub how: BTreeMap<String, How>,
     pub recording: bool,
+    /// The run by the rules decides.
+    pub by_rules: bool,
     /// The shortcuts follow the lists though the run by the rules decides, as
     /// before it said what it needs.
     pub by_lists: bool,
@@ -38,6 +67,10 @@ pub struct App {
     pub did: Vec<String>,
     /// The bindings each pass took off and registered.
     pub passes: Vec<(Vec<String>, Vec<String>)>,
+    /// The thread's next question or deed of this name panics.
+    pub breaks: Option<&'static str>,
+    /// Everything it was told, each at its moment (`by_rules/told_tests.rs`).
+    pub told: super::super::beside_the_rules::told::Told,
 }
 
 impl App {
@@ -50,6 +83,8 @@ impl App {
         let mut app = Self {
             settings: settings.clone(),
             layer: None,
+            front: None,
+            holds: Default::default(),
             platform,
             library,
             locked: false,
@@ -60,13 +95,30 @@ impl App {
             registered: BTreeMap::new(),
             how: BTreeMap::new(),
             recording: false,
+            by_rules: false,
             by_lists: false,
             opens: true,
             did: Vec::new(),
             passes: Vec::new(),
+            breaks: None,
+            told: Default::default(),
         };
         app.sync();
         app
+    }
+
+    /// The same app where the run by the rules decides: with its workflows.
+    pub fn by_rules(mut self) -> Self {
+        self.by_rules = true;
+        self.forget_workflows();
+        self.sync();
+        self
+    }
+
+    /// The settings changed: the workflows are worked out anew.
+    pub fn forget_workflows(&mut self) {
+        self.fresh.clear();
+        self.through_system.clear();
     }
 
     pub fn keys(&self) -> AppSettings {
@@ -123,7 +175,7 @@ impl App {
     pub fn kept(&mut self) -> Arc<Kept> {
         let layer = self.layer_name();
         if !self.fresh.contains_key(&layer) {
-            let of = KeptWorkflows::default().of(&self.keys(), self.platform, self.library);
+            let of = workflow_for(self.by_rules, &self.keys(), self.platform, self.library);
             self.fresh.insert(layer.clone(), of);
         }
         during_recording(self.followed.as_ref(), &layer, self.fresh[&layer].clone())
@@ -145,7 +197,7 @@ impl App {
             let made = known.find(|(of, _)| Arc::ptr_eq(of, &kept));
             let made = made.map(|(_, made)| made.clone());
             made.unwrap_or_else(|| {
-                let made = KeptWorkflows::default().of(&keys, platform, library);
+                let made = workflow_for(self.by_rules, &keys, platform, library);
                 self.through_system.push((kept, made.clone()));
                 made
             })

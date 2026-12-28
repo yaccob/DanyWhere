@@ -44,22 +44,25 @@ pub fn due(settings: &AppSettings, credential: ServerCredential, here: SpeechHer
 }
 
 /// The offer was shown: never again by itself. A sign-in from it is a wish
-/// for the server, so it counts as the first one there
-/// (`server_model_choice::signed_in`).
+/// for the server, so it counts as the first one there and moves every layer
+/// but those chosen for this computer (`server_model_choice::asked_anew`).
 pub fn seen(settings: &mut AppSettings) {
     settings.server_offer_seen = true;
     settings.server_only_offer_seen = true;
-    settings.signed_in_server.clear();
+    crate::server_model_choice::asked_anew(settings);
 }
 
 /// The models the offer's box deletes, in the model list's order: those
-/// downloaded by the app, apart from a model a profile chose as its own and,
-/// with `keep_defaults`, the defaults' model. On the offer the defaults'
+/// downloaded by the app, apart from a model a profile chose as its own or a
+/// step of a workflow names (`of_steps`, `step_models::of_every_layer`) and, with
+/// `keep_defaults`, the defaults' model. On the offer the defaults'
 /// model counts (the switch replaces it); when they are deleted, after the
-/// switch, the defaults' model is the one dictated with and stays.
+/// switch, the defaults' model is the one dictated with and stays. So a model
+/// some layer chose for this computer (`model_choice`) is never deleted.
 pub fn removable(
     settings: &AppSettings,
     downloaded: &[Downloaded],
+    of_steps: &[String],
     keep_defaults: bool,
 ) -> Vec<String> {
     use crate::profiles::{values_of, DEFAULT_PROFILE_ID};
@@ -71,6 +74,7 @@ pub fn removable(
         })
         .filter_map(|profile| values_of(settings, &profile.id))
         .map(|values| values.selected_model)
+        .chain(of_steps.iter().cloned())
         .collect();
     if keep_defaults {
         if let Some(defaults) = values_of(settings, DEFAULT_PROFILE_ID) {
@@ -79,7 +83,10 @@ pub fn removable(
     }
     downloaded
         .iter()
-        .filter(|model| !model.custom && !kept.contains(&model.id))
+        .filter(|model| {
+            let chosen = |choice: &String| crate::model_choice::model_of(choice) == model.id;
+            !model.custom && !kept.iter().any(chosen)
+        })
         .map(|model| model.id.clone())
         .collect()
 }
@@ -242,7 +249,7 @@ mod tests {
         ]);
         // On the offer the defaults' Whisper counts: the switch replaces it.
         assert_eq!(
-            removable(&settings, &here, false),
+            removable(&settings, &here, &[], false),
             vec![WHISPER.to_string(), NEMOTRON.to_string()]
         );
         // After the switch the defaults' model is the one dictated with.
@@ -251,6 +258,7 @@ mod tests {
             removable(
                 &settings,
                 &downloaded(&[("parakeet-ultra", false), (WHISPER, false)]),
+                &[],
                 true
             ),
             vec![WHISPER.to_string()]

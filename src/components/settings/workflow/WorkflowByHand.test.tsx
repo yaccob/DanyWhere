@@ -10,8 +10,10 @@
 // recorded anew, one with a large workflow for minutes, with the core's test
 // program, built by
 // `cargo test -p danywhere-core --lib --no-run`:
-// `DANYWHERE_CORE_TESTS=<that program> bun test WorkflowByHand`. Whether it completes older
-// workflows as it plays them, `RECORDED_COMPLETE` there says.
+// `DANYWHERE_CORE_TESTS=<that program> bun test WorkflowByHand`. What a state
+// recorded before looks like is kept meanwhile; where the program shows it
+// otherwise by now, the core's test writes the file anew, with
+// `DANYWHERE_WRITE_WORKFLOW_VIEWS=1`.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -44,7 +46,8 @@ import {
 } from "./pictureWalk";
 import { WorkflowSettings } from "./WorkflowSettings";
 
-setDefaultTimeout(600_000);
+// Recording plays each sequence anew with every change.
+setDefaultTimeout(process.env.DANYWHERE_CORE_TESTS ? 7_200_000 : 600_000);
 
 // ---- the program's side -----------------------------------------------------
 
@@ -89,7 +92,7 @@ const record = (change: Change) => {
     cwd: fileURLToPath(
       new URL("../../../../src-tauri/crates/danywhere-core", import.meta.url),
     ),
-    env: { ...process.env, DANYWHERE_WRITE_WORKFLOW_VIEWS: "1" },
+    env: { ...process.env, DANYWHERE_WRITE_WORKFLOW_VIEWS: "added" },
   });
   if (!run.success) throw new Error(run.stdout.toString());
   hands = read();
@@ -645,20 +648,22 @@ const STARTING = "start text recording";
 bothWays(
   "small: the user's tapped keys built up on the page and taken down again",
   async (way) => {
-    expect(rows().length).toBe(3);
+    // With the release of the end's key before rest, where the program has it.
+    const rest = rows().length;
+    expect([3, 4]).toContain(rest);
     // ⌥ Space tapped leads to a state, and tapped there back to rest.
     await addAt(way, { from: 0, codes: ["AltLeft", "Space"] }, async () => {});
     const state = () => {
       const pressed = theRow({ from: 0, event: "press ⌥ Space" }).to;
       return theRow({ from: pressed, event: "release ⌥ Space" }).to;
     };
-    expect(rows().length).toBe(7);
+    expect(rows().length).toBe(rest + 4);
     // The space bar dictates there alone, and comes back.
     // With the end the form proposes, which the workflow had none like.
     await addAt(way, { from: state(), codes: ["Space"] }, () =>
       way.choose("Does", STARTING),
     );
-    expect(rows().length).toBe(11);
+    expect(rows().length).toBe(rest + 8);
     // Its key is changed at one of its boxes, for all four.
     await changeAt(way, { from: state(), event: "press Space" }, async () => {
       await way.button("Change Key: Space");

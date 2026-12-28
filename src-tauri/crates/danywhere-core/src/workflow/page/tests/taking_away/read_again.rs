@@ -27,9 +27,11 @@ fn events_in(workflow: &Workflow) -> usize {
 const USERS: &str = "the user's keys";
 
 impl Page {
-    pub(super) fn workflow(&self) -> Workflow {
+    /// The workflow as it is used once read.
+    fn workflow(&self) -> Workflow {
         let values = values_of(&self.settings, &self.scope).unwrap();
-        Workflow::from_json(values.workflow.as_ref().unwrap()).unwrap()
+        let stored = Workflow::from_json(values.workflow.as_ref().unwrap()).unwrap();
+        crate::workflow::complete::whole(&stored)
     }
 
     fn copy(&self) -> Page {
@@ -100,8 +102,10 @@ fn workflows(platform: KeyPlatform, library: KeyboardImplementation) -> Vec<(Str
     let end = exits
         .iter()
         .find(|exit| {
-            let ends = exit.on == "press" && rests(&exits, exit.to);
-            exit.phase == "text" && ends && exit.end.is_some()
+            exit.phase == "text"
+                && exit.on == "press"
+                && rests(&exits, exit.to)
+                && exit.end.is_some()
         })
         .unwrap()
         .clone();
@@ -365,10 +369,14 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
         say("read again, it is another".to_string());
     }
     let left = |id: &String| after.exits.iter().any(|exit| exit.id == *id);
+    // The release of an end's key before rest is part of the end's box: no
+    // word tells of it.
+    let waits = crate::workflow::complete::changing::waits(&before);
     let went: Vec<&Exit> = before
         .exits
         .iter()
         .filter(|exit| !removed.contains(&exit.id) && !left(&exit.id))
+        .filter(|exit| !waits.contains(&exit.from))
         .collect();
     let ids: BTreeSet<String> = went.iter().map(|exit| exit.id.clone()).collect();
     let says: BTreeSet<String> = match &done.told {
@@ -384,7 +392,7 @@ fn looked_at(page: &Page, exits: &[&str], what: &str, found: &mut Vec<String>) -
     };
     let mut lost = before.circle_numbers();
     lost.sort_unstable();
-    lost.retain(|circle| !after.circle_numbers().contains(circle));
+    lost.retain(|circle| !after.circle_numbers().contains(circle) && !waits.contains(circle));
     if circles != lost {
         say(format!("told the circles {circles:?}, went {lost:?}"));
     }

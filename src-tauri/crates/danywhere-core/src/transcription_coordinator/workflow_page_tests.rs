@@ -15,6 +15,7 @@ use super::Command;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::complete::testing::as_in_the_files;
 use crate::workflow::page::{edit, editing, EditableExit, WorkflowEditing};
 use crate::workflow::view::{view, WorkflowView};
 use crate::workflow::{stored, Workflow, REST};
@@ -399,6 +400,10 @@ fn a_letter_is_a_key_of_a_state_and_none_of_rest() {
 /// as the page reads it, for the systems whose templates this one changes.
 #[test]
 fn the_page_reads_what_the_file_beside_its_changes_says() {
+    as_in_the_files(read_after_each_change);
+}
+
+fn read_after_each_change() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../src/components/settings/workflow/testdata/states.json");
     // The page's test runs on this system's; the others are played above.
@@ -1030,12 +1035,12 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
 
 // ---- States no key leads back to rest from ----------------------------------
 
-/// A state of the picture: its circle and how many keys are down.
-type At = (u32, usize);
+/// A state of the drawing by its circle and how many keys are down there.
+type Shown = (u32, usize);
 
 /// Where `view` says that rest is out of reach, by circle and keys down, and
 /// where an exit there is missing.
-fn out_of_reach(view: &WorkflowView) -> Vec<(At, Option<At>)> {
+fn out_of_reach(view: &WorkflowView) -> Vec<(Shown, Option<Shown>)> {
     let at = |index: u32| {
         let state = &view.diagram.states[index as usize];
         (state.circle, state.held.len())
@@ -1091,6 +1096,10 @@ fn tapped_and_left(page: &mut Page) -> (u32, u32) {
 /// tapped key's.
 #[test]
 fn the_page_reads_which_states_lack_a_way_back_and_where_it_is_missing() {
+    as_in_the_files(read_without_a_way_back);
+}
+
+fn read_without_a_way_back() {
     let platform = KeyPlatform::Linux;
     let library = KeyboardImplementation::HandyKeys;
     let mut page = Page::new(platform, library, Scope::Defaults);

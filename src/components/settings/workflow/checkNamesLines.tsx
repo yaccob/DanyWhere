@@ -4,6 +4,7 @@
  * the end doesn't post-process, or that nobody is asked, since the speech
  * model takes the word lists itself (`src/lib/checkNames.ts`).
  */
+import { modelOf } from "@/lib/modelChoice";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type CheckAsks } from "@/bindings";
@@ -79,7 +80,7 @@ export const useCheckNamesWords = (
       current = false;
     };
   }, [key, ownModel, settings, placeChanged]);
-  const id = ownModel ?? scopeModel;
+  const id = modelOf(ownModel ?? scopeModel);
   const model = models.find((m) => m.id === id);
   return checkNamesWords(
     answer?.asks ?? null,
