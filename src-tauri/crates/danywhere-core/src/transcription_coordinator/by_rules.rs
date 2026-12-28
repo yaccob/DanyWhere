@@ -39,6 +39,8 @@ use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, O
 pub(super) mod beside;
 pub(super) mod control;
 pub(super) mod decided_by;
+mod late;
+use late::Past;
 mod outside;
 use outside::Own;
 mod switch;
@@ -275,6 +277,8 @@ pub(super) struct ByRules {
     now_ms: u64,
     /// How often the net caught something ([`outside`]).
     pub(super) torn: u32,
+    /// What was heard since a key that is down went down ([`late`]).
+    past: Option<Arc<Past>>,
 }
 
 impl Default for ByRules {
@@ -300,15 +304,19 @@ impl Default for ByRules {
             t0: None,
             now_ms: 0,
             torn: 0,
+            past: None,
         }
     }
 }
 
 impl ByRules {
-    /// What is carried out for `heard` at `at`, and for what waited until
-    /// then.
-    pub(super) fn hears(&mut self, heard: Heard, at: Instant) -> Vec<Effect> {
+    /// [`Self::hears`] of what came in time.
+    fn hear(&mut self, heard: Heard, at: Instant) -> Vec<Effect> {
         self.now_ms = self.ms(at).max(self.now_ms);
+        // A cut that fails says so at once.
+        if !matches!(heard, Heard::NotCut) {
+            self.before_cut = None;
+        }
         let mut effects = Vec::new();
         match heard {
             Heard::Key { keys, what } => {
@@ -595,7 +603,9 @@ impl ByRules {
             _ => self.orders_for(&ready, event, &answer.acts),
         };
         let cuts = |order: &Order| matches!(order, Order::Cut { .. });
-        self.before_cut = orders.iter().any(cuts).then(|| self.place.clone());
+        if orders.iter().any(cuts) {
+            self.before_cut = Some(self.place.clone());
+        }
         self.stands_after(answer);
         self.homes.moved();
         let at = effects.len();

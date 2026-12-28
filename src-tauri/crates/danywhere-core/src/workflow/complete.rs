@@ -121,6 +121,25 @@ pub mod testing {
     pub(crate) fn switched_off<T>(check: impl FnOnce() -> T) -> T {
         DecidedBy::Coordinator.while_it_decides(check)
     }
+
+    /// Whether the files the window's tests read
+    /// (`src/components/settings/workflow/testdata/`,
+    /// `src/lib/workflowDiagram/testdata/`) hold workflows completed as they
+    /// are read. Those files, and the changes recorded in `byHand.json`, name
+    /// states by their numbers, and a complete workflow has more of them. To
+    /// write them with it, say so here first.
+    #[cfg(test)]
+    const FILES_COMPLETE: bool = false;
+
+    /// Runs `check` on this thread with workflows as those files hold them,
+    /// whichever run decides.
+    #[cfg(test)]
+    pub(crate) fn as_in_the_files<T>(check: impl FnOnce() -> T) -> T {
+        match FILES_COMPLETE {
+            true => switched_on(check),
+            false => switched_off(check),
+        }
+    }
 }
 
 /// Whether `workflow` is marked as complete.

@@ -422,6 +422,24 @@ impl KeyReports {
         }
     }
 
+    /// When the key of `keys`, which is down, was pressed; none once its
+    /// release was reported.
+    pub fn down_since(&self, keys: &str) -> Option<u64> {
+        let key = &self.down[self.index_of(&Keys::of(keys)?)?];
+        key.up.is_none().then_some(key.since_ms)
+    }
+
+    /// The press of `keys` at `pressed_ms`, if that key is down, counts from
+    /// `from_ms` on: it is known by now that it lasts no longer than that says.
+    pub fn counts_from(&mut self, keys: &str, pressed_ms: u64, from_ms: u64) {
+        if let Some(index) = Keys::of(keys).and_then(|keys| self.index_of(&keys)) {
+            let key = &mut self.down[index];
+            if key.since_ms == pressed_ms {
+                key.since_ms = from_ms;
+            }
+        }
+    }
+
     /// Nothing happened after `now_ms`: a report stamped later counts now, and
     /// where the clock itself went back since it was asked last, everything
     /// goes back with it, so that what is under way keeps its length.
