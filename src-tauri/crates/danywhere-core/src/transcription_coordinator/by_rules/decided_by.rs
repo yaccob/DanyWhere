@@ -69,7 +69,7 @@ impl DecidedBy {
     /// Who decides since the start; where nobody handed it over (tests, the
     /// server program), [`Self::BY_DEFAULT`].
     pub fn chosen() -> Self {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         if let Some(chosen) = testing::on_this_thread() {
             return chosen;
         }
@@ -78,7 +78,7 @@ impl DecidedBy {
 }
 
 /// Another choice for one test.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 mod testing {
     use std::cell::Cell;
 
@@ -92,7 +92,7 @@ mod testing {
 
     impl DecidedBy {
         /// Runs `check` on this thread as it is where this one was chosen.
-        pub(crate) fn while_it_decides<T>(self, check: impl FnOnce() -> T) -> T {
+        pub fn while_it_decides<T>(self, check: impl FnOnce() -> T) -> T {
             // As before after a test that panics, too.
             struct Back(Option<DecidedBy>);
             impl Drop for Back {

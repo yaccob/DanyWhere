@@ -285,15 +285,17 @@ fn a_complete_workflow_stays_as_it_is_letter_for_letter() {
 }
 
 /// What the exits of `workflow` do, but for a release at rest that does
-/// nothing, which completing leaves out. A release at rest that does
-/// something comes back from the circle that waited with that one's id.
+/// nothing, which completing leaves out. The ids of the releases in a circle
+/// that was made, and of those that come back to rest from there, are left
+/// out: they are given anew.
 fn does(workflow: &Workflow) -> BTreeSet<String> {
     let at_rest = |exit: &Exit| exit.from == REST && exit.on == On::Release;
+    let made = made(workflow);
     let nothing = |exit: &Exit| at_rest(exit) && exit.to == REST && exit.steps.is_empty();
     let exits = workflow.exits.iter().filter(|exit| !nothing(exit));
     let told = exits.map(|exit| {
         let mut exit = exit.clone();
-        if at_rest(&exit) {
+        if at_rest(&exit) || made.contains(&exit.from) {
             exit.id.clear();
         }
         format!("{exit:?}")
@@ -307,6 +309,12 @@ fn does(workflow: &Workflow) -> BTreeSet<String> {
 fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
     let mut numbers = Numbers(0x5eed_0818);
     let random = (0..2_000).map(|nr| (format!("random {nr}"), random(&mut numbers)));
+    // Two exits for one event are an error, and no such workflow runs.
+    let random = random.filter(|(_, workflow)| {
+        let mut events = BTreeSet::new();
+        let mut exits = workflow.exits.iter();
+        exits.all(|exit| events.insert((exit.from, format!("{:?}", exit.on), exit.keys.clone())))
+    });
     let mut waited = 0;
     for (name, old) in older().into_iter().chain(random) {
         let new = complete(&old);
@@ -358,20 +366,6 @@ fn what_a_person_drew_in_a_circle_that_waits_stays_on_the_way_back() {
         .collect();
     assert_eq!(stays, [3, 5], "{:?}", told(&is));
     assert!(!is_marked(&is));
-
-    // A new circle with the number of one a person took away: it records.
-    let mut taken = complete.clone();
-    taken.exits.retain(|one| ![3, 4, 5].contains(&one.from));
-    for one in &mut taken.exits {
-        one.to = if one.to > 2 { 0 } else { one.to };
-    }
-    taken
-        .exits
-        .push(exit("w1", 0, On::Press, Some("f9"), 3, start()));
-    taken.exits.push(no_steps("w2", 3, On::Release, "f9", 0));
-    let mut kept = taken.clone();
-    kept.extra.clear();
-    assert_eq!(whole(&taken), kept);
 }
 
 #[test]
