@@ -2997,6 +2997,8 @@
         "startInstruction": "starta instruktionsinspelningen",
         "finishInstruction": "slutför instruktionsinspelningen",
         "postProcess": "efterbearbeta",
+        "withInstruction": "med instruktionen",
+        "withPrompt": "med ”{{prompt}}”",
         "withEarlier": "med tidigare diktat",
         "withoutEarlier": "utan tidigare diktat",
         "insert": "infoga",

@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::KeyboardImplementation;
-use crate::workflow::complete::{self, is_marked, whole};
+use crate::workflow::complete::{self, whole};
 use crate::workflow::from_lists::{from_lists, Made};
 use crate::workflow::model::Stored;
 
@@ -15,11 +15,11 @@ use crate::workflow::model::Stored;
 /// one stored complete as it was before ([`whole`]). The file keeps it as it
 /// was until a person changes it; one that can't run stays as it is.
 pub(super) fn completed(stored: Value) -> Value {
-    if !complete::switched_on() && stored.get(complete::COMPLETE).is_none() {
+    if complete::switched_on() == stored.get(complete::COMPLETE).is_some() {
         return stored;
     }
     match Stored::read(&stored) {
-        Stored::Known(workflow) if is_marked(&workflow) != complete::switched_on() => whole(&workflow).to_json(),
+        Stored::Known(workflow) => whole(&workflow).to_json(),
         _ => stored,
     }
 }

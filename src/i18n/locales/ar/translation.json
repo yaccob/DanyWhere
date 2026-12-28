@@ -2997,6 +2997,8 @@
         "startInstruction": "بدء تسجيل التعليمات",
         "finishInstruction": "إتمام تسجيل التعليمات",
         "postProcess": "معالجة لاحقة",
+        "withInstruction": "مع التعليمات",
+        "withPrompt": "مع «{{prompt}}»",
         "withEarlier": "مع الإملاءات السابقة",
         "withoutEarlier": "بدون الإملاءات السابقة",
         "insert": "إدراج",

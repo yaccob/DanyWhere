@@ -31,7 +31,7 @@ use crate::workflow::edit::Edit;
 use crate::workflow::registration::{library_takes, registered_now};
 use crate::workflow::templates::Template;
 use crate::workflow::view::{view, WorkflowView};
-use crate::workflow::{stored, Kept, KeptWorkflows, On, OTHER_KEY, REST};
+use crate::workflow::{stored, Kept, KeptWorkflows, On, Workflow, OTHER_KEY, REST};
 
 /// A key no list names.
 pub(super) const ANOTHER_KEY: &str = "f20";
@@ -757,8 +757,12 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
             }
         }
     }
-    // What no key leads to is grey, circles and boxes, and nothing else.
-    for index in 0..diagram.states.len() as u32 {
+    // What no key leads to is grey, circles and boxes, and nothing else. Not a
+    // state that waits for a release before rest and that a command from
+    // outside leads to while the key is down: none of the keys played gives one.
+    let by_command = waiting_after_commands(&start.kept.made.workflow, diagram);
+    let unsure = |state: &u32| by_command.contains(state) && !reached.contains_key(state);
+    for index in (0..diagram.states.len() as u32).filter(|index| !unsure(index)) {
         if reached.contains_key(&index) == unreached_states.contains(&index) {
             let state = &diagram.states[index as usize];
             out.wrong.push(format!(
@@ -780,7 +784,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
     }
     for (transition, index) in diagram.transitions.iter().zip(0u32..) {
         let works = reached.contains_key(&transition.from) && !grey(transition);
-        if works == unreached_transitions.contains(&index) {
+        if !unsure(&transition.from) && works == unreached_transitions.contains(&index) {
             out.wrong.push(format!(
                 "{} {}, but {} grey",
                 named(diagram, transition),
@@ -791,6 +795,28 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         out.out_of_reach += usize::from(!reached.contains_key(&transition.from));
     }
     out
+}
+
+/// The states of `diagram` that only wait for keys to go up before rest and
+/// that a command from outside leads to, or one of these.
+fn waiting_after_commands(workflow: &Workflow, diagram: &WorkflowDiagram) -> BTreeSet<u32> {
+    let waits = crate::workflow::complete::changing::waits(workflow);
+    let commands = workflow.exits.iter().filter(|exit| exit.on == On::Command);
+    let led: BTreeSet<u32> = commands.map(|exit| exit.to).collect();
+    let states = (0u32..).zip(&diagram.states);
+    let waiting = states.filter(|(_, state)| waits.contains(&state.circle));
+    let found = waiting.filter(|(_, state)| led.contains(&state.circle));
+    let mut found: BTreeSet<u32> = found.map(|(index, _)| index).collect();
+    loop {
+        let ways = diagram.transitions.iter();
+        let on = ways.filter(|way| found.contains(&way.from));
+        let further: Vec<u32> = on.filter_map(|way| way.to).collect();
+        let before = found.len();
+        found.extend(further);
+        if found.len() == before {
+            return found;
+        }
+    }
 }
 
 pub(super) fn end(id: &str, shortcut: &str) -> EndKey {

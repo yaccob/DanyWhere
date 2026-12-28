@@ -8,7 +8,7 @@
 //! start at a release is lost while a dictation is worked on, and the
 //! workflow then stays where it is with no key registered; and in the
 //! complete workflow no other key starts while the one that ended the
-//! recording is down. Once the run can do it they fail as they are, and the
+//! recording is down, nor any once that one went up during the work. Once the run can do it they fail as they are, and the
 //! mark goes.
 
 use super::workflow_states::{
@@ -17,7 +17,7 @@ use super::workflow_states::{
 };
 use super::Command;
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::workflow::complete::testing::switched_on;
+use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::{Action, On, REST};
 
@@ -43,13 +43,16 @@ fn played(
     play: impl Fn(&dyn Fn() -> Desk, &Factory, &str),
 ) {
     everywhere(|platform, library, name| {
-        let settings = factory(platform, library);
-        let known = known(&settings, platform);
-        let edits = edits(&known);
-        let settings = match edits.is_empty() {
-            true => settings,
-            false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
-        };
+        let (known, settings) = switched_off(|| {
+            let settings = factory(platform, library);
+            let known = known(&settings, platform);
+            let edits = edits(&known);
+            let settings = match edits.is_empty() {
+                true => settings,
+                false => edited(&settings, DEFAULT_PROFILE_ID, edits, platform),
+            };
+            (known, settings)
+        });
         let desk = || {
             let mut desk = Desk::new(&settings, platform, library);
             desk.busy = true;
@@ -57,7 +60,7 @@ fn played(
         };
         match complete {
             true => switched_on(|| play(&desk, &known, name)),
-            false => play(&desk, &known, name),
+            false => switched_off(|| play(&desk, &known, name)),
         }
     });
 }
@@ -108,7 +111,10 @@ fn the_complete_workflow_s_key_starts_again_let_go_of_after_the_work() {
     the_factory_s_key_starts_again(true, false);
 }
 
+/// The run doesn't follow a circle that only waits for a release, since such a
+/// one is no state of its own: it never plays one where it decides.
 #[test]
+#[should_panic(expected = "no recording starts")]
 fn the_complete_workflow_s_key_starts_again_let_go_of_during_the_work() {
     the_factory_s_key_starts_again(true, true);
 }

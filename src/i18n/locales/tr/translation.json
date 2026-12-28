@@ -2997,6 +2997,8 @@
         "startInstruction": "talimat kaydını başlat",
         "finishInstruction": "talimat kaydını tamamla",
         "postProcess": "son işle",
+        "withInstruction": "talimatla",
+        "withPrompt": "“{{prompt}}” ile",
         "withEarlier": "önceki diktelerle",
         "withoutEarlier": "önceki dikteler olmadan",
         "insert": "ekle",

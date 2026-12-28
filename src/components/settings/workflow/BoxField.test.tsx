@@ -29,6 +29,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { press, renderPage } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { stepsOfBox } from "./sharedEnd";
 import type { WorkflowEdit } from "./workflowEdits";
 import { BoxField, type Opened } from "./BoxField";
 
@@ -1147,4 +1148,22 @@ describe("the step Check names", () => {
       "Ohne Nachbearbeitung – und doch geht der Text hinaus: an „OpenAI“, sobald ein Wort einem Eintrag deiner Wortlisten ähnelt.",
     );
   });
+});
+
+test("new steps go to every exit a box stands for: one change for each end, one for each exit that ends nothing", () => {
+  const exit = (id: string, end: string | null) =>
+    ({ id, end }) as unknown as EditableExit;
+  const steps = [{ do: "insert" }];
+  const of = (...exits: EditableExit[]) => {
+    const edit = stepsOfBox(exits, steps);
+    const edits = edit.op === "several" ? edit.edits : [edit];
+    return edits.map((one) => "exit" in one && one.exit);
+  };
+  expect(of(exit("w1", null), exit("w2", null))).toEqual(["w1", "w2"]);
+  expect(of(exit("x1", "a"), exit("x2", "a"))).toEqual(["x1"]);
+  expect(of(exit("x1", "a"), exit("x2", "b"), exit("w1", null))).toEqual([
+    "x1",
+    "x2",
+    "w1",
+  ]);
 });

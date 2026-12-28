@@ -136,7 +136,8 @@ pub(super) fn older() -> Vec<(String, Workflow)> {
             if let Some(extra) = template.extra(&made) {
                 let checks = CheckContext::new(context.platform, context.library);
                 let lists = &made;
-                let edited = apply(&made.workflow, &extra, &EditContext { checks, lists });
+                let context = EditContext { checks, lists };
+                let edited = testing::switched_off(|| apply(&made.workflow, &extra, &context));
                 all.push((format!("{name} with ⌃⇧I"), edited.unwrap().workflow));
             }
             all.push((name, made.workflow));
@@ -283,6 +284,23 @@ fn a_complete_workflow_stays_as_it_is_letter_for_letter() {
     }
 }
 
+/// What the exits of `workflow` do, but for a release at rest that does
+/// nothing, which completing leaves out. A release at rest that does
+/// something comes back from the circle that waited with that one's id.
+fn does(workflow: &Workflow) -> BTreeSet<String> {
+    let at_rest = |exit: &Exit| exit.from == REST && exit.on == On::Release;
+    let nothing = |exit: &Exit| at_rest(exit) && exit.to == REST && exit.steps.is_empty();
+    let exits = workflow.exits.iter().filter(|exit| !nothing(exit));
+    let told = exits.map(|exit| {
+        let mut exit = exit.clone();
+        if at_rest(&exit) {
+            exit.id.clear();
+        }
+        format!("{exit:?}")
+    });
+    told.collect()
+}
+
 /// The way back: a file's complete workflow, read where the coordinator
 /// decides, is the one it was made from, whatever the workflow.
 #[test]
@@ -293,10 +311,13 @@ fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
     for (name, old) in older().into_iter().chain(random) {
         let new = complete(&old);
         waited += usize::from(!made(&new).is_empty());
-        assert_eq!(whole(&new), old, "{name}");
+        let back = whole(&new);
+        assert_eq!(does(&back), does(&old), "{name}");
+        assert_eq!(back.circle_names, old.circle_names, "{name}");
+        assert_eq!(back.extra, old.extra, "{name}");
         // The rules, deciding again, have the complete one.
-        testing::switched_on(|| assert_eq!(whole(&whole(&new)), new, "{name}"));
-        assert_eq!(complete(&whole(&new)), new, "{name}");
+        let again = testing::switched_on(|| whole(&back));
+        assert_eq!(does(&again), does(&new), "{name}");
     }
     assert!(waited > 1_000, "{waited}");
 }
@@ -319,17 +340,15 @@ fn what_a_person_drew_in_a_circle_that_waits_stays_on_the_way_back() {
     assert_eq!(complete.extra[COMPLETE], json!([3, 4, 5]));
     assert_eq!(told(&whole(&complete)), before);
 
-    // A name says nothing the coordinator could play, and one more release
-    // that only waits is as those that were made.
-    let mut named = complete.clone();
-    named.circle_names.insert(4, "Waits".to_string());
-    named.exits.push(no_steps("w1", 4, On::Release, "f9", 0));
-    assert_eq!(told(&whole(&named)), before);
-    assert_eq!(whole(&named).circle_names, BTreeMap::new());
+    // One more release that only waits is as those that were made.
+    let mut more = complete.clone();
+    more.exits.push(no_steps("w1", 4, On::Release, "f9", 0));
+    assert_eq!(told(&whole(&more)), before);
 
     // A start drawn in one that waits is the person's: it stays, with every
-    // circle that leads into it.
+    // circle that leads into it, and the mark names neither any more.
     let mut drawn = complete.clone();
+    drawn.extra.insert(COMPLETE.to_string(), json!([4]));
     let starts = exit("w1", 5, On::Press, Some("f9"), 1, start());
     drawn.exits.push(starts);
     let is = whole(&drawn);

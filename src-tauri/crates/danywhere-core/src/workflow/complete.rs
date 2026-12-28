@@ -509,7 +509,7 @@ impl Ids {
     }
 }
 
-pub(super) mod changing;
+pub(crate) mod changing;
 
 #[cfg(test)]
 mod tests;
