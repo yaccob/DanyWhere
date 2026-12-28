@@ -3,7 +3,9 @@
 //! The files beside this one hold what today's does; the test that needs one
 //! writes it anew with `DANYWHERE_WRITE_SEQUENCES=1`. With
 //! `DANYWHERE_FLOW_PART` from 1 to 3 only the sequences of the parts up to
-//! that one are compared.
+//! that one are compared; with `DANYWHERE_COMPUTER` from 1 to 6 fast hands play
+//! on that one alone (macOS, Windows, Linux, each with our library and with the
+//! system's shortcuts), and hold no file.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,7 +16,7 @@ use super::always::{a_key_ends_it, broken, dead};
 use super::meant::MEANT;
 use super::new::{Mistake, New, Second, MISTAKES};
 use super::play::{differences, part, played, played_by, Moment, Of, Player};
-use super::sequences::Group;
+use super::sequences::{Group, Whose};
 use super::today::Today;
 use super::{files, places, sequences, setups, told};
 use super::{Event, Flow, Part, Seen, Sequence, Setup, Shown, What, HOLD_MS};
@@ -30,6 +32,8 @@ struct Compared {
     from_part: BTreeMap<Part, usize>,
     /// How many differ as each of [`MEANT`].
     meant: BTreeMap<&'static str, usize>,
+    /// Each of those too, with its number.
+    as_meant: Vec<(&'static str, Wrong)>,
     wrong: Vec<Wrong>,
 }
 
@@ -51,10 +55,6 @@ impl Compared {
         let what = || format!("{name} on {}: {}", setup.name, told::written(events));
         if from as u8 <= last_part() {
             for one in differences(setup, events, today, new) {
-                if let Some(meant) = one.meant {
-                    *self.meant.entry(meant.nr).or_default() += 1;
-                    continue;
-                }
                 let words = |moment: &Option<Moment>| match moment {
                     None => "nothing more".to_string(),
                     Some(moment) => told::moment(moment, None).join("; "),
@@ -73,11 +73,18 @@ impl Compared {
                     short(words(&one.today)).unwrap_or_default(),
                     short(words(&one.new)).unwrap_or_default(),
                 );
-                self.wrong.push(Wrong {
+                let found = Wrong {
                     kind,
                     events: events.len(),
                     what: what(),
-                });
+                };
+                match one.meant {
+                    Some(meant) => {
+                        *self.meant.entry(meant.nr).or_default() += 1;
+                        self.as_meant.push((meant.nr, found));
+                    }
+                    None => self.wrong.push(found),
+                }
             }
             let flows = [("today's", today), ("the new", new)];
             for (flow, moments) in flows {
@@ -105,24 +112,35 @@ impl Compared {
             "{what}: {} sequences, from part {:?}, meant {:?}",
             self.sequences, self.from_part, self.meant
         );
-        let mut kinds: BTreeMap<&str, Vec<&Wrong>> = BTreeMap::new();
-        for wrong in &self.wrong {
-            kinds.entry(&wrong.kind).or_default().push(wrong);
+        for nr in self.meant.keys() {
+            let of_it = self.as_meant.iter().filter(|(one, _)| one == nr);
+            let (kinds, told) = by_kind(of_it.map(|(_, one)| one));
+            eprintln!("{what}: as {nr}, of {kinds} kinds:\n{told}");
         }
-        let mut kinds: Vec<(&str, Vec<&Wrong>)> = kinds.into_iter().collect();
-        kinds.sort_by_key(|(_, all)| std::cmp::Reverse(all.len()));
-        let mut told = String::new();
-        for (kind, all) in &kinds {
-            let least = all.iter().min_by_key(|one| one.events).unwrap();
-            told += &format!("{} x {kind}\n    in {}\n", all.len(), least.what);
-        }
+        let (kinds, told) = by_kind(self.wrong.iter());
         assert!(
             self.wrong.is_empty(),
-            "{what}: {} wrong, of {} kinds:\n{told}",
+            "{what}: {} wrong, of {kinds} kinds:\n{told}",
             self.wrong.len(),
-            kinds.len(),
         );
     }
+}
+
+/// How many kinds `found` is of, and each with its number and the shortest
+/// sequence it was found in, the most frequent first.
+fn by_kind<'w>(found: impl Iterator<Item = &'w Wrong>) -> (usize, String) {
+    let mut kinds: BTreeMap<&str, Vec<&Wrong>> = BTreeMap::new();
+    for one in found {
+        kinds.entry(&one.kind).or_default().push(one);
+    }
+    let mut kinds: Vec<(&str, Vec<&Wrong>)> = kinds.into_iter().collect();
+    kinds.sort_by_key(|(_, all)| std::cmp::Reverse(all.len()));
+    let mut told = String::new();
+    for (kind, all) in &kinds {
+        let least = all.iter().min_by_key(|one| one.events).unwrap();
+        told += &format!("{} x {kind}\n    in {}\n", all.len(), least.what);
+    }
+    (kinds.len(), told)
 }
 
 /// The last part compared.
@@ -149,13 +167,10 @@ const HEAD: &str = "\
 /// each sequence once for all those on which it comes to the same.
 fn told_everywhere(
     compared: &mut Compared,
-    of: fn(KeyPlatform, KeyboardImplementation) -> &'static [Group],
+    of: impl Fn(KeyPlatform, KeyboardImplementation) -> &'static [Group],
 ) -> String {
     let mut text = HEAD.to_string();
-    let computers: Vec<(KeyPlatform, KeyboardImplementation)> = SYSTEMS
-        .iter()
-        .flat_map(|platform| LIBRARIES.iter().map(move |library| (*platform, *library)))
-        .collect();
+    let computers = computers();
     for (nr, group) in of(computers[0].0, computers[0].1).iter().enumerate() {
         text.push_str(&format!("\n\n# {}\n", group.name));
         for (at, sequence) in group.sequences.iter().enumerate() {
@@ -186,6 +201,18 @@ fn told_everywhere(
     text
 }
 
+/// The computers played on.
+fn computers() -> Vec<(KeyPlatform, KeyboardImplementation)> {
+    let on = |platform| LIBRARIES.map(|library| (platform, library));
+    let all = SYSTEMS.into_iter().flat_map(on);
+    let one = std::env::var("DANYWHERE_COMPUTER").ok();
+    let one = one.map(|one| one.parse::<usize>().expect("DANYWHERE_COMPUTER is 1 to 6"));
+    all.enumerate()
+        .filter(|(at, _)| one.is_none_or(|one| one == at + 1))
+        .map(|(_, computer)| computer)
+        .collect()
+}
+
 /// What was promised to stay, and what is tried first.
 #[test]
 fn what_was_promised_and_comes_first_is_alike_and_as_told() {
@@ -195,40 +222,80 @@ fn what_was_promised_and_comes_first_is_alike_and_as_told() {
     compared.ends("what comes first");
 }
 
-#[test]
-fn fast_hands_are_alike_and_as_told() {
-    let mut compared = Compared::default();
-    let text = told_everywhere(&mut compared, sequences::fast);
-    told::hold_to_file("fast.txt", &text);
-    compared.ends("fast hands");
-}
-
-/// Any keys in any order with 5 to 300 ms between two events, by chance from
-/// a fixed beginning: more than two events in every order with every time
+/// Fast hands with the keys of `whose`: what is written out, and any keys in
+/// any order with 5 to 300 ms between two events, by chance from a fixed
+/// beginning, since more than two events in every order with every time
 /// between them are too many to play.
-#[test]
-fn fast_hands_by_chance_are_alike() {
+fn fast_hands(whose: Whose, file: &str) {
     const SEED: u64 = 0xfa57_0803;
     let mut compared = Compared::default();
-    let mut text = format!("{LINES_HEAD}# begun at {SEED:#x}\n");
-    for platform in SYSTEMS {
-        for library in LIBRARIES {
-            for of in [setups::as_new, setups::users, setups::option_and_space] {
-                let setup = of(platform, library);
-                let mut lines = Lines::new();
-                for (nr, sequence) in sequences::fast_by_chance(&setup, 60, SEED)
-                    .iter()
-                    .enumerate()
-                {
-                    let moments = compared.plays(sequence);
-                    lines.add(&told::line(&sequence.events, &moments), nr < 3);
-                }
-                text.push_str(&lines.told(&setup.name));
-            }
+    let mut text = told_everywhere(&mut compared, |platform, library| {
+        sequences::fast(whose, platform, library)
+    });
+    text.push_str(&format!(
+        "\n\n# by chance, begun at {SEED:#x}: the first three, and the SHA-256 of the lines of all\n"
+    ));
+    let computers = computers();
+    for computer in &computers {
+        let mut lines = Lines::new();
+        let chance = sequences::fast_by_chance(whose, *computer, 200, SEED);
+        for (nr, sequence) in chance.iter().enumerate() {
+            let moments = compared.plays(sequence);
+            lines.add(&told::line(&sequence.events, &moments), nr < 3);
+        }
+        text.push_str(&lines.told(&chance[0].setup.name));
+    }
+    if computers.len() > 1 {
+        told::hold_to_file(file, &text);
+    }
+    compared.ends(&format!("fast hands, {whose:?}"));
+}
+
+#[test]
+fn fast_hands_with_the_user_s_keys_are_alike() {
+    fast_hands(Whose::Users, "fast_users.txt");
+}
+
+#[test]
+fn fast_hands_with_the_user_s_example_are_alike() {
+    fast_hands(Whose::Example, "fast_example.txt");
+}
+
+#[test]
+fn fast_hands_with_the_factory_s_keys_are_alike() {
+    fast_hands(Whose::Factory, "fast_factory.txt");
+}
+
+/// Where a modifier goes up first and the system reports the key still down
+/// as pressed without it, however often, the new flow begins nothing until
+/// the key itself went up.
+#[test]
+fn nothing_begins_by_itself_while_a_key_is_still_down() {
+    let first = |sequence: &&Sequence| sequence.name.contains("goes up first");
+    let mut played_there = 0;
+    for (platform, library) in computers() {
+        let groups = sequences::fast(Whose::Example, platform, library);
+        for sequence in groups
+            .iter()
+            .flat_map(|group| &group.sequences)
+            .filter(first)
+        {
+            let up = |event: &Event| matches!(event.what, What::Release(_));
+            let up = sequence.events.iter().position(up).unwrap();
+            let moments = played::<New>(sequence);
+            let begins = |one: &Moment| one.seen.iter().any(|seen| matches!(seen, Seen::Begins(_)));
+            let before = moments.iter().filter(|one| one.event < up);
+            let events = told::written(&sequence.events);
+            assert!(!before.clone().any(begins), "{events}");
+            assert!(
+                moments.iter().any(begins),
+                "Space begins one then: {events}"
+            );
+            played_there += 1;
         }
     }
-    told::hold_to_file("fast_chance.txt", &text);
-    compared.ends("fast hands by chance");
+    eprintln!("{played_there} sequences");
+    assert!(played_there >= 12, "only {played_there}");
 }
 
 #[test]

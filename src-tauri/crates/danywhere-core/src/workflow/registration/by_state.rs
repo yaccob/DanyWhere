@@ -103,17 +103,6 @@ impl KeysNow {
                 types: false,
             });
         }
-        // Rest has no key down, so no combination from before either, though
-        // nobody said that its modifiers went up.
-        let quiet = Place {
-            modifiers: 0,
-            ..place.clone()
-        };
-        let place = if evaluator.is_rest(place) {
-            &quiet
-        } else {
-            place
-        };
         let names = evaluator.press_names();
         let mut add = |place: &Place, combo: &str| {
             if let Some(exit) = evaluator.pressed_exit(place, combo, &left_out) {
@@ -123,7 +112,7 @@ impl KeysNow {
         for name in &names {
             add(place, name);
         }
-        let modifiers = place.modifiers;
+        let modifiers = evaluator.modifiers_from_before(place);
         for (name, extra) in names.iter().flat_map(|name| {
             let own = Keys::of(name);
             let free = own.map_or(0, |own| modifiers & !own.modifiers());

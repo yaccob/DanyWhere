@@ -136,16 +136,11 @@ fn expect(
         }
         return;
     }
-    // Nobody says at rest that the modifiers of the last key went up.
-    let mut place = place.clone();
-    if evaluator.is_rest(&place) {
-        place.modifiers = 0;
-    }
-    let answer = evaluator.step(&place, &Happening::Press(keys.to_string()), 0);
+    let answer = evaluator.step(place, &Happening::Press(keys.to_string()), 0);
     let taken = answer.taken.last();
     let taken = taken.and_then(|id| whole.exits.iter().find(|exit| exit.id == *id));
     let taken = taken.filter(|exit| exit.on == On::Press);
-    let does = taken.is_some_and(|exit| exit.keys.as_deref() != Some(OTHER_KEY));
+    let does = taken.is_some_and(|exit| exit.keys.as_deref() != Some(OTHER_KEY)) && !answer.to_app;
     let from_rest = taken.is_some_and(|exit| exit.from == REST);
     let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
     let types = from_rest && !has_typing_guard(keys);

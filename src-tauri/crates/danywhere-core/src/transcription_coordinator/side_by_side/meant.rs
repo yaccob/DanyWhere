@@ -9,8 +9,8 @@
 //! (a start that shows, on a key the system holds back) were struck off it
 //! when today's flow, played, turned out to do the same; the new one does as
 //! today at 12 (the release of the instruction's key) and 14 (that key held
-//! while a dictation is worked on). 16, 19 and 20 are mistakes of today's
-//! flow this comparison found.
+//! while a dictation is worked on). 16, 19, 20 and 21 are mistakes of
+//! today's flow this comparison found.
 //!
 //! What today does in each of them is held in `side_by_side/meant.txt`.
 //!
@@ -25,6 +25,9 @@ use crate::workflow::{Action, Kept, KeptWorkflows, On};
 const BOUNCES_MS: u64 = 30;
 /// Today a release waits this long.
 const WAITS_MS: u64 = 50;
+/// A press sooner than this after the key's release is a bounce for the new
+/// flow too.
+const STILL_BOUNCES_MS: u64 = 15;
 
 /// A difference that is meant.
 #[derive(Debug, PartialEq, Eq)]
@@ -37,7 +40,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 15] = [
+pub(super) const MEANT: [Meant; 17] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -117,6 +120,18 @@ pub(super) const MEANT: [Meant; 15] = [
         then: "from 15 ms on it is a press, unless the release ends a recording",
     },
     Meant {
+        nr: "F",
+        name: "the same key again within 15 ms of a release that ended no recording",
+        today: "it is a press of its own",
+        then: "it is a bounce, and the key never went up",
+    },
+    Meant {
+        nr: "21",
+        name: "a modifier goes up first, and the system reports the key still down as pressed",
+        today: "that is a press of the key with the modifiers left, and may begin a recording",
+        then: "a key is pressed again only once it went up itself",
+    },
+    Meant {
         nr: "17",
         name: "a box at the hold time that goes on to the instruction",
         today: "it does nothing",
@@ -142,7 +157,10 @@ pub(super) fn meant(
     let of_nr = |nr: &str| MEANT.iter().find(|one| one.nr == nr);
     let places = places(setup, events, today);
     let fits = |place: &&Place| place.of.is_none_or(|one| one == of) && place.events.contains(&at);
-    places.iter().find(fits).and_then(|place| of_nr(place.nr))
+    // What came last before it says most about it.
+    let fitting = places.iter().filter(fits);
+    let last = fitting.max_by_key(|place| place.events.start);
+    last.and_then(|place| of_nr(place.nr))
 }
 
 /// Where a difference may begin: at one of `events`.
@@ -258,8 +276,20 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 }
                 let just_up = |event: &Event| matches!(&event.what, What::Release(up) if main_key(up) == main_key(keys));
                 let last = events[..nr].iter().rfind(|one| just_up(one));
-                if last.is_some_and(|last| event.at - last.at < WAITS_MS) {
-                    add("18", None, nr.saturating_sub(1)..end);
+                let apart = last.map(|last| event.at - last.at);
+                let same = last.is_some_and(|last| last.what == What::Release(keys.clone()));
+                match apart {
+                    Some(..STILL_BOUNCES_MS) if same => add("F", None, nr..end),
+                    Some(..STILL_BOUNCES_MS) => {}
+                    Some(STILL_BOUNCES_MS..WAITS_MS) => {
+                        add("18", None, nr.saturating_sub(1)..end);
+                    }
+                    _ => {}
+                }
+                let still =
+                    |(one, _): &(&str, usize)| *one != keys && main_key(one) == main_key(keys);
+                if down.iter().any(still) {
+                    add("21", None, nr..end);
                 }
                 // Its release was lost, as a report of the rules has it.
                 let again = down.iter().any(|(one, _)| one == keys);
