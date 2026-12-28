@@ -23,7 +23,9 @@
 //!   once a day. The same state is kept once. The three newest stay, and
 //!   of the older ones the last of each day, ten at most ([`kept`]). When
 //!   the file is unreadable, the newest readable backup becomes the file
-//!   again ([`Opened::Restored`]).
+//!   again ([`Opened::Restored`]), but with limits of History that delete
+//!   nothing: those it holds may be older than the last ones chosen
+//!   (`danywhere_core::settings::delete_nothing_in`).
 //!
 //! The file and its backups hold API keys: they are created readable by
 //! the user only (`0600`, the backups' folder `0700`), and nothing here
@@ -93,7 +95,8 @@ impl Default for Options {
 /// What opening the file found.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Opened {
-    /// No file: a new installation.
+    /// No file: a new installation, unless something else is left of an
+    /// earlier run ([`SettingsDisk::new_installation`]).
     Fresh,
     /// The file held settings.
     Read,
@@ -145,6 +148,8 @@ struct Shared {
 pub struct SettingsDisk {
     shared: Arc<Shared>,
     opened: Opened,
+    /// [`SettingsFile::earlier_run`].
+    earlier_run: bool,
 }
 
 impl SettingsDisk {
@@ -164,6 +169,12 @@ impl SettingsDisk {
         let mut contents = BTreeMap::new();
         let mut blocked = None;
         let mut unsaved = false;
+        // Asked before this run makes a backup, and before History makes its
+        // database.
+        let traces = {
+            let dir = folder_of(&path);
+            dir.join("history.db").exists() || crate::earlier_run::left_something(dir)
+        };
         let opened = match read_file(&path) {
             FileRead::Missing => Opened::Fresh,
             FileRead::Settings {
@@ -202,10 +213,17 @@ impl SettingsDisk {
                         set_aside.display()
                     );
                     match newest_readable_backup(&path) {
-                        Some((backup, read, bytes)) => {
+                        Some((backup, read)) => {
                             log::warn!("Settings restored from the backup {}", backup.display());
                             contents = read;
-                            if let Err(error) = write_atomically(&path, &bytes) {
+                            danywhere_core::settings::log_file_unread();
+                            if let Some(settings) = contents.get_mut(SETTINGS_KEY) {
+                                danywhere_core::settings::delete_nothing_in(settings);
+                            }
+                            let written = serde_json::to_vec_pretty(&contents)
+                                .map_err(std::io::Error::from)
+                                .and_then(|bytes| write_atomically(&path, &bytes));
+                            if let Err(error) = written {
                                 log::error!("Cannot write the restored settings file: {error}");
                                 unsaved = true;
                             }
@@ -220,6 +238,12 @@ impl SettingsDisk {
             },
         };
         let failing = blocked.is_some();
+        let earlier_run = match &opened {
+            // Without a file: it went missing, or a run that set it aside
+            // ended before it wrote a new one.
+            Opened::Read | Opened::Fresh => traces,
+            Opened::Restored { .. } | Opened::Reset { .. } | Opened::Blocked { .. } => true,
+        };
         Self {
             shared: Arc::new(Shared {
                 path,
@@ -239,12 +263,18 @@ impl SettingsDisk {
                 report: Mutex::new(None),
             }),
             opened,
+            earlier_run,
         }
     }
 
     /// What opening the file found.
     pub fn opened(&self) -> &Opened {
         &self.opened
+    }
+
+    /// Whether there was no file, and nothing beside it of an earlier run.
+    pub fn new_installation(&self) -> bool {
+        self.opened == Opened::Fresh && !self.earlier_run
     }
 
     /// The file's path.
@@ -317,6 +347,10 @@ impl SettingsFile for SettingsDisk {
             lock(&self.shared.state).writer_waiting = false;
             let _ = self.shared.save();
         }
+    }
+
+    fn earlier_run(&self) -> bool {
+        self.earlier_run
     }
 }
 
@@ -530,7 +564,11 @@ fn parse(bytes: Vec<u8>) -> FileRead {
             error.line(),
             error.column()
         )),
-        Ok(contents) if !contents.get(SETTINGS_KEY).is_some_and(Value::is_object) => {
+        // No version writes settings without a single one.
+        Ok(contents)
+            if !(contents.get(SETTINGS_KEY).and_then(Value::as_object))
+                .is_some_and(|settings| !settings.is_empty()) =>
+        {
             FileRead::Unreadable("it holds no settings".to_string())
         }
         Ok(contents) => FileRead::Settings { contents, bytes },
@@ -607,12 +645,12 @@ fn kept(times: &[NaiveDateTime]) -> Vec<NaiveDateTime> {
     keep
 }
 
-/// The newest backup settings can be read from: its path, keys and bytes.
-fn newest_readable_backup(path: &Path) -> Option<(PathBuf, BTreeMap<String, Value>, Vec<u8>)> {
+/// The newest backup settings can be read from: its path and keys.
+fn newest_readable_backup(path: &Path) -> Option<(PathBuf, BTreeMap<String, Value>)> {
     backups_of(path)
         .into_iter()
         .find_map(|(_, backup)| match read_file(&backup) {
-            FileRead::Settings { contents, bytes } => Some((backup, contents, bytes)),
+            FileRead::Settings { contents, .. } => Some((backup, contents)),
             _ => {
                 log::warn!("The settings backup {} is unreadable", backup.display());
                 None

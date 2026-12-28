@@ -1,0 +1,143 @@
+//! A template and a change after it in one and the same layer, and a template
+//! in a profile that followed the defaults: what the template took is still
+//! one press of "Previous State" away, and the next press leads back.
+
+use super::*;
+
+/// What changes `scope` after a template, by its lists or in the diagram.
+const CHANGES: [&str; 4] = ["new end", "mode", "hold time", "key renamed"];
+
+fn change(memory: &MemoryFile, scope: &Scope, what: &str) {
+    match what {
+        "new end" => end_in_the_list(memory, scope, SECOND_END, "f9"),
+        "mode" => crate::settings::update(memory, |settings| {
+            let mode = json!(PostProcessMode::Always);
+            crate::profile_layers::set_value(settings, scope, "post_process_mode", mode)
+        })
+        .map(|_| ())
+        .unwrap(),
+        "hold time" => drop(hold_ms(memory, scope, 450)),
+        _ => {
+            let values = values_of(&crate::settings::load(memory), scope).unwrap();
+            let from = values.end_keys[0].shortcut.clone();
+            edited(
+                memory,
+                scope,
+                json!({ "op": "rename_key", "from": from, "to": "f8" }),
+            );
+        }
+    }
+}
+
+/// One press gives `own`, the next what it replaced, the third `own` again.
+fn to_and_fro(memory: &MemoryFile, scope: &Scope, own: &Value, case: &str) -> bool {
+    let now = workflow_in(memory, scope);
+    assert!(!same(&now, own), "{case}: nothing was replaced");
+    let presses = [(); 3].map(|()| one_press(memory, scope));
+    same(&presses[0], own) && same(&presses[1], &now) && same(&presses[2], own)
+}
+
+#[test]
+fn a_template_and_changes_after_it_leave_the_built_one_a_press_away() {
+    let mut lost = Vec::new();
+    for scope in [Scope::Defaults, profile_scope()] {
+        for chosen in Template::ALL {
+            for (first, second) in [
+                (CHANGES[0], None),
+                (CHANGES[1], None),
+                (CHANGES[2], None),
+                (CHANGES[3], None),
+                (CHANGES[0], Some(CHANGES[1])),
+                (CHANGES[0], Some(CHANGES[2])),
+            ] {
+                for by_0_12_0 in [false, true] {
+                    let case = format!("{scope:?}, {chosen:?}, {first}, {second:?}, {by_0_12_0}");
+                    let mut memory = with_profile();
+                    let own = built(&memory, &scope, 700);
+                    if by_0_12_0 {
+                        memory = as_0_12_0_wrote_them(&memory);
+                    }
+                    template(&memory, &scope, chosen);
+                    change(&memory, &scope, first);
+                    if let Some(second) = second {
+                        change(&memory, &scope, second);
+                    }
+                    if !to_and_fro(&restarted(&memory), &scope, &own, &case) {
+                        lost.push(case);
+                    }
+                }
+            }
+        }
+    }
+    assert!(lost.is_empty(), "{} lost: {lost:#?}", lost.len());
+}
+
+#[test]
+fn a_profile_that_followed_the_defaults_follows_them_again() {
+    let mut lost = Vec::new();
+    for chosen in Template::ALL {
+        for what in CHANGES {
+            let memory = with_profile();
+            built(&memory, &Scope::Defaults, 700);
+            template(&memory, &profile_scope(), chosen);
+            change(&memory, &Scope::Defaults, what);
+            let memory = restarted(&memory);
+            one_press(&memory, &profile_scope());
+            let settings = crate::settings::load(&memory);
+            let follows = !settings.profiles[0]
+                .own
+                .contains(crate::profiles::WORKFLOW_FIELD);
+            let of_the_defaults = workflow_in(&memory, &Scope::Defaults);
+            if !(follows && same(&workflow_in(&memory, &profile_scope()), &of_the_defaults)) {
+                lost.push(format!("{chosen:?}, {what}"));
+            }
+        }
+    }
+    assert!(lost.is_empty(), "{} lost: {lost:#?}", lost.len());
+}
+
+#[test]
+fn many_changes_by_hand_and_more_templates_never_push_it_out() {
+    for scope in [Scope::Defaults, profile_scope()] {
+        let mut memory = with_profile();
+        let own = built(&memory, &scope, 700);
+        template(&memory, &scope, Template::SeparateKeys);
+        for n in 0..20 {
+            hold_ms(&memory, &scope, 400 + n);
+            memory = restarted(&memory);
+        }
+        assert!(to_and_fro(&copy_of(&memory), &scope, &own, "by hand"));
+        let drawn = workflow_in(&memory, &scope);
+        for n in 0..5 {
+            template(&memory, &scope, Template::ALL[n % 3]);
+            memory = restarted(&memory);
+        }
+        // Built from the template since, and replaced after `own`.
+        assert!(to_and_fro(&memory, &scope, &drawn, "templates"));
+    }
+}
+
+#[test]
+fn templates_one_after_the_other_and_changes_by_hand_leave_it_offered() {
+    for scope in [Scope::Defaults, profile_scope()] {
+        let memory = with_profile();
+        let own = built(&memory, &scope, 700);
+        for n in 0..5 {
+            template(&memory, &scope, Template::ALL[n % 3]);
+        }
+        for n in 0..20 {
+            hold_ms(&memory, &scope, 400 + n);
+        }
+        assert!(to_and_fro(&restarted(&memory), &scope, &own, "both"));
+    }
+}
+
+#[test]
+fn what_is_drawn_twice_after_a_template_leaves_the_built_one_offered() {
+    let memory = with_profile();
+    let own = built(&memory, &Scope::Defaults, 700);
+    template(&memory, &Scope::Defaults, Template::SeparateKeys);
+    hold_ms(&memory, &Scope::Defaults, 450);
+    hold_ms(&memory, &Scope::Defaults, 900);
+    assert!(same(&one_press(&memory, &Scope::Defaults), &own));
+}

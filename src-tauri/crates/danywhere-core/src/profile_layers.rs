@@ -726,7 +726,7 @@ pub(crate) fn propagate_through(json: impl JsonConversion, settings: &mut AppSet
             changed = true;
         }
     }
-    let in_use = crate::workflow::stored::followed(settings, in_use_values(settings));
+    let in_use = crate::workflow::stored::followed_as_stored(settings, in_use_values(settings));
     if ProfileValues::from_settings(settings) != in_use {
         in_use.apply_to(settings);
         changed = true;

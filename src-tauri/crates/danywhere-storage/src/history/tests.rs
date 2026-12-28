@@ -1072,6 +1072,8 @@ fn history_in_the_apps_folder_takes_its_limit_from_the_settings_file() {
         open.history.recordings_dir(),
         open.dir.path().join("recordings")
     );
+    // The start's conversion, until whose end the limit waits.
+    open.history.convert_wav_recordings().expect("converted");
 
     let a_path = open.recording("a.opus", 60 * MB);
     open.save("a.opus", "first");

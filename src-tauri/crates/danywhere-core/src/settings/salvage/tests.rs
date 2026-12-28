@@ -394,10 +394,12 @@ fn every_default_value_that_nothing_else_holds_takes_the_factorys() {
 }
 
 /// A top-level value that can't be read takes the value of what is in use
-/// where it is the flat copy of a profile value, else the factory's.
+/// where it is the flat copy of a profile value, else the factory's; a limit
+/// of History one that deletes nothing (`unread_limits`).
 #[test]
 fn every_top_level_value_that_cant_be_read_takes_the_factorys() {
-    let factory = factory();
+    let mut factory = factory();
+    crate::settings::delete_nothing_in(&mut factory);
     let mirrored = mirrored_keys();
     let mut failed = Vec::new();
     for (second_in_use, base) in both_stores() {
@@ -786,7 +788,10 @@ fn no_line_of_the_log_holds_a_stored_value() {
 
 #[test]
 fn an_older_store_with_an_unreadable_profile_value_migrates_as_without_it() {
-    let raw = super::super::tests::stored_before_new_profile_values();
+    let mut raw = super::super::tests::stored_before_new_profile_values();
+    // Missing beside damage they would be unlimited (`unread_limits`).
+    raw["recording_storage_limit"] = json!("gb_1");
+    raw["recording_retention_period"] = json!("days3");
 
     // A value the profile didn't have: as if it had stayed away.
     let mut broken = raw.clone();
