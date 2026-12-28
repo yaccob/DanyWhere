@@ -145,6 +145,7 @@ const Field = ({
       scope={DEFAULTS_SCOPE}
       os={os}
       onAdd={() => {}}
+      onAdded={() => {}}
       onEdit={async (edit) => {
         edits.push(edit);
         return makes;
@@ -178,7 +179,7 @@ const show = async (
 const field = () => screen.getByTestId("workflow-box");
 const stepItems = () =>
   within(screen.getByTestId("box-steps")).getAllByRole("listitem", {
-    name: /^Step|^Schritt/,
+    name: /^Action|^Aktion/,
   });
 /** The line of the step that reads `name`, in the box's words. */
 const step = (name: string) =>
@@ -201,9 +202,9 @@ describe("the steps of a box", () => {
   test("as the picture draws them: its words, one per line, in its order; those always part of it without a removal", async () => {
     await show();
     expect(stepItems().map((s) => s.getAttribute("aria-label"))).toEqual([
-      "Step 1: finish text recording",
-      "Step 2: insert",
-      "Step 3: enter",
+      "Action 1: finish text recording",
+      "Action 2: insert",
+      "Action 3: enter",
     ]);
     // Recognizing and History stand in no box, and so under "More".
     expect(visibleText(field())).not.toContain("recognize");
@@ -274,7 +275,7 @@ describe("the steps of a box", () => {
     expect(lines[1].match(/•/g)!.length).toBe(1);
     expect(lines[3]).toContain("disable context");
     await show({ ...END, steps: [], end: null }, 1, SETTINGS, []);
-    expect(visibleText(field())).toContain("it has no steps");
+    expect(visibleText(field())).toContain("has no action yet");
   });
 
   test("a step removed goes for the whole end", async () => {
@@ -312,15 +313,17 @@ describe("the steps of a box", () => {
 
   test("a step added comes last", async () => {
     await show();
-    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
-    await press(screen.getByRole("option", { name: "to the clipboard" }));
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
+    await press(screen.getByRole("option", { name: "append a text" }));
     expect(stepsOf(edits[0])).toEqual([
       "stop_recording",
       "recognize",
       "history",
       "insert",
       "send_key",
-      "clipboard",
+      "type_text",
     ]);
   });
 
@@ -366,7 +369,7 @@ describe("the steps of a box", () => {
   test("an exit without steps only leads on", async () => {
     await show({ ...END, steps: [], end: null, phase: "idle", entry: null });
     expect(visibleText(field())).toContain(
-      "This exit only leads on; it has no steps.",
+      "This exit has no action yet; it only leads on. Give it one with “+ Add an action”.",
     );
   });
 
@@ -488,7 +491,7 @@ describe("an end other keys reach too", () => {
     return said()?.textContent ?? null;
   };
   const APPLIES =
-    "the same steps, the same prompt. What you change in them applies there too.";
+    "the same actions, the same prompt. What you change in them applies there too.";
   /** What the choice of a step says below `name`. */
   const saysAt = async (label: string, name: string) => {
     await press(within(field()).getByRole("combobox", { name: label }));
@@ -499,7 +502,7 @@ describe("an end other keys reach too", () => {
 
   test("reached one way alone, nothing is said, in the field or in the choice of a step", async () => {
     expect(await saysOf([])).toBeNull();
-    expect(await saysAt("Add a step", "post-process")).toBeNull();
+    expect(await saysAt("Add an action", "post-process")).toBeNull();
     // An exit of another end is no other way to this one.
     expect(await saysOf([way("alt+d", { end: "Ends(other)" })])).toBeNull();
   });
@@ -560,15 +563,17 @@ describe("an end other keys reach too", () => {
 
   test("where post-processing or a key is chosen, it says what that does there", async () => {
     await showWith([way("ctrl+space")]);
-    expect(await saysAt("Add a step", "post-process")).toBe(
+    expect(await saysAt("Add an action", "post-process")).toBe(
       "The text then goes to a language model for ⌃ Space too.",
     );
     await showWith([way("ctrl+space")]);
-    expect(await saysAt("Add a step", "press a key")).toBe(
+    expect(await saysAt("Add an action", "press a key")).toBe(
       "The key is then pressed for ⌃ Space too.",
     );
     await showWith([way("ctrl+space")]);
-    expect(await saysAt("Add a step", "insert")).toBeNull();
+    expect(await saysAt("Add an action", "insert")).toBe(
+      "Already in this box.",
+    );
   });
 
   test("in German, with the key as a German keyboard has it", async () => {
@@ -576,9 +581,9 @@ describe("an end other keys reach too", () => {
     useKeyLabelsStore.setState({ labels: { y: "Z" } });
     try {
       expect(await saysOf([way("ctrl+space"), way("ctrl+y")])).toBe(
-        "Das ist auch das Ende von ⌃ Leertaste und ⌃Z: dieselben Schritte, derselbe Prompt. Was du daran änderst, gilt auch dort.",
+        "Das ist auch das Ende von ⌃ Leertaste und ⌃Z: dieselben Aktionen, derselbe Prompt. Was du daran änderst, gilt auch dort.",
       );
-      expect(await saysAt("Einen Schritt hinzufügen", "nachbearbeiten")).toBe(
+      expect(await saysAt("Aktion hinzufügen", "nachbearbeiten")).toBe(
         "Dann geht der Text auch bei ⌃ Leertaste und ⌃Z an ein Sprachmodell.",
       );
       expect(rawTextIn(field())).toEqual([]);
@@ -699,7 +704,9 @@ describe("the prompt of a post-processing step", () => {
 
   test("a post-processing step added takes the defaults' prompts", async () => {
     await show(END, 1, WITH_LIBRARY);
-    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
     await press(screen.getByRole("option", { name: "post-process" }));
     const sent = (edits[0] as { steps: Record<string, unknown>[] }).steps;
     expect(sent[2]).toEqual({ do: "post_process" });
@@ -993,7 +1000,9 @@ describe("the step Check names", () => {
 
   test("is added right after the recognition", async () => {
     await show();
-    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
     await press(screen.getByRole("option", { name: "check names" }));
     expect(stepsOf(edits[0])).toEqual([
       "stop_recording",
@@ -1016,7 +1025,9 @@ describe("the step Check names", () => {
         { do: "insert" },
       ],
     });
-    await press(within(field()).getByRole("combobox", { name: "Add a step" }));
+    await press(
+      within(field()).getByRole("combobox", { name: "Add an action" }),
+    );
     const option = screen.getByRole("option", { name: /check names/ });
     expect(option.getAttribute("aria-disabled")).toBe("true");
     expect(visibleText(option)).toContain(

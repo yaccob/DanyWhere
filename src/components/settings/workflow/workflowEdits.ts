@@ -27,6 +27,7 @@ export type WorkflowEdit =
       from: WorkflowTarget;
       on: string;
       keys: string | null;
+      ms?: number | null;
       to: WorkflowTarget;
       steps: unknown;
       like: string | null;

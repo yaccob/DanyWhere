@@ -25,8 +25,9 @@ export const NEW_EXIT_DRAFTS = "workflow/add/";
 export const FieldOpening = createContext(0);
 
 /** The form for a key out of a circle without a recording, the one out of
- * any other, and the one for a command from outside. */
-type Form = "state" | "key" | "command";
+ * any other, the one for a command from outside, and the one for where a box
+ * leads that gets another action. */
+type Form = "state" | "key" | "command" | "action";
 
 const draftsOfOpening = (opening: number) => `${NEW_EXIT_DRAFTS}${opening}/`;
 
