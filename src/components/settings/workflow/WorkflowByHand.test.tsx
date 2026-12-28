@@ -10,7 +10,10 @@
 // recorded anew, one with a large workflow for minutes, with the core's test
 // program, built by
 // `cargo test -p danywhere-core --lib --no-run`:
-// `DANYWHERE_CORE_TESTS=<that program> bun test WorkflowByHand`.
+// `DANYWHERE_CORE_TESTS=<that program> bun test WorkflowByHand`. What a state
+// recorded before looks like is kept meanwhile; where the program shows it
+// otherwise by now, the core's test writes the file anew, with
+// `DANYWHERE_WRITE_WORKFLOW_VIEWS=1`.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -43,7 +46,8 @@ import {
 } from "./pictureWalk";
 import { WorkflowSettings } from "./WorkflowSettings";
 
-setDefaultTimeout(600_000);
+// Recording plays each sequence anew with every change.
+setDefaultTimeout(process.env.DANYWHERE_CORE_TESTS ? 7_200_000 : 600_000);
 
 // ---- the program's side -----------------------------------------------------
 
@@ -88,7 +92,7 @@ const record = (change: Change) => {
     cwd: fileURLToPath(
       new URL("../../../../src-tauri/crates/danywhere-core", import.meta.url),
     ),
-    env: { ...process.env, DANYWHERE_WRITE_WORKFLOW_VIEWS: "1" },
+    env: { ...process.env, DANYWHERE_WRITE_WORKFLOW_VIEWS: "added" },
   });
   if (!run.success) throw new Error(run.stdout.toString());
   hands = read();

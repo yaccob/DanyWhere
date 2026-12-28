@@ -100,6 +100,64 @@ fn changed(workflow: &Workflow, numbers: &mut Numbers) -> Workflow {
     workflow
 }
 
+/// Where the two answers to "which keys are down in this circle, whichever way
+/// leads into it" differ, the walk's and [`Down::of`]'s: circle, walk, here.
+fn down_differs(workflow: &Workflow) -> Vec<(u32, Vec<String>, Vec<String>)> {
+    let walk = crate::workflow::walk::surely_down_in(workflow);
+    let here = Down::of(workflow).in_circle;
+    let mut differ = Vec::new();
+    for circle in workflow.circle_numbers() {
+        let of_walk = walk.get(&circle);
+        let of_here = here.get(&circle);
+        let named: Vec<String> = of_here
+            .map(names)
+            .unwrap_or_default()
+            .iter()
+            .map(|key| key.name.clone())
+            .collect();
+        let read: Vec<Keys> = named.iter().filter_map(|name| Keys::of(name)).collect();
+        let theirs = of_walk.cloned().unwrap_or_default();
+        let both = |a: &[Keys], b: &[Keys]| a.iter().all(|a| b.iter().any(|b| a.same_key(b)));
+        if !both(&read, &theirs) || !both(&theirs, &read) {
+            differ.push((circle, vec![format!("{theirs:?}")], named));
+        }
+    }
+    differ
+}
+
+#[test]
+fn the_walk_and_completing_know_the_same_keys_down() {
+    let mut numbers = Numbers(0xd0_0827);
+    let mut differ = Vec::new();
+    let mut all = 0;
+    for (name, old) in older() {
+        for (what, workflow) in [("older", old.clone()), ("complete", complete(&old))] {
+            all += 1;
+            let found = down_differs(&workflow);
+            if !found.is_empty() {
+                differ.push(format!("{name}, {what}: {found:?}"));
+            }
+        }
+    }
+    let bases = [factory(Macos), factory(Linux), example(), built::built()];
+    for case in 0..2_000 {
+        let workflow = changed(&bases[case % bases.len()], &mut numbers);
+        all += 1;
+        let found = down_differs(&workflow);
+        if !found.is_empty() {
+            let drawn: Vec<_> = told(&workflow)
+                .into_iter()
+                .filter(|exit| exit.starts_with('d'))
+                .collect();
+            differ.push(format!("case {case} {drawn:?}: {found:?}"));
+        }
+    }
+    for one in differ.iter().take(12) {
+        println!("DOWN {}", one.chars().take(500).collect::<String>());
+    }
+    assert!(differ.is_empty(), "{} of {all}", differ.len());
+}
+
 /// Whether `workflow` runs as the app checks it on `platform`.
 fn runs(workflow: &Workflow, platform: KeyPlatform) -> bool {
     let library = KeyboardImplementation::HandyKeys;

@@ -741,5 +741,11 @@ impl<'w> Ways<'w> {
     }
 }
 
+/// The keys surely down in each circle, by [`Ways::surely_down`].
+#[cfg(test)]
+pub(super) fn surely_down_in(workflow: &Workflow) -> HashMap<u32, Vec<Keys>> {
+    Ways::of(workflow, &[]).surely_down()
+}
+
 #[cfg(test)]
 mod tests;

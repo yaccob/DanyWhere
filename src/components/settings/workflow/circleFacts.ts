@@ -27,6 +27,38 @@ export const phaseOfCircle = (
         | undefined) ??
       "idle");
 
+/** Whether `circle` is only on the way to rest: nothing but the release of the
+ * keys an end left down leads out of it. The program has such circles between
+ * an end and rest; an end that leads to one ends as one that leads to rest. */
+export const onlyWaits = <
+  Way extends { from: number; to: number | null; on: string },
+>(
+  ways: readonly Way[],
+  circle: number,
+  does: (way: Way) => boolean,
+): boolean => {
+  const out = ways.filter((way) => way.from === circle);
+  return (
+    circle !== 0 &&
+    out.length > 0 &&
+    out.every(
+      (way) =>
+        way.on === "release" &&
+        !does(way) &&
+        (!way.to || onlyWaits(ways, way.to, does)),
+    )
+  );
+};
+
+/** Where `exit` leads: rest too, where only releases are still to come. */
+export const leadsTo = (
+  editing: Pick<WorkflowEditing, "exits">,
+  exit: EditableExit,
+): number =>
+  onlyWaits(editing.exits, exit.to, (one) => stepsOf(one).length > 0)
+    ? 0
+    : exit.to;
+
 /** The circles in `phase`, in the workflow's order. */
 export const circlesIn = (
   editing: Pick<WorkflowEditing, "exits" | "circles" | "keys_at">,
