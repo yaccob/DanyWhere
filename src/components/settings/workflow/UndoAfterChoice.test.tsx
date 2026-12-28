@@ -285,6 +285,31 @@ for (const [layer, scope] of [
       expect(edits().length).toBe(1);
     });
 
+    test("that goes into the drawn workflow asks nothing and is taken back in one step", async () => {
+      await show(scope, "always");
+      await changeKey("KeyE");
+      mockCommand("getWorkflowsReplacedBy", async () => ({
+        layers: [],
+        follows: [],
+        carried: [WORK],
+        undo: undoOfChoice as unknown as JsonValue,
+      }));
+      await choose("On Request");
+      expect(screen.queryByText("Replace the changed workflow?") === null).toBe(
+        true,
+      );
+      expect(mode()).toContain("On Request");
+      await closePanel();
+      expect(undoable()).toBe(true);
+      await press(undoButton());
+      await settle();
+      expect(callsOf("undoWorkflowTemplate")).toEqual([
+        [undoOfChoice as unknown as JsonValue],
+      ]);
+      expect(mode()).toContain("Always");
+      expect(undoable()).toBe(false);
+    });
+
     test("leaves a change made after it its Undo, and only that one", async () => {
       await show(scope, "always");
       await changeKey("KeyE");

@@ -3440,6 +3440,13 @@
         "ask": "Den här ändringen ersätter ett arbetsflöde som du själv har ändrat, och dina ändringar i det går förlorade. Det gäller:",
         "yes": "Ersätt"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "Följa grundinställningarnas arbetsflöde?",
         "ask": "Den här ändringen tar bort det sista som gav profilen ”{{profile}}” ett eget arbetsflöde. Därefter följer den grundinställningarnas arbetsflöde, och därifrån kommer då:",

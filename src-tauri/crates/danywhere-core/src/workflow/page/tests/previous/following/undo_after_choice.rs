@@ -38,12 +38,17 @@ fn mode_in(settings: &AppSettings, id: &str) -> String {
     mode.as_str().unwrap().to_string()
 }
 
-fn choose(memory: &MemoryFile, id: &str, mode: &str) {
-    crate::settings::update(memory, |settings| {
+/// Chooses `mode` in layer `id`; false, and nothing chosen, where a workflow
+/// changed by hand can't take it.
+fn choose(memory: &MemoryFile, id: &str, mode: &str) -> bool {
+    let done = crate::settings::update(memory, |settings| {
         let value = json!(mode);
         crate::profile_layers::set_value(settings, &scope_of(id), "post_process_mode", value)
-    })
-    .unwrap();
+    });
+    if let Err(code) = &done {
+        assert!(code.starts_with(crate::workflow::stored::STAYS), "{code}");
+    }
+    done.is_ok()
 }
 
 /// The ends without an instruction where a dictation does otherwise than the
@@ -154,13 +159,15 @@ type Case = (
 fn taken_back(case: Case) -> Option<Vec<String>> {
     let (layer, chosen_in, changed, then, since) = case;
     let memory = with_second_end();
-    choose(&memory, chosen_in, then);
+    assert!(choose(&memory, chosen_in, then));
     let undo = change(&memory, layer, changed);
     if mode_in(&crate::settings::load(&memory), chosen_in) == since {
         return None;
     }
     let left = mode_in(&crate::settings::load(&memory), layer);
-    choose(&memory, chosen_in, since);
+    if !choose(&memory, chosen_in, since) {
+        return None;
+    }
     let before = crate::settings::load(&memory);
     let done = take_back(&memory, layer, &undo);
     let settings = crate::settings::load(&memory);

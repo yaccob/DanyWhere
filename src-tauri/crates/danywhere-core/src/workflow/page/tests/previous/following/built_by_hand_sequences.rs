@@ -298,7 +298,9 @@ fn look_at(seeds: std::ops::RangeInclusive<u64>, at_least: usize) {
             *counts.entry(what).or_default() += count;
         }
     }
-    assert_eq!(counts.len(), 7, "{counts:?}");
+    // No change of the defaults replaces one a person built.
+    assert_eq!(counts.get("built ones the defaults replaced"), None);
+    assert_eq!(counts.len(), 6, "{counts:?}");
     for (what, count) in counts {
         assert!(count >= at_least, "only {count} {what}");
     }
