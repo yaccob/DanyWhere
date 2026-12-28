@@ -220,11 +220,11 @@ fn starts_at_release(kept: &Kept, keys: &str) -> bool {
 /// Whether handy-keys holds `keys` back on macOS by its name in the lists,
 /// though its box begins a recording that shows.
 fn shows_though_held_back(setup: &Setup, kept: &Kept, keys: &str) -> bool {
-    use crate::settings::KeyboardImplementation::HandyKeys;
-    let holds = |one: &crate::end_keys::EndKey| crate::key_sides::same_press(&one.shortcut, keys);
-    setup.platform == crate::append_text::KeyPlatform::Macos
-        && setup.library == HandyKeys
-        && setup.settings.hold_keys.iter().any(holds)
+    let same = |one: &&crate::settings::ShortcutBinding| {
+        crate::key_sides::identical_press(&one.current_binding, keys)
+    };
+    let binding = setup.app.registered.values().find(same);
+    binding.is_some_and(|one| setup.app.holds_back(one).is_some())
         && kept.made.workflow.exits.iter().any(|exit| {
             let mut steps = exit.steps.iter();
             exit.on == On::Press
