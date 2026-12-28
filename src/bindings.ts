@@ -6211,7 +6211,8 @@ keys: string;
  */
 main_key: string; 
 /**
- * Whether it is down on every way there; else only on some.
+ * Whether it is down on every way there, as the state is come to; else
+ * only on some. Where no exit waits for its release it may go up later.
  */
 always: boolean; 
 /**
@@ -6220,8 +6221,8 @@ always: boolean;
  */
 held: boolean; 
 /**
- * Whether anybody can press its main key there: not where it is down on
- * every way there, by this combination or by others.
+ * Whether anybody can press its main key there: not where it is down as
+ * long as the state lasts, by this combination or by others.
  */
 pressable: boolean }
 /**

@@ -355,7 +355,7 @@ fn over_exits_put_together_by_chance_the_drawing_s_ways_seldom_say_otherwise() {
         compared.compare(&workflow, (numbers.below(10) > 0).then_some(&heard));
     }
     compared.told("by chance");
-    // Those that differ are of the four kinds below.
+    // Those that differ are few, such as the next test's.
     assert!(compared.different.len() * 20 < compared.same);
     assert!(compared.with_some > 500);
 }
@@ -411,8 +411,8 @@ fn a_press_that_does_nothing_may_lead_back_by_its_release() {
     assert_eq!(run_to(&workflow, &taps.concat()), 0);
 }
 
-/// T stays down over state 2, where the drawing follows it no further, and
-/// its hold time leads out of 3, in the run too.
+/// T stays down over state 2, where the drawing follows it too, since 3 waits
+/// for its hold time, which leads back, in the run too.
 #[test]
 fn a_key_kept_down_over_a_state_without_a_recording_may_lead_back() {
     let workflow = made_of(&[
@@ -421,13 +421,10 @@ fn a_key_kept_down_over_a_state_without_a_recording_may_lead_back() {
         (2, On::Press, "f3", 3, starting()),
         (3, On::Time, "t", 0, ending()),
     ]);
-    // With T down, 1 leads on to it; 3 without T is a dead end for both.
-    let [walked, drawn] = both(&workflow);
-    let only_drawn: Vec<u32> = drawn
-        .difference(&walked)
-        .map(|(circle, _)| *circle)
-        .collect();
-    assert_eq!(only_drawn, [1, 1]);
+    // With T down, 1 leads on to it; without T, 2 and 3 are dead ends for
+    // both.
+    let dead = [(2, Vec::new()), (3, vec!["f3".to_string()]), (3, vec![])];
+    assert_eq!(both(&workflow), [dead.clone(), dead].map(BTreeSet::from));
     let mut events = vec![
         Event::Press("f1"),
         Event::Release("f1"),
@@ -440,8 +437,8 @@ fn a_key_kept_down_over_a_state_without_a_recording_may_lead_back() {
 }
 
 /// F4 stays down over state 2 again, and 1 is come to with its hold time
-/// passed: from there it leads on no more, only to 1 without F4, which is
-/// marked for both. The drawing shows F4 in 1 only as it was pressed.
+/// passed: from there it leads on no more, only to 1 without F4. Both are
+/// marked, by the rules and in the drawing.
 #[test]
 fn a_key_kept_down_past_its_hold_time_may_be_stuck_where_it_led_on_before() {
     let workflow = made_of(&[
@@ -453,13 +450,8 @@ fn a_key_kept_down_past_its_hold_time_may_be_stuck_where_it_led_on_before() {
     ]);
     let alone = (1, Vec::new());
     let held = (1, vec!["f4".to_string()]);
-    assert_eq!(
-        both(&workflow),
-        [
-            BTreeSet::from([alone.clone(), held]),
-            BTreeSet::from([alone]),
-        ]
-    );
+    let dead = BTreeSet::from([alone, held]);
+    assert_eq!(both(&workflow), [dead.clone(), dead]);
     let events = [
         Event::Press("f4"),
         Event::Tick,
