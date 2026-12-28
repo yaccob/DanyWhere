@@ -43,7 +43,6 @@ use crate::key_sides::{identical_press, same_press};
 use crate::profiles::ProfileValues;
 use crate::settings::PostProcessMode;
 use crate::workflow::checks::{check, errors, phases_of, CheckContext, Phase};
-use crate::workflow::complete;
 use crate::workflow::edit::{
     carried_out, delivers, fresh_id, keys_taken, nameable, origins_of, post_processes, prune,
     with_origins, STANDS_FOR,
@@ -152,7 +151,10 @@ impl Listed {
 
 /// `workflow`, one a person drew beside the lists of `then`, with what those
 /// of `now` say otherwise; `None` where that can't be said in it (module
-/// comment). `making`: what the lists' workflows are made with.
+/// comment). `making`: what the lists' workflows are made with. Both without
+/// the states that only wait for a key's release
+/// ([`crate::workflow::complete::changing::Older`]), of which each end has
+/// one of its own: ends that lead to rest lead to one place.
 pub(super) fn carried(
     workflow: &Workflow,
     then: &ProfileValues,
@@ -219,22 +221,10 @@ pub(super) fn carried(
     }
     own.retain(|id, _| next.exits.iter().any(|exit| exit.id == *id));
     note(&mut next, own);
-    // Only a state DanyWhere made itself, to wait for a key's release, may
-    // go with the boxes that led into it.
-    let named: BTreeSet<u32> = next.circle_names.keys().copied().collect();
-    let marked = next.extra.get(complete::COMPLETE);
-    let marked = marked.and_then(complete::circles_of).unwrap_or_default();
-    let from: HashMap<String, u32> = next
-        .exits
-        .iter()
-        .map(|exit| (exit.id.clone(), exit.from))
-        .collect();
-    let pruned = prune(&mut next);
-    let ours = |id: &String| {
-        let circle = from.get(id);
-        circle.is_some_and(|circle| marked.contains(circle) && !named.contains(circle))
-    };
-    if !pruned.iter().all(ours) || named.len() != next.circle_names.len() {
+    // No state goes with the boxes that led into it: each here is one a
+    // person or the lists drew.
+    let named = next.circle_names.len();
+    if !prune(&mut next).is_empty() || named != next.circle_names.len() {
         return None;
     }
     let runs = |workflow: &Workflow, lists: &Made, values: &ProfileValues| {
@@ -449,8 +439,6 @@ fn boxes_gone(
     was: &Listed,
     is: &Listed,
 ) -> Option<BTreeSet<String>> {
-    let marked = workflow.extra.get(complete::COMPLETE);
-    let marked = marked.and_then(complete::circles_of).unwrap_or_default();
     let mut gone = BTreeSet::new();
     for exit in &workflow.exits {
         let Some(origin) = origins.get(&exit.id) else {
@@ -468,7 +456,7 @@ fn boxes_gone(
             && same_key.is_some_and(|(a, b)| identical_press(a, b))
             && exit.steps == listed.steps
             && exit.pieces == listed.pieces
-            && (exit.to == REST || marked.contains(&exit.to));
+            && exit.to == REST;
         // What another end does in that phase too, as one the lists had new.
         let phase = phases.get(&exit.from);
         let as_another = workflow.exits.iter().any(|other| {
