@@ -90,7 +90,14 @@ impl ByRules {
     fn another_on_it(&self, ready: &Ready, keys: &str, waiting: bool) -> Again {
         match waiting {
             true => Again::PassedOver,
-            false if ready.ends_somewhere(keys) => Again::TheMissingRelease,
+            false if ready.ends_somewhere(keys) => Again::TheMissingRelease {
+                after_ms: match ready.only_in_a_recording(keys) {
+                    true => QUIET_MS,
+                    // One that starts as well is as often a modifier tapped
+                    // while its key is held.
+                    false => LONG_QUIET_MS,
+                },
+            },
             false if self.held_since_it_waited => Again::PassedOver,
             false => Again::HeldOn,
         }

@@ -152,6 +152,9 @@ fn wrong(sequence: &Sequence) -> Option<String> {
         && was.iter().zip(&is).all(|((began, was), (begins, is))| {
             let held = lost.is_some() && presses(*began);
             let later = |nr: usize| was.is_some_and(|(was, _)| nr == was + 1);
+            // Today a recording held for long is dropped where another start key
+            // comes with the release that ends it, and what was said is lost.
+            let kept = |nr: usize, over: &str| *was == Some((nr, "is dropped")) && over == "ends";
             // Of a recording that waited for the one before, today only the
             // second press of an end key on that main key ends it.
             let by_an_end_key = |nr: usize| {
@@ -161,7 +164,10 @@ fn wrong(sequence: &Sequence) -> Option<String> {
             began == begins
                 && (was == is
                     || is.is_some_and(|(nr, over)| {
-                        over == "ends" && lets_go(nr) && (held || later(nr) || by_an_end_key(nr))
+                        kept(nr, over)
+                            || over == "ends"
+                                && lets_go(nr)
+                                && (held || later(nr) || by_an_end_key(nr))
                     }))
         });
     // An end key's release lost, and that very key starts as well.
@@ -299,7 +305,9 @@ fn every_one(
 
 /// Keys pressed within the time a release waits, or together with one that is
 /// told late.
-const FAST: [(&str, &str); 12] = [
+const FAST: [(&str, &str); 14] = [
+    ("the start key twice within ten milliseconds, and held", "0 press f2, 700 release f2, 750 press ctrl+f1, 880 release ctrl+f1, 890 press ctrl+f1, 1490 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished"),
+    ("the start key twice within ten milliseconds", "0 press f2, 700 release f2, 750 press ctrl+f1, 880 release ctrl+f1, 890 press ctrl+f1, 950 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished"),
     ("the start key with the release that ends the instruction", "0 press f1, 700 press f3, 760 release f3, 1000 release f1, 1000 press ctrl+f1, 1400 release ctrl+f1, 2000 press shift+f1, 2060 release shift+f1, 3000 finished, 3500 finished"),
     ("the start key with the release that ends the text", "0 press f1, 1000 release f1, 1000 press ctrl+f1, 1400 release ctrl+f1, 2000 press shift+f2, 2060 release shift+f2, 3000 finished, 3500 finished"),
     ("the key that switches with the release of a start that waits", "0 press f1, 700 release f1, 1000 press f1, 1350 release f1, 1350 press alt+f1, 1700 release alt+f1, 2200 press shift+f2, 2260 release shift+f2, 3000 finished, 3300 press f2, 4000 release f2, 4300 finished"),
@@ -322,7 +330,15 @@ fn fast_keys_around_a_release_do_what_they_do_today() {
         let each = FAST.iter();
         each.map(move |(name, words)| on(&setup, name, words))
     });
-    all_are_right("fast keys around a release", sequences);
+    // Only our library tells of a release together with the next press; from
+    // the system's shortcuts two such reports are a repeat.
+    let at_once = |sequence: &Sequence| {
+        let mut pairs = sequence.events.windows(2);
+        pairs.any(|pair| pair[1].at - pair[0].at <= 1)
+    };
+    let ours = |sequence: &Sequence| sequence.setup.library == KeyboardImplementation::HandyKeys;
+    let told = sequences.filter(|sequence| ours(sequence) || !at_once(sequence));
+    all_are_right("fast keys around a release", told);
 }
 
 /// Every key's release heard only with the next press of its main key, at the
@@ -430,36 +446,4 @@ fn whichever_release_is_lost_what_follows_is_as_today() {
 fn whichever_release_is_lost_what_follows_is_as_today_at_length() {
     let every = std::env::var("DANYWHERE_EVERY").ok();
     some_of_them(every.map_or(1, |every| every.parse().expect("a number")));
-}
-
-/// Scratch: the lines of SCRATCH841, each through both flows.
-#[test]
-#[ignore = "scratch"]
-fn scratch_841() {
-    let lines = std::env::var("SCRATCH841").unwrap();
-    for (platform, library) in computers() {
-        for setup in all(platform, library) {
-            for words in lines.split(';').filter(|line| !line.trim().is_empty()) {
-                let sequence = on(&setup, "", words);
-                for (flow, moments) in [
-                    (
-                        "today",
-                        super::play::played::<super::today::Today>(&sequence),
-                    ),
-                    ("new", super::play::played::<super::new::New>(&sequence)),
-                ] {
-                    let name = format!("{flow}, {}", setup.name);
-                    eprintln!(
-                        "{}",
-                        super::told::paragraph(
-                            &name,
-                            super::Part::Rest,
-                            &sequence.events,
-                            &moments
-                        )
-                    );
-                }
-            }
-        }
-    }
 }

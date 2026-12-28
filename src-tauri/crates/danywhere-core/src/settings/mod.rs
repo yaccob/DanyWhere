@@ -24,6 +24,8 @@ mod unread_limits;
 mod values;
 
 pub use defaults::*;
+#[cfg(any(test, feature = "test-support"))]
+pub use facts::testing::on_system;
 pub use facts::*;
 pub use log_line::log_line;
 pub use migrations::*;

@@ -1258,43 +1258,6 @@ fn earlier_of(memory: &MemoryFile, id: &str) -> Option<Value> {
         .map(|earlier| earlier.workflow.clone())
 }
 
-#[test]
-fn a_key_renamed_in_the_defaults_keeps_a_coupled_profile_s_changed_workflow_to_restore() {
-    let (memory, own) = work_changed();
-    let settings = crate::settings::load(&memory);
-    let combo = start_and_end_combo(&settings, DEFAULT_PROFILE_ID);
-    change_stored(
-        &memory,
-        DEFAULT_PROFILE_ID,
-        Edit::RenameKey {
-            from: combo.clone(),
-            to: renamed_on_its_main_key(&combo),
-        },
-    );
-    let settings = crate::settings::load(&memory);
-    if platform() == KeyPlatform::Linux {
-        // The lists can't say it there: the profile's end would stay on the
-        // old key, and a recording started with the new one could never end
-        // (`start_keys::still_starts`). The defaults' diagram alone holds
-        // the rename, and the profile's changed workflow stays as it is.
-        assert!(!note(&settings, DEFAULT_PROFILE_ID).lossless);
-        assert_eq!(start_and_end_combo(&settings, WORK), combo);
-        assert_eq!(layer(&settings, WORK).workflow, Some(own));
-        return;
-    }
-    // The profile's start key follows the defaults' lists and its end on the
-    // same key is its own and stays, so its lists do something else now: its
-    // changed workflow is replaced by theirs …
-    assert!(note(&settings, DEFAULT_PROFILE_ID).lossless);
-    assert_eq!(
-        start_and_end_combo(&settings, WORK),
-        renamed_on_its_main_key(&combo)
-    );
-    assert!(note(&settings, WORK).lossless);
-    // … and stays restorable.
-    assert_eq!(earlier_of(&memory, WORK), Some(own));
-}
-
 // ---- an exit's entry stays its own, and undo brings a removed one back ------
 
 const SECOND_END: &str = "end_1795307930035";
@@ -1943,3 +1906,4 @@ mod coupled;
 mod drawn_stays;
 mod kept;
 mod own_end;
+mod renamed_in_defaults;
