@@ -8,10 +8,10 @@
 //! ([`Evaluator::pressed_exit`]), so a state that only waits for releases and
 //! a key pressed with a modifier that is still down come out as the run takes
 //! them. While a start waits for the last dictation nothing is recorded yet,
-//! and the place is the one it was asked for in: its keys stay registered,
-//! whatever has asked, and none of them reaches the app in front. What a system or a
-//! keyboard library can't do is asked where it is known
-//! (`key_combo::registration`, [`library_takes`]):
+//! and the place is the one it was asked for in, or that of the workflow in
+//! front since: its keys stay registered, whatever has asked, and none of them
+//! reaches the app in front. What a system or a keyboard library can't do is
+//! asked where it is known (`key_combo::registration`, [`library_takes`]):
 //! - a key is held back from the app in front only where its exit begins a
 //!   recording secretly, and only by handy-keys on macOS; elsewhere such a
 //!   key is taken at once;
@@ -23,7 +23,8 @@
 //! - the combinations on a main key that is down, by what they do once it is
 //!   up: whoever types the same key again quickly may be faster than the
 //!   release, which waits for a bounce (`key_reports`), and during a
-//!   recording whatever they do, since nobody may have heard that key go up;
+//!   recording whatever they do, since nobody may have heard that key go up,
+//!   as far as they are registered then without this list;
 //! - during a recording one that brings back the state it leads back to;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
@@ -182,7 +183,11 @@ impl KeysNow {
     fn put_on_a_key_down(&mut self, combo: &str) {
         let mut keys = self.keys.iter_mut();
         match keys.find(|one| identical_press(&one.combo, combo)) {
-            Some(there) => there.types = false,
+            Some(there) if there.types => {
+                there.types = false;
+                there.on_a_key_down = true;
+            }
+            Some(_) => {}
             None => self.keys.push(KeyNow {
                 on_a_key_down: true,
                 ..KeyNow::only_down(combo)
@@ -209,7 +214,8 @@ impl KeysNow {
 
     /// Those `library` takes on `platform`; `today` says of a combination
     /// whether it is registered during a recording without this list, which
-    /// is all Linux gets then.
+    /// is all Linux gets then, and everywhere all there is of the other
+    /// combinations on a key that is down.
     fn on<'a>(
         &'a self,
         platform: KeyPlatform,
@@ -221,7 +227,8 @@ impl KeysNow {
             .iter()
             .filter(move |key| key.registers(platform, library))
             .filter(move |key| {
-                !limited || (key.is_only_down() && !key.on_a_key_down) || today(&key.combo)
+                let freely = !limited || key.is_only_down();
+                (freely && !key.on_a_key_down) || today(&key.combo)
             })
     }
 
