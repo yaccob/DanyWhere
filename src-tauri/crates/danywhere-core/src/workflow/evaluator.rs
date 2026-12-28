@@ -693,25 +693,6 @@ impl Evaluator {
         down.map(|down| (down.reported.clone(), of(down))).collect()
     }
 
-    /// Whether the release of `down`, of that very combination and not of another
-    /// one on its main key, ends or drops a recording in some state.
-    pub fn can_hold(&self, down: &Down) -> bool {
-        let mut ways = self.ways.values().flatten();
-        ways.any(|way| {
-            let mut steps = way.exit.steps.iter();
-            let named = way.exit.keys.as_deref();
-            self.recording(way.exit.from) != Recording::None
-                && way.exit.on == On::Release
-                && named.is_some_and(|named| crate::key_sides::same_press(named, &down.keys))
-                && steps.any(|step| {
-                    matches!(
-                        step.action,
-                        Action::StopRecording | Action::DiscardRecording
-                    )
-                })
-        })
-    }
-
     /// Whether some press of `keys` begins the spoken instruction.
     fn begins_instruction(&self, keys: &str) -> bool {
         let mut ways = self.ways.values().flatten();
