@@ -7,10 +7,12 @@
 use super::*;
 use crate::end_keys::{EndChoice, EndKey};
 use crate::settings::PostProcessMode;
+use crate::workflow::complete::changing::older;
 use crate::workflow::edit::HOLD_MS_MIN;
 use crate::workflow::tests::users_keys::users_keys;
 use crate::workflow::{Exit, TOGGLE};
 
+mod complete_too;
 mod unasked;
 
 const D: &str = DEFAULT_PROFILE_ID;
@@ -150,11 +152,18 @@ fn ends_with(id: &str) -> Origin {
     Origin::Ends(EndChoice::Key(id.to_string()))
 }
 
-/// What runs in layer `id`, which has to be the stored workflow.
+/// What runs in layer `id`, which has to be the stored workflow, as the
+/// person drew it: without the circles that wait for a release where it is
+/// complete, which are what completing the drawing makes.
 fn runs_drawn(memory: &MemoryFile, id: &str) -> Made {
     let (made, source) = what_runs(&crate::settings::load(memory), id);
     assert_eq!(source, Source::Stored, "the lists' workflow runs in {id}");
-    made
+    let workflow = older(&made.workflow);
+    assert!(
+        same_shape(&made.workflow, &workflow),
+        "{id}: a circle that waits doesn't fit what leads there"
+    );
+    Made { workflow, ..made }
 }
 
 fn stored(memory: &MemoryFile, id: &str) -> Value {

@@ -33,7 +33,9 @@ use crate::key_sides::identical_press;
 use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::workflow::checks::CheckContext;
-use crate::workflow::edit::{apply, bare, Edit, EditContext};
+use crate::workflow::complete::changing::Older;
+use crate::workflow::complete::whole;
+use crate::workflow::edit::{apply, bare, Edit, EditContext, Edited, Told};
 use crate::workflow::from_lists::Made;
 use crate::workflow::model::{On, Stored, Workflow, OTHER_KEY};
 
@@ -290,6 +292,18 @@ impl Change {
         let Stored::Known(workflow) = Stored::read(stored) else {
             return Stays::Another;
         };
+        // Changed as on the page (`edit::apply`): without the circles that
+        // wait for a release, which are made for what leads to rest then.
+        let workflow = whole(&workflow);
+        let older = Older::beside_lists(&workflow);
+        let complete = |next: Workflow| match &older {
+            Some(older) => {
+                let (workflow, told) = (next, Told::Changed);
+                older.completed(Edited { workflow, told }).workflow
+            }
+            None => next,
+        };
+        let workflow = older.as_ref().map_or(&workflow, |older| &older.workflow);
         let (renamed, renames) = with_renames(then, now);
         // With no keyboard library the lists make the commands' exits only,
         // whatever keys they have: compared as the system's shortcuts would
@@ -305,15 +319,15 @@ impl Change {
         // Read by the lists it stands beside once its keys are renamed.
         let beside = if same { now } else { &renamed };
         let lists = lists_read_by(
-            &body(&workflow),
+            &body(workflow),
             beside,
             self.is.hold_ms,
             self.platform,
             self.is.library,
         );
-        let with_keys = self.renamed_in(&workflow, &renames, beside, &lists);
+        let with_keys = self.renamed_in(workflow, &renames, beside, &lists);
         if same {
-            let kept = with_keys.map_or_else(|| stored.clone(), |workflow| workflow.to_json());
+            let kept = with_keys.map_or_else(|| stored.clone(), |next| complete(next).to_json());
             return self
                 .noted_beside(kept, stored, now)
                 .map_or(Stays::Another, Stays::AsItWas);
@@ -322,8 +336,8 @@ impl Change {
         if !renames.is_empty() && with_keys.is_none() {
             return Stays::Not;
         }
-        carried(&with_keys.unwrap_or(workflow), &renamed, now, &self.is)
-            .and_then(|workflow| self.noted_beside(workflow.to_json(), stored, now))
+        carried(with_keys.as_ref().unwrap_or(workflow), &renamed, now, &self.is)
+            .and_then(|next| self.noted_beside(complete(next).to_json(), stored, now))
             .map_or(Stays::Not, Stays::Carried)
     }
 

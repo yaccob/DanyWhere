@@ -83,6 +83,12 @@ impl Older {
         })
     }
 
+    /// [`Self::of`] for a change the lists of keys make of `workflow`, which
+    /// draws at none of the circles that wait.
+    pub fn beside_lists(workflow: &Workflow) -> Option<Self> {
+        Self::of(workflow, &Edit::Several { edits: Vec::new() })
+    }
+
     /// The numbers of the circles that wait, which no new circle may take.
     pub fn numbers(&self) -> Vec<u32> {
         self.waits.iter().map(|waits| waits.circle).collect()
