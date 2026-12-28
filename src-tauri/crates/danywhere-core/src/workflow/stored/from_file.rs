@@ -15,6 +15,7 @@ use crate::settings::AppSettings;
 use crate::workflow::complete::{circles_of, COMPLETE};
 use crate::workflow::edit::{HOLD_MS_MAX, HOLD_MS_MIN, LIKE, STANDS_FOR};
 use crate::workflow::model::{Action, Stored, Workflow, OTHER_KEY};
+use crate::workflow::numbers::drawn::{keep_known, DRAWN};
 
 /// Why a file's workflow isn't the imported profile's.
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq, specta::Type)]
@@ -176,8 +177,9 @@ fn readable(
 /// wrote beside them would come in unnamed.
 fn known_fields(workflow: &mut Workflow) {
     workflow.extra.retain(|name, value| {
-        name == STANDS_FOR || name == COMPLETE && circles_of(value).is_some()
+        name == STANDS_FOR || name == DRAWN || name == COMPLETE && circles_of(value).is_some()
     });
+    keep_known(workflow);
     let of_exits = workflow.exits.iter_mut().filter_map(|e| e.pieces.as_mut());
     for pieces in of_exits.chain([&mut workflow.defaults.pieces]) {
         pieces.extra.clear();

@@ -85,6 +85,7 @@ fn picture(circles: u32, ways: &[(u32, Option<u32>)]) -> (Workflow, WorkflowDiag
     let states = (0..circles)
         .map(|circle| WorkflowState {
             circle,
+            number: None,
             held: Vec::new(),
             main_keys: Vec::new(),
         })
