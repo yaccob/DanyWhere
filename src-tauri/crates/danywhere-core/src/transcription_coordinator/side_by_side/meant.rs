@@ -154,6 +154,9 @@ struct Place {
 
 /// The workflow of `layer`, by its id.
 fn workflow(setup: &Setup, layer: &str) -> std::sync::Arc<Kept> {
+    if let Some(kept) = setup.app.fresh.get(layer) {
+        return kept.clone();
+    }
     let settings = &setup.settings;
     let own = settings.profiles.iter().find(|one| one.id == layer);
     let keys = crate::app_profiles::with_values(settings, own.map(|one| &one.values));

@@ -543,7 +543,16 @@ fn a_press_takes_its_own_combination_first_then_the_one_without_held_modifiers()
     let own = workflow_of(vec![
         exit("hold", 0, On::Press, Some("option_right"), 1, vec![]),
         exit("fn", 1, On::Press, Some("fn"), 2, vec![]),
+        exit("f3", 1, On::Press, Some("f3"), 0, vec![]),
     ]);
+    // Reported with it, a plain key takes its exit all the same, so the state
+    // has a way on, as the page is told.
+    let mut run = Run::of(&own);
+    run.press("option_right");
+    assert_eq!(run.press("option_right+f3").taken, ["f3"]);
+    assert!(super::super::keys_at::keys_at(&own)
+        .iter()
+        .all(|at| at.leads_to_rest || at.circle == 2));
     let mut run = Run::of(&own);
     run.press("option_right");
     assert_eq!(run.press("option_right+fn").taken, ["fn"]);

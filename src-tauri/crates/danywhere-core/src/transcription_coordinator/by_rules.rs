@@ -589,7 +589,8 @@ impl ByRules {
     /// Whether the keyboard library holds the key of `keys` back from the app
     /// in front, and measures its hold time.
     fn is_held_back(&self, keys: &str) -> bool {
-        let is_it = |held: &String| crate::key_sides::same_press(held, keys);
+        // An exit names the key without a modifier that is down from before.
+        let is_it = |held: &String| crate::workflow::keys::same_key(held, keys);
         self.held_back.iter().any(is_it)
     }
 

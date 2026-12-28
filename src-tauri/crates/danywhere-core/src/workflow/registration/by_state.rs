@@ -68,8 +68,8 @@ pub struct KeyNow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeysNow {
     keys: Vec<KeyNow>,
-    /// Something is recorded there.
-    records: bool,
+    /// What is recorded there.
+    phase: StatePhase,
 }
 
 /// The kinds of modifiers as `keys::kinds` numbers them, as subsets of
@@ -91,7 +91,7 @@ impl KeysNow {
     ) -> Self {
         let mut found = Self {
             keys: Vec::new(),
-            records: evaluator.records(place.state) != StatePhase::Idle,
+            phase: evaluator.records(place.state),
         };
         for keys in held {
             found.put(KeyNow {
@@ -103,6 +103,17 @@ impl KeysNow {
                 types: false,
             });
         }
+        // Rest has no key down, so no combination from before either, though
+        // nobody said that its modifiers went up.
+        let quiet = Place {
+            modifiers: 0,
+            ..place.clone()
+        };
+        let place = if evaluator.is_rest(place) {
+            &quiet
+        } else {
+            place
+        };
         let names = evaluator.press_names();
         let mut add = |place: &Place, combo: &str| {
             if let Some(exit) = evaluator.pressed_exit(place, combo, &left_out) {
@@ -112,12 +123,7 @@ impl KeysNow {
         for name in &names {
             add(place, name);
         }
-        // Rest has no key down, so no combination from before either, though
-        // nobody said that its modifiers went up.
-        let modifiers = match evaluator.is_rest(place) {
-            true => 0,
-            false => place.modifiers,
-        };
+        let modifiers = place.modifiers;
         for (name, extra) in names.iter().flat_map(|name| {
             let own = Keys::of(name);
             let free = own.map_or(0, |own| modifiers & !own.modifiers());
@@ -151,7 +157,7 @@ impl KeysNow {
     pub fn ending(combos: impl IntoIterator<Item = String>, held: &[String]) -> Self {
         let mut found = Self {
             keys: Vec::new(),
-            records: true,
+            phase: StatePhase::Text,
         };
         let held = held.iter().cloned().map(|combo| (combo, false));
         for (combo, ends) in held.chain(combos.into_iter().map(|combo| (combo, true))) {
@@ -179,6 +185,11 @@ impl KeysNow {
         &self.keys
     }
 
+    /// What is recorded where these are registered.
+    pub fn phase(&self) -> StatePhase {
+        self.phase
+    }
+
     /// Those `library` takes on `platform`; `today` says of a combination
     /// whether it is registered during a recording without this list, which
     /// is all Linux gets then.
@@ -188,7 +199,7 @@ impl KeysNow {
         library: KeyboardImplementation,
         today: impl Fn(&str) -> bool + 'a,
     ) -> impl Iterator<Item = &'a KeyNow> + 'a {
-        let limited = self.records && platform == KeyPlatform::Linux;
+        let limited = self.phase != StatePhase::Idle && platform == KeyPlatform::Linux;
         self.keys
             .iter()
             .filter(move |key| key.registers(platform, library))

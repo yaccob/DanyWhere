@@ -20,7 +20,9 @@ pub(crate) fn factory() -> Vec<Exit> {
 }
 
 /// The ways that begin while a dictation is worked on: the name, the exits
-/// of the workflow, and the way.
+/// of the workflow, and the way. Without the one on which a key no exit
+/// names drops a secret recording: that is the evaluator's word, and
+/// `side_by_side` plays all of them with it.
 pub(crate) fn ways_at_work() -> Vec<(String, Vec<Exit>, Vec<Value>)> {
     let cases: Value = serde_json::from_str(CASES).unwrap();
     let cases = cases["cases"].as_array().unwrap();
@@ -34,6 +36,9 @@ pub(crate) fn ways_at_work() -> Vec<(String, Vec<Exit>, Vec<Value>)> {
         let names = case["names"].as_array().unwrap();
         for (way_name, way) in names.iter().zip(case["ways"].as_array().unwrap()) {
             let way = way.as_array().unwrap().clone();
+            if way.iter().any(|step| step["keys"] == "other") {
+                continue;
+            }
             ways.push((format!("{name}: {way_name}"), exits.clone(), way));
         }
     }
@@ -57,6 +62,8 @@ pub(crate) struct Player {
     works: Option<DictationNr>,
     /// Whether a cancel cut it short.
     cancelled: bool,
+    /// The next cut of a recording fails.
+    pub cut_fails: bool,
 }
 
 impl Player {
@@ -72,6 +79,7 @@ impl Player {
             texts: 0,
             works: Some(nr),
             cancelled: false,
+            cut_fails: false,
         }
     }
 
@@ -108,13 +116,21 @@ impl Player {
         let Some(exit) = exit.cloned() else {
             return;
         };
+        let starts = |step: &Step| STARTS.iter().any(|(start, _)| *start == step.action);
+        // Every workflow here has one start at rest, which its key and the
+        // command both ask for.
+        let asks = self.exits.iter().any(|start| {
+            let same = main_key(&named(start)) == main_key(&named(&exit)) && start.on == exit.on;
+            same && start.from == REST && start.steps.iter().any(starts)
+        });
+        let before = self.state;
         let actions = Actions {
             from: Source {
                 layer: None,
                 exit: exit.id,
                 on: exit.on,
                 keys: exit.keys,
-                start: None,
+                start: asks.then(|| "start".to_string()),
             },
             steps: exit.steps,
         };
@@ -127,7 +143,15 @@ impl Player {
             Meets::Taken => {
                 self.state = exit.to;
                 let orders = self.orders.take(actions);
+                let cut = orders.iter().find_map(|order| match order {
+                    Order::Cut { nr, .. } => Some(*nr),
+                    _ => None,
+                });
                 self.carry_out(orders);
+                if let Some(nr) = cut.filter(|_| std::mem::take(&mut self.cut_fails)) {
+                    self.orders.not_cut(nr);
+                    self.state = before;
+                }
             }
         }
     }

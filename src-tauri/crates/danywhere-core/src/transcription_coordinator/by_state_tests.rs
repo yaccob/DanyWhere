@@ -13,7 +13,7 @@ use crate::end_keys::EndKey;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::{stored, Action, Exit, On, REST};
+use crate::workflow::{stored, Action, Exit, On, REST, TOGGLE};
 
 /// How long after one key the next one goes down.
 const GAPS: [u64; 4] = [20, 40, 60, 100];
@@ -331,9 +331,14 @@ fn start_and_cut(settings: &AppSettings, platform: KeyPlatform) -> Option<[Strin
 
 /// Two keys, in every order and as fast as hands get, come to the same as
 /// today; the microphone is never left open where today it isn't.
-#[test]
-fn two_fast_keys_do_what_they_do_today() {
-    let (mut played, mut wrong) = (0, Vec::new());
+///
+/// But for one on Linux: the key that began the dictation goes up first and
+/// the instruction key right after it, both held. There the instruction key
+/// comes as a shortcut of rest, so today the first release counts first and
+/// the microphone stays open; by the rules the dictation ends with its text,
+/// as it does today on macOS and Windows.
+fn two_fast_keys(gaps: &[u64]) {
+    let (mut played, mut better, mut wrong) = (0, 0, Vec::new());
     let desks = std::cell::RefCell::new(Vec::new());
     everywhere(|platform, library, name| {
         let settings = two_main_keys(factory(platform, library), platform);
@@ -341,37 +346,57 @@ fn two_fast_keys_do_what_they_do_today() {
         let [_, new] = by_rules(&settings, platform, library);
         let mut old = Desk::new(&settings, platform, library);
         old.may_be_taken_off = true;
-        desks.borrow_mut().push((name.to_string(), keys, old, new));
+        let is_linux = platform == KeyPlatform::Linux;
+        desks
+            .borrow_mut()
+            .push((name.to_string(), is_linux, keys, old, new));
     });
-    for (name, keys, old, new) in desks.into_inner() {
+    for (name, is_linux, keys, old, new) in desks.into_inner() {
         for order in TWO_KEYS {
             for held in [40, 400] {
-                for (g, then) in FAST
-                    .into_iter()
-                    .flat_map(|g| [Then::Nothing, Then::Escape, Then::Cross].map(|then| (g, then)))
-                {
-                    for h in FAST {
-                        let gaps = [100, held, g, h];
+                let between = |then| {
+                    let each = gaps
+                        .iter()
+                        .filter(move |g| then == Then::Nothing || **g == 5);
+                    each.map(move |g| (*g, then))
+                };
+                let thens = [Then::Nothing, Then::Escape, Then::Cross];
+                for (g, then) in thens.into_iter().flat_map(between) {
+                    for h in gaps {
+                        let gaps = [100, held, g, *h];
                         let run = |desk: &Desk| two_keys(desk.clone(), &keys, order, gaps, then);
                         let (is, was) = (run(&new), run(&old));
                         played += 1;
-                        if is != was {
-                            let told = format!("{name}, {order:?}, {gaps:?}, {then:?}");
-                            wrong.push(format!("{told}: today {was:?}, by the rules {is:?}"));
+                        if is == was {
+                            continue;
                         }
+                        let ends = is.0.iter().any(|did| did == "stop_recording") && !is.1;
+                        let last_the_cut = order[3] == (true, false);
+                        if is_linux && last_the_cut && held == 400 && *h < 50 && ends {
+                            better += 1;
+                            continue;
+                        }
+                        let told = format!("{name}, {order:?}, {gaps:?}, {then:?}");
+                        wrong.push(format!("{told}: today {was:?}, by the rules {is:?}"));
                     }
                 }
             }
         }
     }
-    println!(
-        "{played} sequences of two fast keys, {} differ",
-        wrong.len()
-    );
-    for line in wrong.iter().take(60) {
-        println!("{line}");
-    }
-    assert!(wrong.is_empty());
+    println!("{played} sequences of two fast keys, {better} end where today none does");
+    assert_eq!(wrong, Vec::<String>::new());
+}
+
+#[test]
+fn two_fast_keys_do_what_they_do_today() {
+    two_fast_keys(&[0, 5, 40, 60]);
+}
+
+/// The same with every gap: `cargo test … -- --ignored two_fast_keys`.
+#[test]
+#[ignore = "takes minutes"]
+fn two_fast_keys_do_what_they_do_today_with_every_gap() {
+    two_fast_keys(&FAST);
 }
 
 /// What `keys` in `order` do, and whether something records once all is over.
@@ -490,6 +515,90 @@ fn a_key_that_ends_beside_a_held_one_is_heard() {
     assert_eq!(wrong, Vec::<String>::new());
 }
 
+/// A dictation is over, and the key that ended it, a hold shortcut, is still
+/// down: a key that starts, another hold shortcut and a command from
+/// outside do what they do at rest, though the workflow is only waiting for
+/// the release. So it is today.
+#[test]
+fn what_starts_does_so_while_the_key_that_ended_is_down() {
+    use crate::start_keys::StartKey;
+    // Only where handy-keys can hand a key back may one start by itself.
+    let hands_back = |platform, library| {
+        (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys)
+    };
+    let key = |id: &str, shortcut: String| EndKey {
+        id: id.to_string(),
+        shortcut,
+        ..EndKey::default()
+    };
+    let found = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let hands_back = hands_back(platform, library);
+        let [starts, holds, other] = ["f1", "f2", "f3"].map(|key| match hands_back {
+            true => key.to_string(),
+            false => format!("ctrl+alt+{key}"),
+        });
+        let settings = with_values(factory(platform, library), platform, |values| {
+            values.start_keys = vec![StartKey {
+                id: "starts".to_string(),
+                shortcut: starts.clone(),
+            }];
+            values.hold_keys = vec![key("holds", holds.clone()), key("other", other.clone())];
+            values.end_keys = vec![key("ends", holds.clone())];
+            values.instruction_keys.clear();
+        });
+        // How long the key that ended is down before the next one.
+        for (next, gap) in [&starts, &other, TOGGLE]
+            .into_iter()
+            .flat_map(|next: &str| [60, 200, 2_000].map(|gap| (next, gap)))
+        {
+            for (who, mut desk) in desks(&settings, platform, library) {
+                let mut plays = || {
+                    desk.tap(&starts);
+                    is("the start", heard(&mut desk), &["start_recording"], &[])?;
+                    desk.press_after(400, &holds);
+                    desk.until(desk.now + gap);
+                    is(
+                        "the end, still down",
+                        heard(&mut desk),
+                        &["stop_recording"],
+                        &[],
+                    )?;
+                    if next == TOGGLE {
+                        desk.commanded(TOGGLE);
+                    } else {
+                        desk.press_after(0, next);
+                    }
+                    let begins = match hands_back && next == other {
+                        true => "start_secret",
+                        false => "start_recording",
+                    };
+                    is("the next", heard(&mut desk), &[begins], &[])?;
+                    desk.release_after(400, &holds);
+                    desk.until(desk.now + 100);
+                    let shows: &[&str] = match begins {
+                        "start_secret" => &["reveal_recording"],
+                        _ => &[],
+                    };
+                    is("the first end up", heard(&mut desk), shows, &[])?;
+                    match desk.records() {
+                        true => Ok(()),
+                        false => Err("nothing is recorded".to_string()),
+                    }
+                };
+                if let Err(wrong) = plays() {
+                    let line = format!("{who}, {name}, {next} after {gap} ms: {wrong}");
+                    println!("{line}");
+                    if who != "the rules, keys by the lists" {
+                        found.borrow_mut().push(line);
+                    }
+                }
+            }
+        }
+    });
+    assert_eq!(found.into_inner(), Vec::<String>::new());
+}
+
 /// A key whose press in a recording only leads on, and whose release or hold
 /// time ends it.
 #[test]
@@ -528,10 +637,10 @@ fn a_key_that_only_leads_on_is_heard_for_what_follows() {
 }
 
 /// A secret start in a named state: held back where the library can, else it
-/// shows at once.
+/// shows at once; so too with ⌃ still down from the key that led there.
 #[test]
 fn a_secret_start_in_another_state_is_heard() {
-    const KEY: &str = "ctrl+alt+f8";
+    const KEY: &str = "alt+f8";
     let made = |platform, library| {
         factory_with(platform, library, |known| {
             let mut dropped = doing(
@@ -555,27 +664,29 @@ fn a_secret_start_in_another_state_is_heard() {
             ]
         })
     };
-    let wrong = on_each(made, |desk, platform, library| {
-        desk.tap("ctrl+f9");
-        is("⌃F9", heard(desk), &[], &[])?;
-        let held_back =
-            (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-        let (start, tapped, held): (_, &[&str], &[&str]) = match held_back {
-            true => ("start_secret", &[KEY], &["reveal_recording"]),
-            false => ("start_recording", &[], &[]),
-        };
-        desk.press(KEY);
-        is("the press", heard(desk), &[start], &[])?;
-        desk.release(KEY);
-        is("the tap", heard(desk), &["discard_recording"], tapped)?;
-        desk.press(KEY);
-        is("the next press", heard(desk), &[start], &[])?;
-        desk.until(desk.now + 400);
-        is("the hold", heard(desk), held, &[])?;
-        desk.release(KEY);
-        is("the end", heard(desk), &["stop_recording"], &[])
-    });
-    assert_eq!(wrong, Vec::<String>::new());
+    for pressed in [KEY, "ctrl+alt+f8"] {
+        let wrong = on_each(made, |desk, platform, library| {
+            desk.tap("ctrl+f9");
+            is("⌃F9", heard(desk), &[], &[])?;
+            let held_back =
+                (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+            let (start, tapped, held): (_, &[&str], &[&str]) = match held_back {
+                true => ("start_secret", &[pressed], &["reveal_recording"]),
+                false => ("start_recording", &[], &[]),
+            };
+            desk.press(pressed);
+            is("the press", heard(desk), &[start], &[])?;
+            desk.release(pressed);
+            is("the tap", heard(desk), &["discard_recording"], tapped)?;
+            desk.press(pressed);
+            is("the next press", heard(desk), &[start], &[])?;
+            desk.until(desk.now + 400);
+            is("the hold", heard(desk), held, &[])?;
+            desk.release(pressed);
+            is("the end", heard(desk), &["stop_recording"], &[])
+        });
+        assert_eq!(wrong, Vec::<String>::new(), "{pressed}");
+    }
 }
 
 /// Every key that is down stays registered, and as it was, on every way the

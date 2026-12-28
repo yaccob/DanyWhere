@@ -551,11 +551,12 @@ fn random_sequences_do_what_the_rules_tell() {
 #[test]
 fn the_ways_of_the_rules_while_a_dictation_is_worked_on() {
     let ways = player::ways_at_work();
-    assert_eq!(ways.len(), 9);
+    assert_eq!(ways.len(), 14);
     for (name, workflow, way) in ways {
         let mut player = player::Player::at_work(&workflow);
         for (at, step) in way.iter().enumerate() {
             let keys = step["keys"].as_str().unwrap_or_default();
+            player.cut_fails = step["cut"] == "fails";
             player.does(step["on"].as_str().unwrap(), keys);
             let said = (player.state, player.shown(), player.texts);
             let expected = (
