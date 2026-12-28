@@ -710,7 +710,7 @@ fn the_thread_records_the_text_on_when_the_recording_was_not_cut() {
     // Its release sends nothing: the recording records its text.
     run.coordinator
         .send_instruction_key("tab", "tab", false, Duration::ZERO, Instant::now());
-    assert!(run.next(0).is_empty());
+    assert_eq!(run.next(0), vec![]);
     run.end_key("send");
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
 }
