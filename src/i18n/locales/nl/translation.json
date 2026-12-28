@@ -3170,6 +3170,8 @@
         "newStatePart": "De nieuwe toestand",
         "newStateWhy": "Elke toestand heeft een weg terug naar rust nodig. Andere uitgangen voeg je daarna toe in het diagram, bij de cirkel van de nieuwe toestand.",
         "newStateName": "Naam van de nieuwe toestand",
+        "whileDown": "Zolang de toets ingedrukt is",
+        "whileDownAt": "zolang de toets ingedrukt is: {{circle}}",
         "pickTarget": "Kiezen in het diagram",
         "picking": "Klik op de cirkel waar het heen moet leiden; cirkel 0 is rust.",
         "remove": "Uitgang verwijderen",

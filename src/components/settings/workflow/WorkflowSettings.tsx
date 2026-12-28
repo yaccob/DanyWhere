@@ -70,6 +70,7 @@ import { StartingPoints } from "./StartingPoints";
 import { DeadEndLine } from "./DeadEndLine";
 import {
   circlesWarnedOf,
+  asksForRest,
   deadEndsDrawn,
   mendable,
   warningSentence,
@@ -596,6 +597,7 @@ export const WorkflowSettings: React.FC = () => {
           {...fieldProps()}
           circle={circle!}
           warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
+          toRest={asksForRest(drawn!, inPicture!.view!, circle!)}
           stuck={stuck}
           adding={adding}
           onOpen={(at) => {

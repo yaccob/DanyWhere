@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { drawnName } from "./circleNames";
+import { landingOf, landsIn } from "./landing";
 import { WarningSign } from "./WarningSign";
 import type { Chosen } from "./followPicture";
 
@@ -133,9 +134,11 @@ export const WorkflowList: React.FC<{
                 {box.text || t("settings.workflow.list.nothing")}
               </td>
               <td>
-                {box.to === null
-                  ? t("settings.workflow.list.toRest")
-                  : drawnName(box.to, drawn, t, "to")}
+                {landsIn(landingOf(drawn, box), drawn, t, (to) =>
+                  to === null
+                    ? t("settings.workflow.list.toRest")
+                    : drawnName(to, drawn, t, "to"),
+                )}
               </td>
               {onChoose && (
                 <td className="ps-2">

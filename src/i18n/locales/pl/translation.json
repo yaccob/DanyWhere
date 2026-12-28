@@ -3170,6 +3170,8 @@
         "newStatePart": "Nowy stan",
         "newStateWhy": "Każdy stan potrzebuje drogi powrotnej do spoczynku. Następne wyjścia dodasz potem na diagramie, przy kole nowego stanu.",
         "newStateName": "Nazwa nowego stanu",
+        "whileDown": "Dopóki klawisz jest wciśnięty",
+        "whileDownAt": "dopóki klawisz jest wciśnięty: {{circle}}",
         "pickTarget": "Wybierz na diagramie",
         "picking": "Kliknij koło, do którego ma prowadzić; koło 0 to spoczynek.",
         "remove": "Usuń wyjście",

@@ -3170,6 +3170,8 @@
         "newStatePart": "Der neue Zustand",
         "newStateWhy": "Jeder Zustand braucht einen Weg zurück in die Ruhe. Weitere Ausgänge fügst du danach im Diagramm hinzu, am Kreis des neuen Zustands.",
         "newStateName": "Name des neuen Zustands",
+        "whileDown": "Solange die Taste unten ist",
+        "whileDownAt": "solange die Taste unten ist: {{circle}}",
         "pickTarget": "Im Diagramm wählen",
         "picking": "Klick auf den Kreis, zu dem es führen soll; Kreis 0 ist die Ruhe.",
         "remove": "Ausgang entfernen",

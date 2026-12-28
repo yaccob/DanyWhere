@@ -3170,6 +3170,8 @@
         "newStatePart": "Trạng thái mới",
         "newStateWhy": "Mỗi trạng thái cần một đường quay về nghỉ. Sau đó bạn thêm các lối ra khác trong sơ đồ, tại vòng tròn của trạng thái mới.",
         "newStateName": "Tên của trạng thái mới",
+        "whileDown": "Khi phím đang được nhấn",
+        "whileDownAt": "khi phím đang được nhấn: {{circle}}",
         "pickTarget": "Chọn trong sơ đồ",
         "picking": "Nhấp vào vòng tròn mà nó sẽ dẫn đến; vòng tròn 0 là nghỉ.",
         "remove": "Xóa lối ra",

@@ -3170,6 +3170,8 @@
         "newStatePart": "Il nuovo stato",
         "newStateWhy": "Ogni stato ha bisogno di un percorso che riporti a riposo. Le altre uscite le aggiungi dopo nel diagramma, al cerchio del nuovo stato.",
         "newStateName": "Nome del nuovo stato",
+        "whileDown": "Finché il tasto è premuto",
+        "whileDownAt": "finché il tasto è premuto: {{circle}}",
         "pickTarget": "Scegli nel diagramma",
         "picking": "Clicca il cerchio a cui deve portare; il cerchio 0 è il riposo.",
         "remove": "Rimuovi uscita",

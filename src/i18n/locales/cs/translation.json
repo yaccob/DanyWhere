@@ -3170,6 +3170,8 @@
         "newStatePart": "Nový stav",
         "newStateWhy": "Každý stav potřebuje cestu zpět do klidu. Další výstupy přidáš potom v diagramu, u kruhu nového stavu.",
         "newStateName": "Název nového stavu",
+        "whileDown": "Dokud je klávesa stisknutá",
+        "whileDownAt": "dokud je klávesa stisknutá: {{circle}}",
         "pickTarget": "Vybrat v diagramu",
         "picking": "Klikni na kruh, do kterého má vést; kruh 0 je klid.",
         "remove": "Odebrat výstup",

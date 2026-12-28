@@ -23,10 +23,12 @@ import { ExitPieces } from "./ExitPieces";
 import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
+import { landingOf } from "./landing";
 import { LeadsTo } from "./LeadsTo";
 import type { AddedExit } from "./NewCommandField";
 import { downAfter, eventsOf, keysDownAt, surelyDownAt } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
+import { leadsSentence } from "./pictureSentence";
 import { TakesFromTyping } from "./TakesFromTyping";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
@@ -145,6 +147,12 @@ export const BoxField: React.FC<
   /** A change of the steps or pieces goes for the other ways too. */
   const onEditEnd = (edit: WorkflowEdit) =>
     onEdit(edit, savedThere(edit, first, ways, os, t, i18n.language));
+  // Where one is once the key is up is said first; the state in between is
+  // what the list changes.
+  const landing = landingOf(drawn, box);
+  const target = t(
+    `settings.workflow.edit.${landing.whileDown === undefined ? "target" : "whileDown"}`,
+  );
   const steps = (only: "seen" | "unseen") => (
     <BoxSteps
       exit={first}
@@ -199,8 +207,14 @@ export const BoxField: React.FC<
         <HoldTime editing={editing} exits={exits} onEdit={onEdit} />
       )}
       {steps("seen")}
+      {landing.whileDown !== undefined && (
+        <p data-testid="workflow-lands">
+          {leadsSentence(landing.to, drawn, t)}
+        </p>
+      )}
       <LeadsTo
-        ariaLabel={t("settings.workflow.edit.target")}
+        label={target}
+        ariaLabel={target}
         options={canBeLedTo(editing, first.to).map((circle) =>
           stateOption(circle, drawn, t),
         )}

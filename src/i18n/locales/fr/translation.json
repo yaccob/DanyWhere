@@ -3170,6 +3170,8 @@
         "newStatePart": "Le nouvel état",
         "newStateWhy": "Chaque état a besoin d'un chemin de retour au repos. Vous ajoutez ensuite les autres sorties dans le schéma, au cercle du nouvel état.",
         "newStateName": "Nom du nouvel état",
+        "whileDown": "Tant que la touche est enfoncée",
+        "whileDownAt": "tant que la touche est enfoncée : {{circle}}",
         "pickTarget": "Choisir dans le schéma",
         "picking": "Cliquez sur le cercle où elle doit mener ; le cercle 0 est le repos.",
         "remove": "Supprimer la sortie",

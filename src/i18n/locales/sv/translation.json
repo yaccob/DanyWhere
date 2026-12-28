@@ -3170,6 +3170,8 @@
         "newStatePart": "Det nya tillståndet",
         "newStateWhy": "Varje tillstånd behöver en väg tillbaka till vila. Fler utgångar lägger du sedan till i diagrammet, vid det nya tillståndets cirkel.",
         "newStateName": "Namn på det nya tillståndet",
+        "whileDown": "Så länge tangenten är nedtryckt",
+        "whileDownAt": "så länge tangenten är nedtryckt: {{circle}}",
         "pickTarget": "Välj i bilden",
         "picking": "Klicka på cirkeln den ska leda till; cirkel 0 är vila.",
         "remove": "Ta bort utgång",

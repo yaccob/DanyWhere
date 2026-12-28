@@ -3170,6 +3170,8 @@
         "newStatePart": "O novo estado",
         "newStateWhy": "Todo estado precisa de um caminho de volta ao repouso. As outras saídas você adiciona depois no diagrama, no círculo do novo estado.",
         "newStateName": "Nome do novo estado",
+        "whileDown": "Enquanto a tecla está pressionada",
+        "whileDownAt": "enquanto a tecla está pressionada: {{circle}}",
         "pickTarget": "Escolher no diagrama",
         "picking": "Clique no círculo para onde ela deve levar; o círculo 0 é o repouso.",
         "remove": "Remover saída",

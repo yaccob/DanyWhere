@@ -3170,6 +3170,8 @@
         "newStatePart": "L'estat nou",
         "newStateWhy": "Cada estat necessita un camí de tornada al repòs. Les altres sortides les afegeixes després al diagrama, al cercle de l'estat nou.",
         "newStateName": "Nom de l'estat nou",
+        "whileDown": "Mentre la tecla està premuda",
+        "whileDownAt": "mentre la tecla està premuda: {{circle}}",
         "pickTarget": "Tria al diagrama",
         "picking": "Fes clic en el cercle on ha de portar; el cercle 0 és el repòs.",
         "remove": "Elimina la sortida",

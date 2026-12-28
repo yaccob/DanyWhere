@@ -3170,6 +3170,8 @@
         "newStatePart": "Yeni durum",
         "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersiniz.",
         "newStateName": "Yeni durumun adı",
+        "whileDown": "Tuş basılı olduğu sürece",
+        "whileDownAt": "tuş basılı olduğu sürece: {{circle}}",
         "pickTarget": "Şemada Seç",
         "picking": "Çıkacağı daireye tıkla; daire 0 beklemedir.",
         "remove": "Çıkışı Kaldır",

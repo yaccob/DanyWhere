@@ -6,17 +6,22 @@ import { menuFor } from "./fieldStyle";
 
 /** DanyWhere: where an exit leads: the list, and the way to click it in the picture. */
 export const LeadsTo: React.FC<{
+  /** What stands before the list, where that isn't "Leads to". */
+  label?: string;
   ariaLabel: string;
   options: { value: string; label: string; description?: string }[];
   selected: string;
   onSelect: (value: string) => void;
   /** None where the picture can't be asked. */
   onPick?: () => void;
-}> = ({ ariaLabel, options, selected, onSelect, onPick }) => {
+}> = ({ label, ariaLabel, options, selected, onSelect, onPick }) => {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span>{t("settings.workflow.edit.target")}</span>
+    <div
+      data-leads-to=""
+      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+    >
+      <span>{label ?? t("settings.workflow.edit.target")}</span>
       <Dropdown
         ariaLabel={ariaLabel}
         compact

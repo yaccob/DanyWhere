@@ -3170,6 +3170,8 @@
         "newStatePart": "Keadaan baru",
         "newStateWhy": "Setiap keadaan memerlukan jalan kembali ke diam. Jalur keluar lain kamu tambahkan setelah itu di diagram, pada lingkaran keadaan baru.",
         "newStateName": "Nama keadaan baru",
+        "whileDown": "Selama tombol ditekan",
+        "whileDownAt": "selama tombol ditekan: {{circle}}",
         "pickTarget": "Pilih di Gambar",
         "picking": "Klik lingkaran tujuannya; lingkaran 0 adalah diam.",
         "remove": "Hapus Jalur Keluar",

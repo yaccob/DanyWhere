@@ -262,8 +262,8 @@ const WhereItLeads: React.FC<{
 }) => {
   const { t, i18n } = useTranslation();
   const from = changed.exits.map((exit) => exit.from);
-  const now = filled(editing, from, form, changed);
-  const why = impossible(editing, from, form, changed);
+  const now = filled(editing, from, form, { changed });
+  const why = impossible(editing, from, form, { changed });
   const edit = changingOf(editing, from, form, changed);
   const code = useRefusal(scope, edit);
   const went = edit && goesWith(editing, edit);
@@ -303,7 +303,7 @@ const WhereItLeads: React.FC<{
       </p>
       <LeadsTo
         ariaLabel={t("settings.workflow.edit.target")}
-        options={targetsOf(editing, from, form, changed).map((value) =>
+        options={targetsOf(editing, from, form, { changed }).map((value) =>
           value === NEW
             ? { value, label: t("settings.workflow.edit.newCircle") }
             : stateOption(Number(value), drawn, t),
