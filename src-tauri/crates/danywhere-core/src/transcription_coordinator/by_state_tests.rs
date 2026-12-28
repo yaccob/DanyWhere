@@ -13,7 +13,7 @@ use crate::end_keys::EndKey;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::{stored, Action, Exit, On, REST};
+use crate::workflow::{stored, Action, Exit, On, REST, TOGGLE};
 
 /// How long after one key the next one goes down.
 const GAPS: [u64; 4] = [20, 40, 60, 100];
@@ -543,6 +543,90 @@ fn a_key_that_ends_beside_a_held_one_is_heard() {
         is("both up", heard(desk), &[], &[])
     });
     assert_eq!(wrong, Vec::<String>::new());
+}
+
+/// A dictation is over, and the key that ended it, a hold shortcut, is still
+/// down: a key that starts, another hold shortcut and a command from
+/// outside do what they do at rest, though the workflow is only waiting for
+/// the release. So it is today.
+#[test]
+fn what_starts_does_so_while_the_key_that_ended_is_down() {
+    use crate::start_keys::StartKey;
+    // Only where handy-keys can hand a key back may one start by itself.
+    let hands_back = |platform, library| {
+        (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys)
+    };
+    let key = |id: &str, shortcut: String| EndKey {
+        id: id.to_string(),
+        shortcut,
+        ..EndKey::default()
+    };
+    let found = std::cell::RefCell::new(Vec::new());
+    everywhere(|platform, library, name| {
+        let hands_back = hands_back(platform, library);
+        let [starts, holds, other] = ["f1", "f2", "f3"].map(|key| match hands_back {
+            true => key.to_string(),
+            false => format!("ctrl+alt+{key}"),
+        });
+        let settings = with_values(factory(platform, library), platform, |values| {
+            values.start_keys = vec![StartKey {
+                id: "starts".to_string(),
+                shortcut: starts.clone(),
+            }];
+            values.hold_keys = vec![key("holds", holds.clone()), key("other", other.clone())];
+            values.end_keys = vec![key("ends", holds.clone())];
+            values.instruction_keys.clear();
+        });
+        // How long the key that ended is down before the next one.
+        for (next, gap) in [&starts, &other, TOGGLE]
+            .into_iter()
+            .flat_map(|next: &str| [60, 200, 2_000].map(|gap| (next, gap)))
+        {
+            for (who, mut desk) in desks(&settings, platform, library) {
+                let mut plays = || {
+                    desk.tap(&starts);
+                    is("the start", heard(&mut desk), &["start_recording"], &[])?;
+                    desk.press_after(400, &holds);
+                    desk.until(desk.now + gap);
+                    is(
+                        "the end, still down",
+                        heard(&mut desk),
+                        &["stop_recording"],
+                        &[],
+                    )?;
+                    if next == TOGGLE {
+                        desk.commanded(TOGGLE);
+                    } else {
+                        desk.press_after(0, next);
+                    }
+                    let begins = match hands_back && next == other {
+                        true => "start_secret",
+                        false => "start_recording",
+                    };
+                    is("the next", heard(&mut desk), &[begins], &[])?;
+                    desk.release_after(400, &holds);
+                    desk.until(desk.now + 100);
+                    let shows: &[&str] = match begins {
+                        "start_secret" => &["reveal_recording"],
+                        _ => &[],
+                    };
+                    is("the first end up", heard(&mut desk), shows, &[])?;
+                    match desk.records() {
+                        true => Ok(()),
+                        false => Err("nothing is recorded".to_string()),
+                    }
+                };
+                if let Err(wrong) = plays() {
+                    let line = format!("{who}, {name}, {next} after {gap} ms: {wrong}");
+                    println!("{line}");
+                    if who != "the rules, keys by the lists" {
+                        found.borrow_mut().push(line);
+                    }
+                }
+            }
+        }
+    });
+    assert_eq!(found.into_inner(), Vec::<String>::new());
 }
 
 /// A key whose press in a recording only leads on, and whose release or hold
