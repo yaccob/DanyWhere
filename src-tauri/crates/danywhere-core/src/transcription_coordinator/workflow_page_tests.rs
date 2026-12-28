@@ -165,6 +165,22 @@ fn changes() -> Vec<(String, Value)> {
         .collect()
 }
 
+/// The defaults' settings before and after each change, by its name: the
+/// workflows `states.json` shows.
+pub(super) fn settings_after_each_change(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<(String, AppSettings)> {
+    let mut page = Page::new(platform, library, Scope::Defaults);
+    let mut all = vec![("before the changes".to_string(), page.settings.clone())];
+    for (name, edit) in changes() {
+        let edit = filled(&edit, &page.names());
+        page.make(&edit);
+        all.push((name, page.settings.clone()));
+    }
+    all
+}
+
 fn starts(did: &[String]) -> usize {
     did.iter().filter(|what| what.starts_with("start_")).count()
 }
@@ -1014,12 +1030,12 @@ fn own_whatever_is_built_a_recording_ends_and_rest_is_reached() {
 
 // ---- States no key leads back to rest from ----------------------------------
 
-/// A state of the picture: its circle and how many keys are down.
-type At = (u32, usize);
+/// A state of the drawing by its circle and how many keys are down there.
+type Shown = (u32, usize);
 
 /// Where `view` says that rest is out of reach, by circle and keys down, and
 /// where an exit there is missing.
-fn out_of_reach(view: &WorkflowView) -> Vec<(At, Option<At>)> {
+fn out_of_reach(view: &WorkflowView) -> Vec<(Shown, Option<Shown>)> {
     let at = |index: u32| {
         let state = &view.diagram.states[index as usize];
         (state.circle, state.held.len())

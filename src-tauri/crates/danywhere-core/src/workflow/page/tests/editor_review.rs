@@ -37,8 +37,8 @@ fn find(page: &Page, from: u64, on: &str, keys: &str) -> Option<Value> {
         .as_array()
         .unwrap()
         .iter()
-        .cloned()
         .find(|exit| exit["from"] == from && exit["on"] == on && exit["keys"] == keys)
+        .cloned()
 }
 
 fn leads(page: &Page, from: u64, on: &str, keys: &str) -> u64 {

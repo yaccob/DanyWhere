@@ -747,3 +747,59 @@ fn a_workflow_with_another_exit_isn_t_the_same_with_other_numbers() {
     let never = as_before(&values, KeyPlatform::Macos, library);
     assert!(!is_factory(&never, KeyPlatform::Macos, library));
 }
+
+/// `settings` with one more end shortcut, as a person has them who added one:
+/// the lists say all of the workflow.
+fn with_an_end_of_ones_own(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings {
+    let mut settings = new_installation(platform, library);
+    let defaults = settings.default_values.as_mut().unwrap();
+    defaults.end_keys.push(EndKey {
+        id: "mine".to_string(),
+        shortcut: "ctrl+shift+f8".to_string(),
+        ..EndKey::default()
+    });
+    settle(&mut settings, platform, None);
+    settings
+}
+
+#[test]
+fn the_way_back_to_the_older_form_and_on_again_keeps_every_number() {
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let name = picture(platform, library, true);
+            // Stored complete: by the lists, and drawn in the picture.
+            let by_lists = switched_on(|| with_an_end_of_ones_own(platform, library));
+            let drawn = switched_on(|| {
+                let mut settings = new_installation(platform, library);
+                let (_, change) = drawn_changes(&read(&stored_in(&settings))).remove(0);
+                page::edit(&mut settings, &Scope::Defaults, &change, platform).unwrap();
+                settle(&mut settings, platform, None);
+                settings
+            });
+            assert!(lossless(&stored_in(&by_lists)) && !lossless(&stored_in(&drawn)));
+            for settings in [by_lists, drawn] {
+                let stored = stored_in(&settings);
+                assert!(is_marked(&read(&stored)), "{name}");
+                let mut back = settings.clone();
+                let older = switched_off(|| {
+                    settle(&mut back, platform, None);
+                    let (older, source) = runs(&back, platform);
+                    assert_eq!(source, Source::Stored, "{name}");
+                    older
+                });
+                assert_eq!(stored_in(&back), stored, "{name}");
+                let complete = ways(&read(&stored));
+                for (exit, (from, to)) in ways(&older) {
+                    let was = complete[&exit];
+                    assert_eq!(was.0, from, "{name}: {exit}");
+                    assert!(was.1 == to || to == REST, "{name}: {exit}");
+                }
+                switched_on(|| {
+                    settle(&mut back, platform, None);
+                    assert_eq!(stored_in(&back), stored, "{name}");
+                    assert_eq!(ways(&runs(&back, platform).0), complete, "{name}");
+                });
+            }
+        }
+    }
+}

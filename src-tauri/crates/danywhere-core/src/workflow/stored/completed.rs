@@ -1,5 +1,6 @@
-//! Where a workflow of an older file is completed as it is read, and what the
-//! lists make with it, its circles numbered ([`crate::workflow::numbers`]).
+//! Where a stored workflow becomes the one that is used as it is read, and
+//! what the lists make with it, its circles numbered
+//! ([`crate::workflow::numbers`]).
 
 use serde_json::Value;
 
@@ -12,7 +13,8 @@ use crate::workflow::model::{Stored, Workflow};
 use crate::workflow::numbers;
 
 /// `stored` as the page, the checks and the picture have it: complete
-/// ([`complete`]), one of an older file too. The file keeps it as it
+/// ([`complete`]), one of an older file too; where the coordinator decides,
+/// one stored complete as it was before ([`whole`]). The file keeps it as it
 /// was until a person changes it; one that can't run stays as it is.
 pub(super) fn completed(stored: Value) -> Value {
     if complete::switched_on() == stored.get(complete::COMPLETE).is_some() {
