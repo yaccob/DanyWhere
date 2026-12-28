@@ -29,13 +29,20 @@ fn template(memory: &MemoryFile, scope: &Scope, template: Template) -> Value {
 }
 
 /// Builds in `scope` what no list can say: its hold time and a key typed at
-/// the end.
+/// the end; at each where the factory has several, as on macOS, since a new
+/// one of the lists goes only where the others do the same.
 fn built(memory: &MemoryFile, scope: &Scope, ms: u32) -> Value {
     hold_ms(memory, scope, ms);
-    let end = end_in(memory, scope);
-    let steps = steps_with_key(&end.steps, true);
-    let edit = json!({ "op": "set_steps_of_end", "exit": end.id, "steps": steps });
-    edited(memory, scope, edit);
+    let mut drawn = Vec::new();
+    for end in page_of(memory, scope).exits {
+        if end.on != "press" || end.end.is_none() || drawn.contains(&end.end) {
+            continue;
+        }
+        let steps = steps_with_key(&end.steps, true);
+        let edit = json!({ "op": "set_steps_of_end", "exit": end.id, "steps": steps });
+        edited(memory, scope, edit);
+        drawn.push(end.end);
+    }
     workflow_in(memory, scope)
 }
 
@@ -65,9 +72,9 @@ fn one_press(memory: &MemoryFile, scope: &Scope) -> Value {
     workflow_in(memory, scope)
 }
 
-/// A profile whose own workflow a template replaced, which the defaults'
-/// new end then made anew; and the own one.
-fn replaced_and_made_anew() -> (MemoryFile, Value) {
+/// A profile whose own workflow a template replaced, into which the defaults'
+/// new end then went; and the own one.
+fn replaced_and_changed_elsewhere() -> (MemoryFile, Value) {
     let memory = with_profile();
     let own = built(&memory, &profile_scope(), 700);
     template(&memory, &profile_scope(), Template::SeparateKeys);
@@ -100,7 +107,7 @@ fn as_0_12_0_wrote_them(memory: &MemoryFile) -> MemoryFile {
 
 #[test]
 fn moved_to_the_front_of_the_file_it_comes_back() {
-    let (memory, own) = replaced_and_made_anew();
+    let (memory, own) = replaced_and_changed_elsewhere();
     let mut kept = memory.kept().unwrap();
     let states = kept["layers"][PROFILE]["before"].as_array_mut().unwrap();
     let at = states
@@ -118,7 +125,7 @@ fn moved_to_the_front_of_the_file_it_comes_back() {
 
 #[test]
 fn a_new_end_in_the_defaults_leaves_the_built_one_what_is_previous() {
-    let (memory, own) = replaced_and_made_anew();
+    let (memory, own) = replaced_and_changed_elsewhere();
     let before = workflow_in(&memory, &profile_scope());
     assert!(same(&one_press(&memory, &profile_scope()), &own));
     assert!(page_of(&memory, &profile_scope()).runs);
@@ -130,7 +137,7 @@ fn a_new_end_in_the_defaults_leaves_the_built_one_what_is_previous() {
 #[test]
 fn also_after_the_end_is_gone_again_and_after_a_restart() {
     for restart in [false, true] {
-        let (mut memory, own) = replaced_and_made_anew();
+        let (mut memory, own) = replaced_and_changed_elsewhere();
         let again = |memory: &mut MemoryFile| {
             if restart {
                 *memory = restarted(memory);
@@ -145,7 +152,7 @@ fn also_after_the_end_is_gone_again_and_after_a_restart() {
 
 #[test]
 fn many_changes_of_the_defaults_never_push_it_out() {
-    let (mut memory, own) = replaced_and_made_anew();
+    let (mut memory, own) = replaced_and_changed_elsewhere();
     for n in 0..12 {
         let id = format!("end_17953079301{n:02}");
         end_in_the_list(&memory, &Scope::Defaults, &id, ["f8", "f9", "f10"][n % 3]);
@@ -276,7 +283,7 @@ fn undoing_the_change_of_the_defaults_leaves_what_was_kept() {
 #[test]
 fn files_of_0_12_0_offer_the_built_one_too() {
     // As 0.12.0 kept them: each state one more, the newest first.
-    let (memory, own) = replaced_and_made_anew();
+    let (memory, own) = replaced_and_changed_elsewhere();
     let mut made_anew = memory.kept().unwrap()["layers"][PROFILE]["before"][0].clone();
     let page = crate::settings::load(&memory);
     let profile = &page.profiles[0];
@@ -306,7 +313,7 @@ fn a_file_of_before_the_states_offers_the_built_one_too() {
     // Only the workflows the lists replaced, as a version before 0.12.0.
     let memory = with_profile();
     let own = built(&memory, &profile_scope(), 700);
-    end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6");
+    let memory = end_by_an_older_app(&memory, SECOND_END, "f6");
     let mut kept = memory.kept().unwrap();
     kept["layers"][PROFILE]
         .as_object_mut()
@@ -338,7 +345,7 @@ fn a_file_of_before_the_states_offers_the_built_one_too() {
 
 #[test]
 fn a_change_made_by_hand_since_is_never_passed_over() {
-    let (memory, own) = replaced_and_made_anew();
+    let (memory, own) = replaced_and_changed_elsewhere();
     let done = hold_ms(&memory, &profile_scope(), 900);
     let newer = workflow_in(&memory, &profile_scope());
     // One change by hand after the template doesn't take the place of what
@@ -350,11 +357,11 @@ fn a_change_made_by_hand_since_is_never_passed_over() {
     let undone = copy_of(&memory);
     edited(&undone, &profile_scope(), done.undo.unwrap());
     assert!(same(&one_press(&undone, &profile_scope()), &own));
-    // Made anew once more, the newer one is what a person built last.
+    // Another end of the defaults goes into the newer one, which runs on:
+    // what the template replaced is offered as before.
     end_in_the_list(&memory, &Scope::Defaults, "end_1795307930037", "f9");
-    let back = one_press(&memory, &profile_scope());
-    assert!(same(&back, &newer));
-    assert!(!same(&back, &own));
+    assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 900);
+    assert!(same(&one_press(&memory, &profile_scope()), &own));
 }
 
 #[test]
@@ -382,28 +389,26 @@ fn reset(memory: &MemoryFile, fields: &[&str]) {
 }
 
 #[test]
-fn what_the_lists_make_of_a_reset_and_the_next_changes_never_stands_before_it() {
+fn a_reset_and_the_next_changes_go_into_what_was_built() {
     let memory = with_profile();
     let end = "end_1795307930036";
     end_in_the_list(&memory, &profile_scope(), end, "f7");
     let own = built(&memory, &profile_scope(), 700);
     reset(&memory, &["end_keys"]);
     assert!(same(&one_press(&copy_of(&memory), &profile_scope()), &own));
+    let but_the_end = workflow_in(&memory, &profile_scope());
     // The lists again and again, here and in the defaults.
     for n in 0..6 {
         let more = format!("end_17953079301{n:02}");
         end_in_the_list(&memory, &profile_scope(), &more, "f9");
         end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6");
-        assert!(same(&one_press(&copy_of(&memory), &profile_scope()), &own));
+        assert_eq!(page_of(&memory, &profile_scope()).hold_ms, 700);
         reset(&memory, &["end_keys"]);
         end_gone(&memory, &Scope::Defaults, SECOND_END);
         let memory = restarted(&memory);
-        assert!(same(&one_press(&memory, &profile_scope()), &own));
+        assert!(same(&workflow_in(&memory, &profile_scope()), &but_the_end));
     }
-    // To and fro, and what is built then is what counts.
-    let lists = workflow_in(&memory, &profile_scope());
-    assert!(same(&one_press(&memory, &profile_scope()), &own));
-    assert!(same(&one_press(&memory, &profile_scope()), &lists));
+    // What is built then is what counts.
     let newer = built(&memory, &profile_scope(), 900);
     end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f6");
     assert!(same(&one_press(&memory, &profile_scope()), &newer));
@@ -437,7 +442,7 @@ fn an_undo_elsewhere_never_drops_what_was_built_since() {
 }
 
 #[test]
-fn a_built_one_of_the_defaults_is_kept_the_same_way() {
+fn a_built_one_of_the_defaults_stays_as_it_is() {
     let memory = with_profile();
     let own = built(&memory, &Scope::Defaults, 700);
     for n in 0..7 {
@@ -445,9 +450,8 @@ fn a_built_one_of_the_defaults_is_kept_the_same_way() {
         end_in_the_list(&memory, &Scope::Defaults, &id, "f9");
         end_gone(&memory, &Scope::Defaults, &id);
     }
-    let now = workflow_in(&memory, &Scope::Defaults);
-    assert!(!same(&now, &own));
-    assert!(same(&one_press(&memory, &Scope::Defaults), &own));
+    // An end that comes and goes leaves what is drawn as it was.
+    assert!(same(&workflow_in(&memory, &Scope::Defaults), &own));
 }
 
 #[test]

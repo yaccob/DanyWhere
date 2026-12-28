@@ -237,18 +237,25 @@ fn one_end_otherwise(switch: bool) -> MemoryFile {
 }
 
 #[test]
-fn one_end_s_check_never_switches_the_others_on_when_the_lists_make_the_workflow_anew() {
+fn one_end_s_check_never_switches_the_others_on_by_another_mode_or_a_workflow_made_anew() {
     for switch in [false, true] {
-        // Another mode.
+        // Another mode, which goes into what is drawn, and back.
         let memory = one_end_otherwise(switch);
-        for mode in [PostProcessMode::WithInstructionKey, PostProcessMode::Never] {
+        let drawn = running(&memory, DEFAULT_PROFILE_ID);
+        let then = layer(&read(&memory), DEFAULT_PROFILE_ID).post_process_mode;
+        for mode in [PostProcessMode::Always, then] {
             set_mode(&memory, mode);
             settled(&memory);
             for id in [DEFAULT_PROFILE_ID, FOLLOWS] {
-                assert!(note(&read(&memory), id).lossless);
-                assert_eq!(checking_ends(&running(&memory, id)), 0, "{switch} {id}");
+                let now = running(&memory, id);
+                assert!(!note(&read(&memory), id).lossless);
+                assert!(
+                    checking_ends(&now) <= checking_ends(&drawn),
+                    "{switch} {id}"
+                );
             }
         }
+        assert_eq!(bare(&running(&memory, DEFAULT_PROFILE_ID)), bare(&drawn));
         // The starting picture, after that and at once.
         start_anew(&memory, DEFAULT_PROFILE_ID);
         assert_eq!(checking_ends(&running(&memory, DEFAULT_PROFILE_ID)), 0);
@@ -262,7 +269,8 @@ fn one_end_s_check_never_switches_the_others_on_when_the_lists_make_the_workflow
         // (on Linux a start shortcut needs an end on its keys,
         // `start_keys::still_starts`).
         let memory = one_end_otherwise(switch);
-        crate::settings::update(&memory, |settings| {
+        let before = running(&memory, DEFAULT_PROFILE_ID);
+        let refused = crate::settings::update(&memory, |settings| {
             let defaults = settings.default_values.as_ref().unwrap();
             let mut starts = defaults.start_keys.clone();
             let mut start = starts[0].clone();
@@ -283,10 +291,11 @@ fn one_end_s_check_never_switches_the_others_on_when_the_lists_make_the_workflow
                 ],
             )
         })
-        .unwrap();
+        .unwrap_err();
+        // Where that start leads only the drawing says.
+        assert!(refused.starts_with(STAYS), "{refused}");
         settled(&memory);
-        assert!(note(&read(&memory), DEFAULT_PROFILE_ID).lossless);
-        assert_eq!(checking_ends(&running(&memory, DEFAULT_PROFILE_ID)), 0);
+        assert_eq!(running(&memory, DEFAULT_PROFILE_ID), before);
         // A template.
         let memory = one_end_otherwise(switch);
         let before = running(&memory, DEFAULT_PROFILE_ID);

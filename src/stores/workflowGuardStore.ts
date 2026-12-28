@@ -5,6 +5,9 @@
 // (`get_workflows_replaced_by`), and which profiles follow the defaults'
 // workflow from then on, since the change takes the last thing that made
 // theirs their own, with what else changes there: and nothing is changed before the answer.
+// A change that goes into a changed workflow replaces nothing and isn't asked
+// about; one that can't be said there isn't made, and a notice says where it
+// is made instead.
 // One place for every such change; the dialog is
 // `components/shared/WorkflowGuard.tsx`.
 import { create } from "zustand";
@@ -19,6 +22,7 @@ import {
 import { saving } from "@/lib/fieldSaves";
 import { draftsChanged, holdDrafts } from "@/lib/heldDrafts";
 import { OWN_WORKFLOW } from "@/lib/profileFields";
+import { holdsText, staysText } from "@/lib/workflowStays";
 import { notify } from "./noticeStore";
 
 /** The profile values a workflow is made from, the switch of the names'
@@ -49,7 +53,8 @@ interface Asked {
 interface WorkflowGuardState {
   /** The question on the screen now. */
   asked: Asked | null;
-  /** The last change made after the question, with what takes it back. */
+  /** The last change made after the question, or that went into a changed
+   * workflow, with what takes it back. */
   replaced: { planned: PlannedChange[]; undo: JsonValue } | null;
 }
 
@@ -83,6 +88,20 @@ const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
 export const asksAbout = ({ layers, follows }: ReplacedWorkflows) =>
   layers.length > 0 || follows.length > 0;
 
+/** Whether the undo of a change has to bring back what `replaced` names:
+ * what was asked about, and the changed workflows the change went into, with
+ * the profiles that hold their lists as their own because of it. */
+export const bringsBack = (replaced: ReplacedWorkflows) =>
+  asksAbout(replaced) ||
+  (replaced.carried?.length ?? 0) > 0 ||
+  (replaced.holds?.length ?? 0) > 0;
+
+/** Says which profiles keep what they had after a change of the defaults. */
+export const sayWhoHolds = ({ holds = [] }: ReplacedWorkflows) => {
+  if (holds.length > 0)
+    notify({ cause: "person", title: holdsText(holds), level: "warning" });
+};
+
 /** Asks where `planned` replaces a changed workflow or takes a profile's
  * own from it. `null`: not to be made; else what it replaces (nothing where
  * nothing was asked, `asksAbout`). A field left at
@@ -105,6 +124,14 @@ export const askBeforeReplacing = async (
       });
       return null;
     }
+    if (replaced.blocked?.length) {
+      notify({
+        cause: "person",
+        ...staysText(replaced.blocked),
+        level: "warning",
+      });
+      return null;
+    }
     // A yes is to what was named: another window may have changed the
     // settings while the question stood.
     const named = JSON.stringify([replaced.layers, replaced.follows]);
@@ -123,7 +150,8 @@ export const guardWorkflows = async (
   const replaced = await askBeforeReplacing(planned);
   if (replaced === null) return false;
   const made = await make();
-  if (made && asksAbout(replaced))
+  if (made && bringsBack(replaced))
     useWorkflowGuard.setState({ replaced: { planned, undo: replaced.undo } });
+  if (made) sayWhoHolds(replaced);
   return made;
 };

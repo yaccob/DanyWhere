@@ -4,7 +4,9 @@ import { OneOf } from "./OneOf";
 import type { Message } from "./useWorkflowChanges";
 
 /** What came of the last change, and that the diagram is still being
- * drawn; `onOneLine` above the diagram, which a second one would move. */
+ * drawn; `onOneLine` above the diagram, which a second one would move: what
+ * is too long is cut off, but never the message's `end`, for which what
+ * stands before it makes room. */
 export const Said: React.FC<{
   message: Message | null;
   drawing: boolean;
@@ -14,14 +16,32 @@ export const Said: React.FC<{
   const text = [message?.text, drawing && t("settings.workflow.drawing.busy")]
     .filter(Boolean)
     .join(" ");
+  const end = onOneLine ? message?.end : undefined;
+  const colour = message?.refused ? "text-error" : "text-ink-2";
+  if (end !== undefined) {
+    const list = message!.text.slice(0, -end.length);
+    return (
+      <p
+        role="status"
+        data-testid="workflow-message"
+        title={text}
+        className={`flex text-sm ${colour}`}
+      >
+        {list && (
+          <span className="min-w-0 truncate whitespace-pre">{list}</span>
+        )}
+        <span className="max-w-full shrink-0">
+          {end + text.slice(message!.text.length)}
+        </span>
+      </p>
+    );
+  }
   return (
     <p
       role="status"
       data-testid="workflow-message"
       title={onOneLine ? text : undefined}
-      className={`text-sm ${onOneLine ? "truncate " : ""}${
-        message?.refused ? "text-error" : "text-ink-2"
-      }`}
+      className={`text-sm ${onOneLine ? "truncate " : ""}${colour}`}
     >
       {text}
     </p>

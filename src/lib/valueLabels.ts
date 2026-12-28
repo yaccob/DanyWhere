@@ -9,6 +9,7 @@
  * gives it the translations and what the app knows (models, providers,
  * prompts, the defaults).
  */
+import { modelOf, staysHere } from "@/lib/modelChoice";
 import type { EndKey } from "../bindings";
 import { deviceLabel, isUsualMicrophone, providerName } from "./displayNames";
 import { endKeyName } from "./endKeys";
@@ -298,7 +299,10 @@ export const valueLabel = (
     return t("settings.profileView.value.noModel");
   }
   if (field === "selected_model" && typeof value === "string" && value) {
-    return ctx.models?.find((m) => m.id === value)?.name ?? value;
+    // DanyWhere: a choice for this computer says so (`lib/modelChoice`).
+    const model = modelOf(value);
+    const name = ctx.models?.find((m) => m.id === model)?.name ?? model;
+    return staysHere(value) ? t("tray.modelHere", { model: name }) : name;
   }
   // The channel list counts from 1; no channel averages them all (the
   // registry's empty option).

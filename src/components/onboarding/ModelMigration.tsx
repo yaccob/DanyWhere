@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { forHere } from "@/lib/modelChoice";
 import { notify } from "@/stores/noticeStore";
 import type { RetiredModel } from "@/bindings";
 import { Button } from "../ui/Button";
@@ -224,9 +225,11 @@ const ModelMigration: React.FC<ModelMigrationProps> = ({
         continue;
       }
       finalizing.current.add(retiredId);
-      const replacementId = p.replacement.id;
+      // DanyWhere: the old format ran on this computer alone, and so does
+      // what takes its place (`lib/modelChoice`).
+      const replacement = forHere(p.replacement);
       (async () => {
-        if (retiredId === targetId && !(await selectModel(replacementId))) {
+        if (retiredId === targetId && !(await selectModel(replacement))) {
           notify({
             cause: { app: "SettingsNotChanged" },
             title: t("onboarding.errors.selectModel"),
