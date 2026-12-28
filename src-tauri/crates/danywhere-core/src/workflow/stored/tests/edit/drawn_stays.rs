@@ -453,7 +453,7 @@ fn back_and_as_it_was(
         for exit in &now.workflow.exits {
             if matches!(now.origins.get(&exit.id), Some(Origin::Ends(_))) {
                 let does = post_processes(exit);
-                assert!(*mode != Always || does, "{} doesn't", exit.id);
+                assert!(*mode != Always || does, "{exit:?} doesn't");
                 assert!(*mode != Never || !does, "{} does", exit.id);
             }
         }
@@ -489,13 +489,13 @@ fn a_change_of_the_diagram_between_two_choices_loses_nothing_drawn_before() {
     draw_post_processing(&memory, D);
     let before = runs_drawn(&memory, D);
     set_mode(&memory, D, Always).unwrap();
-    let renamed = |to: &str| Edit::RenameKey {
-        from: "f9".to_string(),
+    let renamed = |from: &str, to: &str| Edit::RenameKey {
+        from: from.to_string(),
         to: to.to_string(),
     };
-    change_stored(&memory, D, renamed("f11"));
+    change_stored(&memory, D, renamed("f9", "f11"));
     set_mode(&memory, D, Never).unwrap();
-    change_stored(&memory, D, renamed("f9"));
+    change_stored(&memory, D, renamed("f11", "f9"));
     set_mode(&memory, D, WithInstructionKey).unwrap();
     let told = differs(&before, &runs_drawn(&memory, D));
     assert!(told.changed.is_empty() && told.added.is_empty() && told.removed.is_empty());

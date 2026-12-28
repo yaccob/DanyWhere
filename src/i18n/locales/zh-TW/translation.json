@@ -3445,6 +3445,13 @@
         "ask": "此變更會取代你自己變更過的工作流程，你在其中所做的變更將會遺失。受影響的有：",
         "yes": "取代"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "要遵循基本設定的工作流程嗎？",
         "ask": "此變更會移除讓設定檔「{{profile}}」擁有自己工作流程的最後一項。之後它將遵循基本設定的工作流程，以下內容將來自那裡：",

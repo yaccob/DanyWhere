@@ -396,7 +396,7 @@ pub fn make_usable(settings: &mut AppSettings) -> Result<(), String> {
 }
 
 /// [`make_usable`] where nobody is there to ask: the defaults keep their
-/// mode where another one would replace a workflow a person changed
+/// mode where a workflow a person changed can't take another one
 /// (`workflow::stored::replaced_by`).
 pub fn make_usable_unasked(settings: &mut AppSettings) -> Result<(), String> {
     let platform = settings::system_platform();

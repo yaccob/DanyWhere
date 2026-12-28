@@ -691,9 +691,10 @@ pub type Generation = (u64, u64);
 ///
 /// DanyWhere: then every layer's workflow is brought in line with its
 /// lists, which the change may have changed (`workflow::stored::settle`),
-/// and kept beside the settings; one a person changed stays where the
-/// lists do what they did in `before`, the settings before the change
-/// (`workflow::stored::keep_changed`).
+/// and kept beside the settings; one a person changed stays and takes what
+/// the lists say otherwise than in `before`, the settings before the change
+/// (`workflow::stored::keep_changed`; a change it can't take was refused
+/// before, `workflow::stored::refusal`).
 ///
 /// The workflows kept for the profiles the change deleted go with them; a
 /// layer the settings lost otherwise (a file set aside) stays.
@@ -874,7 +875,12 @@ fn update_through(
             // A choice of the server's post-processing belongs to the server
             // it was made on.
             crate::server_post_process_choice::follow_server(before, settings);
-            Ok(())
+            // What can't be said in a workflow the person drew isn't made:
+            // the lists never make such a one anew.
+            match crate::workflow::stored::refusal(before, settings, system_platform()) {
+                Some(code) => Err(code),
+                None => Ok(()),
+            }
         },
     )?;
     // The lock is let go: whoever hears it may read and change them.

@@ -15,7 +15,7 @@ use crate::post_process_setup::SetupChoice;
 use crate::profile_layers::taken_back::{self, TakenValues};
 use crate::profile_layers::{self, Scope};
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::settings::AppSettings;
+use crate::settings::{AppSettings, PostProcessMode};
 
 /// One planned change, by the command that makes it.
 #[derive(Debug, Clone, Deserialize, Type)]
@@ -162,7 +162,7 @@ impl PlannedChange {
 }
 
 /// The layers whose workflow a person changed and the changes `planned`,
-/// made one after the other, replace, and the profiles that follow the
+/// made one after the other, replace, or which can't take them, and the profiles that follow the
 /// defaults' with them, but for the one a change of a
 /// workflow is about itself; `kept` are the workflows kept beside the
 /// settings, which hold a previous state.
@@ -185,4 +185,25 @@ pub fn replaced_by(
     replaced.layers.retain(|layer| !meant(layer));
     replaced.follows.retain(|follows| !meant(&follows.profile));
     replaced
+}
+
+/// The choices when a dictation is post-processed that the workflow of
+/// `scope` can't take, since a person changed it in a way they don't fit
+/// into (`stored::refusal`): the page doesn't offer them and says where it is
+/// changed instead. None where it is what the lists make.
+pub fn modes_not_fitting(
+    settings: &AppSettings,
+    scope: &Scope,
+    platform: KeyPlatform,
+) -> Vec<PostProcessMode> {
+    use PostProcessMode::{Always, Never, WithInstructionKey};
+    let fits = |mode: &PostProcessMode| {
+        let mut next = settings.clone();
+        let value = serde_json::to_value(mode).unwrap_or(Value::Null);
+        // One refused otherwise says so itself.
+        profile_layers::set_value(&mut next, scope, "post_process_mode", value).is_err()
+            || stored::refusal(settings, &next, platform).is_none()
+    };
+    let choices = [Never, WithInstructionKey, Always];
+    choices.into_iter().filter(|mode| !fits(mode)).collect()
 }

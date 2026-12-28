@@ -3445,6 +3445,13 @@
         "ask": "Thay đổi này thay thế một quy trình do chính bạn đã sửa, và các chỉnh sửa của bạn trong đó sẽ mất. Áp dụng cho:",
         "yes": "Thay thế"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "Theo quy trình của cài đặt cơ bản?",
         "ask": "Thay đổi này lấy đi thứ cuối cùng khiến hồ sơ “{{profile}}” có quy trình riêng. Sau đó hồ sơ theo quy trình của cài đặt cơ bản, và những điều sau đến từ đó:",

@@ -1,8 +1,7 @@
 //! A workflow a person changed in the diagram, which the lists can't say,
 //! and then a change of the lists beside it: one that leaves what the lists
-//! do leaves the workflow; any other makes it anew, keeps the changed one
-//! to restore, and is one the window asks about first
-//! (`workflow::planned`).
+//! do leaves the workflow; any other goes into it (`drawn_stays` says what
+//! of each), and the window hears of it (`workflow::planned`).
 
 use super::*;
 use crate::settings::PostProcessMode;
@@ -83,18 +82,25 @@ fn stays_after(id: &str, then: impl Fn(&mut AppSettings) -> Result<(), String>) 
     assert_eq!(earlier_of(&memory, id), None, "nothing was replaced");
 }
 
-/// Makes `then` beside the changed workflow of the defaults: the lists make
-/// it anew, and the changed one is kept to restore.
-fn made_anew_after(then: impl Fn(&mut AppSettings) -> Result<(), String>) {
+/// Makes `then` beside the changed workflow of the defaults: it goes into
+/// that, which stays the person's.
+fn goes_into_it_after(then: impl Fn(&mut AppSettings) -> Result<(), String>) {
     let memory = changed_in(DEFAULT_PROFILE_ID);
-    let changed = of_layer(&crate::settings::load(&memory), DEFAULT_PROFILE_ID)
-        .cloned()
-        .unwrap();
+    let before = crate::settings::load(&memory);
     crate::settings::update(&memory, |settings| then(settings)).expect("setup: refused");
     let after = crate::settings::load(&memory);
-    assert!(note(&after, DEFAULT_PROFILE_ID).lossless);
-    assert_eq!(exits_on_f5(&after, DEFAULT_PROFILE_ID), 0);
-    assert_eq!(earlier_of(&memory, DEFAULT_PROFILE_ID), Some(changed));
+    let (_, source) = what_runs(&after, DEFAULT_PROFILE_ID);
+    assert_eq!(source, Source::Stored);
+    assert!(!note(&after, DEFAULT_PROFILE_ID).lossless);
+    assert_ne!(
+        of_layer(&after, DEFAULT_PROFILE_ID),
+        of_layer(&before, DEFAULT_PROFILE_ID)
+    );
+    assert_eq!(
+        exits_on_f5(&after, DEFAULT_PROFILE_ID),
+        exits_on_f5(&before, DEFAULT_PROFILE_ID)
+    );
+    assert_eq!(earlier_of(&memory, DEFAULT_PROFILE_ID), None);
 }
 
 /// The end `entry` of layer `id` named by hand, as the box's field "Name"
@@ -156,8 +162,8 @@ fn the_order_of_the_ends_changed_leaves_the_changed_workflow() {
 }
 
 #[test]
-fn an_end_added_to_the_list_makes_the_changed_workflow_anew_and_keeps_it_to_restore() {
-    made_anew_after(|settings| {
+fn an_end_added_to_the_list_goes_into_the_changed_workflow() {
+    goes_into_it_after(|settings| {
         set_ends(settings, |ends| {
             let mut third = ends[0].clone();
             third.id = "end_1795307930036".to_string();
@@ -169,8 +175,8 @@ fn an_end_added_to_the_list_makes_the_changed_workflow_anew_and_keeps_it_to_rest
 }
 
 #[test]
-fn an_end_taken_from_the_list_makes_the_changed_workflow_anew_and_keeps_it_to_restore() {
-    made_anew_after(|settings| set_ends(settings, |ends| ends.retain(|end| end.id != SECOND)));
+fn an_end_taken_from_the_list_goes_from_the_changed_workflow() {
+    goes_into_it_after(|settings| set_ends(settings, |ends| ends.retain(|end| end.id != SECOND)));
 }
 
 /// Another mode than the one layer `id` has, which allows post-processing
@@ -191,8 +197,8 @@ fn mode_set(id: &str, mode: PostProcessMode) -> PlannedChange {
 }
 
 #[test]
-fn another_mode_makes_the_changed_workflow_anew_and_keeps_it_to_restore() {
-    made_anew_after(|settings| {
+fn another_mode_goes_into_the_changed_workflow() {
+    goes_into_it_after(|settings| {
         let mode = other_mode(settings, DEFAULT_PROFILE_ID);
         crate::profile_layers::set_value(
             settings,
@@ -269,15 +275,18 @@ fn a_combination_renamed_to_one_a_changed_workflow_has_leaves_that_workflow() {
 
 // ---- what the window asks before --------------------------------------------
 
+/// The layers whose changed workflow the change goes into, where it neither
+/// replaces one nor is refused.
 fn layers_of(replaced: &ReplacedWorkflows) -> Vec<&str> {
-    replaced.layers.iter().map(String::as_str).collect()
+    assert!(replaced.is_empty(), "{replaced:?}");
+    replaced.carried.iter().map(String::as_str).collect()
 }
 
-/// A planned change replaces what it then replaces, layer by layer: the
+/// A planned change goes into what it then goes into, layer by layer: the
 /// defaults' and that of a profile that follows their lists; a name and a
-/// layer without a changed workflow replace nothing.
+/// layer without a changed workflow say nothing.
 #[test]
-fn a_planned_change_names_each_layer_whose_changed_workflow_it_replaces() {
+fn a_planned_change_names_each_layer_whose_changed_workflow_it_goes_into() {
     let of = |id: &str, planned: PlannedChange| {
         let settings = crate::settings::load(&changed_in(id));
         replaced_by(&settings, None, &[planned], platform())
@@ -285,11 +294,13 @@ fn a_planned_change_names_each_layer_whose_changed_workflow_it_replaces() {
     let settings = crate::settings::load(&with_a_second_end());
     let mode = other_mode(&settings, DEFAULT_PROFILE_ID);
     let default = DEFAULT_PROFILE_ID;
-    assert!(
-        replaced_by(&settings, None, &[mode_set(default, mode)], platform())
-            .layers
-            .is_empty()
-    );
+    assert!(layers_of(&replaced_by(
+        &settings,
+        None,
+        &[mode_set(default, mode)],
+        platform()
+    ))
+    .is_empty());
     assert_eq!(layers_of(&of(default, mode_set(default, mode))), [default]);
     assert_eq!(layers_of(&of(FOLLOWS, mode_set(default, mode))), [FOLLOWS]);
     assert_eq!(layers_of(&of(FOLLOWS, mode_set(FOLLOWS, mode))), [FOLLOWS]);
@@ -306,16 +317,16 @@ fn a_planned_change_names_each_layer_whose_changed_workflow_it_replaces() {
             entry: serde_json::to_value(end).unwrap(),
         }
     };
-    assert!(of(default, named(default)).layers.is_empty());
-    assert!(of(FOLLOWS, named(FOLLOWS)).layers.is_empty());
-    assert!(of(FOLLOWS, named(default)).layers.is_empty());
-    assert!(of(default, named(FOLLOWS)).layers.is_empty());
+    assert!(layers_of(&of(default, named(default))).is_empty());
+    assert!(layers_of(&of(FOLLOWS, named(FOLLOWS))).is_empty());
+    assert!(layers_of(&of(FOLLOWS, named(default))).is_empty());
+    assert!(layers_of(&of(default, named(FOLLOWS))).is_empty());
 }
 
 /// The page asks about its own layer's starting picture itself; a profile's
-/// changed workflow that goes with the defaults' is named to it.
+/// changed workflow takes along what the defaults say then.
 #[test]
-fn the_defaults_starting_picture_names_a_profile_whose_changed_workflow_goes_with_it() {
+fn the_defaults_starting_picture_names_a_profile_whose_changed_workflow_takes_it() {
     let start_over = || PlannedChange::StartOver {
         scope: Scope::Defaults,
     };
@@ -323,21 +334,18 @@ fn the_defaults_starting_picture_names_a_profile_whose_changed_workflow_goes_wit
     let replaced = replaced_by(&settings, None, &[start_over()], platform());
     assert_eq!(layers_of(&replaced), [FOLLOWS]);
     let settings = crate::settings::load(&changed_in(DEFAULT_PROFILE_ID));
-    assert!(replaced_by(&settings, None, &[start_over()], platform())
-        .layers
-        .is_empty());
+    let replaced = replaced_by(&settings, None, &[start_over()], platform());
+    assert!(layers_of(&replaced).is_empty());
 }
 
-/// What the starting picture makes anew in a profile stays restorable.
+/// The starting picture of the defaults makes nothing anew in a profile.
 #[test]
-fn the_defaults_starting_picture_keeps_a_coupled_profile_s_changed_workflow_to_restore() {
+fn the_defaults_starting_picture_leaves_a_coupled_profile_s_changed_workflow() {
     let factory = three_profiles_before().default_values.unwrap();
     // The defaults' second end is the profile's too, until the starting
     // picture takes it away.
     let memory = changed_in(WORK);
-    let own = layer(&crate::settings::load(&memory), WORK)
-        .workflow
-        .unwrap();
+    let own = exits_on_f5(&crate::settings::load(&memory), WORK);
     let has_it = |settings: &AppSettings| {
         let ends = layer(settings, WORK).end_keys;
         ends.iter().any(|end| end.id == SECOND)
@@ -349,14 +357,16 @@ fn the_defaults_starting_picture_keeps_a_coupled_profile_s_changed_workflow_to_r
     .unwrap();
     let settings = crate::settings::load(&memory);
     assert!(!has_it(&settings));
-    assert!(note(&settings, WORK).lossless);
-    assert_eq!(earlier_of(&memory, WORK), Some(own));
+    assert!(!note(&settings, WORK).lossless);
+    assert_eq!(what_runs(&settings, WORK).1, Source::Stored);
+    assert_eq!(exits_on_f5(&settings, WORK), own);
+    assert_eq!(earlier_of(&memory, WORK), None);
 }
 
 /// Taking an end away in the defaults' diagram takes it from the lists a
 /// profile's changed workflow stands beside.
 #[test]
-fn an_end_removed_in_the_defaults_diagram_names_a_profile_whose_changed_workflow_goes() {
+fn an_end_removed_in_the_defaults_diagram_names_a_profile_whose_changed_workflow_takes_it() {
     let settings = crate::settings::load(&changed_in(FOLLOWS));
     let edits = exits_on(&settings, DEFAULT_PROFILE_ID, "f6")
         .into_iter()
@@ -371,10 +381,10 @@ fn an_end_removed_in_the_defaults_diagram_names_a_profile_whose_changed_workflow
     assert_eq!(layers_of(&replaced), [FOLLOWS]);
 }
 
-/// Values reset in a profile: its mode takes its changed workflow along
+/// Values reset in a profile: its mode goes into its changed workflow
 /// where the defaults' is another, and a value beside the workflow doesn't.
 #[test]
-fn a_reset_in_a_profile_names_it_only_where_its_changed_workflow_goes() {
+fn a_reset_in_a_profile_names_it_only_where_its_changed_workflow_takes_it() {
     let memory = with_a_second_end();
     let settings = crate::settings::load(&memory);
     let mode = other_mode(&settings, FOLLOWS);
@@ -402,14 +412,14 @@ fn a_reset_in_a_profile_names_it_only_where_its_changed_workflow_goes() {
         replaced_by(&settings, None, &[planned], platform())
     };
     assert_eq!(layers_of(&reset(&["post_process_mode"])), [FOLLOWS]);
-    assert!(reset(&["paste_method"]).layers.is_empty());
+    assert!(layers_of(&reset(&["paste_method"])).is_empty());
 }
 
-/// What a replacement hands out brings the changed workflow and the mode
+/// What a planned change hands out brings the changed workflow and the mode
 /// back, in the layer the mode was switched in and in a profile whose
-/// changed workflow went with the defaults'.
+/// changed workflow followed the defaults'.
 #[test]
-fn a_replaced_workflow_comes_back_with_the_mode_it_stood_beside() {
+fn a_changed_workflow_comes_back_with_the_mode_it_stood_beside() {
     let default = DEFAULT_PROFILE_ID;
     for (id, switched) in [(default, default), (FOLLOWS, FOLLOWS), (FOLLOWS, default)] {
         let memory = changed_in(id);
@@ -422,7 +432,10 @@ fn a_replaced_workflow_comes_back_with_the_mode_it_stood_beside() {
             crate::profile_layers::set_value(settings, &scope, "post_process_mode", mode)
         })
         .unwrap();
-        assert_eq!(exits_on_f5(&crate::settings::load(&memory), id), 0);
+        assert_ne!(
+            of_layer(&crate::settings::load(&memory), id),
+            of_layer(&before, id)
+        );
         crate::settings::update(&memory, |settings| {
             crate::workflow::page::undo_template(settings, &replaced.undo)
         })
@@ -454,11 +467,11 @@ fn a_mode_held_in_a_profile_that_follows_a_changed_workflow_keeps_it_there() {
     assert_eq!(exits_on_f5(&after, FOLLOWS), exits_on_f5(&before, FOLLOWS));
 }
 
-/// Post-processing set up without anybody to ask leaves defaults that
-/// never post-process as they are where another mode would replace their
-/// changed workflow.
+/// Post-processing set up without anybody to ask has defaults that never
+/// post-process do so on request, also beside a changed workflow, which
+/// stays.
 #[test]
-fn a_setup_nobody_asked_for_leaves_a_changed_workflow_and_its_mode() {
+fn a_setup_nobody_asked_for_leaves_a_changed_workflow() {
     let memory = with_a_second_end();
     crate::settings::update(&memory, |settings| {
         let never = serde_json::to_value(PostProcessMode::Never).unwrap();
@@ -482,8 +495,17 @@ fn a_setup_nobody_asked_for_leaves_a_changed_workflow_and_its_mode() {
         crate::post_process_setup::make_usable_unasked(&mut settings).unwrap();
         layer(&settings, DEFAULT_PROFILE_ID).post_process_mode
     };
-    assert_eq!(mode_after(&changed), PostProcessMode::Never);
+    assert_eq!(mode_after(&changed), PostProcessMode::WithInstructionKey);
     assert_eq!(mode_after(&unchanged), PostProcessMode::WithInstructionKey);
+    crate::settings::update(&memory, |settings| {
+        crate::post_process_setup::make_usable_unasked(settings)
+    })
+    .unwrap();
+    let after = crate::settings::load(&memory);
+    let bare = |settings: &AppSettings| {
+        crate::workflow::edit::bare(&workflow_of(&layer(settings, DEFAULT_PROFILE_ID)))
+    };
+    assert_eq!(bare(&after), bare(&changed));
     let set_up = replaced_by(
         &changed,
         None,
@@ -494,7 +516,7 @@ fn a_setup_nobody_asked_for_leaves_a_changed_workflow_and_its_mode() {
 }
 
 #[test]
-fn a_key_taken_away_names_the_changed_workflow_it_replaces_where_it_stays_ready() {
+fn a_key_taken_away_names_the_changed_workflow_it_goes_into_where_it_stays_ready() {
     use crate::post_process_setup::SetupChoice;
     // The defaults never post-process, and their workflow was changed.
     let memory = with_a_second_end();
@@ -534,7 +556,7 @@ fn a_key_taken_away_names_the_changed_workflow_it_replaces_where_it_stays_ready(
     // A server of one's own needs no key: post-processing is ready without
     // it, and the defaults would do it on request from then on.
     assert_eq!(layers_of(&taking_away("custom")), [DEFAULT_PROFILE_ID]);
-    // One that needs its key isn't ready then: nothing is replaced.
+    // One that needs its key isn't ready then: nothing changes there.
     assert!(layers_of(&taking_away("openai")).is_empty());
 }
 

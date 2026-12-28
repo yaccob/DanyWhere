@@ -3445,6 +3445,13 @@
         "ask": "Diese Änderung ersetzt einen Workflow, den du selbst geändert hast, und deine Änderungen daran gehen verloren. Betroffen:",
         "yes": "Ersetzen"
       },
+      "stays": {
+        "title": "Ändere das im Workflow",
+        "detail": "Diese Änderung passt nicht in einen Workflow, den du selbst geändert hast. Deshalb wurde nichts geändert. Ändere es dort, in dem Kasten, um den es geht. Betroffen: {{layers}}.",
+        "never": "„Nie“ geht hier nicht: Der Workflow, den du geändert hast, geht zu einer gesprochenen Anweisung weiter, und die gibt es bei „Nie“ nicht. Nimm zuerst diese Kästen im Workflow weg.",
+        "modes": "Nicht möglich mit dem Workflow, den du geändert hast: {{modes}}. Stell es stattdessen im Workflow ein, mit dem Schritt „nachbearbeiten“ in den Kästen deiner Tasten.",
+        "holds": "Unverändert, weil die Änderung nicht in den eigenen Workflow passt: {{profiles}}. Die Tasten und die Wahl, wann nachbearbeitet wird, bleiben dort, wie sie waren."
+      },
       "followsNow": {
         "title": "Dem Workflow der Grundeinstellungen folgen?",
         "ask": "Diese Änderung nimmt dem Profil „{{profile}}“ das Letzte, wodurch es einen eigenen Workflow hat. Danach folgt es dem Workflow der Grundeinstellungen, und von dort kommt dann:",

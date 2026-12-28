@@ -1045,7 +1045,8 @@ fn with_workflow(
         Ok(workflow) => workflow,
         Err(_) => return Err(Refused::new("previous-of-a-newer-version")),
     };
-    if whole(&bare(&workflow)) == whole(&bare(&made.workflow)) {
+    let more = super::told_by_lists::remembers(&workflow);
+    if !more && whole(&bare(&workflow)) == whole(&bare(&made.workflow)) {
         put_as_lists_say(&mut settings, id, &made, &making)?;
         return Ok(settings);
     }

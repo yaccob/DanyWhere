@@ -379,6 +379,24 @@ pub fn get_workflows_replaced_by(
     )
 }
 
+/// DanyWhere: the choices when a dictation is post-processed that a workflow
+/// the person changed can't take, in the defaults or a profile
+/// (`danywhere_core::workflow::planned::modes_not_fitting`). Async and on a
+/// thread for blocking work, as [`get_workflow_view`].
+#[tauri::command]
+#[specta::specta]
+pub async fn get_post_process_modes_not_fitting(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+) -> Result<Vec<danywhere_core::settings::PostProcessMode>, String> {
+    let settings = crate::settings_store::get_settings(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        danywhere_core::workflow::planned::modes_not_fitting(&settings, &scope, system_platform())
+    })
+    .await
+    .map_err(|error| format!("the choices weren't worked out: {error}"))
+}
+
 /// After a change of a workflow: what the values in use need, the
 /// shortcuts of the workflow that runs registered, the windows told.
 fn workflow_changed(

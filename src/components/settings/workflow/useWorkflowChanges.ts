@@ -29,7 +29,8 @@ import { forgetDrafts } from "@/stores/scopedDraftStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import {
   askBeforeReplacing,
-  asksAbout,
+  bringsBack,
+  sayWhoHolds,
   useWorkflowGuard,
 } from "@/stores/workflowGuardStore";
 import type { Renamed } from "./followPicture";
@@ -255,12 +256,13 @@ export const useWorkflowChanges = ({
         // What was begun since is taken back too.
         if (from === "undo") forgetDrafts(of, "workflow", NEW_EXIT_DRAFTS);
         readAgain();
+        sayWhoHolds(beside);
         if (layer.current !== scopeKey) return true;
         const { told, undo } = answer.data;
         if (from !== "undo" && undo != null)
           setUndos((before) => [
             ...before,
-            asksAbout(beside)
+            bringsBack(beside)
               ? { replaced: beside.undo }
               : {
                   edit: undo,
@@ -323,8 +325,8 @@ export const useWorkflowChanges = ({
       if (done) setUndos((before) => before.filter((one) => one !== last));
     });
   // A change beside the diagram, when a dictation is post-processed, that
-  // replaced this layer's changed workflow after the question: undo brings
-  // the workflow back with the choice before.
+  // went into this layer's changed workflow, or replaced it after the
+  // question: undo brings the workflow back with the choice before.
   const latestReplaced = useRef(() => {});
   latestReplaced.current = () => {
     close();
@@ -387,8 +389,9 @@ export const useWorkflowChanges = ({
         return false;
       }
       replaced();
+      sayWhoHolds(beside);
       if (layer.current !== scopeKey) return true;
-      const undone = asksAbout(beside) ? beside.undo : answer.data;
+      const undone = bringsBack(beside) ? beside.undo : answer.data;
       setUndos((before) => [...before, { replaced: undone }]);
       close();
       toRest();
@@ -449,13 +452,15 @@ export const useWorkflowChanges = ({
   };
   const startOver = async (): Promise<boolean> => {
     const of: Scope = JSON.parse(scopeKey);
-    if (!(await askBeside(of, { kind: "start_over", scope: of }))) return false;
+    const beside = await askBeside(of, { kind: "start_over", scope: of });
+    if (beside === null) return false;
     try {
       const answer = await commands.startWorkflowOver(of);
       if (answer.status === "error") {
         say(refusalSentence(answer.error, t, of.kind === "defaults"), true);
         return false;
       }
+      sayWhoHolds(beside);
       setUndos(() => []);
       close();
       say(t("settings.workflow.edit.told.startedOver"), false);
