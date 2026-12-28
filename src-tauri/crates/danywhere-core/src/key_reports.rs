@@ -34,7 +34,8 @@
 //!   with the release ([`AT_ONCE_MS`]), a repeat of the key held on without
 //!   its modifier. The event carries the moment the key really went up. A key
 //!   held back is reported by the library that judged it: its release doesn't
-//!   wait.
+//!   wait, but for one that ends an instruction
+//!   ([`KeyReports::waits_though_held_back`]).
 //! - **A repeat is no event** (`repeat`), marked or not. Only a press the
 //!   caller knows to be none ([`Repeat::No`]) says that the release before it
 //!   was lost, and [`LostRelease`] says what follows. Where nothing says
@@ -230,6 +231,8 @@ pub struct KeyReports {
     lost_release: LostRelease,
     /// [`Self::notices_lost_releases`].
     notices: bool,
+    /// [`Self::waits_though_held_back`].
+    waits_though_held_back: bool,
     /// What the releases of the keys down wait for in the state the workflow
     /// is in. Until somebody says it, each waits [`GRACE_MS`] or for the press
     /// of another key.
@@ -347,6 +350,7 @@ impl KeyReports {
         Self {
             lost_release,
             notices: false,
+            waits_though_held_back: false,
             waits: None,
             waiting: VecDeque::new(),
             down: Vec::new(),
@@ -371,6 +375,13 @@ impl KeyReports {
     /// key that is held.
     pub fn notices_lost_releases(&mut self, notices: bool) {
         self.notices = notices;
+    }
+
+    /// Whether the release of a key the library holds back waits as any other
+    /// where it ends the recording: while the instruction is recorded, which
+    /// other keys go on with. Else that library's word counts at once.
+    pub fn waits_though_held_back(&mut self, waits: bool) {
+        self.waits_though_held_back = waits;
     }
 
     /// Whether a press at `at_ms` came with such a release, at `up_ms`, of a key
@@ -811,9 +822,10 @@ impl KeyReports {
                 }
                 self.reported_up += 1;
                 let order = self.reported_up;
+                let waits = self.waits_though_held_back && self.waits_alone(&self.down[index]);
                 let key = &mut self.down[index];
                 key.unheard = false;
-                let settled = key.held_back;
+                let settled = key.held_back && !waits;
                 key.up.get_or_insert(Up {
                     at_ms,
                     settled,

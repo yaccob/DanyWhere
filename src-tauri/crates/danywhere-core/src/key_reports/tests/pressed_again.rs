@@ -202,3 +202,21 @@ fn a_key_let_go_of_that_goes_up_can_be_pressed_at_once() {
         );
     }
 }
+
+/// While the instruction is recorded, the release of a key the library holds
+/// back ends it no sooner than that of any other: what is pressed right after it
+/// is still pressed during that. Else the library's word counts at once.
+#[test]
+fn a_key_held_back_waits_only_where_the_caller_says_so() {
+    for (waits, first) in [(true, "1020 press x"), (false, "1000 release f2")] {
+        let mut reports = KeyReports::new(LostRelease::StillHeld);
+        reports.waits_though_held_back(waits);
+        reports.set_waits([("f2", Waits::Long)]);
+        for report in [held_back(0, "f2"), up(1_000, "f2"), down(1_020, "x")] {
+            reports.report(report);
+        }
+        let events = take(&mut reports, 1_100, None);
+        assert_eq!(events.len(), 3, "{events:?}");
+        assert_eq!(events[1], first);
+    }
+}
