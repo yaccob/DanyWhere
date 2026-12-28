@@ -117,7 +117,7 @@ impl Compared {
                 // Without the keys taken, unless those differ, and without the
                 // moment: what is left names the kind.
                 let short = |words: String| match one.of {
-                    Of::Dictation => words.split("; keys:").next().map(str::to_string),
+                    Of::Dictation | Of::Said => words.split("; keys:").next().map(str::to_string),
                     Of::Keys => Some(words),
                 };
                 let at = told::written(&events[one.event..=one.event]);
@@ -1186,7 +1186,7 @@ fn a_mistake_is_found() {
             let differs = differences(&sequence.setup, &sequence.events, &today, &new);
             if differs
                 .iter()
-                .any(|one| one.of == Of::Dictation && one.meant.is_none())
+                .any(|one| one.of != Of::Keys && one.meant.is_none())
             {
                 found.push(format!("{}, {}", sequence.name, sequence.setup.name));
             }

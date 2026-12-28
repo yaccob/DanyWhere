@@ -40,7 +40,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 17] = [
+pub(super) const MEANT: [Meant; 18] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -76,6 +76,12 @@ pub(super) const MEANT: [Meant; 17] = [
         name: "a key without a box that is still down",
         today: "it counts as down, and its release may do something in the next state",
         then: "it is the app's in front, and so is its release",
+    },
+    Meant {
+        nr: "G",
+        name: "a key held whose release ends nothing",
+        today: "it is said to hold the recording",
+        then: "the recording is said to run on by itself, as it does",
     },
     Meant {
         nr: "9",
@@ -228,6 +234,22 @@ fn shows_though_held_back(setup: &Setup, kept: &Kept, keys: &str) -> bool {
         })
 }
 
+/// Whether some box at the release of `keys` ends or drops a recording.
+fn ends_at_release(kept: &Kept, keys: &str) -> bool {
+    kept.made.workflow.exits.iter().any(|exit| {
+        let own = exit.keys.as_deref();
+        let mut steps = exit.steps.iter();
+        exit.on == On::Release
+            && own.is_some_and(|one| main_key(one) == main_key(keys))
+            && steps.any(|step| {
+                matches!(
+                    step.action,
+                    Action::StopRecording | Action::DiscardRecording
+                )
+            })
+    })
+}
+
 /// Whether a box at the hold time of `keys` goes on to the instruction.
 fn instructs_once_held(kept: &Kept, keys: &str) -> bool {
     kept.made.workflow.exits.iter().any(|exit| {
@@ -343,6 +365,16 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if recorded.is_none() && shows_though_held_back(setup, &of, keys) {
                     add("9", None, nr..end);
                 }
+                if !ends_at_release(&of, keys) {
+                    let same =
+                        |event: &Event| matches!(&event.what, What::Release(up) if up == keys);
+                    let up = events[nr..].iter().position(same);
+                    add(
+                        "G",
+                        Some(Of::Said),
+                        nr..up.map_or(end, |after| nr + after + 1),
+                    );
+                }
                 if instructs_once_held(&workflow(setup, layer), keys) {
                     add("17", None, nr..end);
                 }
@@ -433,6 +465,10 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
         }
         if of_event(nr).any(|moment| moment.seen.iter().any(|one| matches!(one, Seen::Begins(_)))) {
             at_a_release = matches!(event.what, What::Release(_));
+            if at_a_release {
+                // Where a cancel leads is no state that waits for a release.
+                add("19", Some(Of::Said), nr..end);
+            }
         }
         if waits {
             waits_at.push(nr);
