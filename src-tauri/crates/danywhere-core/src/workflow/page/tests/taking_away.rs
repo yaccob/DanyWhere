@@ -45,7 +45,7 @@ impl Page {
         editing(&self.settings, &self.scope, self.platform).unwrap()
     }
 
-    fn make(&mut self, change: &Value) -> Result<WorkflowEdited, String> {
+    pub(super) fn make(&mut self, change: &Value) -> Result<WorkflowEdited, String> {
         let done = edit(&mut self.settings, &self.scope, change, self.platform)?;
         stored::settle(&mut self.settings, self.platform, None);
         Ok(done)

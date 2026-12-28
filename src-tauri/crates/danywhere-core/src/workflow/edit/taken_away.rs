@@ -21,8 +21,9 @@ use std::collections::HashSet;
 use super::{check, prune, CheckContext, Edit, Problem, Refused};
 use crate::workflow::diagram::diagram;
 use crate::workflow::impossible::{impossible, REST_WITH_KEY};
-use crate::workflow::keys_at::{keys_at, KeysAt};
-use crate::workflow::model::{On, Workflow, REST};
+use crate::workflow::keys::same_key;
+use crate::workflow::keys_at::keys_at;
+use crate::workflow::model::{Exit, On, Workflow, OTHER_KEY, REST};
 
 /// Whether `edit` only takes boxes away.
 pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
@@ -91,15 +92,22 @@ fn is_to_be_continued(
     let mut on_the_way = changed.clone();
     on_the_way.exits.retain(|exit| exit.to != REST);
     let states = keys_at(&on_the_way);
+    // The walk forgets a key nothing waits for, and nothing waits yet in a
+    // state that has only begun: what is down in it, the way there says.
+    let brings_one = |exit: &Exit| match exit.on {
+        On::Press => exit.keys.as_deref().map(str::trim) != Some(OTHER_KEY),
+        On::Time => true,
+        _ => states
+            .iter()
+            .filter(|state| state.circle == exit.from)
+            .flat_map(|state| &state.down)
+            .any(|key| key.always && !same_key(&key.keys, exit.keys.as_deref().unwrap_or(""))),
+    };
     let is_begun = |circle: u32| {
-        let a_key_down = |state: &KeysAt| state.circle == circle && !state.down.is_empty();
-        // The walk forgets a key nothing waits for: one held into the state
-        // is down in it all the same.
         let mut into = changed.exits.iter().filter(|exit| exit.to == circle);
-        let held_into = into.any(|exit| exit.on == On::Time);
         !known.contains(&circle)
             && changed.exits_from(circle).next().is_none()
-            && (held_into || states.iter().any(a_key_down))
+            && into.any(brings_one)
     };
     let (mut seen, mut open) = (HashSet::from([*circle]), vec![*circle]);
     while let Some(from) = open.pop() {
