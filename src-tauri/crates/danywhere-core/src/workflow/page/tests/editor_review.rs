@@ -97,6 +97,7 @@ fn the_picture_shows_every_exit_and_no_way_twice() {
         let shown = view(&page.settings, &DEFAULTS, platform, false).unwrap();
         let shown = serde_json::to_value(shown).unwrap();
         let ways = shown["diagram"]["transitions"].as_array().unwrap().clone();
+        let hidden = page.hidden();
         let mut seen: Vec<String> = Vec::new();
         for way in &ways {
             let one = format!("{} {} {}", way["from"], way["on"], way["keys"]);
@@ -118,7 +119,10 @@ fn the_picture_shows_every_exit_and_no_way_twice() {
             }
             let times = ways.iter().filter(|way| way["exit"] == exit["id"]).count();
             let at = format!("{} {} {}", exit["from"], exit["on"], exit["keys"]);
-            if times == 0 {
+            // A state only a command from outside leads to isn't drawn, nor what
+            // leads out of it: with every end completed that is the release of
+            // the key that is still down as a command ends its recording.
+            if times == 0 && hidden.contains(exit["id"].as_str().unwrap()) {
                 said.push(format!("missing: {at}"));
             } else if times > 1 {
                 println!("REVIEW drawn {times} times: {at}");

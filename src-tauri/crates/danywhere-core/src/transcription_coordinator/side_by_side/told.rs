@@ -249,12 +249,17 @@ pub(super) fn line(events: &[Event], moments: &[Moment]) -> String {
 /// What writes the files anew, set to 1.
 const WRITES: &str = "DANYWHERE_WRITE_SEQUENCES";
 
+/// Whether the files are written anew.
+pub(super) fn writes() -> bool {
+    std::env::var_os(WRITES).is_some_and(|value| value == "1")
+}
+
 /// Holds `text` to the file `name`, or writes it there.
 pub(super) fn hold_to_file(name: &str, text: &str) {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("src/transcription_coordinator/side_by_side")
         .join(name);
-    if std::env::var_os(WRITES).is_some_and(|value| value == "1") {
+    if writes() {
         std::fs::write(&path, text).unwrap();
         return;
     }

@@ -92,8 +92,14 @@ fn sent_in(settings: &AppSettings, id: &str) -> Vec<String> {
 }
 
 /// Chooses `mode` in layer `id`, as the button does; answers what takes
-/// that back.
+/// that back. The button must offer it.
 fn choose(memory: &MemoryFile, id: &str, mode: &str) -> Value {
+    choice_taken(memory, id, mode).unwrap_or_else(|| panic!("{mode} isn't offered in {id}"))
+}
+
+/// [`choose`]; `None`, and nothing chosen, where a workflow changed by hand
+/// can't take the choice.
+fn choice_taken(memory: &MemoryFile, id: &str, mode: &str) -> Option<Value> {
     let scope = scope_of(id);
     let planned = PlannedChange::SetValue {
         scope: scope.clone(),
@@ -103,11 +109,16 @@ fn choose(memory: &MemoryFile, id: &str, mode: &str) -> Value {
     let kept = crate::settings::kept_workflows(memory);
     let settings = crate::settings::load(memory);
     let undo = replaced_by(&settings, kept.as_ref(), &[planned], platform()).undo;
-    crate::settings::update(memory, |settings| {
+    let done = crate::settings::update(memory, |settings| {
         crate::profile_layers::set_value(settings, &scope, MODE, json!(mode))
-    })
-    .unwrap();
-    undo
+    });
+    match done {
+        Ok(_) => Some(undo),
+        Err(code) => {
+            assert!(code.starts_with(crate::workflow::stored::STAYS), "{code}");
+            None
+        }
+    }
 }
 
 /// "Use as Default" of the profile's choice.
@@ -199,8 +210,8 @@ fn an_undo_asked_for_after_another_choice_is_turned_down() {
                 choose(&memory, chosen_in, then);
                 let undo = change(&memory, layer, changed);
                 let shown = mode_in(&memory, layer);
-                choose(&memory, chosen_in, since);
-                if mode_in(&memory, layer) == shown {
+                let chosen = choice_taken(&memory, chosen_in, since);
+                if chosen.is_none() || mode_in(&memory, layer) == shown {
                     continue;
                 }
                 played += 1;
@@ -218,7 +229,7 @@ fn an_undo_asked_for_after_another_choice_is_turned_down() {
             }
         }
     }
-    assert!(played > 50, "only {played} cases");
+    assert!(played > 30, "only {played} cases");
     assert!(
         sent.is_empty(),
         "{} of {played} send against the choice:\n{}",
@@ -254,7 +265,10 @@ fn an_undo_after_the_profile_s_choice_became_the_defaults_is_turned_down() {
             change(&memory, PROFILE, changed);
             let undo = match by_template {
                 true => template(&memory, PROFILE),
-                false => choose(&memory, PROFILE, since),
+                false => match choice_taken(&memory, PROFILE, since) {
+                    Some(undo) => undo,
+                    None => continue,
+                },
             };
             // A template chooses "On Request".
             if mode_in(&memory, PROFILE) != since || !replaced_something(&undo) {
@@ -330,10 +344,10 @@ fn the_choice_itself_is_taken_back_with_the_workflow_it_replaced_and_the_undo_be
             let first = workflow_in(&memory, &scope_of(layer));
             let key = change(&memory, layer, Changed::Key);
             let own = workflow_in(&memory, &scope_of(layer));
-            let choice = choose(&memory, layer, since);
-            if !replaced_something(&choice) {
+            let choice = choice_taken(&memory, layer, since);
+            let Some(choice) = choice.filter(replaced_something) else {
                 continue;
-            }
+            };
             played += 1;
             let case = format!("{then} -> {since} in {layer}");
             undone(&memory, layer, &choice).unwrap_or_else(|code| panic!("{case}: {code}"));

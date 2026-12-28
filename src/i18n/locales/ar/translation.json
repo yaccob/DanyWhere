@@ -8,6 +8,8 @@
     "openHistory": "فتح السجل",
     "unloadModel": "تفريغ النموذج",
     "model": "النموذج",
+    "modelOnServer": "{{model}} (على الخادم)",
+    "modelHere": "{{model}} (على هذا الكمبيوتر)",
     "quit": "إنهاء",
     "cancel": "إلغاء",
     "secureInputWarning": "⚠ الاختصارات محجوبة بواسطة Secure Input",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}: إملاء على هذا الكمبيوتر (النموذج {{model}})",
     "waitsInHistory": "⚠ {{reason}}: الإملاءات تنتظر في السجل",
     "reasonNoServer": "لم يتم إعداد خادم",
+    "reasonNotHere": "نموذج الكلام ليس على هذا الكمبيوتر",
     "reasonNotSignedIn": "تم تسجيل الخروج من الخادم",
     "reasonSignInExpired": "انتهت صلاحية تسجيل الدخول",
     "reasonSignInMisconfigured": "تسجيل الدخول إلى الخادم مُعدّ بشكل خاطئ",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}. ستظهر هنا النماذج التي يوفّرها بمجرد أن يستجيب مجددًا.",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "موجود أيضًا على هذا الكمبيوتر. إذا لم يستجب الخادم، يفرّغ هذا الكمبيوتر الصوت به.",
+      "staysHere": "يبقى صوتك على هذا الكمبيوتر.",
       "downloadAlso": "تنزيل {{name}} على هذا الكمبيوتر أيضًا",
       "serverOnlyHere": "لم تعد نماذج الكلام الموجودة على هذا الكمبيوتر تعمل هنا. يمكنك حذفها.",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}} ({{chosenBy}}): هذا الحاسوب يفرّغ الصوت، لأنه لا يوجد اتصال بالخادم.",
           "notOffered": "{{model}} ({{chosenBy}}): هذا الحاسوب يفرّغ الصوت، لأن الخادم لا يوفّر هذا النموذج.",
           "notAsked": "{{model}} ({{chosenBy}}): هذا الحاسوب يفرّغ الصوت، لأنه ملف نموذج خاص بك لا يعرفه أي خادم.",
+          "chosenHere": "{{model}} ({{chosenBy}}): هذا الحاسوب يفرّغ الصوت، لأن النموذج مختار لهذا الحاسوب.",
           "profile": "الملف الشخصي «{{name}}»"
         },
         "lastTitle": "آخر إملاء",
@@ -3435,6 +3440,13 @@
         "ask": "يستبدل هذا التغيير سير عمل عدّلته بنفسك، وتُفقد تعديلاتك عليه. يشمل ذلك:",
         "yes": "استبدال"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "هل تريد اتباع سير عمل الإعدادات الأساسية؟",
         "ask": "يزيل هذا التغيير من الملف الشخصي “{{profile}}” آخر ما كان يمنحه سير عمل خاصًا به. بعد ذلك يتبع سير عمل الإعدادات الأساسية، ومنها يأتي:",
@@ -3697,12 +3709,14 @@
     "serverNeededForDictationTitle": "يلزم خادم للإملاء",
     "serverNeededForDictation": "لا يملك هذا الكمبيوتر نموذج كلام خاصًا به، لذا لا يمكن تفريغ هذا الإملاء الآن. يبقى التسجيل محفوظًا في السجل: أعد تفريغه هناك عندما يعمل الخادم، أو نزّل نموذج كلام من النماذج.",
     "serverNeededForDictationServerOnly": "لا تعمل نماذج الكلام في DanyWhere على هذا الكمبيوتر، لذا لا يمكن تفريغ هذا الإملاء الآن. يبقى التسجيل محفوظًا في السجل: أعد تفريغه هناك عندما يعمل الخادم.",
+    "recordingKeptModelNotHere": "يبقى التسجيل في السجل: أعد تفريغه هناك بعد ذلك.",
     "serverNeededForDictationSignIn": "لا يملك هذا الكمبيوتر نموذج كلام خاصًا به، لذا لا يمكن تفريغ هذا الإملاء الآن. افتح إعدادات الخادم وسجّل الدخول؛ يبقى التسجيل محفوظًا في السجل، ويمكنك إعادة تفريغه هناك بعد ذلك.",
     "serverNeededSignIn": "تسجيل الدخول",
     "modelNoLongerSupportedTitle": "نموذج الكلام لم يعد مدعومًا",
     "modelNoLongerSupported": "لم يعد DanyWhere يشغّل {{models}} الذي اخترته: لم يعد يدعم بعض عائلات النماذج ولا ملفات Whisper بتنسيق ‎.bin القديم. راجع اختيارك في النماذج.",
     "serverNeededReason": {
       "noServer": "لم يتم إعداد أي خادم.",
+      "notHere": "نموذج الكلام المختار لهذا الكمبيوتر غير موجود عليه: نزّله ضمن النماذج أو اختر هناك نموذجًا آخر.",
       "notSignedIn": "لم يتم تسجيل دخولك إلى الخادم: سجّل الدخول من جديد.",
       "notUnlocked": "لا يسمح الخادم لهذا الحساب بالدخول: سجّل الدخول بالحساب الذي تمت دعوته، أو اطلب دعوة ممن دعاك.",
       "signInExpired": "انتهت صلاحية تسجيل دخولك إلى الخادم: سجّل الدخول من جديد.",
@@ -3716,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "تم تسجيل الخروج من الخادم",
+      "notHere": "نموذج الكلام ليس على هذا الكمبيوتر",
       "signInExpired": "انتهت صلاحية تسجيل الدخول",
       "notUnlocked": "لا يسمح الخادم بالدخول",
       "signInMisconfigured": "إعداد دخول الخادم خاطئ",

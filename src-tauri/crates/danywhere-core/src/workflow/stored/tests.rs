@@ -263,7 +263,8 @@ fn every_layer_of_every_file_holds_the_workflow_its_lists_make_on_every_system_a
                 assert_eq!(settings.keyboard_implementation, library);
                 for (id, values) in layers(&settings) {
                     let case = format!("{version}, {id}, {platform:?}, {library:?}");
-                    let workflow = workflow_of(&values);
+                    // One a file has already stays as it is there.
+                    let workflow = whole(&workflow_of(&values));
                     is_made(&body(&workflow), &made(&settings, &values, platform), &case);
                     let note = from_lists_of(values.workflow.as_ref().unwrap()).unwrap();
                     assert_eq!(note.sha256, sha_of(&settings, &values, platform), "{case}");

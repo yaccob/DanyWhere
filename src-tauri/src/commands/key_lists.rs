@@ -341,7 +341,11 @@ pub async fn get_previous_workflow(
                     || danywhere_core::server_dictation::keeps_selection_without_files(
                         &settings, id,
                     ),
-                name: info.map(|model| model.name),
+                // One nobody knows by a name goes by its id, never by the
+                // choice as it is stored (`model_choice`).
+                name: info
+                    .map(|model| model.name)
+                    .or_else(|| Some(danywhere_core::model_choice::model_of(id).to_string())),
             }
         };
         previous::previous(
@@ -400,6 +404,24 @@ pub fn get_workflows_replaced_by(
         &planned,
         system_platform(),
     )
+}
+
+/// DanyWhere: the choices when a dictation is post-processed that a workflow
+/// the person changed can't take, in the defaults or a profile
+/// (`danywhere_core::workflow::planned::modes_not_fitting`). Async and on a
+/// thread for blocking work, as [`get_workflow_view`].
+#[tauri::command]
+#[specta::specta]
+pub async fn get_post_process_modes_not_fitting(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+) -> Result<Vec<danywhere_core::settings::PostProcessMode>, String> {
+    let settings = crate::settings_store::get_settings(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        danywhere_core::workflow::planned::modes_not_fitting(&settings, &scope, system_platform())
+    })
+    .await
+    .map_err(|error| format!("the choices weren't worked out: {error}"))
 }
 
 /// After a change of a workflow: what the values in use need, the

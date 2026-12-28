@@ -7,6 +7,30 @@ use crate::workflow::during_recording;
 use crate::workflow::registration::by_state::{alike, how, keep_how, with_way_out, How};
 use crate::workflow::registration::{keep_held, library_takes, registered_now, with_held};
 
+/// Works a workflow out for the run by the rules, or for the coordinator, as
+/// the app where that one decides: completed for the rules alone, whichever
+/// decides by default (`DecidedBy::BY_DEFAULT`). Every test that plays the
+/// coordinator, or holds the two against each other, asks here.
+pub fn worked_out<T>(by_rules: bool, work_out: impl FnOnce() -> T) -> T {
+    use crate::workflow::complete::testing::{switched_off, switched_on};
+    match by_rules {
+        true => switched_on(work_out),
+        false => switched_off(work_out),
+    }
+}
+
+/// The workflow of `keys` for the one of the two that decides ([`worked_out`]).
+pub fn workflow_for(
+    by_rules: bool,
+    keys: &AppSettings,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Kept> {
+    worked_out(by_rules, || {
+        KeptWorkflows::default().of(keys, platform, library)
+    })
+}
+
 /// The app around the coordinator, as `coordinator_effects` and
 /// `shortcut::profile_sync` are: it keeps the settings, the workflows and
 /// what is registered.
@@ -23,6 +47,9 @@ pub struct App {
     /// Another app holds the keys (macOS Secure Input): the shortcuts come
     /// through the system's (`profile_sync::shadows_in`).
     pub locked: bool,
+    /// No end key gets through then: a start shortcut is the way out
+    /// (`key_lock::way_out`).
+    pub way_out: bool,
     /// The workflow of each layer asked for, until the settings change.
     pub fresh: BTreeMap<String, Arc<Kept>>,
     /// What each of them is with the system's shortcuts, kept as long.
@@ -33,6 +60,8 @@ pub struct App {
     /// How each of them is, where the run by the rules says it.
     pub how: BTreeMap<String, How>,
     pub recording: bool,
+    /// The run by the rules decides.
+    pub by_rules: bool,
     /// The shortcuts follow the lists though the run by the rules decides, as
     /// before it said what it needs.
     pub by_lists: bool,
@@ -62,6 +91,7 @@ impl App {
             platform,
             library,
             locked: false,
+            way_out: false,
             fresh: BTreeMap::new(),
             through_system: Vec::new(),
             followed: None,
@@ -69,6 +99,7 @@ impl App {
             registered: BTreeMap::new(),
             how: BTreeMap::new(),
             recording: false,
+            by_rules: false,
             by_lists: false,
             opens: true,
             did: Vec::new(),
@@ -78,6 +109,20 @@ impl App {
         };
         app.sync();
         app
+    }
+
+    /// The same app where the run by the rules decides: with its workflows.
+    pub fn by_rules(mut self) -> Self {
+        self.by_rules = true;
+        self.forget_workflows();
+        self.sync();
+        self
+    }
+
+    /// The settings changed: the workflows are worked out anew.
+    pub fn forget_workflows(&mut self) {
+        self.fresh.clear();
+        self.through_system.clear();
     }
 
     pub fn keys(&self) -> AppSettings {
@@ -134,7 +179,7 @@ impl App {
     pub fn kept(&mut self) -> Arc<Kept> {
         let layer = self.layer_name();
         if !self.fresh.contains_key(&layer) {
-            let of = KeptWorkflows::default().of(&self.keys(), self.platform, self.library);
+            let of = workflow_for(self.by_rules, &self.keys(), self.platform, self.library);
             self.fresh.insert(layer.clone(), of);
         }
         during_recording(self.followed.as_ref(), &layer, self.fresh[&layer].clone())
@@ -156,7 +201,7 @@ impl App {
             let made = known.find(|(of, _)| Arc::ptr_eq(of, &kept));
             let made = made.map(|(_, made)| made.clone());
             made.unwrap_or_else(|| {
-                let made = KeptWorkflows::default().of(&keys, platform, library);
+                let made = workflow_for(self.by_rules, &keys, platform, library);
                 self.through_system.push((kept, made.clone()));
                 made
             })

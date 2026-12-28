@@ -370,5 +370,7 @@ fn no_other_profile_leaves_a_recording_unseen_or_without_a_way_to_its_text() {
     });
 }
 
-#[path = "workflow_offer_thread_tests.rs"]
-mod on_its_thread;
+#[path = "workflow_offer_coordinator_decides_tests.rs"]
+mod coordinator_decides;
+#[path = "workflow_offer_rules_decide_tests.rs"]
+mod rules_decide;

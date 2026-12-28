@@ -8,6 +8,8 @@
     "openHistory": "打开历史记录",
     "unloadModel": "卸载模型",
     "model": "模型",
+    "modelOnServer": "{{model}}（在服务器上）",
+    "modelHere": "{{model}}（在这台电脑上）",
     "quit": "退出",
     "cancel": "取消",
     "secureInputWarning": "⚠ 快捷键被 Secure Input 阻止",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}：在这台电脑上听写（模型 {{model}}）",
     "waitsInHistory": "⚠ {{reason}}：听写在历史记录中等待",
     "reasonNoServer": "未设置服务器",
+    "reasonNotHere": "语音模型不在这台电脑上",
     "reasonNotSignedIn": "已退出服务器登录",
     "reasonSignInExpired": "服务器登录已过期",
     "reasonSignInMisconfigured": "服务器登录设置不正确",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}。它提供哪些模型，会在它再次响应后显示在这里。",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "这台电脑上也有。服务器不响应时，由这台电脑转录。",
+      "staysHere": "您的声音留在这台电脑上。",
       "downloadAlso": "也将 {{name}} 下载到这台电脑",
       "serverOnlyHere": "这台电脑上已有的语音模型不再能在此运行。您可以删除它们。",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为没有与服务器的连接。",
           "notOffered": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为服务器不提供这个模型。",
           "notAsked": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为这是您自己的模型文件，没有服务器认识它。",
+          "chosenHere": "{{model}}（{{chosenBy}}）：由这台电脑转录，因为该模型是为这台电脑选择的。",
           "profile": "配置文件“{{name}}”"
         },
         "lastTitle": "上次听写",
@@ -3435,6 +3440,13 @@
         "ask": "此更改会替换你自己更改过的工作流，你在其中所做的更改将会丢失。受影响的有：",
         "yes": "替换"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "遵循基本设置的工作流？",
         "ask": "此更改会去掉使配置文件“{{profile}}”拥有自己工作流的最后一项。之后它将遵循基本设置的工作流，以下内容将来自那里：",
@@ -3697,12 +3709,14 @@
     "serverNeededForDictationTitle": "听写需要服务器",
     "serverNeededForDictation": "此电脑没有自己的语音模型，因此这次听写现在无法转录。录音保存在历史记录中：服务器恢复工作后可在那里重新转录，或在模型中下载一个语音模型。",
     "serverNeededForDictationServerOnly": "DanyWhere 的语音模型无法在这台电脑上运行，因此这次听写现在无法转录。录音保存在历史记录中：服务器恢复工作后，可在那里重新转录。",
+    "recordingKeptModelNotHere": "录音保留在历史记录中。之后请在那里重新转录。",
     "serverNeededForDictationSignIn": "此电脑没有自己的语音模型，因此这次听写现在无法转录。请打开服务器设置并登录；录音保留在历史记录中，之后可在那里重新转录。",
     "serverNeededSignIn": "登录",
     "modelNoLongerSupportedTitle": "语音模型不再受支持",
     "modelNoLongerSupported": "DanyWhere 不再运行你选择的 {{models}}：部分模型系列和旧 .bin 格式的 Whisper 文件已不再受支持。请在“模型”中检查你的选择。",
     "serverNeededReason": {
       "noServer": "尚未设置服务器。",
+      "notHere": "为这台电脑选择的语音模型不在这台电脑上。请在“模型”中下载它，或选择其他模型。",
       "notSignedIn": "您尚未登录服务器：请重新登录。",
       "notUnlocked": "服务器不允许此账户进入：请使用受邀的账户登录，或向邀请您的人索取邀请。",
       "signInExpired": "您在服务器上的登录已过期：请重新登录。",
@@ -3716,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "已退出服务器登录",
+      "notHere": "语音模型不在这台电脑上",
       "signInExpired": "服务器登录已过期",
       "notUnlocked": "服务器未允许进入",
       "signInMisconfigured": "服务器登录设置不正确",

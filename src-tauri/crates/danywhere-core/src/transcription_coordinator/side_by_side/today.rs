@@ -22,7 +22,7 @@ use std::sync::{Arc, Mutex};
 
 use super::super::super::by_rules::control::Control;
 use super::super::today::{outcome_in, Outcome};
-use super::super::workflow_states::App;
+use super::super::workflow_states::app::{worked_out, App};
 use super::super::*;
 use super::{Flow, Recorded, Seen, Setup, Shown, Stands, What, HOLD_MS};
 use crate::app_profiles::HeldKey;
@@ -362,6 +362,8 @@ pub(super) struct Today {
     reported: Reported,
     t0: Instant,
     down: Vec<Down>,
+    /// The layer whose keys applied when the coordinator was told last.
+    told: String,
     /// How often the workflow was changed.
     changes: u64,
     /// The number of the offer that stands, and of the last that did.
@@ -389,6 +391,16 @@ impl Today {
             recover_after_panic(&mut self.side, &mut self.state, &mut self.reported);
         }
         self.look_at_offer();
+        self.tell_of_another_layer();
+    }
+
+    /// A pass of the shortcuts after which another layer's keys apply tells the
+    /// coordinator (`app_ports::workflow_circle::tell`), as when the key that
+    /// kept those of the layer before goes up.
+    fn tell_of_another_layer(&mut self) {
+        if self.told != self.side.app.layer_name() {
+            self.workflow_changed();
+        }
     }
 
     /// The same with the run by the rules deciding (`by_rules::control::run`).
@@ -428,7 +440,8 @@ impl Today {
     }
 
     /// The same app and keyboard, with the run by the rules deciding.
-    pub(super) fn by_rules(mut self) -> Self {
+    pub(super) fn by_rules(mut self, setup: &Setup) -> Self {
+        self.side.app = setup.app_by_rules.clone();
         let control = Control::new(self.side.clone(), PhaseBoard::default());
         self.rules = Some(Box::new(control));
         // The app's start makes a first pass.
@@ -601,10 +614,16 @@ impl Today {
         let edit = Edit::SetHoldMs {
             ms: HOLD_MS + self.changes,
         };
-        stored::edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, platform)
-            .unwrap_or_else(|refused| panic!("the page takes another hold time: {refused}"));
-        stored::settle(&mut settings, platform, None);
+        worked_out(self.side.app.by_rules, || {
+            stored::edit_layer(&mut settings, DEFAULT_PROFILE_ID, &edit, platform)
+                .unwrap_or_else(|refused| panic!("the page takes another hold time: {refused}"));
+            stored::settle(&mut settings, platform, None);
+        });
         let anew = App::new(&settings, platform, self.side.app.library);
+        let anew = match self.side.app.by_rules {
+            true => anew.by_rules(),
+            false => anew,
+        };
         let (standing, followed) = (
             self.side.app.standing.clone(),
             self.side.app.followed.clone(),
@@ -621,6 +640,7 @@ impl Today {
     }
 
     fn workflow_changed(&mut self) {
+        self.told = self.side.app.layer_name();
         self.command(Command::WorkflowChanged);
         // The offer follows the keys that apply ahead of the run: by this
         // clock too.
@@ -658,6 +678,7 @@ impl Flow for Today {
             // Behind the real clock, which some steps still read.
             t0: Instant::now() - Duration::from_secs(1800),
             down: Vec::new(),
+            told: DEFAULT_PROFILE_ID.to_string(),
             changes: 0,
             offer: None,
             withdrawn: None,
@@ -784,7 +805,7 @@ impl Flow for Today {
         }
         keys.sort();
         Stands {
-            records: records.then(|| {
+            records: records.then_some({
                 if secret {
                     Recorded::Secret
                 } else if self.side.instruction {

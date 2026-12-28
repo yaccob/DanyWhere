@@ -12,16 +12,6 @@ impl ByRules {
         self.at_work.is_some()
     }
 
-    /// The dictation that is worked on is of this recording session.
-    pub(super) fn is_of(&mut self, session: Option<u64>) {
-        self.session = session;
-    }
-
-    /// This press may end the recording although no exit says so (`key_lock`).
-    pub(super) fn may_leave(&mut self, may: bool) {
-        self.way_out = may;
-    }
-
     /// The binding the recording runs under; empty without one.
     pub(super) fn binding_id(&self) -> String {
         let own = self.own.as_ref().and_then(Own::binding_id);
@@ -88,7 +78,9 @@ impl ByRules {
             };
             // One made to complete the workflow only waits for releases, on
             // the way to rest, and nobody registers keys for it.
-            let drawn = ready.kept.made.workflow.circle_numbers().contains(&state);
+            let kept = &ready.kept;
+            let drawn = kept.made.workflow.circle_numbers().contains(&state);
+            let drawn = drawn && !kept.only_waits(state);
             (state != REST && drawn).then(|| (ready.kept.clone(), state))
         });
         let held = self.reports.down();
@@ -118,15 +110,19 @@ impl ByRules {
             let names = evaluator.press_names().into_iter().filter(ends);
             return KeysNow::ending(names.map(str::to_string), held);
         }
-        let left_out = |exit: &Exit| self.orders.meets(&self.actions(exit)) == Meets::LeftOut;
         let made_with = ready.kept.made_with;
         let platform =
             made_with.map_or_else(crate::append_text::KeyPlatform::current, |with| with.1);
-        let mut now = KeysNow::at(evaluator, &self.place, held, left_out, platform);
-        // Down again, they take the start back that waits.
-        let names = evaluator.press_names().into_iter();
-        now.hears_too(names.filter(|keys| self.takes_back(ready, keys)));
-        now
+        // While a start waits nothing is recorded yet: whoever types is where
+        // it was asked for.
+        let there = matches!(self.orders.recorder(), Recorder::Waits(_));
+        let there = there.then(|| at_the_origin(&self.place));
+        KeysNow::at(
+            evaluator,
+            there.as_ref().unwrap_or(&self.place),
+            held,
+            platform,
+        )
     }
 
     /// Whether a person knows of the recording that runs: it shows, or its

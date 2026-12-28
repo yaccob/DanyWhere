@@ -775,6 +775,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_model_switch_due: default_server_model_switch_due(),
         speech_models_chosen_by_person: std::collections::BTreeMap::new(),
         signed_in_server: String::new(),
+        speech_model_places_known: true,
         server_offer_seen: true,
         server_only_offer_seen: true,
         remove_models_on_server: false,

@@ -292,14 +292,15 @@ fn a_complete_workflow_stays_as_it_is_letter_for_letter() {
     }
 }
 
-/// What the exits of `workflow` do, but for a release at rest that does
-/// nothing, which completing leaves out. The ids of the releases in a circle
+/// What the exits of `workflow` do, but for a release that does nothing where
+/// it is, which completing leaves out. The ids of the releases in a circle
 /// that was made, and of those that come back to rest from there, are left
 /// out: they are given anew.
 fn does(workflow: &Workflow) -> BTreeSet<String> {
     let at_rest = |exit: &Exit| exit.from == REST && exit.on == On::Release;
     let made = made(workflow);
-    let nothing = |exit: &Exit| at_rest(exit) && exit.to == REST && exit.steps.is_empty();
+    let nothing =
+        |exit: &Exit| exit.on == On::Release && exit.to == exit.from && exit.steps.is_empty();
     let exits = workflow.exits.iter().filter(|exit| !nothing(exit));
     let told = exits.map(|exit| {
         let mut exit = exit.clone();
@@ -327,7 +328,7 @@ fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
     for (name, old) in older().into_iter().chain(random) {
         let new = complete(&old);
         waited += usize::from(!made(&new).is_empty());
-        let back = whole(&new);
+        let back = testing::switched_off(|| whole(&new));
         assert_eq!(does(&back), does(&old), "{name}");
         assert_eq!(back.circle_names, old.circle_names, "{name}");
         assert_eq!(back.extra, old.extra, "{name}");
@@ -340,6 +341,7 @@ fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
 
 #[test]
 fn what_a_person_drew_in_a_circle_that_waits_stays_on_the_way_back() {
+    let whole = |workflow: &Workflow| testing::switched_off(|| whole(workflow));
     // C goes up, then B: 3 waits for both, 4 and 5 for the one left.
     let complete = complete(&with(vec![
         exit("x1", 0, On::Press, Some("b"), 1, start()),

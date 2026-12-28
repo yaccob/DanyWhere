@@ -102,6 +102,9 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // DanyWhere: the server signed in to last, where another sign-in moves
     // nothing (`server_model_choice`); no control of its own.
     ("signed_in_server", AppPage::Server),
+    // DanyWhere: whether the chosen speech models say where they run
+    // (`model_choice`); no control of its own.
+    ("speech_model_places_known", AppPage::Server),
     // DanyWhere: the one-time offer to dictate on DanyWhere's server, and
     // its box to delete the models downloaded here (`server_offer`).
     ("server_offer_seen", AppPage::Server),

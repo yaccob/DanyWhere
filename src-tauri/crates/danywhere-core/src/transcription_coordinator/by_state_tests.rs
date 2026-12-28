@@ -12,6 +12,7 @@ use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::complete::testing::rests;
 use crate::workflow::edit::{Edit, Target};
 use crate::workflow::{stored, Action, Exit, On, REST, TOGGLE};
 
@@ -72,15 +73,18 @@ fn without(settings: &AppSettings, platform: KeyPlatform, keys: &str) -> Vec<Edi
 
 /// A press that ends a recording of a text and leads to rest.
 fn an_end(settings: &AppSettings, platform: KeyPlatform) -> Exit {
+    let all = exits(settings, platform);
     let ends = |exit: &Exit| {
         let does = |action| exit.steps.iter().any(|step| step.action == action);
         exit.on == On::Press
-            && exit.to == REST
+            && rests(&all, exit.to)
             && does(Action::StopRecording)
             && !does(Action::PostProcessWithInstruction)
     };
-    let mut exits = exits(settings, platform).into_iter();
-    exits.find(ends).expect("a press ends a recording")
+    all.iter()
+        .find(|exit| ends(exit))
+        .cloned()
+        .expect("a press ends a recording")
 }
 
 /// The user's example: ⌥Space leads to another state and back, and there
@@ -468,8 +472,8 @@ fn is(
     }
 }
 
-/// Only ⇥ is drawn: in a recording ⌥F8 began, ⌃⇥ is the app's in front, and
-/// ⌥⇥ is ⇥ while ⌥ may still be down.
+/// Only ⇥ is drawn: in a recording ⌥F8 began, which holds none, ⌥⇥ is the
+/// app's in front; ⌃⇥ is ⇥ with the modifier of ⌃Space, which holds one.
 #[test]
 fn a_combination_nothing_is_drawn_for_reaches_the_app_in_front() {
     let made = |platform, library| {
@@ -481,13 +485,13 @@ fn a_combination_nothing_is_drawn_for_reaches_the_app_in_front() {
     let wrong = on_each(made, |desk, platform, _| {
         desk.tap("alt+f8");
         is("⌥F8", heard(desk), &["start_recording"], &[])?;
+        desk.tap("alt+tab");
+        is("⌥⇥", heard(desk), &[], &["alt+tab"])?;
         desk.tap("ctrl+tab");
-        is("⌃⇥", heard(desk), &[], &["ctrl+tab"])?;
-        desk.tap("tab");
         match platform {
             // Nothing is registered there for a recording only.
-            KeyPlatform::Linux => is("⇥", heard(desk), &[], &["tab"]),
-            _ => is("⇥", heard(desk), &["start_instruction"], &[]),
+            KeyPlatform::Linux => is("⌃⇥", heard(desk), &[], &["ctrl+tab"]),
+            _ => is("⌃⇥", heard(desk), &["start_instruction"], &[]),
         }
     });
     assert_eq!(wrong, Vec::<String>::new());
@@ -917,7 +921,8 @@ fn a_key_that_only_leads_on_is_heard_for_what_follows() {
 }
 
 /// A secret start in a named state: held back where the library can, else it
-/// shows at once; so too while the key that led there, ⌃ and all, is down.
+/// shows at once. While the key that led there, ⌃ and all, is down, ⌃ with the
+/// key is another combination, and the app's in front.
 #[test]
 fn a_secret_start_in_another_state_is_heard() {
     const KEY: &str = "alt+f8";
@@ -944,32 +949,29 @@ fn a_secret_start_in_another_state_is_heard() {
             ]
         })
     };
-    for pressed in [KEY, "ctrl+alt+f8"] {
-        let wrong = on_each(made, |desk, platform, library| {
-            match pressed {
-                KEY => desk.tap("ctrl+f9"),
-                _ => desk.press("ctrl+f9"),
-            }
-            is("⌃F9", heard(desk), &[], &[])?;
-            let held_back =
-                (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-            let (start, tapped, held): (_, &[&str], &[&str]) = match held_back {
-                true => ("start_secret", &[pressed], &["reveal_recording"]),
-                false => ("start_recording", &[], &[]),
-            };
-            desk.press(pressed);
-            is("the press", heard(desk), &[start], &[])?;
-            desk.release(pressed);
-            is("the tap", heard(desk), &["discard_recording"], tapped)?;
-            desk.press(pressed);
-            is("the next press", heard(desk), &[start], &[])?;
-            desk.until(desk.now + 400);
-            is("the hold", heard(desk), held, &[])?;
-            desk.release(pressed);
-            is("the end", heard(desk), &["stop_recording"], &[])
-        });
-        assert_eq!(wrong, Vec::<String>::new(), "{pressed}");
-    }
+    let wrong = on_each(made, |desk, platform, library| {
+        desk.press("ctrl+f9");
+        desk.tap("ctrl+alt+f8");
+        is("⌃⌥F8", heard(desk), &[], &["ctrl+alt+f8"])?;
+        desk.release("ctrl+f9");
+        let held_back =
+            (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+        let (start, tapped, held): (_, &[&str], &[&str]) = match held_back {
+            true => ("start_secret", &[KEY], &["reveal_recording"]),
+            false => ("start_recording", &[], &[]),
+        };
+        desk.press(KEY);
+        is("the press", heard(desk), &[start], &[])?;
+        desk.release(KEY);
+        is("the tap", heard(desk), &["discard_recording"], tapped)?;
+        desk.press(KEY);
+        is("the next press", heard(desk), &[start], &[])?;
+        desk.until(desk.now + 400);
+        is("the hold", heard(desk), held, &[])?;
+        desk.release(KEY);
+        is("the end", heard(desk), &["stop_recording"], &[])
+    });
+    assert_eq!(wrong, Vec::<String>::new());
 }
 
 /// Every key that is down stays registered, and as it was, on every way the

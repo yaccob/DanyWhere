@@ -106,13 +106,18 @@ pub(super) fn setup(
     library: KeyboardImplementation,
     settings: AppSettings,
 ) -> Arc<Setup> {
-    let mut app = App::new(&settings, platform, library);
+    let app = App::new(&settings, platform, library);
     // Each profile's workflow once, for every sequence on this computer.
-    for profile in &settings.profiles {
-        app.layer = Some(profile.id.clone());
-        app.kept();
-    }
-    app.layer = None;
+    let known = |mut app: App| {
+        for profile in &settings.profiles {
+            app.layer = Some(profile.id.clone());
+            app.kept();
+        }
+        app.layer = None;
+        app
+    };
+    let app_by_rules = known(app.clone().by_rules());
+    let app = known(app);
     Arc::new(Setup {
         name: format!(
             "{} on {} with {}",
@@ -124,6 +129,7 @@ pub(super) fn setup(
         library,
         settings,
         app,
+        app_by_rules,
         outcomes: Default::default(),
     })
 }
@@ -195,6 +201,48 @@ pub(super) fn of_lists(
     settings.hold_threshold_ms = HOLD_MS;
     stored::settle(&mut settings, platform, None);
     setup(name, platform, library, settings)
+}
+
+/// A start, two hold shortcuts, their keys with Shift as ends, and an
+/// instruction key: the main keys have more than one combination each.
+pub(super) fn many_keys(platform: KeyPlatform, library: KeyboardImplementation) -> Arc<Setup> {
+    let settings = super::super::by_state::many_keys(factory(platform, library), platform);
+    setup("many-keys", platform, library, settings)
+}
+
+/// [`many_keys`], each with Ctrl, and the start with Alt instead: every
+/// system reports them at rest too.
+pub(super) fn many_keys_with_ctrl(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Arc<Setup> {
+    let settings = many_keys(platform, library).settings.clone();
+    let settings = super::super::by_state::with_values(settings, platform, |values| {
+        values.start_keys[0].shortcut = "ctrl+alt+f1".to_string();
+        let lists = [
+            &mut values.hold_keys,
+            &mut values.end_keys,
+            &mut values.instruction_keys,
+        ];
+        for key in lists.into_iter().flatten() {
+            key.shortcut = format!("ctrl+{}", key.shortcut);
+        }
+    });
+    setup("many-keys-with-ctrl", platform, library, settings)
+}
+
+/// `of` with a state a key switches into and back: its workflow has more
+/// states without a recording than rest.
+pub(super) fn and_a_state(of: &Setup) -> Arc<Setup> {
+    let edits = vec![
+        exit(REST_, On::Press, "ctrl+alt+f9", TWO),
+        exit(TWO, On::Press, "ctrl+alt+f9", REST_),
+        named(TWO, "Another state"),
+    ];
+    let settings = edited(&of.settings, DEFAULT_PROFILE_ID, edits, of.platform);
+    let name = of.name.split(" on ").next().unwrap_or_default();
+    let name = format!("{name}-and-a-state");
+    setup(name, of.platform, of.library, settings)
 }
 
 /// The factory's workflow with `edits` made on its page.

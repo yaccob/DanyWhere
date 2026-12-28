@@ -1354,6 +1354,20 @@ async getWorkflowsReplacedBy(planned: PlannedChange[]) : Promise<ReplacedWorkflo
     return await TAURI_INVOKE("get_workflows_replaced_by", { planned });
 },
 /**
+ * DanyWhere: the choices when a dictation is post-processed that a workflow
+ * the person changed can't take, in the defaults or a profile
+ * (`danywhere_core::workflow::planned::modes_not_fitting`). Async and on a
+ * thread for blocking work, as [`get_workflow_view`].
+ */
+async getPostProcessModesNotFitting(scope: Scope) : Promise<Result<PostProcessMode[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_post_process_modes_not_fitting", { scope }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -4035,11 +4049,19 @@ speech_models_chosen_by_person?: Partial<{ [key in string]: string }>;
 /**
  * DanyWhere: the Sharplight server the person signed in to last, by
  * its host, also after they signed out (`server_model_choice::signed_in`):
- * signing in there again moves nothing. Empty while nobody has signed
+ * signing in there again moves nothing, and signing in elsewhere no
+ * choice for this computer. "?" once they asked for the server anew
+ * (`server_model_choice::asked_anew`). Empty while nobody has signed
  * in, and in a store from before this was noted
  * (`server_model_choice::signed_in_before`).
  */
 signed_in_server?: string; 
+/**
+ * DanyWhere: the speech models chosen say the place they are chosen for
+ * (`model_choice`). Not so in a store from before they did, whose
+ * choices get theirs once (`server_model_choice::places_from_before`).
+ */
+speech_model_places_known?: boolean; 
 /**
  * DanyWhere: whether the one-time offer to dictate on DanyWhere's
  * server was shown (`server_offer`; the user's 298 b, point 2). A new
@@ -5048,13 +5070,14 @@ export type DictationPlace =
  */
 { kind: "waits_in_history"; reason: ServerNeeded } | 
 /**
- * Nothing transcribes it now: no server is in use, and the files of
- * the model of this shown name aren't on this computer.
+ * Nothing transcribes it now: no server is in use, or the model is
+ * chosen for this computer, and the files of the model of this shown
+ * name aren't here.
  */
 { kind: "no_server_no_files"; model: string } | 
 /**
- * Nothing transcribes it now: no server is in use, and the model of
- * this shown name has its files here, but speech models don't run on
+ * Nothing transcribes it now: no server is in use, or the model is
+ * chosen for this computer, and the model of this shown name has its files here, but speech models don't run on
  * this computer (`speech_here`).
  */
 { kind: "no_server_does_not_run_here"; model: string }
@@ -6870,7 +6893,13 @@ profiles: string[];
  * Deleting the model's files keeps it chosen, for the server the
  * settings use to hold (`server_dictation::keeps_selection_at_delete`).
  */
-server_keeps: boolean }
+server_keeps: boolean; 
+/**
+ * Some of them chose it for this computer (`model_choice`): it stays
+ * their choice, and they can't dictate until it is here again or they
+ * choose another.
+ */
+here: boolean }
 /**
  * The check of the model's downloaded files is over.
  */
@@ -8444,6 +8473,20 @@ layers: string[];
  */
 follows: FollowsNow[]; 
 /**
+ * The layers whose changed workflow can't take the change, which isn't
+ * made then ([`refusal`]).
+ */
+blocked?: string[]; 
+/**
+ * The layers whose changed workflow the change goes into.
+ */
+carried?: string[]; 
+/**
+ * The profiles that keep their lists and their choice as their own,
+ * since their changed workflow doesn't take the change of the defaults.
+ */
+holds?: string[]; 
+/**
  * What brings them back with the lists and the mode they stood beside,
  * and those of the layers changed, as `undo_workflow_template` takes
  * it.
@@ -8860,7 +8903,8 @@ export type ServerKind =
  */
 export type ServerModel = { 
 /**
- * The model, by the id the app knows it under.
+ * The choice: the model by the id the app knows it under, with the place
+ * it is chosen for (`model_choice`).
  */
 model: string; 
 /**
@@ -8893,7 +8937,12 @@ export type ServerModelPlace =
  * This computer: the server isn't asked, since the model is no model of
  * the catalog (a file of the user's).
  */
-"not_asked"
+"not_asked" | 
+/**
+ * This computer: the server isn't asked, since the model is chosen for
+ * this computer (`model_choice`).
+ */
+"chosen_here"
 /**
  * Why the server in use can't take a dictation whose model has no files
  * on this computer. Its [`id`](Self::id) is the notice's detail, which the
@@ -8905,6 +8954,11 @@ export type ServerNeeded =
  * The settings use no server.
  */
 "no_server" | 
+/**
+ * The model is chosen for this computer (`model_choice`), and its files
+ * aren't here: no server steps in, whichever offers it.
+ */
+"not_here" | 
 /**
  * A Sharplight server, and nobody is signed in to it, and no key is
  * pasted.

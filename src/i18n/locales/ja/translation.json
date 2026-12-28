@@ -8,6 +8,8 @@
     "openHistory": "履歴を開く",
     "unloadModel": "モデルをアンロード",
     "model": "モデル",
+    "modelOnServer": "{{model}}（サーバー上）",
+    "modelHere": "{{model}}（このコンピューター上）",
     "quit": "終了",
     "cancel": "キャンセル",
     "secureInputWarning": "⚠ Secure Input でショートカットがブロック中",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}ため、このコンピューターで音声入力（モデル {{model}}）",
     "waitsInHistory": "⚠ {{reason}}ため、音声入力は履歴で待機します",
     "reasonNoServer": "サーバーが設定されていない",
+    "reasonNotHere": "音声モデルがこのコンピューターにない",
     "reasonNotSignedIn": "サーバーからログアウトしている",
     "reasonSignInExpired": "サーバーのログインの期限が切れている",
     "reasonSignInMisconfigured": "サーバーのログインが正しく設定されていない",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}。提供しているモデルは、サーバーが再び応答するとここに表示されます。",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "このコンピューターにもあります。サーバーが応答しないときは、このコンピューターが文字起こしを行います。",
+      "staysHere": "音声はこのコンピューターから出ません。",
       "downloadAlso": "{{name}} をこのコンピューターにもダウンロード",
       "serverOnlyHere": "このコンピューターにある音声モデルは、ここではもう動作しません。削除してもかまいません。",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}}（{{chosenBy}}）: サーバーに接続していないため、このコンピューターが文字起こしを行います。",
           "notOffered": "{{model}}（{{chosenBy}}）: サーバーがこのモデルを提供していないため、このコンピューターが文字起こしを行います。",
           "notAsked": "{{model}}（{{chosenBy}}）: どのサーバーも認識しない独自のモデルファイルのため、このコンピューターが文字起こしを行います。",
+          "chosenHere": "{{model}}（{{chosenBy}}）: このコンピューター用に選ばれたモデルのため、このコンピューターが文字起こしを行います。",
           "profile": "プロファイル「{{name}}」"
         },
         "lastTitle": "最後の音声入力",
@@ -3435,6 +3440,13 @@
         "ask": "この変更により、ご自身で変更したワークフローが置き換えられ、その変更内容は失われます。対象：",
         "yes": "置き換える"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "基本設定のワークフローに従いますか？",
         "ask": "この変更により、プロファイル「{{profile}}」が独自のワークフローを持つ理由だった最後の設定がなくなります。その後は基本設定のワークフローに従い、次の内容が基本設定のものになります：",
@@ -3697,12 +3709,14 @@
     "serverNeededForDictationTitle": "音声入力にはサーバーが必要です",
     "serverNeededForDictation": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。録音は履歴に保存されています。サーバーが動作するようになったら履歴で再文字起こしするか、モデルで音声モデルをダウンロードしてください。",
     "serverNeededForDictationServerOnly": "DanyWhere の音声モデルはこのコンピューターでは動作しないため、この音声入力は今は文字起こしできません。録音は履歴に保存されています。サーバーが動作するようになったら、履歴で再文字起こししてください。",
+    "recordingKeptModelNotHere": "録音は履歴に残ります。そのあと、履歴でもう一度文字起こししてください。",
     "serverNeededForDictationSignIn": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。サーバー設定を開いてログインしてください。録音は履歴に保存されているので、その後そこで再文字起こしできます。",
     "serverNeededSignIn": "ログイン",
     "modelNoLongerSupportedTitle": "音声モデルはサポートされなくなりました",
     "modelNoLongerSupported": "選択していた {{models}} は DanyWhere で実行できなくなりました。一部のモデルファミリーと旧 .bin 形式の Whisper ファイルはサポートされなくなりました。「モデル」で選択を確認してください。",
     "serverNeededReason": {
       "noServer": "サーバーが設定されていません。",
+      "notHere": "このコンピューター用に選んだ音声モデルが、このコンピューターにありません。［モデル］でダウンロードするか、別のモデルを選んでください。",
       "notSignedIn": "サーバーにログインしていません。もう一度ログインしてください。",
       "notUnlocked": "サーバーはこのアカウントを受け入れていません。招待されたアカウントでログインするか、招待してくれた人に招待を依頼してください。",
       "signInExpired": "サーバーのログインの期限が切れました。もう一度ログインしてください。",
@@ -3716,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "サーバーからログアウト中",
+      "notHere": "音声モデルがこのコンピューターにない",
       "signInExpired": "サーバーのログイン期限切れ",
       "notUnlocked": "サーバーに入れません",
       "signInMisconfigured": "サーバーのログイン設定に誤り",

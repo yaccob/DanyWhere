@@ -29,6 +29,17 @@ impl Own {
         self.began.map(|_| self.binding_id.clone())
     }
 
+    /// The key that cut it, as long as it is down and no tap, and since when.
+    pub(super) fn cut_since(&self) -> Option<(&str, u64)> {
+        let (_, keys, since_ms) = self.cut_by.as_ref()?;
+        Some((keys, *since_ms))
+    }
+
+    pub(super) fn cut_since_mut(&mut self) -> Option<(&str, &mut u64)> {
+        let (_, keys, since_ms) = self.cut_by.as_mut()?;
+        Some((keys, since_ms))
+    }
+
     /// The microphone couldn't be cut: it records the text on, and its key
     /// may cut it again.
     pub(super) fn not_cut(&mut self) -> Option<DictationNr> {
@@ -202,6 +213,7 @@ impl ByRules {
     /// The microphone and the run are apart: the recording of `binding_id`
     /// ends with what it holds, also one the run knows nothing of.
     pub(super) fn ends_by_itself(&mut self, binding_id: String, effects: &mut Vec<Effect>) {
+        self.past = None;
         self.end_from_outside(EndChoice::InsertOnly, effects);
         if effects.is_empty() {
             self.at_work = Some(self.orders.at_work_from_outside());

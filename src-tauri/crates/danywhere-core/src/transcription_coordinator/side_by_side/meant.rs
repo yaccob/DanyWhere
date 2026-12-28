@@ -7,7 +7,8 @@
 //! The numbers are those of the list the user was told. 2 (the hold time
 //! counting anew at a change of the app), 6 (a workflow with an error) and 9
 //! (a start that shows, on a key the system holds back) were struck off it
-//! when today's flow, played, turned out to do the same; the new one does as
+//! when today's flow, played, turned out to do the same, 10 (the instruction's
+//! key with a modifier nothing holds down) when it was to stay as today; the new one does as
 //! today at 12 (the release of the instruction's key) and 14 (that key held
 //! while a dictation is worked on). 16, 19, 20 and 21 are mistakes of
 //! today's flow this comparison found.
@@ -40,7 +41,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 17] = [
+pub(super) const MEANT: [Meant; 16] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -76,12 +77,6 @@ pub(super) const MEANT: [Meant; 17] = [
         name: "a key without a box that is still down",
         today: "it counts as down, and its release may do something in the next state",
         then: "it is the app's in front, and so is its release",
-    },
-    Meant {
-        nr: "10",
-        name: "the instruction's key with a modifier nothing holds down",
-        today: "it is taken as the instruction's key all through a recording",
-        then: "it is another combination, and the app's in front",
     },
     Meant {
         nr: "11",
@@ -227,9 +222,9 @@ fn instructs_once_held(kept: &Kept, keys: &str) -> bool {
 }
 
 /// Whether a press of `keys` is one no box names as it is, though one names
-/// its main key with fewer modifiers; and then whether a key of `held` was
-/// pressed with one of its modifiers.
-fn by_another_combination(kept: &Kept, keys: &str, held: &[&str]) -> Option<bool> {
+/// its main key with fewer modifiers, and a key of `held` was pressed with one
+/// of its modifiers.
+fn by_another_combination(kept: &Kept, keys: &str, held: &[&str]) -> bool {
     let modifiers = |keys: &str| -> Vec<String> {
         let mut parts: Vec<String> = keys.split('+').map(str::to_string).collect();
         parts.pop();
@@ -247,7 +242,7 @@ fn by_another_combination(kept: &Kept, keys: &str, held: &[&str]) -> Option<bool
     let shared = held
         .iter()
         .any(|one| modifiers(one).iter().any(|modifier| own.contains(modifier)));
-    fewer.then_some(shared)
+    fewer && shared
 }
 
 fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
@@ -317,10 +312,9 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if recorded.is_some() {
                     let of = workflow(setup, layer);
                     let held: Vec<&str> = down.iter().map(|(one, _)| *one).collect();
-                    match by_another_combination(&of, keys, &held) {
-                        Some(true) => add("11", None, nr..end),
-                        Some(false) => add("10", None, nr..end),
-                        None => {}
+                    // It shows at once, or never.
+                    if by_another_combination(&of, keys, &held) {
+                        add("11", None, nr..nr + 2);
                     }
                 }
                 if instructs_once_held(&workflow(setup, layer), keys) {

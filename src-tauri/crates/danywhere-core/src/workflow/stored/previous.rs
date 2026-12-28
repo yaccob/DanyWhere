@@ -217,6 +217,22 @@ fn is_now(state: &TemplateUndo, settings: &AppSettings, id: &str) -> bool {
     }
 }
 
+/// Whether the same lists, whatever their names, make the workflow of
+/// `state` and the own one layer `id` of `settings` has now.
+fn same_lists_make_both(state: &TemplateUndo, settings: &AppSettings, id: &str) -> bool {
+    let without_names = |state: &TemplateUndo| {
+        let mut lists = state.lists.clone();
+        for entry in lists.values_mut().filter_map(Value::as_array_mut).flatten() {
+            entry.as_object_mut().map(|entry| entry.remove("name"));
+        }
+        lists
+    };
+    let by_lists = |state: &TemplateUndo| state.workflow.as_ref().is_some_and(lossless);
+    by_lists(state)
+        && TemplateUndo::of(settings, id)
+            .is_ok_and(|now| by_lists(&now) && without_names(state) == without_names(&now))
+}
+
 pub(super) fn read_state(state: &Value) -> Option<TemplateUndo> {
     serde_json::from_value(state.clone()).ok()
 }
@@ -479,9 +495,13 @@ struct LayerChange<'a> {
 }
 
 impl LayerChange<'_> {
-    /// Whether the layer has the workflow of `kept` now.
+    /// Whether the layer has the workflow of `kept` now, or the same lists
+    /// make both: that one takes the hold time and the keyboard library the
+    /// app has now.
     fn is_now(&self, kept: &StateBefore) -> bool {
-        read_state(&kept.state).is_some_and(|state| is_now(&state, self.now, self.id))
+        read_state(&kept.state).is_some_and(|state| {
+            is_now(&state, self.now, self.id) || same_lists_make_both(&state, self.now, self.id)
+        })
     }
 
     /// Whose the workflow of now is by itself, and whether it was made anew.
@@ -492,11 +512,13 @@ impl LayerChange<'_> {
     }
 
     /// The undo of the change that is newest in `layer`; `None` where the
-    /// change is none, or leaves something to be kept: a workflow the person
-    /// drew goes with an undo only where that undo put the one before it
-    /// back, never because the lists are what they were.
+    /// change is none, or leaves something to be kept: one no list makes goes
+    /// with an undo that puts no workflow back only where the undone change
+    /// had made it, of the state that is there again (a copy of the defaults',
+    /// with what the change says in it).
     fn taken_back(&self, layer: &mut KeptLayer, left: &Left, here: bool) -> Option<(Whose, bool)> {
-        if self.made != MadeBy::TakenBack || (left.drawn() && !self.put) {
+        let back = layer.before.first().is_some_and(|kept| self.is_now(kept));
+        if self.made != MadeBy::TakenBack || (left.drawn() && !self.put && !back) {
             return None;
         }
         // A profile that follows the defaults again leaves its workflow
@@ -510,7 +532,6 @@ impl LayerChange<'_> {
                 layer.earlier = (!layer.older.is_empty()).then(|| layer.older.remove(0));
             }
         };
-        let back = layer.before.first().is_some_and(|kept| self.is_now(kept));
         if !back {
             // More changes were taken back than states are kept: what is
             // left was taken back too.
@@ -595,19 +616,43 @@ impl LayerChange<'_> {
         replaced && by_lists && whose::in_place_of_drawn(&left.state, &layer.before)
     }
 
+    /// The layer's workflow in `settings` without its keys.
+    fn but_the_keys(&self, settings: &AppSettings) -> Option<Value> {
+        let stored = of_layer(settings, self.id)?;
+        let mut workflow = bare(&Workflow::from_json(stored).ok()?);
+        for exit in &mut workflow.exits {
+            exit.keys = None;
+            for step in &mut exit.steps {
+                if step.action == crate::workflow::Action::PassKey {
+                    step.key = None;
+                }
+            }
+        }
+        Some(workflow.to_json())
+    }
+
     /// Keeps `left` where a change elsewhere took it away: once, as the
     /// person left it. What DanyWhere makes of it with each further change
     /// elsewhere isn't kept, so it takes no other state's place, nor is a
-    /// workflow a person changed that such a change carries along, its keys
-    /// renamed ([`super::keep_changed`]).
-    fn keep_from_elsewhere(&self, layer: &mut KeptLayer, left: Left) -> (Whose, bool) {
+    /// workflow a person changed whose keys alone such a change renames
+    /// ([`super::keep_changed`]); one it changes otherwise is kept once too.
+    fn keep_from_elsewhere(&self, layer: &mut KeptLayer, mut left: Left) -> (Whose, bool) {
         let whose = left.state.whose.unwrap_or(Whose::Chosen);
         let changed = |settings: &AppSettings| {
             holds_own(settings, self.id)
                 && of_layer(settings, self.id).is_some_and(|stored| !lossless(stored))
         };
-        if changed(self.before) && changed(self.now) {
+        let both = changed(self.before) && changed(self.now);
+        if both && self.but_the_keys(self.before) == self.but_the_keys(self.now) {
             return (whose, left.made_anew);
+        }
+        if both {
+            let once = |kept: &StateBefore| kept.extra.contains_key(FROM_ELSEWHERE);
+            if layer.before.first().is_some_and(once) {
+                return (whose, left.made_anew);
+            }
+            let extra = &mut left.state.extra;
+            extra.insert(FROM_ELSEWHERE.to_string(), Value::Bool(true));
         }
         let first = layer.before.first();
         // Back at what the person left, by a change that is no undo: it
@@ -622,11 +667,14 @@ impl LayerChange<'_> {
                 };
                 same && same_beside_workflow(&kept, &left.undo)
             });
+        let left_anew = left.made_anew;
         if !left.made_anew && !kept_already {
             layer.before.insert(0, left.state);
             whose::keep_few(&mut layer.before);
         }
         match back {
+            // Still theirs, with what the change elsewhere says in it.
+            _ if both => (whose, left_anew),
             // One a person changed is gone, and what came in its place is
             // DanyWhere's, also where it is what they had before that one.
             _ if changed(self.before) => (Whose::Chosen, true),
@@ -636,6 +684,10 @@ impl LayerChange<'_> {
         }
     }
 }
+
+/// The mark of a state kept because a change elsewhere went into the workflow
+/// the person had drawn: the next such one keeps none.
+const FROM_ELSEWHERE: &str = "from_elsewhere";
 
 /// The kept layer of a profile that follows the defaults' workflow, as
 /// [`settle`] keeps one that has something to bring back.
@@ -1046,7 +1098,8 @@ fn with_workflow(
         Ok(workflow) => workflow,
         Err(_) => return Err(Refused::new("previous-of-a-newer-version")),
     };
-    if same_but_for_numbers(&whole(&bare(&workflow)), &whole(&bare(&made.workflow))) {
+    let more = super::told_by_lists::remembers(&workflow);
+    if !more && same_but_for_numbers(&whole(&bare(&workflow)), &whole(&bare(&made.workflow))) {
         put_as_lists_say(&mut settings, id, &made, &making)?;
         return Ok(settings);
     }

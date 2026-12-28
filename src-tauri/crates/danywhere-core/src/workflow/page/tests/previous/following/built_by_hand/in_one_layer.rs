@@ -141,3 +141,43 @@ fn what_is_drawn_twice_after_a_template_leaves_the_built_one_offered() {
     hold_ms(&memory, &Scope::Defaults, 900);
     assert!(same(&one_press(&memory, &Scope::Defaults), &own));
 }
+
+#[test]
+fn lists_of_its_own_the_defaults_changed_come_back_before_older_ones() {
+    let mut lost = Vec::new();
+    for chosen in Template::ALL {
+        for again in [None, Some(Template::SeparateKeys)] {
+            let memory = with_profile();
+            end_in_the_list(&memory, &profile_scope(), "end_own", "f5");
+            template(&memory, &profile_scope(), chosen);
+            end_in_the_list(&memory, &profile_scope(), "end_own", "f7");
+            let own = workflow_in(&memory, &profile_scope());
+            end_in_the_list(&memory, &Scope::Defaults, SECOND_END, "f8");
+            match again {
+                Some(again) => drop(template(&memory, &profile_scope(), again)),
+                None => started_over(&memory, &profile_scope()),
+            }
+            if !to_and_fro(&restarted(&memory), &profile_scope(), &own, "lists") {
+                lost.push(format!("{chosen:?}, {again:?}"));
+            }
+        }
+    }
+    assert!(lost.is_empty(), "{} lost: {lost:#?}", lost.len());
+}
+
+#[test]
+fn the_app_s_hold_time_changed_between_presses_leaves_them_going_to_and_fro() {
+    let memory = with_profile();
+    let own = built(&memory, &profile_scope(), 700);
+    end_in_the_list(&memory, &profile_scope(), "end_own", "f7");
+    assert!(same(&one_press(&memory, &profile_scope()), &own));
+    crate::settings::update(&memory, |settings| {
+        settings.hold_threshold_ms += 100;
+        Ok(())
+    })
+    .unwrap();
+    let by_lists = one_press(&memory, &profile_scope());
+    assert!(!same(&by_lists, &own));
+    assert!(same(&one_press(&memory, &profile_scope()), &own));
+    assert!(same(&one_press(&memory, &profile_scope()), &by_lists));
+}

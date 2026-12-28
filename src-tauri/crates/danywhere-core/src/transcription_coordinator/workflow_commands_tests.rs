@@ -7,10 +7,6 @@ use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{TOGGLE, TOGGLE_POST_PROCESS};
 
 impl Desk {
-    fn is_down(&self, combo: &str) -> bool {
-        self.down.iter().any(|down| down.combo == combo)
-    }
-
     /// The command `name` from outside, as `signal_handle` sends it.
     pub(in super::super) fn commanded(&mut self, name: &str) {
         let command = {

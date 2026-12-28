@@ -8,6 +8,8 @@
     "openHistory": "히스토리 열기",
     "unloadModel": "모델 언로드",
     "model": "모델",
+    "modelOnServer": "{{model}}(서버)",
+    "modelHere": "{{model}}(이 컴퓨터)",
     "quit": "종료",
     "cancel": "취소",
     "secureInputWarning": "⚠ Secure Input으로 단축키가 차단됨",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}: 이 컴퓨터에서 받아쓰기 (모델 {{model}})",
     "waitsInHistory": "⚠ {{reason}}: 받아쓰기가 히스토리에서 대기함",
     "reasonNoServer": "설정된 서버 없음",
+    "reasonNotHere": "음성 모델이 이 컴퓨터에 없음",
     "reasonNotSignedIn": "서버에서 로그아웃됨",
     "reasonSignInExpired": "서버 로그인 만료",
     "reasonSignInMisconfigured": "서버 로그인 설정 오류",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}. 제공하는 모델은 서버가 다시 응답하면 여기에 표시됩니다.",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "이 컴퓨터에도 있습니다. 서버가 응답하지 않으면 이 컴퓨터가 음성 인식을 합니다.",
+      "staysHere": "음성은 이 컴퓨터를 벗어나지 않습니다.",
       "downloadAlso": "{{name}}을(를) 이 컴퓨터에도 다운로드",
       "serverOnlyHere": "이 컴퓨터에 이미 있는 음성 모델은 더 이상 여기에서 실행되지 않습니다. 삭제해도 됩니다.",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}}({{chosenBy}}): 서버에 연결되어 있지 않아 이 컴퓨터가 음성 인식을 수행합니다.",
           "notOffered": "{{model}}({{chosenBy}}): 서버가 이 모델을 제공하지 않아 이 컴퓨터가 음성 인식을 수행합니다.",
           "notAsked": "{{model}}({{chosenBy}}): 어떤 서버도 알지 못하는 사용자 자체 모델 파일이어서 이 컴퓨터가 음성 인식을 수행합니다.",
+          "chosenHere": "{{model}}({{chosenBy}}): 이 컴퓨터용으로 선택한 모델이어서 이 컴퓨터가 음성 인식을 수행합니다.",
           "profile": "프로필 ‘{{name}}’"
         },
         "lastTitle": "마지막 받아쓰기",
@@ -3435,6 +3440,13 @@
         "ask": "이 변경은 직접 수정한 워크플로를 새 워크플로로 바꾸며, 수정한 내용은 사라집니다. 대상:",
         "yes": "바꾸기"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "기본 설정의 워크플로를 따를까요?",
         "ask": "이 변경은 프로필 “{{profile}}”에 자체 워크플로가 있게 한 마지막 항목을 없앱니다. 그 후에는 기본 설정의 워크플로를 따르며, 다음 항목은 거기에서 가져옵니다:",
@@ -3697,12 +3709,14 @@
     "serverNeededForDictationTitle": "받아쓰기에 서버 필요",
     "serverNeededForDictation": "이 컴퓨터에는 자체 음성 모델이 없어 지금은 이 받아쓰기를 음성 인식할 수 없습니다. 녹음은 히스토리에 보관됩니다. 서버가 작동하면 그곳에서 다시 전사하거나, 모델에서 음성 모델을 다운로드하세요.",
     "serverNeededForDictationServerOnly": "DanyWhere의 음성 모델은 이 컴퓨터에서 실행되지 않아 지금은 이 받아쓰기를 음성 인식할 수 없습니다. 녹음은 히스토리에 보관됩니다. 서버가 작동하면 그곳에서 다시 전사하세요.",
+    "recordingKeptModelNotHere": "녹음은 히스토리에 남습니다: 이후 히스토리에서 다시 전사하세요.",
     "serverNeededForDictationSignIn": "이 컴퓨터에는 자체 음성 모델이 없어 지금은 이 받아쓰기를 음성 인식할 수 없습니다. 서버 설정을 열고 로그인하세요. 녹음은 히스토리에 보관되며, 이후 그곳에서 다시 전사할 수 있습니다.",
     "serverNeededSignIn": "로그인",
     "modelNoLongerSupportedTitle": "음성 모델이 더 이상 지원되지 않음",
     "modelNoLongerSupported": "선택하신 {{models}}을(를) DanyWhere에서 더 이상 실행하지 않습니다. 일부 모델 계열과 이전 .bin 형식의 Whisper 파일은 더 이상 지원되지 않습니다. 모델에서 선택을 확인하세요.",
     "serverNeededReason": {
       "noServer": "설정된 서버가 없습니다.",
+      "notHere": "이 컴퓨터용으로 선택한 음성 모델이 이 컴퓨터에 없습니다: 모델에서 다운로드하거나 다른 모델을 선택하세요.",
       "notSignedIn": "서버에 로그인되어 있지 않습니다: 다시 로그인하세요.",
       "notUnlocked": "서버가 이 계정을 들여보내지 않습니다: 초대받은 계정으로 로그인하거나, 초대해 준 사람에게 초대를 요청하세요.",
       "signInExpired": "서버 로그인이 만료되었습니다: 다시 로그인하세요.",
@@ -3716,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "서버에서 로그아웃됨",
+      "notHere": "음성 모델이 이 컴퓨터에 없음",
       "signInExpired": "서버 로그인 만료",
       "notUnlocked": "서버가 들여보내지 않음",
       "signInMisconfigured": "서버 로그인 설정 오류",

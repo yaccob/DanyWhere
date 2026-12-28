@@ -169,16 +169,41 @@ pub fn lists_read_by(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> Made {
+    readers(workflow, values, hold_ms, platform, library).made
+}
+
+/// The lists' workflow of [`lists_read_by`], with the system and the library
+/// it was made for.
+pub(super) struct Reader {
+    pub made: Made,
+    pub platform: KeyPlatform,
+    pub library: KeyboardImplementation,
+}
+
+/// [`lists_read_by`] with where the lists make it so.
+pub(super) fn readers(
+    workflow: &Workflow,
+    values: &ProfileValues,
+    hold_ms: u64,
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Reader {
     use KeyboardImplementation::{HandyKeys, Tauri};
     let library = match library {
         KeyboardImplementation::None => Tauri,
         library => library,
     };
     let never = values.post_process_mode == crate::settings::PostProcessMode::Never;
-    let reads = |lists: &Made| {
+    let reads = |reader: &Reader| {
+        let lists = &reader.made;
         edit::carried_out(workflow, lists, never).is_ok() && edit::nameable(workflow, lists).is_ok()
     };
-    let here = from_lists(values, hold_ms, platform, library);
+    let made_for = |(platform, library)| Reader {
+        made: from_lists(values, hold_ms, platform, library),
+        platform,
+        library,
+    };
+    let here = made_for((platform, library));
     // One that notes no entries is read by its exits' ids, which other
     // lists give to other exits.
     if reads(&here) || noted_origins(workflow).is_none() {
@@ -191,7 +216,7 @@ pub fn lists_read_by(
         (KeyPlatform::Linux, Tauri),
     ]
     .into_iter()
-    .map(|(platform, library)| from_lists(values, hold_ms, platform, library))
+    .map(made_for)
     .find(reads)
     .unwrap_or(here)
 }

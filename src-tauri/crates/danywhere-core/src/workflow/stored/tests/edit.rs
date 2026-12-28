@@ -1939,5 +1939,6 @@ mod check_names;
 mod check_names_kept;
 mod circle_names;
 mod coupled;
+mod drawn_stays;
 mod kept;
 mod own_end;

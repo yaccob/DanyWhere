@@ -7,6 +7,7 @@ use super::*;
 mod by_chance;
 mod fingers;
 mod invented;
+mod pressed_again;
 mod rules;
 mod second;
 mod twice;
@@ -82,6 +83,8 @@ fn line(event: &KeyEvent) -> String {
         KeyOn::Press => "press",
         KeyOn::Hold => "hold",
         KeyOn::Release => "release",
+        KeyOn::Gone => "gone",
+        KeyOn::Again => "again",
     };
     let lost = if event.lost { " (lost)" } else { "" };
     format!("{} {on} {}{lost}", event.at_ms, event.keys)

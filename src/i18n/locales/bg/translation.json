@@ -8,6 +8,8 @@
     "openHistory": "Отваряне на историята",
     "unloadModel": "Разтоварване на модела",
     "model": "Модел",
+    "modelOnServer": "{{model}} (на сървъра)",
+    "modelHere": "{{model}} (на този компютър)",
     "quit": "Изход",
     "cancel": "Отказ",
     "secureInputWarning": "⚠ Бързите клавиши са блокирани от Secure Input",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}: диктовка на този компютър (модел {{model}})",
     "waitsInHistory": "⚠ {{reason}}: диктовките чакат в История",
     "reasonNoServer": "Няма настроен сървър",
+    "reasonNotHere": "Моделът за реч не е на този компютър",
     "reasonNotSignedIn": "Излезли сте от сървъра",
     "reasonSignInExpired": "Входът в сървъра е изтекъл",
     "reasonSignInMisconfigured": "Входът в сървъра е настроен грешно",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}. Кои модели предлага, ще се вижда тук, щом отговори отново.",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "Също на този компютър. Ако сървърът не отговаря, транскрибира този компютър.",
+      "staysHere": "Гласът ви остава на този компютър.",
       "downloadAlso": "Изтегляне на {{name}} и на този компютър",
       "serverOnlyHere": "Моделите за реч, които вече са на този компютър, повече не работят тук. Можете да ги изтриете.",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}} ({{chosenBy}}): транскрибира този компютър, защото няма връзка със сървъра.",
           "notOffered": "{{model}} ({{chosenBy}}): транскрибира този компютър, защото сървърът не предлага този модел.",
           "notAsked": "{{model}} ({{chosenBy}}): транскрибира този компютър, защото това е ваш собствен файл с модел, който никой сървър не познава.",
+          "chosenHere": "{{model}} ({{chosenBy}}): транскрибира този компютър, защото моделът е избран за този компютър.",
           "profile": "профил „{{name}}“"
         },
         "lastTitle": "Последна диктовка",
@@ -3435,6 +3440,13 @@
         "ask": "Тази промяна заменя работен процес, който сте променили сами, и промените ви в него се губят. Засегнати:",
         "yes": "Замяна"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "Да се следва ли работният процес на основните настройки?",
         "ask": "Тази промяна отнема от профила „{{profile}}“ последното, което му даваше собствен работен процес. След това той следва работния процес на основните настройки и оттам идват:",
@@ -3697,12 +3709,14 @@
     "serverNeededForDictationTitle": "Нужен е сървър за диктовка",
     "serverNeededForDictation": "Този компютър няма собствен модел за реч, затова тази диктовка не може да бъде транскрибирана сега. Записът остава в История: транскрибирайте го отново там, когато сървърът заработи, или изтеглете модел за реч от Модели.",
     "serverNeededForDictationServerOnly": "Моделите за реч на DanyWhere не работят на този компютър, затова тази диктовка не може да бъде транскрибирана сега. Записът остава в История: транскрибирайте го отново там, когато сървърът заработи.",
+    "recordingKeptModelNotHere": "Записът остава в историята: след това го транскрибирайте отново там.",
     "serverNeededForDictationSignIn": "Този компютър няма собствен модел за реч, затова тази диктовка не може да бъде транскрибирана сега. Отворете настройките на сървъра и влезте; записът остава в История, където после можете да го транскрибирате отново.",
     "serverNeededSignIn": "Вход",
     "modelNoLongerSupportedTitle": "Речевият модел вече не се поддържа",
     "modelNoLongerSupported": "DanyWhere вече не изпълнява {{models}}, който бяхте избрали: някои семейства модели и файлове на Whisper в стария формат .bin вече не се поддържат. Проверете избора си в Модели.",
     "serverNeededReason": {
       "noServer": "Не е настроен сървър.",
+      "notHere": "Моделът за реч, избран за този компютър, не е на него: изтеглете го в „Модели“ или изберете там друг.",
       "notSignedIn": "Не сте влезли в сървъра: влезте отново.",
       "notUnlocked": "Сървърът не допуска този акаунт: влезте с акаунта, който е поканен, или поискайте покана от този, който ви е поканил.",
       "signInExpired": "Входът ви в сървъра е изтекъл: влезте отново.",
@@ -3716,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "Излезли сте от сървъра",
+      "notHere": "Моделът за реч не е на този компютър",
       "signInExpired": "Входът в сървъра е изтекъл",
       "notUnlocked": "Не сте допуснати от сървъра",
       "signInMisconfigured": "Входът в сървъра е настроен грешно",

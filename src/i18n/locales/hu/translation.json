@@ -8,6 +8,8 @@
     "openHistory": "Előzmények megnyitása",
     "unloadModel": "Modell kiürítése",
     "model": "Modell",
+    "modelOnServer": "{{model}} (a szerveren)",
+    "modelHere": "{{model}} (ezen a számítógépen)",
     "quit": "Kilépés",
     "cancel": "Mégsem",
     "secureInputWarning": "⚠ A Secure Input blokkolja a billentyűparancsokat",
@@ -35,6 +37,7 @@
     "localServerDown": "⚠ {{reason}}: diktálás ezen a számítógépen ({{model}} modell)",
     "waitsInHistory": "⚠ {{reason}}: a diktálások az Előzményekben várnak",
     "reasonNoServer": "Nincs beállítva szerver",
+    "reasonNotHere": "A beszédmodell nincs ezen a számítógépen",
     "reasonNotSignedIn": "Kijelentkezve a szerverről",
     "reasonSignInExpired": "A szerverbejelentkezés lejárt",
     "reasonSignInMisconfigured": "A szerverbejelentkezés nincs jól beállítva",
@@ -1003,6 +1006,7 @@
       "serverModelsUnknown": "⚠ {{reason}}. Hogy milyen modelleket kínál, itt látszik, amint újra válaszol.",
       "serverDown": "⚠ {{reason}}",
       "alsoHere": "Ezen a számítógépen is. Ha a szerver nem válaszol, ez a számítógép ír át.",
+      "staysHere": "A hangja ezen a számítógépen marad.",
       "downloadAlso": "{{name}} letöltése erre a számítógépre is",
       "serverOnlyHere": "Az ezen a számítógépen már meglévő beszédmodellek itt már nem futnak. Törölheti őket.",
       "livePreviewOverlay": {
@@ -1165,6 +1169,7 @@
           "noSession": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert nincs kapcsolat a szerverrel.",
           "notOffered": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert a szerver nem kínálja ezt a modellt.",
           "notAsked": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert ez egy saját modellfájl, amelyet egyetlen szerver sem ismer.",
+          "chosenHere": "{{model}} ({{chosenBy}}): ez a számítógép ír át, mert a modell ehhez a számítógéphez van kiválasztva.",
           "profile": "„{{name}}” profil"
         },
         "lastTitle": "Utolsó diktálás",
@@ -3435,6 +3440,13 @@
         "ask": "Ez a változtatás lecserél egy munkafolyamatot, amelyet te magad módosítottál, és a módosításaid elvesznek. Érintett:",
         "yes": "Csere"
       },
+      "stays": {
+        "title": "Change This in the Workflow",
+        "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
+        "never": "Never isn't available: the workflow you changed goes on to a spoken instruction, which Never doesn't take. Take those boxes away in the workflow first.",
+        "modes": "Not available with the workflow you changed: {{modes}}. Choose it in the workflow instead, with the step “post-process” in the boxes of your keys.",
+        "holds": "Unchanged, because the change doesn't fit into a workflow of its own: {{profiles}}. The shortcuts and the choice when to post-process stay as they were there."
+      },
       "followsNow": {
         "title": "Kövesse az alapbeállítások munkafolyamatát?",
         "ask": "Ez a változtatás elveszi a(z) „{{profile}}” profiltól az utolsó dolgot, ami miatt saját munkafolyamata volt. Ezután az alapbeállítások munkafolyamatát követi, és onnan jön:",
@@ -3697,12 +3709,14 @@
     "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
     "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
     "serverNeededForDictationServerOnly": "A DanyWhere beszédmodelljei nem futnak ezen a számítógépen, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik.",
+    "recordingKeptModelNotHere": "A felvétel az előzményekben marad: utána írassa át ott újra.",
     "serverNeededForDictationSignIn": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. Nyissa meg a szerverbeállításokat, és jelentkezzen be; a felvétel az Előzményekben marad, ahol utána újra átírhatja.",
     "serverNeededSignIn": "Bejelentkezés",
     "modelNoLongerSupportedTitle": "A beszédmodell már nem támogatott",
     "modelNoLongerSupported": "A DanyWhere már nem futtatja ezt a modellt, amelyet választottál: {{models}}. Egyes modellcsaládokat és a régi .bin formátumú Whisper-fájlokat már nem támogatja. Ellenőrizd a választásodat a Modellek alatt.",
     "serverNeededReason": {
       "noServer": "Nincs beállítva szerver.",
+      "notHere": "Az ehhez a számítógéphez kiválasztott beszédmodell nincs rajta: töltse le a Modellek alatt, vagy válasszon ott másikat.",
       "notSignedIn": "Nincs bejelentkezve a szerverre: jelentkezzen be újra.",
       "notUnlocked": "A szerver nem engedi be ezt a fiókot: jelentkezzen be a meghívott fiókkal, vagy kérjen meghívót attól, aki meghívta.",
       "signInExpired": "A szerverbejelentkezése lejárt: jelentkezzen be újra.",
@@ -3716,6 +3730,7 @@
     },
     "serverNeededTitles": {
       "notSignedIn": "Kijelentkezve a szerverről",
+      "notHere": "A beszédmodell nincs ezen a számítógépen",
       "signInExpired": "A szerverbejelentkezés lejárt",
       "notUnlocked": "A szerver nem engedte be",
       "signInMisconfigured": "Szerverbejelentkezés rosszul beállítva",
