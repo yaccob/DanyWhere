@@ -320,7 +320,7 @@ fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
     for (name, old) in older().into_iter().chain(random) {
         let new = complete(&old);
         waited += usize::from(!made(&new).is_empty());
-        let back = whole(&new);
+        let back = testing::switched_off(|| whole(&new));
         assert_eq!(does(&back), does(&old), "{name}");
         assert_eq!(back.circle_names, old.circle_names, "{name}");
         assert_eq!(back.extra, old.extra, "{name}");
@@ -333,6 +333,7 @@ fn where_the_coordinator_decides_a_complete_workflow_is_the_older_one() {
 
 #[test]
 fn what_a_person_drew_in_a_circle_that_waits_stays_on_the_way_back() {
+    let whole = |workflow: &Workflow| testing::switched_off(|| whole(workflow));
     // C goes up, then B: 3 waits for both, 4 and 5 for the one left.
     let complete = complete(&with(vec![
         exit("x1", 0, On::Press, Some("b"), 1, start()),

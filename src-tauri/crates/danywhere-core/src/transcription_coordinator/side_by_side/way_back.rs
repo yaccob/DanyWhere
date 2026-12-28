@@ -398,7 +398,8 @@ fn everywhere(nth: usize, mut each: impl FnMut(&Setup)) {
     let mut nr = 0;
     let mut each = |of: &dyn Fn() -> Arc<Setup>| {
         if nr % nth == 0 {
-            each(&of());
+            // As a file has them that the rules never stored.
+            each(&Coordinator.while_it_decides(of));
         }
         nr += 1;
     };
