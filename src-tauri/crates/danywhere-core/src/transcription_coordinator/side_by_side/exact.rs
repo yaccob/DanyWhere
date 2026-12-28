@@ -159,7 +159,7 @@ fn behind(setup: &Setup, layer: &str, moment: &Moment, down: &[&str]) -> Vec<Str
                 let own = exit.keys.as_deref();
                 own.is_some_and(|own| main_key(own) == main_key(keys))
             };
-            if !down.iter().any(|keys| goes_up(&keys)) {
+            if !down.iter().any(|keys| goes_up(keys)) {
                 continue;
             }
             let left: Vec<&str> = down.iter().copied().filter(|keys| !goes_up(keys)).collect();
@@ -221,8 +221,7 @@ pub(super) fn exactly(
             let ends = |keys: &&str| super::meant::ends_at_release(&kept, keys);
             let same = then.state == now.state && then.records == now.records;
             let said = then.held && !now.held && then.records.is_some();
-            (said && same && !down.is_empty() && !down.iter().any(|keys| ends(keys)))
-                .then(|| here("27"))
+            (said && same && !down.is_empty() && !down.iter().any(ends)).then(|| here("27"))
         }
         Of::Dictation => {
             let mut offered = super::play::side(today, of);
