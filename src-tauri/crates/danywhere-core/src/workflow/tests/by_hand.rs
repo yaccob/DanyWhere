@@ -140,6 +140,36 @@ fn played(asked: &Hands) -> Hands {
     out
 }
 
+/// The settings after each change of `byHand.json`, each workflow once, by
+/// the sequence and the number of the change.
+pub(crate) fn settings_after_each_change() -> Vec<(String, AppSettings)> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../src/components/settings/workflow/testdata/byHand.json");
+    let hands: Hands = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut known = std::collections::BTreeSet::new();
+    let mut all = Vec::new();
+    for (name, hand) in &hands.hands {
+        let mut settings = begins_with(name);
+        let mut undos: Vec<Option<Value>> = Vec::new();
+        if known.insert(hand.state.clone()) {
+            all.push((format!("{name}, before the changes"), settings.clone()));
+        }
+        for (nr, step) in hand.steps.iter().enumerate() {
+            let edit = match &step.change {
+                Change::Edit(edit) => edit.clone(),
+                Change::UndoOf(at) => undos[*at].clone().unwrap(),
+            };
+            let done = page::edit(&mut settings, &Scope::Defaults, &edit, KeyPlatform::Macos);
+            stored::settle(&mut settings, KeyPlatform::Macos, None);
+            undos.push(done.ok().and_then(|done| done.undo));
+            if known.insert(step.state.clone()) {
+                all.push((format!("{name}, after change {}", nr + 1), settings.clone()));
+            }
+        }
+    }
+    all
+}
+
 #[test]
 fn what_the_component_tests_change_by_hand_is_what_this_program_makes_of_it() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

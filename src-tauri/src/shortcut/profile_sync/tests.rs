@@ -506,6 +506,7 @@ fn a_change_of_the_application_in_front_takes_none_of_the_whole_apps_shortcuts_o
             let backend = RecordingBackend::new(implementation, &log);
             let mut following = Following::new();
             let wanted = |front: Option<&str>| Target {
+                how: Default::default(),
                 wanted: desired_through(
                     &danywhere_core::app_profiles::settings_now(&s, front),
                     false,
@@ -573,6 +574,7 @@ fn the_carbon_fallback_keeps_the_whole_apps_shortcuts_with_either_application_in
 
 fn target(bindings: &[(&str, &str)]) -> Target {
     Target {
+        how: Default::default(),
         wanted: set(bindings),
         frozen: Vec::new(),
         held: Vec::new(),
@@ -1320,6 +1322,7 @@ fn a_box_taken_down_at_rest_takes_its_key_along_at_once() {
         stored::settle(&mut back, platform, None);
 
         let wanted = |s: &AppSettings, recording: bool, followed: Option<&Followed>| Target {
+            how: Default::default(),
             wanted: desired_following(
                 s,
                 "default",
