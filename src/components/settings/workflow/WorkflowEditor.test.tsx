@@ -588,9 +588,7 @@ describe("changing the workflow", () => {
     await pressKeys("ControlLeft", "KeyE");
     const form = screen.getByTestId("workflow-add");
     // On the same key, where no other is chosen.
-    expect(
-      within(form).getByText("Leave with: tap ⌃E"),
-    ).toBeTruthy();
+    expect(within(form).getByText("Leave with: tap ⌃E")).toBeTruthy();
     await press(
       within(form).getAllByRole("button", { name: "Choose Another Key" })[1],
     );

@@ -250,7 +250,7 @@ test("a box added comes in sight, though its picture comes before the form that 
     of: "a",
     label: "A",
     takes: "all",
-    field: <p>its field</p>,
+    field: <p />,
   } as const;
   const { rerender } = render(
     <WorkflowPicture
