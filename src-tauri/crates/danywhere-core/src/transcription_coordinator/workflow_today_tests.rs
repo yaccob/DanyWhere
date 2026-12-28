@@ -317,7 +317,8 @@ pub(super) fn key_name(combo: &str) -> String {
 /// The workflow `values` make on `platform` with `library`, as the app
 /// keeps it (`workflow::KeptWorkflows`): made once per process, so that the
 /// run beside the coordinator ([`super::follow`]) costs no making at a
-/// press here either.
+/// press here either. As the coordinator that decides reads it, not
+/// complete, whoever decides by default.
 fn kept_of(
     values: &ProfileValues,
     platform: KeyPlatform,

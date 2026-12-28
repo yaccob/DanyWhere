@@ -161,6 +161,26 @@ impl Desk {
         desk
     }
 
+    pub(super) fn is_down(&self, combo: &str) -> bool {
+        self.down.iter().any(|down| down.combo == combo)
+    }
+
+    /// The system repeats `combo`, which is down: another press, to whoever
+    /// has it registered now.
+    pub(super) fn comes_again(&mut self, combo: &str) {
+        let registered = {
+            let app = self.shared.app();
+            let comes_as = app.comes_as(combo);
+            let mut all = app.registered.values();
+            let is_it = |one: &&ShortcutBinding| identical_press(&one.current_binding, &comes_as);
+            all.find(is_it).cloned()
+        };
+        match registered {
+            Some(binding) => self.edge(&binding, combo, true),
+            None => self.reached.push(combo.to_string()),
+        }
+    }
+
     pub(super) fn at(&self) -> Instant {
         self.t0 + Duration::from_millis(self.now)
     }
