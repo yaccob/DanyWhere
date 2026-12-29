@@ -14,7 +14,8 @@ use std::collections::{HashMap, HashSet};
 use super::checks::{phases_of, Phase};
 use super::decide::{of_exit_in, Decision};
 use super::from_lists::Made;
-use super::model::{Exit, On, Workflow, REST};
+use super::keys::same_key;
+use super::model::{Action, Exit, On, Workflow, REST};
 use super::run::{step, Event, Held, Position};
 use crate::start_keys::Roles;
 
@@ -86,9 +87,50 @@ pub(super) fn starts(
     found
 }
 
+/// Whether the key of the press `exit` is still down while the recording it
+/// starts runs: its circle waits for the key's release, or its time, or only a
+/// press of that key leads there. A circle whose release a person took away is
+/// one of the latter. That of a start shortcut that only starts is neither: the
+/// commands from outside lead there too.
+///
+/// Its modifiers then count beside the other keys of the recording
+/// (`registration::holding_modifiers`), whatever its release does: one that
+/// only leads on, or that has no box any more, ends nothing ([`Drives::Tapped`]),
+/// and the key is down all the same until then.
+pub(super) fn stays_down(workflow: &Workflow, exit: &Exit) -> bool {
+    let Some(keys) = exit.keys.as_deref() else {
+        return false;
+    };
+    let of_it = |other: &Exit| {
+        let named = other.keys.as_deref();
+        named.is_some_and(|other| same_key(other, keys))
+    };
+    let mut into = workflow
+        .exits
+        .iter()
+        .filter(|other| other.to == exit.to && other.from != exit.to);
+    exit.steps
+        .iter()
+        .any(|step| step.action == Action::StartSecret)
+        || workflow
+            .exits_from(exit.to)
+            .any(|next| matches!(next.on, On::Release | On::Time) && of_it(next))
+        || into.all(|other| other.on == On::Press && of_it(other))
+}
+
 /// How the key of `exit`, which starts a recording out of one of the
-/// circles `idle`, drives it.
+/// circles `idle`, drives it: one that doesn't stay down ([`stays_down`])
+/// drives nothing, of any other its release is played.
 pub fn drives(workflow: &Workflow, idle: &HashSet<u32>, exit: &Exit) -> Drives {
+    if exit.on == On::Press && !stays_down(workflow, exit) {
+        return Drives::Tapped;
+    }
+    played(workflow, idle, exit)
+}
+
+/// What the release of the key of `exit` does, let go of at once and long
+/// after the hold time.
+pub(super) fn played(workflow: &Workflow, idle: &HashSet<u32>, exit: &Exit) -> Drives {
     let keys = exit.keys.as_deref().unwrap_or_default();
     let runs_on = |passed: bool, now: u64| {
         let down = Position {

@@ -15,7 +15,7 @@ use crate::workflow::keys::{kinds, same_key};
 use crate::workflow::model::Workflow;
 use crate::workflow::registration::by_state::KeysNow;
 use crate::workflow::registration::{registered_now, At};
-use crate::workflow::{Action, Exit, On, OTHER_KEY};
+use crate::workflow::{Action, Exit, On};
 
 /// `keys` as they are reported while the combinations `fingers` are down.
 fn beside(keys: &str, fingers: &[String], platform: KeyPlatform) -> String {
@@ -339,10 +339,7 @@ fn taken(workflow: &Workflow, presses: &[&str]) -> Option<String> {
                 library,
             );
             let there = now.iter().any(|one| identical_press(&one.combo, last));
-            assert!(
-                there || taken.is_none(),
-                "{platform:?}, {library:?}: {last}"
-            );
+            assert_eq!(there, taken.is_some(), "{platform:?}, {library:?}: {last}");
         }
     }
     taken.map(|exit| exit.id.clone())
@@ -454,8 +451,8 @@ fn a_way_that_needs_a_modifier_let_go_of_first_leads_on_without_the_hold_time() 
     });
 }
 
-/// A start shortcut that only starts holds nothing: ⇥ beside it is registered
-/// with no modifier more, as ever.
+/// A start shortcut that only starts holds nothing: ⇥ beside it goes on to the
+/// instruction with no modifier more, and ⌃⇥ is the app's in front, as ever.
 #[test]
 fn a_start_shortcut_that_only_starts_adds_no_modifiers_to_the_instruction_s_key() {
     either_way(|| {
@@ -467,16 +464,13 @@ fn a_start_shortcut_that_only_starts_adds_no_modifiers_to_the_instruction_s_key(
         values.start_keys[0].shortcut = "ctrl+f1".to_string();
         for library in LIBRARIES {
             let made = crate::workflow::from_lists(&values, 300, platform, library);
-            let mut exits = made.workflow.exits.iter();
-            let cuts = |exit: &Exit| {
-                exit.on == On::Press
-                    && exit.keys.as_deref() != Some(OTHER_KEY)
-                    && exit
-                        .steps
-                        .iter()
-                        .any(|step| step.action == Action::StartInstruction)
-            };
-            assert!(exits.any(cuts));
+            let workflow = made.workflow;
+            let cuts = taken(&workflow, &["ctrl+f1", "tab"]).unwrap();
+            let mut exits = workflow.exits.iter();
+            let cuts = exits.find(|exit| exit.id == cuts).unwrap();
+            let mut steps = cuts.steps.iter();
+            assert!(steps.any(|step| step.action == Action::StartInstruction));
+            assert_eq!(taken(&workflow, &["ctrl+f1", "ctrl+tab"]), None);
         }
     });
 }
