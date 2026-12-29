@@ -9461,6 +9461,14 @@ export type SetupWay =
  */
 { kind: "local_model"; model: string }
 /**
+ * A state of the picture as it is, which other boxes lead to as well.
+ */
+export type SharedState = { state: StateForeseen; 
+/**
+ * How many others there are.
+ */
+others: number }
+/**
  * What the editor window holds.
  */
 export type Sheet = { 
@@ -9484,14 +9492,6 @@ have_bytes: number | null;
  * Both speak of graphics memory.
  */
 graphics: boolean }
-/**
- * A state of the picture as it is, which other boxes lead to as well.
- */
-export type SharedState = { state: StateForeseen; 
-/**
- * How many others there are.
- */
-others: number }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
  * DanyWhere: why the shortcuts didn't do what the window asked of them (a
@@ -10863,12 +10863,12 @@ states: WorkflowState[];
  * Every way out of a state, in the order the states were found and
  * their circles' exits are listed.
  */
-transitions: WorkflowTransition[];
+transitions: WorkflowTransition[]; 
 /**
  * Where an end is missing: no way of the drawing, and nothing is stored
  * for it.
  */
-missing_ends?: WorkflowMissingEnd[] }
+missing_ends: WorkflowMissingEnd[] }
 /**
  * What a change did, for the window: what to tell, and the change that
  * undoes it (handed back as it is, `Edit::Replace`).
@@ -10939,7 +10939,7 @@ stays: string[];
 /**
  * The states those boxes lead to then, without anything they do.
  */
-stays_to?: StateForeseen[]; 
+stays_to: StateForeseen[]; 
 /**
  * The states in which a recording would run that no key ends with its
  * text any more, though one does now, or that aren't there yet.
@@ -10949,17 +10949,17 @@ without_end: StateForeseen[];
  * The states other boxes lead other keys to as well, in which a box's
  * other key would get a release or a hold time of its own beside theirs.
  */
-shared?: SharedState[]; 
+shared: SharedState[]; 
 /**
  * How many boxes of other keys would hand on a box's other key to the app
  * in front in place of the one it has.
  */
-handing_on?: number; 
+handing_on: number; 
 /**
  * The hold time or the release whose other key is asked about belongs to
  * as many presses, so it is changed at one of those; 0 where it isn't so.
  */
-pressed_at?: number }
+pressed_at: number }
 /**
  * A hint of the checks, with the exit and its key where it names one.
  */
@@ -11016,15 +11016,15 @@ export type WorkflowLeftOut =
  * The place of a release that isn't there, of a key down in a state whose
  * recording nothing ends or leads on from.
  */
-export type WorkflowMissingEnd = {
+export type WorkflowMissingEnd = { 
 /**
  * The index of the state it is missing in.
  */
-from: number;
+from: number; 
 /**
  * The key that is down there, as the workflow names it.
  */
-keys: string;
+keys: string; 
 /**
  * The main key of `keys`: the key that would go up.
  */
