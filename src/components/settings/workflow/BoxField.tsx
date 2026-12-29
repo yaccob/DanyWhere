@@ -11,7 +11,7 @@ import { AddRelease } from "./AddRelease";
 import { BoxSteps, UnseenSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
 import { canBeLedTo } from "./circleFacts";
-import { drawnName, stateOption } from "./circleNames";
+import { drawnName, stateBehind, stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { placesOf } from "./entryPlaces";
 import { ExitPieces } from "./ExitPieces";
@@ -271,7 +271,9 @@ export const BoxField: React.FC<
                 (value) =>
                   value === NEW
                     ? { value, label: t("settings.workflow.edit.newCircle") }
-                    : stateOption(Number(value), drawn, t),
+                    : Number(value) === exit.to
+                      ? stateBehind(box, exit.to, drawn, t)
+                      : stateOption(Number(value), drawn, t),
               )}
               selected={String(exit.to)}
               onSelect={(value) => {
