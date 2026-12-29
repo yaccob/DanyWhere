@@ -3686,15 +3686,21 @@
           "title": "Bu profillerde de değiştirilsin mi?",
           "ask": "Bu profillerin kendi iş akışı var, ama yeni tuşu onlar da alır:"
         },
-        "shared": "Başka tuşlar ({{n}}) da {{circle}} götürür. Orada yeni tuş için ayrı bir bırakma eklenir.",
+        "shared": "Başka yollar da {{circle}} götürür, toplam {{what}}. Orada yeni tuş için ayrı bir bırakma eklenir.",
         "handingOn": "Arkasındaki, {{keys}} tuşunu geçiren kutular ({{n}}) bundan sonra yeni tuşu geçirir.",
         "pressedAt": "Bu tuşa {{n}} yerde basılıyor. Basıldığı yerde değiştirin."
       },
       "sharedRelease": {
-        "says": "Bu bırakmadan {{n}} kutu geçiyor. Burada değiştirdiğiniz hepsi için geçerlidir.",
+        "says": "Bu bırakmadan şunlar geçiyor: {{what}}. Burada değiştirdiğiniz hepsi için geçerlidir.",
+        "commands_zero": "dışarıdan {{count}} komut",
+        "commands_one": "dışarıdan {{count}} komut",
+        "commands_two": "dışarıdan {{count}} komut",
+        "commands_few": "dışarıdan {{count}} komut",
+        "commands_many": "dışarıdan {{count}} komut",
+        "commands_other": "dışarıdan {{count}} komut",
         "own": "Yalnızca şundan sonra kendi bırakması: {{box}}",
         "only": "Yalnızca şundan sonra: {{box}}",
-        "all": "{{n}} Kutunun Tümü İçin",
+        "all": "Hepsi İçin: {{what}}",
         "ask": "Henüz bir şey değişmedi: “{{change}}” ne için geçerli olsun?",
         "noRest": "“{{all}}” sonrasında: {{what}} O zaman tepsi menüsünde “{{toRest}}” seçilene kadar bu kutulardan sonra dikte başlamaz."
       }

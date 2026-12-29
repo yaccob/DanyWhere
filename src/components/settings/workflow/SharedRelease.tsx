@@ -4,6 +4,8 @@
  * wasn't told): how many there are, that a change goes for all of them, and for
  * each box before it a button that gives that one a release of its own. Another
  * target and "Delete Box" ask there which of the two is meant (`AskedFirst`).
+ * Where only commands from outside lead there beside the one box, it is said
+ * and nothing is asked: what is changed is the box that was clicked.
  */
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,7 +14,7 @@ import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { boxesInWords } from "./circleNames";
-import type { Shared, Ways } from "./sharedWays";
+import { inWords, isShared, type Leading, type Ways } from "./sharedWays";
 import type { WorkflowEdit } from "./workflowEdits";
 
 const S = "settings.workflow.sharedRelease";
@@ -65,26 +67,31 @@ export const EachWay: React.FC<
 
 export const SharedReleaseNote: React.FC<
   Named & {
-    shared: Shared;
+    leading: Leading;
     onOwn: (edit: WorkflowEdit) => void;
   }
-> = ({ shared, onOwn, ...named }) => {
-  const { t } = useTranslation();
+> = ({ leading, onOwn, ...named }) => {
+  const { t, i18n } = useTranslation();
+  const shared = isShared(leading);
+  if (!shared && (leading.ways.length === 0 || leading.commands === 0))
+    return null;
   return (
     <div className="space-y-2" data-testid="shared-release">
-      <p>{t(`${S}.says`, { n: String(shared.boxes) })}</p>
-      <EachWay ways={shared.ways} {...named}>
-        {({ ways, name }) => (
-          <Button
-            variant="secondary"
-            size="sm"
-            className="max-w-full text-start"
-            onClick={() => onOwn({ op: "own_state", ways, edit: null })}
-          >
-            {t(`${S}.own`, { box: name })}
-          </Button>
-        )}
-      </EachWay>
+      <p>{t(`${S}.says`, { what: inWords(leading, t, i18n.language) })}</p>
+      {shared && (
+        <EachWay ways={leading.ways} {...named}>
+          {({ ways, name }) => (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="max-w-full text-start"
+              onClick={() => onOwn({ op: "own_state", ways, edit: null })}
+            >
+              {t(`${S}.own`, { box: name })}
+            </Button>
+          )}
+        </EachWay>
+      )}
     </div>
   );
 };

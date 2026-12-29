@@ -33,7 +33,7 @@ import {
 import { RemoveBox } from "./RemoveBox";
 import { SharedReleaseNote } from "./SharedRelease";
 import { SharedStateNote, useOtherKey } from "./SharedStateNote";
-import { askShared, waysTo, type OwnRelease, type Shared } from "./sharedWays";
+import { isShared, waysInto, type OwnRelease } from "./sharedWays";
 import { leadingTo, NEW, restAndNewFirst, restCannot } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { foresee } from "./useForeseen";
@@ -145,15 +145,10 @@ export const BoxField: React.FC<
     setTurnedDown(null);
   }, [editing, box.k]);
   const otherKey = useOtherKey(scope, editing, exits);
-  const boxes = (exit?.on === "release" && otherKey?.pressed_at) || 0;
-  const shared: Shared | null =
-    exit && boxes > 0
-      ? { boxes, ways: waysTo(drawn, editing, box, exit, cameFrom) }
-      : null;
-  /** Whether a change here goes for several boxes, also before the program's
-   * first answer is there. */
-  const isShared = async () =>
-    otherKey ? shared !== null : (await askShared(scope, exits)) > 0;
+  // At a release: what leads there. A change goes for all of it.
+  const leading =
+    exit?.on === "release" ? waysInto(drawn, editing, exit, cameFrom) : null;
+  const shared = leading && isShared(leading) ? leading : null;
   /** Makes a change once it was asked; a release of its own opens then. */
   const makeAsked = async (edit: WorkflowEdit, then?: () => void) => {
     if (!(await onEdit(edit))) return;
@@ -178,7 +173,7 @@ export const BoxField: React.FC<
     setAsked(null);
     setAsksRemoval(false);
     const foreseen = await foresee(scope, edit);
-    if (asksFirst(editing, exits, to, foreseen) || (await isShared())) {
+    if (asksFirst(editing, exits, to, foreseen) || shared) {
       setTurnedDown(null);
       setAsked(to);
       onPicking(false);
@@ -232,7 +227,7 @@ export const BoxField: React.FC<
     else changeEvent(edit);
   };
   const remove = async () => {
-    if (await isShared()) {
+    if (shared) {
       setAsked(null);
       setAsksRemoval(true);
     } else if (await onEdit(removal(ids))) onRemoved();
@@ -284,14 +279,17 @@ export const BoxField: React.FC<
       onCapturing={onCapturing}
       keyNote={
         exit.keys && (
-          <SharedStateNote keys={exit.keys} {...{ drawn, os, otherKey }} />
+          <SharedStateNote
+            keys={exit.keys}
+            {...{ editing, drawn, os, otherKey }}
+          />
         )
       }
       notes={
         <>
-          {shared && (
+          {leading && (
             <SharedReleaseNote
-              {...{ shared, editing, drawn, os }}
+              {...{ leading, editing, drawn, os }}
               onOwn={(edit) => void makeAsked(edit)}
             />
           )}

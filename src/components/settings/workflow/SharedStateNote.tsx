@@ -5,7 +5,8 @@
  * release of its own beside it; boxes only this key leads to that let it
  * through let the new one through. The key of a release several presses lead to
  * isn't changed there, and why stands in the button's place. The program says
- * all of it for any key (`page::foreseen`); the page works out none of it.
+ * all of it for any key (`page::foreseen`); only how many lead to such a state
+ * is what stands at its release (`sharedWays.ts`).
  */
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +14,7 @@ import type { Scope, WorkflowEditing, WorkflowForeseen } from "@/bindings";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { circleName, drawnName } from "./circleNames";
+import { inWords, waysInto } from "./sharedWays";
 import { useForeseen } from "./useForeseen";
 import type { WorkflowEdit } from "./workflowEdits";
 
@@ -32,14 +34,15 @@ export const useOtherKey = (
 ): WorkflowForeseen | null => useForeseen(scope, editing, otherKeyOf(exits));
 
 export const SharedStateNote: React.FC<{
+  editing: WorkflowEditing;
   drawn: Drawn;
   /** The key the box has. */
   keys: string;
   os: OSType;
   /** What another one would do ([`useOtherKey`]). */
   otherKey: WorkflowForeseen | null;
-}> = ({ drawn, keys, os, otherKey }) => {
-  const { t } = useTranslation();
+}> = ({ editing, drawn, keys, os, otherKey }) => {
+  const { t, i18n } = useTranslation();
   const { shared = [], handing_on = 0, pressed_at = 0 } = otherKey ?? {};
   if (pressed_at > 0) {
     return (
@@ -54,14 +57,18 @@ export const SharedStateNote: React.FC<{
     <>
       {shared.length > 0 && (
         <div className="text-ink-2" data-testid="key-shared-state">
-          {shared.map(({ state: { circle, number }, others }) => (
+          {shared.map(({ state: { circle, number } }) => (
             <p key={circle}>
               {t("settings.workflow.onlyThisKey.shared", {
                 circle:
                   number === null
                     ? circleName(circle, drawn, t, "to")
                     : drawnName(number, drawn, t, "to"),
-                n: String(others),
+                what: inWords(
+                  waysInto(drawn, editing, { from: circle, keys }),
+                  t,
+                  i18n.language,
+                ),
               })}
             </p>
           ))}
