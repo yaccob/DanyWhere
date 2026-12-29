@@ -2994,7 +2994,8 @@
         "hold": "hold {{key}}",
         "tap": "tap {{key}}",
         "otherKey": "press another key",
-        "busy": "Drawing the diagram …"
+        "busy": "Drawing the diagram …",
+        "missingEnd": "Missing end"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Not saved yet: the key is missing.",
         "removeAndLeadToNew": "Remove and Lead to a New State",
         "removeWithAndLeadToNew": "Remove with {{what}} and Lead to a New State",
-        "removeAndLeadTo": "Remove {{what}} and Lead to {{circle}}"
+        "removeAndLeadTo": "Remove {{what}} and Lead to {{circle}}",
+        "alwaysAlong": "Always part of it: {{what}}"
       },
       "templates": {
         "heading": "Start From a Template",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Delete Box",
         "removalEndless": "After “{{remove}}” no key ends the recording in {{circle}}.",
-        "boxStays": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then.",
-        "boxStaysRunning": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
         "noAction": "No action.",
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Not saved yet",
         "savedAtOnce": "Saved. Changes apply at once.",
         "changeKeyBoth": "Change Key (Press and Release)",
-        "sameEntry": "The same entry stands in {{n}} places in the picture."
+        "sameEntry": "The same entry stands in {{n}} places in the picture.",
+        "boxLeft": "After “{{remove}}” an empty release of the key stays in the diagram, which does nothing."
       },
       "undo": {
         "none": "There is nothing to undo.",

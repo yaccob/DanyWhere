@@ -2994,7 +2994,8 @@
         "hold": "hold {{key}} nede",
         "tap": "tryk kort på {{key}}",
         "otherKey": "tryk på en anden tast",
-        "busy": "Tegner diagrammet …"
+        "busy": "Tegner diagrammet …",
+        "missingEnd": "Mangler afslutning"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Ikke gemt endnu: tasten mangler.",
         "removeAndLeadToNew": "Fjern og før til en ny tilstand",
         "removeWithAndLeadToNew": "Fjern sammen med {{what}} og før til en ny tilstand",
-        "removeAndLeadTo": "Fjern {{what}} og før til {{circle}}"
+        "removeAndLeadTo": "Fjern {{what}} og før til {{circle}}",
+        "alwaysAlong": "Hører altid med: {{what}}"
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Slet boks",
         "removalEndless": "Efter »{{remove}}« afslutter ingen tast optagelsen i {{circle}}.",
-        "boxStays": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget.",
-        "boxStaysRunning": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget, og optagelsen fortsætter.",
         "noAction": "Ingen handling.",
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Ikke gemt endnu",
         "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
         "changeKeyBoth": "Ændr tast (tryk ned og slip)",
-        "sameEntry": "Den samme post står {{n}} steder i diagrammet."
+        "sameEntry": "Den samme post står {{n}} steder i diagrammet.",
+        "boxLeft": "Efter »{{remove}}« bliver der et tomt slip af tasten i diagrammet, som ikke gør noget."
       },
       "undo": {
         "none": "Der er intet at fortryde.",
