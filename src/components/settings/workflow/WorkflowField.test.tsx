@@ -6,13 +6,7 @@
 // here (`withSizes`), and where things lie is read from the styles the page
 // gives them. The program's side is a stand-in that stores what an edit
 // names and shows it in the next view.
-import {
-  addSentKey,
-  ADD_ACTION,
-  actionsPart,
-  inActions,
-  LEADS,
-} from "@/test/keyForm";
+import { addSentKey, ADD_ACTION, actionsPart, inActions } from "@/test/keyForm";
 import { openPanel } from "@/test/workflowPanels";
 import {
   beforeEach,
@@ -969,11 +963,14 @@ describe("what stands in the field", () => {
       .getAllByRole("button")
       .map((button) => button.getAttribute("aria-label") ?? button.textContent);
     const at = (name: string) => names.indexOf(name);
-    expect(at("Change Key: ⌃ Space") >= 0).toBe(true);
-    expect(at("Remove “post-process”") > at("Change Key: ⌃ Space")).toBe(true);
+    expect(at("Change Key (Press and Release): ⌃ Space") >= 0).toBe(true);
+    expect(
+      at("Remove “post-process”") >
+        at("Change Key (Press and Release): ⌃ Space"),
+    ).toBe(true);
     expect(at("Remove “space”") > at("Remove “post-process”")).toBe(true);
     expect(at("Choose in the Picture") > at("Remove “space”")).toBe(true);
-    expect(at("Remove Key") > at("Choose in the Picture")).toBe(true);
+    expect(at("Delete Box") > at("Choose in the Picture")).toBe(true);
     // One line per step, in the box's words and order.
     const lines = within(actionsPart())
       .getAllByRole("listitem")
@@ -1023,7 +1020,7 @@ describe("what stands in the field", () => {
     expect(
       await taken(async () => {
         await on(tapped());
-        await button("Remove Key");
+        await button("Delete Box");
       }),
     ).toEqual([2, "remove_exit"]);
     expect(
@@ -1034,8 +1031,8 @@ describe("what stands in the field", () => {
           inner().querySelector("svg")!.querySelectorAll("[data-state]")[1],
         );
       }),
-      // Other keys' presses lead to its release too, so it gets one of its own.
-    ).toEqual([3, "several"]);
+      // Where that box leads, and nothing else.
+    ).toEqual([3, "set_target"]);
   });
 
   test("a change of an end is this box's alone, also where another key's does the same", async () => {
@@ -1099,26 +1096,31 @@ describe("what stands in the field", () => {
     await click(tapped());
     const [before, stayed] = [drawing(), staying().map(textOf)];
     refuses = "breaks:no-way-to-rest";
-    await press(inField().getByRole("button", { name: /^Remove (Key|Box)$/ }));
+    await press(inField().getByRole("button", { name: "Delete Box" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
       "Not saved: from one state no way would lead back to rest.",
     );
     expect(drawing() === before).toBe(true);
     expect(staying().map(textOf)).toEqual(stayed);
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 
-  test("at a circle it adds an exit from there, and then opens at the new box", async () => {
+  test("at a circle “Add a Box” adds one there, and then it opens at the new box", async () => {
     await show();
     const circle = inner()
       .querySelector("svg")!
       .querySelectorAll("[data-state]")[1];
     await click(circle);
     expect(inner().querySelector("circle[data-chosen]") === null).toBe(false);
+    await press(inField().getByRole("button", { name: "Add a Box" }));
     await press(inField().getByRole("button", { name: "Choose Key" }));
     await pressKeys("ControlLeft", "KeyG");
+    await press(inField().getByRole("combobox", { name: "Event" }));
+    await press(screen.getByRole("option", { name: /^tap/ }));
     // The form stays; the picture says where it leads once one asks it.
     await press(
       inField().getByRole("button", { name: "Choose in the Picture" }),
@@ -1128,7 +1130,7 @@ describe("what stands in the field", () => {
     );
     await click(circle);
     expect(
-      inField().getByRole("combobox", { name: LEADS }).textContent,
+      inField().getByRole("combobox", { name: "Leads to" }).textContent,
     ).toContain("state");
     mockCommand("editWorkflow", async (_scope, edit) => {
       const from = view.diagram.transitions.find((t) => t.from === 1)!;
@@ -1149,7 +1151,9 @@ describe("what stands in the field", () => {
       timeout: 20_000,
     });
     expect(
-      inField().getByRole("button", { name: "Change Key: ⌃G" }),
+      inField().getByRole("button", {
+        name: "Change Key (Press and Release): ⌃G",
+      }),
     ).toBeTruthy();
   });
 });
@@ -1168,7 +1172,7 @@ describe("choosing the target in the picture", () => {
     await click(tapped());
     // What was refused before is no word on the target.
     refuses = "breaks:no-way-to-rest";
-    await press(inField().getByRole("button", { name: /^Remove (Key|Box)$/ }));
+    await press(inField().getByRole("button", { name: "Delete Box" }));
     await press(
       inField().getByRole("button", { name: "Choose in the Picture" }),
     );
@@ -1612,7 +1616,9 @@ describe("the picture stays where it is", () => {
     expect(textsOf(box)[0]).toBe("press ⌃E");
     expect(rounded(onScreen(box.firstElementChild!))).toEqual(at);
     expect(
-      inField().getByRole("button", { name: "Change Key: ⌃E" }),
+      inField().getByRole("button", {
+        name: "Change Key (Press and Release): ⌃E",
+      }),
     ).toBeTruthy();
   });
 
@@ -1844,10 +1850,12 @@ describe("the picture stays where it is", () => {
     expect(visibleText()).toContain(hint);
     await click(boxOf("release ⌃ Space"));
     const before = drawing();
-    await press(inField().getByRole("button", { name: /^Remove (Key|Box)$/ }));
+    await press(inField().getByRole("button", { name: "Delete Box" }));
     await drawnAgain(before);
-    expect(isClosed()).toBe(true);
+    // The field is at the state the box was in now, and doesn't say it.
+    expect(screen.getByTestId("workflow-circle")).toBeTruthy();
     const said = screen.getByTestId("workflow-message");
+    expect(field()!.contains(said)).toBe(false);
     expect(message()).toContain("Undo brings it back.");
     // How it comes back is never cut off.
     expect(message()).toContain("Gone with it: state 4 (");
@@ -1950,7 +1958,7 @@ describe("the picture stays where it is", () => {
     expect(both).toContain(follows);
   });
 
-  test("the box gone, the field closes and the circle it left stays in place", async () => {
+  test("the box gone, the field is at the state it was in, whose circle stays in place", async () => {
     await atWork();
     /** The middle of the circle with this number, on the screen. */
     const circle = (number: string) => {
@@ -1976,10 +1984,10 @@ describe("the picture stays where it is", () => {
     const before = drawing();
     const size = scale();
     const at = circle("1");
-    await press(inField().getByRole("button", { name: /^Remove (Key|Box)$/ }));
-    expect(isClosed()).toBe(true);
+    await press(inField().getByRole("button", { name: "Delete Box" }));
     await drawnAgain(before);
-    expect(isClosed()).toBe(true);
+    expect(field()!.getAttribute("aria-label")).toBe("State 1");
+    expect(screen.queryByTestId("workflow-box") === null).toBe(true);
     expect(scale().toFixed(5)).toBe(size.toFixed(5));
     // Whole pixels of the scrolling apart.
     circle("1").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
@@ -2141,7 +2149,9 @@ describe("below the diagram, and without a mouse", () => {
     act(() => change.focus());
     await press(change);
     expect(
-      inField().getByRole("button", { name: "Change Key: ⌃ Space" }),
+      inField().getByRole("button", {
+        name: "Change Key (Press and Release): ⌃ Space",
+      }),
     ).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
     await act(async () => {
@@ -2151,10 +2161,10 @@ describe("below the diagram, and without a mouse", () => {
     expect(document.activeElement === change).toBe(true);
   });
 
-  test("a circle's field opens from the list too", async () => {
+  test("the form of a new box opens from the list too", async () => {
     await show();
     await press(screen.getByText("As a List"));
-    await press(list().getByRole("button", { name: "Add a key in state 1" }));
+    await press(list().getByRole("button", { name: "New box in state 1" }));
     expect(screen.getByTestId("workflow-add")).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);
   });
