@@ -243,7 +243,7 @@ describe("a form that waits for “Add”", () => {
     const said = screen.getAllByTestId("workflow-message");
     expect(said.map((one) => one.getAttribute("role"))).toEqual(["status"]);
     expect(
-      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
     ).toBe(false);
   });
 
@@ -260,12 +260,12 @@ describe("a form that waits for “Add”", () => {
     await openState("Off");
     await rename("On");
     await begin();
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await settle();
     // What is begun stays, and "Undone." below it would be read as its own.
     expect([inField(), above()]).toEqual([null, "Undone."]);
     await askedForEnd();
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await settle();
     expect(title()).not.toBe(null);
     expect([inField(), above()]).toEqual([null, "Undone."]);

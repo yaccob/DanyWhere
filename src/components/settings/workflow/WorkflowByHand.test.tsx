@@ -504,7 +504,7 @@ const byMouse: Way = {
     await press(named("button", /^Remove (Key|Box)$/));
   },
   async undo() {
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   },
   async button(name) {
     // The key back is chosen by a button called as the key there is.

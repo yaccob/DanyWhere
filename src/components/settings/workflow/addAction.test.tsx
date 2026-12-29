@@ -256,7 +256,7 @@ test("the user's plan: letting go of the space bar in “Off” starts a recordi
   // The box, the list, the action, "Add".
   expect(clicks).toBe(4);
   // Each of the two is a step of its own for Undo.
-  await press(screen.getByRole("button", { name: "Undo" }));
+  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   await settle();
   expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
   expect(stored.exits.some(({ from }) => from === 5)).toBe(false);
@@ -281,7 +281,7 @@ test("Undo takes the action back in one step", async () => {
   await show(HIS);
   await openBox("release Space");
   await act1("start text recording");
-  await press(screen.getByRole("button", { name: "Undo" }));
+  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   await settle();
   expect(stored.exits).toEqual(HIS.exits);
 });
@@ -463,7 +463,7 @@ describe("an action whose next state doesn't fit", () => {
     expect(does(6, "release", "f8")).toEqual([2, ""]);
     // The other boxes are as they were.
     expect(does(2, "press", "f8")).toEqual([4, ""]);
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     expect(stored.exits).toEqual(BACK.exits);
   });
 
@@ -894,7 +894,7 @@ test("from the press to letting go and back: two clicks each way, nothing goes, 
   expect(actionsPart().dataset.half).toBe("press");
   expect(rawTextIn()).toEqual([]);
   // Each is one step of its own for Undo.
-  await press(screen.getByRole("button", { name: "Undo" }));
+  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   await settle();
   expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
   expect(edits().length).toBe(3);
@@ -979,7 +979,7 @@ test("where the recording has its boxes, it is said first which of them go; the 
     "4 release space 2",
   ]);
   expect(actionsPart().textContent).toContain("No action.");
-  await press(screen.getByRole("button", { name: "Undo" }));
+  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   await settle();
   expect(stored.exits).toEqual(PLAN.exits);
 });
@@ -1069,7 +1069,7 @@ test("in a recording, an instruction's beginning goes with the text's end that s
   expect(edits().length).toBe(0);
   await confirmed("Remove Action");
   expect(does(1, "press", "tab")[1]).toBe("");
-  await press(screen.getByRole("button", { name: "Undo" }));
+  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   await settle();
   expect(stored.exits).toEqual(was.exits);
 });

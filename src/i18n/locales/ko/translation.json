@@ -3180,10 +3180,6 @@
         "picking": "이어질 원을 클릭하세요. 원 0은 대기입니다.",
         "add": "상자 추가",
         "addFrom": "{{circle}}의 새 상자",
-        "addAnother": "다른 키 추가:",
-        "afterRelease": "뗀 뒤 ({{circle}})",
-        "whileDown": "키를 누르고 있는 동안 ({{circle}})",
-        "whileDownOnly": "키를 누르고 있는 동안",
         "removeState": "상태 제거",
         "removeStateHow": "상태는 대기에서 더 이상 갈 수 없게 되면 사라집니다. 여기로 이어지는 상자:",
         "showBox": "보기: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "동작 없음.",
         "allAtRelease": "모든 동작을 뗄 때만",
         "allAtPress": "모든 동작을 누를 때 바로",
-        "sharedRelease": "{{keys}}는 {{circles}}에서도 여기로 이어집니다. 뗄 때의 동작을 바꾸면 거기에도 적용됩니다.",
         "cannot": {
           "alreadyDown": "여기서는 {{keys}}이(가) 이미 눌려 있습니다.",
           "isUp": "여기서는 키가 눌려 있지 않습니다. 먼저 눌러야 합니다.",
           "holdFromUp": "이 키는 여기서 아직 눌리지 않았습니다. 누르고 있는 동안 녹음하려면 ‘{{tap}}’을 선택하고, ‘{{press}}’에서 녹음을 시작해 ‘{{release}}’에서 끝내세요.",
           "holdOver": "여기서는 길게 누르는 시간이 이미 지났습니다.",
-          "notTapped": "탭하기는 키를 눌렀다가 바로 떼는 것입니다. 여기서는 그 사이에 다른 일이 일어날 수 있거나, 떼기에 아직 상자가 없습니다.",
           "holdRecording": "여기서는 이미 녹음 중이어서 길게 눌러도 녹음이 시작되지 않습니다.",
-          "isHeld": "여기서는 누르면 녹음이 시작되고 놓으면 끝납니다. 이것이 길게 누르기입니다."
+          "twoBoxes": "상자 두 개입니다: 누르기와 떼기."
         },
         "recordsThere": "{{circle}}에서는 녹음이 진행 중이지만 이 동작들 뒤에는 그렇지 않습니다. 그래서 키가 그곳으로 이어지지 않습니다.",
         "recordsNoneThere": "{{circle}}에서는 녹음하지 않지만 이 동작들 뒤에는 녹음이 진행됩니다. 그래서 키가 그곳으로 이어지지 않습니다.",
-        "partOf": "{{box}}에 속합니다.",
         "goesWithRemoval": "“{{remove}}”는 다음도 제거합니다: {{what}}.",
         "addRelease": "떼기 추가",
         "noEndIn": "{{circle}}에 끝이 없습니다.",
@@ -3686,7 +3679,6 @@
         "notSaved": "아직 저장되지 않음",
         "savedAtOnce": "저장했습니다. 변경 사항은 바로 적용됩니다.",
         "changeKeyBoth": "키 변경(누르기와 떼기)",
-        "tapIsTwo": "상자 두 개입니다: 누르기와 떼기.",
         "sameEntry": "같은 항목이 다이어그램의 {{n}}곳에 있습니다."
       },
       "undo": {

@@ -3180,10 +3180,6 @@
         "picking": "Klik lingkaran tujuannya; lingkaran 0 adalah diam.",
         "add": "Tambah Kotak",
         "addFrom": "Kotak baru di {{circle}}",
-        "addAnother": "Tambahkan tombol lain:",
-        "afterRelease": "setelah dilepas ({{circle}})",
-        "whileDown": "selama tombol ditekan ({{circle}})",
-        "whileDownOnly": "selama tombol ditekan",
         "removeState": "Hapus Keadaan",
         "removeStateHow": "Sebuah keadaan hilang begitu tidak bisa lagi dicapai dari keadaan diam. Yang menuju ke sini:",
         "showBox": "Tampilkan: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Tidak ada tindakan.",
         "allAtRelease": "Semua Tindakan Hanya saat Dilepas",
         "allAtPress": "Semua Tindakan Sudah saat Ditekan",
-        "sharedRelease": "{{keys}} juga menuju ke sini dari {{circles}}; yang kamu ubah saat dilepas berlaku juga di sana.",
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
           "holdFromUp": "Tombol ini belum ditekan di sini. Untuk merekam selama kamu menahannya, pilih “{{tap}}”, mulai rekaman di bawah “{{press}}” dan akhiri di bawah “{{release}}”.",
           "holdOver": "Waktu tahan sudah lewat di sini.",
-          "notTapped": "Mengetuk berarti menekan tombol dan langsung melepasnya. Di sini hal lain bisa terjadi di antaranya, atau pelepasan belum punya kotak.",
           "holdRecording": "Sudah ada rekaman yang berjalan di sini, jadi menahan tombol tidak memulai rekaman.",
-          "isHeld": "Di sini menekan memulai rekaman dan melepas mengakhirinya. Itulah menahan."
+          "twoBoxes": "Ini dua kotak: tekan dan lepas."
         },
         "recordsThere": "Rekaman berjalan di {{circle}}, tetapi tidak setelah tindakan ini. Karena itu tombol tidak menuju ke sana.",
         "recordsNoneThere": "Tidak ada yang direkam di {{circle}}, tetapi setelah tindakan ini ada. Karena itu tombol tidak menuju ke sana.",
-        "partOf": "Bagian dari {{box}}.",
         "goesWithRemoval": "“{{remove}}” juga menghapus: {{what}}.",
         "addRelease": "Tambah Pelepasan",
         "noEndIn": "Belum ada akhir di {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
         "changeKeyBoth": "Ubah Tombol (Tekan dan Lepas)",
-        "tapIsTwo": "Ini dua kotak: tekan dan lepas.",
         "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar."
       },
       "undo": {

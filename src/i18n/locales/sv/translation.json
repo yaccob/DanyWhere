@@ -3180,10 +3180,6 @@
         "picking": "Klicka på cirkeln den ska leda till; cirkel 0 är vila.",
         "add": "Lägg till en ruta",
         "addFrom": "Ny ruta i {{circle}}",
-        "addAnother": "Lägg till en tangent till:",
-        "afterRelease": "när tangenten har släppts ({{circle}})",
-        "whileDown": "så länge tangenten är nedtryckt ({{circle}})",
-        "whileDownOnly": "så länge tangenten är nedtryckt",
         "removeState": "Ta bort tillstånd",
         "removeStateHow": "Ett tillstånd försvinner när det inte längre går att nå från vila. Hit leder:",
         "showBox": "Visa: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Ingen åtgärd.",
         "allAtRelease": "Alla åtgärder först när tangenten släpps",
         "allAtPress": "Alla åtgärder redan när tangenten trycks ned",
-        "sharedRelease": "{{keys}} leder hit även från {{circles}}; det du ändrar när tangenten släpps gäller även där.",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
           "holdFromUp": "Tangenten är inte nedtryckt här än. Vill du spela in medan du håller den, välj ”{{tap}}”, starta inspelningen under ”{{press}}” och avsluta den under ”{{release}}”.",
           "holdOver": "Hålltiden har redan gått ut här.",
-          "notTapped": "Att trycka kort är att trycka ned tangenten och släppa den direkt. Här kan något annat hända däremellan, eller så har släppet ingen ruta ännu.",
           "holdRecording": "Här pågår redan en inspelning, så att hålla ned tangenten startar ingen.",
-          "isHeld": "Här startar trycket inspelningen, och släppet avslutar den. Det är att hålla ned."
+          "twoBoxes": "Det här är två rutor: tryck ned och släpp."
         },
         "recordsThere": "En inspelning pågår i {{circle}}, men inte efter de här åtgärderna. Därför leder tangenten inte dit.",
         "recordsNoneThere": "Inget spelas in i {{circle}}, men efter de här åtgärderna pågår en inspelning. Därför leder tangenten inte dit.",
-        "partOf": "Hör till {{box}}.",
         "goesWithRemoval": "”{{remove}}” tar också bort: {{what}}.",
         "addRelease": "Lägg till släppet",
         "noEndIn": "Det saknas ett slut i {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Inte sparat än",
         "savedAtOnce": "Sparat. Ändringar gäller direkt.",
         "changeKeyBoth": "Ändra tangent (tryck ned och släpp)",
-        "tapIsTwo": "Det här är två rutor: tryck ned och släpp.",
         "sameEntry": "Samma post finns på {{n}} ställen i bilden."
       },
       "undo": {

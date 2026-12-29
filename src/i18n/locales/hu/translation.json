@@ -3180,10 +3180,6 @@
         "picking": "Kattints arra a körre, ahová vezetnie kell; a 0. kör a nyugalom.",
         "add": "Doboz hozzáadása",
         "addFrom": "Új doboz itt: {{circle}}",
-        "addAnother": "Újabb billentyű hozzáadása:",
-        "afterRelease": "felengedés után ({{circle}})",
-        "whileDown": "amíg a billentyű le van nyomva ({{circle}})",
-        "whileDownOnly": "amíg a billentyű le van nyomva",
         "removeState": "Állapot eltávolítása",
         "removeStateHow": "Egy állapot eltűnik, amint nyugalomból már nem lehet eljutni hozzá. Ide vezetnek:",
         "showBox": "Megjelenítés: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Nincs művelet.",
         "allAtRelease": "Minden művelet csak felengedéskor",
         "allAtPress": "Minden művelet már lenyomáskor",
-        "sharedRelease": "{{keys}} innen is ide vezet: {{circles}}; amit felengedéskor módosítasz, ott is érvényes.",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
           "isUp": "A billentyű itt nincs lenyomva. Előbb le kell nyomni.",
           "holdFromUp": "A billentyű itt még nincs lenyomva. Ha nyomva tartás közben szeretnél felvenni, válaszd ezt: „{{tap}}”, indítsd a felvételt itt: „{{press}}”, és fejezd be itt: „{{release}}”.",
           "holdOver": "A nyomva tartás ideje itt már letelt.",
-          "notTapped": "A koppintás a billentyű lenyomása és azonnali felengedése. Itt közben más is történhet, vagy a felengedésnek még nincs doboza.",
           "holdRecording": "Itt már fut egy felvétel, a nyomva tartás ezért nem indít újat.",
-          "isHeld": "Itt a lenyomás elindítja a felvételt, az elengedés pedig befejezi. Ez a nyomva tartás."
+          "twoBoxes": "Ez két doboz: lenyomás és felengedés."
         },
         "recordsThere": "Itt felvétel fut: {{circle}}, ezek után a műveletek után viszont nem. Ezért a billentyű nem oda vezet.",
         "recordsNoneThere": "Itt nem készül felvétel: {{circle}}, ezek után a műveletek után viszont igen. Ezért a billentyű nem oda vezet.",
-        "partOf": "Ide tartozik: {{box}}.",
         "goesWithRemoval": "A(z) „{{remove}}” ezt is eltávolítja: {{what}}.",
         "addRelease": "Felengedés hozzáadása",
         "noEndIn": "Hiányzik a befejezés itt: {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Még nincs mentve",
         "savedAtOnce": "Mentve. A módosítások azonnal érvényesek.",
         "changeKeyBoth": "Billentyű módosítása (lenyomás és felengedés)",
-        "tapIsTwo": "Ez két doboz: lenyomás és felengedés.",
         "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán."
       },
       "undo": {

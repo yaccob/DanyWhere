@@ -3180,10 +3180,6 @@
         "picking": "點一下它要通向的圓；圓 0 是閒置。",
         "add": "新增方框",
         "addFrom": "{{circle}} 中的新方框",
-        "addAnother": "再新增一個按鍵：",
-        "afterRelease": "放開之後（{{circle}}）",
-        "whileDown": "按住按鍵期間（{{circle}}）",
-        "whileDownOnly": "按住按鍵期間",
         "removeState": "移除狀態",
         "removeStateHow": "一旦無法再從閒置到達某個狀態，它就會消失。通向這裡的有：",
         "showBox": "顯示：{{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "無動作。",
         "allAtRelease": "所有動作都只在放開時執行",
         "allAtPress": "所有動作在按下時就執行",
-        "sharedRelease": "{{keys}} 也會從{{circles}}通向這裡；在放開時所做的更改也適用於那裡。",
         "cannot": {
           "alreadyDown": "{{keys}} 在這裡已經按下。",
           "isUp": "按鍵在這裡沒有按下。必須先按下它。",
           "holdFromUp": "這個按鍵在這裡還沒有按下。若要在按住時錄音，請選擇「{{tap}}」，在「{{press}}」下開始錄音，並在「{{release}}」下結束。",
           "holdOver": "按住時間在這裡已經結束。",
-          "notTapped": "輕按是指按下按鍵後立即放開。在這裡，中間還可能發生其他事情，或者放開還沒有方框。",
           "holdRecording": "這裡已經在錄音，所以按住不會開始錄音。",
-          "isHeld": "在這裡按下開始錄音，放開結束錄音。這就是按住。"
+          "twoBoxes": "這是兩個方框:按下和放開。"
         },
         "recordsThere": "{{circle}}中正在錄音，但這些動作之後沒有錄音。因此按鍵不通向那裡。",
         "recordsNoneThere": "{{circle}}中不進行錄音，但這些動作之後正在錄音。因此按鍵不通向那裡。",
-        "partOf": "屬於{{box}}。",
         "goesWithRemoval": "「{{remove}}」也會移除：{{what}}。",
         "addRelease": "新增放開時的方框",
         "noEndIn": "{{circle}} 中缺少結束。",
@@ -3686,7 +3679,6 @@
         "notSaved": "尚未儲存",
         "savedAtOnce": "已儲存。變更立即生效。",
         "changeKeyBoth": "變更按鍵(按下和放開)",
-        "tapIsTwo": "這是兩個方框:按下和放開。",
         "sameEntry": "同一個項目在圖表中出現在 {{n}} 處。"
       },
       "undo": {

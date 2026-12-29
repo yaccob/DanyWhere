@@ -3180,10 +3180,6 @@
         "picking": "Klik på den cirkel, den skal føre til; cirkel 0 er hvile.",
         "add": "Tilføj en boks",
         "addFrom": "Ny boks i {{circle}}",
-        "addAnother": "Tilføj endnu en tast:",
-        "afterRelease": "når tasten er sluppet ({{circle}})",
-        "whileDown": "så længe tasten er nede ({{circle}})",
-        "whileDownOnly": "så længe tasten er nede",
         "removeState": "Fjern tilstand",
         "removeStateHow": "En tilstand forsvinder, så snart man ikke længere kan nå den fra hvile. Hertil fører:",
         "showBox": "Vis: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Ingen handling.",
         "allAtRelease": "Alle handlinger først når tasten slippes",
         "allAtPress": "Alle handlinger allerede når tasten trykkes ned",
-        "sharedRelease": "{{keys}} fører også hertil fra {{circles}}; det, du ændrer, når tasten slippes, gælder også dér.",
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
           "holdFromUp": "Tasten er ikke trykket ned her endnu. Vil du optage, mens du holder den, så vælg “{{tap}}”, start optagelsen under “{{press}}”, og afslut den under “{{release}}”.",
           "holdOver": "Holdetiden er allerede gået her.",
-          "notTapped": "At trykke kort er at trykke tasten ned og slippe den med det samme. Her kan der ske noget andet imellem, eller det at slippe har ingen boks endnu.",
           "holdRecording": "Her kører allerede en optagelse, så at holde tasten nede starter ingen.",
-          "isHeld": "Her starter trykket optagelsen, og slippet afslutter den. Det er at holde nede."
+          "twoBoxes": "Det er to bokse: tryk ned og slip."
         },
         "recordsThere": "Der kører en optagelse i {{circle}}, men ikke efter disse handlinger. Derfor fører tasten ikke dertil.",
         "recordsNoneThere": "Der optages intet i {{circle}}, men det gør der efter disse handlinger. Derfor fører tasten ikke dertil.",
-        "partOf": "Hører til {{box}}.",
         "goesWithRemoval": "»{{remove}}« fjerner også: {{what}}.",
         "addRelease": "Tilføj slip af tasten",
         "noEndIn": "Der mangler en afslutning i {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Ikke gemt endnu",
         "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
         "changeKeyBoth": "Ændr tast (tryk ned og slip)",
-        "tapIsTwo": "Det er to bokse: tryk ned og slip.",
         "sameEntry": "Den samme post står {{n}} steder i diagrammet."
       },
       "undo": {

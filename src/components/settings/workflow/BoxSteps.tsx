@@ -61,15 +61,15 @@ interface Props extends ActionsAround {
   /** Every exit the box stands for: a change goes for all. */
   exits: readonly EditableExit[];
   /** Which half of a tap it is; null where it isn't one. */
-  half: "press" | "release" | null;
+  half?: "press" | "release" | null;
   /** Whether it is the box that was clicked. */
-  marked: boolean;
+  marked?: boolean;
   /** The box's actions, as the picture draws them. */
   drawn: readonly DrawAction[];
   /** The other ways to this end, in words (`otherWays`). */
-  ways: string;
+  ways?: string;
   /** The other ways to the release of this tap, which a change leaves alone. */
-  others: readonly EditableExit[];
+  others?: readonly EditableExit[];
   editing: WorkflowEditing;
   /** The picture the box stands in. */
   picture: Drawn;
@@ -77,7 +77,7 @@ interface Props extends ActionsAround {
   opened: readonly number[];
   onOpened: (opened: number[]) => void;
   onEdit: (edit: WorkflowEdit, saved?: string) => Promise<boolean>;
-  onAdded: (added: AddedExit) => void;
+  onAdded?: (added: AddedExit) => void;
   onCapturing: (capturing: boolean) => void;
 }
 
@@ -174,12 +174,12 @@ export const UnseenSteps: React.FC<Parameters<typeof useBoxRows>[0]> = (
 };
 
 export const BoxSteps: React.FC<Props> = ({
-  half,
-  marked,
+  half = null,
+  marked = false,
   drawn,
-  ways,
-  others,
-  onAdded,
+  ways = "",
+  others = [],
+  onAdded = () => {},
   ...props
 }) => {
   const { t, i18n } = useTranslation();

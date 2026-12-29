@@ -210,7 +210,7 @@ const removeBranch = async (key: string) => {
   await settle();
   expect(has(key)).toBe(false);
 };
-const button = () => screen.getByRole("button", { name: "Undo" });
+const button = () => screen.getAllByRole("button", { name: "Undo" })[0];
 const grey = () => button().getAttribute("aria-disabled") === "true";
 const undo = async () => {
   await press(button());

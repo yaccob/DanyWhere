@@ -166,8 +166,7 @@ export type EventCannot =
   | "holdFromUp"
   | "holdOver"
   | "holdRecording"
-  | "isHeld"
-  | "notTapped";
+  | "twoBoxes";
 
 /** One thing that can happen to a key, or why it can't. */
 export interface EventHere {
@@ -213,28 +212,23 @@ export const eventsForNew = (
 };
 
 /** What can happen instead at the box of the exit `of` with its key as it is,
- * what does among it; `tapped`: the box is a half of a tap, whose other half
- * is a box too; `talks`: that key is held to talk. */
+ * what does among it. A tap is two boxes, a press and a release. */
 export const eventsForBox = (
   down: readonly KeyDownAt[],
   of: { on: string; keys: string | null },
-  tapped: boolean,
-  talks: boolean,
 ): EventHere[] => {
   const keys = of.keys ?? "";
   const key = down.find((one) => sameKey(one, keys));
-  return inOrder(talks ? "hold" : "time", {
-    tap: talks ? "isHeld" : tapped ? null : "notTapped",
+  return inOrder("time", {
+    tap: "twoBoxes",
     press:
-      of.on === "press" || tapped || !stillDown(down, keys)
-        ? null
-        : "alreadyDown",
+      of.on === "press" || !stillDown(down, keys) ? null : "alreadyDown",
     held:
-      talks || of.on === "time" || (key && !key.held)
+      of.on === "time" || (key && !key.held)
         ? null
         : key
           ? "holdOver"
           : "holdFromUp",
-    release: of.on === "release" || tapped || key ? null : "isUp",
+    release: of.on === "release" || key ? null : "isUp",
   });
 };

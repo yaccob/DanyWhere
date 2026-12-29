@@ -3180,10 +3180,6 @@
         "picking": "Haz clic en el círculo al que debe llevar; el círculo 0 es el reposo.",
         "add": "Añadir un recuadro",
         "addFrom": "Recuadro nuevo en {{circle}}",
-        "addAnother": "Añadir otra tecla:",
-        "afterRelease": "después de soltar ({{circle}})",
-        "whileDown": "mientras la tecla está pulsada ({{circle}})",
-        "whileDownOnly": "mientras la tecla está pulsada",
         "removeState": "Quitar estado",
         "removeStateHow": "Un estado desaparece cuando ya no se puede llegar a él desde el reposo. Llevan aquí:",
         "showBox": "Mostrar: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Ninguna acción.",
         "allAtRelease": "Todas las acciones solo al soltar",
         "allAtPress": "Todas las acciones ya al pulsar",
-        "sharedRelease": "{{keys}} también lleva aquí desde {{circles}}; lo que cambies al soltar vale también allí.",
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",
           "holdFromUp": "La tecla todavía no está pulsada aquí. Para grabar mientras la mantienes pulsada, elige «{{tap}}», inicia la grabación en «{{press}}» y termínala en «{{release}}».",
           "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
-          "notTapped": "Tocar es pulsar la tecla y soltarla enseguida. Aquí puede ocurrir algo más en medio, o soltar aún no tiene recuadro.",
           "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
-          "isHeld": "Aquí pulsar inicia la grabación y soltar la termina. Eso es mantener pulsado."
+          "twoBoxes": "Son dos recuadros: pulsar y soltar."
         },
         "recordsThere": "En {{circle}} hay una grabación en curso, pero no después de estas acciones. Por eso la tecla no lleva allí.",
         "recordsNoneThere": "En {{circle}} no se graba nada, pero después de estas acciones sí. Por eso la tecla no lleva allí.",
-        "partOf": "Pertenece a {{box}}.",
         "goesWithRemoval": "«{{remove}}» también elimina: {{what}}.",
         "addRelease": "Añadir el momento de soltar",
         "noEndIn": "Falta un final en {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Aún sin guardar",
         "savedAtOnce": "Guardado. Los cambios se aplican al momento.",
         "changeKeyBoth": "Cambiar tecla (pulsar y soltar)",
-        "tapIsTwo": "Son dos recuadros: pulsar y soltar.",
         "sameEntry": "La misma entrada está en {{n}} lugares del diagrama."
       },
       "undo": {

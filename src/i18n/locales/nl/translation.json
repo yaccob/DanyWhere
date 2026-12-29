@@ -3180,10 +3180,6 @@
         "picking": "Klik op de cirkel waar het heen moet leiden; cirkel 0 is rust.",
         "add": "Vak toevoegen",
         "addFrom": "Nieuw vak in {{circle}}",
-        "addAnother": "Nog een toets toevoegen:",
-        "afterRelease": "na het loslaten ({{circle}})",
-        "whileDown": "zolang de toets ingedrukt is ({{circle}})",
-        "whileDownOnly": "zolang de toets ingedrukt is",
         "removeState": "Toestand verwijderen",
         "removeStateHow": "Een toestand verdwijnt zodra je er vanuit rust niet meer kunt komen. Hierheen leiden:",
         "showBox": "Tonen: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Geen actie.",
         "allAtRelease": "Alle acties pas bij het loslaten",
         "allAtPress": "Alle acties al bij het indrukken",
-        "sharedRelease": "{{keys}} leidt ook vanuit {{circles}} hierheen; wat je bij het loslaten wijzigt, geldt daar ook.",
         "cannot": {
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",
           "holdFromUp": "De toets is hier nog niet ingedrukt. Wil je opnemen terwijl je hem ingedrukt houdt, kies dan “{{tap}}”, start de opname onder “{{press}}” en beëindig die onder “{{release}}”.",
           "holdOver": "De ingedrukthoudtijd is hier al voorbij.",
-          "notTapped": "Tikken is de toets indrukken en meteen loslaten. Hier kan er tussendoor iets anders gebeuren, of het loslaten heeft nog geen vak.",
           "holdRecording": "Hier loopt al een opname, dus ingedrukt houden start er geen.",
-          "isHeld": "Hier start indrukken de opname en beëindigt loslaten haar. Dat is ingedrukt houden."
+          "twoBoxes": "Dit zijn twee vakken: indrukken en loslaten."
         },
         "recordsThere": "In {{circle}} loopt een opname, maar na deze acties niet. Daarom leidt de toets daar niet heen.",
         "recordsNoneThere": "In {{circle}} wordt niets opgenomen, maar na deze acties wel. Daarom leidt de toets daar niet heen.",
-        "partOf": "Hoort bij {{box}}.",
         "goesWithRemoval": "„{{remove}}” verwijdert ook: {{what}}.",
         "addRelease": "Loslaten toevoegen",
         "noEndIn": "In {{circle}} ontbreekt een einde.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Nog niet opgeslagen",
         "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
         "changeKeyBoth": "Toets wijzigen (indrukken en loslaten)",
-        "tapIsTwo": "Dit zijn twee vakken: indrukken en loslaten.",
         "sameEntry": "Hetzelfde item staat op {{n}} plaatsen in het diagram."
       },
       "undo": {

@@ -6,7 +6,7 @@ import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { FieldSection } from "./FieldSection";
 import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
-import type { EventHere, FormEvent } from "./possibleHere";
+import { isBothHalves, type EventHere, type FormEvent } from "./possibleHere";
 import { TakesFromTyping } from "./TakesFromTyping";
 
 const P = "settings.workflow.possible";
@@ -38,6 +38,8 @@ export const KeyForm: React.FC<{
   among?: readonly string[];
   captureId?: (now: number) => string;
   onKey: (keys: string) => void;
+  /** Another key goes for its press and its release: the button says so. */
+  changesBoth?: boolean;
   events: readonly EventHere[];
   /** Empty while none is chosen. */
   on: FormEvent | "";
@@ -57,6 +59,7 @@ export const KeyForm: React.FC<{
   among = [],
   captureId,
   onKey,
+  changesBoth = false,
   events,
   on,
   onEvent,
@@ -81,9 +84,18 @@ export const KeyForm: React.FC<{
           press: halfTitle("press", t),
           release: halfTitle("release", t),
         })
-      : t(`${P}.eventIs.${value}`),
+      : [
+          t(`${P}.eventIs.${value}`),
+          // Both of them are added at once, and are two boxes from then on.
+          ...(isBothHalves(value)
+            ? [t("settings.workflow.form.cannot.twoBoxes")]
+            : []),
+        ].join(" "),
     disabled: cannot !== null,
   }));
+  const change = t(
+    `settings.workflow.${changesBoth ? "form.changeKeyBoth" : "edit.changeKey"}`,
+  );
   const chosen = options.find(({ value }) => value === on);
   return (
     <div className="space-y-2" data-testid={testId}>
@@ -109,15 +121,11 @@ export const KeyForm: React.FC<{
         {captureId && (
           <AddKeyButton
             captureId={captureId}
-            label={t(
-              keys
-                ? "settings.workflow.edit.changeKey"
-                : "settings.workflow.edit.chooseKey",
-            )}
+            label={keys ? change : t("settings.workflow.edit.chooseKey")}
             name={
               keys
                 ? t("settings.workflow.box.ownValue", {
-                    name: t("settings.workflow.edit.changeKey"),
+                    name: change,
                     value: named(keys),
                   })
                 : undefined
