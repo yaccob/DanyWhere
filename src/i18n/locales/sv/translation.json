@@ -3686,15 +3686,21 @@
           "title": "Ändra även i de här profilerna?",
           "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
         },
-        "shared": "Andra tangenter ({{n}}) leder också till {{circle}}. Där får den nya tangenten ett eget släpp.",
+        "shared": "Andra vägar leder också till {{circle}}, totalt {{what}}. Där får den nya tangenten ett eget släpp.",
         "handingOn": "Rutor bakom som släpper igenom {{keys}} ({{n}}) släpper sedan igenom den nya tangenten.",
         "pressedAt": "Den här tangenten trycks ned på {{n}} ställen. Ändra den där den trycks ned."
       },
       "sharedRelease": {
-        "says": "{{n}} rutor går genom det här släppet. Det du ändrar här gäller för alla.",
+        "says": "{{what}} går genom det här släppet. Det du ändrar här gäller för alla.",
+        "commands_zero": "{{count}} kommandon utifrån",
+        "commands_one": "{{count}} kommando utifrån",
+        "commands_two": "{{count}} kommandon utifrån",
+        "commands_few": "{{count}} kommandon utifrån",
+        "commands_many": "{{count}} kommandon utifrån",
+        "commands_other": "{{count}} kommandon utifrån",
         "own": "Eget släpp bara efter {{box}}",
         "only": "Bara efter {{box}}",
-        "all": "För alla {{n}} rutor",
+        "all": "För alla: {{what}}",
         "ask": "Inget är ändrat ännu: Vad ska ”{{change}}” gälla för?",
         "noRest": "Efter ”{{all}}”: {{what}} Då börjar ingen diktering efter de här rutorna förrän du väljer ”{{toRest}}” i menyn i systemfältet."
       }

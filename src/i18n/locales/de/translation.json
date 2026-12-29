@@ -3686,15 +3686,21 @@
           "title": "Auch in diesen Profilen ändern?",
           "ask": "Diese Profile haben einen eigenen Workflow, bekommen die neue Taste aber auch:"
         },
-        "shared": "In {{circle}} führen noch andere Tasten ({{n}}). Für die neue Taste kommt dort ein eigenes Loslassen dazu.",
+        "shared": "In {{circle}} führen auch andere Wege, insgesamt {{what}}. Für die neue Taste kommt dort ein eigenes Loslassen dazu.",
         "handingOn": "Kästen dahinter, die {{keys}} durchlassen ({{n}}), lassen dann die neue Taste durch.",
         "pressedAt": "Diese Taste wird an {{n}} Stellen gedrückt. Ändere sie am Drücken."
       },
       "sharedRelease": {
-        "says": "Durch dieses Loslassen führen {{n}} Kästen. Was du hier änderst, gilt für alle.",
+        "says": "Durch dieses Loslassen führen {{what}}. Was du hier änderst, gilt für alle.",
+        "commands_zero": "{{count}} Befehle von außen",
+        "commands_one": "{{count}} Befehl von außen",
+        "commands_two": "{{count}} Befehle von außen",
+        "commands_few": "{{count}} Befehle von außen",
+        "commands_many": "{{count}} Befehle von außen",
+        "commands_other": "{{count}} Befehle von außen",
         "own": "Eigenes Loslassen nur nach {{box}}",
         "only": "Nur nach {{box}}",
-        "all": "Für alle {{n}} Kästen",
+        "all": "Für alle: {{what}}",
         "ask": "Noch nicht geändert: Wofür soll „{{change}}“ gelten?",
         "noRest": "Nach „{{all}}“: {{what}} Dann beginnt nach diesen Kästen kein Diktat mehr, bis du im Tray-Menü „{{toRest}}“ wählst."
       }

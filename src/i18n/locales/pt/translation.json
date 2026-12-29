@@ -3686,15 +3686,21 @@
           "title": "Alterar também nestes perfis?",
           "ask": "Estes perfis têm um fluxo de trabalho próprio, mas também recebem a nova tecla:"
         },
-        "shared": "Outras teclas ({{n}}) também levam {{circle}}. Lá a nova tecla recebe o seu próprio “soltar”.",
+        "shared": "Outros caminhos também levam {{circle}}, ao todo {{what}}. Lá a nova tecla recebe o seu próprio “soltar”.",
         "handingOn": "As caixas seguintes que deixam {{keys}} passar ({{n}}) passam a deixar passar a nova tecla.",
         "pressedAt": "Esta tecla é pressionada em {{n}} lugares. Altere-a onde é pressionada."
       },
       "sharedRelease": {
-        "says": "{{n}} caixas passam por esta liberação. O que você altera aqui vale para todas.",
+        "says": "Por esta liberação passam {{what}}. O que você altera aqui vale para tudo.",
+        "commands_zero": "{{count}} comandos de fora",
+        "commands_one": "{{count}} comando de fora",
+        "commands_two": "{{count}} comandos de fora",
+        "commands_few": "{{count}} comandos de fora",
+        "commands_many": "{{count}} comandos de fora",
+        "commands_other": "{{count}} comandos de fora",
         "own": "Liberação própria só depois de {{box}}",
         "only": "Só depois de {{box}}",
-        "all": "Para todas as {{n}} caixas",
+        "all": "Para tudo: {{what}}",
         "ask": "Nada foi alterado ainda: para que “{{change}}” deve valer?",
         "noRest": "Depois de “{{all}}”: {{what}} Então nenhum ditado começa depois dessas caixas até você escolher “{{toRest}}” no menu da bandeja."
       }
