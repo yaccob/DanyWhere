@@ -139,13 +139,14 @@ test("where no release leads to it nothing is said of one, and nothing is asked"
   expect(callsOf("foreseeWorkflowEdit").length).toBe(asked);
 });
 
-test("rest never goes, and the form of a new key holds no removal", async () => {
+test("rest never goes, and the form of a new box holds no removal", async () => {
   await show([]);
   await openState(0);
   expect(section() === null).toBe(true);
   await openState(2);
-  await press(within(section()!).getByRole("button", { name: /F5/ }));
-  await press(field().getByRole("button", { name: /^after letting go/ }));
+  expect(section() === null).toBe(false);
+  await press(field().getByRole("button", { name: "Add a Box" }));
   await settle();
+  expect(field().getByTestId("workflow-add")).toBeTruthy();
   expect(section() === null).toBe(true);
 });
