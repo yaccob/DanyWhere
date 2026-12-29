@@ -249,7 +249,11 @@ impl InPlace {
         drawn_at(workflow, edit, &mut drawn);
         let waits = those_that_wait(workflow, drawn);
         let several = for_one_of_several(workflow);
-        let others: Vec<u32> = waits.iter().copied().filter(|one| !several.contains(one)).collect();
+        let others: Vec<u32> = waits
+            .iter()
+            .copied()
+            .filter(|one| !several.contains(one))
+            .collect();
         let mut named = BTreeSet::new();
         names_exits(edit, &mut named);
         Some(Self {
@@ -267,7 +271,10 @@ impl InPlace {
         let (before, now) = (Down::of(was), Down::of(changed));
         let left_down = |down: &Down, exit: &Exit| -> Vec<String> {
             let held = down.after(exit).unwrap_or_default();
-            names(&held).into_iter().map(|key| key.normalized.clone()).collect()
+            names(&held)
+                .into_iter()
+                .map(|key| key.normalized.clone())
+                .collect()
         };
         let mut its = BTreeSet::new();
         for exit in &mut changed.exits {
