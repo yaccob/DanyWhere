@@ -113,6 +113,7 @@ export const CircleField: React.FC<
           circle={circle}
           drawn={props.drawn}
           editing={editing}
+          scope={props.scope}
           os={props.os}
           prompts={prompts}
           valueWords={valueWords}

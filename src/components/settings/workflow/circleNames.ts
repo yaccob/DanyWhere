@@ -191,24 +191,43 @@ export const alongInWords = (
   const states = (drawn?.states ?? []).filter(
     ({ circles }) => circles.length > 0 && circles.every(isGone),
   );
+  // One the picture doesn't show is named by what is stored of it.
+  const unseen = went.circles.filter(
+    (circle) => !drawn?.states.some(({ circles }) => circles.includes(circle)),
+  );
   return {
-    states: states.map(({ number, circles }) => {
-      const own = drawn!.boxes.filter(({ from }) => from === number);
-      return {
-        name: drawnName(number, drawn!, t),
-        boxes: own.length,
-        empty: !exits.some(({ from }) => circles.includes(from)),
-        // A release is here what lets go of the key: its press is a box of the
-        // state before.
-        keys: [
-          ...new Set(
-            own.map((box) =>
-              box.on === "release" ? box.event : boxEvent(drawn!, box, os, t),
+    states: [
+      ...states.map(({ number, circles }) => {
+        const own = drawn!.boxes.filter(({ from }) => from === number);
+        return {
+          name: drawnName(number, drawn!, t),
+          boxes: own.length,
+          empty: !exits.some(({ from }) => circles.includes(from)),
+          // A release is here what lets go of the key: its press is a box of the
+          // state before.
+          keys: [
+            ...new Set(
+              own.map((box) =>
+                box.on === "release" ? box.event : boxEvent(drawn!, box, os, t),
+              ),
             ),
-          ),
-        ],
-      };
-    }),
+          ],
+        };
+      }),
+      ...unseen.flatMap((circle) => {
+        const own = exits.filter(
+          ({ from, on }) => from === circle && on !== "command",
+        );
+        return own.length === 0
+          ? []
+          : {
+              name: circleName(circle, drawn, t),
+              boxes: own.length,
+              empty: false,
+              keys: own.map((exit) => exitName(exit, drawn, os, t)),
+            };
+      }),
+    ],
     exits: exits
       .filter(
         (exit) =>
