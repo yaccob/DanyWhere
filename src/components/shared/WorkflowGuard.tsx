@@ -10,6 +10,8 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 
 const FOLLOWS = "settings.workflow.followsNow";
+const REPLACES = "settings.workflow.replaces";
+const KEYS = "settings.workflow.onlyThisKey.inProfiles";
 
 /** What comes from the defaults' workflow with `follows`, one sentence
  * each. */
@@ -44,15 +46,28 @@ const comesFromThere = (
  * person changed in the diagram (`stores/workflowGuardStore.ts`): it names
  * the default settings or the profiles whose workflow goes. A profile that
  * follows the defaults' workflow with the change is named with what comes
- * from there. Cancelling leaves everything as it was. */
+ * from there, one whose own workflow gets a box's new key by its name.
+ * Cancelling leaves everything as it was. */
 export const WorkflowGuard: React.FC = () => {
   const { t, i18n } = useTranslation();
   const os = useOsType();
   const asked = useWorkflowGuard((state) => state.asked);
   const layerName = storeLayerName((key, options) => t(key, options));
   if (!asked) return null;
-  const { layers, follows } = asked;
-  const question = layers.length > 0 ? "settings.workflow.replaces" : FOLLOWS;
+  const { layers, follows, keys } = asked;
+  const question =
+    layers.length > 0 ? REPLACES : follows.length > 0 ? FOLLOWS : KEYS;
+  const named = (ask: string, ids: string[]) =>
+    ids.length > 0 && (
+      <>
+        <p>{t(ask)}</p>
+        <ul className="list-disc ps-5">
+          {ids.map((id) => (
+            <li key={id}>{layerName(id) ?? id}</li>
+          ))}
+        </ul>
+      </>
+    );
   return (
     <Dialog
       open
@@ -76,22 +91,17 @@ export const WorkflowGuard: React.FC = () => {
             size="md"
             onClick={() => asked.answer(true)}
           >
-            {t(`${question}.yes`)}
+            {t(
+              question === KEYS
+                ? "settings.workflow.onlyThisKey.thereToo"
+                : `${question}.yes`,
+            )}
           </Button>
         </>
       }
     >
       <div className="space-y-2 text-sm">
-        {layers.length > 0 && (
-          <>
-            <p>{t("settings.workflow.replaces.ask")}</p>
-            <ul className="list-disc ps-5">
-              {layers.map((layer) => (
-                <li key={layer}>{layerName(layer) ?? layer}</li>
-              ))}
-            </ul>
-          </>
-        )}
+        {named(`${REPLACES}.ask`, layers)}
         {follows.map((one) => (
           <React.Fragment key={one.profile}>
             <p>
@@ -106,6 +116,7 @@ export const WorkflowGuard: React.FC = () => {
             </ul>
           </React.Fragment>
         ))}
+        {named(`${KEYS}.ask`, keys)}
       </div>
     </Dialog>
   );

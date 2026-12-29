@@ -3709,7 +3709,11 @@
         "others_many": "{{keys}} bliver på {{count}} andre bokse.",
         "others_other": "{{keys}} bliver på {{count}} andre bokse.",
         "thereToo": "Skift også der",
-        "there": "Ikke gemt: I denne tilstand har {{box}} allerede den tast."
+        "there": "Ikke gemt: I denne tilstand har {{box}} allerede den tast.",
+        "inProfiles": {
+          "title": "Skift også i disse profiler?",
+          "ask": "Disse profiler har deres egen arbejdsgang, men får også den nye tast:"
+        }
       }
     }
   },

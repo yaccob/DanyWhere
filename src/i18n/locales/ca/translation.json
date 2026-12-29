@@ -3709,7 +3709,11 @@
         "others_many": "{{keys}} continua en {{count}} requadres més.",
         "others_other": "{{keys}} continua en {{count}} requadres més.",
         "thereToo": "Canvia-ho també allà",
-        "there": "No desat: en aquest estat, {{box}} ja té aquesta tecla."
+        "there": "No desat: en aquest estat, {{box}} ja té aquesta tecla.",
+        "inProfiles": {
+          "title": "Voleu canviar-ho també en aquests perfils?",
+          "ask": "Aquests perfils tenen un flux de treball propi, però també rebran la tecla nova:"
+        }
       }
     }
   },

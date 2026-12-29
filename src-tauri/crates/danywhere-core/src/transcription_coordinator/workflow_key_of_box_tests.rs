@@ -130,7 +130,7 @@ fn on_each(systems: &[KeyPlatform], template: Option<Template>, check: impl Fn(&
                 KeyboardImplementation::Tauri,
             ] {
                 for scope in [Scope::Defaults, of_the_profile.clone()] {
-                    who.while_it_decides(|| {
+                    let played = || {
                         let mut settings = factory(platform, library);
                         if let Some(template) = template {
                             let layer = match &scope {
@@ -152,7 +152,10 @@ fn on_each(systems: &[KeyPlatform], template: Option<Template>, check: impl Fn(&
                             scope: scope.clone(),
                             name,
                         });
-                    });
+                    };
+                    // A template's lists are checked by the rules of the
+                    // system the app says it runs on.
+                    crate::settings::on_system(platform, || who.while_it_decides(played));
                 }
             }
         }

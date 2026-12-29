@@ -3709,7 +3709,11 @@
         "others_many": "An {{count}} anderen Kästen bleibt {{keys}}.",
         "others_other": "An {{count}} anderen Kästen bleibt {{keys}}.",
         "thereToo": "Dort auch ändern",
-        "there": "Nicht gespeichert: In diesem Zustand hat {{box}} die Taste schon."
+        "there": "Nicht gespeichert: In diesem Zustand hat {{box}} die Taste schon.",
+        "inProfiles": {
+          "title": "Auch in diesen Profilen ändern?",
+          "ask": "Diese Profile haben einen eigenen Workflow, bekommen die neue Taste aber auch:"
+        }
       }
     }
   },
