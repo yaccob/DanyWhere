@@ -454,6 +454,55 @@ describe("a box is one entry", () => {
     expect(ways()).toEqual(before);
   });
 
+  test("the other actions that go with one taken away are named right after it, and Undo brings all back", async () => {
+    // F9 ends the recording too, into a state that is empty yet: whatever
+    // runs after the box fits there, so nothing has to be asked.
+    const open = editedBy(PLAN, {
+      op: "add_exit",
+      from: { circle: 5 },
+      on: "press",
+      keys: "f9",
+      to: { new: 0 },
+      steps: steps(ENDS),
+      like: null,
+    });
+    if (typeof open === "string") throw new Error(open);
+    await show(open);
+    const before = ways();
+    const said = () => screen.getByTestId("workflow-message").textContent;
+    await openBox("press F9");
+    await removes("finish text recording");
+    expect(edits()).toBe(1);
+    expect(ways().filter((way) => !before.includes(way))).toEqual([
+      "5 press f9 7",
+    ]);
+    expect(said()).toBe(
+      "Saved. Gone with it: “post-process”, “insert”, and “Enter”. Undo brings it back.",
+    );
+    await undo();
+    expect(ways()).toEqual(before);
+    // One that goes alone names none.
+    await removes("post-process");
+    expect(edits()).toBe(3);
+    expect(said()).toBe("Saved.");
+  });
+
+  test("the page's head says when what is stored, and a key says what other apps no longer get", async () => {
+    await show(PLAN);
+    expect(document.body.textContent).toContain(
+      "Changes are saved at once, a new key and a new state only with “Add”.",
+    );
+    await openBox("press Space");
+    expect(field().getByTestId("workflow-takes-letter").textContent).toBe(
+      "While this state applies, “Space” doesn't reach other apps.",
+    );
+    // Its release takes nothing, nor does a key that types nothing.
+    for (const event of ["release Space", "press ⌥ Space"]) {
+      await openBox(event);
+      expect(field().queryAllByTestId("workflow-takes-letter").length).toBe(0);
+    }
+  });
+
   test("a target with which a part of the workflow would go changes nothing before one says so", async () => {
     await show(PLAN);
     const before = ways();
