@@ -3674,7 +3674,9 @@
           "title": "Spremeniti tudi v teh profilih?",
           "ask": "Ti profili imajo svoj potek dela, vendar novo tipko dobijo tudi oni:"
         },
-        "shared": "Tudi druge tipke ({{n}}) vodijo v {{circle}}. Tam nova tipka dobi svojo spustitev."
+        "shared": "Tudi druge tipke ({{n}}) vodijo v {{circle}}. Tam nova tipka dobi svojo spustitev.",
+        "handingOn": "Okvirčki za njim, ki spustijo {{keys}} skozi ({{n}}), nato spustijo skozi novo tipko.",
+        "pressedAt": "Ta tipka se pritisne na več mestih ({{n}}). Spremenite jo tam, kjer se pritisne."
       }
     }
   },

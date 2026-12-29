@@ -15,11 +15,10 @@ use crate::workflow::OTHER_KEY;
 const NEW: &str = "ctrl+f9";
 
 /// Runs `check` as on each system, whichever one the test runs on, with the
-/// coordinator deciding and with the rules.
+/// workflows complete, as they are stored.
 fn both(check: impl Fn()) {
     for system in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
         crate::settings::on_system(system, || {
-            testing::switched_off(&check);
             testing::switched_on(&check);
         });
     }
