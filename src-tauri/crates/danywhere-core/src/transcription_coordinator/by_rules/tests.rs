@@ -30,7 +30,7 @@ impl Desk {
     pub(super) fn by_rules(mut self) -> Self {
         let app = self.shared.app().clone().by_rules();
         self.shared = Shared::of(app);
-        let runner = Shared(self.shared.0.clone());
+        let runner = self.shared.handle();
         self.board = PhaseBoard::default();
         self.control = Some(Box::new(Control::new(runner, self.board.clone())));
         // As the app tells it at its start (`profile_sync::tell_the_rules`).

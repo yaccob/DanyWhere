@@ -99,7 +99,7 @@ fn in_each_circle(settings: &AppSettings, platform: KeyPlatform) -> BTreeMap<u32
                     On::Time if next.is_down(keys) => next.until(next.now + HOLD_MS + 200),
                     _ => continue,
                 }
-                let circle = next.state.follow.circle().unwrap_or(REST);
+                let circle = next.in_circle().unwrap_or(REST);
                 if next.records() && !found.contains_key(&circle) {
                     next.did();
                     found.insert(circle, next.clone());

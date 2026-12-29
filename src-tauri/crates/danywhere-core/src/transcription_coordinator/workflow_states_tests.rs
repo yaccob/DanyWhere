@@ -41,6 +41,10 @@ impl Shared {
     pub(super) fn of(app: App) -> Self {
         Self(Arc::new(Mutex::new(app)))
     }
+    /// The same app, for whoever carries out the steps.
+    pub(super) fn handle(&self) -> Self {
+        Self(self.0.clone())
+    }
     pub(super) fn app(&self) -> std::sync::MutexGuard<'_, App> {
         self.0.lock().unwrap()
     }
@@ -275,7 +279,7 @@ impl Desk {
     }
 
     fn steps(&mut self, step: Step, at: Instant) {
-        let mut runner = Shared(self.shared.0.clone());
+        let mut runner = self.shared.handle();
         if let Some(control) = &mut self.control {
             control.runner = runner;
             let command = match step {
@@ -291,7 +295,7 @@ impl Desk {
 
     /// As the thread does after a step that panicked.
     fn recovers(&mut self) {
-        let mut runner = Shared(self.shared.0.clone());
+        let mut runner = self.shared.handle();
         match &mut self.control {
             Some(control) => control.recover(),
             None => recover_after_panic(&mut runner, &mut self.older, &mut self.reported),
