@@ -16,7 +16,7 @@ import { useEndless } from "./endless";
 import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
 import type { AddedExit } from "./NewCommandField";
-import { stepsOfBox } from "./sharedEnd";
+import { stepsOfBox, useForThisBox } from "./sharedEnd";
 import { asksForEnd } from "./stateExit";
 import type { Step } from "./stepsOfExit";
 import { foresee } from "./useForeseen";
@@ -62,6 +62,7 @@ export const ActionMoment: React.FC<{
 }) => {
   const { t, i18n } = useTranslation();
   const endless = useEndless();
+  const forThis = useForThisBox();
   const moments = momentsOf(editing, exits, step);
   /** The boxes a choice changes that one wouldn't expect: not this one, nor
    * the one box the action then stands at. */
@@ -96,8 +97,8 @@ export const ActionMoment: React.FC<{
     const moment = moments.find(({ on }) => on === to);
     if (!moment || moment.cannot !== null || to === exits[0].on) return;
     const { at, steps } = moment;
-    const edit = several(
-      [...steps].map(([exit, next]) => stepsOfBox([exit], next)),
+    const edit = forThis(
+      several([...steps].map(([exit, next]) => stepsOfBox([exit], next))),
     );
     // As after an action added: a recording nothing ends yet asks for that.
     const then = await foresee(scope, edit);

@@ -6,7 +6,7 @@
  * choice of a step says what it does there, and the page says it again once
  * the change is saved.
  */
-import { several } from "./workflowEdits";
+import { createContext, useContext } from "react";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { ownRunIn } from "@/lib/bidi";
 import { combinationNamer } from "@/lib/keyLock";
@@ -18,6 +18,7 @@ import { circleName } from "./circleNames";
 import { POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
 import {
   commandAsTyped,
+  several,
   type WorkflowEdit,
   type WorkflowTarget,
 } from "./workflowEdits";
@@ -134,6 +135,126 @@ export const stepsOfBox = (
       )
       .map(({ id }) => ({ op: "set_steps_of_end", exit: id, steps })),
   );
+
+/** The ways into the states in which the key of a tap is down that aren't its
+ * own `presses`: its release is theirs too. */
+export const othersInto = (
+  exits: readonly EditableExit[],
+  presses: readonly EditableExit[],
+): EditableExit[] =>
+  exits.filter(
+    (exit) =>
+      presses.some(({ to }) => to === exit.to) &&
+      !presses.some(({ id }) => id === exit.id),
+  );
+
+type Added = Extract<WorkflowEdit, { op: "add_exit" }>;
+
+const partsOf = (edit: WorkflowEdit): WorkflowEdit[] =>
+  edit.op === "several" ? edit.edits.flatMap(partsOf) : [edit];
+
+/** `edit`, made at the tap of `presses`, for that tap alone: where others lead
+ * to its release too (`othersInto`) and `edit` changes that, the tap gets a
+ * state of its own in which its key is down, with the ways out the shared one
+ * has but for what `edit` says, and the shared one stays as it is. What becomes
+ * of the pieces at an end is that end's (`set_pieces_of_end`), and an edit that
+ * names the other presses means them. */
+export const forThisTap = (
+  exits: readonly EditableExit[],
+  presses: readonly EditableExit[],
+  edit: WorkflowEdit,
+): WorkflowEdit => {
+  const others = othersInto(exits, presses);
+  const shared = exits.filter(({ from }) =>
+    others.some(({ to }) => to === from),
+  );
+  const parts = partsOf(edit);
+  const names = (part: WorkflowEdit, { id }: EditableExit) =>
+    "exit" in part && part.exit === id;
+  const parted = shared.filter((exit) =>
+    parts.some((part) => part.op !== "set_pieces_of_end" && names(part, exit)),
+  );
+  if (
+    parted.length === 0 ||
+    parts.some((part) => others.some((exit) => names(part, exit)))
+  )
+    return edit;
+  const taken = parts.flatMap((part) =>
+    [
+      "to" in part ? part.to : null,
+      "from" in part ? part.from : null,
+      "circle" in part ? part.circle : null,
+    ].flatMap((at) =>
+      at !== null && typeof at === "object" && "new" in at ? [at.new] : [],
+    ),
+  );
+  const own = new Map(
+    [...new Set(parted.map(({ from }) => from))].map((circle, i) => [
+      circle,
+      { new: Math.max(-1, ...taken) + 1 + i },
+    ]),
+  );
+  const at = (target: WorkflowTarget): WorkflowTarget =>
+    ("circle" in target && own.get(target.circle)) || target;
+  const leaving = shared.filter(({ from }) => own.has(from));
+  const asIn = (exit: EditableExit): Added[] => {
+    let one: Added = {
+      op: "add_exit",
+      from: at({ circle: exit.from }),
+      on: exit.on,
+      keys: exit.keys,
+      ms: exit.ms,
+      to: at({ circle: exit.to }),
+      steps: exit.steps,
+      // The same end of the lists, with what becomes of the pieces there.
+      like: exit.end !== null || exit.entry || exit.pieces ? exit.id : null,
+    };
+    for (const part of parts.filter((part) => names(part, exit))) {
+      // Another one comes in its place.
+      if (part.op === "remove_exit") return [];
+      if (part.op === "set_target") one = { ...one, to: part.to };
+      if (part.op === "set_event")
+        one = { ...one, on: part.on, keys: part.keys, ms: null };
+      // Done otherwise it is an end of its own.
+      if (part.op === "set_steps_of_end")
+        one = { ...one, steps: part.steps, like: null };
+      // They come along from the press whose steps it takes (`movingAll`).
+      if (part.op === "set_pieces_of_end")
+        one = {
+          ...one,
+          like:
+            presses.find(({ pieces }) => pieces === part.pieces)?.id ?? null,
+        };
+    }
+    return [one];
+  };
+  return several([
+    ...leaving.flatMap(asIn),
+    ...presses
+      .filter(({ to }) => own.has(to))
+      .map(
+        ({ id, to }): WorkflowEdit => ({
+          op: "set_target",
+          exit: id,
+          to: own.get(to)!,
+        }),
+      ),
+    ...parts
+      .filter((part) => !leaving.some((exit) => names(part, exit)))
+      .map((part) =>
+        part.op === "add_exit"
+          ? { ...part, from: at(part.from), to: at(part.to) }
+          : part,
+      ),
+  ]);
+};
+
+/** What makes a change at the box whose field is open that box's alone
+ * (`forThisTap`): what is foreseen of a change is what is made of it. */
+export const ForThisBox = createContext<(edit: WorkflowEdit) => WorkflowEdit>(
+  (edit) => edit,
+);
+export const useForThisBox = () => useContext(ForThisBox);
 
 /** The change that takes all actions from the exits of a box, which lead to
  * `to` from then on where that is given. An exit that ends a dictation leaves

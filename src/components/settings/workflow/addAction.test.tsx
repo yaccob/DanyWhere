@@ -1091,8 +1091,8 @@ test("the question and its words in German", async () => {
   expect(rawTextIn()).toEqual([]);
 });
 
-test("where the key leads out of two states into one, the choice names the other box it changes first", async () => {
-  await show(
+test("where the key leads out of two states into one, the choice changes its own box alone; at the release of both it names them first", async () => {
+  const TWO = () =>
     made(
       [
         ...PLAN.exits.map(
@@ -1107,8 +1107,8 @@ test("where the key leads out of two states into one, the choice names the other
         [0, "press", "space", 4, "start_recording"],
       ],
       [[2, "Off"]],
-    ),
-  );
+    );
+  await show(TWO());
   const choices = async () => {
     await press(applies());
     const all = screen
@@ -1118,24 +1118,35 @@ test("where the key leads out of two states into one, the choice names the other
     return all;
   };
   await openBox("press Space");
-  const [here, other] = titleOf()!.includes("Off")
-    ? ["state 2 · Off", "rest (0)"]
-    : ["rest (0)", "state 2 · Off"];
+  const [here, other] = titleOf()!.includes("Off") ? [2, 0] : [0, 2];
   expect(await choices()).toEqual([
     ["as the key is pressed", null],
-    [
-      "as the key is let go of",
-      `Changes along with it: “press Space” in ${other}.`,
-    ],
+    ["as the key is let go of", null],
   ]);
   await pick(applies(), "as the key is let go of");
-  expect(does(0, "press", "space")).toEqual([4, ""]);
-  expect(does(2, "press", "space")).toEqual([4, ""]);
-  // Back, both begin it again.
+  const [own, now] = does(here, "press", "space");
+  expect(now).toBe("");
+  expect(own).not.toBe(4);
+  expect(does(Number(own), "release", "space")).toEqual([5, "start_recording"]);
+  expect(does(other, "press", "space")).toEqual([4, "start_recording"]);
+  expect(does(4, "release", "space")).toEqual([5, ""]);
+  // The release itself, clicked, is that of both.
+  const both = TWO();
+  await show({
+    ...both,
+    exits: both.exits.map((exit) =>
+      exit.to === 4
+        ? { ...exit, steps: [] }
+        : exit.from === 4
+          ? { ...exit, steps: [{ do: "start_recording" }] }
+          : exit,
+    ),
+  });
+  await openBox("release Space");
   const [[, back]] = await choices();
   expect(back).toMatch(/^Changes along with it: /);
-  expect(back).toContain(`“press Space” in ${here}`);
-  expect(back).toContain(`“press Space” in ${other}`);
+  expect(back).toContain("“press Space” in rest (0)");
+  expect(back).toContain("“press Space” in state 2 · Off");
   // One box each way needs no word.
   await show(PLAN);
   await openBox("press Space");

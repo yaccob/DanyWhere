@@ -33,7 +33,13 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { RemoveBox } from "./RemoveBox";
-import { otherWays, savedThere } from "./sharedEnd";
+import {
+  ForThisBox,
+  forThisTap,
+  othersInto,
+  otherWays,
+  savedThere,
+} from "./sharedEnd";
 import {
   leadingTo,
   NEW,
@@ -142,11 +148,28 @@ export const BoxField: React.FC<
     exits: editing.exits.filter((exit) => of.exits.includes(exit.id)),
   });
   const tap = oneTapOf(drawn, box);
+  /** Of a tap come to by its press what goes down. Its release is that of
+   * those alone: the picture draws states alike as one, so the box of the
+   * release may stand for other taps' too. */
+  const presses = tap?.first === box ? partOf(box).exits : [];
+  const others = othersInto(editing.exits, presses);
+  const forThis = (edit: WorkflowEdit) =>
+    forThisTap(editing.exits, presses, edit);
   const parts = !tap
     ? [partOf(box)]
     : [tap.first, tap.release]
         .filter(({ on }) => !opened.alone || on === opened.alone)
-        .map(partOf);
+        .map(partOf)
+        .map((part) =>
+          part.box === tap.release && presses.length > 0
+            ? {
+                ...part,
+                exits: part.exits.filter(({ from }) =>
+                  presses.some(({ to }) => to === from),
+                ),
+              }
+            : part,
+        );
   const whole = parts.length === 2;
   // Where one is in the end says the last of them.
   const { exits } = parts[parts.length - 1];
@@ -169,8 +192,9 @@ export const BoxField: React.FC<
   const lead = async (circle: number) => {
     setLeading(NOTHING_CHOSEN);
     const form = { ...NOTHING_CHOSEN, to: String(circle) };
-    const edit = leadingTo(editing, form, asItIs());
-    if (!edit) return;
+    const leads = leadingTo(editing, form, asItIs());
+    if (!leads) return;
+    const edit = forThis(leads);
     // What only this key leads to goes then: that is said first. Where it can't
     // lead there the program says why.
     const goesAlong = async () => {
@@ -227,30 +251,49 @@ export const BoxField: React.FC<
       return onOpened({ ...close, alone: to });
     const changed = whole ? partOf(box).exits : exits;
     void onEdit(
-      several(
-        changed.map((exit) => ({
-          op: "set_event",
-          exit: exit.id,
-          on: to,
-          keys: exit.keys,
-        })),
+      forThis(
+        several(
+          changed.map((exit) => ({
+            op: "set_event",
+            exit: exit.id,
+            on: to,
+            keys: exit.keys,
+          })),
+        ),
       ),
     ).then((done) => {
       if (done) onOpened({ ...close, alone: null });
     });
   };
 
+  /** Whether `of` is the release of other taps too, which this one leaves with
+   * a change. */
+  const isTheirs = (of: EditableExit[]) =>
+    of.some(({ from }) => others.some(({ to }) => to === from));
   /** A change of the steps or pieces goes for the other ways too. */
   const waysOf = (of: EditableExit[]) =>
     otherWays(of, editing, drawn, os, t, i18n.language);
   const onEditEnd =
-    (of: EditableExit[]) => (edit: WorkflowEdit, saved?: string) =>
-      onEdit(
-        edit,
-        savedThere(edit, of[0], waysOf(of), os, t, i18n.language) ?? saved,
-      );
-  /** The other presses that lead to the release of this tap: what it does and
-   * where it leads is theirs too. */
+    (of: EditableExit[]) => (edit: WorkflowEdit, saved?: string) => {
+      const made = forThis(edit);
+      const there =
+        made === edit &&
+        savedThere(edit, of[0], waysOf(of), os, t, i18n.language);
+      return onEdit(made, there || saved);
+    };
+  /** Goes on at this tap where its release was another box until then. */
+  const addedHere = (added: AddedExit) =>
+    onAdded(
+      added.on === "release" && others.some(({ to }) => added.from.includes(to))
+        ? {
+            from: presses.map(({ from }) => from),
+            on: "press",
+            key: presses[0].keys ?? "",
+          }
+        : added,
+    );
+  /** The other presses that lead to the release of this tap: what becomes of
+   * the pieces at its end is theirs too. */
   const pressedElsewhere = tap
     ? drawn.boxes.filter(
         (one) =>
@@ -258,7 +301,7 @@ export const BoxField: React.FC<
       )
     : [];
   const sharedRelease =
-    whole && pressedElsewhere.length > 0
+    others.length > 0 && pressedElsewhere.length > 0
       ? t("settings.workflow.form.sharedRelease", {
           keys: formatKeyCombination(first.keys ?? "", os, t),
           circles: new Intl.ListFormat(i18n.language, {
@@ -347,7 +390,7 @@ export const BoxField: React.FC<
   );
   const removed = parts[0].exits.map((exit) => exit.id);
   const asks = last.on === "release" && leading.to !== "";
-  return (
+  const form = (
     <KeyForm
       testId="workflow-box"
       keys={first.keys ?? ""}
@@ -393,9 +436,9 @@ export const BoxField: React.FC<
               half={whole ? (part.box.on as "press" | "release") : null}
               marked={whole && part.box === box}
               drawn={part.box.actions}
-              ways={waysOf(part.exits)}
-              note={part.box.on === "release" ? sharedRelease : null}
-              onAdded={onAdded}
+              ways={isTheirs(part.exits) ? "" : waysOf(part.exits)}
+              others={others}
+              onAdded={addedHere}
             />
           ))}
         </div>
@@ -432,7 +475,7 @@ export const BoxField: React.FC<
                 if (!(await onEdit(edit))) return;
                 setLeading(NOTHING_CHOSEN);
                 if (thenState)
-                  onAdded({
+                  addedHere({
                     from: exits.map(({ from }) => from),
                     on: last.on,
                     key: last.keys ?? "",
@@ -487,6 +530,9 @@ export const BoxField: React.FC<
                       />
                     )}
                     <UnseenSteps {...partProps(part)} />
+                    {isTheirs(part.exits) && exit.end !== null && (
+                      <p className="text-ink-2">{sharedRelease}</p>
+                    )}
                     {exit.end !== null && (
                       <ExitPieces exit={exit} onEdit={onEditEnd(part.exits)} />
                     )}
@@ -513,4 +559,5 @@ export const BoxField: React.FC<
       }
     />
   );
+  return <ForThisBox.Provider value={forThis}>{form}</ForThisBox.Provider>;
 };
