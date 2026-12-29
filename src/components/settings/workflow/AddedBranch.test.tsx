@@ -1,5 +1,6 @@
-// DanyWhere: an exit added on the page "Workflow" is seen once it is drawn:
-// its box, the state it leads to and the way back lie in the frame beside the
+// DanyWhere: a box added on the page "Workflow" is seen once it is drawn:
+// it, the state it leads to and what the program's answer has at that state,
+// here a way back (`testdata/states.json`), lie in the frame beside the
 // field that opens at it, the rest recedes until the next press, and the size
 // the person chose stays. And while a target is chosen in the picture nothing recedes,
 // wherever the pointer is.
@@ -122,15 +123,23 @@ const click = async (part: Element) => {
 };
 const rest = () => picture().querySelector('[data-state="0"] circle')!;
 
-/** ⌃F9 at rest to a state "English" and back, added in the field. */
+/** ⌃F9 tapped at rest into a new state, added in the field. */
 const addState = async () => {
   await click(rest());
+  await press(within(field()!).getByRole("button", { name: "Add a Box" }));
   // Opened, the circle may make the picture smaller already.
   const size = scale();
   await press(
     within(field()!).getAllByRole("button", { name: "Choose Key" })[0],
   );
   await pressKeys("ControlLeft", "F9");
+  for (const [list, option] of [
+    ["Event", /^tap/],
+    ["Leads to", /^a new state/],
+  ] as const) {
+    await press(within(field()!).getByRole("combobox", { name: list }));
+    await press(screen.getByRole("option", { name: option }));
+  }
   const add = within(field()!).getByRole("button", { name: "Add" });
   await press(add);
   // The picture may come before the answer; the field opens with that.
@@ -165,7 +174,7 @@ for (const [name, size, larger, tells] of [
   ["told after it", { width: 1000, height: 500 }, 6, { ms: 100 }],
   ["told with the answer", { width: 1000, height: 500 }, 6, { ms: 0 }],
 ] as const)
-  test(`an exit added is in sight with its state and its way back, the picture ${name}`, async () => {
+  test(`a box added is in sight with its state and what leads on from that, the picture ${name}`, async () => {
     await show(size, tells);
     for (let i = 0; i < larger; i++)
       await press(screen.getByRole("button", { name: "Larger" }));
