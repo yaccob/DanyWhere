@@ -216,16 +216,6 @@ describe("the field at a box", () => {
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
-  test("names the removal that takes something along, beside its button", async () => {
-    await show(PLAN);
-    await openBox("press Space");
-    const remove = button("Delete Box");
-    // In the form's foot with the button, in sight wherever one scrolled.
-    const foot = remove.parentElement!.parentElement!;
-    expect(foot.className).toContain("sticky");
-    expect(foot.textContent).toContain("“Delete Box” also removes: ");
-  });
-
   test("offers no box for while its key is down: that is added at the state it leads to, also where letting go does nothing", async () => {
     // F9 tapped at rest leads back to rest, and does nothing at all.
     await show(

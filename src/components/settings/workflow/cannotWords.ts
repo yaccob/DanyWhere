@@ -24,6 +24,22 @@ const SEEN: Record<string, string> = {
   discard_recording: "discardRecording",
 };
 
+/** What `action` is called in the picture, where `runs` does. */
+export const actionInWords = (
+  action: string,
+  runs: CirclePhase,
+  t: T,
+): string =>
+  SEEN[action]
+    ? t(
+        `settings.workflow.steps.${
+          action === "stop_recording" && runs === "instruction"
+            ? "finishInstruction"
+            : SEEN[action]
+        }`,
+      )
+    : t(`${B}.actions.${action}`, { defaultValue: action });
+
 export const cannotWords = ({
   runs,
   editing,
@@ -40,16 +56,7 @@ export const cannotWords = ({
   os: OSType;
   t: T;
 }) => {
-  const named = (action: string): string =>
-    SEEN[action]
-      ? t(
-          `settings.workflow.steps.${
-            action === "stop_recording" && runs === "instruction"
-              ? "finishInstruction"
-              : SEEN[action]
-          }`,
-        )
-      : t(`${B}.actions.${action}`, { defaultValue: action });
+  const named = (action: string): string => actionInWords(action, runs, t);
   /** `called`: what an action is called at the box where that is another
    * name, such as the text it appends. */
   const why = (

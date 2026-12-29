@@ -109,13 +109,13 @@ const DICTATE: [number, string][] = [[2, "Dictate"]];
 let stored = NOTHING_YET;
 let clicks = 0;
 let before = 0;
-const show = async (workflow: Pretended, seen = viewOf) => {
+const show = async (workflow: Pretended) => {
   cleanup();
   setOsType("linux");
   stored = workflow;
   clicks = 0;
   before = callsOf("editWorkflow").length;
-  mockCommand("getWorkflowView", async () => ok(seen(stored)));
+  mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
   mockCommand("editWorkflow", async (_scope, edit) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
@@ -391,51 +391,6 @@ describe("what can happen to a key", () => {
     expect(edits()).toEqual([]);
   });
 
-  test("led with a key down to a state that doesn't let go of it, it is the program that says no, before one adds it", async () => {
-    const asked: string[] = [];
-    for (const answer of ["rest-with-key-down:f9", "breaks:no-way-to-rest"]) {
-      await show(made(TAPPED, DICTATE));
-      mockCommand("checkWorkflowEdit", async (_scope, edit) => {
-        const text = JSON.stringify(edit);
-        asked.push(text);
-        return text.includes('"circle":2') && !text.includes('"release"')
-          ? answer
-          : null;
-      });
-      await openNew(0);
-      await key("F9");
-      // Tapped it is up again there.
-      await choose(EVENT, "tap");
-      await choose(TARGET, "state 2 · Dictate");
-      await settle();
-      expect(says()).toEqual([]);
-      expect(addButton().disabled).toBe(false);
-      // Held down it isn't: the state chosen stays, and why it can't be is said.
-      await choose(EVENT, "press down");
-      expect(chosen(TARGET)).toBe("state 2 · Dictate");
-      await settle();
-      expect(says()).toEqual([
-        "Rest begins only once F9 is let go of too. Lead to a new state first and add the letting go there.",
-      ]);
-      expect(addButton().disabled).toBe(true);
-      await click(form().getByRole("button", { name: "Lead to a New State" }));
-      expect(says()).toEqual([]);
-      expect(addButton().disabled).toBe(false);
-      // Each form that was complete, and none that wasn't.
-      expect(
-        asked.map((text) => [
-          text.includes('"release"'),
-          text.includes('"circle":2'),
-        ]),
-      ).toEqual([
-        [true, true],
-        [false, true],
-        [false, false],
-      ]);
-      asked.length = 0;
-    }
-  });
-
   test("whatever else the program would turn down stands in the form with its reason, and can't be added", async () => {
     await show(made(TAPPED, DICTATE));
     mockCommand("checkWorkflowEdit", async (_scope, edit) =>
@@ -667,43 +622,6 @@ describe("pressed down", () => {
       [1, "release", "f9", 0, ENDS],
     ]);
   });
-
-  test("rest can't be reached by a press: a tap can, and stands a click away", async () => {
-    await show(made(TAPPED, DICTATE));
-    await openNew("Dictate");
-    await choose(EVENT, "press down");
-    await key("F9");
-    await choose(TARGET, "rest (0)");
-    expect(says()).toEqual([
-      "Rest begins only once F9 is up again. With “tap”, letting go is part of it.",
-    ]);
-    expect(addButton().disabled).toBe(true);
-    await click(form().getByRole("button", { name: "Take “tap”" }));
-    expect([chosen(TARGET), says()]).toEqual(["rest (0)", []]);
-    await add();
-    expect(ways().slice(4)).toEqual([
-      [2, "press", "f9", 4, ""],
-      [4, "release", "f9", 0, ""],
-    ]);
-  });
-
-  test("nor by a tap while another key is down, which is named", async () => {
-    await show(made(PRESSED, [[1, "Down"]]));
-    await openNew("Down");
-    await choose(EVENT, "tap");
-    await key("F9");
-    await choose(TARGET, "rest (0)");
-    expect(says()).toEqual([
-      "Rest begins only once Alt+Space is let go of too. Lead to a new state first and add the letting go there.",
-    ]);
-    expect(addButton().disabled).toBe(true);
-    await click(form().getByRole("button", { name: "Lead to a New State" }));
-    await add();
-    expect(ways().slice(1)).toEqual([
-      [1, "press", "f9", 2, ""],
-      [2, "release", "f9", 3, ""],
-    ]);
-  });
 });
 
 test("every action what is recorded allows can stand at every event", async () => {
@@ -927,33 +845,6 @@ for (const [name, workflow] of Object.entries(WORKFLOWS))
     expect(tried >= 2 * states).toBe(true);
   });
 
-test("no action moves where the box leads: nothing is proposed, and what is chosen stays, with why it doesn't fit", async () => {
-  await show(WORKFLOWS.held);
-  await openNew(3);
-  await key("F8");
-  await choose(EVENT, "tap");
-  expect([chosen(DOES), chosen(TARGET)]).toEqual([ONLY_LEADS, NONE]);
-  const all = await optionsOf(DOES);
-  expect(all.length > 3).toBe(true);
-  for (const does of all) {
-    await choose(DOES, does!);
-    expect([does, chosen(TARGET)]).toEqual([does, NONE]);
-  }
-  // Only what ends the recording can lead there.
-  expect(await optionsOf(TARGET)).not.toContain("rest (0)");
-  await choose(DOES, all[0]!);
-  await choose(TARGET, "rest (0)");
-  for (const does of all) {
-    await choose(DOES, does!);
-    expect([does, chosen(TARGET)]).toEqual([does, "rest (0)"]);
-    const unfit = does === ONLY_LEADS;
-    expect(form().queryAllByTestId("workflow-misfit").length).toBe(
-      unfit ? 1 : 0,
-    );
-    expect(addButton().disabled).toBe(unfit);
-  }
-});
-
 describe("where no key leads back to rest", () => {
   /** "Dictate", out of which a key pressed leads on to where it is down. */
   const HELD = made([...TAPPED, [2, "press", "space", 4]], DICTATE);
@@ -1154,58 +1045,6 @@ test("a state the picture draws once per set of keys says why it has several num
   expect(several.length < screen.getAllByRole("option").length).toBe(true);
 });
 
-/** The view of `workflow` with a number of its own for each state its circle is
- * drawn again as, as the program gives them. */
-const numbered = (workflow: Pretended) => {
-  const view = viewOf(workflow);
-  const known = new Set<number>();
-  const states = view.diagram.states.map((state, at) => {
-    const again = known.has(state.circle);
-    known.add(state.circle);
-    return again ? { ...state, number: 20 + at } : state;
-  });
-  return { ...view, diagram: { ...view.diagram, states } };
-};
-
-test("a box says the one number of the state behind it, also where the picture draws that one again for other keys", async () => {
-  await show(
-    made([
-      [0, "press", "f9", 1],
-      [1, "press", "f8", 2],
-      [1, "release", "f9", 3],
-      [3, "press", "f8", 2],
-      [2, "release", "f9", 3],
-    ]),
-    numbered,
-  );
-  const boxes = () =>
-    [...picture().querySelectorAll("svg [data-box]")].filter((one) =>
-      [...one.querySelectorAll("text")]
-        .map((part) => part.textContent)
-        .join("")
-        .startsWith("press F8"),
-    );
-  expect(boxes().length).toBe(2);
-  const numbers: string[] = [];
-  for (const at of [0, 1]) {
-    const box = boxes()[at].querySelector("rect")!;
-    await act(async () => {
-      fireEvent.pointerDown(box, { button: 0, clientX: 10, clientY: 10 });
-      fireEvent.pointerUp(box, { button: 0, clientX: 10, clientY: 10 });
-    });
-    await settle();
-    const leads = field().getByRole("combobox", { name: TARGET });
-    const to = leads.textContent!;
-    expect(to).toMatch(/^state \d+$/);
-    // As the sentence above the picture has it.
-    const stand = screen.getByTestId("workflow-stand").textContent;
-    expect(stand).toContain(`Leads to ${to}.`);
-    numbers.push(to);
-  }
-  // Two states of the picture, one of the file.
-  expect(new Set(numbers).size).toBe(2);
-});
-
 test("changing a box: only the events its key can have there are offered", async () => {
   await show(
     made([
@@ -1291,27 +1130,6 @@ test("exits a change makes impossible are named with it, and Undo brings them ba
   expect(stored === all).toBe(true);
 });
 
-test("what the program refuses of a key that is down is said in words", async () => {
-  const says: Record<string, string> = {
-    "key-still-down:alt+space":
-      "Not saved: Alt+Space is already down in that state and can't be pressed again there. It has to be let go of first.",
-    "key-already-held:f9":
-      "Not saved: the hold time of F9 is already over in that state. It can only be let go of there.",
-    "rest-with-key-down:f9":
-      "Not saved: rest begins only once F9 is let go of. Lead to a state first in which it is let go of.",
-  };
-  for (const [code, sentence] of Object.entries(says)) {
-    await show(made(TAPPED, DICTATE));
-    mockCommand("editWorkflow", async () => err(code));
-    await openNew("Dictate");
-    await key("F9");
-    await choose(EVENT, "tap");
-    await choose(TARGET, NEW_STATE);
-    await click(addButton());
-    expect(screen.getByTestId("workflow-message").textContent).toBe(sentence);
-  }
-});
-
 test("in German, with the user's keys", async () => {
   await switchTestLanguage("de");
   await show(made(TAPPED, [[2, "Diktieren"]]));
@@ -1325,34 +1143,6 @@ test("in German, with the user's keys", async () => {
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);
-});
-
-test("a state that takes a key for held is named, with the one that doesn't a press away", async () => {
-  await show(
-    made(
-      [
-        ...TAPPED,
-        [0, "press", "f9", 4, [STARTS]],
-        [4, "release", "f9", 5],
-        [5, "press", "f9", 6, INSERTS],
-        [6, "release", "f9", 0],
-      ],
-      DICTATE,
-    ),
-  );
-  await openNew("Dictate");
-  await key("Space");
-  await choose(EVENT, "tap");
-  await choose(DOES, "start text recording");
-  const held = await optionsOf(TARGET);
-  await choose(TARGET, held.find((one) => one!.startsWith("state "))!);
-  const says = within(form().getByTestId("workflow-needs-held"));
-  expect(says.getByText(/expects F9 to be held down/)).toBeTruthy();
-  expect(addButton().disabled).toBe(true);
-  await click(says.getByRole("button", { name: /^Lead to state \d+$/ }));
-  expect(form().queryAllByTestId("workflow-needs-held").length).toBe(0);
-  await add();
-  expect(ways()[9].slice(1, 4)).toEqual(["release", "space", 5]);
 });
 
 test("a key that is down on some ways only, as in an older workflow, isn't in the way", () => {

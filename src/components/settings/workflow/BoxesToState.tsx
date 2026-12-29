@@ -8,7 +8,6 @@ import { drawnName } from "./circleNames";
 import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
 import { oneTapOf } from "./landing";
-import { useForeseen } from "./useForeseen";
 import { boxEvent } from "./wayWords";
 import { removal } from "./workflowEdits";
 
@@ -34,7 +33,7 @@ export const boxesTo = (drawn: Drawn, circle: DrawnCircle): DrawnBox[] => {
  * own, since it is there as long as one gets to it from rest (user,
  * 2026-12-28), so the boxes one comes by stand here, each a press away. The
  * release of a key keeps its box, and with it a state, so there it is the press
- * that has to go; whether one stays the program says (`useForeseen`).
+ * that has to go.
  */
 export const BoxesToState: React.FC<{
   circle: DrawnCircle;
@@ -46,14 +45,6 @@ export const BoxesToState: React.FC<{
 }> = ({ circle, drawn, editing, scope, os, onOpen }) => {
   const { t } = useTranslation();
   const boxes = boxesTo(drawn, circle);
-  const releases = boxes
-    .filter(({ on }) => on === "release")
-    .flatMap(({ exits }) => exits);
-  const foreseen = useForeseen(
-    scope,
-    editing,
-    releases.length > 0 ? removal(releases) : null,
-  );
   if (boxes.length === 0) return null;
   return (
     <FieldSection

@@ -3217,20 +3217,12 @@
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
         "leadToFree": "Dẫn đến {{circle}}",
-        "leadAndGoes": "{{lead}}; đồng thời mất đi: {{what}}",
-        "notLedYet": "Chưa thay đổi: Sau đó không còn phím nào dẫn đến một phần của quy trình.",
         "emptyState": "trống"
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
         "breaks": {
           "keyTwice": "Chưa lưu: khi đó phím đó sẽ làm hai việc trong một trạng thái.",
-          "releaseWithoutPress": "Chưa lưu: một phím sẽ được nhả ở nơi nó không thể đang được nhấn.",
-          "timeWhereNoneRuns": "Chưa lưu: ở đó không có phím nào được giữ, nên không có thời gian giữ nào chạy được.",
-          "noWayToRest": "Chưa lưu: từ một trạng thái sẽ không còn đường nào trở về nghỉ.",
-          "recordingLeftRunning": "Chưa lưu: một bản ghi âm sẽ chạy mãi mà không có cách kết thúc.",
-          "stepNeeds": "Chưa lưu: một hành động sẽ chạy ở nơi thiếu thứ nó cần.",
-          "phaseConflict": "Chưa lưu: sau hai đường vào cùng một trạng thái, bản ghi âm đang chạy sẽ không giống nhau, chẳng hạn một bên có và một bên không.",
           "missingKey": "Chưa lưu: lối ra cần một phím.",
           "unreadableKey": "Chưa lưu: DanyWhere không đọc được phím đó.",
           "checkNamesPlace": "Chưa lưu: tên được kiểm tra một lần, ngay sau khi nhận dạng văn bản.",
@@ -3444,15 +3436,9 @@
           "release": "khi nhả phím"
         },
         "keyOnlyThese": "Ở đây chỉ nhấn được các phím này. “{{typeText}}” viết một chữ cái.",
-        "noRecordingThere": "Không thay đổi: Ô này dẫn đến {{circle}}, và ở đó không có bản ghi nào đang chạy. Trước tiên hãy chọn đích khác.",
-        "recordingThere": "Không thay đổi: Ô này dẫn đến {{circle}}, và ở đó có một bản ghi đang chạy. Trước tiên hãy chọn đích khác.",
         "leadToNew": "Dẫn đến trạng thái mới",
-        "addAndLeadToNew": "Thêm và dẫn đến trạng thái mới",
         "textMissing": "Chưa lưu: còn thiếu văn bản.",
         "keyMissing": "Chưa lưu: còn thiếu phím.",
-        "removeAndLeadToNew": "Xóa và dẫn đến trạng thái mới",
-        "removeWithAndLeadToNew": "Xóa cùng với {{what}} và dẫn đến trạng thái mới",
-        "removeAndLeadTo": "Xóa {{what}} và dẫn đến {{circle}}",
         "alwaysAlong": "Luôn đi kèm: {{what}}",
         "moreSettings": "Cài đặt khác cho phím này…",
         "othersNeedIt": "Không thay đổi: Không có “{{action}}” thì các hành động này không chạy được: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Phím",
         "openBox": "Mở ô đó",
         "taken": "{{keys}} đã có một ô cho việc đó trong trạng thái này. Hãy chọn phím khác hoặc thay đổi ô đó.",
-        "restPress": "Trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Với “nhấn nhanh”, việc nhả phím đã được tính vào.",
-        "restPressInstead": "Chọn “nhấn nhanh”",
-        "restKeys": "Trạng thái nghỉ chỉ bắt đầu khi đã nhả cả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mới rồi thêm việc nhả phím ở đó.",
-        "restKeysInstead": "Dẫn đến trạng thái mới",
         "textOnlyHistory": "chỉ vào Lịch sử",
         "earlier": "kèm các lần đọc trước",
         "asThere": "Như ở “{{exit}}” trong {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Đã lưu tên.",
         "rest": "Nghỉ",
         "quoted": "“{{text}}”",
-        "removedWith": "Đã lưu. Những gì không thể xảy ra nữa cũng mất theo: {{exits}}. “Hoàn tác” sẽ đưa chúng trở lại.",
-        "refused": {
-          "keyStillDown": "Chưa lưu: {{keys}} đang được nhấn sẵn trong trạng thái đó nên không thể nhấn thêm lần nữa ở đó. Trước tiên phải nhả phím ra.",
-          "keyAlreadyHeld": "Chưa lưu: thời gian giữ của {{keys}} đã hết trong trạng thái đó. Ở đó chỉ còn có thể nhả phím.",
-          "restWithKeyDown": "Chưa lưu: trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mà ở đó phím được nhả ra.",
-          "pressUnseen": "Chưa thay đổi: ở trạng thái {{n}} vẫn còn lưu “{{press}}”. Sơ đồ không hiển thị vì cho đến nay điều đó không bao giờ có thể xảy ra. Với phím mới, điều đó có thể xảy ra và sẽ dẫn đến trạng thái nghỉ trong khi một phím vẫn đang được nhấn. Hãy mở trạng thái {{n}} và xóa nó ở đó."
-        }
+        "removedWith": "Đã lưu. Những gì không thể xảy ra nữa cũng mất theo: {{exits}}. “Hoàn tác” sẽ đưa chúng trở lại."
       },
       "addHere": {
         "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một ô ở đó."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Xóa ô",
-        "removalEndless": "Sau “{{remove}}”, không phím nào kết thúc bản ghi trong {{circle}}.",
         "noAction": "Không có hành động.",
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Ở đây đã có bản ghi âm đang chạy, nên giữ phím không bắt đầu bản nào.",
           "twoBoxes": "Đây là hai ô: nhấn và nhả."
         },
-        "recordsThere": "Trong {{circle}} có một bản ghi đang chạy, nhưng sau các hành động này thì không. Vì vậy phím không dẫn đến đó.",
-        "recordsNoneThere": "Trong {{circle}} không có gì được ghi, nhưng sau các hành động này thì có. Vì vậy phím không dẫn đến đó.",
-        "goesWithRemoval": "“{{remove}}” cũng xóa: {{what}}.",
         "addRelease": "Thêm lúc nhả phím",
         "noEndIn": "Thiếu phần kết thúc trong {{circle}}.",
         "stillMissing": "Còn phải chọn: {{what}}.",
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
-        "changeKeyBoth": "Đổi phím (nhấn và nhả)",
         "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Các hồ sơ này có quy trình riêng nhưng cũng nhận phím mới:"
         },
         "shared": "Các đường khác cũng dẫn đến {{circle}}, tổng cộng {{what}}. Ở đó phím mới có thao tác nhả riêng.",
-        "handingOn": "Các ô phía sau cho {{keys}} đi qua ({{n}}) sau đó sẽ cho phím mới đi qua.",
         "pressedAt": "Phím này được nhấn ở {{n}} chỗ. Hãy đổi phím tại chỗ nhấn."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Lần thả riêng chỉ sau {{box}}",
         "only": "Chỉ sau {{box}}",
         "all": "Cho tất cả: {{what}}",
-        "ask": "Chưa có gì thay đổi: “{{change}}” áp dụng cho đâu?",
-        "noRest": "Sau “{{all}}”: {{what}} Khi đó không lần đọc nào bắt đầu sau các ô này cho đến khi bạn chọn “{{toRest}}” trong menu khay."
+        "ask": "Chưa có gì thay đổi: “{{change}}” áp dụng cho đâu?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

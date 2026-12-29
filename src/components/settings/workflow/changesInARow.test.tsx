@@ -172,7 +172,7 @@ const changeKeyTo = async (key: string) => {
   await press(
     field()
       .getAllByRole("button")
-      .find((one) => one.textContent === "Change Key (Press and Release)")!,
+      .find((one) => one.textContent === "Change Key")!,
   );
   await pressKeys(key);
   await settle();
@@ -322,35 +322,6 @@ test("a key that is nowhere else is said to stay nowhere", async () => {
   expect(screen.queryByRole("button", { name: THERE_TOO }) === null).toBe(true);
 });
 
-test("a key led where no key leads out of any more: said before, done with a button alone, and Undo brings it back", async () => {
-  // F6 leads on in the recording to the one state where a key ends it.
-  const plan = made([
-    [0, "press", "f5", 1, "start_recording"],
-    [1, "release", "f5", 2],
-    [2, "press", "f6", 3],
-    [3, "release", "f6", 4],
-    [4, "press", "f7", 5, ENDS],
-    [5, "release", "f7", 0],
-  ]);
-  await show(plan);
-  await openBox("release F6");
-  await pick(list("Leads to"), /^state 2/);
-  const asks = screen.getByTestId("box-asked-first");
-  expect(ways()).toEqual(waysOf(plan));
-  const lead = within(asks).getByRole("button");
-  expect(lead.textContent).toContain("Lead to state 2; This Goes with It: ");
-  expect(lead.textContent).toContain("state 4 (tap F7)");
-  // The recording has no end in state 2 then, which is said before too.
-  expect(
-    within(asks).getByTestId("action-leaves-no-end").textContent,
-  ).toContain("state 2");
-  await press(lead);
-  await settle();
-  expect(ways()).toContain("3 release f6 2");
-  await undo();
-  expect(ways()).toEqual(waysOf(plan));
-});
-
 test("a key held to talk leads where one chose, back to where it was pressed or to rest, and nowhere by itself", async () => {
   const dead = made([
     [0, "press", "alt+space", 1],
@@ -482,60 +453,6 @@ test("led into a new state, that state is empty and the one it led to, empty too
   expect(await firstTwo()).toEqual(["rest (0)", "a new state"]);
 });
 
-test("a box that leaves its key down can't lead to rest, neither from the list nor in the picture, and says why", async () => {
-  const plan: Pretended = { ...PLAN, complete: true };
-  await show(plan);
-  // The second leads there already, by the state that waits for its key.
-  for (const [n, leads] of ["state 1", "state 3"].entries()) {
-    await openBox("press ⌥ Space", n);
-    expect(list("Leads to").textContent).toContain(leads);
-    await press(list("Leads to"));
-    const [rest, anew] = screen.getAllByRole("option");
-    expect([rest, anew].map(labelOf)).toEqual(["rest (0)", "a new state"]);
-    expect(rest.getAttribute("aria-disabled")).toBe("true");
-    expect(rest.textContent).toContain(
-      "Rest begins only once ⌥ Space is let go of too.",
-    );
-    expect(anew.getAttribute("aria-disabled")).toBe(null);
-    await press(rest);
-    await settle();
-    await press(list("Leads to"));
-    expect(ways()).toEqual(waysOf(plan));
-    await press(button("Choose in the Picture"));
-    await openState(0);
-    expect(ways()).toEqual(waysOf(plan));
-    expect(list("Leads to").textContent).toContain(leads);
-    expect(field().getByTestId("workflow-impossible").textContent).toContain(
-      "Rest begins only once ⌥ Space is let go of too.",
-    );
-    expect(rawTextIn()).toEqual([]);
-  }
-  // What it offers instead: a new state, which is empty.
-  await press(button("Lead to a New State"));
-  await settle();
-  const { to } = stored.exits.find(
-    ({ from, on, keys }) => from === 2 && on === "press" && keys !== "space",
-  )!;
-  expect([0, 3].includes(to)).toBe(false);
-  expect(stored.exits.some(({ from }) => from === to)).toBe(false);
-  await undo();
-  expect(ways()).toEqual(waysOf(plan));
-  await openBox("press ⌥ Space", 1);
-  // All else of it changes as before.
-  await changeKeyTo("F9");
-  expect(ways()).toEqual(
-    waysOf(plan).map((way) =>
-      way
-        .replace("2 press alt+space", "2 press f9")
-        .replace("3 release alt+space", "3 release f9"),
-    ),
-  );
-  // With its key up again a box leads there as before.
-  await openBox("release Space", 1);
-  await pick(list("Leads to"), /^rest/);
-  expect(ways()).toContain("6 release space 0");
-});
-
 /** F8 held records; in the state it leads to pressing F8 is stored too, which
  * can't happen while F8 is down there. */
 const WITH_UNSEEN = ((): Pretended => {
@@ -554,59 +471,3 @@ const WITH_UNSEEN = ((): Pretended => {
   };
   return { ...plan, complete: true, exits: [...plan.exits, unseen] };
 })();
-
-test("a key that can't change for a press stored where it is down names that press and its state, and changes once it is removed there", async () => {
-  await show(WITH_UNSEEN);
-  for (const box of ["press F8", "release F8"]) {
-    await openBox(box);
-    await changeKeyTo("F9");
-    expect(ways()).toEqual(waysOf(WITH_UNSEEN));
-    expect(document.body.textContent).toContain(
-      "Not changed: “press F8” is still saved in state 1. The diagram doesn't show it because it could never happen until now. With the new key it could, and it would lead to rest while a key is still down. Open state 1 and remove it there.",
-    );
-    expect(rawTextIn()).toEqual([]);
-  }
-  await openState(1);
-  await press(button("Remove “press F8”"));
-  await settle();
-  await openBox("press F8");
-  await changeKeyTo("F9");
-  expect(ways()).toEqual(
-    waysOf(WITH_UNSEEN)
-      .filter((way) => !way.startsWith("1 press"))
-      .map((way) => way.replace("f8", "f9")),
-  );
-});
-
-test("without such a press the key that would be down at rest is named", async () => {
-  await show({ ...PLAN, complete: true });
-  mockCommand("editWorkflow", async () => err("rest-with-key-down:f9"));
-  await openBox("press ⌥ Space");
-  await changeKeyTo("F9");
-  expect(document.body.textContent).toContain(
-    "Not saved: rest begins only once F9 is let go of.",
-  );
-});
-
-test("the last action of an end taken away leaves that box itself, with its own rule for the pieces", async () => {
-  const plan = made([
-    [0, "press", "space", 1, "start_recording"],
-    [1, "release", "space", 2],
-    [2, "press", "space", 3, "stop_recording recognize history insert"],
-    [3, "release", "space", 0],
-  ]);
-  const pieces = { into_text: false } as never;
-  const exits = plan.exits.map((exit) =>
-    exit.end === null ? exit : { ...exit, pieces },
-  );
-  const end = exits.find((exit) => exit.end !== null)!;
-  await show({ ...plan, complete: true, exits });
-  await openBox("press Space", 1);
-  await press(button("Remove “finish text recording”"));
-  await settle();
-  await press(button(/ and Lead to a New State/));
-  await settle();
-  const now = stored.exits.find(({ from, on }) => from === 2 && on === "press");
-  expect([now?.id, now?.steps, now?.pieces]).toEqual([end.id, [], pieces]);
-  expect(ways()).not.toContain("2 press space 3");
-});
