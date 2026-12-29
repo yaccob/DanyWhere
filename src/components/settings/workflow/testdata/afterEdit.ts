@@ -1,13 +1,12 @@
 /**
- * DanyWhere: whether a recording has an end, for what the form of a new key
- * proposes. In which states no key ends one the program says, of the workflow
- * that is stored (`WorkflowView.without_end`), to whose answers a test holds
- * this, and of a change before one makes it (`useForeseen.ts`).
+ * DanyWhere: whether a recording has an end, for the stand-in of the program in
+ * tests (`pretendCore.ts`); a test holds it to what the program says. The page
+ * itself asks the program (`endless.ts`, `useForeseen.ts`).
  */
 import type { EditableExit } from "@/bindings";
-import { phaseThrough } from "./boxActions";
-import type { CirclePhase } from "./circleFacts";
-import { stepsOf, type Step } from "./stepsOfExit";
+import { phaseThrough } from "../boxActions";
+import type { CirclePhase } from "../circleFacts";
+import { stepsOf, type Step } from "../stepsOfExit";
 
 /** What of an exit a change here is about; `id` is empty for a new one. */
 export type Way = Pick<

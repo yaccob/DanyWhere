@@ -5,7 +5,7 @@ import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { onlyWaits } from "./circleFacts";
 import { drawnName } from "./circleNames";
-import { oneTapOf, releaseOf } from "./landing";
+import { oneTapOf, releaseOf, tapsOf } from "./landing";
 import { circleNumbered } from "./pictureWalk";
 
 /** The circle a person at `box` goes on from: the one it leads to. A box that
@@ -33,22 +33,36 @@ export const goesOnFrom = (
 };
 
 /** The two states a key can be added in after `box`, whose key goes down there
- * and up again further on: where it was let go of, and where it is still down;
- * null where there is one place only, at a box that ends its way too. */
+ * and up again further on: where it was let go of, and where it is still down,
+ * also where nothing happens as it is let go of; null where there is one place
+ * only. */
 const bothPlaces = (
   drawn: Drawn,
   box: DrawnBox,
-): { after: DrawnCircle; whileDown: DrawnCircle; tapped: boolean } | null => {
-  const tap = oneTapOf(drawn, box);
+): {
+  after: DrawnCircle;
+  whileDown: DrawnCircle;
+  tapped: boolean;
+  /** One stands in `after` before the key is pressed, not after its release. */
+  ends: boolean;
+} | null => {
+  const tap = oneTapOf(drawn, box) ?? tapsOf(drawn, box)[0] ?? null;
   const down = tap?.first ?? box;
   const waits = (circle: number) =>
     onlyWaits(drawn.boxes, circle, (one) => one.actions.length > 0);
-  if (!down.to || waits(down.to)) return null;
+  if (!down.to) return null;
   const up = releaseOf(drawn.boxes, down, ({ key }) => key);
   if (!up || up.to === down.to) return null;
-  const after = circleNumbered(drawn, up.to && !waits(up.to) ? up.to : 0);
+  // One that leads back to rest ends its way: one stands where it began.
+  const ends = waits(down.to);
+  if (ends && down.on !== "press") return null;
+  const after = ends
+    ? circleNumbered(drawn, down.from)
+    : circleNumbered(drawn, up.to && !waits(up.to) ? up.to : 0);
   const whileDown = circleNumbered(drawn, down.to);
-  return after && whileDown ? { after, whileDown, tapped: tap !== null } : null;
+  return after && whileDown
+    ? { after, whileDown, tapped: tap !== null, ends }
+    : null;
 };
 
 /**
@@ -83,12 +97,15 @@ export const AddFromBox: React.FC<{
   });
   const both = bothPlaces(drawn, box);
   if (both) {
-    const { after, whileDown, tapped } = both;
+    const { after, whileDown, tapped, ends } = both;
     return (
       <div role="group" aria-labelledby={lead} className="space-y-1">
         <p id={lead}>{t(`${E}.addAnother`)}</p>
         <div className="flex flex-wrap gap-2">
-          {add(after, t(`${E}.afterRelease`, named(after)))}
+          {add(
+            after,
+            ends ? named(after).circle : t(`${E}.afterRelease`, named(after)),
+          )}
           {add(
             whileDown,
             tapped

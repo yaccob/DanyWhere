@@ -1,4 +1,5 @@
-import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnAt, DrawnBox } from "@/lib/workflowDiagram/draw";
+import type { AddedExit } from "./NewCommandField";
 import { boxOf, type Chosen } from "./followPicture";
 
 /** A box just added with what came along with it: the circles only it leads
@@ -7,6 +8,22 @@ export interface AddedBranch {
   drawn: Drawn;
   parts: { at: DrawnAt; round: boolean }[];
 }
+
+/** The box of the exit `added`. */
+export const boxAdded = (
+  drawn: Drawn,
+  added: Pick<AddedExit, "from" | "on" | "key">,
+): DrawnBox | undefined =>
+  drawn.boxes.find(
+    (box) =>
+      box.on === added.on &&
+      box.key === added.key &&
+      drawn.states.some(
+        (state) =>
+          state.number === box.from &&
+          state.circles.some((circle) => added.from.includes(circle)),
+      ),
+  );
 
 /** The branch the box `at` begins, `changed` being the boxes that weren't
  * there before; a circle that was there belongs to none. */

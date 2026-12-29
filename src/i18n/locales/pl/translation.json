@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Przepływ pracy",
-      "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Zmiany są zapisywane od razu, nowy klawisz dopiero przyciskiem „Dodaj”.",
+      "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Zmiany są zapisywane od razu, nowy klawisz i nowy stan dopiero przyciskiem „Dodaj”.",
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
       "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "Przetwarzanie końcowe następuje raz, zaraz po rozpoznaniu tekstu.",
         "postProcessNever": "Ten profil nigdy nie przetwarza końcowo. Najpierw włącz dla niego przetwarzanie końcowe.",
         "postProcessNeverInDefaults": "Przetwarzanie końcowe jest wyłączone w ustawieniach podstawowych. Najpierw je włącz.",
-        "deliveryNotCarriedOut": "Tymi akcjami tekst nie może dotrzeć: klawisz wymaga wstawionego tekstu, a tekst trafia tylko w jedno miejsce.",
+        "deliveryNotCarriedOut": "Nie zapisano: jednego z klawiszy nie da się nacisnąć po tekście. Literę pisze „{{typeText}}”.",
         "endStepsDiffer": "To zakończenie wychodzi też z innych stanów, a koniec nagrania wykonuje dla wszystkich te same akcje. Zmień je tak samo."
       },
       "keyOfWorkflow": "Klawisz przepływu pracy już używa tego skrótu",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Działa tylko po końcu nagrania."
         },
         "text": "Tekst",
-        "keyOf": "Klawisz: {{key}}",
-        "changeStepKey": "Zmień klawisz",
         "prompt": "Prompt",
         "promptMissing": "Brak promptu",
         "sharedEnd": "To także zakończenie dla {{ways}}: te same akcje, ten sam prompt. Co w nich zmienisz, obowiązuje też tam.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Potem żaden klawisz nie kończy nagrania w {{circle}}. Diagram ostrzega tam o tym.",
         "endsElsewhere": "Potem jesteś w {{circle}}, a nie w {{start}}. W {{circle}} {{keys}} nie zaczyna nagrania.",
         "leadsNow": "Zapisano. Klawisz prowadzi teraz do {{circle}}.",
-        "leadsNowTo": "Prowadzi teraz do {{circle}}."
+        "leadsNowTo": "Prowadzi teraz do {{circle}}.",
+        "keyProposed": "{{key}} to tylko propozycja.",
+        "keyOnlyThese": "Tutaj można naciskać tylko te klawisze. Literę pisze „{{typeText}}”."
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3612,7 +3612,8 @@
           "tap": "Naciśnięcie klawisza i puszczenie go od razu.",
           "press": "Samo naciśnięcie, gdy przytrzymanie i puszczenie klawisza mają robić co innego.",
           "time": "Klawisz pozostaje wciśnięty, aż minie czas przytrzymania; wtedy dzieje się to, co tu wybierzesz.",
-          "release": "Klawisz wraca do góry."
+          "release": "Klawisz wraca do góry.",
+          "hold": "Naciśnięcie zaczyna nagrywanie, puszczenie je kończy."
         },
         "whichKey": "Klawisz",
         "openBox": "Otwórz to pole",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "Nie zapisano: {{keys}} jest już w tamtym stanie wciśnięty i nie da się go tam nacisnąć jeszcze raz. Najpierw trzeba go puścić.",
           "keyAlreadyHeld": "Nie zapisano: czas przytrzymania {{keys}} już w tamtym stanie minął. Tam można go już tylko puścić.",
           "restWithKeyDown": "Nie zapisano: spoczynek zaczyna się dopiero po puszczeniu {{keys}}. Poprowadź wyjście najpierw do stanu, w którym jest on puszczany."
-        }
+        },
+        "onTo": "Potem dalej do"
       },
       "addHere": {
         "hint": "Wskaż stan, a pojawi się „+”: dodaje tam klawisz i to, co robi."
@@ -3669,7 +3671,7 @@
         "removeBox": "Usuń pole",
         "removeEffect": "Usuń akcje przy puszczeniu",
         "removalEndless": "Po „{{remove}}” żaden klawisz nie kończy nagrania w {{circle}}.",
-        "changesAlso": "{{keys}} zmienia się też tutaj: {{circles}}.",
+        "changesAlso": "„{{change}}”: {{keys}} zmienia się też tutaj: {{circles}}.",
         "boxStays": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi.",
         "boxStaysRunning": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi, a nagranie trwa dalej.",
         "doAtRelease": "Zrób coś przy puszczeniu…",
@@ -3683,10 +3685,16 @@
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
           "holdFromUp": "Klawisz nie jest tu jeszcze wciśnięty. Aby nagrywać podczas przytrzymywania, wybierz „{{tap}}”, rozpocznij nagranie w „{{press}}” i zakończ je w „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
-          "notTapped": "Stuknięcie to naciśnięcie klawisza i natychmiastowe puszczenie. Tutaj pomiędzy może się wydarzyć coś jeszcze albo puszczenie nie ma jeszcze pola."
+          "notTapped": "Stuknięcie to naciśnięcie klawisza i natychmiastowe puszczenie. Tutaj pomiędzy może się wydarzyć coś jeszcze albo puszczenie nie ma jeszcze pola.",
+          "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
+          "isHeld": "Tutaj naciśnięcie zaczyna nagrywanie, a puszczenie je kończy. To jest przytrzymanie."
         },
         "recordsThere": "W {{circle}} trwa nagranie, ale po tych akcjach nie. Dlatego klawisz tam nie prowadzi.",
-        "recordsNoneThere": "W {{circle}} nic się nie nagrywa, ale po tych akcjach tak. Dlatego klawisz tam nie prowadzi."
+        "recordsNoneThere": "W {{circle}} nic się nie nagrywa, ale po tych akcjach tak. Dlatego klawisz tam nie prowadzi.",
+        "downAlready": "{{keys}} jest tu już wciśnięty, dlatego zdarzenie to teraz „{{event}}”.",
+        "partOf": "Należy do: {{box}}.",
+        "savedBefore": "Zapisano: {{box}}. Teraz określ, co następuje potem.",
+        "goesWithRemoval": "„{{remove}}” usuwa także: {{what}}."
       }
     }
   },

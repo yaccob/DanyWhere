@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "工作流程",
-      "description": "你的按鍵會做什麼，用一張圖表示：每個圓是一種狀態，每個方框是一個推動狀態的按鍵及其後續。更改會立即儲存，新按鍵只有按「新增」才會儲存。",
+      "description": "你的按鍵會做什麼，用一張圖表示：每個圓是一種狀態，每個方框是一個推動狀態的按鍵及其後續。更改會立即儲存，新按鍵和新狀態只有按「新增」才會儲存。",
       "none": "此設定檔已不存在。",
       "follows": "此設定檔沿用基本設定的工作流程；圖中顯示的是基本設定的工作流程。",
       "ownWorkflow": "此設定檔有自己的工作流程；圖中顯示的就是它。",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "後處理只進行一次，緊接在文字辨識之後。",
         "postProcessNever": "此設定檔從不進行後處理。請先為它開啟後處理。",
         "postProcessNeverInDefaults": "基本設定中的後處理已關閉。請先開啟。",
-        "deliveryNotCarriedOut": "這些動作無法送達文字：按鍵需要已插入的文字，而文字只能去一個地方。",
+        "deliveryNotCarriedOut": "未儲存：其中一個鍵無法在文字之後按下。要寫字母，請用「{{typeText}}」。",
         "endStepsDiffer": "這個結束也從其他狀態出發，錄音結束時對它們都執行同一組動作。請把它們改成一樣。"
       },
       "keyOfWorkflow": "工作流程中的一個按鍵已在使用此快速鍵",
@@ -3414,8 +3414,6 @@
           "afterEnd": "僅在錄音結束後可用。"
         },
         "text": "文字",
-        "keyOf": "按鍵：{{key}}",
-        "changeStepKey": "變更按鍵",
         "prompt": "提示詞",
         "promptMissing": "提示詞遺失",
         "sharedEnd": "這也是 {{ways}} 的結尾：動作相同，提示詞也相同。在這裡更改，那邊也會隨之更改。",
@@ -3480,7 +3478,9 @@
         "noEndThen": "之後在{{circle}}中沒有按鍵結束錄音。圖中會在那裡發出警告。",
         "endsElsewhere": "之後你位於{{circle}}，而不是{{start}}。在{{circle}}中，{{keys}} 不會開始錄音。",
         "leadsNow": "已儲存。此按鍵現在通向{{circle}}。",
-        "leadsNowTo": "它現在通向{{circle}}。"
+        "leadsNowTo": "它現在通向{{circle}}。",
+        "keyProposed": "{{key}} 只是建議。",
+        "keyOnlyThese": "這裡只能按這些鍵。要寫字母，請用「{{typeText}}」。"
       },
       "templates": {
         "heading": "從範本開始",
@@ -3612,7 +3612,8 @@
           "tap": "按下按鍵後立即放開。",
           "press": "僅指按下的動作，適用於按住和放開需要執行不同操作的情況。",
           "time": "按鍵保持按下直到長按時間結束；然後執行你在這裡選擇的動作。",
-          "release": "按鍵重新彈起。"
+          "release": "按鍵重新彈起。",
+          "hold": "按下開始錄音，放開結束錄音。"
         },
         "whichKey": "按鍵",
         "openBox": "開啟該方框",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "未儲存：{{keys}} 在那個狀態中已經按下，無法在那裡再按一次。必須先放開它。",
           "keyAlreadyHeld": "未儲存：在那個狀態中，{{keys}} 的按住時間已過。在那裡只能放開它。",
           "restWithKeyDown": "未儲存：放開 {{keys}} 之後才會進入閒置。請先讓出口通往一個會放開它的狀態。"
-        }
+        },
+        "onTo": "之後繼續到"
       },
       "addHere": {
         "hint": "指向一個狀態，就會出現「+」：它會在那裡新增一個按鍵及其作用。"
@@ -3669,7 +3671,7 @@
         "removeBox": "移除方框",
         "removeEffect": "移除放開時的動作",
         "removalEndless": "「{{remove}}」之後，在{{circle}}中沒有按鍵結束錄音。",
-        "changesAlso": "{{keys}} 在這裡也會改變：{{circles}}。",
+        "changesAlso": "「{{change}}」：{{keys}} 在這裡也會改變：{{circles}}。",
         "boxStays": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作。",
         "boxStaysRunning": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作，錄音會繼續。",
         "doAtRelease": "放開時執行動作…",
@@ -3683,10 +3685,16 @@
           "isUp": "按鍵在這裡沒有按下。必須先按下它。",
           "holdFromUp": "這個按鍵在這裡還沒有按下。若要在按住時錄音，請選擇「{{tap}}」，在「{{press}}」下開始錄音，並在「{{release}}」下結束。",
           "holdOver": "按住時間在這裡已經結束。",
-          "notTapped": "輕按是指按下按鍵後立即放開。在這裡，中間還可能發生其他事情，或者放開還沒有方框。"
+          "notTapped": "輕按是指按下按鍵後立即放開。在這裡，中間還可能發生其他事情，或者放開還沒有方框。",
+          "holdRecording": "這裡已經在錄音，所以按住不會開始錄音。",
+          "isHeld": "在這裡按下開始錄音，放開結束錄音。這就是按住。"
         },
         "recordsThere": "{{circle}}中正在錄音，但這些動作之後沒有錄音。因此按鍵不通向那裡。",
-        "recordsNoneThere": "{{circle}}中不進行錄音，但這些動作之後正在錄音。因此按鍵不通向那裡。"
+        "recordsNoneThere": "{{circle}}中不進行錄音，但這些動作之後正在錄音。因此按鍵不通向那裡。",
+        "downAlready": "{{keys}} 在這裡已經按下，所以事件現在是「{{event}}」。",
+        "partOf": "屬於{{box}}。",
+        "savedBefore": "已儲存：{{box}}。現在設定之後發生什麼。",
+        "goesWithRemoval": "「{{remove}}」也會移除：{{what}}。"
       }
     }
   },

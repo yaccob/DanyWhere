@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Potek dela",
-      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Spremembe se shranijo takoj, nova tipka šele z »Dodaj«.",
+      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Spremembe se shranijo takoj, nova tipka in novo stanje šele z »Dodaj«.",
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
       "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "Naknadna obdelava pride enkrat, takoj ko je besedilo prepoznano.",
         "postProcessNever": "Ta profil nikoli ne obdeluje naknadno. Najprej zanj vklopite naknadno obdelavo.",
         "postProcessNeverInDefaults": "Naknadna obdelava je v osnovnih nastavitvah izklopljena. Najprej jo vklopite.",
-        "deliveryNotCarriedOut": "S temi dejanji besedilo ne more priti na cilj: tipka potrebuje vstavljeno besedilo, besedilo pa gre samo na eno mesto.",
+        "deliveryNotCarriedOut": "Ni shranjeno: ene od tipk po besedilu ni mogoče pritisniti. Črko zapiše »{{typeText}}«.",
         "endStepsDiffer": "Ta konec izhaja tudi iz drugih stanj, konec snemanja pa za vse izvede ista dejanja. Spremenite jih enako."
       },
       "keyOfWorkflow": "Tipka delovnega toka že uporablja to bližnjico",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Gre samo po koncu snemanja."
         },
         "text": "Besedilo",
-        "keyOf": "Tipka: {{key}}",
-        "changeStepKey": "Spremeni tipko",
         "prompt": "Poziv",
         "promptMissing": "Poziv manjka",
         "sharedEnd": "To je konec tudi za {{ways}}: ista dejanja, isti poziv. Kar v njih spremenite, velja tudi tam.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Potem nobena tipka ne konča snemanja v {{circle}}. Diagram tam na to opozori.",
         "endsElsewhere": "Potem si v {{circle}}, ne v {{start}}. V {{circle}} {{keys}} ne začne snemanja.",
         "leadsNow": "Shranjeno. Tipka zdaj vodi v {{circle}}.",
-        "leadsNowTo": "Zdaj vodi v {{circle}}."
+        "leadsNowTo": "Zdaj vodi v {{circle}}.",
+        "keyProposed": "{{key}} je samo predlog.",
+        "keyOnlyThese": "Tu je mogoče pritisniti samo te tipke. Črko zapiše »{{typeText}}«."
       },
       "templates": {
         "heading": "Začni s predlogo",
@@ -3612,7 +3612,8 @@
           "tap": "Tipko pritisneš in takoj spustiš.",
           "press": "Samo pritisk, kadar naj se ob držanju in ob spustitvi tipke zgodi vsakič kaj drugega.",
           "time": "Tipka ostane spodaj, dokler ne poteče čas držanja; nato se zgodi, kar izbereš tukaj.",
-          "release": "Tipka se spet dvigne."
+          "release": "Tipka se spet dvigne.",
+          "hold": "Pritisk začne snemanje, spust ga konča."
         },
         "whichKey": "Tipka",
         "openBox": "Odpri ta okvir",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "Ni shranjeno: {{keys}} je v tistem stanju že pritisnjena in je tam ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
           "keyAlreadyHeld": "Ni shranjeno: čas držanja tipke {{keys}} je v tistem stanju že minil. Tam jo je mogoče samo še spustiti.",
           "restWithKeyDown": "Ni shranjeno: mirovanje se začne šele, ko je {{keys}} spuščena. Izhod najprej spelji v stanje, v katerem se spusti."
-        }
+        },
+        "onTo": "Nato naprej v"
       },
       "addHere": {
         "hint": "Pokaži na stanje in pojavi se »+«: tam doda tipko in to, kar naredi."
@@ -3669,7 +3671,7 @@
         "removeBox": "Odstrani okvir",
         "removeEffect": "Odstrani dejanja ob spustitvi",
         "removalEndless": "Po »{{remove}}« nobena tipka ne konča snemanja v {{circle}}.",
-        "changesAlso": "{{keys}} se spremeni tudi tu: {{circles}}.",
+        "changesAlso": "»{{change}}«: {{keys}} se spremeni tudi tu: {{circles}}.",
         "boxStays": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več.",
         "boxStaysRunning": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več, snemanje pa teče naprej.",
         "doAtRelease": "Naredi nekaj ob spustitvi …",
@@ -3683,10 +3685,16 @@
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
           "holdFromUp": "Tipka tu še ni pritisnjena. Če želiš snemati med držanjem, izberi „{{tap}}“, začni snemanje pod „{{press}}“ in ga končaj pod „{{release}}“.",
           "holdOver": "Čas držanja je tukaj že potekel.",
-          "notTapped": "Kratek pritisk pomeni, da tipko pritisneš in jo takoj spustiš. Tukaj se lahko vmes zgodi še kaj drugega ali pa spustitev še nima okvira."
+          "notTapped": "Kratek pritisk pomeni, da tipko pritisneš in jo takoj spustiš. Tukaj se lahko vmes zgodi še kaj drugega ali pa spustitev še nima okvira.",
+          "holdRecording": "Tu snemanje že teče, zato držanje ne začne nobenega.",
+          "isHeld": "Tu pritisk začne snemanje, spust pa ga konča. To je držanje."
         },
         "recordsThere": "V {{circle}} teče snemanje, po teh dejanjih pa ne. Zato tipka ne vodi tja.",
-        "recordsNoneThere": "V {{circle}} se nič ne snema, po teh dejanjih pa se. Zato tipka ne vodi tja."
+        "recordsNoneThere": "V {{circle}} se nič ne snema, po teh dejanjih pa se. Zato tipka ne vodi tja.",
+        "downAlready": "{{keys}} je tukaj že pritisnjena, zato je dogodek zdaj »{{event}}«.",
+        "partOf": "Spada k: {{box}}.",
+        "savedBefore": "Shranjeno: {{box}}. Zdaj določi, kaj sledi.",
+        "goesWithRemoval": "»{{remove}}« odstrani tudi: {{what}}."
       }
     }
   },

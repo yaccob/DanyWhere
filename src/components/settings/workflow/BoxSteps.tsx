@@ -32,6 +32,7 @@ import {
 import { cannotWords } from "./cannotWords";
 import { phaseOfCircle } from "./circleFacts";
 import { circleName } from "./circleNames";
+import { useEndless } from "./endless";
 import { ActionsPart } from "./KeyForm";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { movingAll, stepsOfBox } from "./sharedEnd";
@@ -90,7 +91,6 @@ const useBoxRows = ({
   picture,
   onOpened,
   onEdit,
-  onCapturing,
   opened,
   ...around
 }: Pick<
@@ -101,7 +101,6 @@ const useBoxRows = ({
   | "opened"
   | "onOpened"
   | "onEdit"
-  | "onCapturing"
   | keyof ActionsAround
 >) => {
   const { t } = useTranslation();
@@ -122,11 +121,14 @@ const useBoxRows = ({
   const rearrange = async (
     next: Step[],
     where: (at: number) => number | null,
+    /** One that opens. */
+    also: number[] = [],
   ): Promise<boolean> => {
     if (!(await onEdit(stepsOfBox(exits, next)))) return false;
-    onOpened(
-      opened.map(where).filter((at): at is number => at !== null && at >= 0),
-    );
+    onOpened([
+      ...opened.map(where).filter((at): at is number => at !== null && at >= 0),
+      ...also,
+    ]);
     return true;
   };
   const rows = {
@@ -146,9 +148,6 @@ const useBoxRows = ({
       ),
     opened,
     onOpened,
-    captureId: (at: number, now: number) =>
-      `workflow-step:${exit.id}:${at}:${now}`,
-    onCapturing,
   };
   /** The steps without the action at `at`, one opened staying open. */
   const goWithout = async (at: number): Promise<boolean> => {
@@ -197,6 +196,9 @@ export const BoxSteps: React.FC<Props> = ({
   );
   /** A text to append that was chosen and isn't typed yet, and where it goes. */
   const [begun, setBegun] = useState<{ step: Step; at: number } | null>(null);
+  /** The action only just added, by its place: its key is a proposal. */
+  const [chosen, setChosen] = useState<number | null>(null);
+  const endless = useEndless();
   const list = useRef<HTMLDivElement>(null);
   /** The other actions that go with the one at `at`. */
   const along = (at: number): string[] => {
@@ -213,6 +215,7 @@ export const BoxSteps: React.FC<Props> = ({
     const { steps: next } = without[at];
     if (!next) return false;
     setForm(NOTHING_CHOSEN);
+    setChosen(null);
     const changed = { exits, does: effect(next, false) };
     const edit = several(doingNow(changed));
     // Something else runs then, or a recording has no end any more: that is
@@ -303,12 +306,15 @@ export const BoxSteps: React.FC<Props> = ({
     if (!all || all.cannot) return;
     const { at } = all;
     // As after an action added: a recording nothing ends yet asks for that.
+    const edit = movingAll(all);
+    const then = await foresee(scope, edit);
     const next = asksForEnd(
       editing,
       at,
       phaseThrough(all.steps, phaseOfCircle(editing, at[0].from)),
+      endless(then),
     );
-    if (!(await onEdit(movingAll(all)))) return;
+    if (!(await onEdit(edit))) return;
     props.onOpened([]);
     onAdded(
       next ?? {
@@ -338,6 +344,15 @@ export const BoxSteps: React.FC<Props> = ({
         <ActionRows
           {...rows}
           drawn={drawn}
+          chosen={chosen}
+          onMove={(at, by) => {
+            setChosen(null);
+            rows.onMove(at, by);
+          }}
+          onChange={(at, step) => {
+            setChosen(null);
+            return rows.onChange(at, step);
+          }}
           onRemove={(at) => void remove(at)}
           below={(step, at, name) => {
             const next = without[at].steps;
@@ -350,6 +365,7 @@ export const BoxSteps: React.FC<Props> = ({
                     exits={exits}
                     editing={editing}
                     drawn={picture}
+                    scope={scope}
                     os={os}
                     why={why}
                     onEdit={onEdit}
@@ -435,7 +451,14 @@ export const BoxSteps: React.FC<Props> = ({
           // A text is there only once it is typed.
           if (next[place] && hasNoText(next[place]))
             return setBegun({ step: next[place], at: place });
-          void rearrange(next, (o) => (o >= place ? o + 1 : o));
+          const added = next[place];
+          const asks = added?.do === "send_key";
+          setChosen(asks ? place : null);
+          void rearrange(
+            next,
+            (o) => (o >= place ? o + 1 : o),
+            asks ? [place] : [],
+          );
         }}
         onEdit={onEdit}
         onAdded={onAdded}

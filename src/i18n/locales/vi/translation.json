@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Quy trình",
-      "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Thay đổi được lưu ngay, phím mới chỉ được lưu khi nhấn “Thêm”.",
+      "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Thay đổi được lưu ngay, phím mới và trạng thái mới chỉ được lưu khi nhấn “Thêm”.",
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
       "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "Xử lý sau diễn ra một lần, ngay sau khi văn bản được nhận dạng.",
         "postProcessNever": "Hồ sơ này không bao giờ xử lý sau. Hãy bật xử lý sau cho nó trước.",
         "postProcessNeverInDefaults": "Xử lý sau đang tắt trong cài đặt cơ bản. Hãy bật nó trước.",
-        "deliveryNotCarriedOut": "Với các hành động này văn bản không thể đến nơi: một phím cần văn bản đã được chèn, và văn bản chỉ đi đến một nơi.",
+        "deliveryNotCarriedOut": "Chưa lưu: có một phím không nhấn được sau văn bản. “{{typeText}}” viết một chữ cái.",
         "endStepsDiffer": "Kết thúc này cũng đi ra từ các trạng thái khác, và kết thúc bản ghi thực hiện cùng các hành động cho tất cả. Hãy đổi chúng giống nhau."
       },
       "keyOfWorkflow": "Một phím của quy trình đã dùng phím tắt này",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Chỉ được sau khi một bản ghi kết thúc."
         },
         "text": "Văn bản",
-        "keyOf": "Phím: {{key}}",
-        "changeStepKey": "Đổi phím",
         "prompt": "Câu lệnh",
         "promptMissing": "Thiếu câu lệnh",
         "sharedEnd": "Đây cũng là kết thúc của {{ways}}: cùng các hành động, cùng câu lệnh. Những gì bạn đổi ở đây cũng áp dụng ở đó.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Sau đó không phím nào kết thúc bản ghi trong {{circle}}. Sơ đồ cảnh báo điều đó tại đó.",
         "endsElsewhere": "Sau đó bạn ở trong {{circle}}, không phải trong {{start}}. Trong {{circle}}, {{keys}} không bắt đầu bản ghi nào.",
         "leadsNow": "Đã lưu. Phím này giờ dẫn đến {{circle}}.",
-        "leadsNowTo": "Giờ phím dẫn đến {{circle}}."
+        "leadsNowTo": "Giờ phím dẫn đến {{circle}}.",
+        "keyProposed": "{{key}} chỉ là gợi ý.",
+        "keyOnlyThese": "Ở đây chỉ nhấn được các phím này. “{{typeText}}” viết một chữ cái."
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",
@@ -3612,7 +3612,8 @@
           "tap": "Nhấn phím rồi nhả ra ngay.",
           "press": "Chỉ riêng lúc nhấn, khi giữ phím và nhả phím cần làm những việc khác nhau.",
           "time": "Phím vẫn được giữ cho đến khi hết thời gian giữ; sau đó điều bạn chọn ở đây sẽ xảy ra.",
-          "release": "Phím bật lên trở lại."
+          "release": "Phím bật lên trở lại.",
+          "hold": "Nhấn để bắt đầu ghi âm, thả ra để kết thúc."
         },
         "whichKey": "Phím",
         "openBox": "Mở ô đó",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "Chưa lưu: {{keys}} đang được nhấn sẵn trong trạng thái đó nên không thể nhấn thêm lần nữa ở đó. Trước tiên phải nhả phím ra.",
           "keyAlreadyHeld": "Chưa lưu: thời gian giữ của {{keys}} đã hết trong trạng thái đó. Ở đó chỉ còn có thể nhả phím.",
           "restWithKeyDown": "Chưa lưu: trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mà ở đó phím được nhả ra."
-        }
+        },
+        "onTo": "Sau đó đi tiếp đến"
       },
       "addHere": {
         "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một phím ở đó và việc phím đó làm."
@@ -3669,7 +3671,7 @@
         "removeBox": "Xóa ô",
         "removeEffect": "Xóa các hành động khi nhả",
         "removalEndless": "Sau “{{remove}}”, không phím nào kết thúc bản ghi trong {{circle}}.",
-        "changesAlso": "{{keys}} cũng thay đổi ở đây: {{circles}}.",
+        "changesAlso": "“{{change}}”: {{keys}} cũng thay đổi ở đây: {{circles}}.",
         "boxStays": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa.",
         "boxStaysRunning": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa, và bản ghi vẫn tiếp tục.",
         "doAtRelease": "Làm gì đó khi nhả phím…",
@@ -3683,10 +3685,16 @@
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",
           "holdFromUp": "Phím này chưa được nhấn ở đây. Để ghi âm trong khi giữ phím, hãy chọn “{{tap}}”, bắt đầu ghi âm ở “{{press}}” và kết thúc ở “{{release}}”.",
           "holdOver": "Thời gian giữ ở đây đã hết.",
-          "notTapped": "Nhấn nhanh là nhấn phím rồi nhả ngay. Ở đây có thể có việc khác xảy ra ở giữa, hoặc việc nhả phím chưa có ô."
+          "notTapped": "Nhấn nhanh là nhấn phím rồi nhả ngay. Ở đây có thể có việc khác xảy ra ở giữa, hoặc việc nhả phím chưa có ô.",
+          "holdRecording": "Ở đây đã có bản ghi âm đang chạy, nên giữ phím không bắt đầu bản nào.",
+          "isHeld": "Ở đây nhấn để bắt đầu ghi âm và thả ra để kết thúc. Đó là giữ."
         },
         "recordsThere": "Trong {{circle}} có một bản ghi đang chạy, nhưng sau các hành động này thì không. Vì vậy phím không dẫn đến đó.",
-        "recordsNoneThere": "Trong {{circle}} không có gì được ghi, nhưng sau các hành động này thì có. Vì vậy phím không dẫn đến đó."
+        "recordsNoneThere": "Trong {{circle}} không có gì được ghi, nhưng sau các hành động này thì có. Vì vậy phím không dẫn đến đó.",
+        "downAlready": "{{keys}} đang được nhấn sẵn ở đây, nên sự kiện giờ là “{{event}}”.",
+        "partOf": "Thuộc về {{box}}.",
+        "savedBefore": "Đã lưu: {{box}}. Giờ hãy chọn điều xảy ra sau đó.",
+        "goesWithRemoval": "“{{remove}}” cũng xóa: {{what}}."
       }
     }
   },

@@ -110,9 +110,10 @@ test("a tap calls the state in between by no number, from either half", async ()
   expect(await offers(6, "release", "f7")).toEqual(both);
 });
 
-test("a box that ends its way, and a release alone, have the one button they had", async () => {
+test("a tap that ends its way offers the state one stands in, and what goes while it is down; a release alone has the one button it had", async () => {
   expect(await offers(3, "press", "ctrl+space")).toEqual([
-    ["Add a key in state 3", 3],
+    ["state 3", 3],
+    ["while the key is down", 4],
   ]);
   cleanup();
   expect(await offers(1, "release", "ctrl+space")).toEqual([

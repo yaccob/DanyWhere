@@ -246,7 +246,7 @@ test("changing a key says in which other states it changes too, and does", async
   await show(PLAN);
   await openBox("press Space", 1);
   expect(screen.getByTestId("key-changes-also").textContent).toBe(
-    "Space changes here too: state 2.",
+    "“Change Key” changes Space in state 2 too.",
   );
   await press(button(/^Change Key/));
   await pressKeys("F8");
@@ -275,7 +275,7 @@ test("of many states only the first are named", async () => {
   );
   await openBox("press F9");
   expect(screen.getByTestId("key-changes-also").textContent).toMatch(
-    /^F9 changes here too: (state \d+, ){5}…\.$/,
+    /^“Change Key” changes F9 in (state \d+, ){5}and \d+ more too\.$/,
   );
 });
 

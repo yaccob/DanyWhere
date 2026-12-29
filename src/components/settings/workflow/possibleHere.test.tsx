@@ -294,10 +294,11 @@ describe("what can happen to a key", () => {
   test("where none is down it is tapped or pressed; where one is, it is held or let go of too, and named", async () => {
     await show(made([...TAPPED, [2, "press", "f9", 4]], DICTATE));
     await openAt("Dictate");
-    expect(await optionsOf(EVENT)).toEqual(["tap", "press down"]);
+    // Nothing is recorded there, so it can be held to talk too.
+    expect(await optionsOf(EVENT)).toEqual(["tap", "press down", "hold"]);
     expect(chosen(EVENT)).toBe("tap");
     await openAt(0);
-    expect(await optionsOf(EVENT)).toEqual(["tap", "press down"]);
+    expect(await optionsOf(EVENT)).toEqual(["tap", "press down", "hold"]);
     await show(made([[0, "press", "f9", 1]], [[1, "Down"]]));
     await openAt("Down");
     // The key it is about is down, and so isn't pressed.
@@ -457,7 +458,7 @@ describe("what can happen to a key", () => {
     expect(screen.queryByTestId("workflow-add") === null).toBe(true);
     expect(
       screen.getByTestId("workflow-field").getAttribute("aria-label"),
-    ).toContain("tap Alt+Space");
+    ).toBe("“release Alt+Space” in state 1 · Down");
     expect(edits()).toEqual([]);
   });
 
@@ -472,7 +473,7 @@ describe("what can happen to a key", () => {
     await click(form().getByRole("button", { name: "Open That Box" }));
     expect(
       screen.getByTestId("workflow-field").getAttribute("aria-label"),
-    ).toContain("tap Alt+Space");
+    ).toBe("“press Alt+Space” in state 2 · Dictate");
   });
 
   test("rest has one name in every field: its name and its number", async () => {
@@ -490,7 +491,7 @@ describe("what can happen to a key", () => {
       fireEvent.pointerUp(first, at);
     });
     await settle();
-    expect(title()).toMatch(/in rest \(0\)( – as the key is pressed)?$/);
+    expect(title()).toMatch(/in rest \(0\)$/);
     await act(async () => {
       fireEvent.keyDown(picture(), { key: "Escape" });
     });
@@ -798,7 +799,7 @@ for (const [name, workflow] of Object.entries(WORKFLOWS))
         await show(workflow);
         await openAt(state);
         await choose(EVENT, event!);
-        if (event === "tap" || event === "press down")
+        if (form().queryByRole("button", { name: "Choose Key" }))
           await key("KeyX", "ControlLeft");
         // One that is there already is said so instead.
         if (says().length) {
@@ -1159,7 +1160,7 @@ test("in German, with the user's keys", async () => {
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
     "antippenDrücken und gleich wieder loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-    "festhaltenDie Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „antippen“, starte die Aufnahme unter „Beim Drücken“ und schließ sie unter „Beim Loslassen“ ab.",
+    "festhaltenDrücken startet die Aufnahme, Loslassen beendet sie.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);
@@ -1217,5 +1218,9 @@ test("a key that is down on some ways only, as in an older workflow, is neither 
   expect([now.on, now.down, now.to]).toEqual(["tap", [], "0"]);
   expect(impossible(editing, [2], form)).toBe(null);
   // At rest every key is up.
-  expect(eventsHere(keysDownAt(editing, [0]))).toEqual(["tap", "press"]);
+  expect(eventsHere(keysDownAt(editing, [0]), "idle")).toEqual([
+    "tap",
+    "press",
+    "hold",
+  ]);
 });

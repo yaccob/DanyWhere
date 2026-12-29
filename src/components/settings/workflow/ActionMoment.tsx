@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { EditableExit, Scope, WorkflowEditing } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Dropdown } from "../../ui/Dropdown";
@@ -12,12 +12,14 @@ import {
 } from "./boxActions";
 import { phaseOfCircle } from "./circleFacts";
 import { boxesInWords } from "./circleNames";
+import { useEndless } from "./endless";
 import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
 import type { AddedExit } from "./NewCommandField";
 import { stepsOfBox } from "./sharedEnd";
 import { asksForEnd } from "./stateExit";
 import type { Step } from "./stepsOfExit";
+import { foresee } from "./useForeseen";
 import { several, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
@@ -40,13 +42,26 @@ export const ActionMoment: React.FC<{
   editing: WorkflowEditing;
   /** The picture the box stands in. */
   drawn: Drawn;
+  scope: Scope;
   os: OSType;
   why: (cannot: Cannot) => string;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
   /** What opens then. */
   onMoved: (to: AddedExit) => void;
-}> = ({ step, name, exits, editing, drawn, os, why, onEdit, onMoved }) => {
+}> = ({
+  step,
+  name,
+  exits,
+  editing,
+  drawn,
+  scope,
+  os,
+  why,
+  onEdit,
+  onMoved,
+}) => {
   const { t, i18n } = useTranslation();
+  const endless = useEndless();
   const moments = momentsOf(editing, exits, step);
   /** The boxes a choice changes that one wouldn't expect: not this one, nor
    * the one box the action then stands at. */
@@ -85,10 +100,12 @@ export const ActionMoment: React.FC<{
       [...steps].map(([exit, next]) => stepsOfBox([exit], next)),
     );
     // As after an action added: a recording nothing ends yet asks for that.
+    const then = await foresee(scope, edit);
     const next = asksForEnd(
       editing,
       at,
       phaseThrough(steps.get(at[0])!, phaseOfCircle(editing, at[0].from)),
+      endless(then),
     );
     if (!(await onEdit(edit))) return;
     onMoved(

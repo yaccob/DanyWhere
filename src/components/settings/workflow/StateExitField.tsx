@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { phaseOfCircle } from "./circleFacts";
 import { circleName, stateOption } from "./circleNames";
+import { useEndless } from "./endless";
 import type { Chosen } from "./followPicture";
 import { FormFoot } from "./FormFoot";
 import { HeldInstead } from "./HeldInstead";
@@ -15,7 +17,13 @@ import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
-import { eventsForNew, keysDownAt, keysFor } from "./possibleHere";
+import {
+  eventsForNew,
+  isBothHalves,
+  keysDownAt,
+  keysFor,
+  stillDown,
+} from "./possibleHere";
 import {
   addingOf,
   chosenOf,
@@ -92,7 +100,8 @@ export const StateExitField: React.FC<
   );
   const from = circle.circles;
   const atRest = from.includes(0);
-  const ask = { toRest, noKey };
+  const isEndless = useEndless()(null);
+  const ask = { toRest, noKey, endless: from.some(isEndless) };
   const fresh: StateExit =
     releasing === null ? NOTHING_CHOSEN : releaseForm(releasing);
   const chosen = (form: StateExit) => chosenOf(editing, from, form, ask);
@@ -144,7 +153,7 @@ export const StateExitField: React.FC<
       : null;
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
-  const choosesKey = on === "tap" || on === "press";
+  const choosesKey = isBothHalves(on) || on === "press";
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = () => setForm(fresh);
   const add = async () => {
@@ -152,7 +161,7 @@ export const StateExitField: React.FC<
     over();
     onAdded({
       from,
-      on: on === "tap" ? "press" : on,
+      on: isBothHalves(on) ? "press" : on,
       key: keys,
       // Its release is the next thing to add, at the state it leads to.
       thenState: isNew && now.down.length > 0,
@@ -168,7 +177,7 @@ export const StateExitField: React.FC<
 
   const runs = phaseOfCircle(editing, from[0] ?? 0);
   const target = t(
-    `settings.workflow.${on === "tap" ? "form.thenTo" : "edit.target"}`,
+    `settings.workflow.${isBothHalves(on) ? "form.thenTo" : "edit.target"}`,
   );
   const leads = (
     <>
@@ -198,6 +207,7 @@ export const StateExitField: React.FC<
       {isNew && !(why && "keys" in why) && (
         <NewStateForm
           now={now}
+          from={from}
           form={form}
           put={put}
           editing={editing}
@@ -277,18 +287,20 @@ export const StateExitField: React.FC<
               : "",
         })
       }
-      events={eventsForNew(downHere, keys)}
+      events={eventsForNew(downHere, keys, runs)}
       on={on}
       onEvent={(value) =>
         put({
           on: value,
           // A key that is up stays chosen for the other way to press it.
           keys:
-            choosesKey && (value === "tap" || value === "press") ? keys : "",
+            choosesKey && (isBothHalves(value) || value === "press")
+              ? keys
+              : "",
           // Only a tap has two moments: what stands at the second one alone
           // goes to the one there is.
-          ...(on === "tap" &&
-            value !== "tap" &&
+          ...(isBothHalves(on) &&
+            !isBothHalves(value) &&
             now.does.steps.length === 0 &&
             now.late.steps.length > 0 && {
               does: "",
@@ -296,6 +308,19 @@ export const StateExitField: React.FC<
               late: null,
             }),
         })
+      }
+      notes={
+        keys !== "" &&
+        form.keys === keys &&
+        form.on !== on &&
+        stillDown(downHere, keys) && (
+          <p role="status" data-testid="key-already-down">
+            {t("settings.workflow.form.downAlready", {
+              keys: formatKeyCombination(keys, os, t),
+              event: t(`settings.workflow.possible.events.${on}`),
+            })}
+          </p>
+        )
       }
       taken={!atRest && choosesKey && !why}
       os={os}
@@ -306,7 +331,6 @@ export const StateExitField: React.FC<
           parameters={editing.parameters}
           valueWords={valueWords}
           earlier={editing.defaults.earlier_dictations}
-          onCapturing={onCapturing}
         />
       }
       leads={leads}

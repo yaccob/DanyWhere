@@ -126,7 +126,7 @@ test("a state names the boxes one comes to it by, a tap once, and each opens; no
   );
   await settle();
   expect(screen.getByTestId("workflow-field").getAttribute("aria-label")).toBe(
-    "“tap F5” in rest (0) – as the key is pressed",
+    "“press F5” in rest (0)",
   );
 });
 

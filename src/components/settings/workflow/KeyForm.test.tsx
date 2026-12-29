@@ -228,7 +228,9 @@ describe("the same form", () => {
     ] as const) {
       await openBox(event);
       expect(title()).toBe(
-        `“tap ⌥ Space” in rest (0) – as the key is ${half === "press" ? "pressed" : "let go of"}`,
+        half === "press"
+          ? "“press ⌥ Space” in rest (0)"
+          : "“release ⌥ Space” in state 1",
       );
       expect(list("Event").textContent).toBe("tap");
       expect(parts()).toEqual(TAP);
@@ -252,7 +254,7 @@ describe("the same form", () => {
   test("the page's head says when what is stored, and a key says what other apps no longer get", async () => {
     await show(PLAN);
     expect(document.body.textContent).toContain(
-      "Changes are saved at once, a new key only with “Add”.",
+      "Changes are saved at once, a new key and a new state only with “Add”.",
     );
     await openBox("press Space");
     expect(field().getByTestId("workflow-takes-letter").textContent).toBe(

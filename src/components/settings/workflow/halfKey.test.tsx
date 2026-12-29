@@ -219,7 +219,7 @@ describe("the second window left without adding", () => {
     await secondWindow();
     await openBox("press F7");
     await settled();
-    expect(title()).toContain("tap F7");
+    expect(title()).toBe("“press F7” in rest (0)");
     await pressStays();
     expect(undoButton().disabled).toBe(true);
   });
@@ -350,7 +350,7 @@ describe("the second window filled in", () => {
     await pressAdded();
     await secondWindow();
     await press(button("Add"));
-    await until(() => title()?.includes("tap F9") ?? false);
+    await until(() => title()?.includes("release F9") ?? false);
     await settled();
     await escape();
     await settled();
@@ -367,7 +367,7 @@ describe("the second window filled in", () => {
     await pressAdded();
     await secondWindow();
     await press(button("Add"));
-    await until(() => title()?.includes("tap F9") ?? false);
+    await until(() => title()?.includes("release F9") ?? false);
     await settled();
     const both = stored;
     await openRest();
