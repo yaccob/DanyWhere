@@ -137,8 +137,9 @@ fn by_the_checks(changed: &Workflow, had: &[Problem], context: &CheckContext) ->
 }
 
 /// Refuses `changed`, made of `workflow`, where one of the circles that wait
-/// (`waits`) would wait for a key that is up already on some way there: a
-/// dictation that ends in it wouldn't come to rest.
+/// (`waits`) leads to rest no more: a dictation that ends in it wouldn't come
+/// there. A key that is up on some way in keeps nobody waiting (`over` in the
+/// rules), but a release with an action never comes by itself.
 pub(super) fn refused_for_a_circle_that_waits(
     workflow: &Workflow,
     changed: &Workflow,
@@ -146,20 +147,11 @@ pub(super) fn refused_for_a_circle_that_waits(
     context: &CheckContext,
 ) -> Result<(), Refused> {
     let had = check(workflow, context);
-    let its = |circle: &u32| waits.contains(circle);
     let stays = |problem: &Problem| match problem {
-        Problem::NoWayToRest { circle } => its(circle),
-        Problem::ReleaseWithoutPress { exit } => {
-            let mut exits = changed.exits.iter();
-            exits.any(|one| one.id == *exit && its(&one.from))
-        }
+        Problem::NoWayToRest { circle } => waits.contains(circle) && !had.contains(problem),
         _ => false,
     };
-    let found = check(changed, context).into_iter();
-    match found
-        .filter(|one| !had.contains(one))
-        .any(|one| stays(&one))
-    {
+    match check(changed, context).iter().any(stays) {
         true => Err(Refused::new(WAITS_FOR_A_KEY_UP)),
         false => Ok(()),
     }

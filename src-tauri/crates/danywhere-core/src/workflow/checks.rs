@@ -8,7 +8,8 @@
 //! Errors:
 //! - no event twice in a circle ([`Problem::KeyTwice`]);
 //! - no release of a key that isn't down there ([`Problem::ReleaseWithoutPress`]),
-//!   where a modifier that is down as part of a held key counts as down;
+//!   where a modifier that is down as part of a held key counts as down, and
+//!   a state that only waits for keys to be up may name one that is up;
 //! - "time passed" only for a key that is down there and whose hold time
 //!   runs, never at rest ([`Problem::TimeWhereNoneRuns`]);
 //! - every circle is reached ([`Problem::Unreachable`]);
@@ -65,6 +66,7 @@ use super::keys::{readable, same_key};
 use super::model::{
     Action, After, Exit, On, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
+use super::rules::rules;
 use super::walk::Walk;
 use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation;
@@ -502,11 +504,18 @@ pub(super) fn followed_by(workflow: &Workflow, walk: &Walk) -> Vec<Problem> {
         let can = can.get_or_init(|| happening(workflow).unwrap_or_default());
         can.contains(&exit.id)
     };
+    // Of several keys a state only waits for, one that is never down there is
+    // no error: letting go of the others leads on.
+    let only_waits = |exit: &Exit| {
+        let out: Vec<&Exit> = workflow.exits_from(exit.from).collect();
+        exit.from != REST && rules().only_waits(&out)
+    };
     for exit in &workflow.exits {
         if !reached.contains(&exit.from) {
             continue;
         }
-        if exit.on == On::Release && !walk.released.contains(&exit.id) && !happens(exit) {
+        let never_comes = exit.on == On::Release && !walk.released.contains(&exit.id);
+        if never_comes && !only_waits(exit) && !happens(exit) {
             problems.push(Problem::ReleaseWithoutPress {
                 exit: exit.id.clone(),
             });
