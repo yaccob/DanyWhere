@@ -31,7 +31,7 @@ import {
   TAP_ACTS_ON,
   type FormEvent,
 } from "./possibleHere";
-import { stepsOfBox, withoutSteps } from "./sharedEnd";
+import { stepsOfBox } from "./sharedEnd";
 import { lacks, stepsOf, type Step } from "./stepsOfExit";
 import {
   several,
@@ -300,39 +300,38 @@ export const addingOf = (
 };
 
 /** The change that has a box do `does` from now on, and lead to `to` where
- * that is given, else where it leads. One that does as another exit stands for
- * the same entry of the lists, which only an exit added can: it takes the
- * place of the box's. */
+ * that is given, else where it leads. It stays the entry it is, with its own
+ * rule for the pieces. Only one that does as another exit stands for the same
+ * entry of the lists, which only an exit added can: it takes the place of the
+ * box's. */
 export const doingNow = (
   { exits, does }: Changed,
   to?: WorkflowTarget,
 ): WorkflowEdit[] =>
-  does.steps.length === 0
-    ? withoutSteps(exits, to)
-    : does.like === null
-      ? [
-          stepsOfBox(exits, does.steps),
-          ...(to
-            ? exits.map(({ id }) => ({
-                op: "set_target" as const,
-                exit: id,
-                to,
-              }))
-            : []),
-        ]
-      : exits.flatMap((of): WorkflowEdit[] => [
-          {
-            op: "add_exit",
-            from: { circle: of.from },
-            on: of.on,
-            keys: of.keys,
-            ms: of.ms,
-            to: to ?? { circle: of.to },
-            steps: does.steps,
-            like: does.like,
-          },
-          { op: "remove_exit", exit: of.id },
-        ]);
+  does.like === null
+    ? [
+        stepsOfBox(exits, does.steps),
+        ...(to
+          ? exits.map(({ id }) => ({
+              op: "set_target" as const,
+              exit: id,
+              to,
+            }))
+          : []),
+      ]
+    : exits.flatMap((of): WorkflowEdit[] => [
+        {
+          op: "add_exit",
+          from: { circle: of.from },
+          on: of.on,
+          keys: of.keys,
+          ms: of.ms,
+          to: to ?? { circle: of.to },
+          steps: does.steps,
+          like: does.like,
+        },
+        { op: "remove_exit", exit: of.id },
+      ]);
 
 /** The change that has a box lead where `form.to` says and leaves all else as
  * it is; null while it says nothing. */
