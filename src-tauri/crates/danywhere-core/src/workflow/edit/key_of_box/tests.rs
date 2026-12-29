@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 use super::change;
-use super::super::{apply, bare, Edit, EditContext, Edited, Refused};
+use super::super::{apply, bare, Edit, EditContext, Edited, Refused, Target};
 use crate::append_text::KeyPlatform;
 use crate::key_combo::Modifiers;
 use crate::key_sides::{identical_press, same_press};
@@ -372,6 +372,29 @@ impl<'w> Both<'w> {
         names.any(|named| named != OTHER_KEY && is_with_more(named, keys))
     }
 
+    /// Whether `keys` would go down where the new key holds a secret recording in
+    /// a state other keys lead to as well, by a box that hands on the old key
+    /// alone: then the new one stays down for the run
+    /// (`a_second_key_led_by_hand_to_a_secret_recording_stays_down_behind_it`).
+    /// No hand gets there: whoever holds a key back reports it up before the next
+    /// one goes down (`key_reports`).
+    fn leaves_the_new_one_down(&self, keys: &str) -> bool {
+        let Some(old) = self.down.iter().find_map(|(_, by)| by.as_deref()) else {
+            return false;
+        };
+        let hands_on = |played: &Played, key: &str| {
+            let taken = played
+                .clone()
+                .takes(&Does::Press(keys.to_string()), self.now);
+            let mut steps = taken.iter().flat_map(|exit| &exit.steps);
+            steps.any(|step| {
+                let named = step.key.as_deref();
+                step.action == Action::PassKey && named.is_some_and(|named| same_key(named, key))
+            })
+        };
+        hands_on(&self.before, old) && !hands_on(&self.after, &self.new)
+    }
+
     /// Presses `keys` where a hand can; whether it did.
     fn press(&mut self, keys: &str, at: &str) -> bool {
         let on_an_old = |keys: &str| self.olds.iter().any(|old| same_key(keys, old));
@@ -384,6 +407,9 @@ impl<'w> Both<'w> {
         let is_new = same_press(keys, &self.new);
         if is_new && self.down.iter().any(|(down, _)| on_an_old(down)) {
             // A second finger, which the one key couldn't be under.
+            return false;
+        }
+        if self.leaves_the_new_one_down(keys) {
             return false;
         }
         let press = Does::Press(keys.to_string());
@@ -706,7 +732,8 @@ fn a_key_put_back_takes_no_other_box_along() {
         assert!(on_key(&before, taken) > 0);
         let had = on_key(&before, taken);
         bench.workflow = bench.put(&end, taken).unwrap().workflow;
-        assert_eq!(on_key(&bench.workflow, taken), had + 1);
+        // Its press, and its release where the other keys' are.
+        assert_eq!(on_key(&bench.workflow, taken), had + 2);
         let back = bench.put(&end, "ctrl+space").unwrap().workflow;
         assert_eq!(
             bare(&back),
@@ -715,20 +742,91 @@ fn a_key_put_back_takes_no_other_box_along() {
     });
 }
 
-/// The user's own keys, 24 ends among them: the walk goes on to the end of its
-/// ways there, too. How long the page waits is printed, beside the time any
-/// other change of the box takes.
+/// One release several presses lead to: their keys are changed there, each at
+/// its own box.
+#[test]
+fn a_release_several_presses_lead_to_is_refused_with_how_many() {
+    both(|| {
+        let bench = Bench::of(Template::SeparateKeys, KeyPlatform::Macos, false);
+        // The end of the recording that runs on, and the commands' while it is
+        // down; the start and the end of ⌃Space lead there.
+        let end = end_of_a_tap(&bench, "ctrl+space");
+        let up = bench.exit(end.to, On::Release, "ctrl+space");
+        let refused = bench.put(up, "f9").unwrap_err().code;
+        assert_eq!(refused, "several-presses:2");
+        assert_eq!(super::several_presses(&refused), Some(2));
+        assert_eq!(super::several_presses("key-in-state:x2"), None);
+    });
+}
+
+/// Many keys that each hold a secret recording, 24 ends among them.
+fn large() -> Bench {
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let lists = from_lists(&users_keys(), 300, platform, library);
+    Bench {
+        name: "the user's keys".to_string(),
+        checks: CheckContext::new(platform, library),
+        workflow: whole(&lists.workflow),
+        lists,
+    }
+}
+
+/// The state `workflow` is in once `first` went down, ␣ after it and `first`
+/// up again, reported in this order.
+fn state_after_a_second_key(workflow: &Workflow, first: &str) -> u32 {
+    let evaluator = Evaluator::of(workflow);
+    let mut place = Place::rest();
+    let row = [
+        Happening::Press(first.to_string()),
+        Happening::Press("space".to_string()),
+        Happening::Release(first.to_string()),
+    ];
+    for (now, event) in row.iter().enumerate() {
+        place = evaluator.step(&place, event, now as u64).place;
+    }
+    place.state
+}
+
+/// A second key led by hand, by boxes of its own, into the state in which
+/// another one holds a secret recording: the boxes of further keys there hand
+/// on the first key by its name, so for the run the second one is still down
+/// after them, and its release drops the recording the next key began.
+#[test]
+fn a_second_key_led_by_hand_to_a_secret_recording_stays_down_behind_it() {
+    testing::switched_on(|| {
+        let bench = large();
+        let press = bench.start("ctrl+return").clone();
+        let of_it = |on: On| bench.exit(press.to, on, "ctrl+return").clone();
+        let boxes = [press.clone(), of_it(On::Release), of_it(On::Time)];
+        let old = Keys::of("ctrl+return").unwrap();
+        let edits = boxes.map(|exit| {
+            let own = super::renamed(&exit, true, &old, "f13");
+            Edit::AddExit {
+                from: Target::Circle(own.from),
+                on: own.on,
+                keys: own.keys,
+                ms: own.ms,
+                to: Target::Circle(own.to),
+                steps: own.steps,
+                like: None,
+            }
+        });
+        let edits = edits.to_vec();
+        let after = bench.make(&Edit::Several { edits }).unwrap().workflow;
+        let goes_on = state_after_a_second_key(&bench.workflow, "ctrl+return");
+        assert_ne!(goes_on, REST);
+        assert_eq!(state_after_a_second_key(&after, "ctrl+return"), goes_on);
+        assert_eq!(state_after_a_second_key(&after, "f13"), REST);
+    });
+}
+
+/// On a large workflow the walk goes on to the end of its ways, too. How long
+/// the page waits is printed, beside the time any other change of the box
+/// takes.
 #[test]
 fn on_a_large_workflow_too_one_box_alone_changes() {
     both(|| {
-        let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
-        let lists = from_lists(&users_keys(), 300, platform, library);
-        let bench = Bench {
-            name: "the user's keys".to_string(),
-            checks: CheckContext::new(platform, library),
-            workflow: whole(&lists.workflow),
-            lists,
-        };
+        let bench = large();
         let mut numbers = Numbers(0x5eed_0797);
         let exits = bench.workflow.exits.iter().filter(|e| is_on_a_key(e));
         let exits: Vec<&Exit> = exits.collect();
@@ -785,9 +883,9 @@ fn own_file() -> Option<Bench> {
 #[derive(Default, Debug)]
 struct Beside {
     changed: usize,
-    /// The releases and hold times more than one press leads to: all of those
-    /// go along, by how many.
-    several_presses: Vec<usize>,
+    /// The releases and hold times more than one press leads to, by how many:
+    /// their key is changed at those.
+    several_presses: Vec<u32>,
     /// Those that share a state with other keys, and what was added there.
     shared: usize,
     releases: usize,
@@ -845,9 +943,8 @@ fn others_stay(all: &mut Beside, before: &Workflow, after: &Workflow, (old, new)
         added += 1;
     }
     all.changed += 1;
-    let presses = pressed_otherwise(before, after).len();
-    if presses != 1 {
-        all.several_presses.push(presses);
+    if pressed_otherwise(before, after).len() != 1 {
+        all.wrong.push(format!("{at}: more presses than one"));
     }
     all.shared += usize::from(added > 0);
     if before.circle_names != after.circle_names || before.circle_numbers() != after.circle_numbers() {
@@ -872,20 +969,26 @@ fn whichever_box_gets_another_key_every_other_one_stays_as_it_was() {
                 let old = exit.keys.as_deref().unwrap();
                 let at = format!("{} out of {}", exit.id, exit.from);
                 match bench.put(exit, new) {
-                    Err(refused) => all.refused.push(format!("{at}: {refused:?}")),
+                    Err(refused) => match super::several_presses(&refused.code) {
+                        Some(count) if exit.on != On::Press && count > 1 => {
+                            all.several_presses.push(count)
+                        }
+                        _ => all.refused.push(format!("{at}: {refused:?}")),
+                    },
                     Ok(edited) => {
-                        let shared = all.shared;
+                        let (shared, handing_on) = (all.shared, all.handing_on);
                         others_stay(&mut all, &bench.workflow, &edited.workflow, (old, new), &at);
                         let ids = std::slice::from_ref(&exit.id);
                         let said = change(&mut bench.workflow.clone(), ids, new).unwrap();
-                        assert_eq!(said.is_empty(), all.shared == shared, "{at}: {said:?}");
-                        assert!(said.iter().all(|one| one.others > 0), "{at}: {said:?}");
+                        assert_eq!(said.shared.is_empty(), all.shared == shared, "{at}: {said:?}");
+                        assert!(said.shared.iter().all(|one| one.others > 0), "{at}: {said:?}");
+                        assert_eq!(said.handing_on.len(), all.handing_on - handing_on, "{at}: {said:?}");
                     }
                 }
             }
             eprintln!("EVERY {}: {all:?} in {:?}", bench.name, began.elapsed());
             assert!(all.changed > 0, "{}", bench.name);
-            wrong += all.wrong.len();
+            wrong += all.wrong.len() + all.refused.len();
         }
         assert_eq!(wrong, 0);
     });
@@ -959,7 +1062,7 @@ fn whatever_box_gets_whatever_key(step: usize, turns: usize) {
                 let after = match bench.put(exit, new) {
                     Ok(after) => after.workflow,
                     Err(why) => {
-                        let known = ["key-in-state:", "key-still-down:", "breaks:"];
+                        let known = ["key-in-state:", "key-still-down:", "breaks:", "several-presses:"];
                         let is = known.iter().any(|code| why.code.starts_with(code));
                         assert!(is, "{name}: {}", why.code);
                         refused += 1;

@@ -12,10 +12,13 @@
 //! Where a state is come to by other ways, too, with the old key down, their
 //! release and hold time stay as they are, and the new key gets its own beside
 //! them, which do the same ([`beside`]). No state is made, no other box is led
-//! elsewhere, and nothing goes, not even what could never come.
+//! elsewhere, and nothing goes, not even what could never come. In a state only
+//! the changed press leads to, a box that hands the old key on to the app in
+//! front hands on the new one: no other can be down there. Both are said before
+//! the change ([`Along`]).
 //!
-//! A hold time or a release that is changed changes the presses it belongs to
-//! ([`presses_of`]).
+//! A hold time or a release that is changed changes the press it belongs to; one
+//! that belongs to several is refused, with how many ([`presses_of`]).
 
 use std::collections::{BTreeSet, VecDeque};
 
@@ -28,6 +31,15 @@ use crate::workflow::walk::{Walk, WalkState};
 
 /// Refused: the box named after it is on the key already, in the same state.
 const KEY_IN_STATE: &str = "key-in-state";
+/// Refused: the hold time or the release belongs to as many presses as the
+/// number after it, each a box of its own.
+const SEVERAL_PRESSES: &str = "several-presses";
+
+/// How many presses the box belongs to a change was refused for with `code`.
+pub(in crate::workflow) fn several_presses(code: &str) -> Option<u32> {
+    let count = code.strip_prefix(SEVERAL_PRESSES)?.strip_prefix(':')?;
+    count.parse().ok()
+}
 
 /// `edit`, one of a box's key, by the presses that box belongs to: a hold time
 /// or a release may be of a state that a change makes anew
@@ -50,20 +62,19 @@ pub(in crate::workflow) fn key_of(workflow: &Workflow, exits: &[String]) -> Opti
 }
 
 /// Puts the boxes `exits`, with what belongs to their presses, on the key
-/// `to`; the states in which that key gets a release or a hold time of its own
-/// beside those of the others.
+/// `to`, and says what that does beside them.
 pub(in crate::workflow) fn change(
     workflow: &mut Workflow,
     exits: &[String],
     to: &str,
-) -> Result<Vec<Shared>, Refused> {
+) -> Result<Along, Refused> {
     let to = to.trim();
     let changed = presses_of(workflow, exits)?;
     refuse_one_there(workflow, &changed, to)?;
     // The boxes drawn as one are on one key, and a release belongs to every
     // combination of its main key: those change together.
     let mut left = changed;
-    let mut shared = Vec::new();
+    let mut along = Along::default();
     while let Some(first) = left.first().cloned() {
         let old = key_of(workflow, std::slice::from_ref(&first));
         let old = old.as_deref().and_then(Keys::of);
@@ -84,7 +95,9 @@ pub(in crate::workflow) fn change(
         };
         match (old, Keys::of(to)) {
             (Some(old), Some(new)) if together.iter().all(is_press) => {
-                shared.extend(take_along(workflow, &together, (&old, &new), to)?);
+                let more = take_along(workflow, &together, (&old, &new), to)?;
+                along.shared.extend(more.shared);
+                along.handing_on.extend(more.handing_on);
             }
             // Any other key, a release that no press here belongs to, and a
             // key that doesn't read, which the checks refuse.
@@ -100,7 +113,18 @@ pub(in crate::workflow) fn change(
             }
         }
     }
-    Ok(shared)
+    Ok(along)
+}
+
+/// What another key for a box does beside the entries of its own way.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(in crate::workflow) struct Along {
+    /// The states in which the new key gets a release or a hold time of its own
+    /// beside those of the others.
+    pub shared: Vec<Shared>,
+    /// The boxes of other keys that hand on the new key in place of the old one,
+    /// each in a state only the changed press leads to.
+    pub handing_on: BTreeSet<String>,
 }
 
 /// A state in which the key of a changed box is let go of beside others.
@@ -112,8 +136,9 @@ pub(in crate::workflow) struct Shared {
 }
 
 /// The presses the boxes `exits` belong to, each once: a press is its own, a
-/// hold time or a release belongs to those whose key is down there. One that
-/// no press belongs to stands for itself.
+/// hold time or a release belongs to the one whose key is down there, and is
+/// refused where there are several ([`SEVERAL_PRESSES`]). One that no press
+/// belongs to stands for itself.
 fn presses_of(workflow: &Workflow, exits: &[String]) -> Result<Vec<String>, Refused> {
     let mut found: Vec<String> = Vec::new();
     let mut add = |id: &str| {
@@ -148,6 +173,10 @@ fn presses_of(workflow: &Workflow, exits: &[String]) -> Result<Vec<String>, Refu
             presses.push(id);
         }
         presses.into_iter().for_each(&mut add);
+    }
+    if found.len() > 1 && !found.iter().any(|id| exits.contains(id)) {
+        let code = format!("{SEVERAL_PRESSES}:{}", found.len());
+        return Err(Refused::new(code));
     }
     Ok(found)
 }
@@ -364,7 +393,7 @@ fn take_along(
     presses: &BTreeSet<String>,
     (old, new): (&Keys, &Keys),
     to: &str,
-) -> Result<Vec<Shared>, Refused> {
+) -> Result<Along, Refused> {
     let places = workflow.exits.iter().enumerate();
     let places: BTreeSet<usize> = places
         .filter(|(_, exit)| presses.contains(&exit.id))
@@ -376,6 +405,7 @@ fn take_along(
     };
     let mut added = Vec::new();
     let mut gone = BTreeSet::new();
+    let mut handing_on = BTreeSet::new();
     let mut now = workflow.exits.clone();
     for (place, exit) in workflow.exits.iter().enumerate() {
         if places.contains(&place) {
@@ -390,6 +420,9 @@ fn take_along(
         let shared = way.others_on_old.contains(&exit.from);
         if !shared && !of_another {
             now[place] = renamed(exit, waits, old, to);
+            if !waits && now[place] != *exit {
+                handing_on.insert(exit.id.clone());
+            }
             // Back on the key of the others, theirs does the same.
             if waits && beside(workflow, exit, now[place].clone())?.is_none() {
                 gone.insert(place);
@@ -409,7 +442,10 @@ fn take_along(
         circle,
         others: others(circle),
     });
-    let shared = shared.collect();
+    let along = Along {
+        shared: shared.collect(),
+        handing_on,
+    };
     let now = now.into_iter().enumerate();
     let now = now.filter(|(place, _)| !gone.contains(place));
     workflow.exits = now.map(|(_, exit)| exit).collect();
@@ -417,7 +453,7 @@ fn take_along(
         exit.id = fresh_id(workflow);
         workflow.exits.push(exit);
     }
-    Ok(shared)
+    Ok(along)
 }
 
 /// `exit`, a release or a hold time of the old key, as the new key has it in

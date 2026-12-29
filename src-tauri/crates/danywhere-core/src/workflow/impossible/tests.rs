@@ -116,6 +116,22 @@ fn rest_is_not_come_to_with_a_key_down() {
     assert_eq!(refused(&workflow, command), "rest-with-key-down:ctrl+space");
 }
 
+/// ⌃⇧Space, held in secret, goes on to the app in front with whatever other key
+/// goes down, also where it isn't the key the walk is about.
+#[test]
+fn a_key_handed_on_is_not_down_at_rest_whichever_key_changes() {
+    let factory = factory();
+    for keys in ["ctrl+space", "ctrl+shift+space"] {
+        let mut starts = factory.exits_from(REST);
+        let start = starts.find(|exit| exit.keys.as_deref() == Some(keys));
+        let edit = Edit::ChangeKey {
+            exits: vec![start.unwrap().id.clone()],
+            keys: "ctrl+f9".to_string(),
+        };
+        assert_eq!(refused(&factory, edit), "", "{keys}");
+    }
+}
+
 /// An older file ends with a key down; it may get another such end, but no
 /// press that can't be.
 #[test]
