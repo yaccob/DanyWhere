@@ -108,6 +108,57 @@ impl ByRules {
         })
     }
 
+    /// Whether a press of `keys` would change nothing now: what the tests hold
+    /// the keys registered against.
+    #[cfg(test)]
+    pub(in super::super) fn means_nothing(&self, keys: &str) -> bool {
+        let (mut run, mut effects) = (self.clone(), Vec::new());
+        run.happens(
+            &Happening::Press(keys.to_string()),
+            self.now_ms,
+            &mut effects,
+        );
+        effects.is_empty() && run.place.state == self.place.state
+    }
+
+    /// Whether a start waits for the dictation at work.
+    pub(in super::super) fn waits(&self) -> bool {
+        matches!(self.orders.recorder(), Recorder::Waits(_))
+    }
+
+    /// Whether the main key of `keys` is down, as it was reported.
+    #[cfg(test)]
+    pub(in super::super) fn has_down(&self, keys: &str) -> bool {
+        let mut down = self.reports.down().into_iter();
+        down.any(|down| crate::workflow::keys::same_key(down, keys))
+    }
+
+    /// Whether `keys` is an end key here with nothing more than the modifiers of
+    /// combinations that are down: the press ends the recording, and no exit of
+    /// this state names it so.
+    #[cfg(test)]
+    pub(in super::super) fn ends_with_modifiers_down(&self, keys: &str) -> bool {
+        let Some(ready) = &self.ready else {
+            return false;
+        };
+        let exit = ready
+            .evaluator
+            .pressed_exit(&self.place, keys, |_| false)
+            .filter(|exit| {
+                exit.steps
+                    .iter()
+                    .any(|step| step.action == Action::StopRecording)
+            });
+        let Some(named) = exit.and_then(|exit| exit.keys.as_deref()) else {
+            return false;
+        };
+        let of =
+            |keys: &str| crate::workflow::keys::Keys::of(keys).map_or(0, |keys| keys.modifiers());
+        let down = self.reports.down().into_iter().map(of);
+        let more = of(keys) & !of(named);
+        more != 0 && more & !down.fold(0, |all, one| all | one) == 0
+    }
+
     fn keys_now(&self, ready: &Ready, held: &[String]) -> KeysNow {
         let evaluator = &ready.evaluator;
         let platform = platform_of(ready);

@@ -167,6 +167,11 @@ impl ByRules {
     pub(super) fn applies(&mut self, newly: Option<Applies>) {
         // During a recording another one is taken up only when it is said.
         let anew = newly.is_some();
+        let is_other = |(kept, layer): &Applies| {
+            let before = self.homes.applies.as_ref();
+            before.is_none_or(|(was, of)| of != layer || !same_workflow(was, kept))
+        };
+        let another = newly.as_ref().is_some_and(is_other);
         if anew {
             self.homes.applies = newly;
         }
@@ -175,9 +180,10 @@ impl ByRules {
         };
         // A start that waits belongs to the workflow it was asked for in, and
         // its key's release means what it means there.
-        let waits = matches!(self.orders.recorder(), Recorder::Waits(_));
+        let waits = self.waits();
         let held = self.place.down.iter().any(|down| down.began);
-        self.held_since_it_waited &= held;
+        // Nor does it hold one off that comes to the front only now.
+        self.held_since_it_waited &= held && (waits || !another);
         if self.records() && (waits || self.held_since_it_waited || !anew) {
             if waits && anew {
                 self.homes.knows(&kept);

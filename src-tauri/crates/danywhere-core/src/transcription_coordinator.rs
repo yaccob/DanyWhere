@@ -1582,6 +1582,10 @@ fn take_step(
             let layer = runner.workflow_layer();
             state.applies_ahead(workflow, layer, reported.beside.now());
             publish_offer(runner, state, reported, false);
+        } else if reported.beside.waits() {
+            let workflow = runner.workflow();
+            let layer = runner.workflow_layer();
+            reported.beside.offered(workflow.as_ref(), layer.as_deref());
         }
         return;
     }

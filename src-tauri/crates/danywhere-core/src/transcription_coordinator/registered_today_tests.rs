@@ -1,20 +1,21 @@
 //! What is registered while the run by the rules decides, held against
 //! today's, in every situation a dictation has, with a key down still and
 //! with none, and after another profile came to the front: neither more, which
-//! the app in front would miss, nor less, which a dictation would.
+//! the app in front would miss, nor less, which a dictation would. What is
+//! meant to differ is named with its reason ([`Meant`]), all else fails.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::by_state::with_values;
 use super::workflow_proof::{library_name, system_name, LIBRARIES, SYSTEMS};
-use super::workflow_states::{factory, Desk, WORK};
+use super::workflow_states::{doing, edited, ending, exit, exits, factory, Desk, REST_, TWO, WORK};
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
-use crate::profiles::ProfileValues;
+use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::start_keys::StartKey;
-use crate::workflow::{stored, TOGGLE};
+use crate::workflow::{stored, Action, On, TOGGLE};
 
 /// A profile whose keys are others than the defaults'.
 const OTHER: &str = "other";
@@ -32,7 +33,12 @@ struct Keys {
     /// At rest, with the settings as each of [`WHO`] reads them.
     desks: [Desk; 2],
     values: ProfileValues,
+    /// Those a box of one's own names, which no list has.
+    drawn: Vec<String>,
 }
+
+/// The start key drawn beside the user's keys.
+const DRAWN: &str = "ctrl+g";
 
 /// The factory's keys, the user's and a few on each system with each library,
 /// each with a profile that has the same and one that has others.
@@ -58,16 +64,22 @@ fn all_keys() -> Vec<Keys> {
                 })
             });
             for ((name, today, values), (_, new, _)) in today.into_iter().zip(new) {
+                let drawn = name.starts_with(OF_ONES_OWN);
+                let drawn = drawn.then(|| DRAWN.to_string());
                 all.push(Keys {
                     name,
                     desks: [today, new],
                     values,
+                    drawn: drawn.into_iter().collect(),
                 });
             }
         }
     }
     all
 }
+
+/// The user's keys and a start key a person drew.
+const OF_ONES_OWN: &str = "a start of one's own";
 
 /// Each of the lists of keys, by its name, as whoever decides reads them.
 fn settings_with_profiles(
@@ -98,8 +110,9 @@ fn settings_with_profiles(
     let (factorys, mine, fews) = (of(&factory), of(&users), of(&few));
     let all = [
         ("the factory's keys", factory, &factorys, &mine),
-        ("the user's keys", users, &mine, &factorys),
+        ("the user's keys", users.clone(), &mine, &factorys),
         ("few keys", few, &fews, &factorys),
+        (OF_ONES_OWN, users, &mine, &factorys),
     ];
     all.map(|(name, mut settings, values, others)| {
         for (id, values) in [(WORK, values), (OTHER, others)] {
@@ -108,6 +121,22 @@ fn settings_with_profiles(
             settings.profiles.push(profile);
         }
         stored::settle(&mut settings, platform, None);
+        if name == OF_ONES_OWN {
+            let mut all = exits(&settings, platform).into_iter();
+            let end = all.find(|exit| {
+                let mut steps = exit.steps.iter();
+                let cuts = |step: &crate::workflow::Step| step.action == Action::StartInstruction;
+                exit.on == On::Press
+                    && steps.any(|step| step.action == Action::StopRecording)
+                    && !exit.steps.iter().any(cuts)
+            });
+            let start = exit(REST_, On::Press, DRAWN, TWO);
+            let edits = vec![
+                doing(start, &[Action::StartRecording]),
+                ending(TWO, DRAWN, REST_, &end.expect("a press ends one")),
+            ];
+            settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        }
         (name, settings, values.clone())
     })
     .into()
@@ -132,7 +161,7 @@ impl Keys {
             &values.instruction_keys,
         ];
         let others = lists.into_iter().flatten().map(|key| &key.shortcut);
-        let keys: BTreeSet<&String> = starts.chain(others).collect();
+        let keys: BTreeSet<&String> = starts.chain(others).chain(&self.drawn).collect();
         keys.into_iter().cloned().collect()
     }
 
@@ -211,10 +240,10 @@ impl Both {
     }
 }
 
-/// The situations with these keys, by name.
-fn situations(keys: &Keys) -> Vec<(String, Both)> {
-    let mut found: Vec<(String, Both)> = Vec::new();
-    let mut add = |name: &str, both: &Both| found.push((name.to_string(), both.clone()));
+/// The situations with these keys, each handed to `looks` with its name: kept
+/// all at once they take gigabytes.
+fn situations(keys: &Keys, mut looks: impl FnMut(&str, &Both)) {
+    let mut add = |name: &str, both: &Both| looks(name, both);
     let begin = keys.both();
     let all = keys.keys();
     let start = keys.start();
@@ -299,21 +328,72 @@ fn situations(keys: &Keys) -> Vec<(String, Both)> {
             );
         }
     }
-    found
 }
 
-#[test]
-fn what_is_registered_is_what_it_is_today() {
-    let mut compared: BTreeMap<String, usize> = BTreeMap::new();
-    let mut parted: BTreeMap<String, usize> = BTreeMap::new();
-    let mut differs: BTreeMap<String, (usize, String)> = BTreeMap::new();
-    for keys in all_keys() {
-        for (name, both) in situations(&keys) {
+/// Why a combination may be registered by one of the two alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Meant {
+    /// Only today's: it does nothing now, during a recording or while a start
+    /// waits, and reaches the app in front.
+    DoesNothingNow,
+    /// Only the new one's: it, or another combination on its main key, is down,
+    /// and stays taken until it goes up; or the app in front would get its
+    /// repeats, and nobody would hear it go up.
+    IsDown,
+    /// Only the new one's: an end key with the modifiers of a combination that
+    /// is down ends the recording as it does without them (`which_exit`).
+    EndsWithItsModifiers,
+}
+
+/// Why `combo` may be registered `today` alone, or by the rules alone.
+fn meant(new: &Desk, combo: &str, today: bool) -> Option<Meant> {
+    let rules = &new.control.as_ref().expect("the rules decide").rules;
+    if !today {
+        if rules.has_down(combo) {
+            return Some(Meant::IsDown);
+        }
+        let ends = rules.ends_with_modifiers_down(combo);
+        return ends.then_some(Meant::EndsWithItsModifiers);
+    }
+    // At rest every key registered today does something.
+    let at_rest = !new.records() && !rules.waits();
+    (!at_rest && rules.means_nothing(combo)).then_some(Meant::DoesNothingNow)
+}
+
+/// What the situations with some keys came to.
+#[derive(Default)]
+struct Held {
+    compared: BTreeMap<String, usize>,
+    parted: BTreeMap<String, usize>,
+    /// Not meant: how often, and the shortest way there.
+    differs: BTreeMap<String, (usize, String)>,
+    meant: BTreeMap<Meant, usize>,
+}
+
+impl Held {
+    fn takes(&mut self, other: Self) {
+        let add = |all: &mut BTreeMap<String, usize>, more: BTreeMap<String, usize>| {
+            for (name, count) in more {
+                *all.entry(name).or_default() += count;
+            }
+        };
+        add(&mut self.compared, other.compared);
+        add(&mut self.parted, other.parted);
+        for (why, count) in other.meant {
+            *self.meant.entry(why).or_default() += count;
+        }
+        // Each kind names whose keys it is of.
+        self.differs.extend(other.differs);
+    }
+
+    fn of(keys: &Keys) -> Self {
+        let mut held = Self::default();
+        situations(keys, |name, both| {
             let fronts = [Some(None), Some(Some(WORK)), Some(Some(OTHER)), None];
             for front in fronts {
                 // As it is, or once this profile came to the front.
                 let (name, both) = match front {
-                    Some(None) => (name.clone(), both.clone()),
+                    Some(None) => (name.to_string(), both.clone()),
                     Some(front) => (
                         format!("{name}, to {}", front.unwrap()),
                         both.clone().profile(front),
@@ -325,42 +405,81 @@ fn what_is_registered_is_what_it_is_today() {
                 };
                 let [was, did] = both.did();
                 if was != did {
-                    *parted.entry(name).or_default() += 1;
+                    *held.parted.entry(name).or_default() += 1;
                     continue;
                 }
-                *compared.entry(name.clone()).or_default() += 1;
+                *held.compared.entry(name.clone()).or_default() += 1;
                 let [today, new] = both.desks.each_ref().map(|desk| desk.keys());
                 if today == new {
                     continue;
                 }
-                let without = |a: &[String], b: &[String]| {
-                    let only = a.iter().filter(|key| !b.contains(key));
-                    only.cloned().collect::<Vec<_>>()
+                let mut without = |a: &[String], b: &[String], today: bool| {
+                    let mut left = Vec::new();
+                    for combo in a.iter().filter(|key| !b.contains(key)) {
+                        match meant(&both.desks[1], combo, today) {
+                            Some(why) => *held.meant.entry(why).or_default() += 1,
+                            None => left.push(combo.clone()),
+                        }
+                    }
+                    left
                 };
+                let (gone, more) = (without(&today, &new, true), without(&new, &today, false));
+                if gone.is_empty() && more.is_empty() {
+                    continue;
+                }
                 let kind = format!(
-                    "{name} | {} | only today {:?} | only new {:?}",
-                    keys.name,
-                    without(&today, &new),
-                    without(&new, &today),
+                    "{name} | {} | only today {gone:?} | only new {more:?}",
+                    keys.name
                 );
                 let way = both.way.join(", ");
-                let (count, least) = differs.entry(kind).or_insert((0, way.clone()));
+                let (count, least) = held.differs.entry(kind).or_insert((0, way.clone()));
                 *count += 1;
                 if way.len() < least.len() {
                     *least = way;
                 }
             }
-        }
+        });
+        held
+    }
+}
+
+#[test]
+fn what_is_registered_is_what_it_is_today() {
+    let mut all = Held::default();
+    let mut keys = all_keys();
+    // It takes long: with `DANYWHERE_ON` only where the name holds it, as in
+    // "few keys, macos with tauri".
+    let only = std::env::var("DANYWHERE_ON").unwrap_or_default();
+    keys.retain(|keys| keys.name.contains(&only));
+    // As many at once as leave others room on a computer.
+    while !keys.is_empty() {
+        let few: Vec<Keys> = keys.drain(..keys.len().min(3)).collect();
+        std::thread::scope(|scope| {
+            let each: Vec<_> = few
+                .into_iter()
+                .map(|keys| scope.spawn(move || Held::of(&keys)))
+                .collect();
+            for held in each {
+                all.takes(held.join().unwrap());
+            }
+        });
     }
     println!("situation | compared | the two did something else");
-    for (name, count) in &compared {
-        let parted = parted.get(name).copied().unwrap_or_default();
+    for (name, count) in &all.compared {
+        let parted = all.parted.get(name).copied().unwrap_or_default();
         println!("{name} | {count} | {parted}");
     }
-    for (kind, (count, way)) in &differs {
+    for (why, count) in &all.meant {
+        println!("MEANT {count} x {why:?}");
+    }
+    for (kind, (count, way)) in &all.differs {
         println!("DIFFERS {count} x {kind} | {way}");
     }
-    assert!(differs.is_empty(), "{} kinds differ", differs.len());
+    assert!(all.differs.is_empty(), "{} kinds differ", all.differs.len());
+    // Each reason is there for something.
+    if only.is_empty() {
+        assert_eq!(all.meant.len(), 3, "{:?}", all.meant);
+    }
 }
 
 /// What a flow came to: what it carried out, what the app in front got, and
