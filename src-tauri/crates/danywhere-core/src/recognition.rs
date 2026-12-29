@@ -278,6 +278,18 @@ pub struct RunText {
     pub text: String,
     /// The language the model detected, when it reports one.
     pub language: Option<String>,
+    /// The last of the pieces the model wrote the text in, where the engine
+    /// says so; `None` for a text of one piece.
+    pub last: Option<LastPiece>,
+}
+
+/// The last of several pieces of a text, for
+/// [`made_up_ending`](crate::made_up_ending).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LastPiece {
+    pub text: String,
+    /// Where the model says it begins, from the beginning of the audio.
+    pub start_ms: u64,
 }
 
 /// Why an engine didn't load a model.
@@ -710,6 +722,7 @@ pub mod testing {
                 Ok(RunText {
                     text: RecordingRuns::AHEAD_TEXT.to_string(),
                     language: None,
+                    last: None,
                 })
             })
         }
@@ -756,6 +769,7 @@ pub mod testing {
                 Ok(RunText {
                     text: Self::TEXT.to_string(),
                     language: None,
+                    last: None,
                 })
             })
         }
@@ -1031,7 +1045,8 @@ mod tests {
             engine.run(&[0.0; 160], &RunRequest::default(), limit),
             Ok(RunText {
                 text: RecordingRuns::TEXT.to_string(),
-                language: None
+                language: None,
+                last: None,
             })
         );
         engine.cancel();

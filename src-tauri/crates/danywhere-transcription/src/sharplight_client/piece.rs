@@ -256,5 +256,6 @@ pub(super) async fn text_of(response: reqwest::Response) -> Result<RunText, RunE
     Ok(RunText {
         text: text.text,
         language: text.language.filter(|language| !language.is_empty()),
+        last: None,
     })
 }

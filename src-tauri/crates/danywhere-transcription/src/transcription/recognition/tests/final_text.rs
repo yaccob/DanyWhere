@@ -212,6 +212,7 @@ fn an_empty_final_text_shows_nothing_new() {
     test.runs.answer_run(Ok(RunText {
         text: "  ".to_string(),
         language: None,
+        last: None,
     }));
     record_previewed(&test);
     assert!(wait_until(|| preview.samples() == FRAMES * FRAME.len()));

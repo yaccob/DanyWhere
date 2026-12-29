@@ -18,6 +18,7 @@ use danywhere_audio::audio_toolkit::chunking;
 use danywhere_core::decode_policy::{batch_decode, BatchDecode, PieceLimits};
 // DanyWhere: what a DanyWhere server had to do with a transcription.
 use danywhere_core::history_versions::StepServer;
+use danywhere_core::made_up_ending;
 use danywhere_core::recognition::RunAhead;
 use danywhere_core::sent_recording::RecordingSent;
 use danywhere_core::settings::AppSettings;
@@ -469,7 +470,7 @@ impl TranscriptionManager {
     ) -> Result<Decoded, EngineError> {
         self.touch_activity();
         // DanyWhere: by the engine that holds the model (`recognition`).
-        self.run_piece(mark, pcm, ahead, run_options)
+        self.run_piece(mark, &pcm, ahead, run_options)
             .inspect_err(|e| {
                 if !matches!(e, EngineError::Cancelled) {
                     self.forget_model_if_engine_dropped(active_model, &e.to_string());
@@ -479,6 +480,16 @@ impl TranscriptionManager {
                 if echoes_vocabulary(&decoded.transcript.text, &run_options.vocabulary) {
                     info!("The model returned the custom words, not speech; dropping them");
                     decoded.transcript.text.clear();
+                }
+                // DanyWhere: whichever engine ran the piece, and whichever
+                // way its audio went there.
+                if let Some(said) = decoded.last.as_ref().and_then(|last| {
+                    made_up_ending::text_before(&decoded.transcript.text, last, &pcm)
+                }) {
+                    info!(
+                        "The model ended the text with a sentence for a quiet moment; dropping it"
+                    );
+                    decoded.transcript.text = said.to_string();
                 }
                 decoded
             })
@@ -596,6 +607,7 @@ mod tests {
                 language: language.map(str::to_string),
             },
             server: None,
+            last: None,
         }
     }
 
