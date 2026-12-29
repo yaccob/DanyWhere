@@ -258,7 +258,7 @@ fn a_shared_release_deleted_stops_what_leads_to_it_and_nothing_else_changes() {
         let mut less = was.clone();
         less.retain(|exit| exit.id != shared.id);
         assert_eq!(boxes(&page), less, "{name}: only it is gone");
-        let lacks = json!([{ "kind": "release", "keys": shared.keys, "state": shared.from }]);
+        let lacks = json!([{ "kind": "release", "keys": [shared.keys], "state": shared.from }]);
         let told = not_running(&page, platform);
         for way in &ways {
             let of_it = told.iter().find(|(id, _)| id == way);
