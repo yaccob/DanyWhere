@@ -467,7 +467,9 @@ describe("a new box", () => {
     await press(list("Event"));
     const hold = options().find((one) => labelOf(one) === "hold")!;
     expect(hold.getAttribute("aria-disabled")).toBe("true");
-    expect(hold.textContent).toContain("The key isn't pressed here yet.");
+    expect(hold.textContent).toContain(
+      "A recording is already running here, so holding the key starts none.",
+    );
     // Nothing to be started is advised where a recording runs already.
     expect(hold.textContent).not.toContain("start the recording");
   });
