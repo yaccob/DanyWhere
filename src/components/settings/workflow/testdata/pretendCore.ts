@@ -364,78 +364,6 @@ const recordingWrong = (exits: EditableExit[]): string | null => {
   return null;
 };
 
-/** The states no key leads back to rest from. */
-const deadIn = (exits: EditableExit[]): number[] => {
-  const alive = new Set([0]);
-  for (let more = true; more; ) {
-    more = false;
-    for (const { from, to, on } of exits)
-      if (on !== "command" && alive.has(to) && !alive.has(from)) {
-        alive.add(from);
-        more = true;
-      }
-  }
-  const all = new Set(exits.flatMap(({ from, to }) => [from, to]));
-  return [...all].filter((circle) => !alive.has(circle));
-};
-
-/** Whether `edit` only takes boxes or actions away, as the program sees it
- * (`edit/taken_away.rs`): it may leave a state without a way to rest. */
-const onlyTakesAway = (exits: EditableExit[], edit: WorkflowEdit): boolean => {
-  const parts: WorkflowEdit[] = [];
-  const flatten = (one: WorkflowEdit): void => {
-    if (one.op === "several") one.edits.forEach(flatten);
-    else parts.push(one);
-  };
-  flatten(edit);
-  const exitOf = (id: string) => exits.find((exit) => exit.id === id);
-  const loses = (one: WorkflowEdit) => {
-    if (one.op !== "set_steps_of_end") return false;
-    const had = stepsOf(exitOf(one.exit)!).map((step) => step.do);
-    const has = (one.steps as { do: string }[]).map((step) => step.do);
-    let at = 0;
-    return (
-      has.length < had.length &&
-      has.every((step) => (at = had.indexOf(step, at) + 1) > 0)
-    );
-  };
-  const losing = parts.flatMap((one) =>
-    one.op === "remove_exit" || loses(one)
-      ? [exitOf((one as { exit: string }).exit)!]
-      : [],
-  );
-  return (
-    losing.length > 0 &&
-    parts.every((one) => {
-      if (one.op === "remove_exit") return true;
-      if (one.op === "set_steps_of_end") return loses(one);
-      if (one.op === "set_target") {
-        const exit = exitOf(one.exit)!;
-        return (
-          losing.includes(exit) ||
-          (exit.on === "release" && stepsOf(exit).length === 0)
-        );
-      }
-      return (
-        one.op === "add_exit" &&
-        (one.steps as unknown[]).length === 0 &&
-        losing.some(
-          (exit) =>
-            same(exit.keys ?? "", one.keys ?? "") &&
-            (one.on === exit.on || one.on === "release"),
-        )
-      );
-    })
-  );
-};
-
-/** Whether `edit` only leads boxes to other states there are, which may leave a
- * state without a way to rest too. */
-const onlyLeads = (edit: WorkflowEdit): boolean =>
-  edit.op === "several"
-    ? edit.edits.every(onlyLeads)
-    : edit.op === "set_target" && "circle" in edit.to;
-
 /** Whether the key of `exit` can do that in one of `places`. */
 const happensIn = (exit: EditableExit, places: Place[]): boolean =>
   places.some(
@@ -512,39 +440,6 @@ const keyTwice = (exits: EditableExit[]): boolean =>
           : exit.on !== "command" && same(one.keys, exit.keys)),
     ),
   );
-
-/** Whether `edit` leaves a state it may not without a way to rest: one it
- * brings may be gone on from where a key is still down. */
-const leavesNoWay = (
-  before: EditableExit[],
-  after: EditableExit[],
-  edit: WorkflowEdit,
-): boolean => {
-  // A test's workflow is made at once, whatever it lacks.
-  if (before.length === 0 || onlyTakesAway(before, edit) || onlyLeads(edit))
-    return false;
-  const had = deadIn(before);
-  const known = new Set([0, ...before.flatMap(({ from, to }) => [from, to])]);
-  const places = placesOf(after);
-  const goesOn = (circle: number): boolean => {
-    const seen = new Set([circle]);
-    for (const at of seen) {
-      if (had.includes(at)) return true;
-      const out = after.filter(({ from }) => from === at);
-      if (
-        !known.has(at) &&
-        out.length === 0 &&
-        places.some((place) => place.circle === at && place.down.length > 0)
-      )
-        return true;
-      for (const { to } of out) if (to !== 0) seen.add(to);
-    }
-    return false;
-  };
-  return deadIn(after).some(
-    (circle) => !had.includes(circle) && (known.has(circle) || !goesOn(circle)),
-  );
-};
 
 /** Why `exit` can never happen where only `places` are come to, if it can't. */
 const impossibleOf = (exit: EditableExit, places: Place[]): string | null =>
@@ -635,15 +530,22 @@ export const editedBy = (
         return;
       }
       case "set_steps_of_end": {
+        // They are those of the exit named, alone: one that shared an end
+        // has one of its own from then on.
         const { end } = exits.find(({ id }) => id === one.exit)!;
         const of = one.steps as JsonValue & { do: string }[];
-        const stops = of.some((step) => step.do === "stop_recording");
+        const others = exits.filter(({ id }) => id !== one.exit);
+        const isTaken = (name: string | null) =>
+          others.some((exit) => exit.end === name);
+        let own = `own ${one.exit}`;
+        while (isTaken(own)) own += " alone";
+        const ends = of.some((step) => step.do === "stop_recording");
         exits = exits.map((exit) =>
-          exit.id === one.exit || (end !== null && exit.end === end)
+          exit.id === one.exit
             ? {
                 ...exit,
                 steps: of,
-                end: stops ? (end ?? `own ${exit.id}`) : null,
+                end: !ends ? null : end !== null && !isTaken(end) ? end : own,
               }
             : exit,
         );
@@ -684,7 +586,6 @@ export const editedBy = (
       .filter((exit) => happensIn(exit, placesOf(workflow.exits)))
       .map(({ id }) => id),
   );
-  let along = false;
   let places = placesOf(exits);
   for (let more = true; more; places = placesOf(exits)) {
     exits = exits.filter(({ from }) =>
@@ -694,7 +595,6 @@ export const editedBy = (
       (exit) => !happened.has(exit.id) || happensIn(exit, places),
     );
     more = stay.length < exits.length;
-    along ||= more;
     exits = stay;
   }
   if (workflow.complete) {
@@ -721,8 +621,6 @@ export const editedBy = (
   }
   const wrong = recordingWrong(exits);
   if (wrong) return wrong;
-  if (!along && leavesNoWay(workflow.exits, exits, edit))
-    return "breaks:no-way-to-rest";
   return {
     ...(workflow.complete && { complete: true }),
     exits: editingOf({ exits, names }).exits,
