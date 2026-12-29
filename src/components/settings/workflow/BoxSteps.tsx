@@ -162,9 +162,7 @@ export const BoxSteps: React.FC<Props> = ({
           .catch(() => null)
       : null;
     if (code !== null) return setForm({ ...NOTHING_CHOSEN, does: String(at) });
-    // An instruction's beginning goes with the end before it.
-    const alone = next.length === steps.length - 1;
-    rearrange(next, (o) => (o === at || !alone ? null : o > at ? o - 1 : o));
+    rearrange(next, (o) => (o === at ? null : o > at ? o - 1 : o));
   };
 
   const actions = actionsOfSteps(

@@ -488,7 +488,8 @@ export const starts = (step: Step): boolean => step.do.startsWith("start_");
 
 /** What `steps`, those of a box where `phase` runs, are without the action at
  * `at`; or why it can't go by itself. What begins a spoken instruction in a
- * recording goes with the end of what was spoken before. */
+ * recording stands with the end of what was spoken before, and goes only with
+ * the box: without it the box had no end for that recording either. */
 export const withoutAction = (
   steps: readonly Step[],
   at: number,
@@ -496,9 +497,7 @@ export const withoutAction = (
 ): { steps: Step[]; cannot: null } | { steps: null; cannot: Cannot } => {
   const step = steps[at];
   const rest = steps.filter((_, i) => i !== at);
-  if (starts(step))
-    return { steps: stands(rest, phase) ? rest : [], cannot: null };
-  if (!OF_THE_TEXT.some((action) => step.do.startsWith(action)))
+  if (!starts(step) && !OF_THE_TEXT.some((one) => step.do.startsWith(one)))
     return { steps: null, cannot: { because: "wholeBox" } };
   // What this version doesn't know it says nothing of; the program does.
   if (stands(rest, phase) || !stands(steps, phase))
