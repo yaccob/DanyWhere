@@ -6,8 +6,11 @@
 // (`stands` false), `because` is why; for something that lies in between, `then`
 // is what the program finds wrong. Run with: bun
 // src/components/settings/workflow/boxActions.test.ts
-import type { EditableExit } from "@/bindings";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
 import cases from "../../../../src-tauri/crates/danywhere-core/src/workflow/box_actions_cases.json";
+import linux from "../../../../src-tauri/crates/danywhere-core/src/workflow/factory-linux.json";
+import macos from "../../../../src-tauri/crates/danywhere-core/src/workflow/factory-macos.json";
+import windows from "../../../../src-tauri/crates/danywhere-core/src/workflow/factory-windows.json";
 import {
   effect,
   momentsOf,
@@ -16,11 +19,16 @@ import {
   withoutAction,
   type Moment,
 } from "./boxActions";
-import type { CirclePhase } from "./circleFacts";
+import { phaseOfCircle, type CirclePhase } from "./circleFacts";
 import { stepsOfBox } from "./sharedEnd";
-import { changingOf, NOTHING_CHOSEN } from "./stateExit";
+import { changingOf, hasAnEnd, NOTHING_CHOSEN } from "./stateExit";
 import { stepsOf } from "./stepsOfExit";
-import { editedBy, editingOf, NOTHING_YET } from "./testdata/pretendCore";
+import {
+  editedBy,
+  editingOf,
+  NOTHING_YET,
+  type Pretended,
+} from "./testdata/pretendCore";
 import { several, type WorkflowEdit } from "./workflowEdits";
 
 const stepsIn = (does: string) =>
@@ -58,6 +66,29 @@ const waysOf = (exits: EditableExit[]) =>
       .join(" ")}`.trim(),
   );
 
+/** `workflow`, whose boxes the page reads as `editing`, once it took the action
+ * at `at` from the box `box`, led on where it proposes; or why it can't go. */
+const takenAway = (
+  workflow: Pretended,
+  editing: WorkflowEditing,
+  box: EditableExit[],
+  at: number,
+): Pretended | string => {
+  const phase = phaseOfCircle(editing, box[0].from);
+  const { steps: rest, cannot } = withoutAction(stepsOf(box[0]), at, phase);
+  if (cannot) return cannot.because;
+  const then = editedBy(workflow, stepsOfBox(box, rest));
+  if (typeof then !== "string") return then;
+  const edit = changingOf(editing, [box[0].from], NOTHING_CHOSEN, {
+    exits: box,
+    does: effect(rest, false),
+  });
+  const led = edit && editedBy(workflow, edit);
+  if (!led || typeof led === "string")
+    throw new Error(`${boxName(box[0])} without its action ${at}: ${led}`);
+  return led;
+};
+
 /** What becomes of `ways` as the page has it, once the first action of the box
  * `of` is gone (`to`: "away") or applies at the moment `to`; or why it
  * can't. */
@@ -67,32 +98,20 @@ const after = (ways: string[], of: string, to: string): string[] | string => {
   const box = editing.exits.filter((exit) => boxName(exit) === of);
   const steps = stepsOf(box[0]);
   const at = steps.findIndex(starts);
-  let edit: WorkflowEdit | null = null;
   if (to === "away") {
-    const { steps: rest, cannot } = withoutAction(
-      steps,
-      at,
-      box[0].phase as CirclePhase,
-    );
-    if (cannot) return cannot.because;
-    edit = stepsOfBox(box, rest);
-    if (typeof editedBy(workflow, edit) === "string")
-      edit = changingOf(editing, [box[0].from], NOTHING_CHOSEN, {
-        exits: box,
-        does: effect(rest, false),
-      });
-  } else {
-    const moment = momentsOf(editing, box, steps[at]).find(
-      ({ on }) => on === (to as Moment),
-    );
-    if (!moment) return "noSuchMoment";
-    if (moment.cannot !== null) return moment.cannot.because;
-    edit = several(
-      [...moment.steps].map(([exit, next]) => stepsOfBox([exit], next)),
-    );
+    const then = takenAway(workflow, editing, box, at);
+    return typeof then === "string" ? then : waysOf(then.exits);
   }
-  const then = edit && editedBy(workflow, edit);
-  if (!then || typeof then === "string")
+  const moment = momentsOf(editing, box, steps[at]).find(
+    ({ on }) => on === (to as Moment),
+  );
+  if (!moment) return "noSuchMoment";
+  if (moment.cannot !== null) return moment.cannot.because;
+  const then = editedBy(
+    workflow,
+    several([...moment.steps].map(([exit, next]) => stepsOfBox([exit], next))),
+  );
+  if (typeof then === "string")
     throw new Error(`${ways}: ${of} ${to}: ${then}`);
   return waysOf(then.exits);
 };
@@ -111,3 +130,52 @@ if (wrong.length > 0) {
   process.exit(1);
 }
 console.log(`${cases.length} cases, as the core has them`);
+
+// At no box of the workflows the app comes with does taking an action away
+// leave a recording without the end a key gave it. A command from outside ends
+// none for a person at the keyboard; a key that is only taken, and leads
+// nowhere, the pretended program would refuse at rest while it is down.
+const endless = (of: WorkflowEditing) =>
+  of.circles.filter(
+    (circle) => phaseOfCircle(of, circle) !== "idle" && !hasAnEnd(of, circle),
+  );
+for (const [os, { exits }] of Object.entries({ macos, windows, linux })) {
+  const factory = editedBy(NOTHING_YET, {
+    op: "several",
+    edits: exits.flatMap(({ from, on, keys, to, steps }): WorkflowEdit[] =>
+      on === "command" || from === to
+        ? []
+        : [
+            {
+              op: "add_exit",
+              from: { circle: from },
+              on,
+              keys,
+              to: { circle: to },
+              steps,
+              like: null,
+            },
+          ],
+    ),
+  });
+  if (typeof factory === "string") throw new Error(`${os}: ${factory}`);
+  const editing = editingOf(factory);
+  const before = endless(editing);
+  let went = 0;
+  const lost = editing.exits.flatMap((exit) =>
+    stepsOf(exit).flatMap((step, at): string[] => {
+      if (!starts(step)) return [];
+      const then = takenAway(factory, editing, [exit], at);
+      if (typeof then === "string") return [];
+      went += 1;
+      return endless(editingOf(then))
+        .filter((circle) => !before.includes(circle))
+        .map((circle) => `${boxName(exit)} without ${step.do}: ${circle}`);
+    }),
+  );
+  if (lost.length > 0 || went === 0) {
+    console.error(`${os}: recordings without an end:`, lost);
+    process.exit(1);
+  }
+}
+console.log("no recording of the workflows at first loses its end");

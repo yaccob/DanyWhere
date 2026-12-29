@@ -1035,6 +1035,42 @@ test("what a box can't lose or can't do at another moment stands there grey, and
   expect(edits().length).toBe(0);
 });
 
+test("in a recording, an instruction's beginning goes only with its box, since the text's end stands there too", async () => {
+  const CUT = "stop_recording recognize start_instruction";
+  await show(
+    made([
+      [0, "press", "f9", 1, "start_recording"],
+      [1, "press", "tab", 3, CUT],
+      [1, "release", "f9", 2],
+      [2, "press", "f9", 5, INSERTS],
+      [3, "release", "tab", 4],
+      [4, "release", "f9", 6],
+      [
+        6,
+        "press",
+        "f9",
+        5,
+        "stop_recording recognize post_process_with_instruction history insert",
+      ],
+      [5, "release", "f9", 0],
+    ]),
+  );
+  const was = stored;
+  await openBox("press ⇥");
+  const away = remove("start instruction recording");
+  expect(away.getAttribute("aria-disabled")).toBe("true");
+  await click(away);
+  await settle();
+  expect(screen.queryAllByTestId("action-leads").length).toBe(0);
+  expect(
+    field().getByText(
+      "It belongs to this box and goes only with it (“Remove Exit”).",
+    ),
+  ).toBeTruthy();
+  expect(stored === was).toBe(true);
+  expect(edits().length).toBe(0);
+});
+
 test("the question and its words in German", async () => {
   await switchTestLanguage("de");
   await show(PLAN);

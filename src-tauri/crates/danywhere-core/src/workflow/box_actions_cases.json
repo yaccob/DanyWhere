@@ -4066,5 +4066,80 @@
       "2 press f9 3: stop_recording recognize post_process_with_instruction history insert",
       "3 release f9 0:"
     ]
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press tab 3: stop_recording recognize start_instruction",
+      "1 release f9 2:",
+      "2 press tab 5: stop_recording recognize start_instruction",
+      "2 press f9 7: stop_recording recognize history insert",
+      "3 release tab 4:",
+      "4 release f9 6:",
+      "5 release tab 6:",
+      "6 press f9 7: stop_recording recognize post_process_with_instruction history insert",
+      "7 release f9 0:"
+    ],
+    "of": "1 press tab",
+    "to": "away",
+    "stands": false,
+    "because": "wholeBox"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press tab 3: stop_recording recognize start_instruction",
+      "1 release f9 2:",
+      "2 press tab 5: stop_recording recognize start_instruction",
+      "2 press f9 7: stop_recording recognize history insert",
+      "3 release tab 4:",
+      "4 release f9 6:",
+      "5 release tab 6:",
+      "6 press f9 7: stop_recording recognize post_process_with_instruction history insert",
+      "7 release f9 0:"
+    ],
+    "of": "2 press tab",
+    "to": "away",
+    "stands": false,
+    "because": "wholeBox"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 press tab 3: stop_recording recognize start_instruction",
+      "1 release f9 2:",
+      "2 press tab 5: stop_recording recognize start_instruction",
+      "2 press f9 7: stop_recording recognize history insert",
+      "3 release tab 4:",
+      "4 release f9 6:",
+      "5 release tab 6:",
+      "6 press f9 7: stop_recording recognize post_process_with_instruction history insert",
+      "7 release f9 0:"
+    ],
+    "of": "2 press tab",
+    "to": "release",
+    "stands": false,
+    "because": "noInstructionKey"
+  },
+  {
+    "ways": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "2 press f8 4: discard_recording start_recording",
+      "3 release f9 0:",
+      "4 release f8 2:"
+    ],
+    "of": "2 press f8",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f9 1: start_recording",
+      "1 release f9 2:",
+      "2 press f9 3: stop_recording recognize history insert",
+      "2 press f8 4: discard_recording",
+      "3 release f9 0:",
+      "4 release f8 0:"
+    ]
   }
 ]
