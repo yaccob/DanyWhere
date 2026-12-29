@@ -252,6 +252,40 @@ fn nobody_comes(workflow: &Workflow) -> BTreeSet<u32> {
     &circles - &come_to
 }
 
+/// The entries of the file beside those `changed`, as they stand in it: those
+/// that came, went and lead to another state by number, all of them.
+#[derive(Default, Clone, Debug)]
+struct Moved {
+    came: Vec<String>,
+    went: Vec<String>,
+    led: Vec<String>,
+}
+
+impl Moved {
+    fn between(before: &Workflow, after: &Workflow, changed: &BTreeSet<String>) -> Self {
+        let of = |workflow: &Workflow| -> BTreeMap<String, u32> {
+            let others = workflow
+                .exits
+                .iter()
+                .filter(|exit| !changed.contains(&exit.id));
+            others.map(|exit| (exit.id.clone(), exit.to)).collect()
+        };
+        let (was, is) = (of(before), of(after));
+        let only_in = |some: &BTreeMap<String, u32>, others: &BTreeMap<String, u32>| {
+            let only = some.keys().filter(|id| !others.contains_key(*id));
+            only.cloned().collect::<Vec<_>>()
+        };
+        let led = was
+            .iter()
+            .filter(|(id, to)| is.get(*id).is_some_and(|now| now != *to));
+        Self {
+            came: only_in(&is, &was),
+            went: only_in(&was, &is),
+            led: led.map(|(id, _)| id.clone()).collect(),
+        }
+    }
+}
+
 /// What a change came to at another box than its own.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 enum Beside {
@@ -331,7 +365,7 @@ enum Outcome {
     Refused(String),
     /// The lists can say it, whose workflow numbers its boxes itself.
     ByTheLists,
-    Stored(Vec<Beside>, played::Ways, played::Dictations),
+    Stored(Vec<Beside>, played::Ways, played::Dictations, Moved),
 }
 
 /// Makes `edit` at box `exit` of layer `id`, or says what went wrong.
@@ -394,6 +428,7 @@ fn made_at(
         played::apart(before, &after, &changed).map_err(|why| format!("PLAYED: {why}"))?
     };
     let changed: BTreeSet<String> = gone.iter().cloned().chain([exit.to_string()]).collect();
+    let moved = Moved::between(before, &after, &changed);
     let dictations = played::dictations_alike(before, &after, &changed);
     let dictations = dictations.map_err(|why| format!("DICTATION: {why}"))?;
     let now = is.get(exit);
@@ -432,7 +467,7 @@ fn made_at(
     }
     known.sort();
     known.dedup();
-    Ok(Outcome::Stored(known, played, dictations))
+    Ok(Outcome::Stored(known, played, dictations, moved))
 }
 
 /// What came of the changes gone through.
@@ -445,9 +480,36 @@ struct Tally {
     wrong: Vec<String>,
     ways: played::Ways,
     dictations: played::Dictations,
+    /// How many entries beside the changed box came, went and lead elsewhere,
+    /// and how many changes did each.
+    moved: [(usize, usize); 3],
+    /// Those changes, each with the entries.
+    told: Vec<String>,
 }
 
 impl Tally {
+    fn moves(&mut self, at: &str, moved: &Moved) {
+        let columns = [&moved.came, &moved.went, &moved.led].map(Vec::len);
+        for (all, count) in self.moved.iter_mut().zip(columns) {
+            all.0 += count;
+            all.1 += usize::from(count > 0);
+        }
+        if columns != [0; 3] {
+            self.told.push(format!("{at}: {moved:?}"));
+        }
+    }
+
+    /// No entry of the file beside the changed box came, went or leads
+    /// elsewhere.
+    fn moves_none_beside(&self) {
+        let [came, went, led] = self.moved;
+        println!("beside the changed box, (entries, changes): came {came:?}, went {went:?}, led elsewhere {led:?}");
+        for one in &self.told {
+            println!("MOVED {one}");
+        }
+        assert_eq!(self.moved, [(0, 0); 3], "came, went, led elsewhere");
+    }
+
     fn played(&mut self, more: played::Ways, dictations: played::Dictations) {
         self.dictations.to_rest += dictations.to_rest;
         self.dictations.changed += dictations.changed;
@@ -456,9 +518,10 @@ impl Tally {
         self.ways.begun += more.begun;
     }
 
-    fn note(&mut self, what: &str, came: Result<Outcome, String>) {
+    fn note(&mut self, at: &str, what: &str, came: Result<Outcome, String>) {
         match came {
-            Ok(Outcome::Stored(beside, played, dictations)) => {
+            Ok(Outcome::Stored(beside, played, dictations, moved)) => {
+                self.moves(at, &moved);
                 self.played(played, dictations);
                 self.made += 1;
                 for one in beside {
@@ -479,6 +542,11 @@ impl Tally {
     fn add(&mut self, other: Self) {
         self.played(other.ways, other.dictations);
         self.made += other.made;
+        for (all, more) in self.moved.iter_mut().zip(other.moved) {
+            all.0 += more.0;
+            all.1 += more.1;
+        }
+        self.told.extend(other.told);
         self.by_the_lists += other.by_the_lists;
         for (what, count) in other.refused {
             *self.refused.entry(what).or_default() += count;
@@ -499,6 +567,12 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
     for (name, settings, id) in all_settings() {
         let its = boxes(&settings, &id);
         entries += its.1.len();
+        let (all_told, to_rest) = played::count_dictations(&its.0);
+        println!("{name}: {all_told} ordinary dictations, {to_rest} to rest");
+        assert!(
+            to_rest * 2 > all_told,
+            "{name}: few ordinary dictations end at rest"
+        );
         assert_eq!(
             nobody_comes(&its.0),
             BTreeSet::new(),
@@ -521,6 +595,7 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
             for (exit, what, edit) in every.iter().skip(thread).step_by(threads) {
                 let came = made_at(&settings, &id, &its, &exit.id, edit);
                 tally.note(
+                    &format!("{name}, {what} at {}", exit.id),
                     what,
                     came.map_err(|why| format!("{name}, {} {what}: {why}", exit.id)),
                 );
@@ -569,12 +644,16 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
 
 #[test]
 fn what_a_box_does_changes_for_it_alone_and_runs() {
-    assert!(go_through(|_, exit| changes_of_steps(exit)).made > 0);
+    let tally = go_through(|_, exit| changes_of_steps(exit));
+    assert!(tally.made > 0);
+    tally.moves_none_beside();
 }
 
 #[test]
 fn where_a_box_leads_its_key_and_its_going_leave_the_others_as_they_are() {
-    assert!(go_through(other_changes).made > 0);
+    let tally = go_through(other_changes);
+    assert!(tally.made > 0);
+    tally.moves_none_beside();
 }
 
 /// A command from outside ends a recording by an entry of the lists it shares
