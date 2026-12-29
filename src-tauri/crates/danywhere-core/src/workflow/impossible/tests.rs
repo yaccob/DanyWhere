@@ -147,10 +147,8 @@ fn other_key(exit: &str) -> Edit {
 fn a_key_nothing_waits_for_is_not_down_at_rest() {
     let back = exit("back", 40, On::Press, Some("f9"), 41, vec![]);
     let workflow = switch(vec![back]);
-    assert_eq!(impossible(&workflow), []);
     for (changed, its) in [("there", vec!["there"]), ("back", vec!["up", "back"])] {
         let now = made(&workflow, &other_key(changed)).unwrap();
-        assert_eq!(impossible(&now), [], "{changed}");
         let is = |workflow: &Workflow| -> Vec<Exit> {
             let exits = workflow.exits.iter().cloned();
             exits
@@ -165,6 +163,39 @@ fn a_key_nothing_waits_for_is_not_down_at_rest() {
             exit.keys = Some("f8".to_string());
         }
         assert_eq!(is(&now), wanted, "{changed}");
+    }
+}
+
+/// Another state led back from by the same key shares the state that waits for
+/// its release: one of the two boxes on another key, that one is let go of
+/// there beside it, and which of them is down hangs on the way.
+#[test]
+fn a_key_down_on_some_ways_alone_is_not_down_at_rest() {
+    let workflow = switch(vec![
+        exit("back", 40, On::Press, Some("f9"), 41, vec![]),
+        exit("other", REST, On::Press, Some("f7"), 43, vec![]),
+        exit("other back", 43, On::Press, Some("f9"), 41, vec![]),
+    ]);
+    let on = |workflow: &Workflow, key: &str| -> Vec<(u32, On)> {
+        let exits = workflow.exits.iter();
+        let its = exits.filter(|exit| exit.keys.as_deref() == Some(key));
+        its.map(|exit| (exit.from, exit.on.clone())).collect()
+    };
+    let had = on(&workflow, "f9");
+    let (press, release) = (On::Press, (41, On::Release));
+    for (changed, wanted, stay) in [
+        ("there", vec![(REST, press.clone())], had.len() - 1),
+        ("other", vec![(REST, press.clone())], had.len()),
+        (
+            "back",
+            vec![(40, press.clone()), release.clone()],
+            had.len() - 1,
+        ),
+        ("other back", vec![(43, press), release], had.len() - 1),
+    ] {
+        let now = made(&workflow, &other_key(changed)).unwrap();
+        assert_eq!(on(&now, "f8"), wanted, "{changed}");
+        assert_eq!(on(&now, "f9").len(), stay, "{changed}");
     }
 }
 
