@@ -16,7 +16,7 @@ import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
-import { Unfit } from "./OtherTarget";
+import { AskedFirst, Unfit, useAskedFirst } from "./OtherTarget";
 import {
   eventsForNew,
   isBothHalves,
@@ -51,7 +51,8 @@ export interface Releasing {
  * another, and "Add" goes once key, event and target are chosen (user,
  * 2026-12-29). A key that is up is tapped, which makes its press and its
  * release at once, or pressed down, for one that does something else while it
- * is held. A new state is empty but for its name.
+ * is held. A new state is empty but for its name. Where another box would go
+ * with the new one, "Add" asks first and names it (`useAskedFirst`).
  * Where it leads stands with "Add" and stays in sight with it (`FormFoot`).
  * What is chosen and not added stays at the state until it is added or
  * cancelled (`newExitDrafts.ts`).
@@ -153,6 +154,13 @@ export const StateExitField: React.FC<
     });
   };
 
+  const { asked, change, cancel } = useAskedFirst(
+    scope,
+    editing,
+    addable ? edit : null,
+    () => void add(),
+  );
+
   const toBox = (exit: string) => {
     const box = drawn.boxes.find(({ exits }) => exits.includes(exit));
     return box && (() => onOpen({ kind: "box", k: box.k }));
@@ -230,12 +238,22 @@ export const StateExitField: React.FC<
               {refused}
             </p>
           )}
+          {asked && (
+            <AskedFirst
+              {...{ editing, drawn, scope, os, edit }}
+              does={t("settings.workflow.edit.addConfirm")}
+              onDo={() => void add()}
+              onCancel={cancel}
+            />
+          )}
         </>
       }
     >
-      <Button size="sm" disabled={!addable} onClick={() => void add()}>
-        {t("settings.workflow.edit.addConfirm")}
-      </Button>
+      {!asked && (
+        <Button size="sm" disabled={!addable} onClick={() => void change()}>
+          {t("settings.workflow.edit.addConfirm")}
+        </Button>
+      )}
       <Button
         variant="secondary"
         size="sm"

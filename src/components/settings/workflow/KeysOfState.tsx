@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { Scope } from "@/lib/profileScope";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import {
@@ -14,6 +15,7 @@ import { drawnName } from "./circleNames";
 import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
 import { keyWayOf, type KeyWay } from "./landing";
+import { AskedFirst, useAskedFirst } from "./OtherTarget";
 import { boxesFrom, circleNumbered } from "./pictureWalk";
 import { asDrawn, phaseOf, stepsOf } from "./stepsOfExit";
 import { actionsInWords, exitEvent, wayDoes, wayEvent } from "./wayWords";
@@ -28,6 +30,7 @@ interface Props {
   circle: DrawnCircle;
   drawn: Drawn;
   editing: WorkflowEditing;
+  scope: Scope;
   os: OSType;
   prompts: { id: string; name: string }[];
   valueWords?: ValueWords;
@@ -56,12 +59,13 @@ const notDrawn = (
  * state after it, and where more can happen while it is down, the way to that
  * state stands in its place. Moments without an action have no line. Keys
  * that are stored but have no box in the picture stand here too, with their
- * removal, which no box offers.
+ * removal, which no box offers and which names first what goes with it.
  */
 export const KeysOfState: React.FC<Props> = ({
   circle,
   drawn,
   editing,
+  scope,
   os,
   prompts,
   valueWords,
@@ -96,6 +100,7 @@ export const KeysOfState: React.FC<Props> = ({
             circle={circle}
             drawn={drawn}
             editing={editing}
+            scope={scope}
             os={os}
             prompts={prompts}
             valueWords={valueWords}
@@ -168,6 +173,7 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
   circle,
   drawn,
   editing,
+  scope,
   os,
   prompts,
   valueWords,
@@ -176,6 +182,10 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
 }) => {
   const { t } = useTranslation();
   const event = exitEvent(exit, os, t);
+  const edit = removal([exit.id]);
+  const onDo = (edit: WorkflowEdit) => void onEdit(edit);
+  const { asked, change, cancel } = useAskedFirst(scope, editing, edit, onDo);
+  const does = t("settings.workflow.box.removeStep", { step: event });
   const actions = actionsOfSteps(
     stepsOf(exit).map(asDrawn),
     phaseOf(exit),
@@ -203,14 +213,23 @@ const UnseenRow: React.FC<Props & { exit: EditableExit }> = ({
         onOpen={onOpen}
       />
       <p className="px-2 py-0.5 text-ink-2">{t(`${K}.notDrawn`)}</p>
-      <Button
-        variant="secondary"
-        size="sm"
-        className="mx-2 my-0.5"
-        onClick={() => void onEdit(removal([exit.id]))}
-      >
-        {t("settings.workflow.box.removeStep", { step: event })}
-      </Button>
+      {asked ? (
+        <div className="px-2">
+          <AskedFirst
+            {...{ editing, drawn, scope, os, does, edit, onDo }}
+            onCancel={cancel}
+          />
+        </div>
+      ) : (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="mx-2 my-0.5"
+          onClick={() => void change()}
+        >
+          {does}
+        </Button>
+      )}
     </li>
   );
 };

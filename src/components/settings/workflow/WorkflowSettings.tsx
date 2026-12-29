@@ -600,6 +600,7 @@ export const WorkflowSettings: React.FC = () => {
     drawn,
     view: inPicture?.view,
     editing: inPicture?.editing,
+    scope,
     os,
     takes,
     stand,
