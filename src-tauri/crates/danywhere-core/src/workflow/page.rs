@@ -527,6 +527,40 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
     Ok(())
 }
 
+/// [`undo_template`], and what makes the change again right after it: the
+/// same that takes the undo back, as [`undo_template`] reads it. `None`
+/// where that wouldn't bring every layer to exactly where the undo found it,
+/// so that a "Redo" is all of the change or isn't there.
+pub fn take_back(
+    settings: &mut AppSettings,
+    undo: &Value,
+    platform: KeyPlatform,
+) -> Result<Option<Value>, String> {
+    let before = settings.clone();
+    undo_template(settings, undo)?;
+    let after = since::settled(&before, settings, platform);
+    let layers = match undo {
+        Value::Array(each) => each.iter().collect(),
+        one => vec![one],
+    };
+    let again = layers.into_iter().map(|undone| {
+        let id = undone.get("layer")?.as_str()?;
+        since::back_to(&before, &after, id)
+    });
+    let Some(again) = again.collect::<Option<Vec<_>>>().map(Value::Array) else {
+        return Ok(None);
+    };
+    let mut tried = after.clone();
+    let done = undo_template(&mut tried, &again);
+    let same = done.is_ok() && since::same_values(&before, &tried, &after, platform);
+    Ok(same.then_some(again))
+}
+
+/// Why [`undo_template`] wouldn't take `undo` now; nothing is changed.
+pub fn undo_refusal(settings: &AppSettings, undo: &Value) -> Option<String> {
+    undo_template(&mut settings.clone(), undo).err()
+}
+
 mod foreseen;
 mod left_picture;
 pub mod previous;

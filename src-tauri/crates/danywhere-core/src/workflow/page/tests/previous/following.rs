@@ -487,6 +487,7 @@ mod given_back;
 mod imported_beside;
 mod imported_between;
 mod keys_taken_back;
+mod made_again;
 mod sequences;
 mod three_profiles;
 mod undo_after_choice;

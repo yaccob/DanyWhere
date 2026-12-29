@@ -100,6 +100,7 @@ describe("the buttons above the diagram", () => {
     const buttons = [...row.querySelectorAll("button")];
     expect(buttons.map((button) => button.textContent)).toEqual([
       "Undo",
+      "Redo",
       "Template …",
       "Defaults …",
       "Post-Process: On Request …",

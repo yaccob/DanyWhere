@@ -36,7 +36,7 @@ Use **Smaller**, **Larger** and **Fit Width** above the diagram to change its si
 
 ## What else the page shows
 
-**Above the diagram** stand the buttons for the whole workflow: **Undo**, **Template …**, **Defaults …**, **Post-Process: On Request …**, which names your choice, and **Find**. Each of the last four opens a window over the page; close it with its cross, with <kbd>Esc</kbd> or with a click beside it. What you typed in it is saved.
+**Above the diagram** stand the buttons for the whole workflow: **Undo**, **Redo**, **Template …**, **Defaults …**, **Post-Process: On Request …**, which names your choice, and **Find**. Each of the last four opens a window over the page; close it with its cross, with <kbd>Esc</kbd> or with a click beside it. What you typed in it is saved.
 
 **In the corner** of the diagram stands the key that cancels a recording, where there is one, such as **esc: cancel**. The diagram draws no box for it.
 
@@ -133,7 +133,7 @@ A **new state** in which no key is down gets its way back along with it: a tap o
 
 Take away the action that finishes a recording, and the others go with it, since there is no text without it; the recording then runs on. The page refuses a change that would have a key do two things in one state. A **post-process** action has a **Prompt**: **Default** post-processes with the prompts of the defaults, or you choose one prompt of your library for this end. A box that ends a recording has a **Name** under **More**; History shows it, and without one the box is named by its key.
 
-**Undo** above the diagram, or <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux), takes your changes back one by one, as long as you stay on the page. If you were on another page, the diagram is still where you were. After another choice under **Post Processing**, Undo takes back that choice first and then what you changed before it. As long as your workflow says no more than the lists of your keys, such a choice has no Undo, and then neither has what you changed before it. **Starting Picture**, under **Template …**, goes back to the beginning:
+**Undo** above the diagram, or <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux), takes your changes back one by one, until you quit DanyWhere: you may go to another page, to another profile or close the window meanwhile. The Defaults and each profile have their own steps, up to 100. If the workflow was changed elsewhere since, such as in the lists of your shortcuts, Undo stops there and leaves that change alone; the button is grey then, and a click on it says why. **Redo** next to it, or <kbd>⇧⌘Z</kbd> (<kbd>Ctrl+Y</kbd> or <kbd>Ctrl+Shift+Z</kbd>), makes again what you took back last, until you change something new. Both say above the diagram which box or key it was. If you were on another page, the diagram is still where you were. After another choice under **Post Processing**, Undo takes back that choice first and then what you changed before it. As long as your workflow says no more than the lists of your keys, such a choice has no Undo, and then neither has what you changed before it. **Starting Picture**, under **Template …**, goes back to the beginning:
 
 - In the **Defaults**, it brings back the factory's workflow, after a question. The Defaults' start, hold, end and instruction shortcuts go back to the factory's too.
 - In a **profile**, it brings back the Defaults' workflow. Where the profile has a workflow or shortcuts of its own, or has switched some shortcuts off, it asks first.
@@ -203,6 +203,7 @@ Everything in the diagram works without a mouse. Press <kbd>Tab</kbd> until the 
 | <kbd>N</kbd> | opens the field for a new box from the same state |
 | <kbd>⌫</kbd> or <kbd>Delete</kbd> | takes the box away, without a question |
 | <kbd>⌘Z</kbd> (<kbd>Ctrl+Z</kbd> on Windows and Linux) | takes the last change back |
+| <kbd>⇧⌘Z</kbd> (<kbd>Ctrl+Y</kbd> or <kbd>Ctrl+Shift+Z</kbd> on Windows and Linux) | makes the change taken back last again |
 | <kbd>F</kbd> | opens [Find](#find-a-box); with <kbd>⌘</kbd> or <kbd>Ctrl</kbd> it stays the search in History |
 | <kbd>Esc</kbd> | closes the field and leads back to the box |
 | <kbd>Shift</kbd> and an arrow | moves the diagram |

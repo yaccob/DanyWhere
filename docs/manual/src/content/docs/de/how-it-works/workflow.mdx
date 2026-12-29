@@ -36,7 +36,7 @@ Mit **Kleiner**, **Größer** und **Auf Breite** über dem Diagramm änderst du 
 
 ## Was die Seite außerdem zeigt
 
-**Über dem Diagramm** stehen die Knöpfe für den ganzen Workflow: **Rückgängig**, **Vorlage …**, **Vorgaben …**, **Nachbearbeiten: Auf Wunsch …**, der deine Wahl nennt, und **Finden**. Jeder der letzten vier öffnet ein Fenster über der Seite; du schließt es mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick daneben. Was du darin getippt hast, wird gespeichert.
+**Über dem Diagramm** stehen die Knöpfe für den ganzen Workflow: **Rückgängig**, **Wiederholen**, **Vorlage …**, **Vorgaben …**, **Nachbearbeiten: Auf Wunsch …**, der deine Wahl nennt, und **Finden**. Jeder der letzten vier öffnet ein Fenster über der Seite; du schließt es mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick daneben. Was du darin getippt hast, wird gespeichert.
 
 **In der Ecke** des Diagramms steht die Taste, die eine Aufnahme abbricht, wo es eine gibt, etwa **esc: abbrechen**. Einen Kasten zeichnet das Diagramm für sie nicht.
 
@@ -133,7 +133,7 @@ Mit **Befehlen von außen** steuert ein anderes Programm oder ein Skript DanyWhe
 
 Nimmst du die Aktion weg, die eine Aufnahme abschließt, gehen die anderen mit, denn ohne sie gibt es keinen Text; die Aufnahme läuft dann weiter. Die Seite lehnt eine Änderung ab, nach der eine Taste in einem Zustand zwei Dinge täte. Eine Aktion **nachbearbeiten** hat einen **Prompt**: **Vorgabe** bearbeitet mit den Prompts der Vorgaben nach, oder du wählst für dieses Ende einen Prompt aus deiner Bibliothek. Ein Kasten, der eine Aufnahme beendet, hat unter **Mehr** einen **Namen**; der Verlauf zeigt ihn, und ohne Namen heißt der Kasten nach seiner Taste.
 
-**Rückgängig** über dem Diagramm oder <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) nimmt deine Änderungen eine nach der anderen zurück, solange du auf der Seite bleibst. Warst du auf einer anderen Seite, steht das Diagramm noch, wo du warst. Triffst du unter **Nachbearbeitung** eine andere Wahl, nimmt Rückgängig zuerst diese Wahl zurück und dann, was du davor geändert hast. Solange dein Workflow nicht mehr sagt als die Listen deiner Tasten, lässt sich so eine Wahl nicht zurücknehmen, und dann auch nicht, was du davor geändert hast. **Ausgangsbild**, unter **Vorlage …**, geht zum Anfang zurück:
+**Rückgängig** über dem Diagramm oder <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) nimmt deine Änderungen eine nach der anderen zurück, bis du DanyWhere beendest: Du kannst zwischendurch auf eine andere Seite oder zu einem anderen Profil gehen oder das Fenster schließen. Die Grundeinstellungen und jedes Profil haben ihre eigenen Schritte, bis zu 100. Wurde der Workflow inzwischen an anderer Stelle geändert, etwa in den Listen deiner Tasten, hört Rückgängig dort auf und lässt diese Änderung stehen; der Knopf ist dann grau, und ein Klick darauf sagt, warum. **Wiederholen** daneben oder <kbd>⇧⌘Z</kbd> (<kbd>Strg+Y</kbd> oder <kbd>Strg+Umschalt+Z</kbd>) stellt wieder her, was du zuletzt zurückgenommen hast, bis du etwas Neues änderst. Beide sagen über dem Diagramm, welcher Kasten oder welche Taste es war. Warst du auf einer anderen Seite, steht das Diagramm noch, wo du warst. Triffst du unter **Nachbearbeitung** eine andere Wahl, nimmt Rückgängig zuerst diese Wahl zurück und dann, was du davor geändert hast. Solange dein Workflow nicht mehr sagt als die Listen deiner Tasten, lässt sich so eine Wahl nicht zurücknehmen, und dann auch nicht, was du davor geändert hast. **Ausgangsbild**, unter **Vorlage …**, geht zum Anfang zurück:
 
 - In den **Grundeinstellungen** bringt es nach einer Rückfrage den Workflow der Werkseinstellung zurück. Auch die Start-, Halte-, End- und Anweisungstasten der Grundeinstellungen gehen auf die der Werkseinstellung zurück.
 - In einem **Profil** bringt es den Workflow der Grundeinstellungen zurück. Hat das Profil einen eigenen Workflow oder eigene Tasten oder welche ausgeschaltet, fragt es vorher.
@@ -203,6 +203,7 @@ Im Diagramm geht alles auch ohne Maus. Drück <kbd>Tab</kbd>, bis das Diagramm e
 | <kbd>N</kbd> | öffnet das Feld für einen neuen Kasten am selben Zustand |
 | <kbd>⌫</kbd> oder <kbd>Entf</kbd> | löscht den Kasten, ohne zu fragen |
 | <kbd>⌘Z</kbd> (<kbd>Strg+Z</kbd> unter Windows und Linux) | nimmt die letzte Änderung zurück |
+| <kbd>⇧⌘Z</kbd> (<kbd>Strg+Y</kbd> oder <kbd>Strg+Umschalt+Z</kbd> unter Windows und Linux) | stellt die zuletzt zurückgenommene Änderung wieder her |
 | <kbd>F</kbd> | öffnet [Finden](#einen-kasten-finden); mit <kbd>⌘</kbd> oder <kbd>Strg</kbd> bleibt es die Suche im Verlauf |
 | <kbd>Esc</kbd> | schließt das Feld und führt zurück zum Kasten |
 | <kbd>Umschalt</kbd> und eine Pfeiltaste | verschiebt das Diagramm |

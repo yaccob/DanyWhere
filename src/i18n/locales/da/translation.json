@@ -3713,6 +3713,20 @@
           "title": "Skift også i disse profiler?",
           "ask": "Disse profiler har deres egen arbejdsgang, men får også den nye tast:"
         }
+      },
+      "undo": {
+        "none": "Der er intet at fortryde.",
+        "changed": "Fortryd stopper her, fordi noget siden er blevet ændret et andet sted, f.eks. genvejene, en profil eller “{{mode}}”.",
+        "startedOver": "Fortryd går ikke længere tilbage end startbilledet.",
+        "seePrevious": "“{{previous}}” under “{{template}}” viser, hvad der kan hentes tilbage.",
+        "undone": "Fortrudt: {{what}}."
+      },
+      "redo": {
+        "button": "Gentag",
+        "none": "Der er intet at gentage.",
+        "changed": "Noget er siden blevet ændret et andet sted, så der er ikke længere noget at gentage.",
+        "redone": "Gentaget.",
+        "redoneWhat": "Gentaget: {{what}}."
       }
     }
   },

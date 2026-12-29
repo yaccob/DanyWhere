@@ -3713,6 +3713,20 @@
           "title": "¿Cambiar también en estos perfiles?",
           "ask": "Estos perfiles tienen un flujo de trabajo propio, pero también reciben la nueva tecla:"
         }
+      },
+      "undo": {
+        "none": "No hay nada que deshacer.",
+        "changed": "Deshacer termina aquí, porque desde entonces se cambió algo en otro lugar, por ejemplo los atajos, un perfil o «{{mode}}».",
+        "startedOver": "Deshacer no va más atrás de la imagen inicial.",
+        "seePrevious": "«{{previous}}», en «{{template}}», muestra lo que se puede recuperar.",
+        "undone": "Deshecho: {{what}}."
+      },
+      "redo": {
+        "button": "Rehacer",
+        "none": "No hay nada que rehacer.",
+        "changed": "Desde entonces se cambió algo en otro lugar, así que ya no queda nada que rehacer.",
+        "redone": "Rehecho.",
+        "redoneWhat": "Rehecho: {{what}}."
       }
     }
   },

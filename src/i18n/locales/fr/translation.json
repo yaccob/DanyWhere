@@ -3713,6 +3713,20 @@
           "title": "Changer aussi dans ces profils ?",
           "ask": "Ces profils ont leur propre flux de travail, mais reçoivent aussi la nouvelle touche :"
         }
+      },
+      "undo": {
+        "none": "Il n'y a rien à annuler.",
+        "changed": "L'annulation s'arrête ici, car quelque chose a été modifié ailleurs depuis, par exemple les raccourcis, un profil ou « {{mode}} ».",
+        "startedOver": "L'annulation ne remonte pas au-delà du schéma de départ.",
+        "seePrevious": "« {{previous}} » sous « {{template}} » montre ce qui peut être rétabli.",
+        "undone": "Annulé : {{what}}."
+      },
+      "redo": {
+        "button": "Rétablir",
+        "none": "Il n'y a rien à rétablir.",
+        "changed": "Quelque chose a été modifié ailleurs depuis, il n'y a donc plus rien à rétablir.",
+        "redone": "Rétabli.",
+        "redoneWhat": "Rétabli : {{what}}."
       }
     }
   },

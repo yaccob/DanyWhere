@@ -90,6 +90,35 @@ pub fn noted_once_stored(
     noted(undo, &once_stored(before, made, platform), id)
 }
 
+/// `next`, `before` with a change in it, as it is once stored.
+pub fn settled(before: &AppSettings, next: &AppSettings, platform: KeyPlatform) -> AppSettings {
+    once_stored(before, next, platform)
+}
+
+/// What brings layer `id` from `after`, which is settled, back to `before`,
+/// as a [`TemplateUndo`] with its note; `None` for a layer that isn't there.
+pub fn back_to(before: &AppSettings, after: &AppSettings, id: &str) -> Option<Value> {
+    let back = TemplateUndo::of(before, id).ok()?.noting(before, after);
+    let back = serde_json::to_value(back).ok()?;
+    Some(noted(back, after, id))
+}
+
+/// Whether `next`, a change of `after`, holds once stored what `before`
+/// does in the defaults and in every profile.
+pub fn same_values(
+    before: &AppSettings,
+    next: &AppSettings,
+    after: &AppSettings,
+    platform: KeyPlatform,
+) -> bool {
+    let next = once_stored(after, next, platform);
+    let layers = |settings: &AppSettings| {
+        serde_json::to_value((&settings.default_values, &settings.profiles)).ok()
+    };
+    let (is, was) = (layers(&next), layers(before));
+    is.is_some() && is == was
+}
+
 /// Whether what `undo` writes over in layer `id` still stands as the change
 /// left it; one that notes nothing is turned down, and one of a layer that
 /// is gone.

@@ -3713,6 +3713,20 @@
           "title": "Cambiare anche in questi profili?",
           "ask": "Questi profili hanno un proprio flusso di lavoro, ma ricevono anch'essi il nuovo tasto:"
         }
+      },
+      "undo": {
+        "none": "Non c'è nulla da annullare.",
+        "changed": "Annulla si ferma qui, perché nel frattempo qualcosa è stato modificato altrove, ad esempio le scorciatoie, un profilo o «{{mode}}».",
+        "startedOver": "Annulla non va oltre il diagramma iniziale.",
+        "seePrevious": "«{{previous}}» in «{{template}}» mostra che cosa si può recuperare.",
+        "undone": "Annullato: {{what}}."
+      },
+      "redo": {
+        "button": "Ripeti",
+        "none": "Non c'è nulla da ripetere.",
+        "changed": "Nel frattempo qualcosa è stato modificato altrove, quindi non c'è più nulla da ripetere.",
+        "redone": "Ripetuto.",
+        "redoneWhat": "Ripetuto: {{what}}."
       }
     }
   },

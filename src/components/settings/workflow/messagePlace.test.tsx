@@ -263,12 +263,15 @@ describe("a form that waits for “Add”", () => {
     await press(screen.getByRole("button", { name: "Undo" }));
     await settle();
     // What is begun stays, and "Undone." below it would be read as its own.
-    expect([inField(), above()]).toEqual([null, "Undone."]);
+    expect([inField(), above()]).toEqual([null, "Undone: state 2 · Off."]);
     await askedForEnd();
     await press(screen.getByRole("button", { name: "Undo" }));
     await settle();
     expect(title()).not.toBe(null);
-    expect([inField(), above()]).toEqual([null, "Undone."]);
+    expect([inField(), above()]).toEqual([
+      null,
+      "Undone: “tap Space” in state 4 · Held.",
+    ]);
   });
 
   test("says itself why it wasn't added, and that goes once another one is begun", async () => {

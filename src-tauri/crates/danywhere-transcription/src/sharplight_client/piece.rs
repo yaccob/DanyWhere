@@ -54,7 +54,9 @@ impl Piece {
     /// between said at once that the piece isn't taken: a token the sign-in
     /// doesn't give or the server refuses (401, 403; a sign-in's after its
     /// renewal), a server busy again after the wait (429, 503), a page of
-    /// something in between.
+    /// something in between. A server that said it is busy and leaves the
+    /// piece sent once more without an answer is busy too: that is the last
+    /// it said.
     pub(super) async fn send(
         &self,
         http: &reqwest::Client,
@@ -114,6 +116,8 @@ impl Piece {
                 }
                 Ok(response) => {
                     unsent.store(false, Ordering::SeqCst);
+                    // This answer counts, not an earlier one.
+                    *refused.lock().unwrap_or_else(PoisonError::into_inner) = None;
                     response
                 }
             };
@@ -125,6 +129,7 @@ impl Piece {
             let busy = answered == Answered::Busy;
             if busy && !asked_again {
                 asked_again = true;
+                refuse(ServerDown::Busy);
                 let seconds = response
                     .headers()
                     .get(reqwest::header::RETRY_AFTER)

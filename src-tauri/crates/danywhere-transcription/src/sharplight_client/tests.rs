@@ -1671,6 +1671,33 @@ fn whoever_stops_waiting_for_a_task_on_the_link_ends_it() {
     until("the task has ended", || ended.load(Ordering::SeqCst));
 }
 
+/// Escape while the piece waits to be sent once more to a busy server: the
+/// person ended it, so nothing says that the server refused it, and the
+/// link doesn't ask for it.
+#[test]
+fn escape_during_the_wait_for_a_busy_server_keeps_no_reason() {
+    let stub = Stub::start();
+    let (client, runs) = runs_at(
+        &stub,
+        vec![Answer::json(429, "{}").with_header("Retry-After", "3600")],
+    );
+    let run = {
+        let runs = runs.clone();
+        std::thread::spawn(move || runs.run(&[0.0; 160], &RunRequest::default(), LONG_LIMIT))
+    };
+    until("the piece is at the server", || {
+        !stub.seen_at("/v1/audio/transcriptions").is_empty()
+    });
+    // The answer is read a moment after the stub saw the piece.
+    std::thread::sleep(Duration::from_millis(200));
+
+    runs.cancel();
+
+    assert_eq!(run.join().unwrap(), Err(RunError::Cancelled));
+    assert_eq!(client.refused_piece(), None);
+    assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
+}
+
 /// A piece nothing else runs that something refused waits for the link's
 /// ask, so the dictation's end names why: Escape ends that wait at once,
 /// also where the ask hangs.

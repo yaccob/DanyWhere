@@ -521,8 +521,9 @@ fn with_files(state: State) {
     assert_eq!(
         raised.last(),
         Some(&reason),
-        "{}: the notice's reason, of {raised:?}",
-        state.name
+        "{}: the notice's reason, of {raised:?}; pieces at the server: {}",
+        state.name,
+        rig.stub().seen_at("/v1/audio/transcriptions").len()
     );
     // The line follows the link, whose ask after a failed piece may still
     // be under way when the text is there. Where only the pieces were
@@ -808,6 +809,130 @@ fn state_4_a_server_busy_with_pieces_alone_says_busy() {
             .pieces(vec![answer])
             .pieces_alone()
         });
+    }
+}
+
+/// What the server's model list does once the dictation's piece was
+/// refused, although the server runs: no answer at all, a front that has
+/// lost it, and none within the limit.
+fn no_list_any_more() -> [(&'static str, Answer); 3] {
+    [
+        ("the list's connection ends", Answer::hang_up()),
+        ("the list answers 502", Answer::json(502, "{}")),
+        (
+            "the list never answers",
+            Answer::json(200, MODELS).after(Duration::from_secs(600)),
+        ),
+    ]
+}
+
+/// A dictation whose start's ask found the server answering, whose piece
+/// gets `pieces`, and whose link's ask after it finds `later`: both on a
+/// computer without the model's files and on one with them the person reads
+/// `reason`, while the next dictation's start and the line without the
+/// files follow the link, which doesn't reach the server.
+fn the_piece_says(what: &str, pieces: &[Answer], later: &Answer, reason: ServerNeeded) {
+    let state = || {
+        State::new(
+            "the server is lost after the piece",
+            vec![Answer::json(200, MODELS), later.clone()],
+            reason,
+        )
+        .pieces(pieces.to_vec())
+        .signed_in(Ok("token"), ServerCredential::SignedIn)
+        .unanswered()
+    };
+    let model = id(ULTRA);
+
+    let without = rig(&state(), true);
+    assert!(without.dictate(&model, Speaking::PastTheStartsAsk).is_err());
+    if reason == ServerNeeded::Unreachable {
+        // Nothing but the link's ask can say so, and no dictation waits for
+        // the one after a lost piece.
+        wait_until(|| without.client.last_down().is_some());
+    }
+    assert_eq!(
+        server_dictation::why_not_written(
+            Some(&without.client),
+            ServerCredential::SignedIn,
+            &model
+        ),
+        reason,
+        "{what}: the dictation's end"
+    );
+    assert!(
+        wait_until(|| without.client.last_down() == Some(ServerDown::Unreachable)),
+        "{what}: the link's ask after the piece"
+    );
+    assert_eq!(
+        server_dictation::without_files(Some(&without.client), ServerCredential::SignedIn, &model),
+        Some(Err(ServerNeeded::Unreachable)),
+        "{what}: the next dictation's start"
+    );
+
+    let with = rig(&state(), false);
+    assert_eq!(
+        with.dictate(&model, Speaking::PastTheStartsAsk)
+            .map_err(|error| error.to_string())
+            .as_deref(),
+        Ok(RecordingRuns::TEXT),
+        "{what}: this computer writes the text"
+    );
+    wait_until(|| !with.server_did_not_transcribe().is_empty());
+    assert_eq!(
+        with.server_did_not_transcribe(),
+        vec![Some(reason.id().to_string())],
+        "{what}: the notice's reason"
+    );
+}
+
+/// The server itself refused the piece, and the link's ask right after it
+/// gets no answer: the person reads why the server refused, not that it
+/// wasn't reached.
+#[test]
+fn state_4_a_busy_server_whose_list_fails_after_the_piece_still_says_busy() {
+    for (what, later) in no_list_any_more() {
+        for status in [429, 503] {
+            the_piece_says(
+                &format!("{status}, then {what}"),
+                &[Answer::json(status, BUSY)],
+                &later,
+                ServerNeeded::Busy,
+            );
+        }
+        the_piece_says(
+            &format!("401, then {what}"),
+            &[Answer::json(401, REFUSED)],
+            &later,
+            ServerNeeded::NotUnlocked,
+        );
+    }
+}
+
+/// The server said that it is busy, and the piece sent once more after the
+/// wait gets no answer: busy is the last the server said.
+#[test]
+fn state_4_a_busy_server_that_drops_the_piece_sent_again_still_says_busy() {
+    for (what, later) in no_list_any_more() {
+        the_piece_says(
+            &format!("429, no answer, then {what}"),
+            &[Answer::json(429, BUSY), Answer::hang_up()],
+            &later,
+            ServerNeeded::Busy,
+        );
+    }
+}
+
+/// A piece without any answer stays one that didn't reach the server.
+#[test]
+fn state_5_a_piece_without_an_answer_says_not_reached() {
+    for (what, later) in no_list_any_more() {
+        the_piece_says(
+            &format!("no answer, then {what}"),
+            &[Answer::hang_up()],
+            &later,
+            ServerNeeded::Unreachable,
+        );
     }
 }
 

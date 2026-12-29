@@ -162,7 +162,7 @@ describe("the previous state", () => {
     expect(callsOf("getPreviousWorkflow").length).toBeGreaterThan(1);
     await press(screen.getByRole("button", { name: "Undo" }));
     expect(callsOf("undoWorkflowTemplate")).toEqual([[UNDO]]);
-    expect(message()).toBe("Undone.");
+    expect(message()).toBe("Undone: Previous State.");
   });
 
   test("kept without its time names none", async () => {

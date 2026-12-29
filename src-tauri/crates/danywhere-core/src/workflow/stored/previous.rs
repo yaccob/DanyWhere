@@ -3,7 +3,7 @@
 //!
 //! What `workflows.json` kept before was only a changed workflow the
 //! *lists* replaced ([`super::Earlier`], [`super::settle`]). The page's
-//! undo knows every change, but only as long as the page is open. So each
+//! undo knows every change, but only until DanyWhere quits. So each
 //! stored change that gives a layer another workflow, whoever makes it
 //! ([`note_changes`], called by `settings::store`), keeps the whole state
 //! before it here: the layer's four lists, its post-processing mode, its

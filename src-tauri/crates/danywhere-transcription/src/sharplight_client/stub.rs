@@ -33,9 +33,20 @@ pub struct Answer {
     /// For a WebSocket's handshake: the events to send, each once this many
     /// bytes of audio have come in.
     pub live: Option<Vec<(usize, String)>>,
+    /// The connection ends without a byte of an answer.
+    pub hangs_up: bool,
 }
 
 impl Answer {
+    /// No answer: the request is read, and its connection ends, as with a
+    /// server that sheds load or a connection that is reset.
+    pub fn hang_up() -> Self {
+        Self {
+            hangs_up: true,
+            ..Self::json(0, "")
+        }
+    }
+
     pub fn json(status: u16, body: &str) -> Self {
         Self {
             status,
@@ -43,6 +54,7 @@ impl Answer {
             body: body.as_bytes().to_vec(),
             delay: Duration::ZERO,
             live: None,
+            hangs_up: false,
         }
     }
 
@@ -56,6 +68,7 @@ impl Answer {
                 .to_vec(),
             delay: Duration::ZERO,
             live: None,
+            hangs_up: false,
         }
     }
 
@@ -73,6 +86,7 @@ impl Answer {
                     .map(|(after, event)| (*after, event.to_string()))
                     .collect(),
             ),
+            hangs_up: false,
         }
     }
 
@@ -311,6 +325,9 @@ fn serve(mut stream: TcpStream, own: &str, script: &Mutex<Script>) {
             )
         });
     std::thread::sleep(answer.delay);
+    if answer.hangs_up {
+        return;
+    }
     if let (true, Some(events), Some(key)) = (upgrade, answer.live.clone(), socket_key) {
         live(stream, &key, events, script);
         return;

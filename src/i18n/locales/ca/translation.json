@@ -3713,6 +3713,20 @@
           "title": "Voleu canviar-ho també en aquests perfils?",
           "ask": "Aquests perfils tenen un flux de treball propi, però també rebran la tecla nova:"
         }
+      },
+      "undo": {
+        "none": "No hi ha res a desfer.",
+        "changed": "Desfer s'acaba aquí, perquè des d'aleshores s'ha canviat alguna cosa en un altre lloc, per exemple les dreceres, un perfil o «{{mode}}».",
+        "startedOver": "Desfer no va més enrere de la imatge inicial.",
+        "seePrevious": "«{{previous}}», a «{{template}}», mostra què es pot recuperar.",
+        "undone": "Desfet: {{what}}."
+      },
+      "redo": {
+        "button": "Refés",
+        "none": "No hi ha res a refer.",
+        "changed": "Des d'aleshores s'ha canviat alguna cosa en un altre lloc, per això ja no hi ha res a refer.",
+        "redone": "Refet.",
+        "redoneWhat": "Refet: {{what}}."
       }
     }
   },

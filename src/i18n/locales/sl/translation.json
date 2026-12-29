@@ -3713,6 +3713,20 @@
           "title": "Spremeniti tudi v teh profilih?",
           "ask": "Ti profili imajo svoj potek dela, vendar novo tipko dobijo tudi oni:"
         }
+      },
+      "undo": {
+        "none": "Ničesar ni za razveljaviti.",
+        "changed": "Razveljavitev se tu konča, ker je bilo od takrat nekaj spremenjeno drugje, na primer bližnjice, profil ali »{{mode}}«.",
+        "startedOver": "Razveljavitev ne seže dlje od začetne slike.",
+        "seePrevious": "»{{previous}}« pod »{{template}}« pokaže, kaj je mogoče povrniti.",
+        "undone": "Razveljavljeno: {{what}}."
+      },
+      "redo": {
+        "button": "Uveljavi",
+        "none": "Ničesar ni za ponovno uveljaviti.",
+        "changed": "Od takrat je bilo nekaj spremenjeno drugje, zato ni več ničesar za ponovno uveljaviti.",
+        "redone": "Ponovno uveljavljeno.",
+        "redoneWhat": "Ponovno uveljavljeno: {{what}}."
       }
     }
   },

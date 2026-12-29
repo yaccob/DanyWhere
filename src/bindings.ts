@@ -1318,15 +1318,25 @@ async applyWorkflowTemplate(scope: Scope, template: Template) : Promise<Result<J
 },
 /**
  * DanyWhere: takes a template back as `apply_workflow_template` handed it
- * out (`danywhere_core::workflow::page::undo_template`).
+ * out; gives back what makes it again (`danywhere_core::workflow::page::take_back`),
+ * handed to this command too, `null` where nothing does exactly that.
  */
-async undoWorkflowTemplate(undo: JsonValue) : Promise<Result<null, string>> {
+async undoWorkflowTemplate(undo: JsonValue) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("undo_workflow_template", { undo }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * DanyWhere: why `undo_workflow_template` wouldn't take `undo` now, by the
+ * refusal's code, `None` where it would; nothing is stored
+ * (`danywhere_core::workflow::page::undo_refusal`). Async and on a thread
+ * for blocking work, as `get_workflow_view` is.
+ */
+async checkWorkflowUndo(undo: JsonValue) : Promise<string | null> {
+    return await TAURI_INVOKE("check_workflow_undo", { undo });
 },
 /**
  * DanyWhere: the state the defaults' or a profile's workflow had before

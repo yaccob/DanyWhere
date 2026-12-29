@@ -1052,7 +1052,7 @@ describe("what stands in the field", () => {
     await add("press a key");
     expect(said()).toBe("Saved, for F5 too. There too, ↩ is now pressed.");
     await press(screen.getByRole("button", { name: "Undo" }));
-    expect(said()).toBe("Undone.");
+    expect(said()).toBe("Undone: “tap ⌃ Space” in state 3.");
     // Its key and where it leads are this box's alone.
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
@@ -1351,7 +1351,11 @@ describe("a second change while the first is still being made", () => {
         where === "step" ? "set_steps_of_end" : "set_hold_ms",
         "replace",
       ]);
-      expect(message()).toContain("Undone.");
+      expect(message()).toContain(
+        where === "step"
+          ? "Undone: “tap ⌃ Space” in state 3."
+          : "Undone: Defaults of the Workflow.",
+      );
       await isDrawn();
       expect(input.value).toBe(stood);
       expect(input.isConnected).toBe(true);
@@ -1392,7 +1396,7 @@ describe("a second change while the first is still being made", () => {
     await leave(holdTime());
     expect(message()).toBe(tooSoon);
     await answerAll(answers);
-    expect(message()).toContain(`Undone. ${tooSoon}`);
+    expect(message()).toContain(`Undone: Defaults of the Workflow. ${tooSoon}`);
     await waitFor(() => expect(holdTime().value).toBe("450"));
     expect(view.hold_ms).toBe(450);
   });
@@ -1530,7 +1534,7 @@ describe("the picture stays where it is", () => {
     expect(rounded(onScreen(back.firstElementChild!))).toEqual(at);
     expect(scale().toFixed(5)).toBe(size.toFixed(5));
     expect(isClosed()).toBe(false);
-    expect(message()).toBe("Undone.");
+    expect(message()).toBe("Undone: “tap ⌃ Space” in state 3.");
   });
 
   test("a box the drawer lays elsewhere stays where it is on the screen", async () => {
@@ -1654,15 +1658,15 @@ describe("the picture stays where it is", () => {
     expect(thereToo() === null).toBe(true);
 
     // Each of the two is one step for Undo.
-    for (const [now, then] of [
-      [1, had - 1],
-      [0, had],
-    ]) {
+    for (const [now, then, what] of [
+      [1, had - 1, "⌃ Space → ⌃E"],
+      [0, had, "“tap ⌃ Space” in state 3 → ⌃E"],
+    ] as const) {
       before = drawing();
       await press(screen.getByRole("button", { name: "Undo" }));
       await drawnAgain(before);
       expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([now, then]);
-      expect(message()).toBe("Undone.");
+      expect(message()).toBe(`Undone: ${what}.`);
       expect(thereToo() === null).toBe(true);
     }
   });
@@ -2035,7 +2039,9 @@ describe("undo at the diagram", () => {
         Node.DOCUMENT_POSITION_FOLLOWING) !==
         0,
     ).toBe(true);
-    expect(undo.getAttribute("title")).toBe("Undo (⌘Z)");
+    expect(undo.getAttribute("title")).toBe(
+      "Undo (⌘Z)\nThere is nothing to undo.",
+    );
   });
 
   test("⌘Z on macOS and Ctrl+Z on Windows and Linux do the same", async () => {

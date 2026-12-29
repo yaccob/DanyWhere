@@ -3713,6 +3713,20 @@
           "title": "Ezekben a profilokban is módosítod?",
           "ask": "Ezeknek a profiloknak saját munkafolyamatuk van, de az új billentyűt ezek is megkapják:"
         }
+      },
+      "undo": {
+        "none": "Nincs mit visszavonni.",
+        "changed": "A visszavonás itt véget ér, mert azóta máshol megváltozott valami, például a gyorsbillentyűk, egy profil vagy ez: „{{mode}}”.",
+        "startedOver": "A visszavonás nem megy vissza a kiindulási ábránál korábbra.",
+        "seePrevious": "A(z) „{{previous}}” itt: „{{template}}” megmutatja, mi hozható vissza.",
+        "undone": "Visszavonva: {{what}}."
+      },
+      "redo": {
+        "button": "Újra",
+        "none": "Nincs mit újra végrehajtani.",
+        "changed": "Azóta máshol megváltozott valami, ezért már nincs mit újra végrehajtani.",
+        "redone": "Újra végrehajtva.",
+        "redoneWhat": "Újra végrehajtva: {{what}}."
       }
     }
   },

@@ -3713,6 +3713,20 @@
           "title": "Ubah juga di profil ini?",
           "ask": "Profil ini punya alur kerja sendiri, tetapi juga mendapat tombol baru:"
         }
+      },
+      "undo": {
+        "none": "Tidak ada yang dapat diurungkan.",
+        "changed": "Urungkan berakhir di sini, karena sejak itu ada yang diubah di tempat lain, misalnya pintasan, profil, atau “{{mode}}”.",
+        "startedOver": "Urungkan tidak dapat mundur melewati gambar awal.",
+        "seePrevious": "“{{previous}}” di “{{template}}” menunjukkan apa yang dapat dikembalikan.",
+        "undone": "Diurungkan: {{what}}."
+      },
+      "redo": {
+        "button": "Ulangi",
+        "none": "Tidak ada yang dapat diulangi.",
+        "changed": "Sejak itu ada yang diubah di tempat lain, jadi tidak ada lagi yang dapat diulangi.",
+        "redone": "Diulangi.",
+        "redoneWhat": "Diulangi: {{what}}."
       }
     }
   },

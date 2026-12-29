@@ -3713,6 +3713,20 @@
           "title": "Ändra även i de här profilerna?",
           "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
         }
+      },
+      "undo": {
+        "none": "Det finns inget att ångra.",
+        "changed": "Ångra slutar här, eftersom något har ändrats någon annanstans sedan dess, till exempel kortkommandona, en profil eller ”{{mode}}”.",
+        "startedOver": "Ångra går inte längre tillbaka än startbilden.",
+        "seePrevious": "”{{previous}}” under ”{{template}}” visar vad som kan hämtas tillbaka.",
+        "undone": "Ångrat: {{what}}."
+      },
+      "redo": {
+        "button": "Gör om",
+        "none": "Det finns inget att göra om.",
+        "changed": "Något har ändrats någon annanstans sedan dess, så det finns inget kvar att göra om.",
+        "redone": "Gjort om.",
+        "redoneWhat": "Gjort om: {{what}}."
       }
     }
   },

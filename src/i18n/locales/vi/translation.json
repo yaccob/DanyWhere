@@ -3713,6 +3713,20 @@
           "title": "Đổi cả trong các hồ sơ này?",
           "ask": "Các hồ sơ này có quy trình riêng nhưng cũng nhận phím mới:"
         }
+      },
+      "undo": {
+        "none": "Không có gì để hoàn tác.",
+        "changed": "Hoàn tác dừng ở đây vì từ đó đã có thay đổi ở nơi khác, chẳng hạn phím tắt, một hồ sơ hoặc “{{mode}}”.",
+        "startedOver": "Hoàn tác không quay lại trước sơ đồ ban đầu.",
+        "seePrevious": "“{{previous}}” trong “{{template}}” cho biết những gì có thể khôi phục.",
+        "undone": "Đã hoàn tác: {{what}}."
+      },
+      "redo": {
+        "button": "Làm lại",
+        "none": "Không có gì để làm lại.",
+        "changed": "Từ đó đã có thay đổi ở nơi khác, nên không còn gì để làm lại.",
+        "redone": "Đã làm lại.",
+        "redoneWhat": "Đã làm lại: {{what}}."
       }
     }
   },

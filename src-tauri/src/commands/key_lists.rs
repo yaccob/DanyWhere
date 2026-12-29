@@ -338,15 +338,36 @@ pub fn apply_workflow_template(
 }
 
 /// DanyWhere: takes a template back as `apply_workflow_template` handed it
-/// out (`danywhere_core::workflow::page::undo_template`).
+/// out; gives back what makes it again (`danywhere_core::workflow::page::take_back`),
+/// handed to this command too, `null` where nothing does exactly that.
 #[tauri::command]
 #[specta::specta]
-pub fn undo_workflow_template(app: AppHandle, undo: serde_json::Value) -> Result<(), String> {
+pub fn undo_workflow_template(
+    app: AppHandle,
+    undo: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let mut again = None;
     let (before, after) = update_settings_made(&app, MadeBy::TakenBack, |settings| {
-        danywhere_core::workflow::page::undo_template(settings, &undo)
+        again = danywhere_core::workflow::page::take_back(settings, &undo, system_platform())?;
+        Ok(())
     })?;
     workflow_changed(&app, &before, &after);
-    Ok(())
+    Ok(again.unwrap_or_default())
+}
+
+/// DanyWhere: why `undo_workflow_template` wouldn't take `undo` now, by the
+/// refusal's code, `None` where it would; nothing is stored
+/// (`danywhere_core::workflow::page::undo_refusal`). Async and on a thread
+/// for blocking work, as `get_workflow_view` is.
+#[tauri::command]
+#[specta::specta]
+pub async fn check_workflow_undo(app: AppHandle, undo: serde_json::Value) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = crate::settings_store::get_settings(&app);
+        danywhere_core::workflow::page::undo_refusal(&settings, &undo)
+    })
+    .await
+    .unwrap_or_default()
 }
 
 /// DanyWhere: the state the defaults' or a profile's workflow had before

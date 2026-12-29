@@ -274,20 +274,21 @@ pub fn without_files(
 /// said at the dictation's end: why it can't take the model now
 /// ([`without_files`]), else why it refused the dictation's last piece
 /// ([`ServerLink::refused_piece`]), else `Unknown` (it took the piece and
-/// failed it). Only the dictation the piece belongs to reads that reason;
+/// failed it). A server not reached now that refused the piece before
+/// refused it (`speech_server::why_no_text`). Only the dictation the piece belongs to reads that reason;
 /// the next one's start asks [`without_files`].
 pub fn why_not_written(
     link: Option<&dyn ServerLink>,
     credential: ServerCredential,
     model_id: &str,
 ) -> ServerNeeded {
+    let refused = link
+        .and_then(|link| link.refused_piece())
+        .map(|down| why(Blocked::Down(down), credential));
     match without_files(link, credential, model_id) {
+        Some(Err(ServerNeeded::Unreachable)) => refused.unwrap_or(ServerNeeded::Unreachable),
         Some(Err(reason)) => reason,
-        _ => link
-            .and_then(|link| link.refused_piece())
-            .map_or(ServerNeeded::Unknown, |down| {
-                why(Blocked::Down(down), credential)
-            }),
+        _ => refused.unwrap_or(ServerNeeded::Unknown),
     }
 }
 
@@ -657,6 +658,67 @@ mod tests {
             why_not_written(Some(&link), PastedKey, app_id(ULTRA)),
             ServerNeeded::Busy
         );
+    }
+
+    /// The link's ask after a refused piece may get no answer: the server
+    /// that refused the piece was reached, so its reason is said, and only
+    /// the next dictation's start hears that it isn't reached now.
+    #[test]
+    fn a_server_lost_after_it_refused_the_piece_is_said_to_have_refused_it() {
+        use ServerCredential::*;
+        for (refused, down, reason) in [
+            (
+                Some(ServerDown::Busy),
+                ServerDown::Unreachable,
+                ServerNeeded::Busy,
+            ),
+            (
+                Some(ServerDown::Unauthorized),
+                ServerDown::Unreachable,
+                ServerNeeded::NotUnlocked,
+            ),
+            (
+                Some(ServerDown::Unreachable),
+                ServerDown::Unreachable,
+                ServerNeeded::Unreachable,
+            ),
+            (None, ServerDown::Unreachable, ServerNeeded::Unreachable),
+            // What the server itself answered since is newer.
+            (
+                Some(ServerDown::Busy),
+                ServerDown::Unauthorized,
+                ServerNeeded::NotUnlocked,
+            ),
+            (
+                Some(ServerDown::Unauthorized),
+                ServerDown::Busy,
+                ServerNeeded::Busy,
+            ),
+        ] {
+            let link = FakeLink::default();
+            link.down_for(down);
+            link.piece_refused(refused);
+            let recognition = crate::speech_server::ServerRecognition::new(
+                std::sync::Arc::new(crate::recognition::testing::RecordingRuns::default()),
+                std::sync::Arc::new(link.clone()),
+            )
+            .with_credential(std::sync::Arc::new(|| SignedIn));
+            assert_eq!(
+                why_not_written(Some(&link), SignedIn, app_id(ULTRA)),
+                reason,
+                "{refused:?}, then {down:?}"
+            );
+            assert_eq!(
+                recognition.reason(),
+                reason,
+                "the notice: {refused:?}, then {down:?}"
+            );
+            assert_eq!(
+                without_files(Some(&link), SignedIn, app_id(ULTRA)),
+                Some(Err(why(Blocked::Down(down), SignedIn))),
+                "the next dictation's start: {refused:?}, then {down:?}"
+            );
+        }
     }
 
     /// A sign-in the server's side set up in a way that can't work is no

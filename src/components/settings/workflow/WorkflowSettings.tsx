@@ -57,6 +57,7 @@ import { commandsOf, CommandRows } from "./CommandRows";
 import { Endless, endlessIn } from "./endless";
 import { isStart } from "./circleFacts";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
+import { changeInWords } from "./changeWords";
 import { FieldOpening, useFormWaits } from "./newExitDrafts";
 import { BegunLine } from "./BegunLine";
 import {
@@ -326,6 +327,7 @@ export const WorkflowSettings: React.FC = () => {
   // Where the workflow shown here is, while its keys are the ones that apply.
   const nowHere =
     circleNow?.layer === (isDefaults ? "default" : scope.id) ? circleNow : null;
+  const previous = usePreviousWorkflow(scope, read);
   const {
     message,
     sayWent,
@@ -335,6 +337,10 @@ export const WorkflowSettings: React.FC = () => {
     onFieldEdit,
     undo,
     undoable,
+    undoEnded,
+    redo,
+    redoable,
+    redoEnded,
     exitAdded,
     leaveHalf,
     applyTemplate,
@@ -362,6 +368,9 @@ export const WorkflowSettings: React.FC = () => {
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
     opening,
     elsewhere: !!nowHere && nowHere.circle !== 0,
+    hasPrevious: previous !== null,
+    inWords: (edit) =>
+      changeInWords(edit, { exits: editing?.exits ?? [], drawn, os, t }),
     boxesOf: (ids) => {
       const boxes = (drawn?.boxes ?? []).filter((box) =>
         box.exits.some((id) => ids.includes(id)),
@@ -430,7 +439,6 @@ export const WorkflowSettings: React.FC = () => {
     setAdding(true);
     setReleasing(release);
   };
-  const previous = usePreviousWorkflow(scope, read);
   // What the buttons above the diagram have to open: a workflow this build
   // can't change has no template, only the state before.
   const canStart = !!editing && (editing.editable || previous !== null);
@@ -648,11 +656,11 @@ export const WorkflowSettings: React.FC = () => {
     wasOpen.current = fieldOpen;
     if (closed) keepFocus();
   }, [fieldOpen, keepFocus]);
-  // Undo pressed with nothing left to take back can't be pressed any more, and
+  // Undo or Redo pressed with nothing left can't be pressed any more, and
   // no key is heard on it.
   useLayoutEffect(() => {
-    if (!undoable && document.activeElement?.matches(":disabled")) keepFocus();
-  }, [undoable, keepFocus]);
+    if (document.activeElement?.matches(":disabled")) keepFocus();
+  }, [undoable, redoable, keepFocus]);
   // The workflow is in the state whose field is open, and no key leads out.
   const stuck =
     !!circle &&
@@ -894,10 +902,18 @@ export const WorkflowSettings: React.FC = () => {
           <WorkflowBar
             os={os}
             undoable={editing?.editable ? undoable : null}
+            undoEnded={undoEnded}
+            hasPrevious={previous !== null}
             onUndo={() => {
               // On macOS a press of the mouse gives no button the keys.
               keepFocus();
               void undo();
+            }}
+            redoable={redoable}
+            redoEnded={redoEnded}
+            onRedo={() => {
+              keepFocus();
+              void redo();
             }}
             panels={panels}
             onOpen={(next) => {

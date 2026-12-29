@@ -3713,6 +3713,20 @@
           "title": "Change it in these profiles too?",
           "ask": "These profiles have a workflow of their own, but they get the new key too:"
         }
+      },
+      "undo": {
+        "none": "There is nothing to undo.",
+        "changed": "Undo ends here, because something was changed elsewhere since, such as the shortcuts, a profile or “{{mode}}”.",
+        "startedOver": "Undo doesn't go back past the starting picture.",
+        "seePrevious": "“{{previous}}” under “{{template}}” shows what can be brought back.",
+        "undone": "Undone: {{what}}."
+      },
+      "redo": {
+        "button": "Redo",
+        "none": "There is nothing to redo.",
+        "changed": "Something was changed elsewhere since, so there is nothing left to redo.",
+        "redone": "Redone.",
+        "redoneWhat": "Redone: {{what}}."
       }
     }
   },

@@ -3713,6 +3713,20 @@
           "title": "Bu profillerde de değiştirilsin mi?",
           "ask": "Bu profillerin kendi iş akışı var, ama yeni tuşu onlar da alır:"
         }
+      },
+      "undo": {
+        "none": "Geri alınacak bir şey yok.",
+        "changed": "Geri alma burada biter, çünkü o zamandan beri başka bir yerde bir şey değiştirildi; örneğin kısayollar, bir profil veya “{{mode}}”.",
+        "startedOver": "Geri alma, başlangıç şemasından daha geriye gitmez.",
+        "seePrevious": "“{{template}}” altındaki “{{previous}}” nelerin geri getirilebileceğini gösterir.",
+        "undone": "Geri alındı: {{what}}."
+      },
+      "redo": {
+        "button": "Yinele",
+        "none": "Yinelenecek bir şey yok.",
+        "changed": "O zamandan beri başka bir yerde bir şey değiştirildi, bu yüzden artık yinelenecek bir şey yok.",
+        "redone": "Yinelendi.",
+        "redoneWhat": "Yinelendi: {{what}}."
       }
     }
   },

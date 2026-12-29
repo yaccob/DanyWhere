@@ -3713,6 +3713,20 @@
           "title": "Změnit i v těchto profilech?",
           "ask": "Tyto profily mají vlastní pracovní postup, ale novou klávesu dostanou také:"
         }
+      },
+      "undo": {
+        "none": "Není co vracet zpět.",
+        "changed": "Zpět zde končí, protože se od té doby něco změnilo jinde, například zkratky, profil nebo „{{mode}}“.",
+        "startedOver": "Zpět nesahá dál než k výchozímu obrazu.",
+        "seePrevious": "„{{previous}}“ v nabídce „{{template}}“ ukazuje, co lze vrátit.",
+        "undone": "Vráceno zpět: {{what}}."
+      },
+      "redo": {
+        "button": "Znovu",
+        "none": "Není co provést znovu.",
+        "changed": "Od té doby se něco změnilo jinde, proto už není co provést znovu.",
+        "redone": "Provedeno znovu.",
+        "redoneWhat": "Provedeno znovu: {{what}}."
       }
     }
   },

@@ -3713,6 +3713,20 @@
           "title": "Auch in diesen Profilen ändern?",
           "ask": "Diese Profile haben einen eigenen Workflow, bekommen die neue Taste aber auch:"
         }
+      },
+      "undo": {
+        "none": "Es gibt nichts rückgängig zu machen.",
+        "changed": "Rückgängig endet hier, weil seitdem an anderer Stelle etwas geändert wurde, etwa bei den Tasten, an einem Profil oder unter „{{mode}}“.",
+        "startedOver": "Rückgängig geht nicht hinter das Ausgangsbild zurück.",
+        "seePrevious": "„{{previous}}“ unter „{{template}}“ zeigt, was sich zurückholen lässt.",
+        "undone": "Rückgängig gemacht: {{what}}."
+      },
+      "redo": {
+        "button": "Wiederholen",
+        "none": "Es gibt nichts zu wiederholen.",
+        "changed": "Seitdem wurde an anderer Stelle etwas geändert, darum lässt sich nichts mehr wiederholen.",
+        "redone": "Wiederholt.",
+        "redoneWhat": "Wiederholt: {{what}}."
       }
     }
   },

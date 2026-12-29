@@ -175,7 +175,7 @@ const show = async (scope: Scope, mode: PostProcessMode) => {
 };
 
 const undoButton = () => screen.getByRole("button", { name: "Undo" });
-const undoable = () => !undoButton().hasAttribute("disabled");
+const undoable = () => undoButton().getAttribute("aria-disabled") !== "true";
 const closePanel = () =>
   press(inPanel().getAllByRole("button", { name: "Close" })[0]);
 const choose = async (name: "Never" | "On Request" | "Always") => {
@@ -523,7 +523,7 @@ describe("an Undo the program turns down for another choice", () => {
     await settle();
     expect(undoable()).toBe(false);
     const text = document.body.textContent ?? "";
-    expect(text).not.toContain("Undone.");
+    expect(text).not.toContain("Undone");
     expect(text).not.toContain("changed-since");
     expect(text).not.toContain(en.settings.workflow.edit.failed);
   };

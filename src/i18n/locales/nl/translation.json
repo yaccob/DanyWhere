@@ -3713,6 +3713,20 @@
           "title": "Ook in deze profielen wijzigen?",
           "ask": "Deze profielen hebben een eigen workflow, maar krijgen de nieuwe toets ook:"
         }
+      },
+      "undo": {
+        "none": "Er is niets om ongedaan te maken.",
+        "changed": "Ongedaan maken stopt hier, omdat er sindsdien elders iets is gewijzigd, bijvoorbeeld de sneltoetsen, een profiel of ‘{{mode}}’.",
+        "startedOver": "Ongedaan maken gaat niet verder terug dan het beginplaatje.",
+        "seePrevious": "‘{{previous}}’ onder ‘{{template}}’ laat zien wat kan worden teruggehaald.",
+        "undone": "Ongedaan gemaakt: {{what}}."
+      },
+      "redo": {
+        "button": "Opnieuw",
+        "none": "Er is niets om opnieuw te doen.",
+        "changed": "Er is sindsdien elders iets gewijzigd, dus er is niets meer om opnieuw te doen.",
+        "redone": "Opnieuw gedaan.",
+        "redoneWhat": "Opnieuw gedaan: {{what}}."
       }
     }
   },

@@ -630,7 +630,7 @@ describe("changing the workflow", () => {
     ).toBe(false);
     await press(screen.getByRole("button", { name: "Undo" }));
     expect(lastEdit()[1]).toEqual(UNDO);
-    expect(message()).toBe("Undone.");
+    expect(message()).toBe("Undone: “release ⌃ Space” in state 2.");
     expect(
       screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
     ).toBe(true);
@@ -850,7 +850,7 @@ describe("a changed workflow that is replaced", () => {
     expect(undo.hasAttribute("disabled")).toBe(false);
     await press(undo);
     expect(callsOf("undoWorkflowTemplate")).toEqual([[BACK]]);
-    expect(message()).toBe("Undone.");
+    expect(message()).toBe("Undone: Post Processing.");
     expect(
       screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
     ).toBe(true);
@@ -959,7 +959,7 @@ describe("the templates", () => {
     await press(undo);
     expect(callsOf("undoWorkflowTemplate")).toEqual([[TEMPLATE_UNDO]]);
     expect(callsOf("editWorkflow")).toEqual([]);
-    expect(message()).toBe("Undone.");
+    expect(message()).toBe("Undone: Start From a Template.");
     expect(
       screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
     ).toBe(true);

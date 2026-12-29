@@ -165,29 +165,34 @@ export const writesText = (press: Press): boolean => {
   return isWritten && !metaKey && ctrlKey <= altKey;
 };
 
-/** Whether `press` takes the last change of a page back (⌘Z, Ctrl+Z), which
- * only a page that has such a change asks. Where one types it is the text's
- * own. */
-export const wantsUndo = (
+/** Whether `press` takes the last change of a page back (⌘Z, Ctrl+Z) or makes
+ * it again (⇧⌘Z; Ctrl+Y, Ctrl+Shift+Z), which only a page that has such a
+ * change asks. Where one types it is the text's own. */
+export const pageUndoOf = (
   press: Press & Pick<KeyboardEvent, "target">,
   os: OSType,
-): boolean => {
-  if (textUndoOf(press, os) !== "undo") return false;
+): "undo" | "redo" | null => {
   const at = press.target;
-  return !(
+  const inText =
     at instanceof HTMLElement &&
     (at.isContentEditable ||
       at.matches(
         'textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="range"])',
-      ))
-  );
+      ));
+  return inText ? null : textUndoOf(press, os);
 };
 
-/** Those keys, as the system writes them. */
+/** The keys of "Undo", as the system writes them. */
 export const undoKeys = (
   os: OSType,
   t: Parameters<typeof formatWindowKeys>[2],
 ): string => formatWindowKeys(os === "macos" ? "cmd+z" : "ctrl+z", os, t);
+
+/** Those of "Redo". */
+export const redoKeys = (
+  os: OSType,
+  t: Parameters<typeof formatWindowKeys>[2],
+): string => formatWindowKeys(os === "macos" ? "shift+cmd+z" : "ctrl+y", os, t);
 
 /** The page each key asks for. The backend opens it, at the one place that
  * opens it for the tray's menu and macOS's menu bar too. */

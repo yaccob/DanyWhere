@@ -3713,6 +3713,20 @@
           "title": "Zmienić też w tych profilach?",
           "ask": "Te profile mają własny przepływ pracy, ale także otrzymają nowy klawisz:"
         }
+      },
+      "undo": {
+        "none": "Nie ma nic do cofnięcia.",
+        "changed": "Cofanie kończy się tutaj, ponieważ od tego czasu coś zmieniono gdzie indziej, na przykład skróty, profil lub „{{mode}}”.",
+        "startedOver": "Cofanie nie sięga dalej niż diagram początkowy.",
+        "seePrevious": "„{{previous}}” w „{{template}}” pokazuje, co można przywrócić.",
+        "undone": "Cofnięto: {{what}}."
+      },
+      "redo": {
+        "button": "Ponów",
+        "none": "Nie ma nic do ponowienia.",
+        "changed": "Od tego czasu coś zmieniono gdzie indziej, więc nie ma już nic do ponowienia.",
+        "redone": "Ponowiono.",
+        "redoneWhat": "Ponowiono: {{what}}."
       }
     }
   },
