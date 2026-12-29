@@ -309,6 +309,41 @@ impl Problem {
     }
 }
 
+impl Problem {
+    /// Whether nothing of the workflow runs with it: what the file says can't
+    /// be read for sure, or a box has steps that can be carried out nowhere.
+    /// With any other error it runs without the boxes that can't
+    /// ([`super::runnable`]).
+    pub fn stops_all(&self) -> bool {
+        match self {
+            Self::ReleaseWithoutPress { .. }
+            | Self::TimeWhereNoneRuns { .. }
+            | Self::Unreachable { .. }
+            | Self::PhaseConflict { .. }
+            | Self::RecordingLeftRunning { .. } => false,
+            Self::StepNeeds { need, .. } => self.is_error() && !need.is_of_the_recording(),
+            _ => self.is_error(),
+        }
+    }
+}
+
+impl Need {
+    /// Whether it hangs on what is recorded where the box is come to, not on
+    /// the box's own steps.
+    fn is_of_the_recording(&self) -> bool {
+        matches!(
+            self,
+            Self::NoRecording
+                | Self::SecretRecording
+                | Self::AnyRecording
+                | Self::ShownRecording
+                | Self::TextRecording
+                | Self::InstructionRecording
+                | Self::RevealedOrDiscarded
+        )
+    }
+}
+
 /// The errors among `problems`.
 pub fn errors(problems: &[Problem]) -> Vec<&Problem> {
     problems

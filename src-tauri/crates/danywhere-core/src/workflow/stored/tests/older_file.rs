@@ -21,7 +21,7 @@ fn systems_changed_here() -> Vec<KeyPlatform> {
     }
 }
 
-const LIBRARY: KeyboardImplementation = KeyboardImplementation::HandyKeys;
+pub(super) const LIBRARY: KeyboardImplementation = KeyboardImplementation::HandyKeys;
 
 /// The settings as the last build wrote them, the defaults' workflow the
 /// lists', or changed by a person where `changed`.
@@ -31,7 +31,7 @@ fn older(platform: KeyPlatform, changed: bool) -> AppSettings {
 }
 
 /// The circle of the recording that runs on: a command from outside starts it.
-fn runs_on(exits: &[Exit]) -> u32 {
+pub(super) fn runs_on(exits: &[Exit]) -> u32 {
     let mut exits = exits.iter();
     let starts = exits.find(|exit| exit.from == REST && exit.on == On::Command);
     starts.unwrap().to
@@ -48,7 +48,7 @@ fn older_of(settings: AppSettings, platform: KeyPlatform, changed: bool) -> AppS
 }
 
 /// [`older_of`] with what a person changed in it.
-fn older_with(
+pub(super) fn older_with(
     mut settings: AppSettings,
     platform: KeyPlatform,
     change: Option<impl FnOnce(&mut Made)>,
