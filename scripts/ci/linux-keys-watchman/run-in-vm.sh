@@ -91,7 +91,7 @@ copy "$programs/synthetic_input" synthetic_input
 
 # The library as it was: every standstill has to be bad there, or the check proves nothing; a killed program frees the
 # keyboard there too.
-for part in SIGSTOP SIGTSTP debugger reader cgroup-freeze crash-dump hiccup; do
+for part in SIGSTOP SIGTSTP debugger reader cgroup-freeze crash-dump; do
   run "before-$part" check-before run "$part"
   rows=$(grep -c '^| ' "$out/before-$part.md" || true)
   bad=$(grep -c '\*\*BAD\*\*' "$out/before-$part.md" || true)
@@ -101,6 +101,8 @@ for part in SIGSTOP SIGTSTP debugger reader cgroup-freeze crash-dump hiccup; do
   fi
 done
 run before-kill check-before run kill
+# A short stall is good without the watchman too: told, not judged.
+run before-hiccup check-before run hiccup
 
 # The library with the watchman: every case has to be good. The sleep, from which the machine may not wake, comes last,
 # and a case the machine can't play says so without failing the run.
