@@ -18,6 +18,7 @@ import { canBeLedTo, leadsTo, phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
+import { FormFoot } from "./FormFoot";
 import { FormRow } from "./FormRow";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { LeadsTo } from "./LeadsTo";
@@ -162,6 +163,8 @@ export const NewCommandField: React.FC<NewExitProps> = ({
     over();
   };
 
+  const waits =
+    to === NEW && !backKeys ? t("settings.workflow.edit.newCircleWaits") : null;
   const doing = effectOptions(effects, runs, false, told);
   const ends = effectOptions(endings, phase, false, told);
 
@@ -238,23 +241,23 @@ export const NewCommandField: React.FC<NewExitProps> = ({
           )}
         </NewStatePart>
       )}
-      {to === NEW && !backKeys && (
-        <p className="text-ink-2" role="status">
-          {t("settings.workflow.edit.newCircleWaits")}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          disabled={to === NEW && backKeys === ""}
-          onClick={() => void add()}
-        >
+      <FormFoot
+        reason={waits}
+        says={
+          waits !== null && (
+            <p className="text-ink-2" role="status">
+              {waits}
+            </p>
+          )
+        }
+      >
+        <Button size="sm" disabled={waits !== null} onClick={() => void add()}>
           {t("settings.workflow.edit.addConfirm")}
         </Button>
         <Button variant="secondary" size="sm" onClick={over}>
           {t("settings.workflow.edit.cancel")}
         </Button>
-      </div>
+      </FormFoot>
     </div>
   );
 };
