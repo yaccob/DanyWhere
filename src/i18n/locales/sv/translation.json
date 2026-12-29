@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Peka på ett tillstånd så visas ett ”+”: det lägger till en tangent där och vad den gör."
+        "hint": "Peka på ett tillstånd så visas ett ”+”: det lägger till en ruta där."
       },
       "keys": {
         "title": "Tangenter i det här tillståndet",
