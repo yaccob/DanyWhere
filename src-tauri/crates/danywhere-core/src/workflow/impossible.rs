@@ -1,18 +1,17 @@
 //! What a workflow says that can't be: a key pressed that is down already,
 //! one held that was held already, and rest with a key down. Which event
 //! can happen to a key and what rest is, the rules say
-//! ([`super::rules`]); which keys are down where, the walk, and so also that a
-//! key whose release nothing waits for any more counts as up.
+//! ([`super::rules`]); which keys are down where, the walk.
 //!
 //! A workflow read from a file may have any of it and runs all the same;
 //! only a change that brings it is turned down ([`brought`]).
 
+use super::down::Down;
 use super::edit::Edit;
 use super::keys::same_key;
 use super::keys_at::walks;
 use super::model::{On, Workflow, OTHER_KEY};
 use super::rules::{rules, KeyIs};
-use super::walk::Walk;
 
 /// The key is down on every way into the state the press leaves.
 const STILL_DOWN: &str = "key-still-down";
@@ -33,10 +32,6 @@ pub(super) struct Impossible {
 /// What of `workflow` can't be, in the order of its exits.
 pub(super) fn impossible(workflow: &Workflow) -> Vec<Impossible> {
     let walks = walks(workflow);
-    // Each of `walks` names its key also where nothing waits for it. The one
-    // that names none leaves such a key out, but knows none handed on to the
-    // app in front: a key is down at rest where both say so.
-    let waited_for = Walk::of(workflow).rest_with_key;
     let mut found = Vec::new();
     for exit in &workflow.exits {
         let mut say = |code: &'static str, keys: &str| {
@@ -63,11 +58,8 @@ pub(super) fn impossible(workflow: &Workflow) -> Vec<Impossible> {
             }
         }
         for (_, walk) in &walks {
-            for one in walk.rest_with_key.intersection(&waited_for) {
-                let (id, named) = one;
-                if *id == exit.id {
-                    say(REST_WITH_KEY, named);
-                }
+            for (_, named) in walk.rest_with_key.iter().filter(|(id, _)| *id == exit.id) {
+                say(REST_WITH_KEY, named);
             }
         }
     }
@@ -78,7 +70,9 @@ pub(super) fn impossible(workflow: &Workflow) -> Vec<Impossible> {
 /// something that can't be: its code with the key (`key-still-down:f9`). An
 /// undo brings back what was there. Rest with a key down is turned down only
 /// where the workflow had none: one the lists make, or an older file, says
-/// so of every end a press takes.
+/// so of every end a press takes. And only where the key is surely down there,
+/// as completing has it ([`Down::after`]): one whose release the state before
+/// has no exit for may have gone up, and one that is down on some ways alone.
 pub(super) fn brought(before: &Workflow, after: &Workflow, edit: &Edit) -> Option<String> {
     if matches!(edit, Edit::Replace { .. }) {
         return None;
@@ -89,8 +83,16 @@ pub(super) fn brought(before: &Workflow, after: &Workflow, edit: &Edit) -> Optio
     }
     let had = impossible(before);
     let older = had.iter().any(|one| one.code == REST_WITH_KEY);
+    let down = Down::of(after);
+    let stays_down = |one: &Impossible| {
+        let mut exits = after.exits.iter();
+        let taken = exits.find(|exit| exit.id == one.exit);
+        let held = taken.and_then(|exit| down.after(exit)).unwrap_or_default();
+        held.values().any(|key| same_key(&key.name, &one.keys))
+    };
     has.into_iter()
-        .find(|one| !had.contains(one) && !(older && one.code == REST_WITH_KEY))
+        .filter(|one| one.code != REST_WITH_KEY || !older && stays_down(one))
+        .find(|one| !had.contains(one))
         .map(|one| format!("{}:{}", one.code, one.keys))
 }
 
