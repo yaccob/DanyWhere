@@ -1,6 +1,6 @@
 # The Workflow
 
-Read this before you work on a profile's workflow: the state diagram and its run, its checks, how it is stored and made from the lists, the steps at a dictation's end. The page "Workflow" that shows and changes it, and the drawing of its diagram, are in `docs/architecture/workflow-page.md`, the coordinator that carries it out in `docs/architecture/dictation.md`, the keys in `docs/architecture/keys.md`.
+Read this before you work on a profile's workflow: the state diagram and its run, its checks, how it is stored and made from the lists, the steps at a dictation's end. The page "Workflow" is in `docs/architecture/workflow-page.md`, its diagram in `docs/architecture/workflow-diagram.md`, the coordinator that carries it out in `docs/architecture/dictation.md`, the keys in `docs/architecture/keys.md`.
 
 #### Core (`src-tauri/crates/danywhere-core/src/`)
 
