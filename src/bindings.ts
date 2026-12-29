@@ -10946,6 +10946,11 @@ stays_to: StateForeseen[];
  */
 without_end: StateForeseen[]; 
 /**
+ * The states no key would lead back to rest from any more, though one does
+ * now, or that aren't there yet: who comes there can't start a recording.
+ */
+without_rest?: StateForeseen[]; 
+/**
  * The states other boxes lead other keys to as well, in which a box's
  * other key would get a release or a hold time of its own beside theirs.
  */

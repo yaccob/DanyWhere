@@ -48,6 +48,7 @@ import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
+import type { OwnRelease } from "./sharedWays";
 import type { Releasing } from "./StateExitField";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { NotDoneYet } from "./notDoneYet";
@@ -138,6 +139,8 @@ export const WorkflowSettings: React.FC = () => {
   const [clicked, setClicked] = useState(false);
   /** Whether it was opened to add an exit, whose form then has the focus. */
   const [adding, setAdding] = useState(false);
+  // The box whose field was open before, by its entries.
+  const [cameFrom, setCameFrom] = useState<readonly string[]>([]);
   /** The key whose release that form is for, where it was asked for so. */
   const [releasing, setReleasing] = useState<Releasing | null>(null);
   /** What a button above the diagram opened. */
@@ -397,6 +400,8 @@ export const WorkflowSettings: React.FC = () => {
     setAdding(false);
     setReleasing(null);
     setOpenings((n) => n + 1);
+    const last = boxOf(drawn, chosen);
+    if (last && !stays) setCameFrom(last.exits);
     if (kept) setOpening(kept.opening);
     else if (!stays) newOpening();
     setPicking(false);
@@ -659,7 +664,7 @@ export const WorkflowSettings: React.FC = () => {
     circle.circles.includes(nowHere.circle) &&
     deadEnds.some(({ id }) => id === circle.id);
   /** An exit went in at the field: its new box is what opens next. */
-  const exitIn = (exit: AddedExit) => {
+  const exitIn = (exit: AddedExit | OwnRelease) => {
     if (!isStill()) return;
     goOn();
     setAddedIn(drawnNow.current);
@@ -743,6 +748,8 @@ export const WorkflowSettings: React.FC = () => {
             opened={opened}
             onOpened={setOpened}
             endless={({ id }) => warned?.has(id) ?? false}
+            cameFrom={cameFrom}
+            onOwnRelease={exitIn}
             onAddRelease={(at, keys) => newBoxAt(at, { keys })}
             onRemoved={() => {
               if (!isStill()) return;

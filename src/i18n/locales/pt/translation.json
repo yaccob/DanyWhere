@@ -3679,6 +3679,14 @@
         "shared": "Outras teclas ({{n}}) também levam {{circle}}. Lá a nova tecla recebe o seu próprio “soltar”.",
         "handingOn": "As caixas seguintes que deixam {{keys}} passar ({{n}}) passam a deixar passar a nova tecla.",
         "pressedAt": "Esta tecla é pressionada em {{n}} lugares. Altere-a onde é pressionada."
+      },
+      "sharedRelease": {
+        "says": "{{n}} caixas passam por esta liberação. O que você altera aqui vale para todas.",
+        "own": "Liberação própria só depois de {{box}}",
+        "only": "Só depois de {{box}}",
+        "all": "Para todas as {{n}} caixas",
+        "ask": "Nada foi alterado ainda: para que “{{change}}” deve valer?",
+        "noRest": "Depois de “{{all}}”: {{what}} Então nenhum ditado começa depois dessas caixas até você escolher “{{toRest}}” no menu da bandeja."
       }
     }
   },

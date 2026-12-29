@@ -348,8 +348,11 @@ fn drawn_at(workflow: &Workflow, edit: &Edit, circles: &mut BTreeSet<u32>) {
                 at(&Target::Circle(exit.from));
             }
         }
+        // One with a state of its own is made at that one
+        // (`edit::own_state`), which never waits like these.
         Edit::RenameKey { .. }
         | Edit::RenameInstead { .. }
+        | Edit::OwnState { .. }
         | Edit::SetHoldMs { .. }
         | Edit::SetEarlierDictations { .. }
         | Edit::SetDefaultPieces { .. }

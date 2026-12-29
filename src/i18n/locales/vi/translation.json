@@ -3679,6 +3679,14 @@
         "shared": "Các phím khác ({{n}}) cũng dẫn đến {{circle}}. Ở đó phím mới có thao tác nhả riêng.",
         "handingOn": "Các ô phía sau cho {{keys}} đi qua ({{n}}) sau đó sẽ cho phím mới đi qua.",
         "pressedAt": "Phím này được nhấn ở {{n}} chỗ. Hãy đổi phím tại chỗ nhấn."
+      },
+      "sharedRelease": {
+        "says": "{{n}} ô đi qua lần thả phím này. Những gì bạn đổi ở đây áp dụng cho tất cả.",
+        "own": "Lần thả riêng chỉ sau {{box}}",
+        "only": "Chỉ sau {{box}}",
+        "all": "Cho cả {{n}} ô",
+        "ask": "Chưa có gì thay đổi: “{{change}}” áp dụng cho đâu?",
+        "noRest": "Sau “{{all}}”: {{what}} Khi đó không lần đọc nào bắt đầu sau các ô này cho đến khi bạn chọn “{{toRest}}” trong menu khay."
       }
     }
   },

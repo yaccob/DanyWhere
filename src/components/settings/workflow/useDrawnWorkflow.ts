@@ -23,7 +23,8 @@ import {
 import { endDrafts, holdsBegun, renumberDrafts } from "./newExitDrafts";
 import { partName, type BegunField } from "./useBegunFields";
 import type { AddedExit } from "./NewCommandField";
-import { addedBranch, boxAdded, type AddedBranch } from "./addedBranch";
+import type { OwnRelease } from "./sharedWays";
+import { addedBranch, opensNext, type AddedBranch } from "./addedBranch";
 import { atRest, standThere, type Stand } from "./pictureWalk";
 import { stepsNow, stepsOf, type Step } from "./stepsOfExit";
 import type { Moved } from "./WorkflowPicture";
@@ -67,7 +68,7 @@ interface Pending {
   /** The round of reads that brings it; none while no answer came. */
   round: number | null;
   /** The exit it added, whose box is then chosen. */
-  added?: AddedExit;
+  added?: AddedExit | OwnRelease;
   /** It takes another back: the keyboard goes where that shows. */
   undoes: boolean;
 }
@@ -221,7 +222,7 @@ export const useDrawnWorkflow = (
     pending.current = null;
   }, []);
   /** It added an exit, whose box the field opens at once it is drawn. */
-  const added = useCallback((exit: AddedExit) => {
+  const added = useCallback((exit: AddedExit | OwnRelease) => {
     if (pending.current) pending.current.added = exit;
   }, []);
 
@@ -375,11 +376,8 @@ export const useDrawnWorkflow = (
       const added = change?.added;
       let addedAt: Chosen | null = null;
       if (added && arrived) {
-        const box = boxAdded(drawn, added);
-        const state =
-          added.thenState && drawn.states.find((one) => one.number === box?.to);
-        if (state) next = addedAt = { kind: "circle", id: state.id };
-        else if (box) next = addedAt = { kind: "box", k: box.k };
+        addedAt = opensNext(drawn, added, before.drawn, follow);
+        next = addedAt ?? next;
       }
       const stepsBefore = stepsIn(before.editing, boxOf(before.drawn, chosen));
       const stepsAfter = stepsIn(editing, boxOf(drawn, next));

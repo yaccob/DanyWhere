@@ -30,7 +30,9 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { RemoveBox } from "./RemoveBox";
+import { SharedReleaseNote } from "./SharedRelease";
 import { SharedStateNote, useOtherKey } from "./SharedStateNote";
+import { askShared, waysTo, type OwnRelease, type Shared } from "./sharedWays";
 import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { foresee } from "./useForeseen";
@@ -70,7 +72,8 @@ export interface Opened {
  * Each change is stored at once and goes for this box alone (user, 2026-12-29:
  * a box is one entry of the file); one that leads to a new state makes that
  * state empty. Only a target with which more would change is asked first
- * (`OtherTarget`). Where the state it leads to waits for its key to be let go of
+ * (`OtherTarget`), and at a release several boxes lead to which of them is
+ * meant (`SharedRelease`). Where the state it leads to waits for its key to be let go of
  * and no box says what happens then, a button adds that one (`AddRelease`).
  * Last come its removal and Undo, and below "More" the name of the shortcut it
  * ends as, the steps that stand in no box and what becomes of the pieces at it.
@@ -90,6 +93,10 @@ export const BoxField: React.FC<
     onOpened: (opened: Opened) => void;
     /** Opens a new box at that circle, where that key is let go of. */
     onAddRelease: React.ComponentProps<typeof AddRelease>["onAddRelease"];
+    /** The entries of the box whose field was open before. */
+    cameFrom?: readonly string[];
+    /** A box before this release got one of its own, which opens next. */
+    onOwnRelease: (own: OwnRelease) => void;
     /** The box is gone. */
     onRemoved: () => void;
     /** Takes the last change back; null where there is none. */
@@ -113,6 +120,8 @@ export const BoxField: React.FC<
   opened,
   onOpened,
   onAddRelease,
+  cameFrom = [],
+  onOwnRelease,
   onRemoved,
   onUndo,
 }) => {
@@ -125,18 +134,40 @@ export const BoxField: React.FC<
   // A target or an event that changes more than the box: asked first.
   const [asked, setAsked] = useState<string | null>(null);
   const [askedOn, setAskedOn] = useState<FormEvent | null>(null);
+  const [asksRemoval, setAsksRemoval] = useState(false);
   useEffect(() => {
     setAsked(null);
     setAskedOn(null);
+    setAsksRemoval(false);
   }, [editing, box.k]);
   // The circle it couldn't lead to, to name one that will do.
   const [turnedDown, setTurnedDown] = useState<number | null>(null);
   const otherKey = useOtherKey(scope, editing, exits);
+  const boxes = (exit?.on === "release" && otherKey?.pressed_at) || 0;
+  const shared: Shared | null =
+    exit && boxes > 0
+      ? { boxes, ways: waysTo(drawn, editing, box, exit, cameFrom) }
+      : null;
+  /** Whether a change here goes for several boxes, also before the program's
+   * first answer is there. */
+  const isShared = async () =>
+    otherKey ? shared !== null : (await askShared(scope, exits)) > 0;
+  /** Makes a change once it was asked; a release of its own opens then. */
+  const makeAsked = async (edit: WorkflowEdit, then?: () => void) => {
+    if (!(await onEdit(edit))) return;
+    setAsked(null);
+    setAsksRemoval(false);
+    if (edit.op === "own_state")
+      onOwnRelease({ ways: edit.ways, keys: exit?.keys ?? "" });
+    else then?.();
+  };
   const lead = async (to: string) => {
     const edit = leadingTo({ to, name: "" }, { exits });
     if (!edit) return;
     setAsked(null);
-    if (asksFirst(editing, exits, to, await foresee(scope, edit))) {
+    setAsksRemoval(false);
+    const foreseen = await foresee(scope, edit);
+    if (asksFirst(editing, exits, to, foreseen) || (await isShared())) {
       setTurnedDown(null);
       setAsked(to);
       onPicking(false);
@@ -188,6 +219,12 @@ export const BoxField: React.FC<
     const edit = eventEdit(to);
     if (takesAway(editing, await foresee(scope, edit))) setAskedOn(to);
     else changeEvent(edit);
+  };
+  const remove = async () => {
+    if (await isShared()) {
+      setAsked(null);
+      setAsksRemoval(true);
+    } else if (await onEdit(removal(ids))) onRemoved();
   };
   const stepsProps = {
     editing,
@@ -245,6 +282,12 @@ export const BoxField: React.FC<
       }
       notes={
         <>
+          {shared && (
+            <SharedReleaseNote
+              {...{ shared, editing, drawn, os }}
+              onOwn={(edit) => void makeAsked(edit)}
+            />
+          )}
           {askedOn !== null && (
             <AskedFirst
               {...{ editing, drawn, scope, os }}
@@ -294,12 +337,8 @@ export const BoxField: React.FC<
             <OtherTarget
               key={asked}
               to={asked}
-              {...{ exits, editing, drawn, scope, os, prompts }}
-              onDo={(edit) =>
-                void onEdit(edit).then((done) => {
-                  if (done) setAsked(null);
-                })
-              }
+              {...{ exits, editing, drawn, scope, os, prompts, shared }}
+              onDo={(edit) => void makeAsked(edit)}
               onCancel={() => setAsked(null)}
             />
           )}
@@ -359,14 +398,19 @@ export const BoxField: React.FC<
               {exit.end !== null && <ExitPieces exit={exit} onEdit={onEdit} />}
             </FieldSection>
           )}
+          {asksRemoval && shared && (
+            <AskedFirst
+              {...{ editing, drawn, scope, os, shared }}
+              does={t("settings.workflow.form.removeBox")}
+              edit={removal(ids)}
+              onDo={(edit) => void makeAsked(edit, onRemoved)}
+              onCancel={() => setAsksRemoval(false)}
+            />
+          )}
           <RemoveBox
             {...{ scope, editing, drawn, os }}
             exits={ids}
-            onRemove={() =>
-              void onEdit(removal(ids)).then((done) => {
-                if (done) onRemoved();
-              })
-            }
+            onRemove={() => void remove()}
           >
             <Button
               variant="secondary"
