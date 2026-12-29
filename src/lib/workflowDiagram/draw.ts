@@ -1352,11 +1352,7 @@ function render(
       const grey = isGrey(b);
       // An empty place is no box: no fill, no line under its first words.
       const empty = !!b.missing;
-      const fill = empty
-        ? "none"
-        : grey
-          ? palette.mutedFill
-          : palette.boxFill;
+      const fill = empty ? "none" : grey ? palette.mutedFill : palette.boxFill;
       const own = empty ? palette.missing : palette.ink;
       const ink = grey ? palette.mutedInk : own;
       const dash = grey || empty ? DASHED : "";

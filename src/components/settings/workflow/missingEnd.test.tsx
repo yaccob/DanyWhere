@@ -94,7 +94,9 @@ const show = async (workflow: Pretended) => {
 
 const picture = () => screen.getByTestId("workflow-picture");
 const textOf = (part: Element) =>
-  [...part.querySelectorAll("text")].map((text) => text.textContent).join(" | ");
+  [...part.querySelectorAll("text")]
+    .map((text) => text.textContent)
+    .join(" | ");
 const parts = (of: "box" | "state" | "place") =>
   [...picture().querySelectorAll(`svg [data-${of}]`)].filter((part) =>
     part.querySelector("text"),
