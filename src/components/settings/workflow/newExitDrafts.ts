@@ -60,8 +60,8 @@ export const useNewExitDraft = <T extends object>(
 };
 
 /** Whether a form of the field opened as `opening` at `place` waits for its
- * "Add": something is chosen in it, or it is the one for a command, which
- * proposes all of it and is there only once it was asked for (`true`). */
+ * "Add": something is chosen in it, or it is the one for a command, which is
+ * there only once it was asked for (`true`). */
 export const useFormWaits = (place: string, opening: number): boolean =>
   useScopedDrafts(({ drafts }) =>
     Object.entries(drafts[place] ?? {}).some(

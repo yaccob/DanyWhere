@@ -160,7 +160,8 @@ export interface Palette {
   corner: string;
   mutedFill: string;
   mutedInk: string;
-  /** The edge, the line and the words of the place of a missing end. */
+  /** The edge, the line and the words of the place of a missing end: the
+   * app's error colour (`theme.css`), written out as every colour here. */
   missing: string;
   /** A key's cap up, down, and held past its hold time, with its ink:
    * the three fills must stay apart in brightness (`levelContrast`). */
@@ -186,7 +187,7 @@ export const LIGHT: Palette = {
   corner: "#3b4456",
   mutedFill: "#F1F2F4",
   mutedInk: "#6b7280",
-  missing: "#B91C1C",
+  missing: "#DC2626",
   capUp: "#FBFBFB",
   capUpInk: "#1E3A44",
   capDown: "#8AA4AE",
@@ -1119,7 +1120,7 @@ export interface Drawn {
   lines: DrawnLine[];
   /** The colours of the lines' heads, by whether a line ever happens, for a
    * page that draws paler ones. */
-  heads: { line: string; dead: string };
+  heads: { line: string; dead: string; missing: string };
   /** What didn't fit the drawing's rules (none for a good picture). */
   problems: string[];
 }
@@ -1557,7 +1558,11 @@ async function drawLaidOut(
       path,
       dead: !!boxes[Number(id.slice(1, -1))].dead,
     })),
-    heads: { line: palette.line, dead: palette.mutedInk },
+    heads: {
+      line: palette.line,
+      dead: palette.mutedInk,
+      missing: palette.missing,
+    },
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
     missing: boxes
       .filter((b) => b.missing)
