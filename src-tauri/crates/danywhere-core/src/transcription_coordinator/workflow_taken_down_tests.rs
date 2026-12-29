@@ -27,7 +27,7 @@ use crate::profile_layers::Scope;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 use crate::start_keys::StartKey;
-use crate::workflow::diagram::{WorkflowDiagram, WorkflowMoves, WorkflowTransition};
+use crate::workflow::diagram::{WorkflowDiagram, WorkflowMoves, WorkflowState, WorkflowTransition};
 use crate::workflow::edit::Edit;
 use crate::workflow::registration::{library_takes, registered_now};
 use crate::workflow::templates::Template;
@@ -425,6 +425,11 @@ impl Keyboard {
         }
     }
 
+    /// The keys down for the run.
+    pub(super) fn down_for_the_run(&self) -> Vec<String> {
+        self.state.follow.standing().held
+    }
+
     /// Whether a recording runs, and whether it shows.
     pub(super) fn phase(&self) -> (bool, bool) {
         let phase = self.state.phase();
@@ -551,9 +556,7 @@ fn led_to_by_commands(start: &Keyboard, diagram: &WorkflowDiagram) -> BTreeMap<u
         if circle == REST || !passed.insert((circle, held.clone())) {
             continue;
         }
-        let drawn = |state: &crate::workflow::diagram::WorkflowState| {
-            state.circle == circle && state.held == held
-        };
+        let drawn = |state: &WorkflowState| state.circle == circle && state.held == held;
         if let Some(index) = diagram.states.iter().position(drawn) {
             found.insert(index as u32, here);
             continue;
@@ -582,6 +585,100 @@ fn led_to_by_commands(start: &Keyboard, diagram: &WorkflowDiagram) -> BTreeMap<u
         }
     }
     found
+}
+
+/// Whether the release of `keys` is missing in `state`: there is a place for it.
+fn has_place(diagram: &WorkflowDiagram, state: u32, keys: &str) -> bool {
+    let mut places = diagram.missing_ends.iter();
+    places.any(|place| place.from == state && place.keys == keys)
+}
+
+/// The keys `keyboard` has down that the picture doesn't draw as down in
+/// `state`, since they may be up there as well, but has a place or a box for.
+/// Each with whether its hold time has passed.
+fn maybe_up(keyboard: &Keyboard, diagram: &WorkflowDiagram, state: u32) -> Vec<(String, bool)> {
+    let held = &diagram.states[state as usize].held;
+    let named = |keys: &String| {
+        let mut ways = diagram.transitions.iter();
+        has_place(diagram, state, keys)
+            || ways
+                .any(|way| way.from == state && way.on != WorkflowMoves::Press && way.keys == *keys)
+    };
+    let down = keyboard.down.iter();
+    let mut loose: Vec<(String, bool)> = down
+        .filter(|down| !held.contains(&down.combo) && named(&down.combo))
+        .map(|down| (down.combo.clone(), down.since + HOLD_MS <= keyboard.now))
+        .collect();
+    loose.sort();
+    loose
+}
+
+/// Where the run is that a box led to `state`: one drawn with a key down that
+/// is up already only waits for it, and the run goes on from there by itself.
+fn gone_on(diagram: &WorkflowDiagram, mut state: u32, keyboard: &Keyboard) -> u32 {
+    let is_up = |keys: &String| keyboard.down.iter().all(|down| down.combo != *keys);
+    for _ in &diagram.states {
+        let held = &diagram.states[state as usize].held;
+        let mut ways = diagram.transitions.iter();
+        let over = ways.find(|way| {
+            way.from == state
+                && way.on == WorkflowMoves::Release
+                && held.contains(&way.keys)
+                && is_up(&way.keys)
+        });
+        let Some(way) = over else {
+            break;
+        };
+        state = way.to.unwrap_or(0);
+    }
+    state
+}
+
+/// Whether the keys down let a person do what `transition` is about: a key
+/// goes down that is up, goes up that is down, and is held that is down, one
+/// of `loose`, those [`maybe_up`], only before its hold time has passed.
+fn can_be_done(
+    transition: &WorkflowTransition,
+    keyboard: &Keyboard,
+    loose: &[(String, bool)],
+) -> bool {
+    let mut down = keyboard.down.iter();
+    let keys = &transition.keys;
+    match transition.on {
+        WorkflowMoves::Press if keys == OTHER_KEY => true,
+        WorkflowMoves::Press => !down.any(|down| main_key(&down.combo) == main_key(keys)),
+        WorkflowMoves::Release => down.any(|down| down.combo == *keys),
+        WorkflowMoves::Time => {
+            let was_held = loose.iter().any(|(combo, held)| *held && combo == keys);
+            !was_held && down.any(|down| down.combo == *keys)
+        }
+    }
+}
+
+/// A state of the picture come to, with its keys [`maybe_up`].
+type Arrival = (u32, Vec<(String, bool)>);
+
+/// The states of the arrivals `at` a recording runs in that nothing shown there
+/// or further on ends: `ways`, where each leads.
+fn never_ending(
+    at: &BTreeMap<Arrival, Keyboard>,
+    ways: &BTreeMap<Arrival, BTreeSet<Arrival>>,
+) -> BTreeSet<u32> {
+    let runs = |arrival: &Arrival| at[arrival].phase().0;
+    let mut ends: BTreeSet<&Arrival> = at.keys().filter(|arrival| !runs(arrival)).collect();
+    loop {
+        let before = ends.len();
+        for (from, to) in ways {
+            if to.iter().any(|to| ends.contains(to)) {
+                ends.insert(from);
+            }
+        }
+        if ends.len() == before {
+            break;
+        }
+    }
+    let never = at.keys().filter(|arrival| !ends.contains(arrival));
+    never.map(|(state, _)| *state).collect()
 }
 
 /// Settings with what the app and the page make of them, worked out once for
@@ -614,7 +711,9 @@ impl Shown {
 }
 
 /// Plays every box of the picture of `settings`, and beside them every key
-/// of `keys` the picture shows nothing for.
+/// of `keys` the picture shows nothing for. In a state with a place for a
+/// missing release each of them with that key down and, once let go of there,
+/// which changes nothing, with it up.
 pub(super) fn played(
     settings: &AppSettings,
     keys: &BTreeSet<String>,
@@ -632,6 +731,8 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         unregistered,
         unreached_states,
         unreached_transitions,
+        without_end,
+        no_way_to_rest,
         ..
     } = view;
     let grey = |transition: &WorkflowTransition| {
@@ -642,32 +743,81 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
                 .is_some_and(|exit| unregistered.contains(exit))
     };
     let mut out = Played::default();
-    let mut reached: BTreeMap<u32, Keyboard> = led_to_by_commands(start, diagram);
-    reached.insert(0, start.clone());
-    let mut queue: VecDeque<u32> = reached.keys().copied().collect();
-    while let Some(state) = queue.pop_front() {
-        let mut here = reached[&state].clone();
+    let mut by_state = led_to_by_commands(start, diagram);
+    by_state.insert(0, start.clone());
+    let arrivals = by_state.into_iter().map(|(state, keyboard)| {
+        let loose = maybe_up(&keyboard, diagram, state);
+        ((state, loose), keyboard)
+    });
+    let mut arrivals: BTreeMap<Arrival, Keyboard> = arrivals.collect();
+    let mut queue: VecDeque<Arrival> = arrivals.keys().cloned().collect();
+    let mut ways: BTreeMap<Arrival, BTreeSet<Arrival>> = BTreeMap::new();
+    let mut done: BTreeSet<usize> = BTreeSet::new();
+    while let Some(arrival) = queue.pop_front() {
+        let mut here = arrivals[&arrival].clone();
+        let (state, loose) = &arrival;
+        let state = *state;
         // A key still down that a circle without a recording doesn't wait
         // for isn't drawn there.
         let drawn = &diagram.states[state as usize];
         if start.states.contains_key(&drawn.circle) {
             let down: Vec<String> = here.down.iter().map(|down| down.combo.clone()).collect();
-            for combo in down.iter().filter(|combo| !drawn.held.contains(combo)) {
+            let is_loose = |combo: &String| loose.iter().any(|(keys, _)| keys == combo);
+            for combo in down
+                .iter()
+                .filter(|combo| !drawn.held.contains(combo) && !is_loose(combo))
+            {
                 here.release(combo);
             }
         }
-        let from_here: Vec<&WorkflowTransition> = diagram
+        let mut leads_on = |to: u32, keyboard: Keyboard| {
+            let to = gone_on(diagram, to, &keyboard);
+            let next = (to, maybe_up(&keyboard, diagram, to));
+            ways.entry(arrival.clone())
+                .or_default()
+                .insert(next.clone());
+            if let std::collections::btree_map::Entry::Vacant(entry) = arrivals.entry(next) {
+                queue.push_back(entry.key().clone());
+                entry.insert(keyboard);
+            }
+        };
+        for (combo, _) in loose
+            .iter()
+            .filter(|(combo, _)| has_place(diagram, state, combo))
+        {
+            let mut keyboard = here.clone();
+            keyboard.did.clear();
+            keyboard.release(combo);
+            if !keyboard.did.is_empty() || keyboard.phase() != here.phase() {
+                out.wrong.push(format!(
+                    "circle {} with {:?} down: the release of {combo} is missing, but did {:?} \
+                     and it is {:?}",
+                    drawn.circle,
+                    drawn.held,
+                    keyboard.did,
+                    keyboard.phase()
+                ));
+                continue;
+            }
+            leads_on(state, keyboard);
+        }
+        let from_here: Vec<(usize, &WorkflowTransition)> = diagram
             .transitions
             .iter()
-            .filter(|transition| transition.from == state)
+            .enumerate()
+            .filter(|(_, transition)| transition.from == state)
             .collect();
         let any_other = from_here
             .iter()
+            .map(|(_, transition)| *transition)
             .find(|transition| {
                 transition.on == WorkflowMoves::Press && transition.keys == OTHER_KEY
-            })
-            .copied();
-        for transition in &from_here {
+            });
+        for (index, transition) in &from_here {
+            if !can_be_done(transition, &here, loose) {
+                continue;
+            }
+            done.insert(*index);
             let name = named(diagram, transition);
             let mut keyboard = here.clone();
             keyboard.did.clear();
@@ -702,11 +852,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
                 ));
                 continue;
             }
-            let to = transition.to.unwrap_or(0);
-            if let std::collections::btree_map::Entry::Vacant(entry) = reached.entry(to) {
-                entry.insert(keyboard);
-                queue.push_back(to);
-            }
+            leads_on(transition.to.unwrap_or(0), keyboard);
         }
         if any_other.is_some() {
             continue;
@@ -714,7 +860,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         for combo in keys {
             let drawn = from_here
                 .iter()
-                .any(|one| one.on == WorkflowMoves::Press && one.keys == *combo);
+                .any(|(_, one)| one.on == WorkflowMoves::Press && one.keys == *combo);
             let main_key_down = here
                 .down
                 .iter()
@@ -766,19 +912,41 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
             }
         }
     }
+    let reached: BTreeSet<u32> = arrivals.keys().map(|(state, _)| *state).collect();
+    // A key drawn as up is up: a box of a key still down has a place for the
+    // release that comes first.
+    for (index, transition) in diagram.transitions.iter().enumerate() {
+        if reached.contains(&transition.from) && !done.contains(&index) {
+            let name = named(diagram, transition);
+            out.wrong.push(format!(
+                "{name} can't be done, whatever is done there before"
+            ));
+        }
+    }
+    for state in never_ending(&arrivals, &ways) {
+        let warned = without_end.iter().any(|one| one.state == state)
+            || no_way_to_rest.iter().any(|one| one.state == state);
+        if !warned {
+            let WorkflowState { circle, held, .. } = &diagram.states[state as usize];
+            out.wrong.push(format!(
+                "circle {circle} with {held:?} down: nothing shown ends its recording, and the \
+                 page doesn't say so"
+            ));
+        }
+    }
     // What no key leads to is grey, circles and boxes, and nothing else. Not a
     // state that waits for a release before rest and that a command from
     // outside leads to while the key is down: none of the keys played gives one.
     let by_command = waiting_after_commands(&start.kept.made.workflow, diagram);
-    let unsure = |state: &u32| by_command.contains(state) && !reached.contains_key(state);
+    let unsure = |state: &u32| by_command.contains(state) && !reached.contains(state);
     for index in (0..diagram.states.len() as u32).filter(|index| !unsure(index)) {
-        if reached.contains_key(&index) == unreached_states.contains(&index) {
+        if reached.contains(&index) == unreached_states.contains(&index) {
             let state = &diagram.states[index as usize];
             out.wrong.push(format!(
                 "circle {} with {:?} down is {}, but {} grey",
                 state.circle,
                 state.held,
-                if reached.contains_key(&index) {
+                if reached.contains(&index) {
                     "reached"
                 } else {
                     "not reached"
@@ -792,7 +960,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
         }
     }
     for (transition, index) in diagram.transitions.iter().zip(0u32..) {
-        let works = reached.contains_key(&transition.from) && !grey(transition);
+        let works = reached.contains(&transition.from) && !grey(transition);
         if !unsure(&transition.from) && works == unreached_transitions.contains(&index) {
             out.wrong.push(format!(
                 "{} {}, but {} grey",
@@ -801,7 +969,7 @@ pub(super) fn played_in(shown: &Shown, keys: &BTreeSet<String>) -> Played {
                 if works { "is" } else { "isn't" },
             ));
         }
-        out.out_of_reach += usize::from(!reached.contains_key(&transition.from));
+        out.out_of_reach += usize::from(!reached.contains(&transition.from));
     }
     out
 }

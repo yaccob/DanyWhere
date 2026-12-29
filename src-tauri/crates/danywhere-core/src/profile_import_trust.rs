@@ -927,7 +927,9 @@ mod tests {
         }
     }
 
-    /// The numbers a change noted for the picture go along in the file.
+    /// The numbers a change noted for the picture go along in the file: with
+    /// another key into state 1, and a release of its own there, that state is
+    /// drawn for each of the two, and which has the number is noted.
     #[test]
     fn a_profile_takes_the_numbers_of_its_picture_along() {
         let system = crate::settings::system_platform();
@@ -945,8 +947,21 @@ mod tests {
         };
         let made = here.default_values.as_ref().unwrap().workflow.clone();
         let exits = made.unwrap()["exits"].take();
+        // By the rule alone the number would go to the first by its keys: this one.
+        let too = |on: &str, end: &str| {
+            let mut exits = exits.as_array().unwrap().iter();
+            let like = exits.find(|exit| exit["on"] == on && exit[end] == 1);
+            let like = like.unwrap();
+            serde_json::json!({ "op": "add_exit", "from": { "circle": like["from"] }, "on": on,
+                "keys": "ctrl+alt+f9", "to": { "circle": like["to"] },
+                "steps": like["steps"], "like": like["id"] })
+        };
+        let another = serde_json::json!({ "op": "several",
+            "edits": [too("press", "to"), too("release", "from")] });
+        crate::workflow::page::edit(&mut here, &scope, &another, system).expect("another key");
+        assert!(stored(&here).get("drawn_numbers").is_some());
         let mut noted = 0;
-        for exit in exits.as_array().unwrap() {
+        for exit in stored(&here)["exits"].as_array().unwrap() {
             let mut here = here.clone();
             let change = serde_json::json!({ "op": "remove_exit", "exit": exit["id"] });
             if crate::workflow::page::edit(&mut here, &scope, &change, system).is_err() {
@@ -964,6 +979,8 @@ mod tests {
             let workflow = imported.values.workflow.unwrap();
             assert_eq!(workflow["drawn_numbers"], stored(&here)["drawn_numbers"]);
             assert_eq!(workflow["exits"], stored(&here)["exits"]);
+            let shown = crate::workflow::numbers_of_the_picture;
+            assert_eq!(shown(&workflow), shown(&stored(&here)));
             // Of what somebody else wrote there nothing comes in.
             let mut others = stored(&here);
             let number = serde_json::json!({ "circle": 1, "keys": ["f13"], "number": 99 });
