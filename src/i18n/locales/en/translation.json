@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post Processing",
-        "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation; an instruction shortcut adds an instruction.",
-        "serverDescription": "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation; an instruction shortcut adds an instruction.",
+        "description": "When a dictation goes to the post-processing provider. Never: nothing goes to a provider, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction.",
+        "serverDescription": "When the server post-processes a dictation. Never: no dictation, and instruction shortcuts aren't taken. On Request: a dictation in which an instruction shortcut was pressed, or whose end in the workflow has the step “post-process”. Always: every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction.",
         "options": {
           "never": "Never",
           "withInstructionKey": "On Request",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nothing goes to a provider, and instruction shortcuts aren't taken.",
           "withInstructionKey": "A dictation goes to the provider when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”.",
-          "always": "Every dictation goes to the provider; an instruction shortcut adds an instruction."
+          "always": "Every dictation goes to the provider, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction."
         },
         "serverHints": {
           "never": "The server post-processes no dictation, and instruction shortcuts aren't taken.",
           "withInstructionKey": "The server post-processes a dictation when you press an instruction shortcut in it, or when its end in the workflow has the step “post-process”.",
-          "always": "The server post-processes every dictation; an instruction shortcut adds an instruction."
+          "always": "The server post-processes every dictation, except one whose end in the workflow doesn't have the step “post-process”; an instruction shortcut adds an instruction."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Change “{{event}}” in {{circle}}",
         "boxIn": "“{{event}}” in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "This box is a key going up where nothing waits for it; it isn't an exit of its own. Add an exit from its state instead.",
+        "notAnExit": "Here the key only goes up, and nothing else happens. The box stays, since every release of a key is drawn.",
         "key": "Key: {{keys}}",
         "changeKey": "Change Key",
         "chooseKey": "Choose Key",
@@ -3175,6 +3175,13 @@
         "picking": "Click the circle it should lead to; circle 0 is rest.",
         "add": "Add a Key",
         "addFrom": "Add a key in {{circle}}",
+        "addAnother": "Add another key:",
+        "afterRelease": "after letting go ({{circle}})",
+        "whileDown": "while the key is down ({{circle}})",
+        "whileDownOnly": "while the key is down",
+        "removeState": "Remove State",
+        "removeStateHow": "A state goes once no box leads to it any more. These lead here:",
+        "removeStateRelease": "Where a release leads here, its box stays, and another state takes this one's place.",
         "addConfirm": "Add",
         "from": "From",
         "does": "Does",
@@ -3195,7 +3202,8 @@
           "undone": "Undone.",
           "startedOver": "The starting picture is back.",
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",
-          "broughtBack": "The previous state is back; Undo takes it back."
+          "broughtBack": "The previous state is back; Undo takes it back.",
+          "begunGone": "The key you had begun wasn't added: another workflow is here now."
         },
         "newCircleWaits": "The new state is saved only together with its way back to rest: choose the key for it first.",
         "commandsCount": "Commands from outside ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Remove Key",
         "removeBox": "Remove Box",
+        "removeEffect": "Remove Effect",
+        "boxStays": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then.",
+        "boxStaysRunning": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
+        "doAtRelease": "Do Something at the Release…",
         "thenTo": "Then it leads to",
         "noAction": "No action.",
         "allAtRelease": "All Actions Only as It Is Let Go Of",

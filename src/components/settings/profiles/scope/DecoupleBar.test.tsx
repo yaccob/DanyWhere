@@ -173,6 +173,7 @@ describe("a change of a coupled value on a profile's page", () => {
       useWorkflowGuard.setState({
         replaced: {
           planned: [{ kind: "set_value", scope, field, value: false }],
+          layers: [],
           undo: replaced,
         },
       });

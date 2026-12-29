@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Postprocessament",
-        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
-        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat; una drecera d'instrucció hi afegeix una instrucció.",
+        "description": "Quan un dictat s'envia al proveïdor de postprocessament. Mai: no s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció.",
+        "serverDescription": "Quan el servidor postprocessa un dictat. Mai: cap dictat; les dreceres d'instrucció no s'ocupen. A petició: un dictat en què s'ha premut una drecera d'instrucció o el final del qual al flux de treball té el pas «postprocessa». Sempre: cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "A petició",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "No s'envia res a cap proveïdor i les dreceres d'instrucció no s'ocupen.",
           "withInstructionKey": "Un dictat va al proveïdor quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
-          "always": "Cada dictat va al proveïdor; una drecera d'instrucció hi afegeix una instrucció."
+          "always": "Cada dictat va al proveïdor, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció."
         },
         "serverHints": {
           "never": "El servidor no postprocessa cap dictat i les dreceres d'instrucció no s'ocupen.",
           "withInstructionKey": "El servidor postprocessa un dictat quan hi prems una drecera d'instrucció o quan el seu final al flux de treball té el pas «postprocessa».",
-          "always": "El servidor postprocessa cada dictat; una drecera d'instrucció hi afegeix una instrucció."
+          "always": "El servidor postprocessa cada dictat, tret que el seu final al flux de treball no tingui el pas «postprocessa»; una drecera d'instrucció hi afegeix una instrucció."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Canvia «{{event}}» a {{circle}}",
         "boxIn": "«{{event}}» a {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Aquest requadre és una tecla que es deixa anar on ningú no l'espera; no és una sortida pròpia. Afegeix una sortida des del seu estat.",
+        "notAnExit": "Aquí la tecla només es deixa anar i no passa res més. El requadre es queda, perquè cada vegada que es deixa anar una tecla es dibuixa.",
         "key": "Tecla: {{keys}}",
         "changeKey": "Canvia la tecla",
         "chooseKey": "Tria la tecla",
@@ -3175,6 +3175,13 @@
         "picking": "Fes clic en el cercle on ha de portar; el cercle 0 és el repòs.",
         "add": "Afegeix una tecla",
         "addFrom": "Afegeix una tecla a {{circle}}",
+        "addAnother": "Afegeix una altra tecla:",
+        "afterRelease": "després de deixar anar ({{circle}})",
+        "whileDown": "mentre la tecla està premuda ({{circle}})",
+        "whileDownOnly": "mentre la tecla està premuda",
+        "removeState": "Elimina l'estat",
+        "removeStateHow": "Un estat desapareix quan cap requadre ja no hi porta. Porten aquí:",
+        "removeStateRelease": "Si hi porta el fet de deixar anar una tecla, el seu requadre es queda i un altre estat ocupa el lloc d'aquest.",
         "addConfirm": "Afegeix",
         "from": "Des de",
         "does": "Fa",
@@ -3195,7 +3202,8 @@
           "undone": "Desfet.",
           "startedOver": "La imatge inicial és de nou aquí.",
           "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",
-          "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix."
+          "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix.",
+          "begunGone": "La tecla que havies començat no s'ha afegit: ara hi ha un altre flux de treball."
         },
         "newCircleWaits": "L'estat nou només es desa amb el seu camí de tornada al repòs: tria'n primer la tecla.",
         "commandsCount": "Ordres externes ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Elimina la tecla",
         "removeBox": "Elimina el requadre",
+        "removeEffect": "Elimina l'efecte",
+        "boxStays": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res.",
+        "boxStaysRunning": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res, i la gravació continua.",
+        "doAtRelease": "Fes alguna cosa en deixar anar…",
         "thenTo": "Després porta a",
         "noAction": "Cap acció.",
         "allAtRelease": "Totes les accions només en deixar anar",

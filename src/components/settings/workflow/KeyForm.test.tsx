@@ -27,6 +27,7 @@ import { rawTextIn } from "@/test/visible";
 import {
   editedBy,
   editingOf,
+  foreseenBy,
   NOTHING_YET,
   viewOf,
   type Pretended,
@@ -104,6 +105,9 @@ const show = async (workflow: Pretended) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     return typeof next === "string" ? next : null;
   });
+  mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
+    foreseenBy(stored, edit as unknown as WorkflowEdit),
+  );
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;
     const next =

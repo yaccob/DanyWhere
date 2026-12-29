@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post-traitement",
-        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
-        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée ; un raccourci d'instruction ajoute une instruction.",
+        "description": "Quand une dictée part chez le fournisseur de post-traitement. Jamais : rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction.",
+        "serverDescription": "Quand le serveur post-traite une dictée. Jamais : aucune dictée, et les raccourcis d'instruction ne sont pas pris. Sur demande : une dictée pendant laquelle un raccourci d'instruction a été pressé, ou dont la fin, dans le flux de travail, a l'étape « post-traiter ». Toujours : chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction.",
         "options": {
           "never": "Jamais",
           "withInstructionKey": "Sur demande",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Rien n'est envoyé à un fournisseur, et les raccourcis d'instruction ne sont pas pris.",
           "withInstructionKey": "Une dictée part chez le fournisseur quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
-          "always": "Chaque dictée part chez le fournisseur ; un raccourci d'instruction ajoute une instruction."
+          "always": "Chaque dictée part chez le fournisseur, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction."
         },
         "serverHints": {
           "never": "Le serveur ne post-traite aucune dictée, et les raccourcis d'instruction ne sont pas pris.",
           "withInstructionKey": "Le serveur post-traite une dictée quand vous y pressez un raccourci d'instruction ou quand sa fin, dans le flux de travail, a l'étape « post-traiter ».",
-          "always": "Le serveur post-traite chaque dictée ; un raccourci d'instruction ajoute une instruction."
+          "always": "Le serveur post-traite chaque dictée, sauf si sa fin, dans le flux de travail, n'a pas l'étape « post-traiter » ; un raccourci d'instruction ajoute une instruction."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Modifier « {{event}} » dans {{circle}}",
         "boxIn": "« {{event}} » dans {{circle}}",
         "boxDoes": "{{event}} : {{does}}",
-        "notAnExit": "Cette boîte est une touche relâchée là où rien ne l'attend ; ce n'est pas une sortie à part. Ajoutez plutôt une sortie depuis son état.",
+        "notAnExit": "Ici, la touche est seulement relâchée, rien d'autre ne se passe. La boîte reste, car chaque relâchement de touche est dessiné.",
         "key": "Touche : {{keys}}",
         "changeKey": "Changer la touche",
         "chooseKey": "Choisir la touche",
@@ -3175,6 +3175,13 @@
         "picking": "Cliquez sur le cercle où elle doit mener ; le cercle 0 est le repos.",
         "add": "Ajouter une touche",
         "addFrom": "Ajouter une touche dans {{circle}}",
+        "addAnother": "Ajouter une autre touche :",
+        "afterRelease": "après le relâchement ({{circle}})",
+        "whileDown": "tant que la touche est enfoncée ({{circle}})",
+        "whileDownOnly": "tant que la touche est enfoncée",
+        "removeState": "Supprimer l'état",
+        "removeStateHow": "Un état disparaît dès qu'aucune boîte n'y mène plus. Mènent ici :",
+        "removeStateRelease": "Si un relâchement mène ici, sa boîte reste et un autre état prend la place de celui-ci.",
         "addConfirm": "Ajouter",
         "from": "Depuis",
         "does": "Fait",
@@ -3195,7 +3202,8 @@
           "undone": "Annulé.",
           "startedOver": "Le schéma de départ est de retour.",
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
-          "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière."
+          "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière.",
+          "begunGone": "La touche commencée n'a pas été ajoutée : un autre flux de travail se trouve ici maintenant."
         },
         "newCircleWaits": "Le nouvel état n'est enregistré qu'avec son chemin de retour au repos : choisissez d'abord la touche pour cela.",
         "commandsCount": "Commandes venues de l'extérieur ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Supprimer la touche",
         "removeBox": "Supprimer la boîte",
+        "removeEffect": "Supprimer l'effet",
+        "boxStays": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien.",
+        "boxStaysRunning": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien, et l'enregistrement continue.",
+        "doAtRelease": "Faire quelque chose au relâchement…",
         "thenTo": "Ensuite, elle mène à",
         "noAction": "Aucune action.",
         "allAtRelease": "Toutes les actions seulement au relâchement",

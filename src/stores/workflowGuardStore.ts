@@ -55,12 +55,22 @@ interface WorkflowGuardState {
   asked: Asked | null;
   /** The last change made after the question, or that went into a changed
    * workflow, with what takes it back. */
-  replaced: { planned: PlannedChange[]; undo: JsonValue } | null;
+  replaced: {
+    planned: PlannedChange[];
+    undo: JsonValue;
+    /** The layers whose changed workflow it took the place of; in any other it
+     * went into the workflow that is there. */
+    layers: string[];
+  } | null;
+  /** The changes being made now that will leave such an undo: the settings
+   * they store are read before `replaced` says so. */
+  making: PlannedChange[][];
 }
 
 export const useWorkflowGuard = create<WorkflowGuardState>()(() => ({
   asked: null,
   replaced: null,
+  making: [],
 }));
 
 // The change that waits for the answer is made nowhere yet: a restart would
@@ -149,9 +159,23 @@ export const guardWorkflows = async (
 ): Promise<boolean> => {
   const replaced = await askBeforeReplacing(planned);
   if (replaced === null) return false;
-  const made = await make();
-  if (made && bringsBack(replaced))
-    useWorkflowGuard.setState({ replaced: { planned, undo: replaced.undo } });
+  const leavesUndo = bringsBack(replaced);
+  if (leavesUndo)
+    useWorkflowGuard.setState(({ making }) => ({
+      making: [...making, planned],
+    }));
+  let made = false;
+  try {
+    made = await make();
+  } finally {
+    if (leavesUndo)
+      useWorkflowGuard.setState(({ making }) => ({
+        making: making.filter((one) => one !== planned),
+        ...(made && {
+          replaced: { planned, undo: replaced.undo, layers: replaced.layers },
+        }),
+      }));
+  }
   if (made) sayWhoHolds(replaced);
   return made;
 };

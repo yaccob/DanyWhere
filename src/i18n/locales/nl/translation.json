@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Naverwerking",
-        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
-        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat; een instructiesneltoets voegt een instructie toe.",
+        "description": "Wanneer een dictaat naar de aanbieder voor naverwerking gaat. Nooit: er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe.",
+        "serverDescription": "Wanneer de server een dictaat naverwerkt. Nooit: geen enkel dictaat; instructiesneltoetsen zijn niet bezet. Op verzoek: een dictaat waarin een instructiesneltoets is ingedrukt, of waarvan het einde in de workflow de stap ‘naverwerken’ heeft. Altijd: elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe.",
         "options": {
           "never": "Nooit",
           "withInstructionKey": "Op verzoek",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Er gaat niets naar een aanbieder en instructiesneltoetsen zijn niet bezet.",
           "withInstructionKey": "Een dictaat gaat naar de aanbieder als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
-          "always": "Elk dictaat gaat naar de aanbieder; een instructiesneltoets voegt een instructie toe."
+          "always": "Elk dictaat gaat naar de aanbieder, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe."
         },
         "serverHints": {
           "never": "De server naverwerkt geen enkel dictaat en instructiesneltoetsen zijn niet bezet.",
           "withInstructionKey": "De server naverwerkt een dictaat als je er een instructiesneltoets in indrukt, of als het einde ervan in de workflow de stap ‘naverwerken’ heeft.",
-          "always": "De server naverwerkt elk dictaat; een instructiesneltoets voegt een instructie toe."
+          "always": "De server naverwerkt elk dictaat, behalve als het einde ervan in de workflow de stap ‘naverwerken’ niet heeft; een instructiesneltoets voegt een instructie toe."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "“{{event}}” in {{circle}} wijzigen",
         "boxIn": "“{{event}}” in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Dit vak is een toets die wordt losgelaten waar niets erop wacht; het is geen eigen uitgang. Voeg in plaats daarvan een uitgang toe vanuit de toestand.",
+        "notAnExit": "Hier gaat de toets alleen omhoog en gebeurt er verder niets. Het vak blijft staan, want elk loslaten van een toets wordt getekend.",
         "key": "Toets: {{keys}}",
         "changeKey": "Toets wijzigen",
         "chooseKey": "Toets kiezen",
@@ -3175,6 +3175,13 @@
         "picking": "Klik op de cirkel waar het heen moet leiden; cirkel 0 is rust.",
         "add": "Een toets toevoegen",
         "addFrom": "Een toets toevoegen in {{circle}}",
+        "addAnother": "Nog een toets toevoegen:",
+        "afterRelease": "na het loslaten ({{circle}})",
+        "whileDown": "zolang de toets ingedrukt is ({{circle}})",
+        "whileDownOnly": "zolang de toets ingedrukt is",
+        "removeState": "Toestand verwijderen",
+        "removeStateHow": "Een toestand verdwijnt zodra er geen vak meer naartoe leidt. Hierheen leiden:",
+        "removeStateRelease": "Leidt een loslaten hierheen, dan blijft dat vak staan en komt er een andere toestand in de plaats van deze.",
         "addConfirm": "Toevoegen",
         "from": "Van",
         "does": "Doet",
@@ -3195,7 +3202,8 @@
           "undone": "Ongedaan gemaakt.",
           "startedOver": "Het beginplaatje is terug.",
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
-          "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug."
+          "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug.",
+          "begunGone": "De begonnen toets is niet toegevoegd: hier staat nu een andere workflow."
         },
         "newCircleWaits": "De nieuwe toestand wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets daarvoor.",
         "commandsCount": "Opdrachten van buiten ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Toets verwijderen",
         "removeBox": "Vak verwijderen",
+        "removeEffect": "Werking verwijderen",
+        "boxStays": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer.",
+        "boxStaysRunning": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer en de opname loopt door.",
+        "doAtRelease": "Iets doen bij het loslaten…",
         "thenTo": "Daarna leidt hij naar",
         "noAction": "Geen actie.",
         "allAtRelease": "Alle acties pas bij het loslaten",

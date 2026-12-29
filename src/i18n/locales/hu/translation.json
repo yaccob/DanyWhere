@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Utófeldolgozás",
-        "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
-        "serverDescription": "Mikor végez a szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést. Mindig: minden diktálás; az utasításbillentyű utasítást ad hozzá.",
+        "description": "Mikor kerül egy diktálás az utófeldolgozás szolgáltatójához. Soha: semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést. Mindig: minden diktálás, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” lépést; az utasításbillentyű utasítást ad hozzá.",
+        "serverDescription": "Mikor végez a szerver utófeldolgozást egy diktáláson. Soha: egyetlen diktálás sem, és az utasításbillentyűk nincsenek lefoglalva. Kérésre: az a diktálás, amely közben megnyomtak egy utasításbillentyűt, vagy amelynek a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést. Mindig: minden diktálás, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” lépést; az utasításbillentyű utasítást ad hozzá.",
         "options": {
           "never": "Soha",
           "withInstructionKey": "Kérésre",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Semmi sem kerül szolgáltatóhoz, és az utasításbillentyűk nincsenek lefoglalva.",
           "withInstructionKey": "Egy diktálás akkor kerül a szolgáltatóhoz, ha közben megnyom egy utasításbillentyűt, vagy ha a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést.",
-          "always": "Minden diktálás a szolgáltatóhoz kerül; az utasításbillentyű utasítást ad hozzá."
+          "always": "Minden diktálás a szolgáltatóhoz kerül, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” lépést; az utasításbillentyű utasítást ad hozzá."
         },
         "serverHints": {
           "never": "A szerver egyetlen diktáláson sem végez utófeldolgozást, és az utasításbillentyűk nincsenek lefoglalva.",
           "withInstructionKey": "A szerver akkor végez utófeldolgozást egy diktáláson, ha közben megnyom egy utasításbillentyűt, vagy ha a vége a munkafolyamatban tartalmazza az „utófeldolgozás” lépést.",
-          "always": "A szerver minden diktáláson utófeldolgozást végez; az utasításbillentyű utasítást ad hozzá."
+          "always": "A szerver minden diktáláson utófeldolgozást végez, kivéve, ha a vége a munkafolyamatban nem tartalmazza az „utófeldolgozás” lépést; az utasításbillentyű utasítást ad hozzá."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "„{{event}}” módosítása: {{circle}}",
         "boxIn": "„{{event}}” itt: {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Ez a doboz egy billentyű felengedése ott, ahol semmi sem várja; nem önálló kimenet. Adj helyette kimenetet az állapotából.",
+        "notAnExit": "Itt csak felengeded a billentyűt, más nem történik. A doboz megmarad, mert minden felengedés megjelenik az ábrán.",
         "key": "Billentyű: {{keys}}",
         "changeKey": "Billentyű módosítása",
         "chooseKey": "Billentyű kiválasztása",
@@ -3175,6 +3175,13 @@
         "picking": "Kattints arra a körre, ahová vezetnie kell; a 0. kör a nyugalom.",
         "add": "Billentyű hozzáadása",
         "addFrom": "Billentyű hozzáadása itt: {{circle}}",
+        "addAnother": "Újabb billentyű hozzáadása:",
+        "afterRelease": "felengedés után ({{circle}})",
+        "whileDown": "amíg a billentyű le van nyomva ({{circle}})",
+        "whileDownOnly": "amíg a billentyű le van nyomva",
+        "removeState": "Állapot eltávolítása",
+        "removeStateHow": "Egy állapot eltűnik, amint már egyetlen doboz sem vezet hozzá. Ide vezetnek:",
+        "removeStateRelease": "Ha felengedés vezet ide, a doboza megmarad, és ennek az állapotnak a helyére másik lép.",
         "addConfirm": "Hozzáadás",
         "from": "Innen",
         "does": "Mit tesz",
@@ -3195,7 +3202,8 @@
           "undone": "Visszavonva.",
           "startedOver": "A kiindulási ábra visszatért.",
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",
-          "broughtBack": "Az előző állapot visszatért; a „Visszavonás” ezt visszavonja."
+          "broughtBack": "Az előző állapot visszatért; a „Visszavonás” ezt visszavonja.",
+          "begunGone": "A megkezdett billentyű nem lett hozzáadva: most egy másik munkafolyamat van itt."
         },
         "newCircleWaits": "Az új állapot csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki hozzá a billentyűt.",
         "commandsCount": "Kívülről érkező parancsok ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Billentyű eltávolítása",
         "removeBox": "Doboz eltávolítása",
+        "removeEffect": "Hatás eltávolítása",
+        "boxStays": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit.",
+        "boxStaysRunning": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit, és a felvétel folytatódik.",
+        "doAtRelease": "Művelet felengedéskor…",
         "thenTo": "Utána ide vezet",
         "noAction": "Nincs művelet.",
         "allAtRelease": "Minden művelet csak felengedéskor",

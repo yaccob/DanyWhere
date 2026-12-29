@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Efterbearbetning",
-        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
-        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering; ett instruktionskortkommando lägger till en instruktion.",
+        "description": "När en diktering går till leverantören för efterbearbetning. Aldrig: inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion.",
+        "serverDescription": "När servern efterbearbetar en diktering. Aldrig: ingen diktering, och instruktionskortkommandon är inte upptagna. På begäran: en diktering där ett instruktionskortkommando trycktes, eller vars slut i arbetsflödet har steget ”efterbearbeta”. Alltid: varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På begäran",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Inget skickas till en leverantör, och instruktionskortkommandon är inte upptagna.",
           "withInstructionKey": "En diktering går till leverantören när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har steget ”efterbearbeta”.",
-          "always": "Varje diktering går till leverantören; ett instruktionskortkommando lägger till en instruktion."
+          "always": "Varje diktering går till leverantören, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion."
         },
         "serverHints": {
           "never": "Servern efterbearbetar ingen diktering, och instruktionskortkommandon är inte upptagna.",
           "withInstructionKey": "Servern efterbearbetar en diktering när du trycker på ett instruktionskortkommando i den eller när dess slut i arbetsflödet har steget ”efterbearbeta”.",
-          "always": "Servern efterbearbetar varje diktering; ett instruktionskortkommando lägger till en instruktion."
+          "always": "Servern efterbearbetar varje diktering, utom när dess slut i arbetsflödet inte har steget ”efterbearbeta”; ett instruktionskortkommando lägger till en instruktion."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Ändra ”{{event}}” i {{circle}}",
         "boxIn": "”{{event}}” i {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Den här rutan är en tangent som släpps där inget väntar på den; den är ingen egen utgång. Lägg i stället till en utgång från dess tillstånd.",
+        "notAnExit": "Här släpps tangenten bara, och inget annat händer. Rutan står kvar, eftersom det ritas varje gång en tangent släpps.",
         "key": "Tangent: {{keys}}",
         "changeKey": "Ändra tangent",
         "chooseKey": "Välj tangent",
@@ -3175,6 +3175,13 @@
         "picking": "Klicka på cirkeln den ska leda till; cirkel 0 är vila.",
         "add": "Lägg till en tangent",
         "addFrom": "Lägg till en tangent i {{circle}}",
+        "addAnother": "Lägg till en tangent till:",
+        "afterRelease": "när tangenten har släppts ({{circle}})",
+        "whileDown": "så länge tangenten är nedtryckt ({{circle}})",
+        "whileDownOnly": "så länge tangenten är nedtryckt",
+        "removeState": "Ta bort tillstånd",
+        "removeStateHow": "Ett tillstånd försvinner när ingen ruta längre leder till det. Hit leder:",
+        "removeStateRelease": "Om det som leder hit är att en tangent släpps står dess ruta kvar, och ett annat tillstånd tar det härs plats.",
         "addConfirm": "Lägg till",
         "from": "Från",
         "does": "Gör",
@@ -3195,7 +3202,8 @@
           "undone": "Ångrat.",
           "startedOver": "Startbilden är tillbaka.",
           "templateApplied": "Arbetsflödet är gjort av mallen. {{keys}} startar en talad instruktion.",
-          "broughtBack": "Föregående läge är tillbaka; ”Ångra” tar tillbaka det."
+          "broughtBack": "Föregående läge är tillbaka; ”Ångra” tar tillbaka det.",
+          "begunGone": "Tangenten du hade börjat på lades inte till: här finns nu ett annat arbetsflöde."
         },
         "newCircleWaits": "Det nya tillståndet sparas bara tillsammans med sin väg tillbaka till vila: välj först tangenten för den.",
         "commandsCount": "Kommandon utifrån ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Ta bort tangent",
         "removeBox": "Ta bort ruta",
+        "removeEffect": "Ta bort verkan",
+        "boxStays": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer.",
+        "boxStaysRunning": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer, och inspelningen fortsätter.",
+        "doAtRelease": "Gör något när tangenten släpps …",
         "thenTo": "Sedan leder den till",
         "noAction": "Ingen åtgärd.",
         "allAtRelease": "Alla åtgärder först när tangenten släpps",

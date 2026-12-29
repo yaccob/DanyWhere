@@ -395,6 +395,20 @@ impl Drawing {
             unreached,
         })
     }
+
+    /// The states of [`Self::diagram`] in which a recording runs that no key
+    /// ends with its text here ([`super::without_end`]).
+    pub(super) fn without_end(&self) -> Vec<super::without_end::CircleWithoutEnd> {
+        let keys_heard = self.keys_unheard.is_none();
+        let unreached = &self.unreached.states;
+        super::without_end::warned(
+            &self.made,
+            &self.diagram,
+            &self.heard,
+            keys_heard,
+            unreached,
+        )
+    }
 }
 
 /// What the page shows of `scope`'s workflow on `platform` (`wayland`: a
@@ -422,6 +436,7 @@ pub fn view_by(
 ) -> Option<WorkflowView> {
     let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
     let no_way_to_rest = super::mend::without_rest(settings, scope, platform, wayland, &drawing);
+    let without_end = drawing.without_end();
     let Drawing {
         values,
         made,
@@ -444,9 +459,6 @@ pub fn view_by(
             .map(|(exit, keys)| (exit.to_string(), keys.to_string()))
             .collect(),
     };
-    let keys_heard = keys_unheard.is_none();
-    let without_end =
-        super::without_end::warned(&made, &diagram, &heard, keys_heard, &unreached_states);
     let Made {
         workflow, left_out, ..
     } = made;

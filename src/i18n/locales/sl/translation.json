@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Naknadna obdelava",
-        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
-        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek; bližnjica za navodilo doda navodilo.",
+        "description": "Kdaj gre narek k ponudniku naknadne obdelave. Nikoli: nič ne gre k ponudniku, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo.",
+        "serverDescription": "Kdaj strežnik narek naknadno obdela. Nikoli: noben narek, bližnjice za navodila niso dejavne. Na zahtevo: narek, med katerim je bila pritisnjena bližnjica za navodilo ali katerega konec ima v poteku dela korak »naknadno obdelaj«. Vedno: vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo.",
         "options": {
           "never": "Nikoli",
           "withInstructionKey": "Na zahtevo",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nič ne gre k ponudniku, bližnjice za navodila niso dejavne.",
           "withInstructionKey": "Narek gre k ponudniku, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
-          "always": "Vsak narek gre k ponudniku; bližnjica za navodilo doda navodilo."
+          "always": "Vsak narek gre k ponudniku, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo."
         },
         "serverHints": {
           "never": "Strežnik ne obdela naknadno nobenega nareka, bližnjice za navodila niso dejavne.",
           "withInstructionKey": "Strežnik narek naknadno obdela, če med njim pritisnete bližnjico za navodilo ali če ima njegov konec v poteku dela korak »naknadno obdelaj«.",
-          "always": "Strežnik naknadno obdela vsak narek; bližnjica za navodilo doda navodilo."
+          "always": "Strežnik naknadno obdela vsak narek, razen tistega, katerega konec v poteku dela nima koraka »naknadno obdelaj«; bližnjica za navodilo doda navodilo."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Spremeni »{{event}}« v {{circle}}",
         "boxIn": "»{{event}}« v {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Ta okvir je spustitev tipke tam, kjer je nič ne čaka; ni samostojen izhod. Raje dodaj izhod iz njegovega stanja.",
+        "notAnExit": "Tukaj se tipka samo spusti in nič drugega se ne zgodi. Okvir ostane, saj je vsaka spustitev tipke narisana.",
         "key": "Tipka: {{keys}}",
         "changeKey": "Spremeni tipko",
         "chooseKey": "Izberi tipko",
@@ -3175,6 +3175,13 @@
         "picking": "Klikni krog, kamor naj vodi; krog 0 je mirovanje.",
         "add": "Dodaj tipko",
         "addFrom": "Dodaj tipko v {{circle}}",
+        "addAnother": "Dodaj še eno tipko:",
+        "afterRelease": "po spustitvi ({{circle}})",
+        "whileDown": "dokler je tipka pritisnjena ({{circle}})",
+        "whileDownOnly": "dokler je tipka pritisnjena",
+        "removeState": "Odstrani stanje",
+        "removeStateHow": "Stanje izgine, ko do njega ne vodi več noben okvir. Sem vodijo:",
+        "removeStateRelease": "Če sem vodi spustitev tipke, njen okvir ostane, na mesto tega stanja pa stopi drugo.",
         "addConfirm": "Dodaj",
         "from": "Iz",
         "does": "Izvede",
@@ -3195,7 +3202,8 @@
           "undone": "Razveljavljeno.",
           "startedOver": "Začetna slika je nazaj.",
           "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",
-          "broughtBack": "Prejšnje stanje je spet tu; »Razveljavi« to prekliče."
+          "broughtBack": "Prejšnje stanje je spet tu; »Razveljavi« to prekliče.",
+          "begunGone": "Začeta tipka ni bila dodana: tukaj je zdaj drug potek dela."
         },
         "newCircleWaits": "Novo stanje se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko zanjo.",
         "commandsCount": "Ukazi od zunaj ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Odstrani tipko",
         "removeBox": "Odstrani okvir",
+        "removeEffect": "Odstrani učinek",
+        "boxStays": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več.",
+        "boxStaysRunning": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več, snemanje pa teče naprej.",
+        "doAtRelease": "Naredi nekaj ob spustitvi …",
         "thenTo": "Nato vodi v",
         "noAction": "Brez dejanja.",
         "allAtRelease": "Vsa dejanja šele ob spustitvi",

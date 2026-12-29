@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Efterbehandling",
-        "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
-        "serverDescription": "Hvornår serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering; en instruktionsgenvej tilføjer en instruktion.",
+        "description": "Hvornår en diktering sendes til udbyderen af efterbehandling. Aldrig: intet sendes til en udbyder, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion.",
+        "serverDescription": "Hvornår serveren efterbehandler en diktering. Aldrig: ingen diktering, og instruktionsgenveje er ikke optaget. På anmodning: en diktering, hvor der blev trykket på en instruktionsgenvej, eller hvis afslutning i arbejdsgangen har trinnet »efterbehandl«. Altid: hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion.",
         "options": {
           "never": "Aldrig",
           "withInstructionKey": "På anmodning",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Intet sendes til en udbyder, og instruktionsgenveje er ikke optaget.",
           "withInstructionKey": "En diktering sendes til udbyderen, når du trykker på en instruktionsgenvej i den eller når dens afslutning i arbejdsgangen har trinnet »efterbehandl«.",
-          "always": "Hver diktering sendes til udbyderen; en instruktionsgenvej tilføjer en instruktion."
+          "always": "Hver diktering sendes til udbyderen, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion."
         },
         "serverHints": {
           "never": "Serveren efterbehandler ingen diktering, og instruktionsgenveje er ikke optaget.",
           "withInstructionKey": "Serveren efterbehandler en diktering, når du trykker på en instruktionsgenvej i den eller når dens afslutning i arbejdsgangen har trinnet »efterbehandl«.",
-          "always": "Serveren efterbehandler hver diktering; en instruktionsgenvej tilføjer en instruktion."
+          "always": "Serveren efterbehandler hver diktering, undtagen når dens afslutning i arbejdsgangen ikke har trinnet »efterbehandl«; en instruktionsgenvej tilføjer en instruktion."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Ændr “{{event}}” i {{circle}}",
         "boxIn": "“{{event}}” i {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Denne boks er en tast, der slippes, hvor intet venter på den; den er ikke en udgang for sig. Tilføj i stedet en udgang fra dens tilstand.",
+        "notAnExit": "Her slippes tasten kun, og der sker ikke andet. Boksen bliver stående, for hver gang en tast slippes, tegnes det.",
         "key": "Tast: {{keys}}",
         "changeKey": "Ændr tast",
         "chooseKey": "Vælg tast",
@@ -3175,6 +3175,13 @@
         "picking": "Klik på den cirkel, den skal føre til; cirkel 0 er hvile.",
         "add": "Tilføj en tast",
         "addFrom": "Tilføj en tast i {{circle}}",
+        "addAnother": "Tilføj endnu en tast:",
+        "afterRelease": "når tasten er sluppet ({{circle}})",
+        "whileDown": "så længe tasten er nede ({{circle}})",
+        "whileDownOnly": "så længe tasten er nede",
+        "removeState": "Fjern tilstand",
+        "removeStateHow": "En tilstand forsvinder, så snart ingen boks fører til den længere. Hertil fører:",
+        "removeStateRelease": "Fører det hertil, at en tast slippes, bliver dens boks stående, og en anden tilstand træder i stedet for denne.",
         "addConfirm": "Tilføj",
         "from": "Fra",
         "does": "Gør",
@@ -3195,7 +3202,8 @@
           "undone": "Fortrudt.",
           "startedOver": "Startbilledet er tilbage.",
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
-          "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage."
+          "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage.",
+          "begunGone": "Den tast, du var begyndt på, blev ikke tilføjet: Her er nu en anden arbejdsgang."
         },
         "newCircleWaits": "Den nye tilstand gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten til det.",
         "commandsCount": "Kommandoer udefra ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Fjern tast",
         "removeBox": "Fjern boks",
+        "removeEffect": "Fjern virkning",
+        "boxStays": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget.",
+        "boxStaysRunning": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget, og optagelsen fortsætter.",
+        "doAtRelease": "Gør noget, når tasten slippes …",
         "thenTo": "Derefter fører den til",
         "noAction": "Ingen handling.",
         "allAtRelease": "Alle handlinger først når tasten slippes",

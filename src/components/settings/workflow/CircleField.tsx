@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackToRest } from "./BackToRest";
+import { BoxesToState } from "./BoxesToState";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
@@ -19,7 +20,8 @@ const NOTHING = () => {};
  * there with its text, where none does, and then one `FieldSection` each: the
  * keys it has (`KeysOfState`; not while one is being added), its name (rest has none of its own; opened to add an exit the field holds no
  * renaming), a new exit from it on a key
- * (`StateExitField`), and last the commands from outside (`CircleCommands`).
+ * (`StateExitField`), how the state goes (`BoxesToState`), and last the
+ * commands from outside (`CircleCommands`).
  */
 export const CircleField: React.FC<
   NewExitProps & {
@@ -32,6 +34,8 @@ export const CircleField: React.FC<
     stuck: boolean;
     /** Opened to add an exit: the form for it has the focus. */
     adding: boolean;
+    /** That exit is the release of this key (`StateExitField`). */
+    releasing?: string | null;
     /** Closes the field without an exit added (`StateExitField`). */
     onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */
@@ -46,6 +50,7 @@ export const CircleField: React.FC<
   toRest,
   stuck,
   adding,
+  releasing = null,
   onCancel,
   onOpen,
   prompts,
@@ -104,12 +109,23 @@ export const CircleField: React.FC<
             {...props}
             {...pickingFor("key")}
             toRest={toRest}
+            releasing={releasing}
             valueWords={valueWords}
             onCancel={onCancel}
             onOpen={onOpen}
           />
         </ReadyToFill>
       </FieldSection>
+      {circle.number !== 0 && !adding && (
+        <BoxesToState
+          circle={circle}
+          drawn={props.drawn}
+          editing={editing}
+          scope={props.scope}
+          os={props.os}
+          onOpen={onOpen}
+        />
+      )}
       <CircleCommands
         {...props}
         {...pickingFor("command")}

@@ -14,7 +14,6 @@ import {
   type Effect,
   type Offer,
 } from "./boxActions";
-import { losingTheirEnd } from "./afterEdit";
 import { cannotWords } from "./cannotWords";
 import { phaseOfCircle, type CirclePhase } from "./circleFacts";
 import {
@@ -22,6 +21,7 @@ import {
   circleName,
   goneInWords,
   stateOption,
+  withoutEndInWords,
 } from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
@@ -51,6 +51,7 @@ import {
 } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
 import { surelyDownAt } from "./possibleHere";
+import { useForeseen } from "./useForeseen";
 import { useRefusal } from "./useRefusal";
 import {
   listOf,
@@ -353,13 +354,8 @@ export const WhereItLeads: React.FC<{
     ...(went ? goneInWords(went, editing.exits, drawn, os, t) : []),
   ]);
   const unseen = inWords(edit && went && unseenWith(editing, edit, went));
-  const endless = (edit && takesAway ? losingTheirEnd(editing.exits, edit) : [])
-    // What goes needs no end.
-    .filter((circle) => !went?.circles.includes(circle));
-  // A state a key is down in leads on to another one of them.
-  const quiet = endless.filter(
-    (circle) => surelyDownAt(editing, [circle]).length === 0,
-  );
+  const foreseen = useForeseen(scope, editing, takesAway ? edit : null);
+  const endless = withoutEndInWords(foreseen, editing, drawn, t);
   const begins =
     to === NEW && now.phase !== "idle" && now.down.length === 0
       ? beginsElsewhere(editing, changed.exits[0], Number(now.back.to))
@@ -479,11 +475,7 @@ export const WhereItLeads: React.FC<{
           {t(`${B}.noEndThen`, {
             circle: new Intl.ListFormat(i18n.language, {
               type: "conjunction",
-            }).format(
-              (quiet.length > 0 ? quiet : endless).map((circle) =>
-                circleName(circle, drawn, t, "in"),
-              ),
-            ),
+            }).format(endless),
           })}
         </p>
       )}

@@ -72,6 +72,12 @@ export const useFormWaits = (place: string, opening: number): boolean =>
     ),
   );
 
+/** Whether anything at `place` is begun and not added, in any form. */
+export const isAnyBegun = (place: string): boolean =>
+  Object.entries(useScopedDrafts.getState().drafts[place] ?? {}).some(
+    ([name, { unsaved }]) => name.startsWith(NEW_EXIT_DRAFTS) && unsaved,
+  );
+
 /** The field opened as `opening` is closed: what was begun in it at `place`
  * is over. */
 export const endDrafts = (place: string, opening: number): void =>

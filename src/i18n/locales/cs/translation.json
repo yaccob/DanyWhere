@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Následné zpracování",
-        "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu krok „následně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
-        "serverDescription": "Kdy server diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu krok „následně zpracovat“. Vždy: každý diktát; zkratka pro pokyn přidá pokyn.",
+        "description": "Kdy diktát jde k poskytovateli následného zpracování. Nikdy: nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu krok „následně zpracovat“. Vždy: každý diktát, kromě toho, jehož konec nemá v pracovním postupu krok „následně zpracovat“; zkratka pro pokyn přidá pokyn.",
+        "serverDescription": "Kdy server diktát následně zpracuje. Nikdy: žádný diktát; zkratky pro pokyn nejsou obsazené. Na požádání: diktát, ve kterém byla stisknuta zkratka pro pokyn nebo jehož konec má v pracovním postupu krok „následně zpracovat“. Vždy: každý diktát, kromě toho, jehož konec nemá v pracovním postupu krok „následně zpracovat“; zkratka pro pokyn přidá pokyn.",
         "options": {
           "never": "Nikdy",
           "withInstructionKey": "Na požádání",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nic se neposílá žádnému poskytovateli a zkratky pro pokyn nejsou obsazené.",
           "withInstructionKey": "Diktát jde k poskytovateli, když v něm stisknete zkratku pro pokyn nebo když jeho konec má v pracovním postupu krok „následně zpracovat“.",
-          "always": "Každý diktát jde k poskytovateli; zkratka pro pokyn přidá pokyn."
+          "always": "Každý diktát jde k poskytovateli, kromě toho, jehož konec nemá v pracovním postupu krok „následně zpracovat“; zkratka pro pokyn přidá pokyn."
         },
         "serverHints": {
           "never": "Server následně nezpracovává žádný diktát a zkratky pro pokyn nejsou obsazené.",
           "withInstructionKey": "Server diktát následně zpracuje, když v něm stisknete zkratku pro pokyn nebo když jeho konec má v pracovním postupu krok „následně zpracovat“.",
-          "always": "Server následně zpracuje každý diktát; zkratka pro pokyn přidá pokyn."
+          "always": "Server následně zpracuje každý diktát, kromě toho, jehož konec nemá v pracovním postupu krok „následně zpracovat“; zkratka pro pokyn přidá pokyn."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Změnit „{{event}}“ {{circle}}",
         "boxIn": "„{{event}}“ {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Toto pole je klávesa, která se pustí tam, kde na ni nic nečeká; není to vlastní výstup. Přidej místo toho výstup z jeho stavu.",
+        "notAnExit": "Tady se klávesa jen pustí a nic dalšího se nestane. Pole zůstává, protože každé puštění klávesy se kreslí.",
         "key": "Klávesa: {{keys}}",
         "changeKey": "Změnit klávesu",
         "chooseKey": "Vybrat klávesu",
@@ -3175,6 +3175,13 @@
         "picking": "Klikni na kruh, do kterého má vést; kruh 0 je klid.",
         "add": "Přidat klávesu",
         "addFrom": "Přidat klávesu {{circle}}",
+        "addAnother": "Přidat další klávesu:",
+        "afterRelease": "po puštění ({{circle}})",
+        "whileDown": "dokud je klávesa stisknutá ({{circle}})",
+        "whileDownOnly": "dokud je klávesa stisknutá",
+        "removeState": "Odebrat stav",
+        "removeStateHow": "Stav zmizí, jakmile k němu nevede žádné pole. Sem vedou:",
+        "removeStateRelease": "Vede-li sem puštění klávesy, její pole zůstane a na místo tohoto stavu nastoupí jiný.",
         "addConfirm": "Přidat",
         "from": "Odkud",
         "does": "Provede",
@@ -3195,7 +3202,8 @@
           "undone": "Vráceno zpět.",
           "startedOver": "Výchozí obraz je zpět.",
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
-          "broughtBack": "Předchozí stav je zpátky; tlačítko „Zpět“ to zruší."
+          "broughtBack": "Předchozí stav je zpátky; tlačítko „Zpět“ to zruší.",
+          "begunGone": "Rozpracovaná klávesa nebyla přidána: teď je tu jiný pracovní postup."
         },
         "newCircleWaits": "Nový stav se uloží jen spolu s cestou zpět do klidu: nejdřív pro ni zvol klávesu.",
         "commandsCount": "Příkazy zvenčí ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Odebrat klávesu",
         "removeBox": "Odebrat pole",
+        "removeEffect": "Odebrat účinek",
+        "boxStays": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá.",
+        "boxStaysRunning": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá a nahrávání běží dál.",
+        "doAtRelease": "Udělat něco při puštění…",
         "thenTo": "Potom vede do",
         "noAction": "Žádná akce.",
         "allAtRelease": "Všechny akce až při puštění",

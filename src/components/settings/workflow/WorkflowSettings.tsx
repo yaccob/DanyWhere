@@ -132,6 +132,8 @@ export const WorkflowSettings: React.FC = () => {
   const [clicked, setClicked] = useState(false);
   /** Whether it was opened to add an exit, whose form then has the focus. */
   const [adding, setAdding] = useState(false);
+  /** The key whose release that form is for, where it was asked for so. */
+  const [releasing, setReleasing] = useState<string | null>(null);
   /** What a button above the diagram opened. */
   const [panel, setPanel] = useState<Panel | null>(null);
   /** The value one looks for in the defaults. */
@@ -326,8 +328,8 @@ export const WorkflowSettings: React.FC = () => {
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
     opening,
   });
-  /** The person closes the field: with it goes what of a key was added before
-   * the page asked in it for what comes next. */
+  /** The person closes the field, also without saying what comes next of a key
+   * added in it. */
   const dismiss = () => {
     close();
     leaveHalf();
@@ -338,6 +340,7 @@ export const WorkflowSettings: React.FC = () => {
     setByList(from !== null);
     setClicked(from === null);
     setAdding(false);
+    setReleasing(null);
     setOpenings((n) => n + 1);
     if (!isSame(next, openAt)) setOpening((n) => n + 1);
     setPicking(false);
@@ -348,13 +351,18 @@ export const WorkflowSettings: React.FC = () => {
   /** Opens the field at a circle to add an exit there; `inSight`: it was
    * pressed at the circle, which stays under the pointer. From a box the
    * keyboard stays at that one, as it does for every key. */
-  const openToAdd = (circle: Chosen, inSight: boolean) => {
+  const openToAdd = (
+    circle: Chosen,
+    inSight: boolean,
+    release: string | null = null,
+  ) => {
     // The "+" takes no focus: a name being typed is stored all the same.
     leaveField();
     if (inSight) setStand({ at: circle, came: [] });
     open(circle, byMouse.current ? null : picture.current);
     setClicked(inSight);
     setAdding(true);
+    setReleasing(release);
   };
   const previous = usePreviousWorkflow(scope, read);
   const isDefaults = scope.kind === "defaults";
@@ -572,6 +580,7 @@ export const WorkflowSettings: React.FC = () => {
     // With a key down its release is what comes next; the field at a
     // new box takes the focus as any other does.
     setAdding(exit.thenState === true);
+    setReleasing(null);
     added(exit);
   };
   const field = (box || circle) && (
@@ -628,6 +637,10 @@ export const WorkflowSettings: React.FC = () => {
           opened={opened}
           onOpened={setOpened}
           onAdd={({ id }) => openToAdd({ kind: "circle", id }, false)}
+          onAddRelease={({ from, key }) => {
+            const at = circleNumbered(drawn!, from);
+            if (at) openToAdd({ kind: "circle", id: at.id }, false, key);
+          }}
           onAdded={exitIn}
         />
       ) : (
@@ -640,6 +653,7 @@ export const WorkflowSettings: React.FC = () => {
           toRest={restAsked}
           stuck={stuck}
           adding={adding}
+          releasing={releasing}
           onOpen={(at) => {
             setStand({ at, came: [] });
             open(at, byMouse.current ? null : picture.current);

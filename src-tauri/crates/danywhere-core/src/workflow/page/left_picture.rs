@@ -128,7 +128,7 @@ fn of_its_own_key(workflow: &Workflow, meant: &BTreeSet<&str>) -> BTreeSet<u32> 
 }
 
 /// The exits `edit` changes or takes away by name.
-fn touched<'a>(edit: &'a Edit, exits: &mut BTreeSet<&'a str>) {
+pub(super) fn touched<'a>(edit: &'a Edit, exits: &mut BTreeSet<&'a str>) {
     match edit {
         Edit::SetEvent { exit, .. }
         | Edit::SetSteps { exit, .. }

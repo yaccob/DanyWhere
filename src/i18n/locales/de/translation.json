@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Nachbearbeitung",
-        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
-        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "description": "Wann ein Diktat an den Anbieter der Nachbearbeitung geht. Nie: Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu.",
+        "serverDescription": "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder dessen Ende im Workflow den Schritt „nachbearbeiten“ hat. Immer: jedes Diktat, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu.",
         "options": {
           "never": "Nie",
           "withInstructionKey": "Auf Wunsch",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nichts geht an einen Anbieter, Anweisungstasten sind nicht belegt.",
           "withInstructionKey": "Ein Diktat geht an den Anbieter, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
-          "always": "Jedes Diktat geht an den Anbieter; eine Anweisungstaste fügt eine Anweisung hinzu."
+          "always": "Jedes Diktat geht an den Anbieter, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu."
         },
         "serverHints": {
           "never": "Der Server bearbeitet kein Diktat nach, Anweisungstasten sind nicht belegt.",
           "withInstructionKey": "Der Server bearbeitet ein Diktat nach, wenn du darin eine Anweisungstaste drückst oder wenn sein Ende im Workflow den Schritt „nachbearbeiten“ hat.",
-          "always": "Der Server bearbeitet jedes Diktat nach; eine Anweisungstaste fügt eine Anweisung hinzu."
+          "always": "Der Server bearbeitet jedes Diktat nach, außer sein Ende im Workflow hat den Schritt „nachbearbeiten“ nicht; eine Anweisungstaste fügt eine Anweisung hinzu."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "„{{event}}“ in {{circle}} ändern",
         "boxIn": "„{{event}}“ in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Dieser Kasten ist eine Taste, die losgelassen wird, wo nichts darauf wartet; er ist kein eigener Ausgang. Füge stattdessen einen Ausgang von seinem Zustand hinzu.",
+        "notAnExit": "Hier geht die Taste nur wieder hoch, sonst geschieht nichts. Der Kasten bleibt stehen, weil jedes Loslassen gezeichnet wird.",
         "key": "Taste: {{keys}}",
         "changeKey": "Taste ändern",
         "chooseKey": "Taste wählen",
@@ -3175,6 +3175,13 @@
         "picking": "Klick auf den Kreis, zu dem es führen soll; Kreis 0 ist die Ruhe.",
         "add": "Taste hinzufügen",
         "addFrom": "Taste in {{circle}} hinzufügen",
+        "addAnother": "Eine weitere Taste hinzufügen:",
+        "afterRelease": "nach dem Loslassen ({{circle}})",
+        "whileDown": "solange die Taste unten ist ({{circle}})",
+        "whileDownOnly": "solange die Taste unten ist",
+        "removeState": "Zustand entfernen",
+        "removeStateHow": "Ein Zustand verschwindet, sobald kein Kasten mehr zu ihm führt. Hierher führen:",
+        "removeStateRelease": "Führt ein Loslassen hierher, bleibt dessen Kasten stehen, und ein anderer Zustand tritt an die Stelle von diesem.",
         "addConfirm": "Hinzufügen",
         "from": "Von",
         "does": "Bewirkt",
@@ -3195,7 +3202,8 @@
           "undone": "Rückgängig gemacht.",
           "startedOver": "Das Ausgangsbild ist wieder da.",
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
-          "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück."
+          "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück.",
+          "begunGone": "Die begonnene Taste wurde nicht hinzugefügt: Hier steht jetzt ein anderer Workflow."
         },
         "newCircleWaits": "Der neue Zustand wird erst mit seinem Weg zurück in die Ruhe gespeichert: Wähle zuerst die Taste dafür.",
         "commandsCount": "Befehle von außen ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Taste entfernen",
         "removeBox": "Kasten entfernen",
+        "removeEffect": "Wirkung entfernen",
+        "boxStays": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr.",
+        "boxStaysRunning": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr, und die Aufnahme läuft weiter.",
+        "doAtRelease": "Beim Loslassen etwas tun …",
         "thenTo": "Danach führt sie zu",
         "noAction": "Keine Aktion.",
         "allAtRelease": "Alle Aktionen erst beim Loslassen",

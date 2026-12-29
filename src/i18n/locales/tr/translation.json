@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Son İşlem",
-        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
-        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte; bir talimat kısayolu bir talimat ekler.",
+        "description": "Bir diktenin son işlem sağlayıcısına ne zaman gittiği. Asla: hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler.",
+        "serverDescription": "Sunucunun bir dikteye ne zaman son işlem yaptığı. Asla: hiçbir dikte; talimat kısayolları da kullanılmaz. İstek üzerine: içinde bir talimat kısayoluna basılan veya iş akışında sonu \"son işle\" adımını içeren dikte. Her zaman: her dikte, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler.",
         "options": {
           "never": "Asla",
           "withInstructionKey": "İstek üzerine",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Hiçbir sağlayıcıya bir şey gönderilmez ve talimat kısayolları kullanılmaz.",
           "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sağlayıcıya gider.",
-          "always": "Her dikte sağlayıcıya gider; bir talimat kısayolu bir talimat ekler."
+          "always": "Her dikte sağlayıcıya gider, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler."
         },
         "serverHints": {
           "never": "Sunucu hiçbir dikteye son işlem yapmaz ve talimat kısayolları kullanılmaz.",
           "withInstructionKey": "Bir dikte, içinde bir talimat kısayoluna bastığınızda veya iş akışında sonu \"son işle\" adımını içerdiğinde sunucuda son işlemden geçer.",
-          "always": "Sunucu her dikteye son işlem yapar; bir talimat kısayolu bir talimat ekler."
+          "always": "Sunucu her dikteye son işlem yapar, iş akışında sonu \"son işle\" adımını içermeyenler dışında; bir talimat kısayolu bir talimat ekler."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "{{circle}} “{{event}}” öğesini değiştir",
         "boxIn": "{{circle}} “{{event}}”",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Bu kutu, hiçbir şeyin beklemediği yerde bırakılan bir tuştur; kendi başına bir çıkış değildir. Bunun yerine durumundan bir çıkış ekle.",
+        "notAnExit": "Burada tuş yalnızca bırakılır, başka bir şey olmaz. Bir tuşun her bırakılışı çizildiği için kutu yerinde kalır.",
         "key": "Tuş: {{keys}}",
         "changeKey": "Tuşu Değiştir",
         "chooseKey": "Tuş Seç",
@@ -3175,6 +3175,13 @@
         "picking": "Çıkacağı daireye tıkla; daire 0 beklemedir.",
         "add": "Tuş Ekle",
         "addFrom": "Tuş Ekle: {{circle}}",
+        "addAnother": "Başka bir tuş ekle:",
+        "afterRelease": "bıraktıktan sonra ({{circle}})",
+        "whileDown": "tuş basılı olduğu sürece ({{circle}})",
+        "whileDownOnly": "tuş basılı olduğu sürece",
+        "removeState": "Durumu Kaldır",
+        "removeStateHow": "Bir durum, ona götüren kutu kalmayınca kaybolur. Buraya götürenler:",
+        "removeStateRelease": "Buraya bir tuşun bırakılması götürüyorsa kutusu kalır ve bunun yerini başka bir durum alır.",
         "addConfirm": "Ekle",
         "from": "Nereden",
         "does": "Yapar",
@@ -3195,7 +3202,8 @@
           "undone": "Geri alındı.",
           "startedOver": "Başlangıç şeması geri geldi.",
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
-          "broughtBack": "Önceki durum geri geldi; “Geri Al” bunu geri alır."
+          "broughtBack": "Önceki durum geri geldi; “Geri Al” bunu geri alır.",
+          "begunGone": "Başladığın tuş eklenmedi: Artık burada başka bir iş akışı var."
         },
         "newCircleWaits": "Yeni durum, beklemeye dönüş yoluyla birlikte kaydedilir: önce bunun için tuşu seçin.",
         "commandsCount": "Dışarıdan komutlar ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Tuşu Kaldır",
         "removeBox": "Kutuyu Kaldır",
+        "removeEffect": "Etkiyi Kaldır",
+        "boxStays": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz.",
+        "boxStaysRunning": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz ve kayıt sürer.",
+        "doAtRelease": "Bırakınca Bir Şey Yap…",
         "thenTo": "Ardından çıktığı yer",
         "noAction": "Eylem yok.",
         "allAtRelease": "Tüm Eylemler Ancak Bırakınca",
