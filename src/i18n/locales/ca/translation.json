@@ -2961,6 +2961,12 @@
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
       "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
+      "layer": {
+        "defaults": "Els canvis d'aquí valen per a la configuració bàsica i per a tots els perfils que la segueixen.",
+        "own": "Els canvis d'aquí valen només per a aquest perfil.",
+        "follows": "Amb el primer canvi d'aquí, aquest perfil passa a tenir un flux de treball propi."
+      },
+      "begun": "Començat i no afegit: {{what}}",
       "failed": "No s'ha pogut dibuixar el diagrama.",
       "viewFailed": "No s'ha pogut calcular el flux de treball.",
       "grey": "En gris i amb línia discontínua: ara mateix cap tecla hi porta. Aquests requadres no fan res.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "mentre la tecla està premuda",
         "removeState": "Elimina l'estat",
         "removeStateHow": "Un estat desapareix quan ja no s'hi pot arribar des del repòs. Porten aquí:",
+        "showBox": "Mostra: {{box}}",
         "removeStateRelease": "Si hi porta el fet de deixar anar una tecla, elimina el requadre on es prem: el de deixar-la anar sempre es queda al diagrama.",
         "addConfirm": "Afegeix",
         "from": "Des de",
@@ -3203,7 +3210,8 @@
           "startedOver": "La imatge inicial és de nou aquí.",
           "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",
           "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix.",
-          "begunGone": "La tecla que havies començat no s'ha afegit: ara hi ha un altre flux de treball."
+          "begunGone": "La tecla que havies començat no s'ha afegit: ara hi ha un altre flux de treball.",
+          "begunWent": "Començat, no afegit i ara perdut: {{what}}."
         },
         "newCircleWaits": "L'estat nou només es desa amb el seu camí de tornada al repòs: tria'n primer la tecla.",
         "commandsCount": "Ordres externes ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "A {{circle}}, on porta ara aquesta tecla, no es grava res.",
         "needsNone": "A {{circle}}, on porta ara aquesta tecla, hi ha una gravació en curs.",
         "replaces": "Substitueix: {{what}}.",
+        "movesToo": "També canvia: {{what}}.",
         "goesWithIt": "Amb això desapareixerà: {{what}}.",
         "cannot": {
           "startsHere": "Aquest requadre només comença la gravació. Què se'n fa ho decideixen els requadres següents.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Aquí ja hi ha una gravació en marxa.",
           "showsAlready": "La gravació ja es veu aquí.",
           "noRecording": "Aquí no es grava res, de manera que tampoc no hi ha text.",
-          "onlyToHold": "Només en repòs, amb una tecla per mantenir premuda.",
+          "onlyToHold": "Això només és possible en repòs, amb una tecla que manteniu premuda.",
           "noInstructionKey": "Cal una tecla d'instrucció, i aquí no n'hi ha cap.",
-          "passOnlyHeldBack": "Només on es descarta una gravació començada per endavant, i només al Mac.",
+          "passOnlyHeldBack": "Això només és possible on es descarta una gravació començada per endavant, i només al Mac.",
           "standsAlready": "Ja és en aquest requadre.",
           "takeAwayFirst": "No va amb «{{action}}». Primer traieu això.",
           "addFirst": "Primer cal «{{action}}».",
@@ -3588,7 +3597,7 @@
         "inside": "Ara DanyWhere és aquí: {{state}}. «{{toRest}}», al menú de la safata, te'n treu."
       },
       "withoutEnd": {
-        "here": "Des d'aquí cap tecla no porta al text de l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
+        "here": "Aquí encara falta una tecla que acabi l'enregistrament. «{{insert}}», a la finestra superposada i al menú de la safata, acaba l'enregistrament i insereix el text sense cap model de llenguatge.",
         "commands": "Des de fora també l'acaba: {{commands}}.",
         "note": "Als estats marcats amb un triangle d'avís cap tecla no acaba l'enregistrament amb el seu text. «{{insert}}», a la finestra superposada i al menú de la safata, sí."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Elimina la tecla",
         "removeBox": "Elimina el requadre",
         "removeEffect": "Elimina les accions en deixar anar",
-        "changesAlso": "Canvia també {{keys}} a {{circles}}.",
+        "removalEndless": "Després de «{{remove}}», cap tecla acaba la gravació en {{circle}}.",
+        "changesAlso": "{{keys}} canvia també aquí: {{circles}}.",
         "boxStays": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res.",
         "boxStaysRunning": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res, i la gravació continua.",
         "doAtRelease": "Fes alguna cosa en deixar anar…",
@@ -3667,7 +3677,7 @@
         "noAction": "Cap acció.",
         "allAtRelease": "Totes les accions només en deixar anar",
         "allAtPress": "Totes les accions ja en prémer",
-        "sharedRelease": "Aquest deixar anar també val per a {{keys}} a {{circles}}.",
+        "sharedRelease": "{{keys}} també porta aquí des de {{circles}}; el que canviïs en deixar anar val també allà.",
         "cannot": {
           "alreadyDown": "{{keys}} aquí ja està premuda.",
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",

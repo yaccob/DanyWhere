@@ -2961,6 +2961,12 @@
       "none": "This profile isn't there any more.",
       "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
       "ownWorkflow": "This profile has a workflow of its own; the diagram shows it.",
+      "layer": {
+        "defaults": "Changes here apply to the defaults and to every profile that follows them.",
+        "own": "Changes here apply to this profile alone.",
+        "follows": "With the first change here this profile gets a workflow of its own."
+      },
+      "begun": "Begun, not added: {{what}}",
       "failed": "The diagram couldn't be drawn.",
       "viewFailed": "The workflow couldn't be worked out.",
       "grey": "Grey and dashed: no key leads there at the moment. These boxes do nothing.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "while the key is down",
         "removeState": "Remove State",
         "removeStateHow": "A state goes once you can no longer get to it from rest. These lead here:",
+        "showBox": "Show: {{box}}",
         "removeStateRelease": "Where letting go of a key leads here, remove the box in which that key is pressed: the release alone always stays in the diagram.",
         "addConfirm": "Add",
         "from": "From",
@@ -3203,7 +3210,8 @@
           "startedOver": "The starting picture is back.",
           "templateApplied": "The workflow is made from the template. {{keys}} starts a spoken instruction.",
           "broughtBack": "The previous state is back; Undo takes it back.",
-          "begunGone": "The key you had begun wasn't added: another workflow is here now."
+          "begunGone": "The key you had begun wasn't added: another workflow is here now.",
+          "begunWent": "Begun, not added and now gone: {{what}}."
         },
         "newCircleWaits": "The new state is saved only together with its way back to rest: choose the key for it first.",
         "commandsCount": "Commands from outside ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "Nothing is recorded in {{circle}}, where this key leads now.",
         "needsNone": "A recording runs in {{circle}}, where this key leads now.",
         "replaces": "Replaces: {{what}}.",
+        "movesToo": "Changes along with it: {{what}}.",
         "goesWithIt": "This will go with it: {{what}}.",
         "cannot": {
           "startsHere": "This box only starts the recording. What becomes of it is up to the boxes after it.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "A recording is already running here.",
           "showsAlready": "The recording already shows here.",
           "noRecording": "Nothing is being recorded here, so there is no text either.",
-          "onlyToHold": "Only at rest, with a shortcut to hold.",
+          "onlyToHold": "That only works at rest, with a key you hold.",
           "noInstructionKey": "Needs an instruction shortcut, and none applies here.",
-          "passOnlyHeldBack": "Only where a recording started ahead is discarded, and only on the Mac.",
+          "passOnlyHeldBack": "That only works where a recording started ahead is discarded, and only on the Mac.",
           "standsAlready": "Already in this box.",
           "takeAwayFirst": "Doesn't go with “{{action}}”. Remove that first.",
           "addFirst": "Needs “{{action}}” first.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere is here right now: {{state}}. “{{toRest}}” in the tray menu takes you out."
       },
       "withoutEnd": {
-        "here": "No key leads from here to the recording's text. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
+        "here": "A key that ends the recording is still missing here. “{{insert}}” in the overlay and in the tray menu ends the recording and inserts the text without a language model.",
         "commands": "From outside, this ends it too: {{commands}}.",
         "note": "In the states marked with a warning triangle, no key ends the recording with its text. “{{insert}}” in the overlay and in the tray menu does."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Remove Key",
         "removeBox": "Remove Box",
         "removeEffect": "Remove Actions at the Release",
-        "changesAlso": "Changes {{keys}} in {{circles}} too.",
+        "removalEndless": "After “{{remove}}” no key ends the recording in {{circle}}.",
+        "changesAlso": "{{keys}} changes here too: {{circles}}.",
         "boxStays": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then.",
         "boxStaysRunning": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
         "doAtRelease": "Do Something at the Release…",
@@ -3667,7 +3677,7 @@
         "noAction": "No action.",
         "allAtRelease": "All Actions Only as It Is Let Go Of",
         "allAtPress": "All Actions Already as It Is Pressed",
-        "sharedRelease": "This letting go also applies to {{keys}} in {{circles}}.",
+        "sharedRelease": "{{keys}} also leads here from {{circles}}; what you change at the release applies there too.",
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
           "isUp": "The key isn't pressed here. It has to be pressed first.",

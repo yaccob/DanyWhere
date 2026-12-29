@@ -2961,6 +2961,12 @@
       "none": "Den här profilen finns inte längre.",
       "follows": "Den här profilen följer grundinställningarnas arbetsflöde; diagrammet visar deras.",
       "ownWorkflow": "Den här profilen har ett eget arbetsflöde; diagrammet visar det.",
+      "layer": {
+        "defaults": "Ändringar här gäller för grundinställningarna och alla profiler som följer dem.",
+        "own": "Ändringar här gäller bara för den här profilen.",
+        "follows": "Med den första ändringen här får den här profilen ett eget arbetsflöde."
+      },
+      "begun": "Påbörjat, inte tillagt: {{what}}",
       "failed": "Diagrammet kunde inte ritas.",
       "viewFailed": "Arbetsflödet kunde inte beräknas.",
       "grey": "Grått och streckat: just nu leder ingen tangent dit. De här rutorna gör ingenting.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "så länge tangenten är nedtryckt",
         "removeState": "Ta bort tillstånd",
         "removeStateHow": "Ett tillstånd försvinner när det inte längre går att nå från vila. Hit leder:",
+        "showBox": "Visa: {{box}}",
         "removeStateRelease": "Om det som leder hit är att en tangent släpps tar du bort rutan där den trycks ned: att den släpps står alltid kvar i diagrammet.",
         "addConfirm": "Lägg till",
         "from": "Från",
@@ -3203,7 +3210,8 @@
           "startedOver": "Startbilden är tillbaka.",
           "templateApplied": "Arbetsflödet är gjort av mallen. {{keys}} startar en talad instruktion.",
           "broughtBack": "Föregående läge är tillbaka; ”Ångra” tar tillbaka det.",
-          "begunGone": "Tangenten du hade börjat på lades inte till: här finns nu ett annat arbetsflöde."
+          "begunGone": "Tangenten du hade börjat på lades inte till: här finns nu ett annat arbetsflöde.",
+          "begunWent": "Påbörjat, inte tillagt och nu borta: {{what}}."
         },
         "newCircleWaits": "Det nya tillståndet sparas bara tillsammans med sin väg tillbaka till vila: välj först tangenten för den.",
         "commandsCount": "Kommandon utifrån ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "I {{circle}}, dit den här tangenten leder nu, spelas inget in.",
         "needsNone": "I {{circle}}, dit den här tangenten leder nu, pågår en inspelning.",
         "replaces": "Ersätter: {{what}}.",
+        "movesToo": "Ändras också: {{what}}.",
         "goesWithIt": "Med det försvinner: {{what}}.",
         "cannot": {
           "startsHere": "Den här rutan startar bara inspelningen. Vad som händer med den bestämmer rutorna efter den.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Här pågår redan en inspelning.",
           "showsAlready": "Inspelningen syns redan här.",
           "noRecording": "Här spelas inget in, så det finns ingen text heller.",
-          "onlyToHold": "Bara i vila, med en tangent att hålla nere.",
+          "onlyToHold": "Det går bara i vila, med en tangent du håller nere.",
           "noInstructionKey": "Kräver en instruktionstangent, och här gäller ingen.",
-          "passOnlyHeldBack": "Bara där en inspelning som startats i förväg kastas, och bara på Mac.",
+          "passOnlyHeldBack": "Det går bara där en inspelning som startats i förväg kastas, och bara på Mac.",
           "standsAlready": "Finns redan i den här rutan.",
           "takeAwayFirst": "Går inte ihop med ”{{action}}”. Ta bort det först.",
           "addFirst": "Kräver först ”{{action}}”.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere är här just nu: {{state}}. ”{{toRest}}” i menyn i systemfältet tar dig ut."
       },
       "withoutEnd": {
-        "here": "Härifrån leder ingen tangent till inspelningens text. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
+        "here": "Här saknas ännu en tangent som avslutar inspelningen. ”{{insert}}” i överlagringen och i menyn i systemfältet avslutar inspelningen och infogar texten utan språkmodell.",
         "commands": "Utifrån avslutar även detta den: {{commands}}.",
         "note": "I tillstånden med en varningstriangel avslutar ingen tangent inspelningen med dess text. Det gör ”{{insert}}” i överlagringen och i menyn i systemfältet."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Ta bort tangent",
         "removeBox": "Ta bort ruta",
         "removeEffect": "Ta bort åtgärder vid släpp",
-        "changesAlso": "Ändrar även {{keys}} i {{circles}}.",
+        "removalEndless": "Efter ”{{remove}}” avslutar ingen tangent inspelningen i {{circle}}.",
+        "changesAlso": "{{keys}} ändras även här: {{circles}}.",
         "boxStays": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer.",
         "boxStaysRunning": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer, och inspelningen fortsätter.",
         "doAtRelease": "Gör något när tangenten släpps …",
@@ -3667,7 +3677,7 @@
         "noAction": "Ingen åtgärd.",
         "allAtRelease": "Alla åtgärder först när tangenten släpps",
         "allAtPress": "Alla åtgärder redan när tangenten trycks ned",
-        "sharedRelease": "Det här släppet gäller även {{keys}} i {{circles}}.",
+        "sharedRelease": "{{keys}} leder hit även från {{circles}}; det du ändrar när tangenten släpps gäller även där.",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",

@@ -1,6 +1,7 @@
-// DanyWhere: as the form of a new exit opens, where it leads is in sight above
-// the buttons at the field's foot, not cut off by them. A DOM lays nothing
-// out, so the places are given here: the row at 200 to 230, the foot at 210.
+// DanyWhere: the form of a new exit opens at its top, with the key in sight,
+// also where it is longer than the field. A DOM lays nothing out, so the
+// places are given here: the row that says where it leads at 200 to 230, the
+// foot at 210.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { ReadyToFill } from "./ReadyToFill";
@@ -69,10 +70,10 @@ const show = (now: boolean) => {
 };
 const layOut = () => act(() => laidOut.forEach((tell) => tell()));
 
-test("opened to add an exit, the row that says where it leads is above the buttons", () => {
+test("opened to add an exit, it stays at its top, though where it leads is below", () => {
   const body = show(true);
   layOut();
-  expect(body.scrollTop).toBe(20);
+  expect(body.scrollTop).toBe(0);
 });
 
 test("a state opened for itself stays at its top", () => {

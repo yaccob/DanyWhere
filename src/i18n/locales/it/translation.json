@@ -2961,6 +2961,12 @@
       "none": "Questo profilo non esiste più.",
       "follows": "Questo profilo segue il flusso di lavoro delle impostazioni di base; il diagramma mostra quello.",
       "ownWorkflow": "Questo profilo ha un proprio flusso di lavoro; il diagramma mostra quello.",
+      "layer": {
+        "defaults": "Le modifiche qui valgono per le impostazioni di base e per tutti i profili che le seguono.",
+        "own": "Le modifiche qui valgono solo per questo profilo.",
+        "follows": "Con la prima modifica qui questo profilo ottiene un proprio flusso di lavoro."
+      },
+      "begun": "Iniziato, non aggiunto: {{what}}",
       "failed": "Non è stato possibile disegnare il diagramma.",
       "viewFailed": "Non è stato possibile calcolare il flusso di lavoro.",
       "grey": "In grigio e tratteggiato: al momento nessun tasto porta lì. Questi riquadri non fanno nulla.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "finché il tasto è premuto",
         "removeState": "Rimuovi stato",
         "removeStateHow": "Uno stato scompare quando non lo si può più raggiungere dal riposo. Conducono qui:",
+        "showBox": "Mostra: {{box}}",
         "removeStateRelease": "Se a condurre qui è il rilascio di un tasto, rimuovi il riquadro in cui viene premuto: il solo rilascio resta sempre nel diagramma.",
         "addConfirm": "Aggiungi",
         "from": "Da dove",
@@ -3203,7 +3210,8 @@
           "startedOver": "Il diagramma iniziale è tornato.",
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",
           "broughtBack": "Lo stato precedente è tornato; «Annulla modifica» lo revoca.",
-          "begunGone": "Il tasto che avevi iniziato non è stato aggiunto: ora qui c'è un altro flusso di lavoro."
+          "begunGone": "Il tasto che avevi iniziato non è stato aggiunto: ora qui c'è un altro flusso di lavoro.",
+          "begunWent": "Iniziato, non aggiunto e ora perso: {{what}}."
         },
         "newCircleWaits": "Il nuovo stato viene salvato solo insieme al suo ritorno a riposo: scegli prima il tasto per farlo.",
         "commandsCount": "Comandi dall'esterno ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "In {{circle}}, dove porta ora questo tasto, non si registra nulla.",
         "needsNone": "In {{circle}}, dove porta ora questo tasto, è in corso una registrazione.",
         "replaces": "Sostituisce: {{what}}.",
+        "movesToo": "Cambia anche: {{what}}.",
         "goesWithIt": "Con questo sparirà: {{what}}.",
         "cannot": {
           "startsHere": "Questo riquadro avvia soltanto la registrazione. Che cosa ne sarà lo decidono i riquadri successivi.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Qui è già in corso una registrazione.",
           "showsAlready": "La registrazione è già visibile qui.",
           "noRecording": "Qui non si registra nulla, quindi non c'è nemmeno un testo.",
-          "onlyToHold": "Solo a riposo, con un tasto da tenere premuto.",
+          "onlyToHold": "È possibile solo a riposo, con un tasto che tieni premuto.",
           "noInstructionKey": "Serve un tasto di istruzione, e qui non ne vale nessuno.",
-          "passOnlyHeldBack": "Solo dove si scarta una registrazione avviata in anticipo, e solo sul Mac.",
+          "passOnlyHeldBack": "È possibile solo dove si scarta una registrazione avviata in anticipo, e solo sul Mac.",
           "standsAlready": "È già in questo riquadro.",
           "takeAwayFirst": "Non va insieme a «{{action}}». Rimuovi prima quello.",
           "addFirst": "Prima serve «{{action}}».",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere ora è qui: {{state}}. «{{toRest}}», nel menu dell'area di notifica, ti fa uscire."
       },
       "withoutEnd": {
-        "here": "Da qui nessun tasto porta al testo della registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
+        "here": "Qui manca ancora un tasto che termini la registrazione. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, termina la registrazione e inserisce il testo senza un modello linguistico.",
         "commands": "Dall'esterno la termina anche: {{commands}}.",
         "note": "Negli stati contrassegnati da un triangolo di avviso nessun tasto termina la registrazione con il suo testo. «{{insert}}», nella sovrimpressione e nel menu dell'area di notifica, sì."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Rimuovi tasto",
         "removeBox": "Rimuovi riquadro",
         "removeEffect": "Rimuovi le azioni al rilascio",
-        "changesAlso": "Cambia anche {{keys}} in {{circles}}.",
+        "removalEndless": "Dopo «{{remove}}» nessun tasto termina la registrazione {{circle}}.",
+        "changesAlso": "{{keys}} cambia anche qui: {{circles}}.",
         "boxStays": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla.",
         "boxStaysRunning": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla e la registrazione continua.",
         "doAtRelease": "Fai qualcosa al rilascio…",
@@ -3667,7 +3677,7 @@
         "noAction": "Nessuna azione.",
         "allAtRelease": "Tutte le azioni solo al rilascio",
         "allAtPress": "Tutte le azioni già alla pressione",
-        "sharedRelease": "Questo rilascio vale anche per {{keys}} in {{circles}}.",
+        "sharedRelease": "{{keys}} porta qui anche {{circles}}; quello che cambi al rilascio vale anche lì.",
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",

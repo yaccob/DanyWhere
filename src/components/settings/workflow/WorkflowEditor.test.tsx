@@ -997,6 +997,10 @@ describe("the templates", () => {
 
       await replace();
       expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+      expect(message()).toEndWith(
+        "The key you had begun wasn't added: another workflow is here now.",
+      );
+      expect(screen.queryByTestId("workflow-begun") === null).toBe(true);
       await circle();
       expect(form().textContent).toBe(fresh);
     });

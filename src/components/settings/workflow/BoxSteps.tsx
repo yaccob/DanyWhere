@@ -41,15 +41,13 @@ import {
   doingNow,
   filled,
   followsOn,
-  goesWith,
   NEW,
   NOTHING_CHOSEN,
   type StateExit,
-  unseenWith,
 } from "./stateExit";
-import { moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
+import { hasNoText, moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
 import type { AddedExit } from "./NewCommandField";
-import { foresee } from "./useForeseen";
+import { foresee, goesWith, type Went } from "./useForeseen";
 import { quotedList, several, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
@@ -82,8 +80,7 @@ interface Props extends ActionsAround {
   onCapturing: (capturing: boolean) => void;
 }
 
-const isNothing = (went: { circles: number[]; exits: string[] }) =>
-  went.circles.length + went.exits.length === 0;
+const isNothing = (went: Went) => went.circles.length + went.exits.length === 0;
 
 /** What the rows of a box's actions need, those of the picture and the
  * others alike. */
@@ -198,6 +195,8 @@ export const BoxSteps: React.FC<Props> = ({
     NOTHING_CHOSEN,
     (form) => hasBegun(form, NOTHING_CHOSEN),
   );
+  /** A text to append that was chosen and isn't typed yet, and where it goes. */
+  const [begun, setBegun] = useState<{ step: Step; at: number } | null>(null);
   const list = useRef<HTMLDivElement>(null);
   /** The other actions that go with the one at `at`. */
   const along = (at: number): string[] => {
@@ -229,15 +228,15 @@ export const BoxSteps: React.FC<Props> = ({
     const from = exits.map((one) => one.from);
     const proposed =
       code === null ? null : changingOf(editing, from, NOTHING_CHOSEN, changed);
-    const went = proposed && goesWith(editing, proposed);
+    const then = proposed && (await foresee(scope, proposed));
     const { to } = filled(editing, from, NOTHING_CHOSEN, { changed });
     if (
       proposed &&
       to !== NEW &&
-      went &&
-      isNothing(went) &&
-      isNothing(unseenWith(editing, proposed, went)) &&
-      !leavesNoEnd(await foresee(scope, proposed))
+      typeof then !== "string" &&
+      isNothing(goesWith(then)) &&
+      isNothing(goesWith(then).by_command) &&
+      !leavesNoEnd(then)
     )
       return onEdit(
         proposed,
@@ -350,6 +349,8 @@ export const BoxSteps: React.FC<Props> = ({
                     name={name}
                     exits={exits}
                     editing={editing}
+                    drawn={picture}
+                    os={os}
                     why={why}
                     onEdit={onEdit}
                     onMoved={onAdded}
@@ -392,6 +393,26 @@ export const BoxSteps: React.FC<Props> = ({
           }}
         />
       </div>
+      {begun && (
+        <ActionRows
+          {...rows}
+          steps={[begun.step]}
+          cannotGo={() => null}
+          opened={[0]}
+          onOpened={() => setBegun(null)}
+          chosen={0}
+          onRemove={() => setBegun(null)}
+          onChange={async (_, step) => {
+            const { at } = begun;
+            const went = await rearrange(
+              [...steps.slice(0, at), step, ...steps.slice(at)],
+              (o) => (o >= at ? o + 1 : o),
+            );
+            if (went) setBegun(null);
+            return went;
+          }}
+        />
+      )}
       {/* One that begins a recording has its moment beside it already. */}
       {half && all && !steps.every(starts) && (
         <AllAtOther
@@ -411,6 +432,9 @@ export const BoxSteps: React.FC<Props> = ({
         ways={ways}
         onSteps={(next) => {
           const place = next.findIndex((step, i) => step !== steps[i]);
+          // A text is there only once it is typed.
+          if (next[place] && hasNoText(next[place]))
+            return setBegun({ step: next[place], at: place });
           void rearrange(next, (o) => (o >= place ? o + 1 : o));
         }}
         onEdit={onEdit}

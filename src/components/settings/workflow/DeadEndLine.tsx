@@ -15,7 +15,8 @@ import { WarningSign } from "./WarningSign";
  * one after `at`, where the keyboard stands. While
  * a field is open (`quiet`) only its room is left, so that the diagram stays
  * where it is. That the tray's menu leads out is said only while DanyWhere is
- * in such a state (`now`, of the layer shown here); its room is always kept,
+ * in such a state (`now`, of the layer shown here; null while a recording
+ * runs, whose state is another); its room is always kept,
  * since that may begin and end by a dictation while somebody works at the
  * diagram.
  */

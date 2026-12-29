@@ -15,9 +15,11 @@ import {
   ADD_ACTION,
   actionsPart,
   doesNow,
+  fieldWithoutRemoval,
   inActions,
   LEADS,
 } from "@/test/keyForm";
+import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -26,7 +28,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { effectsOf, offersAt, stands, SWITCH } from "./boxActions";
-import type { WorkflowEdit } from "./workflowEdits";
+import { several, type WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
   editedBy,
@@ -326,12 +328,13 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
   expect(can).toEqual(["start text recording", "start instruction recording"]);
   const none = "Nothing is being recorded here, so there is no text either.";
   expect(cannot).toEqual({
-    "start text recording ahead": "Only at rest, with a shortcut to hold.",
+    "start text recording ahead":
+      "That only works at rest, with a key you hold.",
     "show text recording": none,
     "finish text recording": none,
     "discard the recording": none,
     "let the key through":
-      "Only where a recording started ahead is discarded, and only on the Mac.",
+      "That only works where a recording started ahead is discarded, and only on the Mac.",
     "post-process": none,
     "check names": none,
     insert: none,
@@ -508,7 +511,9 @@ describe("an action whose next state doesn't fit", () => {
     await openBox("release F8");
     await act1("start text recording");
     await pick(leads().getByRole("combobox", { name: "Back to" }), "rest (0)");
-    expect(goes()).toMatch(/^This will go with it: state 5 \(tap F8\)\.$/);
+    expect(goes()).toMatch(
+      /^This will go with it: state 5 \(tap F8\) and state 6 \(release F8\)\.$/,
+    );
     expect(stored === ON).toBe(true);
 
     await show(RECORDS);
@@ -578,7 +583,7 @@ describe("an action whose next state doesn't fit", () => {
     );
     await openBox("press F8");
     await act1("start text recording");
-    expect(goes()).toBe("This will go with it: “release F8”.");
+    expect(goes()).toBe("This will go with it: “release F8” in state 4.");
   });
 
   test("Escape closes the question alone, and it gives the keyboard back to the list", async () => {
@@ -742,10 +747,8 @@ test("a box added as a tap names the state one lands in, in its field alone, in 
   await show(HIS);
   await openBox("press ⌥ Space");
   expect(lands()).toBe("Then it leads to: state 2 · Off");
-  // The state in between is no word of its field.
-  expect(screen.getByTestId("workflow-field").textContent).not.toContain(
-    "state 1",
-  );
+  // The state in between is no word of its field, but for what goes with it.
+  expect(fieldWithoutRemoval()).not.toContain("state 1");
   expect(listed("press ⌥ Space")[0]).toBe(
     "state 2 · Off (while the key is down: state 1)",
   );
@@ -875,13 +878,13 @@ test("from the press to letting go and back: two clicks each way, nothing goes, 
   // The box, the list, the moment.
   expect(clicks).toBe(3);
   expect(stored.exits.length).toBe(PLAN.exits.length);
-  expect(titleOf()).toBe("“tap Space” in state 2 · Off");
+  expect(titleOf()).toStartWith("“tap Space” in state 2 · Off – ");
   expect(actionsPart().dataset.half).toBe("release");
   expect(applies().textContent).toBe("as the key is let go of");
   await pick(applies(), "as the key is pressed");
   expect(stored.exits).toEqual(PLAN.exits);
   expect(stored.names).toEqual(PLAN.names);
-  expect(titleOf()).toBe("“tap Space” in state 2 · Off");
+  expect(titleOf()).toStartWith("“tap Space” in state 2 · Off – ");
   expect(actionsPart().dataset.half).toBe("press");
   expect(rawTextIn()).toEqual([]);
   // Each is one step of its own for Undo.
@@ -933,7 +936,7 @@ test("what only a command from outside leads to then is said first too", async (
   await settle();
   expect(said()).toBeUndefined();
   expect(screen.getByTestId("action-leaves-picture").textContent).toMatch(
-    /^No longer in the diagram: state 2 \(tap F9\); only a command from outside still leads there\.$/,
+    /^No longer in the diagram: state 2 \(tap F9\) and state 3 \(release F9\); only a command from outside still leads there\.$/,
   );
 });
 
@@ -949,7 +952,9 @@ test("where the recording has its boxes, it is said first which of them go; the 
   expect(leads().getByRole("combobox", { name: LEADS }).textContent).toContain(
     "Off",
   );
-  expect(said()).toMatch(/^This will go with it: state 5 \(tap Space\)\.$/);
+  expect(said()).toMatch(
+    /^This will go with it: state 5 \(tap Space\) and state 6 \(release Space\)\.$/,
+  );
   expect(rawTextIn()).toEqual([]);
   // Cancel leaves it, and gives the keyboard back.
   await click(leads().getByRole("button", { name: "Cancel" }));
@@ -1071,9 +1076,97 @@ test("the question and its words in German", async () => {
     field().getByRole("button", { name: "„Textaufnahme starten“ entfernen" }),
   );
   await settle();
-  expect(said()).toBe("Damit fällt weg: Zustand 5 (Leertaste antippen).");
+  expect(said()).toBe(
+    "Damit fällt weg: Zustand 5 (Leertaste antippen) und Zustand 6 (Leertaste loslassen).",
+  );
   expect(
     leads().getByRole("button", { name: "Aktion entfernen" }),
   ).toBeTruthy();
   expect(rawTextIn()).toEqual([]);
+});
+
+test("where the key leads out of two states into one, the choice names the other box it changes first", async () => {
+  await show(
+    made(
+      [
+        ...PLAN.exits.map(
+          ({ from, on, keys, to, steps: does }): Way => [
+            from,
+            on,
+            keys!,
+            to,
+            (does as { do: string }[]).map((step) => step.do).join(" "),
+          ],
+        ),
+        [0, "press", "space", 4, "start_recording"],
+      ],
+      [[2, "Off"]],
+    ),
+  );
+  const choices = async () => {
+    await press(applies());
+    const all = screen
+      .getAllByRole("option")
+      .map((one) => [labelOf(one), saysOf(one)]);
+    await press(applies());
+    return all;
+  };
+  await openBox("press Space");
+  const [here, other] = titleOf()!.includes("Off")
+    ? ["state 2 · Off", "rest (0)"]
+    : ["rest (0)", "state 2 · Off"];
+  expect(await choices()).toEqual([
+    ["as the key is pressed", null],
+    [
+      "as the key is let go of",
+      `Changes along with it: “press Space” in ${other}.`,
+    ],
+  ]);
+  await pick(applies(), "as the key is let go of");
+  expect(does(0, "press", "space")).toEqual([4, ""]);
+  expect(does(2, "press", "space")).toEqual([4, ""]);
+  // Back, both begin it again.
+  const [[, back]] = await choices();
+  expect(back).toMatch(/^Changes along with it: /);
+  expect(back).toContain(`“press Space” in ${here}`);
+  expect(back).toContain(`“press Space” in ${other}`);
+  // One box each way needs no word.
+  await show(PLAN);
+  await openBox("press Space");
+  expect((await choices()).map(([, says]) => says)).toEqual([null, null]);
+});
+
+test("a key nothing waits for goes up all the same: what it leads to when pressed again goes along", () => {
+  // The first workflow's start key alone, on every system: pressed it begins,
+  // pressed again it ends, and only then a box waits for it to go up.
+  const box = (id: string, from: number, on: string, to: number) =>
+    ({ ...HIS.exits[0], id, from, on, keys: "f9", to }) as EditableExit;
+  const exits = [
+    box("starts", 0, "press", 1),
+    box("ends", 1, "press", 2),
+    box("up", 2, "release", 0),
+  ];
+  const said = foreseenBy(
+    { exits, names: [] },
+    several([
+      { op: "set_target", exit: "starts", to: { new: 1 } },
+      {
+        op: "add_exit",
+        from: { new: 1 },
+        on: "release",
+        keys: "f9",
+        to: { circle: 0 },
+        steps: [],
+        like: null,
+      },
+    ]),
+  );
+  // The state it ends in only waits for its own key, which goes up as part of
+  // the box that ended.
+  expect(said.status === "ok" && said.data.told).toEqual({
+    kind: "removed_with",
+    circles: [1, 2],
+    exits: ["ends", "up"],
+    by_command: { circles: [], exits: [] },
+  });
 });

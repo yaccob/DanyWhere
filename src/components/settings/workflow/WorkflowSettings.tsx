@@ -13,6 +13,7 @@ import { MANUAL_PAGES } from "@/lib/manual";
 import { runningPromptNames } from "@/lib/promptLibrary";
 import { useScopePlace } from "@/hooks/useScopedDraft";
 import { useWorkflowCircleNow } from "@/hooks/useWorkflowCircleNow";
+import { useRecordingNow } from "@/hooks/useRecordingNow";
 import { useAskedScope } from "@/hooks/useAskedScope";
 import { useOsType } from "@/hooks/useOsType";
 import { jumpWaits } from "@/lib/settingJump";
@@ -54,7 +55,14 @@ import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
-import { endDrafts, FieldOpening, useFormWaits } from "./newExitDrafts";
+import { FieldOpening, useFormWaits } from "./newExitDrafts";
+import { BegunLine } from "./BegunLine";
+import {
+  isOneField,
+  partName,
+  useBegunFields,
+  waitsForKey,
+} from "./useBegunFields";
 import { OneOf } from "./OneOf";
 import { oneTapOf } from "./landing";
 import { boxEvent } from "./wayWords";
@@ -126,8 +134,11 @@ export const WorkflowSettings: React.FC = () => {
   const [byList, setByList] = useState(false);
   const [openings, setOpenings] = useState(0);
   /** As `openings`, but the same where the field is opened again at the part
-   * it is open at: what is begun in it stays (`newExitDrafts.ts`). */
+   * it is open at or where something is begun: that stays
+   * (`newExitDrafts.ts`). */
   const [opening, setOpening] = useState(0);
+  const lastOpening = useRef(0);
+  const newOpening = () => setOpening((lastOpening.current += 1));
   /** Whether it was opened by a click on its box or circle, which then stays
    * under the pointer. */
   const [clicked, setClicked] = useState(false);
@@ -222,6 +233,10 @@ export const WorkflowSettings: React.FC = () => {
     addedNow,
     stand,
     setStand,
+    begunFields,
+    setBegunFields,
+    begunFieldsNow,
+    lost,
     goTo,
     toRest,
     standAtChosen,
@@ -274,10 +289,13 @@ export const WorkflowSettings: React.FC = () => {
   const listNow = useRef(false);
   const chosenNow = useRef(chosen);
   chosenNow.current = chosen;
+  /** Keeps what is begun in the field that closes (`useBegunFields`). */
+  const keepBegun = useRef((): boolean => false);
   listNow.current = byList;
   /** Closes the field; the focus goes back to the picture or the list's
    * button it was opened with. */
   const close = useCallback(() => {
+    keepBegun.current();
     setChosen(null);
     setPicking(false);
     setOpened(CLOSED);
@@ -298,6 +316,7 @@ export const WorkflowSettings: React.FC = () => {
   }, [setChosen]);
   const {
     message,
+    sayWent,
     quiet,
     onPanelEdit,
     onCommandEdit,
@@ -323,12 +342,24 @@ export const WorkflowSettings: React.FC = () => {
         toRest();
         toPicture();
       },
+      forgetBegun: () => setBegunFields([]),
     },
     close,
     nameAlong: (circles, exits) =>
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
     opening,
   });
+  const place = useScopePlace();
+  const begunAt = useBegunFields({
+    place,
+    os,
+    drawn,
+    editing: shown?.editing ?? null,
+    picture: { chosen, begunFields, setBegunFields, begunFieldsNow, lost },
+    open: { opening, opened, releasing },
+    sayWent,
+  });
+  keepBegun.current = begunAt.keep;
   /** The person closes the field, also without saying what comes next of a key
    * added in it. */
   const dismiss = () => {
@@ -337,15 +368,23 @@ export const WorkflowSettings: React.FC = () => {
   };
   const open = (next: Chosen, from: HTMLElement | null) => {
     if (!isSame(next, openAt)) leaveHalf();
+    const stays = isOneField(drawn, next, openAt);
+    if (!stays) keepBegun.current();
+    const kept = stays ? null : begunAt.takeUp(next);
     opener.current = from;
     setByList(from !== null);
     setClicked(from === null);
     setAdding(false);
     setReleasing(null);
     setOpenings((n) => n + 1);
-    if (!isSame(next, openAt)) setOpening((n) => n + 1);
+    if (kept) setOpening(kept.opening);
+    else if (!stays) newOpening();
     setPicking(false);
-    setOpened(CLOSED);
+    // What is begun at one half of a tap shows only there.
+    setOpened(
+      kept?.opened ??
+        (stays && begun ? { ...CLOSED, alone: opened.alone } : CLOSED),
+    );
     quiet();
     setChosen(next);
   };
@@ -403,37 +442,40 @@ export const WorkflowSettings: React.FC = () => {
     [drawn, inPicture?.view, deadEnds],
   );
   const circleNow = useWorkflowCircleNow();
+  const recording = useRecordingNow();
   // Where the workflow shown here is, while its keys are the ones that apply.
   const nowHere =
     circleNow?.layer === (isDefaults ? "default" : scope.id) ? circleNow : null;
   const clickable = !!drawn && !!inPicture?.editing?.editable;
-  // With the field goes what was begun in it, and the choice of a target:
-  // closed, opened at another part, its part gone, the page turned to another
-  // profile or left. One the picture doesn't show for now, as it couldn't be
-  // read or drawn, is still open; at a workflow this build can't change none
-  // is.
-  const place = useScopePlace();
+  // With the field goes the choice of a target: closed, opened at another
+  // part, its part gone, the page turned to another profile or left; and with
+  // its part what was begun in it. One the picture doesn't show for now, as it
+  // couldn't be read or drawn, is still open; at a workflow this build can't
+  // change none is.
   const openedAs =
     chosen && inPicture?.editing?.editable !== false ? chosen.kind : null;
+  const { isGone } = begunAt;
   useEffect(() => {
     if (openedAs === null) return;
     return () => {
-      endDrafts(place, opening);
+      isGone(opening);
       setPicking(false);
     };
-  }, [place, opening, openedAs]);
+  }, [place, opening, openedAs, isGone]);
+  const openingNow = useRef(opening);
+  openingNow.current = opening;
   // The steps opened in it are the same ones where they stand otherwise now.
   useLayoutEffect(() => {
     const now = inPicture?.steps;
+    // A form there names its actions by their place.
+    if (now?.some((to, at) => to !== at)) isGone(openingNow.current);
     if (now)
       setOpened((was) => ({
         ...was,
         steps: was.steps.flatMap((at) => now[at] ?? []),
         other: [],
       }));
-  }, [inPicture]);
-  const openingNow = useRef(opening);
-  openingNow.current = opening;
+  }, [inPicture, isGone]);
   /** Whether the field drawn now is still the one that is open: a change made
    * in it may be stored only after the person opened another. */
   const isStill = () => openingNow.current === opening;
@@ -576,6 +618,9 @@ export const WorkflowSettings: React.FC = () => {
   const exitIn = (exit: AddedExit) => {
     exitAdded(exit.thenState === true && !exit.whole);
     if (!isStill()) return leaveHalf();
+    begunAt.releaseOver();
+    // What else is begun in the field stays there, not at what opens next.
+    if (keepBegun.current()) newOpening();
     setClicked(false);
     setOpened(CLOSED);
     // With a key down its release is what comes next; the field at a
@@ -597,7 +642,11 @@ export const WorkflowSettings: React.FC = () => {
                 t,
                 "in",
               ),
-            })
+            }) +
+            // Of a tap also which half was clicked.
+            (oneTapOf(drawn!, box)
+              ? ` – ${t(`settings.workflow.box.moments.${box.on}`)}`
+              : "")
           : adding
             ? t("settings.workflow.edit.addFrom", {
                 circle: drawnName(circle!.number, drawn!, t, "in"),
@@ -619,6 +668,11 @@ export const WorkflowSettings: React.FC = () => {
       message={saidIn === "field" ? message : null}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
+      <p className="text-xs text-ink-2" data-testid="workflow-layer">
+        {t(
+          `settings.workflow.layer.${isDefaults ? "defaults" : inPicture!.view!.follows_defaults ? "follows" : "own"}`,
+        )}
+      </p>
       {inPicture!.view!.keys_unheard && (
         <p className="text-ink-2" data-testid="workflow-unheard">
           {t(`settings.workflow.unheard.${inPicture!.view!.keys_unheard}`)}
@@ -663,12 +717,30 @@ export const WorkflowSettings: React.FC = () => {
           commandsOpen={opened.commands}
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
           onCancel={() => {
-            if (isStill()) dismiss();
+            if (!isStill()) return;
+            begunAt.releaseOver();
+            dismiss();
           }}
           onAdded={exitIn}
         />
       )}
     </WorkflowField>
+  );
+
+  /** To what was begun first of what waits; what is begun in the field open
+   * now waits behind the others then. */
+  const toBegun = () => {
+    const [{ at, opening }] = begunAt.waiting;
+    setStand({ at, came: [] });
+    if (at.kind === "circle" && waitsForKey(place, opening))
+      openToAdd(at, false);
+    else open(at, byMouse.current ? null : picture.current);
+  };
+  const begunLine = clickable && begunAt.waiting.length > 0 && (
+    <BegunLine
+      what={begunAt.waiting.map(({ at }) => partName(at, drawn!, os, t))}
+      onGo={toBegun}
+    />
   );
 
   const states: { text: string; wrong: boolean }[] = [];
@@ -770,6 +842,7 @@ export const WorkflowSettings: React.FC = () => {
               states={states}
               notes={notes}
               clickable={clickable}
+              begun={begunLine}
               message={saidIn === "above" ? message : null}
               drawing={!!drawn && !field && drawing}
             />
@@ -780,7 +853,8 @@ export const WorkflowSettings: React.FC = () => {
               dead={deadEnds}
               goals={goals}
               at={stand?.at ?? null}
-              now={nowHere}
+              // A recording runs in another state than the one it came from.
+              now={recording ? null : nowHere}
               quiet={!!field}
               onGo={(at) => {
                 if (!clickable) return onFound(at);

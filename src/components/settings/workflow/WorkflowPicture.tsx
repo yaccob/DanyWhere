@@ -121,11 +121,17 @@ const heightToBottom = (frame: HTMLElement): number | null => {
   );
 };
 
+/** How much room, in the frame's pixels, a state has around its middle as it
+ * is brought in sight. */
+const BESIDE_STATE = 80;
+
 /** Where a box or a circle lay in the picture before and lies in the new
  * one. */
 export interface Moved {
   from: DrawnAt;
   to: DrawnAt;
+  /** What was worked at is gone, and this is the state before it. */
+  gone?: true;
 }
 
 interface Props {
@@ -527,10 +533,12 @@ export const WorkflowPicture: React.FC<Props> = ({
     return true;
   };
   /** The corner for the picture at `scale`, moved from `x`, `y` as little as
-   * keeps the chosen box or circle in sight, where it is now. */
+   * keeps the chosen box or circle in sight, where it is now; with no field
+   * open the one a person was at last, but for rest, where all begin. */
   const hold = ({ x, y }: Point, scale: number): Point => {
     const el = frame.current;
-    const at = atOf(drawn, chosen);
+    const last = circleOf(drawn, stand)?.number === 0 ? null : stand;
+    const at = atOf(drawn, chosen ?? last);
     if (!el || !at) return { x, y };
     const { dx, dy } = keepInSight(
       inFrame(at),
@@ -748,6 +756,25 @@ export const WorkflowPicture: React.FC<Props> = ({
     el.scrollLeft += x;
     el.scrollTop += y;
     onScroll();
+  };
+
+  /** Moves the picture as little as has the state with the middle `at` in
+   * sight, with room for its circle and the boxes beside it to begin. */
+  const stateInSight = (at: DrawnAt) => {
+    const el = frame.current;
+    if (!el || el.clientWidth === 0 || el.clientHeight === 0) return;
+    const { x, y } = inFrame(at);
+    const part = inSight(el);
+    const by = (is: number, low: number, seen: number) => {
+      const room = Math.min(BESIDE_STATE, seen / 2);
+      return Math.max(low + room, Math.min(is, low + seen - room)) - is;
+    };
+    const [dx, dy] = [
+      by(x, 0, el.clientWidth),
+      by(y, part.top, Math.max(part.height, 0)),
+    ];
+    if (dx || dy)
+      lay(now.current.x + dx, now.current.y + dy, now.current.scale);
   };
 
   /** The warning triangle and the "+" at the chosen circle, in the frame: the
@@ -1001,6 +1028,7 @@ export const WorkflowPicture: React.FC<Props> = ({
       y + (pair ? (pair.from.y - pair.to.y) * scale : 0),
       scale,
     );
+    if (pair?.gone && !open) stateInSight(pair.to);
     // Only a new picture moves it.
   }, [drawn, of]);
 

@@ -2961,6 +2961,12 @@
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
       "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
+      "layer": {
+        "defaults": "Änderungen hier gelten für die Grundeinstellungen und alle Profile, die ihnen folgen.",
+        "own": "Änderungen hier gelten nur für dieses Profil.",
+        "follows": "Mit der ersten Änderung hier bekommt dieses Profil einen eigenen Workflow."
+      },
+      "begun": "Begonnen, nicht hinzugefügt: {{what}}",
       "failed": "Das Diagramm ließ sich nicht zeichnen.",
       "viewFailed": "Der Workflow ließ sich nicht ermitteln.",
       "grey": "Grau und gestrichelt: Dorthin führt im Moment keine Taste. Diese Kästen bewirken nichts.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "solange die Taste unten ist",
         "removeState": "Zustand entfernen",
         "removeStateHow": "Ein Zustand verschwindet, sobald du von der Ruhe aus nicht mehr zu ihm kommst. Hierher führen:",
+        "showBox": "Zeigen: {{box}}",
         "removeStateRelease": "Führt das Loslassen einer Taste hierher, entferne den Kasten, in dem sie gedrückt wird: Das Loslassen allein bleibt immer im Diagramm stehen.",
         "addConfirm": "Hinzufügen",
         "from": "Von",
@@ -3203,7 +3210,8 @@
           "startedOver": "Das Ausgangsbild ist wieder da.",
           "templateApplied": "Der Workflow ist aus der Vorlage gemacht. {{keys}} startet eine gesprochene Anweisung.",
           "broughtBack": "Der vorige Stand ist wieder da; „Rückgängig“ nimmt das zurück.",
-          "begunGone": "Die begonnene Taste wurde nicht hinzugefügt: Hier steht jetzt ein anderer Workflow."
+          "begunGone": "Die begonnene Taste wurde nicht hinzugefügt: Hier steht jetzt ein anderer Workflow.",
+          "begunWent": "Begonnen, nicht hinzugefügt und jetzt weg: {{what}}."
         },
         "newCircleWaits": "Der neue Zustand wird erst mit seinem Weg zurück in die Ruhe gespeichert: Wähle zuerst die Taste dafür.",
         "commandsCount": "Befehle von außen ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "In {{circle}}, wohin diese Taste jetzt führt, läuft keine Aufnahme.",
         "needsNone": "In {{circle}}, wohin diese Taste jetzt führt, läuft eine Aufnahme.",
         "replaces": "Ersetzt: {{what}}.",
+        "movesToo": "Ändert sich mit: {{what}}.",
         "goesWithIt": "Damit fällt weg: {{what}}.",
         "cannot": {
           "startsHere": "Dieser Kasten startet die Aufnahme erst. Was aus ihr wird, bestimmen die Kästen danach.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Hier läuft schon eine Aufnahme.",
           "showsAlready": "Die Aufnahme ist hier schon zu sehen.",
           "noRecording": "Hier wird nichts aufgenommen, also gibt es auch keinen Text.",
-          "onlyToHold": "Nur in der Ruhe, mit einer Taste zum Halten.",
+          "onlyToHold": "Das geht nur in der Ruhe, mit einer Taste, die du hältst.",
           "noInstructionKey": "Braucht eine Anweisungs-Taste, und hier gilt keine.",
-          "passOnlyHeldBack": "Nur wo eine im Voraus gestartete Aufnahme verworfen wird, und nur auf dem Mac.",
+          "passOnlyHeldBack": "Das geht nur, wo eine im Voraus gestartete Aufnahme verworfen wird, und nur auf dem Mac.",
           "standsAlready": "Steht schon in diesem Kasten.",
           "takeAwayFirst": "Geht nicht zusammen mit „{{action}}“. Entferne das zuerst.",
           "addFirst": "Braucht zuerst „{{action}}“.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere ist gerade hier: {{state}}. „{{toRest}}“ im Tray-Menü bringt dich heraus."
       },
       "withoutEnd": {
-        "here": "Von hier führt keine Taste zum Text der Aufnahme. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
+        "here": "Hier fehlt noch eine Taste, die die Aufnahme beendet. „{{insert}}“ im Overlay und im Tray-Menü beendet die Aufnahme und fügt den Text ohne Sprachmodell ein.",
         "commands": "Von außen beendet sie auch: {{commands}}.",
         "note": "In den Zuständen mit dem Warndreieck beendet keine Taste die Aufnahme mit Text, nur „{{insert}}“ im Overlay und im Tray-Menü."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Taste entfernen",
         "removeBox": "Kasten entfernen",
         "removeEffect": "Aktionen beim Loslassen entfernen",
-        "changesAlso": "Ändert {{keys}} auch in {{circles}}.",
+        "removalEndless": "Nach „{{remove}}“ beendet keine Taste mehr die Aufnahme in {{circle}}.",
+        "changesAlso": "{{keys}} ändert sich damit auch hier: {{circles}}.",
         "boxStays": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr.",
         "boxStaysRunning": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr, und die Aufnahme läuft weiter.",
         "doAtRelease": "Beim Loslassen etwas tun …",
@@ -3667,7 +3677,7 @@
         "noAction": "Keine Aktion.",
         "allAtRelease": "Alle Aktionen erst beim Loslassen",
         "allAtPress": "Alle Aktionen schon beim Drücken",
-        "sharedRelease": "Dieses Loslassen gilt auch für {{keys}} in {{circles}}.",
+        "sharedRelease": "{{keys}} führt auch aus {{circles}} hierher; was du beim Loslassen änderst, gilt auch dort.",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",

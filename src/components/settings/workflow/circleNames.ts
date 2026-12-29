@@ -8,7 +8,7 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { surelyDownAt } from "./possibleHere";
 import { boxEvent } from "./wayWords";
-import { commandAsTyped, withTheirKeys, type Along } from "./workflowEdits";
+import { commandAsTyped, type Along } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
  * "from" or "in", each of which asks for a grammatical case of its own in
@@ -130,9 +130,31 @@ export const exitName = (
   return `${t(`settings.workflow.edit.events.${exit.on}`)} ${formatKeyCombination(exit.keys ?? "", os, t)}`;
 };
 
+/** The boxes of `exits` in the picture, each once, by what happens and the
+ * state it stands in. */
+export const boxesInWords = (
+  exits: readonly EditableExit[],
+  drawn: Drawn,
+  os: OSType,
+  t: T,
+): string[] => [
+  ...new Set(
+    exits.map((exit) =>
+      t("settings.workflow.edit.boxIn", {
+        event:
+          drawn.boxes.find((box) => box.exits.includes(exit.id))?.event ??
+          exitName(exit, drawn, os, t),
+        circle: circleName(exit.from, drawn, t, "in"),
+      }),
+    ),
+  ),
+];
+
 /** The circles and exits the program says went with a change, in words by the
- * picture `drawn` before it: each state it showed, with its boxes, and the
- * boxes of the states that stay. The commands from outside stand in no box. */
+ * picture `drawn` before it: each state it showed, one that is there only
+ * while a key is down too, with its boxes, and the boxes of the states that
+ * stay. A box of a state that
+ * stays is named with it. The commands from outside stand in no box. */
 export const alongInWords = (
   went: { circles: number[]; exits: string[] },
   exits: EditableExit[],
@@ -151,13 +173,15 @@ export const alongInWords = (
       return {
         name: drawnName(number, drawn!, t),
         boxes: own.length,
-        keys: [...new Set(own.map((box) => boxEvent(drawn!, box, os, t)))],
-        onlyWhileDown:
-          own.length === 1 &&
-          own[0].on === "release" &&
-          states.some(({ number: from }) =>
-            drawn!.boxes.some((box) => box.from === from && box.to === number),
+        // A release is here what lets go of the key: its press is a box of the
+        // state before.
+        keys: [
+          ...new Set(
+            own.map((box) =>
+              box.on === "release" ? box.event : boxEvent(drawn!, box, os, t),
+            ),
           ),
+        ],
       };
     }),
     exits: exits
@@ -167,26 +191,16 @@ export const alongInWords = (
           exit.on !== "command" &&
           !isGone(exit.from),
       )
-      .map((exit) => exitName(exit, drawn, os, t)),
+      .map((exit) => {
+        const box = drawn?.boxes.find((one) => one.exits.includes(exit.id));
+        return t("settings.workflow.edit.boxIn", {
+          event: exitName(exit, drawn, os, t),
+          circle: box
+            ? drawnName(box.from, drawn!, t, "in")
+            : circleName(exit.from, drawn, t, "in"),
+        });
+      }),
   };
-};
-
-/** The circles and exits `went` names, for the question before they go: each
- * state with its keys, a tap once, and the boxes of the states that stay. */
-export const goneInWords = (
-  went: { circles: number[]; exits: string[] },
-  exits: EditableExit[],
-  drawn: Drawn,
-  os: OSType,
-  t: T,
-): string[] => {
-  const { states, exits: boxes } = alongInWords(went, exits, drawn, os, t);
-  return [
-    ...withTheirKeys(states),
-    ...[...new Set(boxes)].map((text) =>
-      t("settings.workflow.possible.quoted", { text }),
-    ),
-  ];
 };
 
 /** The states in which no key would end the recording any more, as the program

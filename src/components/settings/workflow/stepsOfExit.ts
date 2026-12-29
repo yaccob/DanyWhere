@@ -47,22 +47,36 @@ export const moved = (steps: Step[], at: number, by: number): Step[] => {
   return next;
 };
 
-/** A step new on the page, as the file writes it. */
-const newStep = (action: string): Step =>
+/** A key that types a letter or a digit. */
+const LETTER = /^[\p{L}\p{N}]$/u;
+
+/** A step new on the page of a box on `keys`, as the file writes it. */
+const newStep = (action: string, keys: string | null): Step =>
   action === "type_text"
-    ? { do: action, text: " " }
+    ? // A letter that ends a recording is most often to be typed itself; else
+      // the person says what, and nothing is there before (`hasNoText`).
+      { do: action, text: keys && LETTER.test(keys) ? keys : "" }
     : action === "send_key"
       ? { do: action, key: "Enter" }
       : { do: action };
 
+/** Whether `step` appends a text that isn't typed yet: it is kept in the form
+ * and never stored so. */
+export const hasNoText = (step: Step): boolean =>
+  step.do === "type_text" && !step.text;
+
 /** `steps` with one more: a delivering one last, the others right after the
  * recognition. */
-export const added = (steps: Step[], action: string): Step[] => {
-  if (action === CHECK_NAMES)
-    return withCheckNames(steps, () => newStep(action));
-  if (!action.startsWith(POST_PROCESS)) return [...steps, newStep(action)];
+export const added = (
+  steps: Step[],
+  action: string,
+  keys: string | null = null,
+): Step[] => {
+  const step = newStep(action, keys);
+  if (action === CHECK_NAMES) return withCheckNames(steps, () => step);
+  if (!action.startsWith(POST_PROCESS)) return [...steps, step];
   const at = steps.findIndex((step) => step.do === "recognize");
-  return [...steps.slice(0, at + 1), newStep(action), ...steps.slice(at + 1)];
+  return [...steps.slice(0, at + 1), step, ...steps.slice(at + 1)];
 };
 
 /** Where each step of `before` stands in `after`, the same end's steps once

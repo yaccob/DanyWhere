@@ -106,7 +106,9 @@ fn a_press_goes_with_its_box() {
     for platform in SYSTEMS {
         for library in LIBRARIES {
             let page = while_down(platform, library);
-            let (exit, circle) = exit_on(&page, "press", KEY);
+            let (exit, _) = exit_on(&page, "press", KEY);
+            // The state it leads to, which the release leaves.
+            let (_, circle) = exit_on(&page, "release", KEY);
             let said = foresees(&page, platform, &removes(&exit)).unwrap();
             assert_eq!(said.stays, [""; 0], "{platform:?} {library:?}");
             assert_eq!(said.without_end, [], "{platform:?} {library:?}");
@@ -146,7 +148,7 @@ fn a_change_that_is_refused_says_why_and_nothing_is_changed() {
     let page = while_down(platform, LIBRARIES[0]);
     let before = serde_json::to_value(&page.settings).unwrap();
     let refused = foresees(&page, platform, &removes("no-such-exit"));
-    assert_eq!(refused, Err("exit-not-found".to_string()));
+    assert_eq!(refused, Err("exit-not-found:no-such-exit".to_string()));
     let (exit, _) = exit_on(&page, "release", KEY);
     foresees(&page, platform, &removes(&exit)).unwrap();
     assert_eq!(serde_json::to_value(&page.settings).unwrap(), before);

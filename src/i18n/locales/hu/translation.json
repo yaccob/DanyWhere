@@ -2961,6 +2961,12 @@
       "none": "Ez a profil már nincs meg.",
       "follows": "Ez a profil az alapbeállítások munkafolyamatát követi; az ábra azt mutatja.",
       "ownWorkflow": "Ennek a profilnak saját munkafolyamata van; az ábra azt mutatja.",
+      "layer": {
+        "defaults": "Az itteni módosítások az alapbeállításokra és az azokat követő összes profilra érvényesek.",
+        "own": "Az itteni módosítások csak erre a profilra érvényesek.",
+        "follows": "Az első itteni módosítással ez a profil saját munkafolyamatot kap."
+      },
+      "begun": "Megkezdve, nincs hozzáadva: {{what}}",
       "failed": "Az ábrát nem sikerült megrajzolni.",
       "viewFailed": "A munkafolyamatot nem sikerült kiszámítani.",
       "grey": "Szürke és szaggatott: jelenleg egyetlen billentyű sem vezet oda. Ezek a dobozok nem csinálnak semmit.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "amíg a billentyű le van nyomva",
         "removeState": "Állapot eltávolítása",
         "removeStateHow": "Egy állapot eltűnik, amint nyugalomból már nem lehet eljutni hozzá. Ide vezetnek:",
+        "showBox": "Megjelenítés: {{box}}",
         "removeStateRelease": "Ha egy billentyű felengedése vezet ide, távolítsd el azt a dobozt, amelyben lenyomod: maga a felengedés mindig megmarad az ábrán.",
         "addConfirm": "Hozzáadás",
         "from": "Innen",
@@ -3203,7 +3210,8 @@
           "startedOver": "A kiindulási ábra visszatért.",
           "templateApplied": "A munkafolyamat elkészült a sablonból. A(z) {{keys}} kimondott utasítást indít.",
           "broughtBack": "Az előző állapot visszatért; a „Visszavonás” ezt visszavonja.",
-          "begunGone": "A megkezdett billentyű nem lett hozzáadva: most egy másik munkafolyamat van itt."
+          "begunGone": "A megkezdett billentyű nem lett hozzáadva: most egy másik munkafolyamat van itt.",
+          "begunWent": "Megkezdve, nem lett hozzáadva, és most elveszett: {{what}}."
         },
         "newCircleWaits": "Az új állapot csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki hozzá a billentyűt.",
         "commandsCount": "Kívülről érkező parancsok ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "Itt most nincs felvétel, pedig ide vezet ez a billentyű: {{circle}}.",
         "needsNone": "Itt felvétel fut, és most ide vezet ez a billentyű: {{circle}}.",
         "replaces": "Ezt váltja fel: {{what}}.",
+        "movesToo": "Ez is megváltozik: {{what}}.",
         "goesWithIt": "Ezzel együtt eltűnik: {{what}}.",
         "cannot": {
           "startsHere": "Ez a doboz még csak elindítja a felvételt. Hogy mi lesz vele, azt az utána következő dobozok döntik el.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Itt már fut egy felvétel.",
           "showsAlready": "A felvétel itt már látható.",
           "noRecording": "Itt semmi sem kerül felvételre, ezért szöveg sincs.",
-          "onlyToHold": "Csak nyugalomban, nyomva tartandó billentyűvel.",
+          "onlyToHold": "Ez csak nyugalomban lehetséges, nyomva tartott billentyűvel.",
           "noInstructionKey": "Utasításbillentyű kell hozzá, és itt egy sem érvényes.",
-          "passOnlyHeldBack": "Csak ott, ahol egy előre elindított felvételt vet el, és csak Macen.",
+          "passOnlyHeldBack": "Ez csak ott lehetséges, ahol egy előre elindított felvételt vet el, és csak Macen.",
           "standsAlready": "Már ebben a dobozban van.",
           "takeAwayFirst": "Nem fér össze ezzel: „{{action}}”. Előbb azt távolítsa el.",
           "addFirst": "Előbb ez kell: „{{action}}”.",
@@ -3588,7 +3597,7 @@
         "inside": "A DanyWhere most itt van: {{state}}. A „{{toRest}}” a rendszertálca menüjében kivezet onnan."
       },
       "withoutEnd": {
-        "here": "Innen egyik billentyű sem vezet a felvétel szövegéhez. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
+        "here": "Itt még hiányzik egy billentyű, amely befejezi a felvételt. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében befejezi a felvételt, és nyelvi modell nélkül beszúrja a szöveget.",
         "commands": "Kívülről ez is befejezi: {{commands}}.",
         "note": "A figyelmeztető háromszöggel jelölt állapotokban egyik billentyű sem fejezi be a felvételt a szövegével. A „{{insert}}” a felvételjelzőn és a rendszertálca menüjében igen."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Billentyű eltávolítása",
         "removeBox": "Doboz eltávolítása",
         "removeEffect": "Felengedéskori műveletek eltávolítása",
-        "changesAlso": "Ezt is módosítja: {{keys}}, itt: {{circles}}.",
+        "removalEndless": "A(z) „{{remove}}” után egyetlen billentyű sem fejezi be a felvételt itt: {{circle}}.",
+        "changesAlso": "{{keys}} itt is megváltozik: {{circles}}.",
         "boxStays": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit.",
         "boxStaysRunning": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit, és a felvétel folytatódik.",
         "doAtRelease": "Művelet felengedéskor…",
@@ -3667,7 +3677,7 @@
         "noAction": "Nincs művelet.",
         "allAtRelease": "Minden művelet csak felengedéskor",
         "allAtPress": "Minden művelet már lenyomáskor",
-        "sharedRelease": "Ez a felengedés erre is érvényes: {{keys}}, itt: {{circles}}.",
+        "sharedRelease": "{{keys}} innen is ide vezet: {{circles}}; amit felengedéskor módosítasz, ott is érvényes.",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
           "isUp": "A billentyű itt nincs lenyomva. Előbb le kell nyomni.",

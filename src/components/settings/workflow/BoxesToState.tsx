@@ -70,9 +70,11 @@ export const BoxesToState: React.FC<{
               className="max-w-full text-start"
               onClick={() => onOpen({ kind: "box", k: box.k })}
             >
-              {t("settings.workflow.edit.boxIn", {
-                event: boxEvent(drawn, box, os, t),
-                circle: drawnName(box.from, drawn, t, "in"),
+              {t("settings.workflow.edit.showBox", {
+                box: t("settings.workflow.edit.boxIn", {
+                  event: boxEvent(drawn, box, os, t),
+                  circle: drawnName(box.from, drawn, t, "in"),
+                }),
               })}
             </Button>
           </li>

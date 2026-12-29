@@ -74,3 +74,10 @@ export const allDoes = async (): Promise<string[]> => {
   await press(list);
   return [...all, ONLY_LEADS];
 };
+
+/** What the open field says beside what would go with its key. */
+export const fieldWithoutRemoval = (): string => {
+  const field = screen.getByTestId("workflow-field").cloneNode(true) as Element;
+  field.querySelector("[data-testid=removal-goes-along]")?.remove();
+  return field.textContent!;
+};

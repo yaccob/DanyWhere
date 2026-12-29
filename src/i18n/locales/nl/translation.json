@@ -2961,6 +2961,12 @@
       "none": "Dit profiel bestaat niet meer.",
       "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
       "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",
+      "layer": {
+        "defaults": "Wijzigingen hier gelden voor de basisinstellingen en alle profielen die ze volgen.",
+        "own": "Wijzigingen hier gelden alleen voor dit profiel.",
+        "follows": "Met de eerste wijziging hier krijgt dit profiel een eigen workflow."
+      },
+      "begun": "Begonnen, niet toegevoegd: {{what}}",
       "failed": "Het diagram kon niet worden getekend.",
       "viewFailed": "De workflow kon niet worden bepaald.",
       "grey": "Grijs en onderbroken: op dit moment leidt geen toets daarheen. Deze vakken doen niets.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "zolang de toets ingedrukt is",
         "removeState": "Toestand verwijderen",
         "removeStateHow": "Een toestand verdwijnt zodra je er vanuit rust niet meer kunt komen. Hierheen leiden:",
+        "showBox": "Tonen: {{box}}",
         "removeStateRelease": "Leidt het loslaten van een toets hierheen, verwijder dan het vak waarin die wordt ingedrukt: het loslaten alleen blijft altijd in het diagram staan.",
         "addConfirm": "Toevoegen",
         "from": "Van",
@@ -3203,7 +3210,8 @@
           "startedOver": "Het beginplaatje is terug.",
           "templateApplied": "De workflow is gemaakt van het sjabloon. {{keys}} start een gesproken instructie.",
           "broughtBack": "De vorige stand is terug; ‘Ongedaan maken’ draait dat terug.",
-          "begunGone": "De begonnen toets is niet toegevoegd: hier staat nu een andere workflow."
+          "begunGone": "De begonnen toets is niet toegevoegd: hier staat nu een andere workflow.",
+          "begunWent": "Begonnen, niet toegevoegd en nu weg: {{what}}."
         },
         "newCircleWaits": "De nieuwe toestand wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets daarvoor.",
         "commandsCount": "Opdrachten van buiten ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "In {{circle}}, waar deze toets nu heen leidt, wordt niets opgenomen.",
         "needsNone": "In {{circle}}, waar deze toets nu heen leidt, loopt een opname.",
         "replaces": "Vervangt: {{what}}.",
+        "movesToo": "Verandert mee: {{what}}.",
         "goesWithIt": "Hiermee verdwijnt: {{what}}.",
         "cannot": {
           "startsHere": "Dit vak start de opname alleen. Wat ermee gebeurt, bepalen de vakken erna.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Hier loopt al een opname.",
           "showsAlready": "De opname is hier al te zien.",
           "noRecording": "Hier wordt niets opgenomen, dus er is ook geen tekst.",
-          "onlyToHold": "Alleen in rust, met een toets om ingedrukt te houden.",
+          "onlyToHold": "Dat kan alleen in rust, met een toets die je ingedrukt houdt.",
           "noInstructionKey": "Heeft een instructietoets nodig, en hier geldt er geen.",
-          "passOnlyHeldBack": "Alleen waar een vooraf gestarte opname wordt verworpen, en alleen op de Mac.",
+          "passOnlyHeldBack": "Dat kan alleen waar een vooraf gestarte opname wordt verworpen, en alleen op de Mac.",
           "standsAlready": "Staat al in dit vak.",
           "takeAwayFirst": "Gaat niet samen met ‘{{action}}’. Verwijder dat eerst.",
           "addFirst": "Heeft eerst ‘{{action}}’ nodig.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere is nu hier: {{state}}. “{{toRest}}” in het systeemvakmenu brengt je eruit."
       },
       "withoutEnd": {
-        "here": "Vanaf hier leidt geen toets naar de tekst van de opname. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
+        "here": "Hier ontbreekt nog een toets die de opname beëindigt. “{{insert}}” in de overlay en in het systeemvakmenu beëindigt de opname en voegt de tekst in zonder taalmodel.",
         "commands": "Van buitenaf beëindigt dit de opname ook: {{commands}}.",
         "note": "In de toestanden met een waarschuwingsdriehoek beëindigt geen toets de opname met de tekst. “{{insert}}” in de overlay en in het systeemvakmenu wel."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Toets verwijderen",
         "removeBox": "Vak verwijderen",
         "removeEffect": "Acties bij het loslaten verwijderen",
-        "changesAlso": "Verandert ook {{keys}} in {{circles}}.",
+        "removalEndless": "Na ‘{{remove}}’ beëindigt geen toets de opname in {{circle}}.",
+        "changesAlso": "{{keys}} verandert hier ook: {{circles}}.",
         "boxStays": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer.",
         "boxStaysRunning": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer en de opname loopt door.",
         "doAtRelease": "Iets doen bij het loslaten…",
@@ -3667,7 +3677,7 @@
         "noAction": "Geen actie.",
         "allAtRelease": "Alle acties pas bij het loslaten",
         "allAtPress": "Alle acties al bij het indrukken",
-        "sharedRelease": "Dit loslaten geldt ook voor {{keys}} in {{circles}}.",
+        "sharedRelease": "{{keys}} leidt ook vanuit {{circles}} hierheen; wat je bij het loslaten wijzigt, geldt daar ook.",
         "cannot": {
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",

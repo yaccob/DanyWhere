@@ -34,15 +34,19 @@ import {
 import { RemoveBox } from "./RemoveBox";
 import { otherWays, savedThere } from "./sharedEnd";
 import {
-  goesWith,
   leadingTo,
   NEW,
   NOTHING_CHOSEN,
+  restAndNewFirst,
   targetsOf,
   type StateExit,
 } from "./stateExit";
+import { foresee, goesWith } from "./useForeseen";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
+
+/** How many states are named in which another key changes a box too. */
+const STATES_NAMED = 5;
 
 /** What the field of a box or a circle takes from the page. */
 export interface FieldProps {
@@ -168,10 +172,13 @@ export const BoxField: React.FC<
     if (!edit) return;
     // What only this key leads to goes then: that is said first. Where it can't
     // lead there the program says why.
-    const went = goesWith(editing, edit);
+    const goesAlong = async () => {
+      const { circles, exits } = goesWith(await foresee(scope, edit));
+      return circles.length + exits.length > 0;
+    };
     if (
       last.on === "release" &&
-      went.circles.length + went.exits.length > 0 &&
+      (await goesAlong()) &&
       targetsOf(
         editing,
         exits.map(({ from }) => from),
@@ -255,7 +262,9 @@ export const BoxField: React.FC<
           circles: new Intl.ListFormat(i18n.language, {
             type: "conjunction",
           }).format(
-            pressedElsewhere.map((one) => drawnName(one.from, drawn, t, "in")),
+            pressedElsewhere.map((one) =>
+              drawnName(one.from, drawn, t, "from"),
+            ),
           ),
         })
       : null;
@@ -274,7 +283,7 @@ export const BoxField: React.FC<
               ),
             ),
         )
-        .map((one) => drawnName(one.from, drawn, t, "in")),
+        .map((one) => drawnName(one.from, drawn, t)),
     ),
   ];
   const keyNote =
@@ -282,8 +291,12 @@ export const BoxField: React.FC<
       ? t("settings.workflow.form.changesAlso", {
           keys: formatKeyCombination(first.keys, os, t),
           circles: new Intl.ListFormat(i18n.language, {
-            type: "conjunction",
-          }).format(alsoPressed),
+            type: "unit",
+            style: "short",
+          }).format([
+            ...alsoPressed.slice(0, STATES_NAMED),
+            ...(alsoPressed.length > STATES_NAMED ? ["…"] : []),
+          ]),
         })
       : null;
 
@@ -379,14 +392,14 @@ export const BoxField: React.FC<
           <LeadsTo
             label={target}
             ariaLabel={target}
-            options={[
-              ...canBeLedTo(editing, last.to).map((circle) =>
-                stateOption(circle, drawn, t),
-              ),
-              ...(last.on === "release"
-                ? [{ value: NEW, label: t("settings.workflow.edit.newCircle") }]
-                : []),
-            ]}
+            options={(last.on === "release"
+              ? restAndNewFirst(canBeLedTo(editing, last.to))
+              : canBeLedTo(editing, last.to).map(String)
+            ).map((value) =>
+              value === NEW
+                ? { value, label: t("settings.workflow.edit.newCircle") }
+                : stateOption(Number(value), drawn, t),
+            )}
             selected={asks ? leading.to : String(last.to)}
             onSelect={(value) => {
               if (value === NEW) setLeading({ ...NOTHING_CHOSEN, to: NEW });
@@ -441,14 +454,6 @@ export const BoxField: React.FC<
               {...{ scope, editing, drawn, os, whole }}
               // With its press goes the release nothing else leads to.
               exits={removed}
-              own={
-                whole
-                  ? {
-                      exits: exits.map((exit) => exit.id),
-                      circles: exits.map((exit) => exit.from),
-                    }
-                  : undefined
-              }
               runs={first.phase !== "idle"}
               onRemove={() =>
                 void onEdit(removal(removed)).then((done) => {

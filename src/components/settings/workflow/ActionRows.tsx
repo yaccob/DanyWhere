@@ -29,7 +29,14 @@ import type { Cannot } from "./boxActions";
 import { CheckNamesLines, useCheckNamesWords } from "./checkNamesLines";
 import { FIELD_BUTTON } from "./fieldStyle";
 import { StepDetails } from "./StepDetails";
-import { asDrawn, CHECK_NAMES, moves, ownOf, type Step } from "./stepsOfExit";
+import {
+  asDrawn,
+  CHECK_NAMES,
+  moves,
+  ownOf,
+  type Step,
+  hasNoText,
+} from "./stepsOfExit";
 import type { Values } from "./WorkflowDefaults";
 
 const B = "settings.workflow.box";
@@ -94,6 +101,8 @@ export const ActionRows: React.FC<
     /** The steps opened, by their place. */
     opened: readonly number[];
     onOpened: (opened: number[]) => void;
+    /** The one only just chosen, by its place. */
+    chosen?: number | null;
     captureId: (at: number, now: number) => string;
     onCapturing: (capturing: boolean) => void;
     /** What stands below an action beside that. */
@@ -111,6 +120,7 @@ export const ActionRows: React.FC<
   onChange,
   opened,
   onOpened,
+  chosen = null,
   captureId,
   onCapturing,
   below,
@@ -164,7 +174,9 @@ export const ActionRows: React.FC<
         own.with.every((word, i) => one.with[i] === word),
     );
     if (there) taken.add(there);
-    const name = own?.does ?? actionName(step.do);
+    const name = hasNoText(step)
+      ? actionName(step.do)
+      : (own?.does ?? actionName(step.do));
     return [{ step, at, name, more: (there ?? own)?.with ?? [] }];
   });
   // What the box says beside its steps: what becomes of its pieces.
@@ -269,6 +281,7 @@ export const ActionRows: React.FC<
                 os={os}
                 onChange={(next) => onChange(at, next)}
                 onCapturing={onCapturing}
+                chosen={chosen === at}
               />
             )}
           </li>

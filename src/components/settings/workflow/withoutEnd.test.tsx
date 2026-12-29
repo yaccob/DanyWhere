@@ -27,7 +27,7 @@ const FIRST = (
   states as unknown as { view: WorkflowView; editing: WorkflowEditing }[]
 )[0];
 const HERE =
-  "No key leads from here to the recording's text. “Insert” in the overlay and in the tray menu ends the recording and inserts the text without a language model.";
+  "A key that ends the recording is still missing here. “Insert” in the overlay and in the tray menu ends the recording and inserts the text without a language model.";
 const NOTE =
   "In the states marked with a warning triangle, no key ends the recording with its text. “Insert” in the overlay and in the tray menu does.";
 

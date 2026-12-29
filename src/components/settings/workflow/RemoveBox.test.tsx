@@ -177,7 +177,7 @@ describe("a release whose box stays", () => {
       "“Remove Actions at the Release” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
     );
     expect(said("removal-leaves-no-end")).toContain(
-      "No key ends the recording in state 1 then.",
+      "After “Remove Actions at the Release” no key ends the recording in state 1.",
     );
     expect(rawTextIn()).toEqual([]);
     expect(callsOf("editWorkflow").length).toBe(edits);
@@ -195,7 +195,7 @@ describe("a release whose box stays", () => {
       without_end: [{ circle: 2, number: 8 }],
     });
     await openBox("release", 1);
-    expect(said("removal-leaves-no-end")).toContain("in state 8 then");
+    expect(said("removal-leaves-no-end")).toContain("in state 8.");
   });
 
   test("where another key still ends the recording warns of nothing", async () => {

@@ -2961,6 +2961,12 @@
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
       "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
+      "layer": {
+        "defaults": "Ændringer her gælder for grundindstillingerne og alle profiler, der følger dem.",
+        "own": "Ændringer her gælder kun for denne profil.",
+        "follows": "Med den første ændring her får denne profil sin egen arbejdsgang."
+      },
+      "begun": "Begyndt, ikke tilføjet: {{what}}",
       "failed": "Diagrammet kunne ikke tegnes.",
       "viewFailed": "Arbejdsgangen kunne ikke beregnes.",
       "grey": "Gråt og stiplet: ingen tast fører derhen lige nu. Disse bokse gør ingenting.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "så længe tasten er nede",
         "removeState": "Fjern tilstand",
         "removeStateHow": "En tilstand forsvinder, så snart man ikke længere kan nå den fra hvile. Hertil fører:",
+        "showBox": "Vis: {{box}}",
         "removeStateRelease": "Fører det hertil, at en tast slippes, så fjern den boks, hvor den trykkes ned: At den slippes, bliver altid stående i diagrammet.",
         "addConfirm": "Tilføj",
         "from": "Fra",
@@ -3203,7 +3210,8 @@
           "startedOver": "Startbilledet er tilbage.",
           "templateApplied": "Arbejdsgangen er lavet ud fra skabelonen. {{keys}} starter en talt instruktion.",
           "broughtBack": "Den forrige tilstand er tilbage; “Fortryd” tager det tilbage.",
-          "begunGone": "Den tast, du var begyndt på, blev ikke tilføjet: Her er nu en anden arbejdsgang."
+          "begunGone": "Den tast, du var begyndt på, blev ikke tilføjet: Her er nu en anden arbejdsgang.",
+          "begunWent": "Begyndt, ikke tilføjet og nu væk: {{what}}."
         },
         "newCircleWaits": "Den nye tilstand gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten til det.",
         "commandsCount": "Kommandoer udefra ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "I {{circle}}, som denne tast fører til nu, optages intet.",
         "needsNone": "I {{circle}}, som denne tast fører til nu, kører en optagelse.",
         "replaces": "Erstatter: {{what}}.",
+        "movesToo": "Ændres også: {{what}}.",
         "goesWithIt": "Dermed forsvinder: {{what}}.",
         "cannot": {
           "startsHere": "Denne boks starter kun optagelsen. Hvad der sker med den, bestemmer boksene efter den.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Her kører allerede en optagelse.",
           "showsAlready": "Optagelsen vises allerede her.",
           "noRecording": "Her optages intet, så der er heller ingen tekst.",
-          "onlyToHold": "Kun i hvile, med en tast til at holde nede.",
+          "onlyToHold": "Det går kun i hvile, med en tast, du holder nede.",
           "noInstructionKey": "Kræver en instruktionstast, og her gælder ingen.",
-          "passOnlyHeldBack": "Kun hvor en optagelse, der er startet på forhånd, kasseres, og kun på Mac.",
+          "passOnlyHeldBack": "Det går kun, hvor en optagelse, der er startet på forhånd, kasseres, og kun på Mac.",
           "standsAlready": "Står allerede i denne boks.",
           "takeAwayFirst": "Går ikke sammen med »{{action}}«. Fjern det først.",
           "addFirst": "Kræver først »{{action}}«.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere er her lige nu: {{state}}. “{{toRest}}” i bakkemenuen fører dig ud."
       },
       "withoutEnd": {
-        "here": "Ingen tast fører herfra til optagelsens tekst. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
+        "here": "Her mangler endnu en tast, der afslutter optagelsen. “{{insert}}” i overlayet og i bakkemenuen afslutter optagelsen og indsætter teksten uden en sprogmodel.",
         "commands": "Udefra afslutter dette den også: {{commands}}.",
         "note": "I tilstandene med en advarselstrekant afslutter ingen tast optagelsen med dens tekst. Det gør “{{insert}}” i overlayet og i bakkemenuen."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Fjern tast",
         "removeBox": "Fjern boks",
         "removeEffect": "Fjern handlinger ved slip",
-        "changesAlso": "Ændrer også {{keys}} i {{circles}}.",
+        "removalEndless": "Efter »{{remove}}« afslutter ingen tast optagelsen i {{circle}}.",
+        "changesAlso": "{{keys}} ændres også her: {{circles}}.",
         "boxStays": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget.",
         "boxStaysRunning": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget, og optagelsen fortsætter.",
         "doAtRelease": "Gør noget, når tasten slippes …",
@@ -3667,7 +3677,7 @@
         "noAction": "Ingen handling.",
         "allAtRelease": "Alle handlinger først når tasten slippes",
         "allAtPress": "Alle handlinger allerede når tasten trykkes ned",
-        "sharedRelease": "At slippe her gælder også for {{keys}} i {{circles}}.",
+        "sharedRelease": "{{keys}} fører også hertil fra {{circles}}; det, du ændrer, når tasten slippes, gælder også dér.",
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",

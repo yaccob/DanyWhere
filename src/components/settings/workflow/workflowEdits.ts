@@ -159,18 +159,15 @@ const LIST = "\u0000";
 
 /** How many exits that went with a change are named. */
 const NAMED_AT_MOST = 4;
+/** Up to how many states are named with their keys, else each with the number
+ * of its boxes: a tap has two, one of them while its key is down. */
+const STATES_BY_KEYS = 6;
 
 /** What went with a change, or left the picture, in words, as it stood before:
- * each state with its keys and how many boxes it had, whether it is only there
- * while the key of another one that went is down, and the exits of states that
- * stay. */
+ * each state with its keys and how many boxes it had, and the exits of states
+ * that stay, each quoted with its state. */
 export interface Along {
-  states: {
-    name: string;
-    boxes: number;
-    keys: string[];
-    onlyWhileDown: boolean;
-  }[];
+  states: { name: string; boxes: number; keys: string[] }[];
   exits: string[];
 }
 
@@ -184,33 +181,28 @@ export const quotedList = (
     names.map((text) => t("settings.workflow.possible.quoted", { text })),
   );
 
-/** Each of `states` by its keys, which say more to a person than its number; one
- * that is only there while a key is down goes with that key's tap. */
-export const withTheirKeys = (states: Along["states"]): string[] =>
-  states
-    .filter(({ onlyWhileDown }) => !onlyWhileDown)
-    .map(({ name, keys }) =>
-      keys.length > 0 ? `${name} (${keys.join(", ")})` : name,
-    );
-
-/** `along` as one list. */
-export const listOf = (along: Along, t: T, language: string): string => {
+/** Each part of `along` in words, before the change as after it: a state by its
+ * keys, which say more to a person than its number. */
+export const wordsOf = (along: Along, t: T): string[] => {
   const boxes = (count: number) =>
     t("settings.workflow.stand.boxes", { count });
   const exits = [...new Set(along.exits)];
-  const states = withTheirKeys(along.states);
-  return new Intl.ListFormat(language, { type: "conjunction" }).format([
-    // A whole branch is no list anybody reads.
-    ...(states.length > NAMED_AT_MOST
-      ? along.states.map(({ name, boxes: count }) =>
-          count ? `${name} (${boxes(count)})` : name,
-        )
-      : states),
-    ...(exits.length > NAMED_AT_MOST
-      ? [boxes(exits.length)]
-      : exits.map((text) => t("settings.workflow.possible.quoted", { text }))),
-  ]);
+  // A whole branch is no list anybody reads.
+  const isBranch = along.states.length > STATES_BY_KEYS;
+  return [
+    ...along.states.map(({ name, boxes: count, keys }) => {
+      const has = isBranch ? count > 0 && boxes(count) : keys.join(", ");
+      return has ? `${name} (${has})` : name;
+    }),
+    ...(exits.length > NAMED_AT_MOST ? [boxes(exits.length)] : exits),
+  ];
 };
+
+/** `along` as one list. */
+export const listOf = (along: Along, t: T, language: string): string =>
+  new Intl.ListFormat(language, { type: "conjunction" }).format(
+    wordsOf(along, t),
+  );
 
 /** What the page says after a change that went in; `named`: these circles and
  * exits in words, as they stood before it. */

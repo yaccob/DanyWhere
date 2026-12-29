@@ -427,7 +427,7 @@ describe("a state on the page", () => {
     expect((await offered()) > 0).toBe(true);
   });
 
-  test("a restart waits for the name and key typed, and either way out of the field ends them", async () => {
+  test("a restart waits for the name and key typed, which Cancel ends and a field closed keeps", async () => {
     for (const way of ["Cancel", "Close"]) {
       await show(0);
       await clickRest();
@@ -435,11 +435,14 @@ describe("a state on the page", () => {
       expect(anyDraftHeld()).toBe(true);
       await type("English", NEW_NAME);
       await press(button(way));
-      expect(anyDraftHeld()).toBe(false);
+      const kept = way === "Close";
+      expect(anyDraftHeld()).toBe(kept);
       await clickRest();
       const name = field().getByLabelText(NEW_NAME) as HTMLInputElement;
-      expect(name.value).toBe("");
-      expect(field().getByText("No key chosen yet")).toBeTruthy();
+      expect(name.value).toBe(kept ? "English" : "");
+      expect(field().queryAllByText("No key chosen yet").length).toBe(
+        kept ? 0 : 1,
+      );
     }
   });
 

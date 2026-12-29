@@ -400,7 +400,11 @@ export const offersAt = (
       offer(
         action,
         effect(
-          added(steps, action === POST_PROCESS && spoken ? SPOKEN : action),
+          added(
+            steps,
+            action === POST_PROCESS && spoken ? SPOKEN : action,
+            keys,
+          ),
           editing.defaults.earlier_dictations,
         ),
       );
