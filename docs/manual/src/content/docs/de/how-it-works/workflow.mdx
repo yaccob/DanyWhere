@@ -80,41 +80,55 @@ Die **Vorgaben des Workflows** bleiben, wie sie sind.
 
 ## Den Workflow ändern
 
-Einen Kasten oder Kreis änderst du dort, wo er ist: Klick ihn an, und daneben öffnet sich ein kleines Feld. Solange es offen ist, hat der angeklickte Kasten oder Kreis einen kräftigen Rahmen. Änderungen werden sofort gespeichert, eine neue Taste und ein neuer Zustand erst mit **Hinzufügen**; das Feld antwortet **Gespeichert.** oder sagt, warum es die Änderung nicht gespeichert hat.
+Einen Kasten oder einen Zustand änderst du dort, wo er steht: Klick ihn an, und daneben geht ein kleines Feld auf. Was du angeklickt hast, hat einen dicken Rahmen, solange sein Feld offen ist. Ein Kasten ist ein Eintrag des Workflows: Sein Feld zeigt nur diesen Kasten, und was du dort änderst, ändert keinen anderen. Oben im Feld steht **Gespeichert. Änderungen gelten sofort.**, an einem neuen Kasten **Noch nicht gespeichert**, bis du auf **Hinzufügen** klickst.
 
 <Steps>
 
 1. Klick auf einen Kasten im Diagramm oder auf **Ändern** in seiner Zeile der Liste.
 2. Ändere im Feld, was du willst:
-   - **Die Taste:** Klick auf **Taste ändern** und drück die neuen Tasten. Tut die Taste auch in anderen Zuständen etwas, sagt das Feld, in welchen: Dort ändert sie sich mit.
-   - **Was mit ihr geschieht:** das **Ereignis**. Eine Taste, die du antippst, hat im Diagramm zwei Kästen und ein Feld: Unter **Beim Drücken** und **Beim Loslassen** steht, was dann geschieht, und der angeklickte Kasten ist der farbige. **niederdrücken** oder **loslassen** zeigt diesen Kasten allein, mit seinem eigenen Ziel; gespeichert wird dadurch nichts. Was mit der Taste in diesem Zustand nicht geschehen kann, ist grau und sagt, warum.
+   - **Die Taste:** Klick auf **Taste ändern (Drücken und Loslassen)** und drück die neuen Tasten. Die Kästen für das Drücken, die Haltezeit und das Loslassen ändern sich zusammen. Haben andere Kästen noch die alte Taste, sagt es die Seite, und **Dort auch ändern** ändert sie auch dort.
+   - **Was mit ihr geschieht:** das **Ereignis**. Eine Taste, die du antippst, hat im Diagramm zwei Kästen, einen für das Drücken und einen für das Loslassen, jeder mit eigenen Aktionen und eigenem Ziel. Was mit der Taste in diesem Zustand nicht geschehen kann, ist grau und nennt den Grund.
    - **Die Haltezeit,** an einem Kasten mit **festhalten**: wie lange die Taste unten bleiben muss. **für alle** ändert sie für jeden solchen Kasten, **nur hier** gibt diesem Kasten eine eigene.
-   - **Die Aktionen:** Sie stehen im Feld wie im Kasten, eine pro Zeile. **×** nimmt eine Aktion weg, die Pfeile verschieben sie. Klick auf eine Aktion, und du siehst, was sie tut und was du für sie einstellen kannst; bei **nachbearbeiten** steht dort der Prompt und ob frühere Diktate mitgehen. **Alle Aktionen erst beim Loslassen** verschiebt alle Aktionen einer angetippten Taste auf einmal, und an derselben Stelle steht der Weg zurück.
+   - **Die Aktionen:** Sie stehen im Feld wie im Kasten, eine pro Zeile. **×** nimmt eine Aktion weg, die Pfeile verschieben sie. Klick auf eine Aktion, und du siehst, was sie tut und was du für sie einstellen kannst; bei **nachbearbeiten** steht dort der Prompt und ob frühere Diktate mitgehen.
    - **Aktion hinzufügen** steht an jedem Kasten, auch an einem, der bisher nur weiterführt: So kann zum Beispiel das Loslassen einer Taste eine Aufnahme starten. Was dort nicht geht, ist grau und sagt, warum. Passt der Zustand, zu dem der Kasten führt, nicht zur neuen Aktion, ändert sich nichts, und das Feld sagt, warum: Wähle zuerst ein anderes Ziel für den Kasten, oder drück **Hinzufügen und zu einem neuen Zustand führen**, dann führt er zu einem neuen, leeren Zustand.
    - **Taste drücken** drückt nach dem Text eine von fünf Tasten: <kbd>↩</kbd>, <kbd>⇧↩</kbd>, <kbd>⌃↩</kbd>, <kbd>⌘↩</kbd> (nur auf dem Mac) oder <kbd>⇥</kbd>. Vorgeschlagen ist keine: Bis du eine wählst, sagt die Zeile, dass die Taste fehlt, und nichts ist gespeichert. Andere Tasten bietet die Liste nicht an; einen Buchstaben schreibt **Text anhängen**.
-   - **Eine Aktion, die eine Aufnahme startet,** sagt neben **Gilt**, wann sie das tut: beim Drücken, nach dem Festhalten oder beim Loslassen. Wähl einen anderen Zeitpunkt, und die Aktion wechselt an den Kasten, den die Taste dafür hat; der öffnet sich. Ändern sich dabei noch andere Kästen, nennt die Wahl sie vorher. Nimmst du eine Aktion weg, die eine Aufnahme startet oder abschließt, passt der Zustand, zu dem der Kasten führt, vielleicht nicht mehr. Dann ändert sich nichts, und das Feld sagt, warum: Wähle zuerst ein anderes Ziel für den Kasten, oder drück **Zu einem neuen Zustand führen**. Aktionen, die es ohne die weggenommene nicht geben kann, gehen mit, und die Seite nennt sie.
-   - **Das Ziel:** Wähl unter **Führt zu** (**Danach führt sie zu** bei einer Taste, die du antippst) einen anderen Zustand, oder klick auf **Im Diagramm wählen** und dann auf seinen Kreis. Solange du wählst, ist das Feld nur eine Zeile, damit es keinen Kreis verdeckt.
-   - **Die Taste selbst:** **Taste entfernen** nimmt sie weg, **Kasten entfernen** einen Kasten, der kein Antippen ist. Das Loslassen einer Taste hat immer einen Kasten, darum heißt der Knopf dort **Aktionen beim Loslassen entfernen**: Der Kasten bleibt stehen und tut nichts mehr. Unter dem Knopf steht, was mit wegfällt und in welchem Zustand danach keine Taste die Aufnahme beendet. Du kannst jeden Kasten entfernen, auch den letzten eines Zweigs oder den letzten, der eine Aufnahme beendet. Was danach nicht mehr vorkommen kann, verschwindet mit, und die Seite nennt es. Führt aus einem Zustand kein Weg mehr hinaus, bringt dich **Zurück in die Ruhe** im Tray-Menü heraus; eine laufende Aufnahme brichst du vorher mit <kbd>Esc</kbd> ab. Ohne den Kasten **loslassen** einer Haltetaste läuft die Aufnahme nach dem Loslassen weiter, bis eine andere Taste sie beendet. Wo das keine Taste mehr tut, bekommt der Zustand ein Warndreieck, und **Einfügen** im Overlay und im Tray-Menü beendet die Aufnahme mit ihrem Text.
+   - **Eine Aktion, die eine Aufnahme startet oder abschließt,** bestimmt mit, zu welchen Zuständen der Kasten führen kann. Nimmst du sie weg und der Kasten führt zu einem Zustand, der dann nicht passt, ändert sich nichts, und das Feld nennt den Grund: Wähl zuerst ein anderes Ziel, oder klick auf **Entfernen und zu einem neuen Zustand führen**. Gehen andere Aktionen nicht ohne die, die du wegnimmst, nennt der Knopf sie, und sie fallen mit weg.
+   - **Wohin er führt:** Wähl unter **Führt zu** einen anderen Zustand, oder klick auf **Im Diagramm wählen** und dann auf den Zustand. Solange du wählst, ist das Feld nur eine Zeile und verdeckt nichts. **einem neuen Zustand** legt sofort einen leeren an. Kann der Kasten mit seinen Aktionen nicht dorthin führen, oder führte danach keine Taste mehr zu anderen Kästen, ändert sich noch nichts: Das Feld sagt es, und auf dem Knopf darunter steht alles, was er tut.
+   - **Der Kasten selbst:** **Kasten löschen** nimmt ihn weg. Unter dem Knopf steht, was mit verschwindet und in welchem Zustand danach keine Taste mehr die Aufnahme beendet. Du kannst jeden Kasten löschen, auch den letzten eines Zweigs oder den letzten, der eine Aufnahme beendet. Das Loslassen einer Taste wird immer gezeichnet: Sein Kasten bleibt stehen und tut nichts. Was danach nicht mehr vorkommen kann, verschwindet mit, und die Seite nennt es. Eine Aufnahme, die kein Kasten mehr beendet, läuft beim Loslassen weiter: Ihr Zustand bekommt ein Warndreieck, <kbd>Esc</kbd> bricht die Aufnahme ab, und **Einfügen** im Overlay und im Tray-Menü beendet sie mit ihrem Text. Führt aus einem Zustand ohne Aufnahme kein Weg mehr hinaus, bringt dich **Zurück in die Ruhe** im Tray-Menü heraus.
    - Unter **Mehr** steht, was du seltener brauchst: der Name, die Aktionen, die in keinem Kasten stehen, und die Bausteine.
 3. Schließ das Feld mit dem Kreuz, mit <kbd>Esc</kbd> oder mit einem Klick neben die Kästen. Was du darin getippt hast, wird gespeichert.
 
 </Steps>
 
+### Beispiel: aufnehmen, solange du die Leertaste hältst
+
+In einem eigenen Zustand, etwa „Diktieren“, soll die Leertaste aufnehmen, solange du sie hältst, und beim Loslassen den Text einfügen.
+
+<Steps>
+
+1. Klick auf den Zustand, dann auf **Kasten hinzufügen**. Wähl die Leertaste und **niederdrücken**, füg die Aktion **Textaufnahme starten** hinzu und wähl unter **Führt zu** **einem neuen Zustand**. Klick auf **Hinzufügen**.
+2. Der neue Zustand hat ein Warndreieck: Dort beendet noch nichts die Aufnahme. Klick auf **Loslassen dazu anlegen**, füg die Aktionen **Textaufnahme abschließen**, **nachbearbeiten** und **einfügen** hinzu und wähl unter **Führt zu** den Zustand „Diktieren“. Klick auf **Hinzufügen**. Jetzt diktiert die Leertaste.
+3. Soll der Text so eingefügt werden, wie du ihn gesprochen hast, klick auf den Kasten, in dem die Taste losgelassen wird, und dort auf **×** neben **nachbearbeiten**. Nur dieser Kasten ändert sich.
+4. **Kasten löschen** nimmt die Aktionen und das Ziel dieses Kastens weg, sonst nichts. Der neue Zustand hat wieder sein Warndreieck, und **Loslassen dazu anlegen** beginnt einen neuen, leeren Kasten.
+5. Für eine andere Taste klick in einem der beiden Kästen auf **Taste ändern (Drücken und Loslassen)** und drück sie. Beide Kästen ändern sich.
+
+</Steps>
+
 Das Diagramm bleibt beim Ändern, wo es ist: Weder rückt der Kasten, an dem du arbeitest, noch ändert sich die Größe. Hinter einem Ausgang stehen oft mehrere Kästen; nach einer Änderung bleibt deshalb alles, was sich geändert hat, wie es ist, und der Rest wird blasser, bis du klickst oder eine Taste drückst. Klickst du auf einen Kreis oder einen Kasten, rückt das Diagramm nur und wird, wo nötig, etwas kleiner, wenn neben dem Feld sonst nicht zu sehen wäre, was von dort weiterführt. Verdeckt das Feld trotzdem etwas, das du sehen willst, zieh es an seiner Titelzeile weg. Ein Pfeil an seinem Rand sagt, dass es dort weitergeht: Scroll darin.
 
-Zeig auf einen Kreis, und ein „+“ erscheint. Damit fügst du dem Zustand eine Taste hinzu und was sie bewirkt. Denselben Weg gehen der Knopf **Taste in Zustand … hinzufügen** im Feld eines Kastens und die Taste <kbd>N</kbd> im Diagramm.
+Zeig auf einen Zustand, und ein „+“ erscheint. Es fügt dort einen Kasten hinzu: eine Taste und was sie bewirkt. Der Knopf **Kasten hinzufügen** im Feld des Zustands und die Taste <kbd>N</kbd> im Diagramm tun dasselbe.
 
 Klick auf einen Kreis, und sein Feld zeigt jede Taste des Zustands: was **beim Drücken** und was **beim Loslassen** geschieht und wo du danach bist. Eine Taste, die du antippst, steht dort als eine, auch wenn das Diagramm zwei Kästen für sie hat. Klick auf ihren Namen oder eine ihrer Zeilen, um sie dort zu ändern, auf **danach …**, um zum nächsten Zustand zu gehen, und auf **was geht, solange sie unten ist**, um zu sehen, was vor dem Loslassen noch geschehen kann. Bei einer Taste, die nur weiterführt, steht das auch da: **wechselt nur nach …**. Eine Taste, die gespeichert ist, aber keinen Kasten im Diagramm hat, steht ebenfalls in der Liste, und du kannst sie dort entfernen.
 
-Um einen Weg aus einem Zustand hinzuzufügen, klick auf seinen Kreis oder in der Liste auf **Taste hinzufügen** neben dem Zustand. Das Formular ist dasselbe wie bei einer Taste, die es schon gibt. Wähl die Taste, was sie bewirkt und wohin sie führt; mit **Im Diagramm wählen** klickst du das Ziel dort an. **Hinzufügen** speichert die Taste; bis dahin ist nichts gespeichert. Was du begonnen hast, bleibt an seinem Zustand oder Kasten, wenn du woandershin klickst oder das Feld schließt: Über dem Diagramm steht dann **Begonnen, nicht hinzugefügt: …**, und ein Klick darauf führt zurück. **Abbrechen** verwirft es, und auch das Verlassen der Seite, die es dir beim nächsten Öffnen sagt.
+**Kasten hinzufügen** steht auch in der Liste neben jedem Zustand. Das Formular ist dasselbe wie bei einem Kasten, den es schon gibt, beginnt aber leer: Wähl die Taste, das Ereignis, die Aktionen und wohin er führt; mit **Im Diagramm wählen** klickst du das Ziel dort an. **Hinzufügen** speichert den Kasten, sobald Taste, Ereignis und Ziel gewählt sind; bis dahin ist nichts gespeichert, und das Diagramm bleibt, wie es ist. Was du begonnen hast, bleibt an seinem Zustand oder Kasten, wenn du woandershin klickst oder das Feld schließt: Über dem Diagramm steht dann **Begonnen, nicht hinzugefügt: …**, und ein Klick darauf führt zurück. **Abbrechen** verwirft es, und auch das Verlassen der Seite, die es dir beim nächsten Öffnen sagt.
 
 Oben im Feld steht, ob eine Änderung für die Grundeinstellungen und alle Profile gilt, die ihnen folgen, oder nur für dieses Profil. Ein Profil, das den Grundeinstellungen folgt, bekommt mit der ersten Änderung einen eigenen Workflow.
 
 Unter **Ereignis** wählst du, was mit der Taste geschieht:
 
-- **antippen** heißt drücken und gleich wieder loslassen; beides wird zusammen angelegt.
-- **niederdrücken** ist das Drücken allein. Nimm es, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll. Führt es zu einem neuen Zustand, legst du dort fest, was beim Loslassen geschieht.
-- **festhalten** heißt bei einer Taste, die oben ist: Das Drücken startet die Aufnahme, das Loslassen schließt sie ab. Beides ist damit schon gewählt, und du kannst es ändern. Das geht nur, wo noch keine Aufnahme läuft. Ist die Taste in diesem Zustand schon unten, heißt es: Was geschieht, wenn ihre Haltezeit abgelaufen ist.
+- **antippen** heißt drücken und gleich wieder loslassen. Das legt zwei Kästen an, einen für das Drücken und einen für das Loslassen, im Formular jeder mit eigenen Aktionen. Danach änderst du jeden für sich.
+- **niederdrücken** ist nur das Drücken, etwa für eine Taste, die aufnimmt, solange du sie hältst. Was beim Loslassen geschieht, ist ein eigener Kasten in dem Zustand, zu dem das Drücken führt.
+- **festhalten** gibt es für eine Taste, die in diesem Zustand schon unten ist: was geschieht, sobald ihre Haltezeit abgelaufen ist. Um aufzunehmen, solange du eine Taste hältst, die oben ist, nimm **antippen** und füg die Aktion, die die Aufnahme startet, unter **Beim Drücken** hinzu und die, die sie abschließt, unter **Beim Loslassen**.
 - **loslassen** gibt es für eine Taste, die in diesem Zustand schon unten ist. Noch einmal drücken lässt sie sich nicht; zuerst muss sie losgelassen werden. Wählst du so eine Taste, sagt das Formular, dass sie schon unten ist.
 
 Die Ruhe beginnt erst, wenn alle Tasten losgelassen sind. Geht etwas nicht, was du gewählt hast, sagt das Formular, warum, und bietet an, was du stattdessen nehmen kannst.
@@ -122,9 +136,9 @@ Die Ruhe beginnt erst, wenn alle Tasten losgelassen sind. Geht etwas nicht, was 
 Was **Aktion hinzufügen** anbietet, hängt vom Zustand ab:
 
 - **Ohne laufende Aufnahme**, also in der Ruhe oder in einem Zustand, zu dem eine Taste nur umschaltet, wechselt die Taste den Zustand oder startet eine Text- oder Anweisungsaufnahme. Mehr dazu steht unter [Mit einer Taste umschalten](#mit-einer-taste-umschalten).
-- **Während einer Aufnahme** beendet die Taste sie, führt nur in einen anderen Zustand oder tut, was eine andere Taste während einer solchen Aufnahme tut. Vorn in der Liste stehen die gewöhnlichen Enden: den Text einfügen, wie du ihn gesprochen hast, oder ihn vorher nachbearbeiten. Sie gelten nur für diese Taste. Wählst du ein Ende, das es im Workflow schon gibt, teilen sich beide von da an ihre Aktionen: Eine Aktion oder ein Prompt, die du an dem einen änderst, gilt auch für das andere. Bei einer neuen Taste ist das gewöhnliche Ende schon gewählt; was sie stattdessen tun kann, etwa die Aufnahme verwerfen, steht in derselben Liste, und dort steht auch, was es ersetzt.
+- **Während einer Aufnahme** beendet die Taste sie, verwirft sie oder führt nur zu einem anderen Zustand. Die ersten Enden in der Liste sind die gewöhnlichen: den Text einfügen, wie du ihn gesprochen hast, oder ihn vorher nachbearbeiten. Was du wählst, gehört nur zu diesem Kasten. Was die Taste statt all dem tun kann, steht in derselben Liste, mit dem, was es ersetzt.
 
-Ein **neuer Zustand**, in dem keine Taste unten ist, bekommt seinen Weg zurück gleich mit: Antippen derselben Taste, wenn du keine andere wählst.
+Ein **neuer Zustand** ist leer: Er hat keinen Kasten und einen Namen nur, wenn du ihm einen gibst. Ist in einem Zustand eine Taste unten und ihr Loslassen hat keinen Kasten, steht **Loslassen dazu anlegen** im Feld des Zustands und im Feld des Kastens, der dorthin führt. Der Knopf öffnet einen neuen Kasten, in dem nur die Taste und **loslassen** gewählt sind. Ein Zustand, in dem keine Taste die Aufnahme beendet, ist trotzdem gespeichert; das Warndreieck zeigt, dass dort etwas fehlt.
 
 **Haltezeit (ms)** ist, wie lange eine Taste unten bleiben muss, bevor ein Kasten mit **festhalten** zählt. Sie nimmt 50 bis 3000 ms. Sie steht im Feld jedes solchen Kastens und für den ganzen Workflow als **Halte-Schwellenwert** unter **Vorgaben …** im Reiter **Zeit**.
 
@@ -156,15 +170,15 @@ So legst du einen Zustand an:
 <Steps>
 
 1. Klick im Diagramm auf den Kreis **0**, die Ruhe.
-2. Klick auf **Taste wählen** und drück die Taste, die umschalten soll, etwa <kbd>⌃F9</kbd> (<kbd>Strg+F9</kbd> unter Windows und Linux). Solange du keine Aktion hinzufügst, schaltet sie nur um, und **Danach führt sie zu** steht schon auf **einem neuen Zustand**.
-3. Gib dem Zustand unter **Name des neuen Zustands** einen Namen, wenn du magst, etwa „Anweisungen“.
-4. Klick auf **Hinzufügen**. Damit entstehen zwei Wege: einer hin und einer vom neuen Zustand zurück in die Ruhe, mit derselben Taste. Mit **Andere Taste wählen** neben **Verlassen mit** nimmst du für den Rückweg vorher eine andere, und **Zurück zu** sagt, wohin er führt.
+2. Klick auf **Kasten hinzufügen**, dann auf **Taste wählen**, und drück die Taste, die umschalten soll, zum Beispiel <kbd>⌃F9</kbd> (<kbd>Strg+F9</kbd> unter Windows und Linux). Wähl als Ereignis **antippen** und füg keine Aktion hinzu, dann schaltet die Taste nur um. Wähl unter **Führt zu** **einem neuen Zustand**.
+3. Gib dem Zustand unter **Name (freiwillig)** einen Namen, wenn du magst, etwa „Anweisungen“.
+4. Klick auf **Hinzufügen**. Der neue Zustand ist da und leer. Für den Weg zurück klick ihn an, dann auf **Kasten hinzufügen**: dieselbe Taste oder eine andere, **antippen**, und unter **Führt zu** die Ruhe.
 
 </Steps>
 
 Dann sagst du, was deine Tasten dort tun: Klick auf den Kreis des neuen Zustands und füg eine Taste hinzu. Wähl die Taste und mit **Aktion hinzufügen** **Textaufnahme starten** oder **Anweisungsaufnahme starten**. Ein Beispiel: Tipp in der Ruhe <kbd>⌥ Leertaste</kbd> (<kbd>Strg+F8</kbd> unter Windows und Linux) an und nenn den neuen Zustand „Diktieren“. Füg dort die Leertaste mit **Textaufnahme starten** hinzu. Nun diktiert die Leertaste, aber nur dort. Wohin die Aufnahme führt, entscheidet, was danach gilt:
 
-- zu **einem neuen Zustand**: Im selben Formular sagst du, womit die Aufnahme endet (**Beenden mit**), was danach mit dem Text geschieht (**Danach**) und wo du dann bist (**Zurück zu**, oder **Danach weiter zu**, wenn du dort noch nicht warst). Vorgeschlagen sind dieselbe Taste, das Einfügen und dein Zustand. So bleibt er über mehrere Diktate.
+- zu **einem neuen Zustand**: Er ist leer, also legst du dort den Kasten an, der die Aufnahme beendet, mit dem, was aus dem Text wird und wo du danach bist. Führt er zurück zu deinem Zustand, gilt der über mehrere Diktate hinweg.
 - zu einem vorhandenen Zustand: Die Aufnahme läuft weiter wie jede andere, die dorthin führt, und endet wie sie, meist in der Ruhe. Setzt er eine gehaltene Taste voraus, sagt das Feld es und schlägt den Zustand vor, in dem die Aufnahme ohne sie weiterläuft.
 
 **Als Präfix** benutzt du einen Zustand, wenn jede seiner Tasten aus ihm hinausführt: erst <kbd>⌃F9</kbd>, dann <kbd>T</kbd>, und eine Textaufnahme beginnt, die in der Ruhe endet. In einem Zustand darf eine Taste auch ein einzelner Buchstabe sein, in der Ruhe unter Windows und Linux nicht. Solange der Zustand gilt, kommt dieser Buchstabe in anderen Programmen nicht an; das Feld sagt dir, welcher.
@@ -175,7 +189,7 @@ Dann sagst du, was deine Tasten dort tun: Klick auf den Kreis des neuen Zustands
 
 **Wo du ihn siehst:** Beim Umschalten zeigt das Overlay kurz den Namen des Zustands, und das Tray nennt ihn, solange er gilt. Steht dort gerade ein Diktat, kommt der Name danach. Ist das Overlay aus und kein Symbol im Tray zu sehen, sagt es eine Benachrichtigung. Im Diagramm steht der Name unter dem Kreis. Ändern oder leeren kannst du ihn im Feld des Zustands; ohne Namen steht dort die Nummer. Auch ein Zustand, in dem aufgenommen wird, kann einen Namen haben, er steht nur im Diagramm.
 
-**Entfernen** kannst du einen Zustand über die Tasten, die zu ihm führen: Klick auf seinen Kreis; unter **Zustand entfernen** steht jede davon als Knopf, **Zeigen: …**, der sie öffnet. Dort drückst du **Taste entfernen**. Führt sonst nichts dorthin, verschwindet der Zustand mit allem, was nur über ihn erreichbar war. **Rückgängig** holt alles zurück, auch den Namen.
+**Entfernen** kannst du einen Zustand über die Tasten, die zu ihm führen: Klick auf seinen Kreis; unter **Zustand entfernen** steht jede davon als Knopf, **Zeigen: …**, der sie öffnet. Dort drückst du **Kasten löschen**. Führt sonst nichts dorthin, verschwindet der Zustand mit allem, was nur über ihn erreichbar war. **Rückgängig** holt alles zurück, auch den Namen.
 
 ## Einen Kasten finden
 
