@@ -252,8 +252,28 @@ fn nobody_comes(workflow: &Workflow) -> BTreeSet<u32> {
     &circles - &come_to
 }
 
+/// The circles of `workflow` only the exits `its` lead to from rest.
+fn only_through(workflow: &Workflow, its: &BTreeSet<String>) -> BTreeSet<u32> {
+    let mut others = BTreeSet::from([REST]);
+    loop {
+        let known = others.len();
+        let ways = workflow.exits.iter();
+        let ways = ways.filter(|exit| !its.contains(&exit.id) && others.contains(&exit.from));
+        let to: Vec<u32> = ways.map(|exit| exit.to).collect();
+        others.extend(to);
+        if others.len() == known {
+            break;
+        }
+    }
+    let circles: BTreeSet<u32> = workflow.circle_numbers().into_iter().collect();
+    &circles - &others
+}
+
 /// The entries of the file beside those `changed`, as they stand in it: those
-/// that came, went and lead to another state by number, all of them.
+/// that came, went and lead to another state by number, all of them. Out of a
+/// state only the changed box leads to they are its own (the state that waits
+/// for the keys it leaves down); where another box leads there too, they are
+/// others' and count.
 #[derive(Default, Clone, Debug)]
 struct Moved {
     came: Vec<String>,
@@ -271,16 +291,20 @@ impl Moved {
             others.map(|exit| (exit.id.clone(), exit.to)).collect()
         };
         let (was, is) = (of(before), of(after));
-        let only_in = |some: &BTreeMap<String, u32>, others: &BTreeMap<String, u32>| {
-            let only = some.keys().filter(|id| !others.contains_key(*id));
-            only.cloned().collect::<Vec<_>>()
+        let only_in = |some: &Workflow, others: &BTreeMap<String, u32>| {
+            let its_own = only_through(some, changed);
+            let only = some.exits.iter().filter(|exit| {
+                let known = others.contains_key(&exit.id) || changed.contains(&exit.id);
+                !known && !its_own.contains(&exit.from)
+            });
+            only.map(|exit| exit.id.clone()).collect::<Vec<_>>()
         };
         let led = was
             .iter()
             .filter(|(id, to)| is.get(*id).is_some_and(|now| now != *to));
         Self {
-            came: only_in(&is, &was),
-            went: only_in(&was, &is),
+            came: only_in(after, &was),
+            went: only_in(before, &is),
             led: led.map(|(id, _)| id.clone()).collect(),
         }
     }
