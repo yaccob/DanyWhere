@@ -119,11 +119,7 @@ export const AskedFirst: React.FC<
   return (
     <NotDone testId="box-asked-first" onCancel={onCancel}>
       {says ?? <p role="status">{t(`${E}.notLedYet`)}</p>}
-      {unseen !== "" && (
-        <p className="text-ink-2">
-          {t(`${E}.told.onlyByCommand`, { what: unseen })}
-        </p>
-      )}
+      {unseen !== "" && <p className="text-ink-2">{unseen}</p>}
       {endless.length > 0 && (
         <p data-testid="action-leaves-no-end">
           <WarningSign />{" "}
