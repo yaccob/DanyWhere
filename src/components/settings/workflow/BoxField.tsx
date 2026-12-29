@@ -204,13 +204,9 @@ export const BoxField: React.FC<
     onOpened: (steps: number[]) => onOpened({ ...opened, steps }),
     onEdit,
   };
-  const seldom = [
-    ...(exit.entry ? [t("settings.endKeys.name")] : []),
-    ...stepsOf(exit)
-      .filter(standsInNoBox)
-      .map((step) => t(`settings.workflow.box.actions.${step.do}`)),
-    ...(exit.end !== null ? [t("settings.workflow.box.piecesTitle")] : []),
-  ];
+  /** Whether there is something one needs less often. */
+  const hasMore =
+    !!exit.entry || exit.end !== null || stepsOf(exit).some(standsInNoBox);
   const notes = [
     ...new Set([
       ...(box.muted ? [t("settings.workflow.greyBox")] : []),
@@ -335,17 +331,17 @@ export const BoxField: React.FC<
       }
       foot={
         <>
-          {seldom.length > 0 && (
+          {hasMore && (
             <Button
               variant="secondary"
               size="sm"
               aria-expanded={opened.more}
               onClick={() => onOpened({ ...opened, more: !opened.more })}
             >
-              {seldom.join(t("settings.workflow.steps.separator"))}
+              {t("settings.workflow.box.moreSettings")}
             </Button>
           )}
-          {opened.more && seldom.length > 0 && (
+          {opened.more && hasMore && (
             <FieldSection testId="workflow-more">
               {exit.entry && (
                 <EntryName
