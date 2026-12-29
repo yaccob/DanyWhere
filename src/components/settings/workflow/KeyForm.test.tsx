@@ -675,6 +675,19 @@ describe("a new box", () => {
     ]);
   });
 
+  test("where a recording runs already, holding a key isn't said to start one", async () => {
+    await show(PLAN);
+    await openState("5");
+    await press(button("Add a Box"));
+    await press(button("Choose Key"));
+    await pressKeys("F9");
+    const hold = await optionNamed(list("Event"), "hold");
+    expect(hold.grey).toBe(true);
+    expect(hold.text).toContain(
+      "A recording is already running here, so holding the key starts none.",
+    );
+  });
+
   test("no text is proposed, also at a key that types a letter", async () => {
     await show(
       made([
