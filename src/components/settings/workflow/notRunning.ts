@@ -15,7 +15,7 @@ import type {
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { actionInWords } from "./cannotWords";
-import { circleName, drawnName, type NameAfter } from "./circleNames";
+import { circleName, drawnName } from "./circleNames";
 
 const N = "settings.workflow.notRunning";
 
@@ -49,47 +49,51 @@ const lacksReleaseAt = (
   );
 };
 
-/** What `lacks` names, each once. */
+/** What `lacks` names, one for each key whose release is missing. */
 export const missingOf = (
   lacks: readonly Lacks[] | undefined,
   { drawn, os, t }: Around,
 ): Missing[] =>
-  (lacks ?? []).map((lack) => {
+  (lacks ?? []).flatMap((lack): Missing[] => {
     switch (lack.kind) {
       case "release": {
-        const at = lacksReleaseAt(drawn, lack.state, lack.keys);
-        const named = (after: NameAfter) =>
-          at
-            ? drawnName(at.number, drawn, t, after)
-            : circleName(lack.state, drawn, t, after);
-        return {
-          text: t(`${N}.release`, {
-            release: t("settings.workflow.drawing.release", {
-              key: formatKeyCombination(lack.keys, os, t),
+        return lack.keys.map((keys) => {
+          const at = lacksReleaseAt(drawn, lack.state, keys);
+          return {
+            text: t(`${N}.release`, {
+              release: t("settings.workflow.drawing.release", {
+                key: formatKeyCombination(keys, os, t),
+              }),
+              circle: at
+                ? drawnName(at.number, drawn, t, "in")
+                : circleName(lack.state, drawn, t, "in"),
             }),
-            circle: named("in"),
-          }),
-          release: at ? { circle: at, keys: lack.keys } : null,
-        };
+            release: at ? { circle: at, keys } : null,
+          };
+        });
       }
       case "way-to-rest":
-        return {
-          text: t(`${N}.wayToRest`, {
-            circle: circleName(lack.state, drawn, t, "from"),
-          }),
-          release: null,
-        };
+        return [
+          {
+            text: t(`${N}.wayToRest`, {
+              circle: circleName(lack.state, drawn, t, "from"),
+            }),
+            release: null,
+          },
+        ];
       case "recording":
-        return {
-          text: t(`${N}.recording`, {
-            action: actionInWords(lack.action, "idle", t),
-          }),
-          release: null,
-        };
+        return [
+          {
+            text: t(`${N}.recording`, {
+              action: actionInWords(lack.action, "idle", t),
+            }),
+            release: null,
+          },
+        ];
       case "end-of-recording":
-        return { text: t(`${N}.endOfRecording`), release: null };
+        return [{ text: t(`${N}.endOfRecording`), release: null }];
       case "never-happens":
-        return { text: t(`${N}.neverHappens`), release: null };
+        return [{ text: t(`${N}.neverHappens`), release: null }];
     }
   });
 

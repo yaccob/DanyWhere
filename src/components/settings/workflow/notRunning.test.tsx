@@ -49,7 +49,7 @@ const show = async (lacks: Lacks[]) => {
 };
 const RELEASE: Lacks = {
   kind: "release",
-  keys: START.keys,
+  keys: [START.keys],
   state: AFTER.circle,
 };
 const marks = () => screen.getByTestId("workflow-marks");
@@ -145,6 +145,25 @@ for (const [lack, says] of [
     else expect(text).toMatch(says);
     expect(rawTextIn()).toEqual([]);
   });
+
+test("of two keys each has its sentence and its button, which draws that one", async () => {
+  await show([{ ...RELEASE, keys: [START.keys, "f9"] } as Lacks]);
+  await openStopped();
+  const says = field().getByTestId("box-runs");
+  expect(says.textContent!.match(/“release [^”]+” is missing/g)).toHaveLength(
+    2,
+  );
+  const buttons = within(says).getAllByRole("button");
+  expect(buttons.map((one) => one.textContent)).toEqual([
+    expect.stringMatching(/^Add the Release: .+Space$/),
+    "Add the Release: F9",
+  ]);
+  await press(buttons[1]);
+  await settle();
+  const form = field().getByTestId("workflow-add");
+  expect(form.textContent).toContain("F9");
+  expect(callsOf("editWorkflow")).toEqual([]);
+});
 
 test("the state says it once at each box of its that doesn't run", async () => {
   await show([RELEASE]);

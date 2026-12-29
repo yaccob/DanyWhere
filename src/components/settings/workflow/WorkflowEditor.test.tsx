@@ -239,7 +239,7 @@ const chooseEndInList = async () => {
 };
 
 /** The button for another key of a box, which names the key it has. */
-const CHANGE_KEY = /^Change Key \(Press and Release\): /;
+const CHANGE_KEY = /^Change Key: /;
 
 /** In the field at a state, the form of a new box, which is empty. */
 const addBox = () => press(screen.getByRole("button", { name: "Add a Box" }));

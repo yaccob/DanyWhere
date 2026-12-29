@@ -407,7 +407,7 @@ describe("a box is one entry", () => {
     ]);
 
     await openBox("press Space");
-    await press(button(/^Change Key \(Press and Release\)/));
+    await press(button(/^Change Key/));
     await pressKeys("F8");
     await settle();
     expect(edits()).toBe(6);
@@ -588,7 +588,7 @@ describe("a box is one entry", () => {
   test("another key goes for the press and the release, and the button says so", async () => {
     await show(PLAN);
     await openBox("press Space");
-    await press(button(/^Change Key \(Press and Release\)/));
+    await press(button(/^Change Key/));
     await pressKeys("F8");
     await settle();
     expect(ways().filter((way) => way.includes(" f8 ")).length).toBe(2);

@@ -24,6 +24,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { appendFileSync, readFileSync } from "node:fs";
 import { act, cleanup, screen } from "@testing-library/react";
 import { Component, useState, type ReactNode } from "react";
+import { downAfter, surelyDownAt } from "./possibleHere";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -60,6 +61,15 @@ import type { WorkflowEdit } from "./workflowEdits";
 
 setDefaultTimeout(900_000);
 afterEach(cleanup);
+
+/** Whether a key is surely down after `one`. */
+const staysDown = (editing: WorkflowEditing) => (one: EditableExit) =>
+  downAfter(
+    surelyDownAt(editing, [one.from]),
+    one.on,
+    one.keys ?? "",
+    stepsOf(one),
+  ).length > 0;
 
 const EVERY = process.env.DANYWHERE_EVERY_BOX === "1";
 const OWN_FILE = process.env.DANYWHERE_WORKFLOW;
@@ -222,8 +232,6 @@ const optionsNow = () =>
   }));
 /** What the page asks before it changes more than the box, by its test id. */
 const QUESTIONS = {
-  "action-not-changed": "an action asked first",
-  "box-asked-first": "a target or an event asked first",
 };
 /** The question that stands open is answered with its button. */
 const confirm = async () => {
@@ -301,7 +309,7 @@ const offered = async (known = false): Promise<Change[]> => {
     // but itself leads out of, and the page falls over it (`onlyWaits`).
     .filter((circle) => circle !== to && (known || circle !== from))
     // To rest with its key down the box wouldn't run.
-    .filter((circle) => circle !== 0)
+    .filter((circle) => circle !== 0 || !exits.some(staysDown(editing)))
     // Where something else runs than where it leads now the program turns it
     // down, so a sample leaves that out.
     .filter(

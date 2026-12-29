@@ -103,6 +103,18 @@ export const stateOption = (
   };
 };
 
+/** Where `box`, of an exit to the circle of the workflow `circle`, leads in
+ * that list: the one state behind it in the picture, by its number there. */
+export const stateBehind = (
+  box: DrawnBox,
+  circle: number,
+  drawn: Drawn,
+  t: T,
+): { value: string; label: string } => ({
+  value: String(circle),
+  label: drawnName(box.to ?? 0, drawn, t, "to"),
+});
+
 /** An exit in words: its box, else its command. */
 export const exitName = (
   exit: EditableExit,
