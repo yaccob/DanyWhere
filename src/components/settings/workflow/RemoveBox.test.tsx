@@ -101,13 +101,17 @@ const withReleases = (view: WorkflowView): WorkflowView => {
       });
     }),
   );
-  return { ...view, diagram: { states, transitions } };
+  return { ...view, diagram: { states, transitions, missing_ends: [] } };
 };
 
 const NOTHING: WorkflowForeseen = {
   told: { kind: "changed" },
   stays: [],
+  stays_to: [],
   without_end: [],
+  shared: [],
+  handing_on: 0,
+  pressed_at: 0,
 };
 let edits = 0;
 const show = async (
