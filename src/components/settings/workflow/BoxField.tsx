@@ -29,6 +29,7 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { RemoveBox } from "./RemoveBox";
+import { SharedStateNote } from "./SharedStateNote";
 import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { WarningSign } from "./WarningSign";
@@ -208,6 +209,11 @@ export const BoxField: React.FC<
       taken={exit.on === "press" && exit.from !== 0 && !!exit.keys}
       os={os}
       onCapturing={onCapturing}
+      keyNote={
+        exit.keys && (
+          <SharedStateNote {...{ scope, editing, drawn }} exits={ids} />
+        )
+      }
       notes={
         <>
           {places > 1 && (

@@ -3697,7 +3697,8 @@
         "inProfiles": {
           "title": "Změnit i v těchto profilech?",
           "ask": "Tyto profily mají vlastní pracovní postup, ale novou klávesu dostanou také:"
-        }
+        },
+        "shared": "Do {{circle}} vedou i další klávesy ({{n}}). Nová klávesa tam dostane vlastní puštění."
       }
     }
   },
