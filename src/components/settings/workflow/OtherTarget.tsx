@@ -21,7 +21,7 @@ import { nameOfCircle, phaseOfCircle } from "./circleFacts";
 import { circleName, foreseenName, withoutEndInWords } from "./circleNames";
 import { NotDone } from "./NotChanged";
 import { EachWay } from "./SharedRelease";
-import type { Shared } from "./sharedWays";
+import { inWords, type Leading } from "./sharedWays";
 import { doingNow, leadingTo, NEW } from "./stateExit";
 import { phaseOf, stepsOf } from "./stepsOfExit";
 import { useAlongWords } from "./useAlongWords";
@@ -218,10 +218,10 @@ export const AskedFirst: React.FC<
     does: string;
     /** Null where nothing would do. */
     edit: WorkflowEdit | null;
-    shared?: Shared | null;
+    shared?: Leading | null;
   }
 > = ({ says, does, edit, shared, onCancel, ...around }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (shared && edit)
     return (
       <NotDone testId="shared-release-asked" onCancel={onCancel}>
@@ -243,7 +243,7 @@ export const AskedFirst: React.FC<
           {...around}
           forAll
           does={t("settings.workflow.sharedRelease.all", {
-            n: String(shared.boxes),
+            what: inWords(shared, t, i18n.language),
           })}
           edit={edit}
         />
@@ -264,7 +264,7 @@ export const OtherTarget: React.FC<
     exits: readonly EditableExit[];
     prompts: { id: string; name: string }[];
     /** At a release several boxes lead to. */
-    shared?: Shared | null;
+    shared?: Leading | null;
   }
 > = ({ to, exits, prompts, ...around }) => {
   const { t, i18n } = useTranslation();

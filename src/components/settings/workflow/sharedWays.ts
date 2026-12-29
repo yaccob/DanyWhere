@@ -1,24 +1,29 @@
 /**
- * DanyWhere: the boxes that lead to one release. Where a box leads to rest while
- * its key is down, the state that waits for the key to go up is the same for
- * all of them, and so is the box that lets go of it. Whether a release is one
- * of several boxes only the program says (`pressed_at`, `useOtherKey`).
+ * DanyWhere: what leads to one release. Where a box leads to rest while its key
+ * is down, the state that waits for the key to go up is the same for all of
+ * them, and so is the box that lets go of it. Which lead there, and how many,
+ * is said here alone (`waysInto`, `inWords`): the sentence at the release, the
+ * button for all of them, the question before one is deleted and the line at a
+ * box before it say the same (user, 2026-12-29: what changes more than the box
+ * one clicked stands on the button first).
  */
-import type { EditableExit, Scope, WorkflowEditing } from "@/bindings";
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
-import { otherKeyOf } from "./SharedStateNote";
-import { foresee } from "./useForeseen";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
+import { mainKeyOf } from "@/lib/keyPress";
+import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { T } from "@/lib/workflowDiagram/fromView";
+import { downAfter, keysDownAt } from "./possibleHere";
+import { stepsOf } from "./stepsOfExit";
 
 /** A box before the release: its entries that lead there. */
 export type Ways = string[];
 
-/** A release several boxes lead to. */
-export interface Shared {
-  /** How many. */
-  boxes: number;
-  /** Those that can get a release of their own: none where one entry alone
-   * leads there. */
+/** What leads to a release. */
+export interface Leading {
+  /** The boxes, each of which can get a release of its own where there are
+   * several. */
   ways: Ways[];
+  /** How many commands from outside do, which stand in no box. */
+  commands: number;
 }
 
 /** Those of the boxes `ways` got a release of their own on the key `keys`. */
@@ -27,39 +32,60 @@ export interface OwnRelease {
   keys: string;
 }
 
-/** How many boxes lead to the release `exits`, asked anew: 0 where it isn't
- * several. */
-export const askShared = async (
-  scope: Scope,
-  exits: readonly EditableExit[],
-): Promise<number> => {
-  const edit = exits[0]?.on === "release" ? otherKeyOf(exits) : null;
-  const said = edit && (await foresee(scope, edit));
-  return (typeof said === "object" && said?.pressed_at) || 0;
-};
-
-/** The boxes that lead to the state the release `exit` stands in as `box`; of
- * those the one with an entry of `cameFrom` first. */
-export const waysTo = (
+/** What leads to the state `from` with the key `keys` down, which is let go of
+ * there; of the boxes the one of an entry of `cameFrom` first. Another key may
+ * lead there too and be let go of by a box of its own: that way isn't one to
+ * this release. */
+export const waysInto = (
   drawn: Drawn,
-  { exits }: WorkflowEditing,
-  box: DrawnBox,
-  exit: EditableExit,
-  cameFrom: readonly string[],
-): Ways[] => {
-  const into = new Set(
-    exits
-      .filter(({ to, on }) => to === exit.from && on !== "command")
+  editing: WorkflowEditing,
+  { from: circle, keys }: Pick<EditableExit, "from" | "keys">,
+  cameFrom: readonly string[] = [],
+): Leading => {
+  const into = editing.exits.filter(
+    ({ from, to }) => to === circle && from !== circle,
+  );
+  const main = mainKeyOf(keys ?? "");
+  const isDownAfter = (way: EditableExit) =>
+    downAfter(
+      keysDownAt(editing, [way.from]),
+      way.on,
+      way.keys ?? "",
+      stepsOf(way),
+    ).some((key) => mainKeyOf(key) === main);
+  const byKey = new Set(
+    into
+      .filter((way) => way.on !== "command" && isDownAfter(way))
       .map(({ id }) => id),
   );
-  if (into.size < 2) return [];
   // The same entry may stand in several places of the picture.
-  const ways = new Map<string, Ways>();
-  for (const one of drawn.boxes) {
-    const own = one.exits.filter((id) => into.has(id));
-    if (one.to === box.from && own.length > 0) ways.set(own.join(), own);
-  }
-  const isLast = (own: Ways) => own.some((id) => cameFrom.includes(id));
-  const all = [...ways.values()];
-  return [...all.filter(isLast), ...all.filter((own) => !isLast(own))];
+  const drawnOnce = new Set(
+    drawn.boxes.flatMap(({ exits }) => exits.filter((id) => byKey.has(id))),
+  );
+  const isLast = (id: string) => cameFrom.includes(id);
+  const all = [...drawnOnce];
+  return {
+    ways: [...all.filter(isLast), ...all.filter((id) => !isLast(id))].map(
+      (id) => [id],
+    ),
+    commands: into.filter(({ on }) => on === "command").length,
+  };
 };
+
+/** Whether a change of the release goes for several boxes, which is asked
+ * first. */
+export const isShared = ({ ways }: Leading): boolean => ways.length > 1;
+
+/** How many boxes and commands from outside lead there: "6 boxes and 2 commands
+ * from outside". */
+export const inWords = (
+  { ways, commands }: Leading,
+  t: T,
+  language: string,
+): string =>
+  new Intl.ListFormat(language, { type: "conjunction" }).format([
+    t("settings.workflow.stand.boxes", { count: ways.length }),
+    ...(commands > 0
+      ? [t("settings.workflow.sharedRelease.commands", { count: commands })]
+      : []),
+  ]);
