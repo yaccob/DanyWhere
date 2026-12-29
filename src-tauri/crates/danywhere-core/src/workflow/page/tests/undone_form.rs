@@ -10,7 +10,8 @@ use std::path::Path;
 use super::taking_away::{LIBRARIES, SYSTEMS};
 use super::*;
 use crate::settings::SystemFacts;
-use crate::workflow::complete::{changing::older, testing, whole, COMPLETE};
+use crate::workflow::complete::changing::{older, waits};
+use crate::workflow::complete::{testing, whole, COMPLETE};
 use crate::workflow::edit::STANDS_FOR;
 use crate::workflow::numbers::same_but_for_numbers;
 use crate::workflow::view::view_by;
@@ -32,9 +33,16 @@ fn in_the_file(settings: &AppSettings) -> Workflow {
     workflow
 }
 
-/// `workflow` as it is used once read, without the notes that do nothing.
+/// `workflow` as it is used once read, without the notes that do nothing. The
+/// boxes of the states that wait come last: read from the shorter form they are
+/// made anew behind all others, in the complete one a box added since is behind
+/// them. The order in each state stays, and that is what is shown.
 fn read(workflow: &Workflow) -> Workflow {
     let mut workflow = whole(workflow);
+    let waits = waits(&workflow);
+    workflow
+        .exits
+        .sort_by_key(|exit| waits.contains(&exit.from));
     for note in [COMPLETE, stored::FROM_LISTS, STANDS_FOR] {
         workflow.extra.remove(note);
     }

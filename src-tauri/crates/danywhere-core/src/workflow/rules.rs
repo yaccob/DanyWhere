@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-use super::model::{Action, Exit, On, Step};
+use super::model::{Action, Exit, On, Step, REST};
 
 /// Of a key: up, down, or down for longer than the hold time.
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -243,6 +243,11 @@ struct Deferred {
 #[derive(Deserialize)]
 struct DeferredIn {
     recording: Vec<Recording>,
+}
+
+/// The events a state only waits for: none of its keys down, it is over.
+#[derive(Deserialize)]
+struct Over {
     exits: Vec<String>,
 }
 
@@ -341,6 +346,7 @@ pub(super) struct Rules {
     rest: Rest,
     keys: Vec<KeyRule>,
     deferred: Deferred,
+    over: Over,
 }
 
 /// The rules of `workflow-rules.json`, read once.
@@ -359,6 +365,32 @@ pub(super) fn event_id(on: &On) -> &str {
         On::Time => "hold",
         on => on.name(),
     }
+}
+
+/// Whether a run at `state` comes to one that doesn't only wait for keys that
+/// are up, by the exits it adds to `by`; `waits` gives the exits of one that
+/// does, and `seen` are those it came through.
+fn leads_out<'e>(
+    state: u32,
+    waits: &dyn Fn(u32) -> Option<Vec<&'e Exit>>,
+    seen: &mut Vec<u32>,
+    by: &mut Vec<&'e Exit>,
+) -> bool {
+    let Some(exits) = waits(state) else {
+        return true;
+    };
+    if seen.contains(&state) {
+        return false;
+    }
+    seen.push(state);
+    exits.into_iter().any(|exit| {
+        by.push(exit);
+        let out = leads_out(exit.to, waits, seen, by);
+        if !out {
+            by.pop();
+        }
+        out
+    })
 }
 
 impl Rules {
@@ -438,25 +470,45 @@ impl Rules {
     }
 
     /// Whether the event `on`, for which a state that records `recording`
-    /// and has the exits `exits` has none, counts where the releases it
-    /// waits for lead. A time to wait for them (`at_most_ms`) isn't built.
-    pub fn defers<'e>(
-        &self,
-        on: &On,
-        recording: Recording,
-        exits: impl IntoIterator<Item = &'e Exit>,
-    ) -> bool {
+    /// has no exit, counts where the releases of the keys down lead. The
+    /// other exits of the state don't matter: one more or fewer changes
+    /// nothing for a key that isn't its own. A time to wait for the releases
+    /// (`at_most_ms`) isn't built.
+    pub fn defers(&self, on: &On, recording: Recording) -> bool {
         let deferred = &self.deferred;
-        let among = |exit: &Exit| {
-            let mut only = deferred.within.exits.iter();
-            only.any(|only| only == event_id(&exit.on))
-        };
-        let mut exits = exits.into_iter().peekable();
         deferred.at_most_ms == 0
             && deferred.events.iter().any(|event| event == event_id(on))
             && deferred.within.recording.contains(&recording)
-            && exits.peek().is_some()
-            && exits.all(among)
+    }
+
+    /// The exits a run takes by itself that comes to `state`, in their order:
+    /// those of the waits that are over there. `exits_of` gives the exits of a
+    /// state as the file has them, `is_down` says whether the key one waits for
+    /// is down. The one answer for the run and for the checks.
+    pub fn over<'e>(
+        &self,
+        state: u32,
+        exits_of: impl Fn(u32) -> Vec<&'e Exit>,
+        is_down: impl Fn(&Exit) -> bool,
+    ) -> Vec<&'e Exit> {
+        let waits = |state: u32| {
+            let exits = exits_of(state);
+            let up = !exits.iter().any(|exit| is_down(exit));
+            (state != REST && up && self.only_waits(&exits)).then_some(exits)
+        };
+        let mut by = Vec::new();
+        leads_out(state, &waits, &mut Vec::new(), &mut by);
+        by
+    }
+
+    /// Whether a state with these exits only waits until their keys are up:
+    /// one that is up already keeps nobody waiting there.
+    pub fn only_waits(&self, exits: &[&Exit]) -> bool {
+        let waits = |exit: &&Exit| {
+            let mut only = self.over.exits.iter();
+            exit.steps.is_empty() && only.any(|only| only == event_id(&exit.on))
+        };
+        !exits.is_empty() && exits.iter().all(waits)
     }
 
     /// Whether a workflow at rest can have a key that is `key`, while

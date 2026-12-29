@@ -242,7 +242,7 @@ fn with_the_switch_off_an_older_workflow_is_used_as_the_file_has_it() {
 fn a_workflow_with_a_release_drawn_at_rest_is_still_the_one_that_runs() {
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows] {
         let mut settings = older_of(first_template(platform), platform, true);
-        settle(&mut settings, platform, None);
+        switched_off(|| settle(&mut settings, platform, None));
         let exits = exits(&stored_in(&settings));
         let from_rest = |on: On| {
             let mut exits = exits.iter();
@@ -259,15 +259,26 @@ fn a_workflow_with_a_release_drawn_at_rest_is_still_the_one_that_runs() {
             steps: runs_on.steps,
             like: Some(start.id),
         };
-        edit_layer(&mut settings, DEFAULT_PROFILE_ID, &drawn, platform).unwrap();
-        settle_after_change(&mut settings, platform, None);
+        // Today rest is come to with no key down, and nothing there could be let
+        // go of: such a box is turned down, and no state that waits gets it.
+        let mut now = settings.clone();
+        let refused = switched_on(|| {
+            settle(&mut now, platform, None);
+            edit_layer(&mut now, DEFAULT_PROFILE_ID, &drawn, platform).err()
+        });
+        let refused = refused.map(|refused| refused.code);
+        assert_eq!(refused.as_deref(), Some("breaks:release-without-press"));
+        switched_off(|| {
+            edit_layer(&mut settings, DEFAULT_PROFILE_ID, &drawn, platform).unwrap();
+            settle_after_change(&mut settings, platform, None);
+        });
         let values = settings.default_values.clone().unwrap();
         let hold_ms = settings.hold_threshold_ms;
         let runs_now = || {
             let (_, source) = runs(&values, hold_ms, platform, LIBRARY);
             (source, why_not(&values, hold_ms, platform, LIBRARY))
         };
-        assert_eq!(runs_now(), (Source::Stored, None), "{platform:?}, before");
+        switched_off(|| assert_eq!(runs_now(), (Source::Stored, None), "{platform:?}, before"));
         switched_on(|| assert_eq!(runs_now(), (Source::Stored, None), "{platform:?}, after"));
     }
 }

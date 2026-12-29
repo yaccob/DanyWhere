@@ -84,7 +84,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::checks::CheckContext;
-use super::complete::whole;
+use super::complete::{changing, whole};
 use super::edit::{
     apply, bare, noted_origins, origins_of, with_origins, Edit, EditContext, ListEntry, Refused,
     Told,
@@ -1685,12 +1685,39 @@ fn key_form(keys: &Option<String>) -> String {
 /// steps and rules, and the circle it leads to.
 type CanonicalExit = (usize, String, String, usize);
 
+/// The circles of `workflow` that wait for the release of a key, each with the
+/// first that waits for the same and leads to the same: boxes changed one after
+/// the other have one each, where the lists' ends on one key share theirs.
+fn waits_alike(workflow: &Workflow) -> BTreeMap<u32, u32> {
+    let waits = changing::waits(workflow);
+    let mut first: BTreeMap<u32, u32> = BTreeMap::new();
+    loop {
+        let before = first.clone();
+        let mut known: BTreeMap<Vec<(String, String, Option<u32>)>, u32> = BTreeMap::new();
+        for circle in &waits {
+            let out = workflow.exits_from(*circle).map(|exit| {
+                let does = serde_json::json!([exit.steps, exit.pieces]).to_string();
+                let to = first.get(&exit.to).copied().unwrap_or(exit.to);
+                let on = (exit.to != *circle).then_some(to);
+                (key_form(&exit.keys), does, on)
+            });
+            let mut out: Vec<_> = out.collect();
+            out.sort();
+            first.insert(*circle, *known.entry(out).or_insert(*circle));
+        }
+        if first == before {
+            return first;
+        }
+    }
+}
+
 /// `workflow`'s exits from rest on, each circle numbered in the order a
 /// walk from rest finds it, each circle's exits in the order of their
 /// event, key, steps and rules, and the names of the circles: the same for
-/// two workflows that differ in the exits' ids, the circles' numbers and
-/// the order only.
+/// two workflows that differ in the exits' ids, the circles' numbers, the
+/// order, and in how many circles wait for the same ([`waits_alike`]) only.
 fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
+    let alike = waits_alike(workflow);
     let mut numbers: BTreeMap<u32, usize> = BTreeMap::from([(super::model::REST, 0)]);
     let mut queue = std::collections::VecDeque::from([super::model::REST]);
     let mut out = Vec::new();
@@ -1703,7 +1730,7 @@ fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
                     exit.on.name().to_string(),
                     key_form(&exit.keys),
                     rest,
-                    exit.to,
+                    alike.get(&exit.to).copied().unwrap_or(exit.to),
                 )
             })
             .collect();

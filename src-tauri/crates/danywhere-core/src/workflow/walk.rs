@@ -98,6 +98,9 @@ pub(super) struct Walk {
     /// Beside each of `edges` the exit it takes, by its place in the
     /// workflow; none for a key that goes up where no exit waits for it.
     pub by: Vec<Vec<Option<usize>>>,
+    /// The states a run goes on from by itself, their waits over: it never
+    /// stands there.
+    pub passed: HashSet<usize>,
     /// The states with a way the caps cut off.
     pub cut: HashSet<usize>,
     /// The states from which rest is reached; a state with a way the caps
@@ -148,6 +151,7 @@ impl Walk {
     pub fn with_every_press(workflow: &Workflow, but: &[u32]) -> Self {
         let mut ways = Ways::of(workflow, &[]);
         ways.follow_every_press(workflow, but);
+        ways.goes_on = false;
         Self::by(&ways)
     }
 
@@ -156,6 +160,7 @@ impl Walk {
             states: Vec::new(),
             edges: Vec::new(),
             by: Vec::new(),
+            passed: HashSet::new(),
             cut: HashSet::new(),
             reaching: HashSet::new(),
             released: HashSet::new(),
@@ -182,6 +187,9 @@ impl Walk {
         add(WalkState::rest(), &mut walk, &mut queue);
         while let Some(at) = queue.pop_front() {
             let state = walk.states[at].clone();
+            if !ways.over(&state).is_empty() {
+                walk.passed.insert(at);
+            }
             for (exit, next) in ways.next(&state, &mut walk) {
                 match add(ways.forgotten(next), &mut walk, &mut queue) {
                     Some(to) => {
@@ -336,7 +344,8 @@ pub(super) fn first_reached(
 
 /// What [`Ways::next`] tells of the exits beside the states they lead to.
 trait Told {
-    /// The release of this exit's key can come.
+    /// The release of this exit's key can come, or is over as its state is
+    /// come to.
     fn released(&mut self, exit: &Exit);
     /// This exit's key isn't timing.
     fn not_timing(&mut self, exit: &Exit);
@@ -406,6 +415,9 @@ struct Ways<'w> {
     /// The keys whose being down can matter and that no exit there takes,
     /// where the walk follows them ([`Walk::with_every_press`]).
     untaken: HashMap<u32, Vec<&'w str>>,
+    /// Whether a wait that is over leads on by itself. Completing, which makes
+    /// the states that wait, asks which releases come by a key alone.
+    goes_on: bool,
 }
 
 /// A key asked for, and the circles its press or hold time began a secret
@@ -445,6 +457,7 @@ impl<'w> Ways<'w> {
             timed: Awaited::new(),
             asked: Vec::new(),
             untaken: HashMap::new(),
+            goes_on: true,
         };
         let asked: Vec<Keys> = asked.iter().filter_map(|keys| Keys::of(keys)).collect();
         let surely = Down::of(workflow);
@@ -624,6 +637,15 @@ impl<'w> Ways<'w> {
             told.led_to(exit, &after);
             next.push((Some(way.at), after));
         };
+        // Left at once, nothing else happens there.
+        let over = self.over(state);
+        if !over.is_empty() {
+            for way in over {
+                told.released(way.exit);
+                take(way, state.held.clone(), told);
+            }
+            return next;
+        }
         for way in self.out_of(state.circle) {
             let exit = way.exit;
             let Some(keys) = &way.keys else {
@@ -692,6 +714,27 @@ impl<'w> Ways<'w> {
             }
         }
         next
+    }
+
+    /// The waits that are over at `state` (`over` in the rules). Whether any
+    /// other key is down the walk doesn't know.
+    fn over(&self, state: &WalkState) -> Vec<&Way<'w>> {
+        if !self.goes_on {
+            return Vec::new();
+        }
+        let exits_of = |circle| self.out_of(circle).iter().map(|way| way.exit).collect();
+        let is_down = |exit: &Exit| {
+            exit.keys.as_deref().and_then(Keys::of).is_none_or(|keys| {
+                let down = state.held.iter().map(|(name, _)| Some(self.keys(name)));
+                release_of_keys(down, &keys) != Up::Nothing
+            })
+        };
+        let over = rules().over(state.circle, exits_of, is_down).into_iter();
+        over.filter_map(|exit| {
+            let mut ways = self.out_of(exit.from).iter();
+            ways.find(|way| std::ptr::eq(way.exit, exit))
+        })
+        .collect()
     }
 
     /// Whether `keys` going up, for which `circle` has no exit, drops the

@@ -506,7 +506,8 @@ fn a_target_that_isnt_there_or_leaves_a_recording_running_is_refused() {
 fn a_press_into_a_new_circle_is_continued_later_and_goes_in_with_a_way_back_too() {
     let (made, checks) = on_macos();
     let end = press_end(&made.workflow).clone();
-    let highest = *made.workflow.circle_numbers().iter().max().unwrap();
+    let complete = crate::workflow::complete::whole(&made.workflow);
+    let highest = *complete.circle_numbers().iter().max().unwrap();
     // F7 in the running recording leads to a new circle, from which F8 ends.
     let into = Edit::AddExit {
         from: Target::Circle(end.from),

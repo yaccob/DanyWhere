@@ -390,6 +390,21 @@ fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashMap<Place, 
                 };
                 taken.insert(id.clone());
             }
+            // Behind them only waits for keys that are up.
+            for id in &answer.over {
+                let mut exits = workflow.exits_from(state);
+                let exit = exits.find(|exit| exit.id == *id).expect("of its state");
+                assert_ne!(state, REST, "{}", name());
+                for exit in workflow.exits_from(state) {
+                    let key = KEYS
+                        .iter()
+                        .position(|key| Some(*key) == exit.keys.as_deref());
+                    let waits = exit.on == On::Release && exit.steps.is_empty();
+                    assert!(waits && keys[key.unwrap()] == KeyIs::Up, "{}", name());
+                }
+                state = exit.to;
+                taken.insert(id.clone());
+            }
             assert_eq!(answer.place.state, state, "{}", name());
             let next = at_now(answer.place, now_ms);
             match known.get_mut(&next) {
