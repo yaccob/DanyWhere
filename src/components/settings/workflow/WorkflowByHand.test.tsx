@@ -375,8 +375,8 @@ interface Way {
   button(name: string | RegExp): Promise<void>;
   /** Chooses `label` in the list called so. */
   choose(name: string, label: string | RegExp): Promise<void>;
-  /** Says in the picture that it leads to the circle, once the field asks,
-   * by itself or by its button. */
+  /** Says in the picture that it leads to the circle, once the field's button
+   * asks for one. */
   target(number: number): Promise<void>;
   /** Types `text` into the hold time's field, for this box alone. */
   holdHere(text: string): Promise<void>;
@@ -492,24 +492,18 @@ const byMouse: Way = {
   async begin() {},
   async open(at) {
     await click(mark(at));
+    if (at.kind === "circle") await this.button("Add a Box");
   },
   async remove(k) {
     await click(mark({ kind: "box", k }));
     if (isNoExit()) return;
-    // Of a tap the release alone, as Backspace takes it away.
-    const half = screen
-      .queryAllByTestId("box-steps")
-      .find((part) => part.hasAttribute("aria-current"));
-    if (half?.dataset.half === "release") await this.choose("Event", /^let go/);
-    await press(named("button", /^Remove (Key|Box)$/));
+    await press(named("button", "Delete Box"));
   },
   async undo() {
     await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   },
   async button(name) {
-    // The key back is chosen by a button called as the key there is.
-    const part = screen.queryByTestId("workflow-new-state");
-    await press((part && named("button", name, part)) ?? named("button", name));
+    await press(named("button", name));
   },
   async choose(name, label) {
     await press(named("combobox", name));
@@ -520,9 +514,7 @@ const byMouse: Way = {
     await press(option);
   },
   async target(number) {
-    // After its key was chosen the field of a new box asks by itself.
-    const asks = named("button", "Choose in the Picture");
-    if (!asks.closest("[hidden]")) await press(asks);
+    await press(named("button", "Choose in the Picture"));
     await click(mark({ kind: "circle", id: stateId(number) }));
   },
   async holdHere(text) {
@@ -692,20 +684,21 @@ test("named: a state that leaves the picture with the box before it is told by i
   expect(rawTextIn()).toEqual([]);
 });
 
-const EVENT = "Event";
-/** Adds a key's tap, or its press alone, at the circle `from`: the key, and
- * what else the form is told. */
+const A_NEW_STATE = "a new state";
+/** Adds a key's tap at the circle `from`, two boxes: its key, what it does as
+ * it goes down, if anything, and where it leads. */
 const addAt = async (
   way: Way,
   { from, codes }: { from: number; codes: string[] },
-  tell: () => Promise<void>,
-  event: "tap" | "press down" = "tap",
+  to: string | RegExp,
+  does?: string | RegExp,
 ) => {
   await way.open({ kind: "circle", id: stateId(from) });
-  if (event !== "tap") await way.choose(EVENT, new RegExp(`^${event}`));
   await way.button("Choose Key");
   await pressKeys(...codes);
-  await tell();
+  await way.choose("Event", /^tap/);
+  if (does) await way.choose(ADD_ACTION, does);
+  await way.choose("Leads to", to);
   await changing(() => way.button("Add"));
   await way.close();
 };
@@ -724,41 +717,53 @@ const undoAll = async (way: Way, n: number) => {
   for (let i = 0; i < n; i++) await changing(() => way.undo());
 };
 
-const STARTING = "start text recording";
+const STARTS = /^start text recording/;
+const ENDS = /^finish text recording, post-process, insert/;
 bothWays(
-  "small: the user's tapped keys built up on the page and taken down again",
+  "small: the user's tapped keys built up on the page, box by box, and taken down again",
   async (way) => {
     // With the release of the end's key before rest, where the program has it.
     const rest = rows().length;
     expect([3, 4]).toContain(rest);
-    // ⌥ Space tapped leads to a state, and tapped there back to rest.
-    await addAt(way, { from: 0, codes: ["AltLeft", "Space"] }, async () => {});
+    // ⌥ Space tapped leads to a state, which is empty: the way back to rest is
+    // a tap of its own.
+    const ALT_SPACE = ["AltLeft", "Space"];
+    await addAt(way, { from: 0, codes: ALT_SPACE }, A_NEW_STATE);
     const state = () => {
       const pressed = theRow({ from: 0, event: "press ⌥ Space" });
       const { to } = theRow({ from: pressed.to, event: "release ⌥ Space" });
       expect(pressed.lands).toBe(to);
       return to;
     };
+    expect(rows().length).toBe(rest + 2);
+    expect(rows().filter(({ from }) => from === state())).toEqual([]);
+    await addAt(way, { from: state(), codes: ALT_SPACE }, /^rest/);
     expect(rows().length).toBe(rest + 4);
     const back = theRow({ from: state(), event: "press ⌥ Space" });
     expect(back.lands).toBe(0);
     expect(theRow({ from: back.to, event: "release ⌥ Space" }).to).toBe(0);
     // The space bar dictates there alone, and comes back.
-    // With the end the form proposes, which the workflow had none like.
-    await addAt(way, { from: state(), codes: ["Space"] }, () =>
-      way.choose(ADD_ACTION, STARTING),
-    );
-    expect(rows().length).toBe(rest + 8);
-    // Its key is changed at the box that starts, whose release goes along,
-    // and then at the one that ends.
+    await addAt(way, { from: state(), codes: ["Space"] }, A_NEW_STATE, STARTS);
     const starts = theRow({ from: state(), event: "press Space" });
     const records = theRow({ from: starts.to, event: "release Space" }).to;
+    expect(rows().length).toBe(rest + 6);
+    expect(rows().filter(({ from }) => from === records)).toEqual([]);
+    await addAt(
+      way,
+      { from: records, codes: ["Space"] },
+      new RegExp(`^state ${state()}\\b`),
+      ENDS,
+    );
+    expect(rows().length).toBe(rest + 8);
+    expect(theRow({ from: records, event: "press Space" }).lands).toBe(state());
+    // Its key is changed at the box that starts, whose release goes along,
+    // and then at the one that ends.
     for (const [from, on] of [
       [state(), 2],
       [records, 4],
     ]) {
       await changeAt(way, { from, event: "press Space" }, async () => {
-        await way.button("Change Key: Space");
+        await way.button("Change Key (Press and Release): Space");
         await pressKeys("ControlLeft", "KeyM");
       });
       const there = rows().filter(({ event }) => event.includes("⌃M"));
@@ -781,9 +786,10 @@ bothWays("large: its boxes changed, taken away and added", async (way) => {
   await changing(() =>
     way.remove(theRow({ from: 0, event: "press ⇧ Space" }).k),
   );
-  await addAt(way, { from: 0, codes: ["ControlLeft", "KeyG"] }, async () => {
-    await way.choose(ADD_ACTION, STARTING);
-    await way.choose("Then", /^post-process/);
-  });
-  await undoAll(way, 5);
+  const codes = ["ControlLeft", "KeyG"];
+  await addAt(way, { from: 0, codes }, A_NEW_STATE, STARTS);
+  const starts = theRow({ from: 0, event: "press ⌃G" });
+  const records = theRow({ from: starts.to, event: "release ⌃G" }).to;
+  await addAt(way, { from: records, codes }, /^rest/, ENDS);
+  await undoAll(way, 6);
 });

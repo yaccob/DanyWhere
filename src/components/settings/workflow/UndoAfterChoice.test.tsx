@@ -199,7 +199,7 @@ const changeKey = async (code: string) => {
   await press(within(row).getByRole("button", { name: /^Change “/ }));
   await press(
     within(screen.getByTestId("workflow-box")).getByRole("button", {
-      name: /^Change Key: /,
+      name: /^Change Key \(Press and Release\): /,
     }),
   );
   await pressKeys("ControlLeft", code);
@@ -231,7 +231,7 @@ const goesIn = () =>
     carried: [WORK],
     undo: undoOfChoice as unknown as JsonValue,
   }));
-/** Begins a key in the form of the state with a running recording. */
+/** Begins a key in the form of a new box at the state with a running recording. */
 const beginKey = async () => {
   const state = [
     ...screen
@@ -244,11 +244,9 @@ const beginKey = async () => {
     fireEvent.pointerUp(state, where);
   });
   await settle();
-  await press(
-    within(screen.getByTestId("workflow-circle")).getByRole("button", {
-      name: /^Choose Key/,
-    }),
-  );
+  const circle = () => within(screen.getByTestId("workflow-circle"));
+  await press(circle().getByRole("button", { name: "Add a Box" }));
+  await press(circle().getByRole("button", { name: /^Choose Key/ }));
   await pressKeys("F9");
   await settle();
   expect(begun()).toContain("F9");

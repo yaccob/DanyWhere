@@ -155,6 +155,11 @@ const numbered = (number: number) =>
   )!;
 const clickCircle = (circle: Element) =>
   clickOn(circle.querySelector("circle")!);
+/** The form of a new box at `circle`. */
+const openNew = async (circle: Element) => {
+  await clickCircle(circle);
+  await press(button("Add a Box"));
+};
 const rest = () => svg().querySelector('[data-state="0"]')!;
 /** A circle in which a recording runs. */
 const recording = () => svg().querySelector('[data-state="1"]')!;
@@ -166,7 +171,7 @@ const removeWayIn = async () => {
       .startsWith("press Ctrl+F9"),
   )!;
   await clickOn(box.querySelector("rect")!);
-  await press(field().getByRole("button", { name: /^Remove (Key|Box)$/ }));
+  await press(field().getByRole("button", { name: "Delete Box" }));
 };
 
 const field = () => within(screen.getByTestId("workflow-field"));
@@ -187,7 +192,7 @@ const chooseKey = async () => {
 describe("begun on the page Workflow and not added", () => {
   test("a key chosen for a new exit counts until it is cancelled, also once a restart was asked for", async () => {
     await show(WITHOUT_STATE);
-    await clickCircle(rest());
+    await openNew(rest());
     expect(told()).toEqual(NOTHING);
     await chooseKey();
     expect(told()).toEqual(HELD);
@@ -209,36 +214,44 @@ describe("begun on the page Workflow and not added", () => {
   test("added, it counts no more", async () => {
     await show(WITHOUT_STATE);
     next = WITH_STATE;
-    await clickCircle(rest());
+    await openNew(rest());
     await chooseKey();
+    await choose("Event", "tap");
+    await choose(LEADS, "a new state");
     expect(told()).toEqual(HELD);
     await press(button("Add"));
+    expect(callsOf("editWorkflow").length).toBe(1);
     expect(told()).toEqual(NOTHING);
   });
 
   test("a choice alone counts, and chosen back it doesn't", async () => {
     await show(WITHOUT_STATE);
-    await clickCircle(rest());
+    await openNew(rest());
     await chooseDoes("start text recording");
     expect(told()).toEqual(HELD);
     await chooseDoes("only switch");
-    // What it leads to is what the page proposes again.
     expect(told()).toEqual(NOTHING);
   });
 
-  test("what the page proposes anyway, chosen by hand, doesn't count", async () => {
-    await show(WITHOUT_STATE);
-    await clickCircle(rest());
-    await choose(LEADS, "a new state");
-    expect(told()).toEqual(NOTHING);
-    await chooseKey();
-    expect(told()).toEqual(HELD);
+  test("the page proposes nothing, so an event or a target alone counts", async () => {
+    for (const [name, option] of [
+      ["Event", "tap"],
+      [LEADS, "a new state"],
+    ] as const) {
+      await show(WITHOUT_STATE);
+      await openNew(rest());
+      expect(told()).toEqual(NOTHING);
+      await choose(name, option);
+      expect(told()).toEqual(HELD);
+      await press(button("Cancel"));
+      expect(told()).toEqual(NOTHING);
+    }
   });
 
   test("while the picture can't be drawn or its circles aren't known, it still counts", async () => {
     for (const fails of ["editing", "picture"]) {
       await show(WITH_STATE);
-      await clickCircle(letters()!);
+      await openNew(letters()!);
       await chooseKey();
       expect(told()).toEqual(HELD);
       if (fails === "editing")
@@ -265,7 +278,7 @@ describe("begun on the page Workflow and not added", () => {
 
   test("the picture draws its circle and another as one, or apart again: it is there and counts", async () => {
     await show(WITHOUT_NAME);
-    await clickCircle(numbered(LETTERS));
+    await openNew(numbered(LETTERS));
     await chooseKey();
     await press(
       field().getByRole("button", { name: /^Commands from outside/ }),
@@ -299,7 +312,7 @@ describe("begun on the page Workflow and not added", () => {
 
   test("so does a new exit out of a circle with a recording", async () => {
     await show(WITHOUT_STATE);
-    await clickCircle(recording());
+    await openNew(recording());
     expect(told()).toEqual(NOTHING);
     await chooseKey();
     expect(told()).toEqual(HELD);
@@ -329,15 +342,16 @@ describe("begun on the page Workflow and not added", () => {
 
   test("its circle gone, it goes with it, and isn't there once the circle is back", async () => {
     await show(WITH_STATE);
-    await clickCircle(letters()!);
+    await openNew(letters()!);
     await chooseKey();
     expect(told()).toEqual(HELD);
     await becomes(WITHOUT_STATE);
     expect(letters() === undefined).toBe(true);
     expect(told()).toEqual(NOTHING);
     await becomes(WITH_STATE);
-    await clickCircle(letters()!);
-    expect(field().getByText("No key chosen yet")).toBeTruthy();
+    await openNew(letters()!);
+    expect(button("Choose Key")).toBeTruthy();
+    expect(field().queryByText("Key: Ctrl+F7") === null).toBe(true);
     expect(told()).toEqual(NOTHING);
   });
 });
