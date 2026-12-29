@@ -8,9 +8,11 @@ use std::collections::BTreeMap;
 
 use super::*;
 use crate::key_sides::identical_press;
+use crate::workflow::checks::phases_of;
 use crate::workflow::complete::changing::{older, Older};
 use crate::workflow::diagram::WorkflowMoves;
-use crate::workflow::edit::{as_carried_out, delivers, STANDS_FOR};
+use crate::workflow::edit::of_end::{ended_as, ENDED_AS};
+use crate::workflow::edit::{as_carried_out, delivers, read_as, LIKE, STANDS_FOR};
 use crate::workflow::model::{Action, Step};
 use crate::workflow::numbers::drawn;
 
@@ -65,9 +67,10 @@ impl Tally {
     }
 }
 
-/// The boxes of the picture, each with the exits it stands for: states that
-/// do the same are drawn once, and so are their boxes (`mergedGraph` of
-/// `src/lib/workflowDiagram/draw.ts`, with the fields of `graphOf`).
+/// The boxes of the picture, each with the exits it stands for: one state of
+/// the file is drawn once, whichever keys are down in it, and so are its boxes
+/// (`mergedGraph` of `src/lib/workflowDiagram/draw.ts`, with the fields of
+/// `graphOf`).
 fn boxes(page: &Page) -> Vec<Vec<EditableExit>> {
     let view = view(&page.settings, &page.scope, page.platform, false).unwrap();
     let now = page.reads();
@@ -109,7 +112,9 @@ fn boxes(page: &Page) -> Vec<Vec<EditableExit>> {
             .collect()
     };
     let count = |block: &[usize]| block.iter().collect::<HashSet<_>>().len();
-    let mut block = numbered(names.iter().map(usize::to_string).collect());
+    let circles = states.iter().map(|state| state.circle);
+    let named = names.iter().zip(circles);
+    let mut block = numbered(named.map(|of| format!("{of:?}")).collect());
     let way_of = |block: &[usize], at: usize| {
         let to = view.diagram.transitions[at].to;
         format!("{} -> {:?}", does[at], to.map(|to| block[to as usize]))
@@ -332,25 +337,18 @@ fn offered(page: &Page, exits: &[EditableExit]) -> Vec<Offered> {
 }
 
 /// `before` with `change` made at exactly what it names, written apart from
-/// the core's own way; `ends` are the exits a dictation's end reads alike,
-/// by their group, as the page says it beside the steps.
-fn meant(before: &Workflow, ends: &HashMap<String, String>, change: &Value) -> Workflow {
+/// the core's own way.
+fn meant(before: &Workflow, change: &Value) -> Workflow {
     let mut next = before.clone();
     let named = change["exit"].as_str().unwrap_or_default();
-    let group = ends.get(named);
-    let alike = |id: &str| id == named || group.is_some() && ends.get(id) == group;
     let at = |exit: &&mut Exit| exit.id == named;
     fn of<T: serde::de::DeserializeOwned>(value: &Value) -> T {
         serde_json::from_value(value.clone()).unwrap()
     }
-    let shows = |steps: &[Step]| {
-        let first = steps.first();
-        first.is_some_and(|step| step.action == Action::RevealRecording)
-    };
     match change["op"].as_str().unwrap() {
         "several" => {
             for one in change["edits"].as_array().unwrap() {
-                next = meant(&next, ends, one);
+                next = meant(&next, one);
             }
         }
         "rename_key" => {
@@ -384,21 +382,10 @@ fn meant(before: &Workflow, ends: &HashMap<String, String>, change: &Value) -> W
         "set_exit_ms" => next.exits.iter_mut().find(at).unwrap().ms = of(&change["ms"]),
         "set_hold_ms" => next.hold_ms = of(&change["ms"]),
         "set_steps_of_end" => {
-            let given: Vec<Step> = of(&change["steps"]);
-            for exit in next.exits.iter_mut().filter(|exit| alike(&exit.id)) {
-                if exit.id == named {
-                    exit.steps = given.clone();
-                    continue;
-                }
-                let own = shows(&exit.steps).then(|| exit.steps[0].clone());
-                let rest = given.iter().skip(usize::from(shows(&given))).cloned();
-                exit.steps = own.into_iter().chain(rest).collect();
-            }
+            next.exits.iter_mut().find(at).unwrap().steps = of(&change["steps"]);
         }
         "set_pieces_of_end" => {
-            for exit in next.exits.iter_mut().filter(|exit| alike(&exit.id)) {
-                exit.pieces = of(&change["pieces"]);
-            }
+            next.exits.iter_mut().find(at).unwrap().pieces = of(&change["pieces"]);
         }
         "set_earlier_dictations" => next.defaults.earlier_dictations = of(&change["value"]),
         "set_default_pieces" => next.defaults.pieces = of(&change["pieces"]),
@@ -412,6 +399,55 @@ fn meant(before: &Workflow, ends: &HashMap<String, String>, change: &Value) -> W
         other => panic!("{other}"),
     }
     next
+}
+
+/// The boxes of `expected`, made of `before`, that get an end of their own:
+/// those that do something else now than they did and than another box of
+/// their end (`ends`, as the page names them). Each is like no other box any
+/// more and keeps which end it was, which `after` has to say. A command from
+/// outside has no end of its own.
+fn ends_of_their_own(
+    before: &Workflow,
+    expected: &mut Workflow,
+    after: &Workflow,
+    ends: &HashMap<String, String>,
+    found: &mut Vec<String>,
+) -> HashSet<String> {
+    let says = |exit: &Exit| (as_carried_out(&exit.steps).to_vec(), exit.pieces.clone());
+    let phases = phases_of(before);
+    let had: HashMap<&str, &Exit> = before
+        .exits
+        .iter()
+        .map(|exit| (exit.id.as_str(), exit))
+        .collect();
+    let apart = |exit: &&Exit| {
+        let end = ends.get(&exit.id);
+        let mut others = expected.exits.iter();
+        exit.on != On::Command
+            && end.is_some()
+            && had
+                .get(exit.id.as_str())
+                .is_some_and(|had| says(had) != says(exit))
+            && others.any(|other| ends.get(&other.id) == end && says(other) != says(exit))
+    };
+    let own = expected.exits.iter().filter(apart);
+    let own: HashSet<String> = own.map(|exit| exit.id.clone()).collect();
+    for exit in &mut expected.exits {
+        if !own.contains(&exit.id) {
+            continue;
+        }
+        exit.extra.remove(LIKE);
+        let is = after.exits.iter().find(|one| one.id == exit.id);
+        let was = is.and_then(ended_as);
+        let was = was.map(|end| format!("{:?}", read_as(&end, phases.get(&exit.from))));
+        if was.as_ref() != ends.get(&exit.id) {
+            found.push(format!("{} says it was {was:?}", exit.id));
+        }
+        if let Some(noted) = is.and_then(|is| is.extra.get(ENDED_AS)) {
+            exit.extra.insert(ENDED_AS.to_string(), noted.clone());
+        }
+    }
+    own
 }
 
 /// Where `a` and `b` differ, by the path to it.
@@ -510,7 +546,9 @@ fn changed(
     let (had, has) = (page.reads(), next.reads());
     let ends = had.exits.iter();
     let ends = ends.filter_map(|exit| Some((exit.id.clone(), exit.end.clone()?)));
-    let mut expected = meant(&before, &ends.collect(), &change);
+    let ends: HashMap<String, String> = ends.collect();
+    let mut expected = meant(&before, &change);
+    let own = ends_of_their_own(&before, &mut expected, &after, &ends, &mut found);
     if done.told == Told::Unchanged {
         tally.unchanged += 1;
         if next.bytes() != page.bytes() || done.undo.is_some() {
@@ -610,8 +648,9 @@ fn changed(
     if found.is_empty() && order(&expected) != order(&after) {
         found.push("order of the exits is another".to_string());
     }
-    // The entry of the lists each exit keeps its name in.
-    for exit in &has.exits {
+    // The entry of the lists each exit keeps its name in, but one that stands
+    // for none any more.
+    for exit in has.exits.iter().filter(|exit| !own.contains(&exit.id)) {
         let was = had.exits.iter().find(|one| one.id == exit.id);
         if let Some(was) = was.filter(|was| was.entry != exit.entry) {
             found.push(format!(
@@ -762,39 +801,23 @@ fn with_templates(platform: KeyPlatform, library: KeyboardImplementation) -> Vec
     found
 }
 
-/// Which boxes stand for several exits, and what those exits have apart.
+/// A box of the picture is one entry of the file, so a change of it is one of
+/// that entry.
 #[test]
-fn a_box_of_several_exits_is_changed_as_one() {
-    let (mut several, mut end_nothing, mut other_ms) = (0, Vec::new(), Vec::new());
+fn a_box_of_the_picture_is_one_exit() {
+    let mut boxes_seen = 0;
     for platform in SYSTEMS {
         for library in LIBRARIES {
             for (name, page) in with_templates(platform, library) {
-                for exits in boxes(&page).into_iter().filter(|exits| exits.len() > 1) {
-                    several += 1;
-                    let first = &exits[0];
+                for exits in boxes(&page) {
+                    boxes_seen += 1;
                     let ids: Vec<&String> = exits.iter().map(|exit| &exit.id).collect();
-                    let what =
-                        format!("{name} on {platform:?} {library:?} {ids:?} {}", first.steps);
-                    if exits
-                        .iter()
-                        .any(|exit| exit.end.is_none() || exit.end != first.end)
-                    {
-                        end_nothing.push(what.clone());
-                    }
-                    if exits.iter().any(|exit| exit.ms != first.ms) {
-                        other_ms.push(what);
-                    }
+                    assert_eq!(ids.len(), 1, "{name} on {platform:?} {library:?}: {ids:?}");
                 }
             }
         }
     }
-    let with_steps = end_nothing.iter().filter(|one| !one.ends_with("[]"));
-    eprintln!(
-        "boxes of several exits: {several}, no common end {}, of them with steps {:?}; hold times apart {}",
-        end_nothing.len(),
-        with_steps.collect::<Vec<_>>(),
-        other_ms.len(),
-    );
+    assert!(boxes_seen > 100, "{boxes_seen}");
 }
 
 /// A key given the name of one that is taken, and renamed back: how often it

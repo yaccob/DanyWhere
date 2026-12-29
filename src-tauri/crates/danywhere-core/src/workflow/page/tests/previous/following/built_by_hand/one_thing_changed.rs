@@ -73,9 +73,10 @@ impl Thing {
             Self::CheckAtOneEnd => {
                 let exits = page_of(memory, &scope).exits;
                 let spoken = |exit: &&EditableExit| {
-                    let steps = exit.steps.as_array().unwrap();
-                    let does = |what: &str| steps.iter().any(|step| step["do"] == json!(what));
-                    does("recognize") && !does("post_process")
+                    let steps = exit.steps.as_array().unwrap().iter();
+                    let mut does = steps.map(|step| step["do"].as_str().unwrap());
+                    let ends = exit.on != "command" && exit.end.is_some();
+                    ends && !does.any(|what| what.starts_with("post_process"))
                 };
                 let exit = exits.iter().find(spoken).unwrap();
                 let mut steps = exit.steps.as_array().unwrap().clone();
