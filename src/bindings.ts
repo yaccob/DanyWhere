@@ -11125,9 +11125,10 @@ export type WorkflowStepValue = { name: string; json: string }
  */
 export type Lacks = 
 /**
- * `keys` would still be down at rest: their release is missing in `state`.
+ * Each of `keys` would still be down at rest: its release is missing in
+ * `state`.
  */
-{ kind: "release"; keys: string; state: number } | 
+{ kind: "release"; keys: string[]; state: number } | 
 /**
  * The recording would go on at rest.
  */
