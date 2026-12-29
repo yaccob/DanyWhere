@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Munkafolyamat",
-      "description": "Mit csinálnak a billentyűid, egyetlen ábrán: minden kör egy állapot, minden doboz egy billentyű, amely továbbvisz, és ami utána jön. A módosítások azonnal mentődnek, új billentyű és új állapot csak ezzel: „Hozzáadás”.",
+      "description": "Mit csinálnak a billentyűid, egyetlen ábrán: minden kör egy állapot, minden doboz egy billentyű, amely továbbvisz, és ami utána jön. A módosítások azonnal mentődnek, új doboz csak ezzel: „Hozzáadás”.",
       "none": "Ez a profil már nincs meg.",
       "follows": "Ez a profil az alapbeállítások munkafolyamatát követi; az ábra azt mutatja.",
       "ownWorkflow": "Ennek a profilnak saját munkafolyamata van; az ábra azt mutatja.",
@@ -3450,8 +3450,8 @@
           "release": "a billentyű felengedésekor"
         },
         "keyOnlyThese": "Itt csak ezek a billentyűk nyomhatók meg. Betűt ez ír: „{{typeText}}”.",
-        "noRecordingThere": "Nem változott semmi. A doboz ide vezet: {{circle}}, és ott nem fut felvétel. Először válasszon másik célt.",
-        "recordingThere": "Nem változott semmi. A doboz ide vezet: {{circle}}, és ott felvétel fut. Először válasszon másik célt.",
+        "noRecordingThere": "Nem változott semmi. A doboz ide vezet: {{circle}}, és ott nem fut felvétel. Először válassz másik célt.",
+        "recordingThere": "Nem változott semmi. A doboz ide vezet: {{circle}}, és ott felvétel fut. Először válassz másik célt.",
         "leadToNew": "Vezessen új állapotba",
         "addAndLeadToNew": "Hozzáadás, és vezessen új állapotba",
         "textMissing": "Még nincs mentve: hiányzik a szöveg.",

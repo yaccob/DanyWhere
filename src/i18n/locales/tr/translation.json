@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "İş Akışı",
-      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Değişiklikler hemen kaydedilir, yeni bir tuş ve yeni bir durum ise ancak “Ekle” ile.",
+      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Değişiklikler hemen kaydedilir, yeni bir kutu ise ancak “Ekle” ile.",
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
       "ownWorkflow": "Bu profilin kendi iş akışı var; şema onu gösteriyor.",
@@ -3450,8 +3450,8 @@
           "release": "tuş bırakılınca"
         },
         "keyOnlyThese": "Burada yalnızca bu tuşlara basılabilir. Bir harfi “{{typeText}}” yazar.",
-        "noRecordingThere": "Değişiklik yapılmadı. Kutunun çıktığı yer: {{circle}}; orada kayıt sürmüyor. Önce başka bir hedef seçin.",
-        "recordingThere": "Değişiklik yapılmadı. Kutunun çıktığı yer: {{circle}}; orada bir kayıt sürüyor. Önce başka bir hedef seçin.",
+        "noRecordingThere": "Değişiklik yapılmadı. Kutu {{circle}} çıkar, orada ise kayıt sürmüyor. Önce başka bir hedef seç.",
+        "recordingThere": "Değişiklik yapılmadı. Kutu {{circle}} çıkar, orada ise bir kayıt sürüyor. Önce başka bir hedef seç.",
         "leadToNew": "Yeni Bir Duruma Götür",
         "addAndLeadToNew": "Ekle ve Yeni Bir Duruma Götür",
         "textMissing": "Henüz kaydedilmedi: metin eksik.",

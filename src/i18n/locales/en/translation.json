@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "What your keys do, as one diagram: each circle a state, each box a key that moves and what follows. Changes are saved at once, a new key and a new state only with “Add”.",
+      "description": "What your keys do, as one diagram: each circle a state, each box a key that moves and what follows. Changes are saved at once, a new box only with “Add”.",
       "none": "This profile isn't there any more.",
       "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
       "ownWorkflow": "This profile has a workflow of its own; the diagram shows it.",

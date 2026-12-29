@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Potek dela",
-      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Spremembe se shranijo takoj, nova tipka in novo stanje šele z »Dodaj«.",
+      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Spremembe se shranijo takoj, nov okvir šele z »Dodaj«.",
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
       "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
@@ -3450,8 +3450,8 @@
           "release": "ob spustitvi tipke"
         },
         "keyOnlyThese": "Tu je mogoče pritisniti samo te tipke. Črko zapiše »{{typeText}}«.",
-        "noRecordingThere": "Nič ni spremenjeno: okvir vodi v {{circle}}, tam pa ne teče nobeno snemanje. Najprej izberite drug cilj.",
-        "recordingThere": "Nič ni spremenjeno: okvir vodi v {{circle}}, tam pa teče snemanje. Najprej izberite drug cilj.",
+        "noRecordingThere": "Nič ni spremenjeno: okvir vodi v {{circle}}, tam pa ne teče nobeno snemanje. Najprej izberi drug cilj.",
+        "recordingThere": "Nič ni spremenjeno: okvir vodi v {{circle}}, tam pa teče snemanje. Najprej izberi drug cilj.",
         "leadToNew": "Vodi v novo stanje",
         "addAndLeadToNew": "Dodaj in vodi v novo stanje",
         "textMissing": "Še ni shranjeno: manjka besedilo.",

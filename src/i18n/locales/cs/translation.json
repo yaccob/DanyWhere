@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Pracovní postup",
-      "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Změny se ukládají hned, nová klávesa a nový stav až tlačítkem „Přidat“.",
+      "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Změny se ukládají hned, nové pole až tlačítkem „Přidat“.",
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
       "ownWorkflow": "Tento profil má vlastní pracovní postup; diagram ukazuje ten.",
@@ -3450,8 +3450,8 @@
           "release": "při puštění klávesy"
         },
         "keyOnlyThese": "Tady lze stisknout jen tyto klávesy. Písmeno napíše „{{typeText}}“.",
-        "noRecordingThere": "Beze změny: Rámeček vede do {{circle}} a tam žádné nahrávání neběží. Nejdřív vyberte jiný cíl.",
-        "recordingThere": "Beze změny: Rámeček vede do {{circle}} a tam běží nahrávání. Nejdřív vyberte jiný cíl.",
+        "noRecordingThere": "Beze změny: Pole vede do {{circle}} a tam žádné nahrávání neběží. Nejdřív vyber jiný cíl.",
+        "recordingThere": "Beze změny: Pole vede do {{circle}} a tam běží nahrávání. Nejdřív vyber jiný cíl.",
         "leadToNew": "Vést do nového stavu",
         "addAndLeadToNew": "Přidat a vést do nového stavu",
         "textMissing": "Zatím neuloženo: chybí text.",

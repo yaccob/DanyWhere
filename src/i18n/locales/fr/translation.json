@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de travail",
-      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle touche et un nouvel état seulement avec « Ajouter ».",
+      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle boîte seulement avec « Ajouter ».",
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
@@ -3450,8 +3450,8 @@
           "release": "au relâchement de la touche"
         },
         "keyOnlyThese": "Seules ces touches peuvent être pressées ici. « {{typeText}} » écrit une lettre.",
-        "noRecordingThere": "Rien n’a changé : la case mène à {{circle}}, et aucun enregistrement n’y est en cours. Choisissez d’abord une autre cible.",
-        "recordingThere": "Rien n’a changé : la case mène à {{circle}}, et un enregistrement y est en cours. Choisissez d’abord une autre cible.",
+        "noRecordingThere": "Rien n'a changé : la boîte mène à {{circle}}, et aucun enregistrement n'y est en cours. Choisissez d'abord une autre cible.",
+        "recordingThere": "Rien n'a changé : la boîte mène à {{circle}}, et un enregistrement y est en cours. Choisissez d'abord une autre cible.",
         "leadToNew": "Mener à un nouvel état",
         "addAndLeadToNew": "Ajouter et mener à un nouvel état",
         "textMissing": "Pas encore enregistré : il manque le texte.",
@@ -3654,7 +3654,7 @@
         "stillMissing": "Reste à choisir : {{what}}.",
         "choose": "Choisir…",
         "notSaved": "Pas encore enregistré",
-        "savedAtOnce": "Enregistré. Les modifications s’appliquent aussitôt.",
+        "savedAtOnce": "Enregistré. Les modifications s'appliquent aussitôt.",
         "changeKeyBoth": "Changer la touche (appui et relâchement)",
         "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma."
       },

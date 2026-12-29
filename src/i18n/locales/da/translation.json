@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Arbejdsgang",
-      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Ændringer gemmes med det samme, en ny tast og en ny tilstand først med »Tilføj«.",
+      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Ændringer gemmes med det samme, en ny boks først med »Tilføj«.",
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
       "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
@@ -3450,8 +3450,8 @@
           "release": "når tasten slippes"
         },
         "keyOnlyThese": "Kun disse taster kan trykkes her. »{{typeText}}« skriver et bogstav.",
-        "noRecordingThere": "Ikke ændret: Feltet fører til {{circle}}, og der kører ingen optagelse. Vælg først et andet mål.",
-        "recordingThere": "Ikke ændret: Feltet fører til {{circle}}, og der kører en optagelse. Vælg først et andet mål.",
+        "noRecordingThere": "Ikke ændret: Boksen fører til {{circle}}, og der kører ingen optagelse. Vælg først et andet mål.",
+        "recordingThere": "Ikke ændret: Boksen fører til {{circle}}, og der kører en optagelse. Vælg først et andet mål.",
         "leadToNew": "Før til en ny tilstand",
         "addAndLeadToNew": "Tilføj og før til en ny tilstand",
         "textMissing": "Ikke gemt endnu: teksten mangler.",
