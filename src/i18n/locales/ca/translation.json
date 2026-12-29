@@ -2986,7 +2986,7 @@
         "press": "prem {{key}}",
         "release": "deixa anar {{key}}",
         "hold": "mantén premut {{key}}",
-        "otherKey": "prem una altra tecla",
+        "otherKey": "prem qualsevol altra tecla",
         "busy": "Dibuixant el diagrama …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
           "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
           "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar."
+        },
+        "anyOther": {
+          "name": "qualsevol altra tecla",
+          "means": "Per exemple E, {{enter}} o {{left}}: tota tecla sense requadre propi aquí, també amb {{shift}}, però cap amb {{others}} ni Escape. No s'escriu.",
+          "onlyTap": "Qualsevol altra tecla només es pot tocar: el DanyWhere no sap quan es deixa anar.",
+          "onlyRecording": "Qualsevol altra tecla només funciona en un estat amb un enregistrament en curs i visible. Als altres ja no podries escriure res.",
+          "taken": "Qualsevol altra tecla ja té el seu requadre en aquest estat.",
+          "between": "Mantinguda, aquesta tecla fa aquí una cosa diferent que en tocar-la. Qualsevol altra tecla només es pot tocar."
         }
       },
       "addHere": {

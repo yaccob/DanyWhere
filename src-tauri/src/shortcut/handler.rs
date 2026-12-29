@@ -123,6 +123,16 @@ fn release_with_main_key(
     );
 }
 
+/// DanyWhere: the key of `binding`, whose press went to the coordinator, went
+/// up while nobody could hear it.
+pub(super) fn released_unheard(
+    app: &AppHandle,
+    binding: &danywhere_core::settings::ShortcutBinding,
+) {
+    let keys = &binding.current_binding;
+    hand_on_shortcut_event(app, &binding.id, keys, false, Instant::now());
+}
+
 /// [`handle_shortcut_event`] for an edge that is the person's.
 fn hand_on_shortcut_event(
     app: &AppHandle,

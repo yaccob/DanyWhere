@@ -2986,7 +2986,7 @@
         "press": "premi {{key}}",
         "release": "rilascia {{key}}",
         "hold": "tieni premuto {{key}}",
-        "otherKey": "premi un altro tasto",
+        "otherKey": "premi un qualsiasi altro tasto",
         "busy": "Disegno del diagramma …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "Non salvato: {{keys}} è già premuto in quello stato e lì non si può premere di nuovo. Prima va rilasciato.",
           "keyAlreadyHeld": "Non salvato: il tempo di pressione di {{keys}} è già scaduto in quello stato. Lì si può solo rilasciare.",
           "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato."
+        },
+        "anyOther": {
+          "name": "un qualsiasi altro tasto",
+          "means": "Per esempio E, {{enter}} o {{left}}: ogni tasto senza un riquadro proprio qui, anche con {{shift}}, ma nessuno con {{others}} e non Esc. Non viene scritto.",
+          "onlyTap": "Un qualsiasi altro tasto si può solo toccare: DanyWhere non sa quando viene rilasciato.",
+          "onlyRecording": "Un qualsiasi altro tasto funziona solo in uno stato con una registrazione in corso e visibile. Altrove non potresti più scrivere nulla.",
+          "taken": "Un qualsiasi altro tasto ha già il suo riquadro in questo stato.",
+          "between": "Tenuto premuto, qui questo tasto fa altro rispetto a quando lo tocchi. Un qualsiasi altro tasto si può solo toccare."
         }
       },
       "addHere": {

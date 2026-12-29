@@ -71,6 +71,32 @@ pub fn binding_in_state(exit_id: &str) -> String {
 /// What [`binding_in_state`] puts before an exit's id.
 const STATE_BINDING: &str = "workflow_state:";
 
+/// The binding of a key that is taken only as any other key, by a number
+/// (`registration::by_state`): a binding stands in the log, and no line there
+/// says which key a person typed.
+pub fn binding_of_other(number: u32) -> String {
+    binding_in_state(&format!("{OTHER_BINDING}{number}"))
+}
+
+const OTHER_BINDING: &str = "other:";
+
+/// Whether `binding_id` is one of [`binding_of_other`].
+pub fn is_binding_of_other(binding_id: &str) -> bool {
+    let exit = binding_id.strip_prefix(STATE_BINDING);
+    exit.is_some_and(|exit| exit.starts_with(OTHER_BINDING))
+}
+
+/// The ids of `bindings` for the log; of the keys taken only as any other key
+/// how many, since the last one taken off is the one somebody pressed.
+pub fn for_the_log(bindings: &[crate::settings::ShortcutBinding]) -> Vec<String> {
+    let ids = bindings.iter().map(|one| one.id.clone());
+    let (others, mut named): (Vec<_>, Vec<_>) = ids.partition(|id| is_binding_of_other(id));
+    if !others.is_empty() {
+        named.push(format!("{} other keys", others.len()));
+    }
+    named
+}
+
 /// Whether `binding_id` is one of [`binding_in_state`].
 pub fn is_state_binding(binding_id: &str) -> bool {
     binding_id

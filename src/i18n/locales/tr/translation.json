@@ -2986,7 +2986,7 @@
         "press": "{{key}} tuşuna bas",
         "release": "{{key}} tuşunu bırak",
         "hold": "{{key}} tuşunu basılı tut",
-        "otherKey": "başka bir tuşa bas",
+        "otherKey": "başka herhangi bir tuşa bas",
         "busy": "Şema çiziliyor …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "Kaydedilmedi: {{keys}} o durumda zaten basılı; orada bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
           "keyAlreadyHeld": "Kaydedilmedi: {{keys}} için basılı tutma süresi o durumda çoktan doldu. Orada yalnızca bırakılabilir.",
           "restWithKeyDown": "Kaydedilmedi: bekleme ancak {{keys}} bırakılınca başlar. Çıkışı önce tuşun bırakıldığı bir duruma götür."
+        },
+        "anyOther": {
+          "name": "başka herhangi bir tuş",
+          "means": "Örneğin E, {{enter}} veya {{left}}: burada kendi kutusu olmayan her tuş, {{shift}} ile de, ama {{others}} ile hiçbiri ve Escape değil. Tuş yazılmaz.",
+          "onlyTap": "Başka herhangi bir tuşa yalnızca kısaca basılabilir: DanyWhere ne zaman bırakıldığını algılamaz.",
+          "onlyRecording": "Başka herhangi bir tuş yalnızca kaydın görünür şekilde sürdüğü bir durumda çalışır. Diğerlerinde artık hiçbir şey yazamazdın.",
+          "taken": "Başka herhangi bir tuşun bu durumda zaten bir kutusu var.",
+          "between": "Bu tuş burada basılı tutulduğunda, dokunulduğundan farklı bir şey yapar. Başka herhangi bir tuşa yalnızca dokunulabilir."
         }
       },
       "addHere": {

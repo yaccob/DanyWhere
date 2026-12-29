@@ -2986,7 +2986,7 @@
         "press": "nhấn {{key}}",
         "release": "nhả {{key}}",
         "hold": "giữ {{key}}",
-        "otherKey": "nhấn phím khác",
+        "otherKey": "nhấn bất kỳ phím nào khác",
         "busy": "Đang vẽ sơ đồ …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "Chưa lưu: {{keys}} đang được nhấn sẵn trong trạng thái đó nên không thể nhấn thêm lần nữa ở đó. Trước tiên phải nhả phím ra.",
           "keyAlreadyHeld": "Chưa lưu: thời gian giữ của {{keys}} đã hết trong trạng thái đó. Ở đó chỉ còn có thể nhả phím.",
           "restWithKeyDown": "Chưa lưu: trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mà ở đó phím được nhả ra."
+        },
+        "anyOther": {
+          "name": "bất kỳ phím nào khác",
+          "means": "Ví dụ E, {{enter}} hoặc {{left}}: mọi phím không có ô riêng ở đây, kể cả với {{shift}}, nhưng không có phím nào với {{others}} và không phải Escape. Phím đó không được gõ ra.",
+          "onlyTap": "Bất kỳ phím nào khác chỉ có thể nhấn nhanh: DanyWhere không biết khi nào phím được thả.",
+          "onlyRecording": "Bất kỳ phím nào khác chỉ dùng được trong trạng thái đang ghi âm và hiển thị. Ở nơi khác bạn sẽ không gõ được gì nữa.",
+          "taken": "Bất kỳ phím nào khác đã có ô trong trạng thái này.",
+          "between": "Khi giữ, phím này làm việc khác ở đây so với khi nhấn nhanh. Bất kỳ phím nào khác chỉ có thể nhấn nhanh."
         }
       },
       "addHere": {

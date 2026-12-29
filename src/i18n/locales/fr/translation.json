@@ -2986,7 +2986,7 @@
         "press": "appuyer sur {{key}}",
         "release": "relâcher {{key}}",
         "hold": "maintenir {{key}}",
-        "otherKey": "appuyer sur une autre touche",
+        "otherKey": "appuyer sur n'importe quelle autre touche",
         "busy": "Dessin du schéma …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "Non enregistré : {{keys}} est déjà enfoncée dans cet état, impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
           "keyAlreadyHeld": "Non enregistré : la durée de maintien de {{keys}} est déjà écoulée dans cet état. Il ne reste plus qu'à relâcher la touche.",
           "restWithKeyDown": "Non enregistré : le repos ne commence qu'une fois {{keys}} relâchée. Menez d'abord la sortie à un état où elle est relâchée."
+        },
+        "anyOther": {
+          "name": "n'importe quelle autre touche",
+          "means": "Par exemple E, {{enter}} ou {{left}} : toute touche sans boîte à elle ici, aussi avec {{shift}}, mais aucune avec {{others}}, ni Échap. Elle n'est pas saisie.",
+          "onlyTap": "N'importe quelle autre touche ne peut qu'être tapée brièvement : DanyWhere ne sait pas quand elle est relâchée.",
+          "onlyRecording": "N'importe quelle autre touche ne fonctionne que dans un état où un enregistrement est en cours et visible. Ailleurs, vous ne pourriez plus rien taper.",
+          "taken": "N'importe quelle autre touche a déjà sa boîte dans cet état.",
+          "between": "Maintenue, cette touche fait ici autre chose qu'avec un appui bref. N'importe quelle autre touche ne permet qu'un appui bref."
         }
       },
       "addHere": {

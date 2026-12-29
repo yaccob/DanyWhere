@@ -111,6 +111,37 @@ for (const [file, names] of Object.entries(WAY)) {
   );
 }
 
+// A key taken as any other key is one a person types: whatever a backend says
+// of a binding, its registration, its events or its end, it says behind
+// `is_binding_of_other`; `profile_sync` says how many there are.
+{
+  const GUARD = "is_binding_of_other(";
+  const guarded: [string, string][] = [
+    ["src-tauri/src/shortcut/handy_keys.rs", "manager_thread"],
+    ["src-tauri/src/shortcut/handy_keys.rs", "register_through"],
+    ["src-tauri/src/shortcut/handy_keys.rs", "unregister_through"],
+    ["src-tauri/src/shortcut/tauri_impl.rs", "register_shortcut"],
+  ];
+  const SAYS = /(?:event: |egistered handy-keys shortcut: )/;
+  for (const [file, name] of guarded) {
+    const body = bodyOf(read(file), name);
+    const lines = [...body.matchAll(/debug!\([\s\S]*?\);/g)].filter(([line]) =>
+      SAYS.test(line),
+    );
+    assert.equal(lines.length, 1, `${file}: fn ${name} says one such line`);
+    for (const { index } of lines)
+      assert.ok(
+        body.slice(Math.max(0, index - 500), index).includes(GUARD),
+        `${file}: fn ${name} logs a binding without asking ${GUARD}…)`,
+      );
+  }
+  const sync = read("src-tauri/src/shortcut/profile_sync.rs");
+  assert.ok(
+    bodyOf(sync, "sync").includes("decide::for_the_log(&plan.register)"),
+    "a pass says of the other keys how many",
+  );
+}
+
 // The app's logger: a held line is kept, and no target takes it.
 {
   const lib = read("src-tauri/src/lib.rs");

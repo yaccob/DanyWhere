@@ -2986,7 +2986,7 @@
         "press": "stisknout {{key}}",
         "release": "pustit {{key}}",
         "hold": "podržet {{key}}",
-        "otherKey": "stisknout jinou klávesu",
+        "otherKey": "stisknout libovolnou jinou klávesu",
         "busy": "Kreslím diagram …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "Neuloženo: {{keys}} už je v tom stavu stisknutá a nejde tam stisknout znovu. Nejdřív se musí pustit.",
           "keyAlreadyHeld": "Neuloženo: doba držení {{keys}} už v tom stavu uplynula. Tam se dá už jen pustit.",
           "restWithKeyDown": "Neuloženo: klid začíná, až když se {{keys}} pustí. Veď výstup nejdřív do stavu, ve kterém se pustí."
+        },
+        "anyOther": {
+          "name": "libovolná jiná klávesa",
+          "means": "Například E, {{enter}} nebo {{left}}: každá klávesa, která tu nemá vlastní pole, i s {{shift}}, ale žádná s {{others}} a ne Escape. Nenapíše se.",
+          "onlyTap": "Libovolnou jinou klávesu lze jen krátce stisknout: DanyWhere nepozná, kdy je uvolněna.",
+          "onlyRecording": "Libovolná jiná klávesa funguje jen ve stavu, kde viditelně běží nahrávání. Jinde by se už nedalo nic psát.",
+          "taken": "Libovolná jiná klávesa už v tomto stavu své pole má.",
+          "between": "Při podržení dělá tato klávesa tady něco jiného než při klepnutí. Na libovolnou jinou klávesu lze jen klepnout."
         }
       },
       "addHere": {

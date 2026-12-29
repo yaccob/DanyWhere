@@ -1,0 +1,7 @@
+{
+  "about": "Where a box of any other key (\"keys\": \"other\") may be put: the one answer for the editor's checks (any_other_key.rs) and for the page (src/components/settings/workflow/anyOtherKey.ts). Which keys are other ones says the line other under keys in workflow-rules.json. What such a box does and where it leads is as for every key.",
+  "events": ["press"],
+  "events_says": "Its release is no event a workflow can name, so what is written is the press alone, which leads at once to where the key is up again; the editor calls that a tap.",
+  "recording": ["text", "instruction"],
+  "recording_says": "Only where a recording shows: where nothing is recorded nobody could type any more, and in a secret recording another key drops it, which the lists' own exits say."
+}

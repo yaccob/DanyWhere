@@ -16,6 +16,7 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
+import { isOther, otherWhile } from "../anyOtherKey";
 import { phaseThrough, stands } from "../boxActions";
 import { phaseOfCircle, type CirclePhase } from "../circleFacts";
 import { hasAnEnd } from "../stateExit";
@@ -46,6 +47,8 @@ const nameOf = ({ circle, down }: Place) =>
 /** Where `exit` leads from `place`; null where its key can't do that. */
 const stepTo = (exit: EditableExit, { down }: Place): Place | null => {
   const keys = exit.keys ?? "";
+  // Nobody hears any other key go up, so none is down afterwards.
+  if (exit.on === "press" && isOther(keys)) return { circle: exit.to, down };
   const others = down.filter((one) => !same(one.keys, keys));
   const own = down.find((one) => same(one.keys, keys));
   switch (exit.on) {
@@ -405,6 +408,13 @@ export const editedBy = (
   }
   const wrong = recordingWrong(exits);
   if (wrong) return wrong;
+  const phases = editingOf({ exits, names }).keys_at;
+  const misplaced = exits.some(
+    ({ keys, from }) =>
+      isOther(keys) &&
+      !otherWhile(phases.find(({ circle }) => circle === from)?.phase ?? ""),
+  );
+  if (misplaced) return "other-key-not-here:other";
   return {
     exits: editingOf({ exits, names }).exits,
     names: names.filter((name) =>

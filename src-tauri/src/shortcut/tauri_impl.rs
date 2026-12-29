@@ -139,10 +139,13 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
                 // the main thread was busy.
                 let age = hotkey_time::event_age(is_pressed);
                 let at = hotkey_time::time_of(Instant::now(), age);
-                debug!(
-                    "tauri global-shortcut event: binding={}, shortcut={}, state={:?}, heard of after {age:?}",
-                    binding_id_for_closure, shortcut_string, event.state
-                );
+                // No line says which key was typed as any other one.
+                if !danywhere_core::workflow::decide::is_binding_of_other(&binding_id_for_closure) {
+                    debug!(
+                        "tauri global-shortcut event: binding={}, shortcut={}, state={:?}, heard of after {age:?}",
+                        binding_id_for_closure, shortcut_string, event.state
+                    );
+                }
                 handle_shortcut_event(
                     app_handle,
                     &binding_id_for_closure,

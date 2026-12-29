@@ -28,6 +28,9 @@
 //!   recording whatever they do, since nobody may have heard that key go up,
 //!   as far as they are registered then without this list;
 //! - during a recording one that brings back the state it leads back to;
+//! - while a recording shows in a state with a box for any other key, every
+//!   key that writes or moves the cursor, alone and with ⇧
+//!   ([`may_be_any_other`]); with ⌃, ⌥ or ⌘ a key stays the app's in front;
 //! - in the Secure Input fallback the start shortcuts of rest during a
 //!   recording: one of them is its way out where no end key gets through
 //!   (`key_lock`).
@@ -35,9 +38,12 @@
 use std::collections::BTreeMap;
 
 use super::*;
+use crate::key_combo::rules::{carries_fn_on_macos, may_be_any_other};
+use crate::key_combo::{Key, Modifiers};
 use crate::key_sides::{recorded_string, same_press};
+use crate::workflow::decide::{binding_in_state, binding_of_other, is_binding_of_other};
 use crate::workflow::evaluator::{Evaluator, Place};
-use crate::workflow::keys::{normalized, of_kinds};
+use crate::workflow::keys::{kinds, normalized, of_kinds};
 use crate::workflow::keys_at::StatePhase;
 
 /// How a combination is registered with the keyboard library.
@@ -71,6 +77,9 @@ pub struct KeyNow {
     types: bool,
     /// Another combination on the main key of one that is down.
     on_a_key_down: bool,
+    /// Its press takes the box for any other key: a number of its own, the
+    /// same in every place, for its binding.
+    other: Option<u32>,
 }
 
 /// What a place needs registered.
@@ -150,7 +159,61 @@ impl KeysNow {
                 on_it.for_each(|name| found.put_on_a_key_down(name));
             }
         }
+        if let Some(exit) = evaluator.other_exit(place) {
+            found.put_others(evaluator, place, exit, platform);
+        }
         found
+    }
+
+    /// Every key that takes `exit`, the box for any other key at `place`, also
+    /// with the modifiers it is reported with there. They differ from each
+    /// other, so they are compared with the keys before them alone.
+    fn put_others(
+        &mut self,
+        evaluator: &Evaluator,
+        place: &Place,
+        exit: &Exit,
+        platform: KeyPlatform,
+    ) {
+        let more = evaluator.modifiers_more(place, exit);
+        let more = more.into_iter().map(of_kinds);
+        let more: Vec<Modifiers> = std::iter::once(Modifiers::empty()).chain(more).collect();
+        let named = self.keys.iter().map(|key| normalized(&key.combo));
+        let mut there: HashSet<String> = named.collect();
+        // Only on a main key the workflow names or that is down may a press be
+        // anything else: the evaluator is asked of those alone, since a
+        // recording waits for this list to begin.
+        let main = |keys: &str| keys.trim().parse::<Hotkey>().ok()?.key;
+        let names = evaluator.press_names();
+        let known = names.iter().copied();
+        let known = known.chain(place.down.iter().map(|down| down.keys.as_str()));
+        let known = known.chain(self.keys.iter().map(|key| key.combo.as_str()));
+        let asked: HashSet<Key> = known.filter_map(main).collect();
+        let several = more.len() > 1;
+        for hotkey in other_keys(platform) {
+            let asks = hotkey.key.is_some_and(|key| asked.contains(&key));
+            for more in &more {
+                let modifiers = hotkey.modifiers | *more;
+                let combo = recorded_string(
+                    Hotkey {
+                        modifiers,
+                        ..hotkey
+                    },
+                    platform,
+                );
+                if asks && !evaluator.is_other_at(place, &combo) {
+                    continue;
+                }
+                if (asks || several) && !there.insert(normalized(&combo)) {
+                    continue;
+                }
+                let key = hotkey.key.map_or(0, |key| key as u32);
+                self.keys.push(KeyNow {
+                    other: Some(key * 256 + u32::from(kinds(modifiers))),
+                    ..KeyNow::of(evaluator, exit, &combo)
+                });
+            }
+        }
     }
 
     /// During a recording that belongs to no workflow: the combinations that
@@ -170,6 +233,7 @@ impl KeysNow {
                 cuts: false,
                 types: false,
                 on_a_key_down: false,
+                other: None,
             });
         }
         for key in &rest.keys {
@@ -217,27 +281,35 @@ impl KeysNow {
     /// Those `library` takes on `platform`; `today` says of a combination
     /// whether it is registered during a recording without this list, which
     /// is all Linux gets then, and everywhere all there is of the other
-    /// combinations on a key that is down.
+    /// combinations on a key that is down. `others`: whether any other key is
+    /// taken there ([`takes_others`]).
     fn on<'a>(
         &'a self,
         platform: KeyPlatform,
         library: KeyboardImplementation,
         today: impl Fn(&str) -> bool + 'a,
+        others: bool,
     ) -> impl Iterator<Item = &'a KeyNow> + 'a {
         let limited = self.phase != StatePhase::Idle && platform == KeyPlatform::Linux;
         self.keys
             .iter()
             .filter(move |key| key.registers(platform, library))
             .filter(move |key| {
+                if key.other.is_some() {
+                    return others;
+                }
                 let freely = !limited || key.is_only_down();
                 (freely && !key.on_a_key_down) || today(&key.combo)
             })
     }
 
     fn of(&self, combo: &str) -> Option<&KeyNow> {
-        self.keys
-            .iter()
-            .find(|key| identical_press(&key.combo, combo))
+        // As it is written first: with any other key there are many.
+        let mut keys = self.keys.iter();
+        keys.find(|key| key.combo == combo).or_else(|| {
+            let mut keys = self.keys.iter();
+            keys.find(|key| identical_press(&key.combo, combo))
+        })
     }
 
     /// Whether the press of `combo` ends the recording, and whether it cuts
@@ -261,6 +333,7 @@ impl KeyNow {
             types: exit.from == REST
                 || (evaluator.ignores(exit) && evaluator.is_pressed_at_rest(combo)),
             on_a_key_down: false,
+            other: None,
         }
     }
 
@@ -274,6 +347,7 @@ impl KeyNow {
             cuts: false,
             types: false,
             on_a_key_down: false,
+            other: None,
         }
     }
 
@@ -301,6 +375,29 @@ impl KeyNow {
             None => How::AtOnce,
         }
     }
+}
+
+/// The keys that count as any other key ([`may_be_any_other`]), alone and with
+/// ⇧; on macOS those it reports with fn that way too, beside the bare ones, by
+/// which its own shortcuts, that know no fn, take them.
+fn other_keys(platform: KeyPlatform) -> impl Iterator<Item = Hotkey> {
+    let keys = Key::ALL.iter().filter(|key| may_be_any_other(**key));
+    keys.flat_map(move |key| {
+        let with_fn = platform == KeyPlatform::Macos && carries_fn_on_macos(*key);
+        let own = std::iter::once(Modifiers::empty()).chain(with_fn.then_some(Modifiers::FN));
+        let sets = own.flat_map(|own| [own, own | Modifiers::SHIFT]);
+        sets.map(|modifiers| Hotkey {
+            modifiers,
+            key: Some(*key),
+        })
+    })
+}
+
+/// Whether any other key can be taken during a recording of the workflow
+/// `made`: on Linux only where it has circles without a recording beside
+/// rest, as every end is there ([`recording_bindings_of`]).
+fn takes_others(made: &crate::workflow::Made, platform: KeyPlatform) -> bool {
+    platform != KeyPlatform::Linux || crate::workflow::states::has_states(&made.workflow)
 }
 
 /// How each of `wanted` is registered, by its id, while `now` says it; one
@@ -392,7 +489,8 @@ pub(super) fn registered(
         let mut known = known.iter();
         known.any(|one| identical_press(&one.current_binding, combo))
     };
-    for key in now.on(platform, library, today) {
+    let others = takes_others(&kept.made, platform);
+    for key in now.on(platform, library, today, others) {
         let keys = key.combo.trim().to_lowercase();
         if taken.iter().any(|other| same_press(other, &keys)) {
             log::debug!("{} is another shortcut's; left to it", key.combo);
@@ -403,11 +501,18 @@ pub(super) fn registered(
             .find(|one| identical_press(&one.current_binding, &key.combo))
             .filter(|one| !wanted.contains_key(&one.id));
         let own = || {
-            let id = format!("key:{}", normalized(&key.combo));
-            binding(crate::workflow::decide::binding_in_state(&id), &key.combo)
+            let name = normalized(&key.combo);
+            let id = match key.other {
+                Some(number) => binding_of_other(number),
+                None => binding_in_state(&format!("key:{name}")),
+            };
+            binding(id, &key.combo)
         };
         let binding = named.cloned().unwrap_or_else(own);
-        taken.push(keys);
+        // The other keys differ from each other as it is.
+        if key.other.is_none() {
+            taken.push(keys);
+        }
         wanted.insert(binding.id.clone(), binding);
     }
     wanted
@@ -434,7 +539,9 @@ fn known(
 
 /// `wanted`, the fallback's during a recording of the workflow `kept`, with
 /// the start shortcuts of rest: one is the way out where no end key gets
-/// through (`way_out` under `guards` in `workflow-rules.json`).
+/// through (`way_out` under `guards` in `workflow-rules.json`). Without the
+/// keys taken as any other key: whoever holds the keyboard for itself, such as
+/// a password field, gets every key a person types.
 pub fn with_way_out(
     mut wanted: BTreeMap<String, ShortcutBinding>,
     values: &ProfileValues,
@@ -442,6 +549,7 @@ pub fn with_way_out(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> BTreeMap<String, ShortcutBinding> {
+    wanted.retain(|id, _| !is_binding_of_other(id));
     for start in starts_of(values, kept) {
         let how = key_registration(&start.id, &start.current_binding, platform, library);
         let there =
@@ -480,7 +588,7 @@ pub fn heard(
         };
         let now = KeysNow::at(&evaluator, &place, &[], platform);
         heard.extend(
-            now.on(platform, library, today)
+            now.on(platform, library, today, takes_others(made, platform))
                 .filter_map(|key| key.exit.clone()),
         );
     }

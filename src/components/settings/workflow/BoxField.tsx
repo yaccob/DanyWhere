@@ -6,13 +6,14 @@ import {
   type LayeredSettings,
   type Scope,
 } from "@/lib/profileScope";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
-import type { ValueWords } from "@/lib/workflowDiagram/fromView";
+import { OTHER_KEY, type ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddFromBox } from "./AddFromBox";
+import { isOther, keyInWords, toNamed, toOther } from "./anyOtherKey";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { BoxSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
@@ -25,6 +26,7 @@ import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
 import { landingOf } from "./landing";
 import { LeadsTo } from "./LeadsTo";
+import { OtherKeyChoice } from "./OtherKeyChoice";
 import type { AddedExit } from "./NewCommandField";
 import { downAfter, eventsOf, keysDownAt, surelyDownAt } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
@@ -137,7 +139,14 @@ export const BoxField: React.FC<
       </div>
     );
 
-  const key = formatKeyCombination(first.keys ?? "", os, t);
+  const key = keyInWords(first.keys ?? "", os, t);
+  const other = isOther(first.keys);
+  const asOther = other ? null : toOther(editing, exits);
+  /** The box is one of another kind of key from now on: another box. */
+  const become = async (edit: WorkflowEdit, keys: string) => {
+    if (await onEdit(edit))
+      onAdded({ from: exits.map((exit) => exit.from), on: "press", key: keys });
+  };
   // Its key changes wherever it is one; at rest a letter alone could never
   // be typed again.
   const atRest = editing.exits.some(
@@ -188,9 +197,22 @@ export const BoxField: React.FC<
           })}
           pressKeys={t("settings.workflow.edit.pressKeys")}
           onAdd={async (keys) => {
+            // Going up is heard of this one, so it is tapped.
+            if (other) return become(toNamed(exits, keys), keys);
             await onEdit({ op: "rename_key", from: first.keys!, to: keys });
           }}
           onCapturingChange={onCapturing}
+        />
+      )}
+      {first.keys && (
+        <OtherKeyChoice
+          os={os}
+          chosen={other}
+          why={asOther && "why" in asOther ? asOther.why : null}
+          onChoose={() => {
+            if (asOther && "edit" in asOther)
+              void become(asOther.edit, OTHER_KEY);
+          }}
         />
       )}
       {first.on === "press" && first.from !== 0 && first.keys && (

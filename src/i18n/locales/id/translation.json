@@ -2986,7 +2986,7 @@
         "press": "tekan {{key}}",
         "release": "lepas {{key}}",
         "hold": "tahan {{key}}",
-        "otherKey": "tekan tombol lain",
+        "otherKey": "tekan tombol lain apa pun",
         "busy": "Menggambar diagram …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "Tidak disimpan: {{keys}} sudah ditekan dalam keadaan itu dan tidak bisa ditekan lagi di sana. Tombol itu harus dilepas dulu.",
           "keyAlreadyHeld": "Tidak disimpan: waktu tahan {{keys}} sudah habis dalam keadaan itu. Di sana tombol itu hanya bisa dilepas.",
           "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas."
+        },
+        "anyOther": {
+          "name": "tombol lain apa pun",
+          "means": "Misalnya E, {{enter}} atau {{left}}: setiap tombol tanpa kotak sendiri di sini, juga dengan {{shift}}, tetapi tidak dengan {{others}} dan bukan Escape. Tombol itu tidak diketik.",
+          "onlyTap": "Tombol lain apa pun hanya bisa ditekan sebentar: DanyWhere tidak tahu kapan tombol itu dilepas.",
+          "onlyRecording": "Tombol lain apa pun hanya berfungsi dalam keadaan dengan rekaman yang berjalan dan terlihat. Di tempat lain kamu tidak bisa mengetik apa pun lagi.",
+          "taken": "Tombol lain apa pun sudah punya kotaknya dalam keadaan ini.",
+          "between": "Jika ditahan, tombol ini melakukan hal lain di sini daripada saat diketuk. Tombol lain apa pun hanya bisa diketuk."
         }
       },
       "addHere": {

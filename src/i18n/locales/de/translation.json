@@ -2986,7 +2986,7 @@
         "press": "{{key}} drücken",
         "release": "{{key}} loslassen",
         "hold": "{{key}} festhalten",
-        "otherKey": "andere Taste drücken",
+        "otherKey": "irgendeine andere Taste drücken",
         "busy": "Das Diagramm wird gezeichnet …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
           "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
           "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird."
+        },
+        "anyOther": {
+          "name": "irgendeine andere Taste",
+          "means": "Zum Beispiel E, {{enter}} oder {{left}}: jede Taste, die hier keinen eigenen Kasten hat, auch mit {{shift}}, aber keine mit {{others}} und nicht Escape. Getippt wird sie dabei nicht.",
+          "onlyTap": "Irgendeine andere Taste lässt sich nur antippen: DanyWhere erfährt nicht, wann sie losgelassen wird.",
+          "onlyRecording": "Irgendeine andere Taste geht nur in einem Zustand, in dem sichtbar aufgenommen wird. Sonst könntest du dort nichts mehr tippen.",
+          "taken": "Irgendeine andere Taste hat in diesem Zustand schon ihren Kasten.",
+          "between": "Diese Taste tut hier beim Festhalten etwas anderes als beim Antippen. Irgendeine andere Taste lässt sich nur antippen."
         }
       },
       "addHere": {

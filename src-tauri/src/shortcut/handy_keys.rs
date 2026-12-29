@@ -353,11 +353,17 @@ impl HandyKeysState {
                         // DanyWhere: a tap-through key's press and tap are a key
                         // typed as such until its hold; they leave no line
                         // (`tapped_key_log`).
-                        if danywhere_core::tapped_key_log::key_event_logged(
-                            registered
-                                .tap_through
-                                .then(|| tap_through_phase(event.state)),
-                        ) {
+                        // Nor does one taken only as any other key.
+                        let other = danywhere_core::workflow::decide::is_binding_of_other(
+                            &registered.binding_id,
+                        );
+                        if !other
+                            && danywhere_core::tapped_key_log::key_event_logged(
+                                registered
+                                    .tap_through
+                                    .then(|| tap_through_phase(event.state)),
+                            )
+                        {
                             debug!(
                                 "handy-keys event: binding={}, hotkey={}, state={:?}",
                                 registered.binding_id, registered.hotkey_string, event.state
@@ -851,7 +857,10 @@ pub(crate) fn register_through(
         let held_back = tap_through.map_or_else(String::new, |hold_time| {
             format!(" (tap-through, hold time {hold_time:?})")
         });
-        debug!("Registered handy-keys shortcut: {binding_id} -> {hotkey_string}{held_back}");
+        // Of the keys taken as any other key `profile_sync` says how many.
+        if !danywhere_core::workflow::decide::is_binding_of_other(binding_id) {
+            debug!("Registered handy-keys shortcut: {binding_id} -> {hotkey_string}{held_back}");
+        }
     }
     if matches!(&answer, Err(e) if gave_up(e)) {
         let (tx, _not_waited_for) = mpsc::channel();
@@ -906,7 +915,9 @@ pub(crate) fn unregister_through(
             })))
         }
         answer => answer.map(|()| {
-            debug!("Unregistered handy-keys shortcut: {binding_id}");
+            if !danywhere_core::workflow::decide::is_binding_of_other(binding_id) {
+                debug!("Unregistered handy-keys shortcut: {binding_id}");
+            }
             Unregistered::Off
         }),
     }

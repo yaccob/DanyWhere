@@ -9,8 +9,8 @@
 //! text ([`decide`](super::decide), a stop), reached by any row of presses,
 //! releases and hold times. Only presses that come to DanyWhere on the
 //! system count (`registration::heard`), which on Linux are the keys of rest
-//! alone. "Any other key" counts for none: only a recording that doesn't show
-//! hears one. A command from outside is named beside the warning
+//! alone. "Any other key" counts where it is registered, which is while a
+//! recording shows. A command from outside is named beside the warning
 //! ([`CircleWithoutEnd::commands`]) and is no key's way; but where no key at
 //! all is heard on the computer, the commands are how it is used, and then
 //! they count as the keys do.
@@ -26,7 +26,7 @@ use super::diagram::{WorkflowDiagram, WorkflowMoves};
 use super::from_lists::Made;
 use super::kept::Kept;
 use super::keys::same_key;
-use super::model::{Exit, On, OTHER_KEY};
+use super::model::{Exit, On};
 use super::run::{next_due_with, step_with, Event, Exits, Position};
 
 /// At most this many keys down and this many moments looked at: a person has
@@ -82,11 +82,7 @@ impl<'a> WaysOut<'a> {
     /// Whether `exit` can be taken by what comes to DanyWhere here.
     fn comes(&self, exit: &Exit) -> bool {
         match exit.on {
-            On::Press => {
-                !self.commands
-                    && exit.keys.as_deref() != Some(OTHER_KEY)
-                    && self.heard.contains(&exit.id)
-            }
+            On::Press => !self.commands && self.heard.contains(&exit.id),
             On::Release | On::Time => true,
             On::Command => self.commands,
             On::Unknown(_) => false,

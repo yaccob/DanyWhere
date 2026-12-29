@@ -676,8 +676,8 @@ impl Following {
         log::debug!(
             "Shortcuts for {}: unregistering {:?}, registering {:?}",
             target.label,
-            plan.unregister.iter().map(|b| &b.id).collect::<Vec<_>>(),
-            plan.register.iter().map(|b| &b.id).collect::<Vec<_>>()
+            danywhere_core::workflow::decide::for_the_log(&plan.unregister),
+            danywhere_core::workflow::decide::for_the_log(&plan.register)
         );
         // By the rules a key pressed right after another may already mean
         // something: what stands in nobody's way is registered first.
@@ -713,6 +713,11 @@ impl Following {
         let how = |id: &String| how.get(id).copied().unwrap_or_default();
         let as_said = |binding: &ShortcutBinding| how(&binding.id);
         let report = register_all_as(backend, bindings, as_said, |binding, err| {
+            // One key fewer that counts as any other; the system keeps some, and
+            // no line says which.
+            if danywhere_core::workflow::decide::is_binding_of_other(&binding.id) {
+                return;
+            }
             log::warn!(
                 "Couldn't register {} ({}): {err}",
                 binding.id,
@@ -791,6 +796,18 @@ impl Following {
     /// DanyWhere's, without taking it off.
     pub fn lies_on(&self, hears: impl Fn(&ShortcutBinding) -> bool) -> bool {
         self.registered.values().any(hears)
+    }
+
+    /// Those registered as any other key that are among `held`, the
+    /// combinations down.
+    fn others_held(&self, held: &[String]) -> Vec<ShortcutBinding> {
+        let is_other = |id: &str| danywhere_core::workflow::decide::is_binding_of_other(id);
+        let is_held = |one: &&ShortcutBinding| {
+            let mut held = held.iter();
+            held.any(|keys| danywhere_core::key_sides::same_press(keys, &one.current_binding))
+        };
+        let others = self.registered.values().filter(|one| is_other(&one.id));
+        others.filter(is_held).cloned().collect()
     }
 
     /// DanyWhere: the next pass registers what [`Following::take_off`]
@@ -885,6 +902,30 @@ pub fn sync_now(app: &AppHandle) {
     in_order(&work, &FOLLOWING, "follow the profile", move |following| {
         pass(&app, following);
     });
+}
+
+/// macOS's Secure Input began or ended, and what handy-keys missed meanwhile it
+/// never tells: a key taken as any other key that counts as down and is read as
+/// up is let go of, so that none stays taken from the app in front.
+pub fn let_go_of_others_missed(app: &AppHandle) {
+    let work = app_work(app);
+    let app = app.clone();
+    in_order(
+        &work,
+        &FOLLOWING,
+        "let go of missed keys",
+        move |following| {
+            let held = kept_workflows(&app).standing().held;
+            let Some(keys) = app.try_state::<danywhere_core::main_key::MainKeyReleases>() else {
+                return;
+            };
+            for one in lock(following).others_held(&held) {
+                if keys.is_up(&one.current_binding) {
+                    super::handler::released_unheard(&app, &one);
+                }
+            }
+        },
+    );
 }
 
 /// Runs `pass`, without a line in the log below Warn where a key may have

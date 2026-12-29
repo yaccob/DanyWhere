@@ -1008,6 +1008,9 @@ mod workflow_action_added;
 #[path = "workflow_pressed_key_tests.rs"]
 mod workflow_pressed_key;
 
+#[path = "workflow_any_other_key_tests.rs"]
+mod workflow_any_other_key;
+
 #[path = "workflow_dead_end_tests.rs"]
 mod workflow_dead_end;
 

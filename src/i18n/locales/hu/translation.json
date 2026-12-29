@@ -2986,7 +2986,7 @@
         "press": "{{key}} lenyomása",
         "release": "{{key}} felengedése",
         "hold": "{{key}} nyomva tartása",
-        "otherKey": "másik billentyű lenyomása",
+        "otherKey": "bármely más billentyű lenyomása",
         "busy": "Az ábra rajzolása …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "Nincs mentve: a(z) {{keys}} abban az állapotban már le van nyomva, és ott nem lehet még egyszer lenyomni. Előbb fel kell engedni.",
           "keyAlreadyHeld": "Nincs mentve: a(z) {{keys}} tartási ideje abban az állapotban már letelt. Ott már csak felengedni lehet.",
           "restWithKeyDown": "Nincs mentve: a nyugalom csak akkor kezdődik, amikor a(z) {{keys}} fel van engedve. Vezesd a kimenetet előbb egy olyan állapotba, ahol felengedik."
+        },
+        "anyOther": {
+          "name": "bármely más billentyű",
+          "means": "Például E, {{enter}} vagy {{left}}: minden billentyű, amelynek itt nincs saját doboza, ezzel együtt is: {{shift}}, de ezekkel nem: {{others}}, és az Escape sem. Nem íródik be.",
+          "onlyTap": "Bármely más billentyű csak röviden nyomható le: a DanyWhere nem érzékeli, mikor engedik fel.",
+          "onlyRecording": "Bármely más billentyű csak olyan állapotban működik, amelyben láthatóan felvétel fut. Máshol már semmit sem tudnál begépelni.",
+          "taken": "Bármely más billentyűnek már van doboza ebben az állapotban.",
+          "between": "Nyomva tartva ez a billentyű itt mást csinál, mint koppintásra. Bármely más billentyűre csak koppintani lehet."
         }
       },
       "addHere": {

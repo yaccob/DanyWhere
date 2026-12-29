@@ -177,7 +177,14 @@ impl Desk {
             all.find(is_it).cloned()
         };
         match registered {
-            Some(binding) => self.edge(&binding, combo, true),
+            Some(binding) => {
+                self.edge(&binding, combo, true);
+                // Heard now, its release is reported too.
+                let mut down = self.down.iter_mut();
+                if let Some(down) = down.find(|down| down.combo == combo) {
+                    down.binding.get_or_insert(binding);
+                }
+            }
             None => self.reached.push(combo.to_string()),
         }
     }

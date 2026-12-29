@@ -4,6 +4,7 @@
 //! key as the system reports it to the key press that follows the text, on
 //! every system with every keyboard library.
 
+use super::workflow_any_other_key::{heard_as, SPOKEN_MS};
 use super::workflow_states::{
     edited, everywhere, exits, factory, known, staying, Desk, Factory, SWITCH, WORK,
 };
@@ -159,8 +160,53 @@ fn a_cancelled_dictation_presses_nothing() {
     });
 }
 
-/// A press as it is reported to the run, whatever is registered: a key
-/// without a box of its own is registered nowhere yet.
+/// His example, with the keys the app registers meanwhile (user, 2026-12-27):
+/// a recording runs, any other key is pressed; it ends, the text goes in, and
+/// then that key once. The press itself never reaches the app in front, held
+/// on or not, and once it is up the key types again.
+#[test]
+fn any_other_key_ends_the_recording_and_follows_its_text_once() {
+    let played = std::cell::Cell::new(0);
+    everywhere(|platform, library, name| {
+        if library == KeyboardImplementation::None {
+            return;
+        }
+        let settings = workflow(platform, library, OTHER_KEY);
+        for key in ["m", "return", "left", "f5", "shift+m"] {
+            let key = &*heard_as(key, platform, library);
+            let mut desk = Desk::new(&settings, platform, library).by_rules();
+            into_the_state(&mut desk);
+            for round in 1..=2 {
+                desk.tap(START);
+                desk.until(desk.now + SPOKEN_MS);
+                assert!(desk.records(), "{name}: {key}, {round}");
+                desk.did();
+                desk.press(key);
+                assert!(!desk.records(), "{name}: {key} ends it");
+                desk.comes_again(key);
+                desk.finish();
+                desk.comes_again(key);
+                desk.release(key);
+                desk.until(desk.now + 3_000);
+                assert!(!desk.records(), "{name}: {key} begins nothing");
+                assert_eq!(desk.reached(), Vec::<String>::new(), "{name}: {key}");
+                let plans = delivered(&desk, &settings, platform);
+                let once_each = vec![vec![pressed(key)]; round];
+                assert_eq!(keys(&plans), once_each, "{name}: {key}, {round}");
+                assert!(plans
+                    .iter()
+                    .all(|plan| plan.one_part().is_some_and(|part| part.keys.len() == 1)));
+            }
+            desk.tap(key);
+            assert_eq!(desk.reached(), [key], "{name}: {key} types again");
+            played.set(played.get() + 1);
+        }
+    });
+    println!("{} keys", played.get());
+    assert!(played.get() >= 25, "{}", played.get());
+}
+
+/// A press as it is reported to the run, whatever is registered.
 fn reported(desk: &mut Desk, keys: &str, is_pressed: bool) {
     let now = desk.now + 40;
     desk.until(now);
@@ -196,6 +242,7 @@ fn any_other_key_is_the_one_that_was_pressed() {
             let mut desk = Desk::new(&settings, platform, library).by_rules();
             into_the_state(&mut desk);
             desk.tap(START);
+            desk.until(desk.now + SPOKEN_MS);
             assert!(desk.records(), "{name}");
             reported(&mut desk, key, true);
             assert!(!desk.records(), "{name}: {key} ends it");
@@ -209,6 +256,7 @@ fn any_other_key_is_the_one_that_was_pressed() {
         let mut desk = Desk::new(&settings, platform, library).by_rules();
         into_the_state(&mut desk);
         desk.tap(START);
+        desk.until(desk.now + SPOKEN_MS);
         reported(&mut desk, "shift", true);
         assert!(desk.records(), "{name}: a modifier alone ends nothing");
     });
@@ -231,6 +279,7 @@ fn without_the_action_nobody_hears_which_key_it_was() {
         let mut desk = Desk::new(&settings, platform, library).by_rules();
         into_the_state(&mut desk);
         desk.tap(START);
+        desk.until(desk.now + SPOKEN_MS);
         reported(&mut desk, "m", true);
         assert_eq!(desk.shared.app().ended_with, [OTHER_KEY], "{name}");
     });

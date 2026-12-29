@@ -117,6 +117,7 @@
 //!   them ([`ExitValues::of`]), which the dictation's start and end read
 //!   through.
 
+mod any_other_key;
 mod checks;
 mod circle_now;
 pub mod commands;

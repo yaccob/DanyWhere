@@ -26,7 +26,7 @@ use log::{debug, info};
 
 use super::*;
 use crate::key_reports::{
-    Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
+    Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS, QUIET_MS,
 };
 use crate::workflow::complete::complete;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
@@ -281,6 +281,9 @@ pub(super) struct ByRules {
     now_ms: u64,
     /// How often the net caught something ([`outside`]).
     pub(super) torn: u32,
+    /// Since when any other key is listened to where the run is; none where
+    /// its state has no box for one.
+    others_from: Option<u64>,
     /// What was heard since a key that is down went down ([`late`]).
     past: Option<Arc<Past>>,
 }
@@ -309,6 +312,7 @@ impl Default for ByRules {
             clock: RunClock::default(),
             now_ms: 0,
             torn: 0,
+            others_from: None,
             past: None,
         }
     }
@@ -324,7 +328,12 @@ impl ByRules {
         }
         let mut effects = Vec::new();
         match heard {
-            Heard::Key { keys, what } => {
+            Heard::Key { keys, mut what } => {
+                if let What::Down(down) = &mut what {
+                    if self.is_held_before(&keys) {
+                        down.repeat = Repeat::HeldBefore;
+                    }
+                }
                 if let What::Down(down) = what {
                     // Also as part of another combination, which the library
                     // may not hold back.
@@ -356,7 +365,26 @@ impl ByRules {
         }
         self.way_out = false;
         self.applies(None);
+        self.listens_to_others();
         effects
+    }
+
+    /// Notes from when on any other key is listened to where the run is now.
+    fn listens_to_others(&mut self) {
+        let exit = self.ready.as_ref().map(|ready| &ready.evaluator);
+        let listens = exit.is_some_and(|evaluator| evaluator.other_exit(&self.place).is_some());
+        let since = self.others_from.unwrap_or(self.now_ms);
+        self.others_from = listens.then_some(since);
+    }
+
+    /// Whether a press of `keys`, taken as any other key, is the repeat of one
+    /// that was down before those were listened to: a key held on is repeated
+    /// within [`QUIET_MS`], and nobody has dictated anything by then.
+    fn is_held_before(&self, keys: &str) -> bool {
+        let (Some(from), Some(ready)) = (self.others_from, &self.ready) else {
+            return false;
+        };
+        self.now_ms < from + QUIET_MS && ready.evaluator.is_other_at(&self.place, keys)
     }
 
     /// When to ask again where nothing is heard before. A hold time that only

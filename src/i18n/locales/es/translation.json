@@ -2986,7 +2986,7 @@
         "press": "pulsar {{key}}",
         "release": "soltar {{key}}",
         "hold": "mantener pulsado {{key}}",
-        "otherKey": "pulsar otra tecla",
+        "otherKey": "pulsar cualquier otra tecla",
         "busy": "Dibujando el diagrama …"
       },
       "steps": {
@@ -3628,6 +3628,14 @@
           "keyStillDown": "No guardado: {{keys}} ya está pulsada en ese estado y ahí no se puede volver a pulsar. Primero hay que soltarla.",
           "keyAlreadyHeld": "No guardado: el tiempo de pulsación de {{keys}} ya se ha cumplido en ese estado. Ahí solo se puede soltar.",
           "restWithKeyDown": "No guardado: el reposo no empieza hasta que se suelta {{keys}}. Lleva primero la salida a un estado en el que se suelte."
+        },
+        "anyOther": {
+          "name": "cualquier otra tecla",
+          "means": "Por ejemplo E, {{enter}} o {{left}}: toda tecla sin recuadro propio aquí, también con {{shift}}, pero ninguna con {{others}} ni Escape. No se escribe.",
+          "onlyTap": "Cualquier otra tecla solo se puede pulsar brevemente: DanyWhere no sabe cuándo se suelta.",
+          "onlyRecording": "Cualquier otra tecla solo funciona en un estado con una grabación en curso y visible. En los demás ya no podrías escribir nada.",
+          "taken": "Cualquier otra tecla ya tiene su recuadro en este estado.",
+          "between": "Mantenida, esta tecla hace aquí algo distinto que al tocarla. Cualquier otra tecla solo se puede tocar."
         }
       },
       "addHere": {

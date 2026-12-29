@@ -2,11 +2,12 @@ import React, { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEditing } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
-import type { T } from "@/lib/workflowDiagram/fromView";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
+import type { OSType } from "@/lib/utils/keyboard";
 import { Dropdown } from "../../ui/Dropdown";
 import { Input } from "../../ui/Input";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
+import { isOther, keyInWords, otherWhile } from "./anyOtherKey";
 import { endingsOf } from "./boxActions";
 import { CIRCLE_NAME_MAX } from "./circleFacts";
 import { stateOption } from "./circleNames";
@@ -15,6 +16,7 @@ import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
 import { NewStatePart } from "./NewStatePart";
+import { OtherKeyChoice } from "./OtherKeyChoice";
 import { waysBackTo, type Filled, type StateExit } from "./stateExit";
 import { TakesFromTyping } from "./TakesFromTyping";
 
@@ -39,7 +41,7 @@ export const NewStateForm: React.FC<{
   const { t } = useTranslation();
   const nameId = useId();
   const { on, keys, back } = now;
-  const keyed = (which: string) => formatKeyCombination(which, os, t as T);
+  const keyed = (which: string) => keyInWords(which, os, t);
   const ends = effectOptions(endingsOf(editing, now.phase), now.phase, true, {
     editing,
     drawn,
@@ -54,7 +56,7 @@ export const NewStateForm: React.FC<{
     <NewStatePart
       why={
         now.down.length === 0
-          ? on === "tap" && keys
+          ? on === "tap" && keys && !isOther(keys)
             ? t(`${P}.newAfterTap`, { keys: keyed(keys) })
             : t(`${P}.newState`)
           : t(`${P}.needsRelease`, { keys: now.down.map(keyed).join(", ") })
@@ -78,16 +80,30 @@ export const NewStateForm: React.FC<{
         <>
           <FormRow
             grouped
-            label={t(`${P}.${now.phase === "idle" ? "left" : "ended"}By`, {
-              keys: keyed(back.keys),
-            })}
+            label={
+              back.keys
+                ? t(`${P}.${now.phase === "idle" ? "left" : "ended"}By`, {
+                    keys: keyed(back.keys),
+                  })
+                : t("settings.workflow.edit.noBackKeyYet")
+            }
           >
             <AddKeyButton
               captureId={(at) => `workflow_state:back:${at}`}
-              label={t("settings.workflow.edit.chooseOtherKey")}
+              label={t(
+                back.keys && !isOther(back.keys)
+                  ? "settings.workflow.edit.chooseOtherKey"
+                  : "settings.workflow.edit.chooseKey",
+              )}
               pressKeys={t("settings.workflow.edit.pressKeys")}
               onAdd={(captured) => put({ backKeys: captured })}
               onCapturingChange={onCapturing}
+            />
+            <OtherKeyChoice
+              os={os}
+              chosen={isOther(back.keys)}
+              why={otherWhile(now.phase) ? null : "onlyRecording"}
+              onChoose={() => put({ backKeys: OTHER_KEY })}
             />
           </FormRow>
           {back.keys !== keys && <TakesFromTyping keys={back.keys} os={os} />}

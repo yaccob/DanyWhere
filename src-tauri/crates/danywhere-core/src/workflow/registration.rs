@@ -731,9 +731,16 @@ pub(super) fn ends_never_heard(
             _ => same_key(start, keys),
         })
     };
+    // Any other key is none at rest: it ends nothing here either.
+    let others = made.workflow.exits.iter().filter(|exit| {
+        exit.on == On::Press
+            && exit.keys.as_deref() == Some(OTHER_KEY)
+            && matches!(made.origins.get(&exit.id), Some(super::Origin::Ends(_)))
+    });
     ends(made)
         .filter(|(exit, keys)| library_takes(keys, library) && !at_rest(exit, keys))
         .map(|(exit, keys)| (exit.id.as_str(), keys))
+        .chain(others.map(|exit| (exit.id.as_str(), OTHER_KEY)))
         .collect()
 }
 
