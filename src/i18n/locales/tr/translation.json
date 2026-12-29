@@ -3150,11 +3150,7 @@
         "key": "Tuş: {{keys}}",
         "changeKey": "Tuşu Değiştir",
         "chooseKey": "Tuş Seç",
-        "chooseOtherKey": "Başka Tuş Seç",
         "pressKeys": "Tuşlara bas …",
-        "noBackKeyYet": "Yeni durumdan beklemeye dönüş: henüz tuş seçilmedi",
-        "backKey": "Yeni durumdan beklemeye dönüş: {{keys}} ile",
-        "backDoes": "Dönüş yolunda şunu yapar",
         "event": "Olay",
         "events": {
           "press": "basma",
@@ -3172,8 +3168,6 @@
         "restIn": "beklemede",
         "circleNotDrawn": "iş akışındaki {{circle}} (şemada yok)",
         "newCircle": "yeni bir duruma",
-        "newStatePart": "Yeni durum",
-        "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersiniz.",
         "newStateName": "Ad (isteğe bağlı)",
         "whileDownAt": "tuş basılı olduğu sürece: {{circle}}",
         "pickTarget": "Şemada Seç",
@@ -3207,7 +3201,6 @@
           "begunGone": "Başladığın tuş eklenmedi: Artık burada başka bir iş akışı var.",
           "begunWent": "Başlandı, eklenmedi ve artık yok: {{what}}."
         },
-        "newCircleWaits": "Yeni durum, beklemeye dönüş yoluyla birlikte kaydedilir: önce bunun için tuşu seçin.",
         "commandsCount": "Dışarıdan komutlar ({{n}})",
         "holdForAll": "tümü için",
         "holdForAllMs": "tümü için ({{ms}} ms)",

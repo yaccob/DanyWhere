@@ -4,8 +4,7 @@
 // The page Workflow says "state" where it means a state, in every language,
 // and the word for the circle only where the shape in the picture is meant,
 // clicked, pointed at or described. A state's name stands in the case the
-// words before it ask for, and no text about the way back reads like the key
-// ⌫.
+// words before it ask for.
 import assert from "node:assert";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -74,19 +73,8 @@ const THE_SHAPE = [
   "description",
   "edit.clickHint",
   "edit.picking",
-  "edit.newStateWhy",
   "edit.circleNameShown",
   "edit.circleNameInPicture",
-];
-
-/** What says something about the way back from a new state. */
-const WAY_BACK = [
-  "backKey",
-  "noBackKeyYet",
-  "chooseOtherKey",
-  "newStateWhy",
-  "newCircleWaits",
-  "backDoes",
 ];
 
 for (const { locale, tree } of locales) {
@@ -97,16 +85,6 @@ for (const { locale, tree } of locales) {
       THE_SHAPE.includes(path),
       `${locale} ${path}: ${text}`,
     );
-  // The key ⌫ by this language's name for it, and by its usual one.
-  const names = [valueAt(tree, "keyNames.backspace"), "Backspace", "⌫"];
-  for (const key of WAY_BACK) {
-    const text = valueAt(workflow, `edit.${key}`).toLowerCase();
-    for (const name of names)
-      assert.ok(
-        !text.includes(name.toLowerCase()),
-        `${locale} edit.${key} reads like the key ${name}: ${text}`,
-      );
-  }
 }
 
 /** The state's names after "leads to", "from" and "in", where a language

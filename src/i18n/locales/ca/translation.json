@@ -3150,11 +3150,7 @@
         "key": "Tecla: {{keys}}",
         "changeKey": "Canvia la tecla",
         "chooseKey": "Tria la tecla",
-        "chooseOtherKey": "Tria una altra tecla",
         "pressKeys": "Prem les tecles …",
-        "noBackKeyYet": "De l'estat nou de tornada al repòs: encara cap tecla triada",
-        "backKey": "De l'estat nou de tornada al repòs: amb {{keys}}",
-        "backDoes": "En tornar, fa",
         "event": "Esdeveniment",
         "events": {
           "press": "premut",
@@ -3172,8 +3168,6 @@
         "restIn": "repòs",
         "circleNotDrawn": "{{circle}} del flux de treball (no és al diagrama)",
         "newCircle": "a un estat nou",
-        "newStatePart": "L'estat nou",
-        "newStateWhy": "Cada estat necessita un camí de tornada al repòs. Les altres sortides les afegeixes després al diagrama, al cercle de l'estat nou.",
         "newStateName": "Nom (opcional)",
         "whileDownAt": "mentre la tecla està premuda: {{circle}}",
         "pickTarget": "Tria al diagrama",
@@ -3207,7 +3201,6 @@
           "begunGone": "La tecla que havies començat no s'ha afegit: ara hi ha un altre flux de treball.",
           "begunWent": "Començat, no afegit i ara perdut: {{what}}."
         },
-        "newCircleWaits": "L'estat nou només es desa amb el seu camí de tornada al repòs: tria'n primer la tecla.",
         "commandsCount": "Ordres externes ({{n}})",
         "holdForAll": "per a tots",
         "holdForAllMs": "per a tots ({{ms}} ms)",

@@ -3150,11 +3150,7 @@
         "key": "Touche : {{keys}}",
         "changeKey": "Changer la touche",
         "chooseKey": "Choisir la touche",
-        "chooseOtherKey": "Choisir une autre touche",
         "pressKeys": "Appuyez sur les touches …",
-        "noBackKeyYet": "Du nouvel état vers le repos : aucune touche choisie pour l'instant",
-        "backKey": "Du nouvel état vers le repos : avec {{keys}}",
-        "backDoes": "Au retour, il fait",
         "event": "Événement",
         "events": {
           "press": "appui",
@@ -3172,8 +3168,6 @@
         "restIn": "l'état de repos",
         "circleNotDrawn": "{{circle}} du flux de travail (absent du schéma)",
         "newCircle": "un nouvel état",
-        "newStatePart": "Le nouvel état",
-        "newStateWhy": "Chaque état a besoin d'un chemin de retour au repos. Vous ajoutez ensuite les autres sorties dans le schéma, au cercle du nouvel état.",
         "newStateName": "Nom (facultatif)",
         "whileDownAt": "tant que la touche est enfoncée : {{circle}}",
         "pickTarget": "Choisir dans le schéma",
@@ -3207,7 +3201,6 @@
           "begunGone": "La touche commencée n'a pas été ajoutée : un autre flux de travail se trouve ici maintenant.",
           "begunWent": "Commencé, pas ajouté et maintenant perdu : {{what}}."
         },
-        "newCircleWaits": "Le nouvel état n'est enregistré qu'avec son chemin de retour au repos : choisissez d'abord la touche pour cela.",
         "commandsCount": "Commandes venues de l'extérieur ({{n}})",
         "holdForAll": "pour toutes",
         "holdForAllMs": "pour toutes ({{ms}} ms)",

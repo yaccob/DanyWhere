@@ -3150,11 +3150,7 @@
         "key": "Tecla: {{keys}}",
         "changeKey": "Alterar tecla",
         "chooseKey": "Escolher tecla",
-        "chooseOtherKey": "Escolher outra tecla",
         "pressKeys": "Pressione as teclas …",
-        "noBackKeyYet": "Do novo estado de volta ao repouso: nenhuma tecla escolhida ainda",
-        "backKey": "Do novo estado de volta ao repouso: com {{keys}}",
-        "backDoes": "Na volta, faz",
         "event": "Evento",
         "events": {
           "press": "pressionar",
@@ -3172,8 +3168,6 @@
         "restIn": "no repouso",
         "circleNotDrawn": "{{circle}} do fluxo de trabalho (não está no diagrama)",
         "newCircle": "a um novo estado",
-        "newStatePart": "O novo estado",
-        "newStateWhy": "Todo estado precisa de um caminho de volta ao repouso. As outras saídas você adiciona depois no diagrama, no círculo do novo estado.",
         "newStateName": "Nome (opcional)",
         "whileDownAt": "enquanto a tecla está pressionada: {{circle}}",
         "pickTarget": "Escolher no diagrama",
@@ -3207,7 +3201,6 @@
           "begunGone": "A tecla que você tinha começado não foi adicionada: agora há outro fluxo de trabalho aqui.",
           "begunWent": "Começado, não adicionado e agora perdido: {{what}}."
         },
-        "newCircleWaits": "O novo estado só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla para isso.",
         "commandsCount": "Comandos de fora ({{n}})",
         "holdForAll": "para todos",
         "holdForAllMs": "para todos ({{ms}} ms)",

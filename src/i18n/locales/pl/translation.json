@@ -3150,11 +3150,7 @@
         "key": "Klawisz: {{keys}}",
         "changeKey": "Zmień klawisz",
         "chooseKey": "Wybierz klawisz",
-        "chooseOtherKey": "Wybierz inny klawisz",
         "pressKeys": "Naciśnij klawisze …",
-        "noBackKeyYet": "Z nowego stanu z powrotem do spoczynku: nie wybrano jeszcze klawisza",
-        "backKey": "Z nowego stanu z powrotem do spoczynku: klawiszem {{keys}}",
-        "backDoes": "W drodze powrotnej robi",
         "event": "Zdarzenie",
         "events": {
           "press": "naciśnięcie",
@@ -3172,8 +3168,6 @@
         "restIn": "spoczynku",
         "circleNotDrawn": "{{circle}} przepływu pracy (nie ma go na diagramie)",
         "newCircle": "nowego stanu",
-        "newStatePart": "Nowy stan",
-        "newStateWhy": "Każdy stan potrzebuje drogi powrotnej do spoczynku. Następne wyjścia dodasz potem na diagramie, przy kole nowego stanu.",
         "newStateName": "Nazwa (opcjonalna)",
         "whileDownAt": "dopóki klawisz jest wciśnięty: {{circle}}",
         "pickTarget": "Wybierz na diagramie",
@@ -3207,7 +3201,6 @@
           "begunGone": "Rozpoczęty klawisz nie został dodany: jest tu teraz inny przepływ pracy.",
           "begunWent": "Rozpoczęte, niedodane i teraz utracone: {{what}}."
         },
-        "newCircleWaits": "Nowy stan zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz do niej klawisz.",
         "commandsCount": "Polecenia z zewnątrz ({{n}})",
         "holdForAll": "dla wszystkich",
         "holdForAllMs": "dla wszystkich ({{ms}} ms)",

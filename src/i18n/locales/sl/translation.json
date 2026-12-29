@@ -3150,11 +3150,7 @@
         "key": "Tipka: {{keys}}",
         "changeKey": "Spremeni tipko",
         "chooseKey": "Izberi tipko",
-        "chooseOtherKey": "Izberi drugo tipko",
         "pressKeys": "Pritisni tipke …",
-        "noBackKeyYet": "Iz novega stanja nazaj v mirovanje: tipka še ni izbrana",
-        "backKey": "Iz novega stanja nazaj v mirovanje: s tipko {{keys}}",
-        "backDoes": "Na poti nazaj izvede",
         "event": "Dogodek",
         "events": {
           "press": "pritisk",
@@ -3172,8 +3168,6 @@
         "restIn": "mirovanju",
         "circleNotDrawn": "{{circle}} poteka dela (ni na sliki)",
         "newCircle": "novo stanje",
-        "newStatePart": "Novo stanje",
-        "newStateWhy": "Vsako stanje potrebuje pot nazaj v mirovanje. Druge izhode dodaš potem v diagramu, pri krogu novega stanja.",
         "newStateName": "Ime (neobvezno)",
         "whileDownAt": "dokler je tipka pritisnjena: {{circle}}",
         "pickTarget": "Izberi na sliki",
@@ -3207,7 +3201,6 @@
           "begunGone": "Začeta tipka ni bila dodana: tukaj je zdaj drug potek dela.",
           "begunWent": "Začeto, ni bilo dodano in je zdaj izginilo: {{what}}."
         },
-        "newCircleWaits": "Novo stanje se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko zanjo.",
         "commandsCount": "Ukazi od zunaj ({{n}})",
         "holdForAll": "za vse",
         "holdForAllMs": "za vse ({{ms}} ms)",
