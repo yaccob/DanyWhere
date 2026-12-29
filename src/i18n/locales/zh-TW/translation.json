@@ -3262,7 +3262,9 @@
         "postProcessPlace": "後處理只進行一次，緊接在文字辨識之後。",
         "postProcessNever": "此設定檔從不進行後處理。請先為它開啟後處理。",
         "postProcessNeverInDefaults": "基本設定中的後處理已關閉。請先開啟。",
-        "deliveryNotCarriedOut": "未儲存：其中一個鍵無法在文字之後按下。要寫字母，請用「{{typeText}}」。",
+        "keyNotPressed": "未儲存：DanyWhere 無法按下文字之後的某個按鍵。請選擇其他按鍵。",
+        "keyWithoutInsert": "未儲存：只有插入文字後才會按下按鍵。請在它前面加上「{{insert}}」。",
+        "twoDeliveries": "未儲存：文字只會去一個地方，插入或進入剪貼簿。請移除其中一個。",
         "endStepsDiffer": "這個結束也從其他狀態出發，錄音結束時對它們都執行同一組動作。請把它們改成一樣。"
       },
       "keyOfWorkflow": "工作流程中的一個按鍵已在使用此快速鍵",

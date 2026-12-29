@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Efterbearbetning sker en gång, direkt efter att texten känts igen.",
         "postProcessNever": "Den här profilen efterbearbetar aldrig. Slå först på efterbearbetning för den.",
         "postProcessNeverInDefaults": "Efterbearbetning är avstängd i grundinställningarna. Slå först på den.",
-        "deliveryNotCarriedOut": "Inte sparat: en av tangenterna kan inte tryckas efter texten. ”{{typeText}}” skriver en bokstav.",
+        "keyNotPressed": "Inte sparat: DanyWhere kan inte trycka på en av tangenterna efter texten. Välj en annan.",
+        "keyWithoutInsert": "Inte sparat: En tangent trycks bara när texten är infogad. Lägg till ”{{insert}}” före den.",
+        "twoDeliveries": "Inte sparat: Texten går bara till ett ställe, infogad eller till urklipp. Ta bort en av dem.",
         "endStepsDiffer": "Det här slutet går även ut från andra tillstånd, och inspelningens slut utför samma åtgärder för alla. Ändra dem likadant."
       },
       "keyOfWorkflow": "En tangent i arbetsflödet använder redan det här kortkommandot",

@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Az utófeldolgozás egyszer jön, közvetlenül a szöveg felismerése után.",
         "postProcessNever": "Ez a profil soha nem végez utófeldolgozást. Először kapcsold be számára az utófeldolgozást.",
         "postProcessNeverInDefaults": "Az utófeldolgozás ki van kapcsolva az alapbeállításokban. Először kapcsold be.",
-        "deliveryNotCarriedOut": "Nincs mentve: az egyik billentyű nem nyomható meg a szöveg után. Betűt ez ír: „{{typeText}}”.",
+        "keyNotPressed": "Nincs mentve: A DanyWhere nem tudja lenyomni a szöveg után következő egyik billentyűt. Válassz másikat.",
+        "keyWithoutInsert": "Nincs mentve: Egy billentyűt csak akkor nyom le, ha a szöveg már be van szúrva. Add hozzá elé ezt: „{{insert}}”.",
+        "twoDeliveries": "Nincs mentve: A szöveg csak egy helyre kerül, beszúrva vagy a vágólapra. Vedd el az egyiket.",
         "endStepsDiffer": "Ez a befejezés más állapotokból is indul, és a felvétel vége mindegyiknél ugyanazokat a műveleteket hajtja végre. Módosítsd őket egyformán."
       },
       "keyOfWorkflow": "A munkafolyamat egyik billentyűje már használja ezt a billentyűparancsot",

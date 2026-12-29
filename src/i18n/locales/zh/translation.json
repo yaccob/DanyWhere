@@ -3262,7 +3262,9 @@
         "postProcessPlace": "后处理只进行一次，紧接在文本识别之后。",
         "postProcessNever": "此配置文件从不进行后处理。请先为它开启后处理。",
         "postProcessNeverInDefaults": "基本设置中的后处理已关闭。请先开启。",
-        "deliveryNotCarriedOut": "未保存：其中一个键无法在文本之后按下。要写字母，请用“{{typeText}}”。",
+        "keyNotPressed": "未保存：DanyWhere 无法按下文本之后的某个按键。请选择其他按键。",
+        "keyWithoutInsert": "未保存：只有插入文本后才会按下按键。请在它前面添加“{{insert}}”。",
+        "twoDeliveries": "未保存：文本只会去一个地方，插入或进入剪贴板。请去掉其中一个。",
         "endStepsDiffer": "这个结束也从其他状态出发，录音结束时对它们都执行同一组操作。请把它们改成一样。"
       },
       "keyOfWorkflow": "工作流中的一个按键已在使用此快捷键",

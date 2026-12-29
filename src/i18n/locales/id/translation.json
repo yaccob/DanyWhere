@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Pascaproses terjadi sekali, tepat setelah teks dikenali.",
         "postProcessNever": "Profil ini tidak pernah melakukan pascaproses. Aktifkan dulu pascaproses untuknya.",
         "postProcessNeverInDefaults": "Pascaproses dimatikan di pengaturan dasar. Aktifkan dulu.",
-        "deliveryNotCarriedOut": "Tidak disimpan: salah satu tombol tidak bisa ditekan setelah teks. “{{typeText}}” menulis huruf.",
+        "keyNotPressed": "Tidak tersimpan: DanyWhere tidak bisa menekan salah satu tombol setelah teks. Pilih yang lain.",
+        "keyWithoutInsert": "Tidak tersimpan: tombol hanya ditekan setelah teks disisipkan. Tambahkan “{{insert}}” sebelumnya.",
+        "twoDeliveries": "Tidak tersimpan: teks hanya menuju satu tempat, disisipkan atau ke papan klip. Hapus salah satunya.",
         "endStepsDiffer": "Akhir ini juga keluar dari keadaan lain, dan akhir rekaman menjalankan tindakan yang sama untuk semuanya. Ubah semuanya dengan cara yang sama."
       },
       "keyOfWorkflow": "Sebuah tombol alur kerja sudah memakai pintasan ini",

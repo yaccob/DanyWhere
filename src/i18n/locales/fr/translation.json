@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Le post-traitement intervient une fois, juste après la reconnaissance du texte.",
         "postProcessNever": "Ce profil ne fait jamais de post-traitement. Activez d'abord le post-traitement pour lui.",
         "postProcessNeverInDefaults": "Le post-traitement est désactivé dans les paramètres de base. Activez-le d'abord.",
-        "deliveryNotCarriedOut": "Non enregistré : une des touches ne peut pas être pressée après le texte. « {{typeText}} » écrit une lettre.",
+        "keyNotPressed": "Non enregistré : DanyWhere ne peut pas appuyer sur l'une des touches qui suivent le texte. Choisissez-en une autre.",
+        "keyWithoutInsert": "Non enregistré : une touche n'est pressée qu'une fois le texte inséré. Ajoutez « {{insert}} » avant.",
+        "twoDeliveries": "Non enregistré : le texte ne va qu'à un seul endroit, inséré ou dans le presse-papiers. Retirez l'un des deux.",
         "endStepsDiffer": "Cette fin part aussi d'autres états, et la fin de l'enregistrement exécute les mêmes actions pour toutes. Modifiez-les de la même façon."
       },
       "keyOfWorkflow": "Une touche du flux de travail utilise déjà ce raccourci",

@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Przetwarzanie końcowe następuje raz, zaraz po rozpoznaniu tekstu.",
         "postProcessNever": "Ten profil nigdy nie przetwarza końcowo. Najpierw włącz dla niego przetwarzanie końcowe.",
         "postProcessNeverInDefaults": "Przetwarzanie końcowe jest wyłączone w ustawieniach podstawowych. Najpierw je włącz.",
-        "deliveryNotCarriedOut": "Nie zapisano: jednego z klawiszy nie da się nacisnąć po tekście. Literę pisze „{{typeText}}”.",
+        "keyNotPressed": "Nie zapisano: DanyWhere nie może nacisnąć jednego z klawiszy po tekście. Wybierz inny.",
+        "keyWithoutInsert": "Nie zapisano: Klawisz jest naciskany tylko wtedy, gdy tekst jest wstawiony. Dodaj przed nim „{{insert}}”.",
+        "twoDeliveries": "Nie zapisano: Tekst trafia tylko w jedno miejsce, wstawiony albo do schowka. Usuń jedno z nich.",
         "endStepsDiffer": "To zakończenie wychodzi też z innych stanów, a koniec nagrania wykonuje dla wszystkich te same akcje. Zmień je tak samo."
       },
       "keyOfWorkflow": "Klawisz przepływu pracy już używa tego skrótu",
