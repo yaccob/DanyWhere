@@ -490,7 +490,7 @@ describe("a box is one entry", () => {
   test("the page's head says when what is stored, and a key says what other apps no longer get", async () => {
     await show(PLAN);
     expect(document.body.textContent).toContain(
-      "Changes are saved at once, a new key and a new state only with “Add”.",
+      "Changes are saved at once, a new box only with “Add”.",
     );
     await openBox("press Space");
     expect(field().getByTestId("workflow-takes-letter").textContent).toBe(
