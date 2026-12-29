@@ -4,7 +4,10 @@
 // a value that doesn't read keeps its default and is named.
 // Run with: bun src/lib/workflowDiagram/colours.test.ts
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import ELK from "elkjs/lib/elk.bundled.js";
+import { contrast } from "./caps";
 import { draw, DARK, LIGHT, type Palette } from "./draw";
 import {
   COLOURS_FILE,
@@ -200,6 +203,25 @@ for (const c of ["#C0FFEE", "#FACADE", "#FFFFF0", "#909090", "#101010"])
 assert.ok(drawn.svg.includes(`stroke="#222222"`));
 for (const c of [LIGHT.circleFill, LIGHT.boxFill, LIGHT.capDown])
   assert.ok(!drawn.svg.includes(`"${c}"`), c);
+
+// The place of a missing end has the app's error colour, and its words read
+// on the picture's ground (WCAG's 4.5).
+const theme = readFileSync(
+  join(import.meta.dir, "../../styles/theme.css"),
+  "utf8",
+);
+for (const [look, palette] of [
+  ["light", LIGHT],
+  ["dark", DARK],
+] as const) {
+  const [, error] = theme.match(
+    new RegExp(`--${look}-color-error: (#[0-9a-f]{6});`),
+  )!;
+  assert.equal(palette.missing.toLowerCase(), error, `${look}: theme.css's`);
+  const ground = palette.background.replace("white", "#ffffff");
+  const reads = contrast(palette.missing, ground);
+  assert.ok(reads >= 4.5, `${look}: ${reads.toFixed(1)} reads`);
+}
 
 console.log("workflow colours from workflow-colors.json: ok");
 process.exit(0);
