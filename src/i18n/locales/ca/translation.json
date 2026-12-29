@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Assenyala un estat i apareix un «+»: hi afegeix una tecla i el que fa."
+        "hint": "Assenyala un estat i apareix un «+»: hi afegeix un requadre."
       },
       "keys": {
         "title": "Tecles en aquest estat",

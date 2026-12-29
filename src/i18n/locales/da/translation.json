@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en tast der og hvad den gør."
+        "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en boks der."
       },
       "keys": {
         "title": "Taster i denne tilstand",
