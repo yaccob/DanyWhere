@@ -254,7 +254,9 @@ describe("an action that doesn't fit where the box leads", () => {
     ).toBeTruthy();
     expect(rawTextIn()).toEqual([]);
     await press(
-      said().getByRole("button", { name: "Add and Lead to a New State" }),
+      said().getByRole("button", {
+        name: /^Add and Lead to a New State; This Goes with It: state 2/,
+      }),
     );
     await settle();
     expect(edits().length).toBe(1);
@@ -298,7 +300,7 @@ describe("an action that doesn't fit where the box leads", () => {
     ).toBeTruthy();
     expect(
       said().getByRole("button", {
-        name: "Hinzufügen und zu einem neuen Zustand führen",
+        name: /^Hinzufügen und zu einem neuen Zustand führen; dabei verschwindet: Zustand 2/,
       }),
     ).toBeTruthy();
     expect(rawTextIn()).toEqual([]);

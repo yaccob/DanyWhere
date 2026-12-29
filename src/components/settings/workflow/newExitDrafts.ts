@@ -132,6 +132,11 @@ export const isIdle = (
 ): boolean => circles.every((one) => phaseOfCircle(editing, one) === "idle");
 
 /** Whether anything in `form` is chosen otherwise than in `fresh`, as it
- * opens. */
-export const hasBegun = <T extends object>(form: T, fresh: T): boolean =>
-  (Object.keys(fresh) as (keyof T)[]).some((key) => form[key] !== fresh[key]);
+ * opens; actions added and all taken away again are none. */
+export const hasBegun = <T extends object>(form: T, fresh: T): boolean => {
+  const chosen = (value: unknown) =>
+    Array.isArray(value) && value.length === 0 ? null : value;
+  return (Object.keys(fresh) as (keyof T)[]).some(
+    (key) => chosen(form[key]) !== chosen(fresh[key]),
+  );
+};

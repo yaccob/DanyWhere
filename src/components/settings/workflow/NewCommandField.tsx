@@ -1,19 +1,11 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
-import { AddKeyButton } from "../end-keys/AddKeyButton";
 import type { FieldProps } from "./BoxField";
-import {
-  effectsOfCommand,
-  endingsOf,
-  like,
-  once,
-  phaseThrough,
-} from "./boxActions";
+import { effectsOfCommand, like, once } from "./boxActions";
 import { canBeLedTo, leadsTo, phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
 import { effectOptions } from "./effectWords";
@@ -22,10 +14,8 @@ import { FormFoot } from "./FormFoot";
 import { FormRow } from "./FormRow";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { LeadsTo } from "./LeadsTo";
-import { NewStatePart } from "./NewStatePart";
-import { NEW, tapping } from "./stateExit";
+import { NEW } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
-import { TakesFromTyping } from "./TakesFromTyping";
 import {
   COMMANDS,
   commandAsTyped,
@@ -38,8 +28,6 @@ interface NewCommand {
   command: string;
   to: string;
   does: string;
-  backKeys: string;
-  backDoes: string;
 }
 
 /** An exit just added, by which its box is found in the next picture. */
@@ -60,7 +48,7 @@ export type NewExitProps = FieldProps & {
 
 /**
  * DanyWhere: a new exit by a command from outside, to a state there is or a
- * new one with its way back, doing what an exit of that state can. What is
+ * new, empty one, doing what an exit of that state can. What is
  * chosen and not added goes with the field (`newExitDrafts.ts`).
  */
 export const NewCommandField: React.FC<NewExitProps> = ({
@@ -72,7 +60,6 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   picking,
   onPicking,
   onTarget,
-  onCapturing,
   onClose,
   onAdded,
 }) => {
@@ -102,20 +89,13 @@ export const NewCommandField: React.FC<NewExitProps> = ({
       COMMANDS[0],
     to: String(model ? leadsTo(editing, model) : 0),
     does: effects[0].id,
-    backKeys: "",
-    backDoes: "",
   };
   const [form, setForm] = useNewExitDraft<NewCommand>(
     "command",
     fresh,
-    (form) =>
-      // The way back shows only with a new state.
-      hasBegun(
-        form.to === NEW ? form : { ...form, backKeys: "", backDoes: "" },
-        fresh,
-      ),
+    (form) => hasBegun(form, fresh),
   );
-  const { command, to, backKeys } = form;
+  const { command, to } = form;
   const put = (part: Partial<NewCommand>) =>
     setForm((now) => ({ ...now, ...part }));
 
@@ -132,10 +112,6 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   });
 
   const does = effects.find((one) => one.id === form.does) ?? effects[0];
-  const phase = phaseThrough(does.steps, runs);
-  const endings = endingsOf(editing, phase);
-  const backDoes =
-    endings.find((end) => end.id === form.backDoes) ?? endings[0] ?? null;
   const told = { editing, drawn, os, t, prompts };
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = () => {
@@ -153,19 +129,12 @@ export const NewCommandField: React.FC<NewExitProps> = ({
       steps: does.steps,
       like: does.like,
     }));
-    if (to === NEW)
-      edits.push(
-        ...tapping([{ new: 0 }], backKeys, { new: 1 }, { circle: 0 }, backDoes),
-      );
     if (!(await onEdit(several(edits)))) return;
     onAdded({ from, on: "command", key: command });
     over();
   };
 
-  const waits =
-    to === NEW && !backKeys ? t("settings.workflow.edit.newCircleWaits") : null;
   const doing = effectOptions(effects, runs, false, told);
-  const ends = effectOptions(endings, phase, false, told);
 
   return (
     <div className="space-y-2" data-testid="workflow-add-command">
@@ -201,56 +170,8 @@ export const NewCommandField: React.FC<NewExitProps> = ({
         onSelect={(value) => put({ to: value })}
         onPick={() => onPicking(true)}
       />
-      {to === NEW && (
-        <NewStatePart why={t("settings.workflow.edit.newStateWhy")}>
-          <FormRow
-            grouped
-            label={
-              backKeys
-                ? t("settings.workflow.edit.backKey", {
-                    keys: formatKeyCombination(backKeys, os, t),
-                  })
-                : t("settings.workflow.edit.noBackKeyYet")
-            }
-          >
-            <AddKeyButton
-              captureId={(now) => `workflow_state:back:${now}`}
-              label={t(
-                backKeys
-                  ? "settings.workflow.edit.chooseOtherKey"
-                  : "settings.workflow.edit.chooseKey",
-              )}
-              pressKeys={t("settings.workflow.edit.pressKeys")}
-              onAdd={(captured) => put({ backKeys: captured })}
-              onCapturingChange={onCapturing}
-            />
-          </FormRow>
-          <TakesFromTyping keys={backKeys} os={os} />
-          {backDoes && (
-            <FormRow label={t("settings.workflow.edit.backDoes")}>
-              <Dropdown
-                ariaLabel={t("settings.workflow.edit.backDoes")}
-                compact
-                options={ends}
-                menuClassName={menuFor(ends)}
-                selectedValue={backDoes.id}
-                onSelect={(value) => put({ backDoes: value })}
-              />
-            </FormRow>
-          )}
-        </NewStatePart>
-      )}
-      <FormFoot
-        reason={waits}
-        says={
-          waits !== null && (
-            <p className="text-ink-2" role="status">
-              {waits}
-            </p>
-          )
-        }
-      >
-        <Button size="sm" disabled={waits !== null} onClick={() => void add()}>
+      <FormFoot reason={null} says={null}>
+        <Button size="sm" onClick={() => void add()}>
           {t("settings.workflow.edit.addConfirm")}
         </Button>
         <Button variant="secondary" size="sm" onClick={over}>

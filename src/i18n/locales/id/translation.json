@@ -3226,7 +3226,9 @@
         "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak sampai ke aplikasi lain.",
         "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
         "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
-        "leadToFree": "Arahkan ke {{circle}}"
+        "leadToFree": "Arahkan ke {{circle}}",
+        "leadAndGoes": "{{lead}}; ini ikut hilang: {{what}}",
+        "notLedYet": "Belum diubah: Setelah itu tidak ada tombol yang menuju ke sebagian alur kerja."
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
@@ -3387,7 +3389,6 @@
         "needsNone": "Di {{circle}}, tujuan tombol ini sekarang, rekaman sedang berjalan.",
         "replaces": "Menggantikan: {{what}}.",
         "movesToo": "Ikut berubah: {{what}}.",
-        "goesWithIt": "Ini akan ikut hilang: {{what}}.",
         "cannot": {
           "startsHere": "Kotak ini baru memulai rekaman. Apa jadinya rekaman itu ditentukan kotak-kotak sesudahnya.",
           "goesOnSpoken": "Di sini rekaman berlanjut dengan instruksi lisan Anda. Apa jadinya teks itu ditentukan kotak yang mengakhirinya.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Arahkan ke Status Baru",
         "addAndLeadToNew": "Tambahkan dan Arahkan ke Status Baru",
         "textMissing": "Belum tersimpan: teksnya belum ada.",
-        "keyMissing": "Belum tersimpan: tombolnya belum ada."
+        "keyMissing": "Belum tersimpan: tombolnya belum ada.",
+        "removeAndLeadToNew": "Hapus dan Arahkan ke Status Baru",
+        "removeWithAndLeadToNew": "Hapus bersama {{what}} dan Arahkan ke Status Baru",
+        "removeAndLeadTo": "Hapus {{what}} dan Arahkan ke {{circle}}"
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3697,7 +3701,8 @@
         "inProfiles": {
           "title": "Ubah juga di profil ini?",
           "ask": "Profil ini punya alur kerja sendiri, tetapi juga mendapat tombol baru:"
-        }
+        },
+        "shared": "Tombol lain ({{n}}) juga menuju {{circle}}. Di sana tombol baru mendapat lepasnya sendiri."
       }
     }
   },

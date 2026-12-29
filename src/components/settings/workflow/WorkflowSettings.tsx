@@ -370,7 +370,9 @@ export const WorkflowSettings: React.FC = () => {
   const dismiss = () => {
     close();
   };
-  const open = (next: Chosen, from: HTMLElement | null) => {
+  /** `stillSays`: the field opens by the change just made, and what the page
+   * says of that stays. */
+  const open = (next: Chosen, from: HTMLElement | null, stillSays = false) => {
     const stays = isSame(next, openAt);
     if (!stays) keepBegun.current();
     const kept = stays ? null : begunAt.takeUp(next);
@@ -384,7 +386,7 @@ export const WorkflowSettings: React.FC = () => {
     else if (!stays) newOpening();
     setPicking(false);
     setOpened(kept?.opened ?? CLOSED);
-    quiet();
+    if (!stillSays) quiet();
     setChosen(next);
   };
   /** Opens the field at a circle to add an exit there; `inSight`: it was
@@ -715,7 +717,7 @@ export const WorkflowSettings: React.FC = () => {
             if (!isStill()) return;
             // What is missing now is said at the state the box was in.
             const at = circleNumbered(drawn!, box.from);
-            if (at) open({ kind: "circle", id: at.id }, picture.current);
+            if (at) open({ kind: "circle", id: at.id }, picture.current, true);
             else close();
           }}
           onUndo={undoable ? () => void undo() : null}
@@ -947,6 +949,7 @@ export const WorkflowSettings: React.FC = () => {
                   : null
               }
               onChoose={clickable ? open : undefined}
+              onAdd={(at) => openToAdd(at, false)}
               onFocused={setFocused}
             />
           )}

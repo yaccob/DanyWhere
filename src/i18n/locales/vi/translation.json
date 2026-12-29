@@ -3226,7 +3226,9 @@
         "takesFromTyping": "Khi trạng thái này có hiệu lực, “{{keys}}” không đến được các ứng dụng khác.",
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
-        "leadToFree": "Dẫn đến {{circle}}"
+        "leadToFree": "Dẫn đến {{circle}}",
+        "leadAndGoes": "{{lead}}; đồng thời mất đi: {{what}}",
+        "notLedYet": "Chưa thay đổi: Sau đó không còn phím nào dẫn đến một phần của quy trình."
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
@@ -3387,7 +3389,6 @@
         "needsNone": "Trong {{circle}}, nơi phím này đang dẫn đến, có một bản ghi đang chạy.",
         "replaces": "Thay cho: {{what}}.",
         "movesToo": "Cũng thay đổi theo: {{what}}.",
-        "goesWithIt": "Những thứ này sẽ mất theo: {{what}}.",
         "cannot": {
           "startsHere": "Ô này chỉ bắt đầu ghi âm. Bản ghi sẽ ra sao là do các ô sau nó quyết định.",
           "goesOnSpoken": "Ở đây bản ghi âm tiếp tục với chỉ dẫn bằng lời của bạn. Văn bản sẽ ra sao là do ô kết thúc bản ghi quyết định.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Dẫn đến trạng thái mới",
         "addAndLeadToNew": "Thêm và dẫn đến trạng thái mới",
         "textMissing": "Chưa lưu: còn thiếu văn bản.",
-        "keyMissing": "Chưa lưu: còn thiếu phím."
+        "keyMissing": "Chưa lưu: còn thiếu phím.",
+        "removeAndLeadToNew": "Xóa và dẫn đến trạng thái mới",
+        "removeWithAndLeadToNew": "Xóa cùng với {{what}} và dẫn đến trạng thái mới",
+        "removeAndLeadTo": "Xóa {{what}} và dẫn đến {{circle}}"
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",
@@ -3697,7 +3701,8 @@
         "inProfiles": {
           "title": "Đổi cả trong các hồ sơ này?",
           "ask": "Các hồ sơ này có quy trình riêng nhưng cũng nhận phím mới:"
-        }
+        },
+        "shared": "Các phím khác ({{n}}) cũng dẫn đến {{circle}}. Ở đó phím mới có thao tác nhả riêng."
       }
     }
   },

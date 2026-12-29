@@ -3226,7 +3226,9 @@
         "takesFromTyping": "Så länge detta tillstånd gäller når ”{{keys}}” inte andra appar.",
         "needsHeld": "I {{circle}} förutsätter inspelningen att {{keys}} hålls nere.",
         "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",
-        "leadToFree": "Led till {{circle}}"
+        "leadToFree": "Led till {{circle}}",
+        "leadAndGoes": "{{lead}}; då försvinner: {{what}}",
+        "notLedYet": "Inget ändrat än: Därefter leder ingen tangent till en del av arbetsflödet."
       },
       "refused": {
         "holdTime": "Hålltiden är {{min}} till {{max}} ms.",
@@ -3387,7 +3389,6 @@
         "needsNone": "I {{circle}}, dit den här tangenten leder nu, pågår en inspelning.",
         "replaces": "Ersätter: {{what}}.",
         "movesToo": "Ändras också: {{what}}.",
-        "goesWithIt": "Med det försvinner: {{what}}.",
         "cannot": {
           "startsHere": "Den här rutan startar bara inspelningen. Vad som händer med den bestämmer rutorna efter den.",
           "goesOnSpoken": "Här fortsätter inspelningen med din talade instruktion. Vad som händer med texten bestämmer rutan som avslutar den.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Led till ett nytt tillstånd",
         "addAndLeadToNew": "Lägg till och led till ett nytt tillstånd",
         "textMissing": "Inte sparat ännu: texten saknas.",
-        "keyMissing": "Inte sparat ännu: tangenten saknas."
+        "keyMissing": "Inte sparat ännu: tangenten saknas.",
+        "removeAndLeadToNew": "Ta bort och led till ett nytt tillstånd",
+        "removeWithAndLeadToNew": "Ta bort tillsammans med {{what}} och led till ett nytt tillstånd",
+        "removeAndLeadTo": "Ta bort {{what}} och led till {{circle}}"
       },
       "templates": {
         "heading": "Börja från en mall",
@@ -3697,7 +3701,8 @@
         "inProfiles": {
           "title": "Ändra även i de här profilerna?",
           "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
-        }
+        },
+        "shared": "Andra tangenter ({{n}}) leder också till {{circle}}. Där får den nya tangenten ett eget släpp."
       }
     }
   },
