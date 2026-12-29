@@ -35,7 +35,7 @@ import {
   moves,
   ownOf,
   type Step,
-  hasNoText,
+  lacks,
 } from "./stepsOfExit";
 import type { Values } from "./WorkflowDefaults";
 
@@ -170,7 +170,7 @@ export const ActionRows: React.FC<
         own.with.every((word, i) => one.with[i] === word),
     );
     if (there) taken.add(there);
-    const name = hasNoText(step)
+    const name = lacks(step)
       ? actionName(step.do)
       : (own?.does ?? actionName(step.do));
     return [{ step, at, name, more: (there ?? own)?.with ?? [] }];
@@ -204,6 +204,11 @@ export const ActionRows: React.FC<
         return (
           <li
             key={`${at} ${step.do}`}
+            className={
+              lacks(step)
+                ? "rounded border border-dashed border-logo-primary px-1"
+                : undefined
+            }
             aria-label={
               only === "seen"
                 ? t(`${B}.stepLabel`, { n: index + 1, step: name })
@@ -252,6 +257,15 @@ export const ActionRows: React.FC<
                 </button>
               )}
             </div>
+            {lacks(step) && (
+              <p
+                role="status"
+                className="text-ink-2"
+                data-testid="action-lacks"
+              >
+                {t(`${B}.${lacks(step)}Missing`)}
+              </p>
+            )}
             {stays === at && cannot && (
               <p role="status" className="ps-4 pb-1 text-ink-2">
                 {why(cannot, (action) => {

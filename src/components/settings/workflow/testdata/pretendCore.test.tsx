@@ -1,6 +1,6 @@
 // DanyWhere: what the stand-in of the program in tests (`pretendCore.ts`) takes
 // of a change: the actions of the one exit it names, and a state nothing leads
-// out of. Run with: bun src/components/settings/workflow/testdata/pretendCore.test.ts
+// out of.
 import { expect, test } from "bun:test";
 import { stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit } from "../workflowEdits";
@@ -60,7 +60,7 @@ test("the actions of one exit change alone, whichever of an end it is", () => {
     const next = after(SHARED, {
       op: "set_steps_of_end",
       exit: changed.id,
-      steps: does(`${ENDS} append_text`),
+      steps: does(`${ENDS} send_key`),
     });
     const now = (id: string) => next.exits.find((exit) => exit.id === id)!;
     expect(stepsOf(now(changed.id)).length).toBe(5);

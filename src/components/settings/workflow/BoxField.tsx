@@ -33,13 +33,7 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { RemoveBox } from "./RemoveBox";
-import {
-  ForThisBox,
-  forThisTap,
-  othersInto,
-  otherWays,
-  savedThere,
-} from "./sharedEnd";
+import { ForThisBox, forThisTap, othersInto } from "./sharedEnd";
 import {
   leadingTo,
   NEW,
@@ -105,9 +99,6 @@ interface Part {
 export const BoxField: React.FC<
   FieldProps & {
     box: DrawnBox;
-    /** The exits it isn't for, though the box may stand for one of them by now
-     * (`Chosen`). */
-    theirs?: ReadonlySet<string>;
     /** What the program says of a box alone. */
     notesOf: (box: DrawnBox) => string[];
     prompts: { id: string; name: string }[];
@@ -125,7 +116,6 @@ export const BoxField: React.FC<
   }
 > = ({
   box,
-  theirs,
   editing,
   drawn,
   scope,
@@ -147,12 +137,11 @@ export const BoxField: React.FC<
 }) => {
   const { t, i18n } = useTranslation();
   const values = useLayerValues(scope);
-  const partOf = (of: DrawnBox): Part => {
-    const all = editing.exits.filter((exit) => of.exits.includes(exit.id));
-    const own = all.filter(({ id }) => !theirs?.has(id));
-    return { box: of, exits: own.length > 0 ? own : all };
-  };
-  const tap = oneTapOf(drawn, box, theirs);
+  const partOf = (of: DrawnBox): Part => ({
+    box: of,
+    exits: editing.exits.filter((exit) => of.exits.includes(exit.id)),
+  });
+  const tap = oneTapOf(drawn, box);
   /** Of a tap come to by its press what goes down. Its release is that of
    * those alone: the picture draws states alike as one, so the box of the
    * release may stand for other taps' too. */
@@ -275,17 +264,8 @@ export const BoxField: React.FC<
    * a change. */
   const isTheirs = (of: EditableExit[]) =>
     of.some(({ from }) => others.some(({ to }) => to === from));
-  /** A change of the steps or pieces goes for the other ways too. */
-  const waysOf = (of: EditableExit[]) =>
-    otherWays(of, editing, drawn, os, t, i18n.language);
-  const onEditEnd =
-    (of: EditableExit[]) => (edit: WorkflowEdit, saved?: string) => {
-      const made = forThis(edit);
-      const there =
-        made === edit &&
-        savedThere(edit, of[0], waysOf(of), os, t, i18n.language);
-      return onEdit(made, there || saved);
-    };
+  const onEditEnd = (edit: WorkflowEdit, saved?: string) =>
+    onEdit(forThis(edit), saved);
   /** Goes on at this tap where its release was another box until then. */
   const addedHere = (added: AddedExit) =>
     onAdded(
@@ -375,7 +355,7 @@ export const BoxField: React.FC<
       exits: part.exits,
       opened: opened[which],
       onOpened: (next: number[]) => onOpened({ ...opened, [which]: next }),
-      onEdit: onEditEnd(part.exits),
+      onEdit: onEditEnd,
     };
   };
   const seldom = parts.filter(
@@ -441,7 +421,6 @@ export const BoxField: React.FC<
               half={whole ? (part.box.on as "press" | "release") : null}
               marked={whole && part.box === box}
               drawn={part.box.actions}
-              ways={isTheirs(part.exits) ? "" : waysOf(part.exits)}
               others={others}
               onAdded={addedHere}
             />
@@ -539,7 +518,7 @@ export const BoxField: React.FC<
                       <p className="text-ink-2">{sharedRelease}</p>
                     )}
                     {exit.end !== null && (
-                      <ExitPieces exit={exit} onEdit={onEditEnd(part.exits)} />
+                      <ExitPieces exit={exit} onEdit={onEditEnd} />
                     )}
                   </React.Fragment>
                 );

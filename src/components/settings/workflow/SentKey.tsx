@@ -22,8 +22,7 @@ const STORED: Record<AppendKey, string> = {
  * (`append_key_options`). No other can be recorded here: a letter was taken
  * and the form then turned down for it, in words nobody understood (three
  * people, 2026-12-29); what writes one stands below instead. `chosen`: the
- * action was only just added, so that its key is a proposal, and the list has
- * the focus.
+ * action was only just added, and the list has the focus.
  */
 export const SentKey: React.FC<{
   stored: string;
@@ -70,12 +69,7 @@ export const SentKey: React.FC<{
         />
       </FormRow>
       <p className="text-ink-2" data-testid="sent-key-hint">
-        {[
-          chosen && t(`${B}.keyProposed`, { key: named(stored) }),
-          t(`${B}.keyOnlyThese`, { typeText: t(`${B}.actions.type_text`) }),
-        ]
-          .filter(Boolean)
-          .join(" ")}
+        {t(`${B}.keyOnlyThese`, { typeText: t(`${B}.actions.type_text`) })}
       </p>
     </div>
   );
