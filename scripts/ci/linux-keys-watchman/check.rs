@@ -127,7 +127,8 @@ fn until_grabbed(name: &str, limit: u64) -> Option<u64> {
 /// What reaches the desktop, and which keys each of its keyboards has down.
 #[derive(Default)]
 struct Seen {
-    events: Vec<(Instant, u16, i32)>,
+    /// When, which key, down or up, and whether it came from the keyboard itself and not through a clone.
+    events: Vec<(Instant, u16, i32, bool)>,
     down: BTreeMap<PathBuf, HashSet<u16>>,
 }
 struct Desktop {
@@ -169,6 +170,7 @@ impl Desktop {
         Desktop { seen, on }
     }
     fn read(mut d: Device, path: PathBuf, seen: Arc<Mutex<Seen>>) {
+        let direct = d.name().is_some_and(|n| n.starts_with(KB));
         std::thread::spawn(move || {
             while let Ok(events) = d.fetch_events() {
                 let t = Instant::now();
@@ -181,7 +183,7 @@ impl Desktop {
                         0 => down.remove(&e.code()),
                         _ => continue,
                     };
-                    s.events.push((t, e.code(), e.value()));
+                    s.events.push((t, e.code(), e.value(), direct));
                 }
             }
             // A keyboard that goes lets go of its keys.
@@ -280,11 +282,45 @@ fn reads(pid: i32) -> Option<String> {
 fn seize(tids: &[i32]) {
     for &t in tids {
         unsafe {
-            assert_eq!(libc::ptrace(libc::PTRACE_SEIZE, t, 0, 0), 0, "{}", std::io::Error::last_os_error());
+            let how = libc::PTRACE_O_TRACESYSGOOD;
+            assert_eq!(libc::ptrace(libc::PTRACE_SEIZE, t, 0, how), 0, "{}", std::io::Error::last_os_error());
             assert_eq!(libc::ptrace(libc::PTRACE_INTERRUPT, t, 0, 0), 0);
             libc::waitpid(t, std::ptr::null_mut(), libc::__WALL);
         }
     }
+}
+
+/// Let a seized thread run until it is about to make its next write, or has just made it.
+fn run_to_write(t: i32, made: bool) {
+    let begin = Instant::now();
+    // Stopped just before a write, the end of that one is next; from anywhere else a call begins first and says it anew.
+    let mut writing = true;
+    while begin.elapsed() < ms(5000) {
+        let mut status = 0;
+        // Of `struct ptrace_syscall_info`: byte 0 says entry (1) or exit (2), the number of the call is at 24.
+        let mut info = [0u8; 88];
+        unsafe {
+            assert_eq!(libc::ptrace(libc::PTRACE_SYSCALL, t, 0, 0), 0, "{}", std::io::Error::last_os_error());
+            assert_eq!(libc::waitpid(t, &mut status, libc::__WALL), t);
+            assert!(libc::WIFSTOPPED(status), "the thread ended");
+            if libc::WSTOPSIG(status) != libc::SIGTRAP | 0x80 {
+                continue;
+            }
+            assert!(libc::ptrace(libc::PTRACE_GET_SYSCALL_INFO, t, info.len(), info.as_mut_ptr()) > 0);
+        }
+        let call = u64::from_ne_bytes(info[24..32].try_into().unwrap()) as i64;
+        match info[0] {
+            1 => {
+                writing = call == libc::SYS_write || call == libc::SYS_writev;
+                if writing && !made {
+                    return;
+                }
+            }
+            2 if writing && made => return,
+            _ => {}
+        }
+    }
+    panic!("no write within 5 s");
 }
 
 fn put(path: &str, s: &str) -> bool {
@@ -333,8 +369,6 @@ impl<'a> Standstill<'a> {
             other => panic!("{other}"),
         }
         seize(&seized);
-        // kill() returns before every thread stands still; a key typed at once could still be read by the app.
-        sleep(ms(100));
         Standstill { how, pid, seized }
     }
     fn end(self, watchman: Option<i32>) {
@@ -412,12 +446,13 @@ impl Scene {
         case.must(keys == [A, CTRL, ALT], format!("{when}: letter and shortcut came as {keys:?}"));
         case.must(hot == 1, format!("{when}: the shortcut acted {hot} times"));
     }
-    /// Type until a key arrives.
+    /// Type until a key arrives from the keyboard itself. One that came through the clone doesn't count: the app may
+    /// send it on just before all of its threads stand still, for `kill` returns before they do.
     fn until_free(&mut self, since: Instant, limit: u64) -> Option<u64> {
         while since.elapsed() < ms(limit) {
             self.kb.tap(PROBE, 10);
             let seen = self.desk.seen.lock().unwrap();
-            if let Some(e) = seen.events.iter().find(|e| e.0 >= since && e.1 == PROBE && e.2 == 1) {
+            if let Some(e) = seen.events.iter().find(|e| e.0 >= since && e.1 == PROBE && e.2 == 1 && e.3) {
                 return Some((e.0 - since).as_millis() as u64);
             }
         }
@@ -500,6 +535,44 @@ fn standstill(how: &str, held: &[u16]) -> bool {
     drop(s);
     let _ = fs::remove_dir(CG);
     sleep(ms(300));
+    case.row()
+}
+
+/// The app has read a key and stands still just before it sends it on: the key never comes, neither when the keyboard is
+/// free nor once the app goes on, and nothing stays down of it.
+fn read_and_not_sent(key: u16) -> bool {
+    let name = if key == CTRL { "Ctrl" } else { "J" };
+    let mut case = Case::new(format!("{name} is read, then the app stands still before it sends it on"));
+    let mut s = Scene::new(&mut case);
+    let reader = s.app.reader();
+    seize(&reader);
+    s.kb.key(key, 1);
+    run_to_write(reader[0], false);
+    let t = Instant::now();
+    match s.until_free(t, 4000) {
+        Some(after) => {
+            case.fact(format!("free after {after} ms"));
+            case.must(after <= FREE_WITHIN, format!("free only after {after} ms"));
+        }
+        None => case.must(false, "no key came for 4 s"),
+    }
+    s.kb.key(key, 0);
+    sleep(ms(50));
+    s.text_comes_once(&mut case, "meanwhile");
+
+    // It goes on, and stands still once more when it has sent the key and the end of its frame (or has been refused,
+    // and says so): the desktop gets the time to read what came.
+    let on = Instant::now();
+    run_to_write(reader[0], true);
+    run_to_write(reader[0], true);
+    sleep(ms(200));
+    let late = s.desk.presses(on);
+    case.must(late.is_empty(), format!("came after it went on: {late:?}"));
+    unsafe { libc::ptrace(libc::PTRACE_DETACH, reader[0], 0, 0) };
+    sleep(ms(300));
+    let down = s.desk.down();
+    case.must(down.is_empty(), format!("down after it went on: {down:?}"));
+    s.as_before(&mut case);
     case.row()
 }
 
@@ -657,26 +730,22 @@ fn ends() -> bool {
     case.row()
 }
 
-/// Every process stops and goes on, as around a sleep of the computer; `test`: the kernel's own test, which freezes the
-/// processes for 5 s and does not sleep.
-fn asleep(state: &str, test: bool, held: &[u16]) -> bool {
-    let what = if test { "frozen as for a sleep" } else { "sleep" };
-    let mut case = Case::new(format!("{what} ({state}){}", if held.is_empty() { "" } else { " held Ctrl" }));
+/// Every process stops and goes on, as around a sleep of the computer, by the kernel's own test, which freezes the
+/// processes for 5 s and does not sleep. A real sleep isn't played: the virtual machine never wakes from it.
+fn asleep(state: &str, held: &[u16]) -> bool {
+    let held_too = if held.is_empty() { "" } else { " held Ctrl" };
+    let mut case = Case::new(format!("frozen as for a sleep ({state}){held_too}"));
     let mut s = Scene::new(&mut case);
     held.iter().for_each(|&c| s.kb.key(c, 1));
     sleep(ms(200));
-    if !put("/sys/power/pm_test", if test { "freezer" } else { "none" }) && test {
+    if !put("/sys/power/pm_test", "freezer") {
         case.must(false, "not playable: no pm_test");
         return case.row();
-    }
-    if !test {
-        put("/sys/class/rtc/rtc0/wakealarm", "0");
-        put("/sys/class/rtc/rtc0/wakealarm", "+6");
     }
     let wall = std::time::SystemTime::now();
     let slept = put("/sys/power/state", state);
     case.fact(format!("away {} ms", wall.elapsed().unwrap_or_default().as_millis()));
-    case.must(slept, "not playable: the machine did not sleep");
+    case.must(slept, "not playable: the processes were not frozen");
     put("/sys/power/pm_test", "none");
     held.iter().for_each(|&c| s.kb.key(c, 0));
     let t = Instant::now();
@@ -722,8 +791,14 @@ fn main() -> ExitCode {
             cases.push((how.into(), Box::new(move || standstill(how, held))));
         }
     }
-    for i in 1..=10 {
-        cases.push((format!("ten-{i}"), Box::new(|| standstill("SIGSTOP", &[]))));
+    // Where the app stands when the signal comes is chance, so these two are played often.
+    for how in ["SIGSTOP", "crash-dump"] {
+        for held in [&[][..], &[CTRL], &[J]].repeat(10) {
+            cases.push((format!("thirty-{how}"), Box::new(move || standstill(how, held))));
+        }
+    }
+    for key in [J, CTRL] {
+        cases.push(("read-and-not-sent".into(), Box::new(move || read_and_not_sent(key))));
     }
     cases.push(("hiccup".into(), Box::new(hiccup)));
     cases.push(("nobody-reads".into(), Box::new(nobody_reads)));
@@ -734,11 +809,9 @@ fn main() -> ExitCode {
     cases.push(("plugged-in".into(), Box::new(plugged_in_later)));
     cases.push(("ends".into(), Box::new(ends)));
     cases.push(("both".into(), Box::new(both_stand)));
-    for (name, test) in [("frozen", true), ("sleep", false)] {
-        for state in ["freeze", "mem"] {
-            cases.push((format!("{name}-{state}"), Box::new(move || asleep(state, test, &[]))));
-            cases.push((format!("{name}-{state}"), Box::new(move || asleep(state, test, &[CTRL]))));
-        }
+    for state in ["freeze", "mem"] {
+        cases.push((format!("frozen-{state}"), Box::new(move || asleep(state, &[]))));
+        cases.push((format!("frozen-{state}"), Box::new(move || asleep(state, &[CTRL]))));
     }
     let results: Vec<bool> = cases.iter().filter(|(n, _)| n.starts_with(&only)).map(|(_, case)| case()).collect();
     let bad = results.iter().filter(|good| !**good).count();

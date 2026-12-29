@@ -1,0 +1,295 @@
+diff --git a/README.md b/README.md
+index cfd97cb..6a02f63 100644
+--- a/README.md
++++ b/README.md
+@@ -152,7 +152,8 @@ handy_keys::run_watchman_if_asked(); // first in main
+ 
+ Without it no hotkey is blocked on Linux; they are only detected. Where both
+ processes stand still, the keyboard stays dead until they go on. What is
+-typed before the watchman acts is lost.
++typed before the watchman acts is lost, also a key the program had read and
++not yet sent on: it is dropped, so that none comes late.
+ 
+ Be transparent with users about why the permission exists: read access to
+ `/dev/input` is keyboard-read capability — the kernel offers nothing
+diff --git a/TESTING.md b/TESTING.md
+index 515908d..8d9b0a7 100644
+--- a/TESTING.md
++++ b/TESTING.md
+@@ -56,7 +56,9 @@ by default because they need a real interactive session.
+ 
+   The Linux tests that block start the watchman from the test program
+   itself (`watchman_process`). What it does with a real keyboard while the
+-  program stands still is checked in a virtual machine, not here.
++  program stands still is checked in a virtual machine, not here; one test
++  of that is in the library, `--lib -- --ignored a_key_read_before`, which
++  makes a keyboard of its own and grabs only that one.
+ 
+ The tests inject **F20** only: it exists in the `Key` enum everywhere and
+ does nothing in terminals or desktop environments, so a test run never
+diff --git a/src/platform/linux/listener.rs b/src/platform/linux/listener.rs
+index e7bc2ce..86a10dd 100644
+--- a/src/platform/linux/listener.rs
++++ b/src/platform/linux/listener.rs
+@@ -34,7 +34,9 @@
+ //! [`super::watchman`]). A keyboard taken away reads as gone: the listener
+ //! forgets it with its clone, opens it anew, read-only at first, and grabs
+ //! it once the watchman is there, its own loop runs on time and no key is
+-//! down on it ([`settle_grabs`]). The same way leads to the first grab and,
++//! down on it ([`settle_grabs`]). What it had read by then and not yet sent
++//! on is dropped: the clone it would go through is gone, and what the sluice
++//! holds goes with it ([`discard_held`]). The same way leads to the first grab and,
+ //! when the watchman itself ends, back to one ([`give_back_all`]).
+ //!
+ //! # Modifier-state recovery
+@@ -741,6 +743,15 @@ fn flush_sluice(devices: &mut [OpenDevice], state: &LinuxState) {
+     }
+ }
+ 
++/// The watchman took the keyboards away: what the sluice holds is dropped. It
++/// was typed before the standstill, and would come behind what was typed
++/// since. The presses are the sluice's no longer, so their key-ups pass.
++fn discard_held(state: &LinuxState) {
++    if let Some(sluice) = &state.sluice {
++        let _ = flush_held(sluice, Instant::now());
++    }
++}
++
+ /// Destroy a device's clone, with the watchman's copy of it. The clone's
+ /// node paths are unregistered, so real hardware reusing them later is not
+ /// mistaken for our own output.
+@@ -1110,9 +1121,7 @@ fn run_loop(
+                 .map(|d| d.path.clone())
+                 .collect();
+             if !taken.is_empty() {
+-                // What the sluice holds of it goes out while its clone is
+-                // there: nothing typed is lost with it.
+-                flush_sluice(&mut devices, &state);
++                discard_held(&state);
+                 if let Some(cfg) = &mut grab {
+                     cfg.taking.on_loss(Instant::now());
+                 }
+@@ -2420,6 +2429,113 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn what_the_sluice_held_when_the_keyboards_were_taken_away_never_comes() {
++        let (mut state, sluice, control) = sluiced(&[]);
++        let mut out = Vec::new();
++        // One key whole, one still down, one let out and not yet sent.
++        tap(&mut state, &mut out, KeyCode::KEY_A);
++        control.open(Release::Replay);
++        tap(&mut state, &mut out, KeyCode::KEY_B);
++        type_key(&mut state, &mut out, KeyCode::KEY_C, KEY_PRESSED);
++
++        discard_held(&state);
++        pump(&state, &sluice, &mut out, Instant::now());
++        assert_eq!(out, vec![], "typed before the standstill");
++
++        // The key-up of the one still down is nobody's any more, and what is
++        // typed from here on comes as ever.
++        type_key(&mut state, &mut out, KeyCode::KEY_C, KEY_RELEASED);
++        out.clear();
++        control.close();
++        tap(&mut state, &mut out, KeyCode::KEY_D);
++        control.open(Release::Replay);
++        pump(&state, &sluice, &mut out, Instant::now());
++        assert_eq!(
++            out,
++            vec![on(1, KeyCode::KEY_D, 1), on(1, KeyCode::KEY_D, 0)]
++        );
++        assert_eq!(control.state(), SluiceState::Open);
++    }
++
++    /// The keys that went down, as far as `dev` tells now.
++    fn pressed_on(dev: &mut RawDevice) -> Vec<u16> {
++        thread::sleep(Duration::from_millis(100));
++        let mut keys = Vec::new();
++        while let Ok(events) = dev.fetch_events() {
++            keys.extend(
++                events
++                    .filter(|e| e.event_type() == EventType::KEY && e.value() == KEY_PRESSED)
++                    .map(|e| e.code()),
++            );
++        }
++        keys
++    }
++
++    #[test]
++    #[ignore = "makes a keyboard: needs /dev/uinput and /dev/input"]
++    fn a_key_read_before_the_keyboard_was_taken_away_never_comes() {
++        use crate::platform::linux::watchman::{rule::DEADLINE, tests::started};
++
++        let keys: evdev::AttributeSet<KeyCode> =
++            [KeyCode::KEY_A, KeyCode::KEY_B].into_iter().collect();
++        let mut typist = VirtualDevice::builder()
++            .and_then(|b| b.name("handy-keys test keyboard").with_keys(&keys))
++            .and_then(|b| b.build())
++            .expect("a virtual keyboard");
++        let node = typist
++            .enumerate_dev_nodes_blocking()
++            .expect("sysfs")
++            .find_map(|n| n.ok())
++            .expect("its node");
++        thread::sleep(Duration::from_millis(500));
++        let mut type_one = |code: KeyCode, value| {
++            let event = InputEvent::new(EventType::KEY.0, code.0, value);
++            typist.emit(&[event]).expect("typing");
++            thread::sleep(Duration::from_millis(50));
++        };
++
++        let mut grab = Some(GrabConfig {
++            own_outputs: HashSet::new(),
++            watchman: started(),
++            taking: Taking::new(),
++        });
++        let device = open_device(&node, &mut grab).expect("open").expect("one");
++        let mut devices = vec![device];
++        if let Some(cfg) = &mut grab {
++            settle_grabs(&mut devices, cfg, Instant::now(), Duration::ZERO);
++        }
++        assert!(devices[0].output.is_some(), "not grabbed");
++        thread::sleep(Duration::from_millis(500));
++        let mut desktop = RawDevice::open(&devices[0].output_nodes[0]).expect("the clone");
++        set_nonblocking(desktop.as_raw_fd()).expect("nonblocking");
++
++        // As it goes on without a standstill.
++        let (mut state, _rx, _) = state_and_receiver_with(&[]);
++        type_one(KeyCode::KEY_B, KEY_PRESSED);
++        type_one(KeyCode::KEY_B, KEY_RELEASED);
++        drain_device(&mut devices, 0, &mut state).expect("reading");
++        assert_eq!(pressed_on(&mut desktop), [KeyCode::KEY_B.0]);
++
++        // The key is read, and there the listener stands still: no sign of
++        // life until long after the watchman took the keyboard.
++        type_one(KeyCode::KEY_A, KEY_PRESSED);
++        let read = devices[0].dev.fetch_events().expect("reading");
++        devices[0].pending = read.filter(|e| e.event_type() == EventType::KEY).collect();
++        assert_eq!(devices[0].pending.len(), 1);
++        thread::sleep(DEADLINE + Duration::from_millis(500));
++
++        // It goes on where it stood.
++        flush_pending(&mut devices[0]);
++        assert_eq!(
++            pressed_on(&mut desktop),
++            [0u16; 0],
++            "a key came after the keyboard was free"
++        );
++        let mut anew = RawDevice::open(&node).expect("the keyboard");
++        anew.grab().expect("the keyboard is free");
++    }
++
+     #[test]
+     fn an_open_sluice_leaves_every_key_alone() {
+         let (mut state, _sluice, control) = sluiced(&[]);
+diff --git a/src/platform/linux/watchman/mod.rs b/src/platform/linux/watchman/mod.rs
+index 3b46763..49b051a 100644
+--- a/src/platform/linux/watchman/mod.rs
++++ b/src/platform/linux/watchman/mod.rs
+@@ -22,8 +22,10 @@
+ //!   of life, so a thread that hangs is noticed as a stopped process is.
+ //! - **Letting go** takes the device from the listener for good
+ //!   (EVIOCREVOKE): ending the grab alone would let the listener, once it
+-//!   goes on, send every key a second time. Then every key goes up on the
+-//!   clone, so none the listener had sent on as down stays down.
++//!   goes on, send every key a second time. Before that every key goes up on
++//!   the clone, so none the listener had sent on as down stays down, and the
++//!   clone is destroyed, so a key the listener had read and not yet sent on
++//!   is dropped instead of coming late.
+ //! - **It never reads a key:** it calls no `read` at all.
+ //!
+ //! Where both processes stand still (a freeze of the whole session's
+@@ -33,7 +35,7 @@ pub(crate) mod link;
+ mod process;
+ pub(crate) mod rule;
+ #[cfg(test)]
+-mod tests;
++pub(super) mod tests;
+ 
+ use std::ffi::OsString;
+ use std::io;
+diff --git a/src/platform/linux/watchman/process.rs b/src/platform/linux/watchman/process.rs
+index 6cf285f..b752afc 100644
+--- a/src/platform/linux/watchman/process.rs
++++ b/src/platform/linux/watchman/process.rs
+@@ -11,6 +11,8 @@ use super::{receive, send, wait_for, Message, Received};
+ /// `EVIOCGRAB` and `EVIOCREVOKE` of `linux/input.h`.
+ const EVIOCGRAB: u32 = 0x4004_4590;
+ const EVIOCREVOKE: u32 = 0x4004_4591;
++/// `UI_DEV_DESTROY` of `linux/uinput.h`.
++const UI_DEV_DESTROY: u32 = 0x5502;
+ 
+ /// The highest key code (`KEY_MAX`).
+ const KEY_MAX: u16 = 0x2ff;
+@@ -79,23 +81,37 @@ pub(super) fn serve(link: OwnedFd) {
+         }
+         match rule.look(Instant::now(), open) {
+             Order::Wait(time) => wait_for(&link, Some(time)),
+-            Order::LetGo => held.drain(..).for_each(let_go),
++            Order::LetGo => let_go(std::mem::take(&mut held)),
+         }
+     }
+ }
+ 
+-/// Take the keyboard from the listener for good, and let every key go on its
+-/// clone; both copies are closed with it.
+-fn let_go(held: Held) {
+-    let keyboard = held.keyboard.as_raw_fd();
+-    // SAFETY: both take their argument by value; a kernel without the first
+-    // gets at least the grab ended.
+-    unsafe {
+-        if libc::ioctl(keyboard, EVIOCREVOKE as _, 0) < 0 {
+-            libc::ioctl(keyboard, EVIOCGRAB as _, 0);
++/// Take the keyboards from the listener for good; all copies are closed with
++/// it.
++///
++/// The clones go first, every key let go of on them. The listener may have
++/// read a key and stood still before it sent it on: once it goes on it would
++/// send it, seconds late and behind what was typed meanwhile. The kernel
++/// takes nothing for a clone that is gone, so what was read and not sent on
++/// by now never comes. Only then are the keyboards free, so there is no
++/// moment at which both could type.
++fn let_go(held: Vec<Held>) {
++    for one in &held {
++        let _ = release_all(&one.clone);
++        // SAFETY: takes no argument. The listener's copy is the same open
++        // file, so its writes fail from here on.
++        unsafe { libc::ioctl(one.clone.as_raw_fd(), UI_DEV_DESTROY as _) };
++    }
++    for one in &held {
++        let keyboard = one.keyboard.as_raw_fd();
++        // SAFETY: both take their argument by value; a kernel without the
++        // first gets at least the grab ended.
++        unsafe {
++            if libc::ioctl(keyboard, EVIOCREVOKE as _, 0) < 0 {
++                libc::ioctl(keyboard, EVIOCGRAB as _, 0);
++            }
+         }
+     }
+-    let _ = release_all(&held.clone);
+ }
+ 
+ /// A key-up for every key: the kernel passes on those of keys that are down
+diff --git a/src/platform/linux/watchman/tests.rs b/src/platform/linux/watchman/tests.rs
+index 3b593c1..149cd71 100644
+--- a/src/platform/linux/watchman/tests.rs
++++ b/src/platform/linux/watchman/tests.rs
+@@ -1,6 +1,7 @@
+ //! The watchman without a keyboard: a pipe stands for the clone, which it
+ //! writes to, and `/dev/null` for the keyboard, whose ioctls fail. What the
+-//! kernel does with a real one, `tests/linux_watchman.rs` checks.
++//! kernel does with a real one, the ignored test of the listener named after
++//! a key read before the keyboard was taken away checks.
+ 
+ use std::fs::{self, File};
+ use std::io::Read;
+@@ -18,7 +19,7 @@ fn the_process_itself() {
+     super::run_if_asked(Vec::new());
+ }
+ 
+-fn started() -> Watchman {
++pub(in crate::platform::linux) fn started() -> Watchman {
+     super::run_if_asked(
+         [
+             "--exact",

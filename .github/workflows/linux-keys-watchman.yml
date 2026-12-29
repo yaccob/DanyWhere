@@ -4,8 +4,9 @@ name: "Linux keys watchman"
 # frozen, crashing with a dump), and whether the program takes it again. The keys come from a virtual keyboard (uinput)
 # inside a small virtual machine (scripts/ci/linux-keys-watchman/).
 #
-# It builds the keyboard library alone, twice: at the revision DanyWhere pins, where the standstills have to come out
-# bad, and with handy-keys-watchman.patch on top, where they have to come out good. No DanyWhere, no desktop. Started by
+# It builds the keyboard library alone, three times: at the revision DanyWhere pins, where the standstills have to come
+# out bad; with handy-keys-watchman.patch, where a key read just before the standstill has to come late; and with
+# handy-keys-watchman-late-keys.patch on top, where all has to come out good. No DanyWhere, no desktop. Started by
 # the push of the branch measure/linux-keys-watchman only; it knows no secret, and its token only reads.
 on:
   push:
@@ -40,6 +41,21 @@ jobs:
           cargo build --locked --example check
           cp target/debug/examples/check "$programs/check-before"
           git apply "$here/handy-keys-watchman.patch"
+          RUSTFLAGS="--cfg watchman" cargo build --locked --example check
+          cp target/debug/examples/check "$programs/check-first"
+          process=src/platform/linux/watchman/process.rs
+          cp "$process" "$RUNNER_TEMP/process-first.rs"
+          git apply "$here/handy-keys-watchman-late-keys.patch"
+          # The new test over the first version's process, then over its own.
+          cp "$process" "$RUNNER_TEMP/process.rs"
+          cp "$RUNNER_TEMP/process-first.rs" "$process"
+          library_tests() {
+            cargo test --locked --lib --no-run --message-format=json \
+              | jq -r 'select(.executable != null) | .executable' | tail -n 1
+          }
+          cp "$(library_tests)" "$programs/late-key-first"
+          cp "$RUNNER_TEMP/process.rs" "$process"
+          cp "$(library_tests)" "$programs/late-key"
           cargo test --locked --lib
           RUSTFLAGS="--cfg watchman" cargo build --locked --example check
           cp target/debug/examples/check "$programs/check-after"
