@@ -1,6 +1,11 @@
 //! Two workflows played beside each other by the rules: every way of at most
 //! two keys down, commands and hold times, up to where a changed box is taken.
 //! A state that only waits for a release counts as the one it leads to.
+//!
+//! One thing hangs on the key and not on the box: a box that only ignores its
+//! key hands it on to the app in front, unless the same key does something in
+//! another state. So a change at a box on that key can change it. No dictation
+//! begins, ends or is lost by it; it is counted and named (`Ways::ignored`).
 
 use std::collections::{BTreeSet, HashSet, VecDeque};
 
@@ -23,6 +28,9 @@ pub(super) struct Ways {
     pub to_rest: usize,
     /// Those of them that began a recording.
     pub begun: usize,
+    /// Those at a box that only ignores its key, which goes on to the app in
+    /// front on one side alone.
+    pub ignored: usize,
 }
 
 struct Side<'w> {
@@ -127,17 +135,15 @@ pub(super) fn apart(
             }
             let on_it = || format!("{} then {event:?}", way.join(", "));
             let told = [0, 1].map(|nr| sides[nr].told(&answers[nr]));
-            // The key of the changed box may be the app's in front by now.
-            let is_its = |keys: &String| {
-                let mut own = before
-                    .exits
-                    .iter()
-                    .filter(|exit| changed.contains(&exit.id));
-                own.any(|exit| exit.keys.as_ref() == Some(keys))
+            let ignores = |nr: usize| {
+                let mut exits = sides[nr].workflow.exits.iter();
+                let last = answers[nr].taken.last();
+                let exit = last.and_then(|id| exits.find(|exit| exit.id == *id));
+                exit.is_some_and(|exit| sides[nr].evaluator.ignores(exit))
             };
-            let its_key = matches!(&event, Happening::Press(keys) if is_its(keys));
             for (nr, (was, is)) in told[0].iter().zip(&told[1]).enumerate() {
-                if nr == 2 && its_key {
+                if nr == 2 && was != is && ignores(0) && ignores(1) {
+                    ways.ignored += 1;
                     continue;
                 }
                 if was != is {
