@@ -276,7 +276,7 @@ describe("the steps of a box", () => {
     expect(lines[1].match(/•/g)!.length).toBe(1);
     expect(lines[3]).toContain("disable context");
     await show({ ...END, steps: [], end: null }, 1, SETTINGS, []);
-    expect(visibleText(field())).toContain("has no action yet");
+    expect(visibleText(field())).toContain("does nothing here yet");
   });
 
   test("a step removed goes for the whole end", async () => {
@@ -387,7 +387,7 @@ describe("the steps of a box", () => {
   test("an exit without steps only leads on", async () => {
     await show({ ...END, steps: [], end: null, phase: "idle", entry: null });
     expect(visibleText(field())).toContain(
-      "This exit has no action yet; it only leads on. Give it one with “+ Add an action”.",
+      "This key does nothing here yet; it only leads on. Give it an action with “+ Add an action”.",
     );
   });
 

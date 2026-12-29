@@ -112,13 +112,13 @@ const pluses = () =>
 const plus = () => document.querySelector("[data-add-exit]")!;
 const field = () => screen.queryByRole("dialog");
 const title = () => field()?.getAttribute("aria-label");
-/** Where the keys are: at the first the form asks. */
+/** Where the keys are: at the first the form asks, which is the key. */
 const onForm = () =>
   expectSame(
     document.activeElement,
-    within(screen.getByTestId("workflow-add")).getByRole("combobox", {
-      name: "Event",
-    }),
+    within(screen.getByTestId("workflow-add")).getAllByRole("button", {
+      name: /^(Choose|Change) Key/,
+    })[0],
   );
 const edits = () => callsOf("editWorkflow").map(([, edit]) => edit as unknown);
 
@@ -272,7 +272,7 @@ test("the box of a key going up that is no exit says to add one, and has the but
 test("the sentence above the diagram says both: what a click changes and what the “+” adds", async () => {
   await showUsers();
   expect(screen.getByTestId("workflow-click-hint").textContent).toBe(
-    "Click a box or a circle to change it. Point at a circle and a “+” appears: it adds an exit there, a key and what it does.",
+    "Click a box or a circle to change it. Point at a circle and a “+” appears: it adds a key there and what it does.",
   );
 });
 

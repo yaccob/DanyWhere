@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Handlinger i rækkefølge",
         "stepLabel": "Handling {{n}}: {{step}}",
-        "noSteps": "Denne udgang har ingen handling endnu; den fører kun videre. Giv den en med »+ {{add}}«.",
+        "noSteps": "Denne tast har ingen handling her endnu; den fører kun videre. Giv den en med »+ {{add}}«.",
         "always": "altid en del af den",
         "asDefaults": "Som standardværdierne.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Gemt, gælder også for {{ways}}.",
         "nowPostProcess": "Også dér går teksten nu til en sprogmodel.",
         "nowSendKey": "Også dér trykkes der nu på {{keys}}.",
-        "piecesTitle": "Brikker ved denne udgang",
+        "piecesTitle": "Brikker ved denne tast",
         "piecesAsDefaults": "Som arbejdsgangens standardværdier.",
         "asWorkflow": "som arbejdsgangens standardværdier",
         "on": "til",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Før til en ny tilstand",
         "tapped": "At trykke på {{keys}} og slippe den igen tilføjes samlet.",
         "newAfterTap": "Den gælder, når {{keys}} er trykket ned og sluppet igen. Begge dele tilføjes sammen med den, og det gør vejen tilbage også.",
-        "newState": "Vejen tilbage tilføjes sammen med den. Flere udgange tilføjer du bagefter ved den nye tilstands cirkel.",
+        "newState": "Vejen tilbage tilføjes sammen med den. Flere taster tilføjer du bagefter ved den nye tilstands cirkel.",
         "needsRelease": "Den gælder, så længe {{keys}} er nede. Hvad der sker, når du slipper, bestemmer du lige bagefter.",
         "leftBy": "Forlad med: tryk kort på {{keys}}",
         "endedBy": "Afslut med: tryk kort på {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en udgang der, altså en tast og hvad den gør."
+        "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en tast der og hvad den gør."
       },
       "keys": {
         "title": "Taster i denne tilstand",

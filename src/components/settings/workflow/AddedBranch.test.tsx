@@ -125,6 +125,8 @@ const rest = () => picture().querySelector('[data-state="0"] circle')!;
 /** ⌃F9 at rest to a state "English" and back, added in the field. */
 const addState = async () => {
   await click(rest());
+  // Opened, the circle may make the picture smaller; what is added doesn't.
+  const size = scale();
   await press(
     within(field()!).getAllByRole("button", { name: "Choose Key" })[0],
   );
@@ -141,6 +143,7 @@ const addState = async () => {
     { timeout: 20_000 },
   );
   await settle();
+  return size;
 };
 /** The box ⌃F9 leads through, its state, and the way back, which waits for
  * the key to come up. */
@@ -166,8 +169,7 @@ for (const [name, size, larger, tells] of [
     await show(size, tells);
     for (let i = 0; i < larger; i++)
       await press(screen.getByRole("button", { name: "Larger" }));
-    const before = scale();
-    await addState();
+    const before = await addState();
     expect(scale().toFixed(5)).toBe(before.toFixed(5));
     const added = branch();
     expect(added.length).toBe(4);

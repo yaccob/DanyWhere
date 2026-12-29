@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Dejanja po vrsti",
         "stepLabel": "Dejanje {{n}}: {{step}}",
-        "noSteps": "Ta izhod še nima dejanja; samo vodi naprej. Dodajte mu ga z „+ {{add}}“.",
+        "noSteps": "Ta tipka tu še nima dejanja; samo vodi naprej. Dodajte ji ga z „+ {{add}}“.",
         "always": "vedno del njega",
         "asDefaults": "Kot privzete vrednosti.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Shranjeno, velja tudi za {{ways}}.",
         "nowPostProcess": "Tudi tam gre besedilo zdaj jezikovnemu modelu.",
         "nowSendKey": "Tudi tam se zdaj pritisne {{keys}}.",
-        "piecesTitle": "Koščki pri tem izhodu",
+        "piecesTitle": "Koščki pri tej tipki",
         "piecesAsDefaults": "Kot privzete vrednosti poteka dela.",
         "asWorkflow": "kot privzete vrednosti poteka dela",
         "on": "vklopljeno",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Vodi v novo stanje",
         "tapped": "Pritisk in spustitev tipke {{keys}} se dodata skupaj.",
         "newAfterTap": "Velja, ko je tipka {{keys}} pritisnjena in spet spuščena. Oboje se doda zraven, prav tako pot nazaj.",
-        "newState": "Pot nazaj se doda zraven. Druge izhode dodaš potem pri krogu novega stanja.",
+        "newState": "Pot nazaj se doda zraven. Druge tipke dodaš potem pri krogu novega stanja.",
         "needsRelease": "Velja, dokler je {{keys}} pritisnjena. Kaj se zgodi ob spustitvi, določiš takoj zatem.",
         "leftBy": "Zapusti s: kratek pritisk na {{keys}}",
         "endedBy": "Končaj s: kratek pritisk na {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
+        "hint": "Pokaži na krog in pojavi se »+«: tam doda tipko in to, kar naredi."
       },
       "keys": {
         "title": "Tipke v tem stanju",

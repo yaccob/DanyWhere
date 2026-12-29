@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Acties, in hun volgorde",
         "stepLabel": "Actie {{n}}: {{step}}",
-        "noSteps": "Deze uitgang heeft nog geen actie; hij leidt alleen verder. Geef hem er een met ‘+ {{add}}’.",
+        "noSteps": "Deze toets heeft hier nog geen actie; hij leidt alleen verder. Geef hem er een met ‘+ {{add}}’.",
         "always": "altijd onderdeel ervan",
         "asDefaults": "Zoals de standaardwaarden.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Opgeslagen, geldt ook voor {{ways}}.",
         "nowPostProcess": "Ook daar gaat de tekst nu naar een taalmodel.",
         "nowSendKey": "Ook daar wordt nu {{keys}} ingedrukt.",
-        "piecesTitle": "Stukjes bij deze uitgang",
+        "piecesTitle": "Stukjes bij deze toets",
         "piecesAsDefaults": "Zoals de standaardwaarden van de workflow.",
         "asWorkflow": "zoals de standaardwaarden van de workflow",
         "on": "aan",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Naar een nieuwe toestand",
         "tapped": "Het indrukken en loslaten van {{keys}} worden samen toegevoegd.",
         "newAfterTap": "Deze geldt zodra {{keys}} is ingedrukt en weer losgelaten. Beide worden meteen ook toegevoegd, net als de weg terug.",
-        "newState": "De weg terug wordt meteen ook toegevoegd. Andere uitgangen voeg je daarna toe bij de cirkel van de nieuwe toestand.",
+        "newState": "De weg terug wordt meteen ook toegevoegd. Andere toetsen voeg je daarna toe bij de cirkel van de nieuwe toestand.",
         "needsRelease": "Deze geldt zolang {{keys}} ingedrukt is. Wat er bij het loslaten gebeurt, bepaal je meteen hierna.",
         "leftBy": "Verlaten met: op {{keys}} tikken",
         "endedBy": "Beëindigen met: op {{keys}} tikken",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
+        "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een toets toe en wat die doet."
       },
       "keys": {
         "title": "Toetsen in deze toestand",

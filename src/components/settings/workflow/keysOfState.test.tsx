@@ -16,6 +16,7 @@ import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { withSizes } from "@/test/layout";
 import { switchTestLanguage } from "@/test/i18n";
 import { actionsPart } from "@/test/keyForm";
 import { press, renderPage, settle } from "@/test/render";
@@ -129,9 +130,10 @@ test("the release that starts the recording is one click away, and so is the sta
   const number = await numberOf("Off");
   await openState(number);
   await press(button("on release: start text recording"));
-  // The field shows the whole tap, that half of it marked.
+  // One form for both halves of the tap, the one clicked marked in it.
   expect(title()).toBe(`“tap Space” in state ${number} · Off`);
   expect(actionsPart().dataset.half).toBe("release");
+  expect(field().textContent).toContain("start text recording");
   await openState(number);
   await press(button("Change “tap Space” in state " + number + " · Off"));
   expect(title()).toBe(`“tap Space” in state ${number} · Off`);
@@ -289,6 +291,49 @@ test("a state without a key says so, and adding one shows the form alone", async
   });
   await settle();
   expectSame(screen.queryByTestId("workflow-state-keys"), null);
+});
+
+test("the field opens at its top, at the keys, also where the page asks for a way back to rest", async () => {
+  const [view, editing] = [
+    structuredClone(OFF.view),
+    structuredClone(OFF.editing),
+  ];
+  // No key leads back to rest any more.
+  const at = editing.circle_names[0].circle;
+  const from = view.diagram.states.findIndex(({ circle }) => circle === at);
+  const back = view.diagram.transitions.find(
+    (one) => one.from === from && one.keys !== "space" && one.keys !== "f12",
+  )!;
+  view.diagram.transitions = view.diagram.transitions.filter(
+    (one) => one !== back,
+  );
+  editing.exits = editing.exits.filter(({ id }) => id !== back.exit);
+  view.no_way_to_rest = [
+    { state: from, mend: from },
+  ] as typeof view.no_way_to_rest;
+  // The form lies below what one sees of the field.
+  withSizes({
+    "[data-field-body]": { top: 0, height: 200, clientHeight: 200 },
+    "[data-leads-to]": { top: 500, height: 30 },
+  });
+  const real = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(private readonly tell: () => void) {}
+    observe() {
+      this.tell();
+    }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    await show({ view, editing });
+    await openState(await numberOf("Off"));
+    expect(screen.queryAllByTestId("workflow-without-end").length).toBe(1);
+    const body = field().querySelector("[data-field-body]")!;
+    expect(body.scrollTop).toBe(0);
+  } finally {
+    globalThis.ResizeObserver = real;
+  }
 });
 
 test("a screen reader hears at the state what the release does", async () => {

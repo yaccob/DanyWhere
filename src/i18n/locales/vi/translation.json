@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Các hành động, theo thứ tự",
         "stepLabel": "Hành động {{n}}: {{step}}",
-        "noSteps": "Lối ra này chưa có hành động nào; nó chỉ dẫn tiếp. Hãy thêm bằng “+ {{add}}”.",
+        "noSteps": "Phím này chưa có hành động nào ở đây; nó chỉ dẫn tiếp. Hãy thêm bằng “+ {{add}}”.",
         "always": "luôn là một phần của nó",
         "asDefaults": "Như giá trị mặc định.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Đã lưu, cũng áp dụng cho {{ways}}.",
         "nowPostProcess": "Ở đó, văn bản giờ cũng được gửi đến mô hình ngôn ngữ.",
         "nowSendKey": "Ở đó, {{keys}} giờ cũng được nhấn.",
-        "piecesTitle": "Các mẩu ở lối ra này",
+        "piecesTitle": "Các mẩu ở phím này",
         "piecesAsDefaults": "Như giá trị mặc định của quy trình.",
         "asWorkflow": "như giá trị mặc định của quy trình",
         "on": "bật",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Dẫn đến trạng thái mới",
         "tapped": "Việc nhấn và nhả {{keys}} được thêm cùng nhau.",
         "newAfterTap": "Trạng thái này có hiệu lực sau khi {{keys}} được nhấn rồi nhả ra. Cả hai được thêm cùng với nó, và cả đường quay về.",
-        "newState": "Đường quay về được thêm cùng với nó. Sau đó bạn thêm các lối ra khác tại vòng tròn của trạng thái mới.",
+        "newState": "Đường quay về được thêm cùng với nó. Sau đó bạn thêm các phím khác tại vòng tròn của trạng thái mới.",
         "needsRelease": "Trạng thái này có hiệu lực khi {{keys}} đang được nhấn. Điều gì xảy ra khi nhả phím, bạn đặt ngay sau đây.",
         "leftBy": "Rời đi bằng: nhấn nhanh {{keys}}",
         "endedBy": "Kết thúc bằng: nhấn nhanh {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một lối ra ở đó, tức là một phím và việc phím đó làm."
+        "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một phím ở đó và việc phím đó làm."
       },
       "keys": {
         "title": "Các phím ở trạng thái này",

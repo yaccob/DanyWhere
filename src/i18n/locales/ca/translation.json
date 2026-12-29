@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Accions, per ordre",
         "stepLabel": "Acció {{n}}: {{step}}",
-        "noSteps": "Aquesta sortida encara no té cap acció; només porta més enllà. Doneu-n'hi una amb «+ {{add}}».",
+        "noSteps": "Aquesta tecla encara no té cap acció aquí; només porta més enllà. Doneu-n'hi una amb «+ {{add}}».",
         "always": "sempre en forma part",
         "asDefaults": "Com els valors per defecte.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Desat, també val per a {{ways}}.",
         "nowPostProcess": "Allà també, el text va ara a un model de llenguatge.",
         "nowSendKey": "Allà també es prem ara {{keys}}.",
-        "piecesTitle": "Peces en aquesta sortida",
+        "piecesTitle": "Peces en aquesta tecla",
         "piecesAsDefaults": "Com els valors per defecte del flux de treball.",
         "asWorkflow": "com els valors per defecte del flux de treball",
         "on": "activat",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Porta a un estat nou",
         "tapped": "Prémer {{keys}} i deixar-la anar s'afegeixen alhora.",
         "newAfterTap": "Val quan s'ha premut {{keys}} i s'ha deixat anar. Totes dues coses s'afegeixen amb ell, i també el camí de tornada.",
-        "newState": "El camí de tornada s'afegeix amb ell. Les altres sortides les afegeixes després al cercle de l'estat nou.",
+        "newState": "El camí de tornada s'afegeix amb ell. Les altres tecles les afegeixes després al cercle de l'estat nou.",
         "needsRelease": "Val mentre {{keys}} està premuda. Què passa en deixar-la anar ho decideixes tot seguit.",
         "leftBy": "Surt amb: tocar {{keys}}",
         "endedBy": "Acaba amb: tocar {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
+        "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una tecla i el que fa."
       },
       "keys": {
         "title": "Tecles en aquest estat",

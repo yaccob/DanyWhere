@@ -366,3 +366,84 @@ test("what leads out of a state clicked at the edge comes in sight, uncovered, a
     expect([i, hidden()]).toEqual([i, 0]);
   }
 });
+
+test("where what leads straight out of a state has no room beside its field, the diagram gets smaller, and no more than that", async () => {
+  withSizes({
+    '[data-testid="workflow-picture"]': {
+      clientWidth: 900,
+      offsetWidth: 900,
+      width: 900,
+      clientHeight: 440,
+      offsetHeight: 440,
+      height: 440,
+    },
+    ".absolute:has(> [data-testid='the-field'])": {
+      offsetWidth: 360,
+      offsetHeight: 500,
+    },
+  });
+  const circle = (id: number, x: number) => ({
+    id,
+    number: id,
+    circles: [id],
+    held: [],
+    at: { x, y: 300, width: 90, height: 90 },
+  });
+  const page = (long: number): Drawn => ({
+    ...drawn(700),
+    states: [circle(0, 20), circle(1, 200), circle(2, 200 + long)],
+    boxes: [
+      {
+        k: 0,
+        from: 1,
+        to: 2,
+        on: "press",
+        key: "space",
+        actions: [],
+        exits: ["e"],
+        at: { x: 400, y: 330, width: 160, height: 30 },
+      } as unknown as DrawnBox,
+    ],
+  });
+  /** The size of the diagram with state 1 open, at 100 % before. */
+  const sizeWith = async (long: number) => {
+    const shown = page(long);
+    const at = (chosen: number | null) => (
+      <WorkflowPicture
+        of="a"
+        label="A"
+        takes="all"
+        field={chosen === null ? undefined : <p data-testid="the-field" />}
+        drawn={shown}
+        chosen={chosen === null ? null : { kind: "circle", id: chosen }}
+      />
+    );
+    const { rerender, unmount } = render(at(null));
+    for (let i = 0; i < 10 && scale() < 1; i++)
+      await act(async () =>
+        screen.getByRole("button", { name: "Larger" }).click(),
+      );
+    const before = scale();
+    await act(async () => rerender(at(1)));
+    const { style } = frame().firstElementChild as HTMLElement;
+    const x = parseFloat(style.paddingLeft || "0") - frame().scrollLeft;
+    const card = screen.getByTestId("the-field").parentElement!.style;
+    const result = {
+      before,
+      after: scale(),
+      right: x + (200 + long + 90) * scale(),
+      top: parseFloat(style.paddingTop || "0") - frame().scrollTop,
+      card: [parseFloat(card.left), parseFloat(card.top)],
+    };
+    unmount();
+    return result;
+  };
+  const near = await sizeWith(420);
+  expect(near.after).toBe(near.before);
+  const far = await sizeWith(900);
+  expect(far.after).toBeLessThan(far.before);
+  expect(far.after).toBeGreaterThanOrEqual(0.5);
+  expect(far.right).toBeLessThanOrEqual(900);
+  // Never so small that it can't be read any more.
+  expect((await sizeWith(1300)).after).toBeGreaterThanOrEqual(0.5);
+});

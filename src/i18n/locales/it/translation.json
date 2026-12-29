@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Azioni, nel loro ordine",
         "stepLabel": "Azione {{n}}: {{step}}",
-        "noSteps": "Questa uscita non ha ancora un'azione; porta solo oltre. Dagliene una con «+ {{add}}».",
+        "noSteps": "Questo tasto qui non ha ancora un'azione; porta solo oltre. Dagliene una con «+ {{add}}».",
         "always": "sempre inclusa",
         "asDefaults": "Come i valori predefiniti.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Salvato, vale anche per {{ways}}.",
         "nowPostProcess": "Anche lì il testo va ora a un modello linguistico.",
         "nowSendKey": "Anche lì viene ora premuto {{keys}}.",
-        "piecesTitle": "Pezzi in questa uscita",
+        "piecesTitle": "Pezzi per questo tasto",
         "piecesAsDefaults": "Come i valori predefiniti del flusso di lavoro.",
         "asWorkflow": "come i valori predefiniti del flusso di lavoro",
         "on": "attivo",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Porta a un nuovo stato",
         "tapped": "Pressione e rilascio di {{keys}} vengono aggiunti insieme.",
         "newAfterTap": "Vale appena {{keys}} è stato premuto e rilasciato. Entrambe le cose vengono aggiunte insieme allo stato, e così anche il percorso di ritorno.",
-        "newState": "Il percorso di ritorno viene aggiunto insieme allo stato. Le altre uscite le aggiungi dopo, al cerchio del nuovo stato.",
+        "newState": "Il percorso di ritorno viene aggiunto insieme allo stato. Gli altri tasti li aggiungi dopo, al cerchio del nuovo stato.",
         "needsRelease": "Vale finché {{keys}} è premuto. Che cosa succede al rilascio lo decidi subito dopo.",
         "leftBy": "Esci con: toccare {{keys}}",
         "endedBy": "Termina con: toccare {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un'uscita, cioè un tasto e ciò che fa."
+        "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un tasto e ciò che fa."
       },
       "keys": {
         "title": "Tasti in questo stato",

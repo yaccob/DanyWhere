@@ -9,32 +9,29 @@ const GOES_ON = ["pointerdown", "keydown", "wheel"] as const;
 /**
  * DanyWhere: the form of a new exit in the field at a circle. Opened to add
  * one (`now`: the "+" at the circle, N, the button at a box) its first
- * control has the focus and it is in sight, past the circle's name above it.
- * Then, and where the page asks for an exit there (`asked`), where it leads
- * is in sight too, above the buttons that stay at the field's foot.
+ * control has the focus and it is in sight, past the circle's name above it,
+ * and so is where it leads, above the buttons that stay at the field's foot.
+ * A field opened for its circle stays at its top, where the keys are.
  */
 export const ReadyToFill: React.FC<{
   now: boolean;
-  asked: boolean;
   children: React.ReactNode;
-}> = ({ now, asked, children }) => {
+}> = ({ now, children }) => {
   const form = useRef<HTMLDivElement>(null);
-  // Added, the exit is no longer asked for, and the field closes or goes on.
-  const opened = useRef(now || asked);
   useEffect(() => {
     const own = form.current;
     const first = own?.querySelector<HTMLElement>(FOCUSABLE);
-    if (!own || !first || !(now || opened.current)) return;
-    if (now) first.focus({ preventScroll: true });
+    if (!own || !first || !now) return;
+    first.focus({ preventScroll: true });
     const body = own.closest("[data-field-body]");
     if (!body || typeof ResizeObserver === "undefined") return;
     // The field has its height, and may scroll, only once it lies at its
     // circle. Only what is in it scrolls, not the page, and only until the
     // person goes on from there.
     const observer = new ResizeObserver(() => {
-      if (now && document.activeElement !== first) return observer.disconnect();
+      if (document.activeElement !== first) return observer.disconnect();
       const seen = body.getBoundingClientRect();
-      if (now && first.getBoundingClientRect().bottom > seen.bottom)
+      if (first.getBoundingClientRect().bottom > seen.bottom)
         body.scrollTop += own.getBoundingClientRect().top - seen.top;
       body.scrollTop += hidden(own, seen);
     });

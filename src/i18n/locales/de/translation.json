@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Aktionen, in ihrer Reihenfolge",
         "stepLabel": "Aktion {{n}}: {{step}}",
-        "noSteps": "Dieser Ausgang hat noch keine Aktion, er führt nur weiter. Mit „+ {{add}}“ bekommt er eine.",
+        "noSteps": "Diese Taste hat hier noch keine Aktion, sie führt nur weiter. Mit „+ {{add}}“ bekommt sie eine.",
         "always": "immer dabei",
         "asDefaults": "Wie die Vorgaben.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Gespeichert, gilt auch bei {{ways}}.",
         "nowPostProcess": "Auch dort geht der Text jetzt an ein Sprachmodell.",
         "nowSendKey": "Auch dort wird jetzt {{keys}} gedrückt.",
-        "piecesTitle": "Bausteine an diesem Ausgang",
+        "piecesTitle": "Bausteine bei dieser Taste",
         "piecesAsDefaults": "Wie die Vorgaben des Workflows.",
         "asWorkflow": "wie die Vorgaben des Workflows",
         "on": "an",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Zu einem neuen Zustand führen",
         "tapped": "Drücken und Loslassen von {{keys}} werden zusammen angelegt.",
         "newAfterTap": "Er gilt, sobald {{keys}} gedrückt und wieder losgelassen ist. Beides wird mit angelegt, ebenso der Weg zurück.",
-        "newState": "Der Weg zurück wird mit angelegt. Weitere Ausgänge fügst du danach am Kreis des neuen Zustands hinzu.",
+        "newState": "Der Weg zurück wird mit angelegt. Weitere Tasten fügst du danach am Kreis des neuen Zustands hinzu.",
         "needsRelease": "Er gilt, solange {{keys}} unten ist. Was beim Loslassen geschieht, legst du gleich danach fest.",
         "leftBy": "Verlassen mit: {{keys}} antippen",
         "endedBy": "Beenden mit: {{keys}} antippen",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
+        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort eine Taste hinzu und was sie bewirkt."
       },
       "keys": {
         "title": "Tasten in diesem Zustand",

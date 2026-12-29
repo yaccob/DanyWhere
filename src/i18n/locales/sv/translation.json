@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Åtgärder, i ordning",
         "stepLabel": "Åtgärd {{n}}: {{step}}",
-        "noSteps": "Den här utgången har ingen åtgärd än; den leder bara vidare. Ge den en med ”+ {{add}}”.",
+        "noSteps": "Den här tangenten har ingen åtgärd här än; den leder bara vidare. Ge den en med ”+ {{add}}”.",
         "always": "alltid en del av den",
         "asDefaults": "Som standardvärdena.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Sparat, gäller också för {{ways}}.",
         "nowPostProcess": "Också där går texten nu till en språkmodell.",
         "nowSendKey": "Också där trycks nu {{keys}}.",
-        "piecesTitle": "Bitar vid den här utgången",
+        "piecesTitle": "Bitar vid den här tangenten",
         "piecesAsDefaults": "Som arbetsflödets standardvärden.",
         "asWorkflow": "som arbetsflödets standardvärden",
         "on": "på",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Led till ett nytt tillstånd",
         "tapped": "Nedtryckning och släpp av {{keys}} läggs till tillsammans.",
         "newAfterTap": "Det gäller när {{keys}} har tryckts ned och släppts. Båda läggs till samtidigt, och det gör vägen tillbaka också.",
-        "newState": "Vägen tillbaka läggs till samtidigt. Fler utgångar lägger du sedan till vid det nya tillståndets cirkel.",
+        "newState": "Vägen tillbaka läggs till samtidigt. Fler tangenter lägger du sedan till vid det nya tillståndets cirkel.",
         "needsRelease": "Det gäller så länge {{keys}} är nedtryckt. Vad som händer när du släpper bestämmer du direkt efteråt.",
         "leftBy": "Lämna med: tryck kort på {{keys}}",
         "endedBy": "Avsluta med: tryck kort på {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en utgång där, alltså en tangent och vad den gör."
+        "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en tangent där och vad den gör."
       },
       "keys": {
         "title": "Tangenter i det här tillståndet",

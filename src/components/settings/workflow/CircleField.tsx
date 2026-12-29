@@ -99,7 +99,7 @@ export const CircleField: React.FC<
       <FieldSection
         title={adding ? undefined : t("settings.workflow.edit.add")}
       >
-        <ReadyToFill now={adding} asked={toRest}>
+        <ReadyToFill now={adding}>
           <StateExitField
             {...props}
             {...pickingFor("key")}

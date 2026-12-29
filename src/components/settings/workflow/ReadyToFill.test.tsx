@@ -55,10 +55,10 @@ afterEach(() => {
       .getBoundingClientRect;
 });
 
-const show = (now: boolean, asked: boolean) => {
+const show = (now: boolean) => {
   const { container } = render(
     <div data-field-body="">
-      <ReadyToFill now={now} asked={asked}>
+      <ReadyToFill now={now}>
         <button />
         <div data-leads-to="" />
         <div data-form-foot="" />
@@ -69,27 +69,20 @@ const show = (now: boolean, asked: boolean) => {
 };
 const layOut = () => act(() => laidOut.forEach((tell) => tell()));
 
-test("opened to add an exit, or where the page asks for one, the row that says where it leads is above the buttons", () => {
-  for (const [now, asked] of [
-    [true, false],
-    [false, true],
-    [true, true],
-  ]) {
-    const body = show(now, asked);
-    layOut();
-    expect(body.scrollTop).toBe(20);
-    cleanup();
-  }
+test("opened to add an exit, the row that says where it leads is above the buttons", () => {
+  const body = show(true);
+  layOut();
+  expect(body.scrollTop).toBe(20);
 });
 
 test("a state opened for itself stays at its top", () => {
-  const body = show(false, false);
+  const body = show(false);
   layOut();
   expect(body.scrollTop).toBe(0);
 });
 
 test("once the person goes on in the field nothing scrolls by itself", () => {
-  const body = show(false, true);
+  const body = show(true);
   fireEvent.wheel(body);
   layOut();
   expect(body.scrollTop).toBe(0);

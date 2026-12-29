@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Tindakan, menurut urutannya",
         "stepLabel": "Tindakan {{n}}: {{step}}",
-        "noSteps": "Jalur keluar ini belum punya tindakan; hanya meneruskan. Beri satu dengan “+ {{add}}”.",
+        "noSteps": "Tombol ini belum punya tindakan di sini; hanya meneruskan. Beri satu dengan “+ {{add}}”.",
         "always": "selalu menjadi bagiannya",
         "asDefaults": "Seperti nilai bawaan.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Tersimpan, berlaku juga untuk {{ways}}.",
         "nowPostProcess": "Di sana pun teks sekarang dikirim ke model bahasa.",
         "nowSendKey": "Di sana pun {{keys}} sekarang ditekan.",
-        "piecesTitle": "Potongan di jalur keluar ini",
+        "piecesTitle": "Potongan di tombol ini",
         "piecesAsDefaults": "Seperti nilai bawaan alur kerja.",
         "asWorkflow": "seperti nilai bawaan alur kerja",
         "on": "aktif",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Arahkan ke Keadaan Baru",
         "tapped": "Menekan dan melepas {{keys}} ditambahkan sekaligus.",
         "newAfterTap": "Berlaku setelah {{keys}} ditekan lalu dilepas. Keduanya ikut ditambahkan, begitu juga jalan kembalinya.",
-        "newState": "Jalan kembalinya ikut ditambahkan. Jalur keluar lain kamu tambahkan setelah itu pada lingkaran keadaan baru.",
+        "newState": "Jalan kembalinya ikut ditambahkan. Tombol lain kamu tambahkan setelah itu pada lingkaran keadaan baru.",
         "needsRelease": "Berlaku selama {{keys}} ditekan. Apa yang terjadi saat tombol dilepas kamu tentukan tepat setelah ini.",
         "leftBy": "Keluar dengan: ketuk {{keys}}",
         "endedBy": "Akhiri dengan: ketuk {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."
+        "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan sebuah tombol di sana dan apa yang dilakukannya."
       },
       "keys": {
         "title": "Tombol dalam Keadaan Ini",

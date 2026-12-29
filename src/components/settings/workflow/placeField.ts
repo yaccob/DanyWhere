@@ -87,6 +87,9 @@ export interface Placed {
   maxHeight: number;
   /** Whether it covers something that leads on from its box. */
   covers: boolean;
+  /** How many of the nearest of what belongs to its box are in sight and not
+   * under the field; none where there is no such room even for the box. */
+  shows: number;
   /** How far the diagram moves, in pixels. */
   dx: number;
   dy: number;
@@ -430,7 +433,7 @@ const besideAll = (
   { box, field, frame, belongs = [], spot }: Asked,
   whole: number,
   parts: () => Part[],
-): { dx: number; dy: number; rect: Rect } | null => {
+): { dx: number; dy: number; rect: Rect; shows: number } | null => {
   let all: Part[] | null = null;
   for (let n = belongs.length; n >= 0; n--) {
     const shown = [box, ...belongs.slice(0, n)];
@@ -440,6 +443,13 @@ const besideAll = (
       room.y >= 0 &&
       room.x + room.width <= frame.width &&
       room.y + room.height <= frame.height;
+    // More than the frame holds is not to be seen, wherever it moves.
+    if (
+      n > 0 &&
+      (room.width + 2 * EDGE > frame.width ||
+        room.height + 2 * EDGE > frame.height)
+    )
+      continue;
     const least = Math.min(whole, LEAST);
     const left = frame.height - room.height - GAP - 2 * EDGE;
     const heights = new Set([whole, Math.min(whole, left), least]);
@@ -454,11 +464,11 @@ const besideAll = (
             maxHeight >= height &&
             !shown.some((one) => overlap(rect, one) > 0)
           )
-            return { dx: 0, dy: 0, rect };
+            return { dx: 0, dy: 0, rect, shows: n };
         }
         all ??= parts();
         const found = search(box, size, frame, all, false, shown);
-        if (found) return { dx: 0, dy: 0, rect: found.rect };
+        if (found) return { dx: 0, dy: 0, rect: found.rect, shows: n };
       }
       const moves = SIDES.flatMap((side) => {
         const move = moveFor(side, room, size, height, frame);
@@ -475,6 +485,7 @@ const besideAll = (
       return {
         dx,
         dy,
+        shows: n,
         rect: {
           x:
             side === "right"
@@ -510,7 +521,7 @@ export const placeField = (asked: Asked): Placed => {
 
   const beyond = belongs ? besideAll(asked, whole, parts) : null;
   if (beyond) {
-    const { dx, dy, rect } = beyond;
+    const { dx, dy, rect, shows } = beyond;
     const there = { ...box, x: box.x + dx, y: box.y + dy };
     const spot = {
       ...spotOf(rect, there),
@@ -520,6 +531,7 @@ export const placeField = (asked: Asked): Placed => {
       spot,
       ...at(spot, there, field, frame),
       covers: false,
+      shows,
       dx,
       dy,
     };
@@ -549,6 +561,7 @@ export const placeField = (asked: Asked): Placed => {
     spot,
     ...at(spot, box, field, frame),
     covers,
+    shows: 0,
     dx: 0,
     dy: 0,
   });
