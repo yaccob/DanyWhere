@@ -86,23 +86,28 @@ fn starts_again(page: &mut Page, platform: KeyPlatform, name: &str) {
     assert!(page.reads().runs, "{name}: it is what runs");
 }
 
-/// A deleted state's number is free again: whatever is still kept for it would
-/// come to life in the next new state.
+/// A state nothing leads to any more stays in the file with its boxes, so no new
+/// state gets its number: they would come to life there.
 #[test]
-fn a_new_state_with_the_number_of_a_deleted_one_is_empty() {
+fn a_new_state_gets_the_number_of_none_in_the_file() {
     each(|mut page, _, name| {
-        let before = boxes(&page);
         page.made(adds(circle(0), "press", KEY, new(0), &STARTS));
         let press = found(&page, 0, "press", KEY);
         page.made(adds(circle(press.to), "release", KEY, circle(0), &ENDS));
+        let ids = |page: &Page| -> Vec<String> {
+            let boxes = boxes(page).into_iter();
+            boxes.map(|exit| exit.id).collect()
+        };
+        let mut left = ids(&page);
+        left.retain(|id| *id != press.id);
         page.remove(&press.id).unwrap();
-        assert_eq!(boxes(&page), before, "{name}: nothing of it is left");
+        assert_eq!(ids(&page), left, "{name}: that box alone went");
 
         page.made(adds(circle(0), "press", OTHER, new(0), &STARTS));
-        let again = found(&page, 0, "press", OTHER);
-        assert_eq!(again.to, press.to, "{name}: the number comes again");
+        let next = found(&page, 0, "press", OTHER);
+        assert_ne!(next.to, press.to, "{name}: another number");
         let of_it = boxes(&page).into_iter();
-        let of_it: Vec<_> = of_it.filter(|exit| exit.from == again.to).collect();
+        let of_it: Vec<_> = of_it.filter(|exit| exit.from == next.to).collect();
         assert_eq!(of_it, [], "{name}");
     });
 }

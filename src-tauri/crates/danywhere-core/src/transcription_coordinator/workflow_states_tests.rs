@@ -630,8 +630,35 @@ pub(super) fn edited(
     edits: Vec<Edit>,
     platform: KeyPlatform,
 ) -> AppSettings {
+    edited_by(stored::edit_layer, settings, layer, edits, platform)
+}
+
+/// [`edited`], with nothing but the boxes that are drawn.
+pub(super) fn drawn_on_the_page(
+    settings: &AppSettings,
+    layer: &str,
+    edits: Vec<Edit>,
+    platform: KeyPlatform,
+) -> AppSettings {
+    edited_by(stored::change_layer, settings, layer, edits, platform)
+}
+
+type Changes = fn(
+    &mut AppSettings,
+    &str,
+    &Edit,
+    KeyPlatform,
+) -> Result<stored::Done, crate::workflow::edit::Refused>;
+
+fn edited_by(
+    changes: Changes,
+    settings: &AppSettings,
+    layer: &str,
+    edits: Vec<Edit>,
+    platform: KeyPlatform,
+) -> AppSettings {
     let mut settings = settings.clone();
-    stored::edit_layer(&mut settings, layer, &Edit::Several { edits }, platform)
+    changes(&mut settings, layer, &Edit::Several { edits }, platform)
         .unwrap_or_else(|refused| panic!("the page takes the boxes: {refused}"));
     stored::settle(&mut settings, platform, None);
     let file = serde_json::to_string(&settings).unwrap();

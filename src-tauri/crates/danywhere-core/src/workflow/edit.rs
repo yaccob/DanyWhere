@@ -889,9 +889,9 @@ fn alike_within_ends(
 
 /// The circles a change makes, by the names it gives them, and the numbers
 /// they may not get.
-struct News<'a> {
-    made: HashMap<u32, u32>,
-    taken: &'a [u32],
+pub(super) struct News<'a> {
+    pub(super) made: HashMap<u32, u32>,
+    pub(super) taken: &'a [u32],
 }
 
 impl News<'_> {
@@ -908,7 +908,7 @@ impl News<'_> {
 }
 
 /// Carries out `edit` on `workflow`, unchecked.
-fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), Refused> {
+pub(super) fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), Refused> {
     match edit {
         Edit::SetEvent { exit, on, keys } => {
             let exit = exit_mut(workflow, exit)?;
@@ -1115,7 +1115,7 @@ fn second_start(
 /// `before` has in the same place: the workflow before the change, and
 /// the one the lists make, whose hold time the settings may hold outside
 /// the page's range (undo, [`Edit::Replace`], brings such a one back).
-fn times_in_range(before: &[&Workflow], changed: &Workflow) -> Result<(), Refused> {
+pub(super) fn times_in_range(before: &[&Workflow], changed: &Workflow) -> Result<(), Refused> {
     if !before
         .iter()
         .any(|before| before.hold_ms == changed.hold_ms)
@@ -1148,7 +1148,7 @@ fn hold_ms_in_range(ms: u64) -> Result<(), Refused> {
     }
 }
 
-fn exit_mut<'w>(workflow: &'w mut Workflow, id: &str) -> Result<&'w mut Exit, Refused> {
+pub(super) fn exit_mut<'w>(workflow: &'w mut Workflow, id: &str) -> Result<&'w mut Exit, Refused> {
     workflow
         .exits
         .iter_mut()
@@ -1220,7 +1220,7 @@ pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
 pub(super) mod key_of_box;
 pub mod of_end;
 pub(crate) mod own_end;
-mod own_state;
+pub(super) mod own_state;
 pub(super) mod taken_away;
 
 #[cfg(test)]
