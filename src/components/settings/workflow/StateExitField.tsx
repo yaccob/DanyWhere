@@ -280,9 +280,12 @@ export const StateExitField: React.FC<
       onKey={(captured) =>
         put({
           keys: captured,
-          // What can happen to it is another matter than to the one before.
+          // What can happen to it is another matter than to the one before,
+          // but for what a key that is up can do too.
           on:
-            on === "press" || downHere.some((key) => key.keys === captured)
+            on === "press" ||
+            on === "hold" ||
+            downHere.some((key) => key.keys === captured)
               ? on
               : "",
         })

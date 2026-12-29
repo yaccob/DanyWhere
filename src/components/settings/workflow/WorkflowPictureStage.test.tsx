@@ -103,9 +103,9 @@ const open = (
       top: 100,
     },
   });
-  const page = (of = "a") => (
+  const page = (of = "a", picture = shown) => (
     <WorkflowPicture
-      drawn={shown}
+      drawn={picture}
       of={of}
       label="A"
       takes="all"
@@ -451,5 +451,16 @@ describe("the page left for another one", () => {
     // Another layer's begins as it always did.
     render(page("b"));
     expect(corner().y).toBe(0);
+  });
+
+  test("once back, a change of the workflow leaves the diagram where one is by then", async () => {
+    const { page, unmount } = open({ width: 1437, height: 900 }, drawn(2400));
+    await scroll(0, 300);
+    unmount();
+    const { rerender } = render(page());
+    await scroll(0, 700);
+    const seen = { scale: scale(), ...corner() };
+    await act(async () => rerender(page("a", drawn(2600))));
+    expect({ scale: scale(), ...corner() }).toEqual(seen);
   });
 });
