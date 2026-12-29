@@ -198,12 +198,16 @@ fn history_keeps_the_key_of_the_box_a_dictation_ended_at() {
         let settings = crate::settings::load(&memory);
         let (_, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
         let kept = (format!("box:{}", exit.id), "space".to_string());
-        for layer in [None, Some(FOLLOWS)] {
+        // Of another application's profile, and the same as the one in use.
+        let follows = crate::profiles::values_of(&settings, FOLLOWS).unwrap();
+        let mut in_use = crate::app_profiles::with_values(&settings, Some(&follows));
+        in_use.active_profile_id = FOLLOWS.to_string();
+        for (settings, layer) in [(&settings, Some(FOLLOWS)), (&in_use, None)] {
             let what = format!("{on}, {layer:?}");
-            let snapshot = ended(&settings, layer, &end);
+            let snapshot = ended(settings, layer, &end);
             assert_eq!(kept_in_history(&snapshot), kept, "{what}");
             let after = end.clone().with_instruction_key();
-            let snapshot = ended(&settings, layer, &after);
+            let snapshot = ended(settings, layer, &after);
             assert_eq!(kept_in_history(&snapshot), kept, "{what}");
         }
     }
