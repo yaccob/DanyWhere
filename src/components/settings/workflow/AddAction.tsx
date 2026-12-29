@@ -36,7 +36,7 @@ import { LeadsTo } from "./LeadsTo";
 import type { AddedExit } from "./NewCommandField";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { NewStateForm } from "./NewStateForm";
-import { doesThere } from "./sharedEnd";
+import { doesThere, useForThisBox } from "./sharedEnd";
 import {
   asksForEnd,
   beginsElsewhere,
@@ -265,6 +265,7 @@ export const AddAction: React.FC<{
   onCapturing,
 }) => {
   const endless = useEndless();
+  const forThis = useForThisBox();
   const list = useRef<HTMLDivElement>(null);
   const [form, setForm] = useNewExitDraft<StateExit>(
     half ? `action-${half}` : "action",
@@ -297,7 +298,7 @@ export const AddAction: React.FC<{
     setForm(NOTHING_CHOSEN);
     if (phaseThrough(effect.steps, runs) === phaseThrough(steps, runs))
       return onSteps(effect.steps);
-    const edit = several(doingNow({ exits, does: effect }));
+    const edit = forThis(several(doingNow({ exits, does: effect })));
     // Where the program didn't say, making it then says what is wrong.
     const then = await foresee(scope, edit);
     if (typeof then === "string") return put({ does: value });
@@ -392,9 +393,11 @@ export const WhereItLeads: React.FC<{
   // The state chosen is the one it leads to then, or the program says why not.
   const to = onlyLeads ? form.to : now.to;
   const why = onlyLeads ? null : impossible(editing, from, form, { changed });
-  const edit = onlyLeads
+  const change = onlyLeads
     ? leadingTo(editing, form, changed)
     : changingOf(editing, from, form, changed);
+  const forThis = useForThisBox();
+  const edit = change && forThis(change);
   const code = useRefusal(scope, edit);
   const foreseen = useForeseen(scope, editing, edit);
   const went = goesWith(foreseen);
