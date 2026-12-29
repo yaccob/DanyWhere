@@ -480,6 +480,38 @@ fn what_the_defaults_put_on_the_old_key_leaves_a_profile_that_kept_it_alone() {
     assert!(wrong.is_empty(), "{}: {wrong:#?}", wrong.len());
 }
 
+/// While the profile stays on the old key, the defaults may give that one to
+/// cancel, which the profile follows too: refused, or kept out of it, but
+/// never on one key with a shortcut the profile kept there.
+#[test]
+fn the_defaults_cancel_on_the_old_key_never_meets_what_a_profile_kept_there() {
+    let mut wrong = Vec::new();
+    on_each_system(|platform| {
+        let kept = |holding: &&(&str, Entries)| ![COVERS, "cancel"].contains(&holding.0);
+        for holding in holdings().iter().filter(kept) {
+            let mut rig = beside(platform, Some(holding), &others()[1]);
+            rig.rename(DEFAULT_PROFILE_ID, BEFORE, KEYS).unwrap();
+            rig.restart();
+            let mut cancel = rig.values(DEFAULT_PROFILE_ID).bindings["cancel"].clone();
+            cancel.current_binding = BEFORE.to_string();
+            let put = rig.store(|s| {
+                let cancel = json!(cancel);
+                crate::profile_layers::set_entry(s, &Scope::Defaults, "bindings", "cancel", cancel)
+            });
+            for time in ["changed", "read"] {
+                let cancels = rig.values(WORK).bindings["cancel"].current_binding == BEFORE;
+                let on_it = |list: &&str| !rig.on_keys(WORK, list, BEFORE).is_empty();
+                if cancels && LISTS.iter().any(on_it) {
+                    let name = format!("{platform:?}, {}, {time}, {put:?}", holding.0);
+                    wrong.push(format!("{name}: cancel and a shortcut on one key"));
+                }
+                rig.restart();
+            }
+        }
+    });
+    assert!(wrong.is_empty(), "{}: {wrong:#?}", wrong.len());
+}
+
 /// An end of the defaults switched off in a profile whose own start is on
 /// its key comes back there when it is reset: the two belong together.
 #[test]
