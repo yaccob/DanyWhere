@@ -3584,8 +3584,7 @@
           "tap": "Stisknout klávesu a hned ji zase pustit.",
           "press": "Jen stisknutí, když se při podržení a při puštění má stát pokaždé něco jiného.",
           "time": "Klávesa zůstane dole, dokud neuplyne doba podržení; pak se stane to, co tu vybereš.",
-          "release": "Klávesa jde zase nahoru.",
-          "hold": "Stisknutí spustí nahrávání, puštění ho ukončí."
+          "release": "Klávesa jde zase nahoru."
         },
         "whichKey": "Klávesa",
         "openBox": "Otevřít to pole",
@@ -3640,7 +3639,6 @@
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
           "holdFromUp": "Klávesa tu ještě není stisknutá. Chceš-li nahrávat při držení, vyber „{{tap}}“, spusť nahrávání pod „{{press}}“ a ukonči ho pod „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
-          "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
           "twoBoxes": "Jsou to dvě pole: stisknutí a puštění."
         },
         "recordsThere": "V {{circle}} běží nahrávání, po těchto akcích ale ne. Klávesa tam proto nevede.",

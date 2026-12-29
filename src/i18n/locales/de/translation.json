@@ -3584,8 +3584,7 @@
           "tap": "Drücken und gleich wieder loslassen.",
           "press": "Nur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
           "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist; dann geschieht, was du hier wählst.",
-          "release": "Die Taste geht wieder nach oben.",
-          "hold": "Drücken startet die Aufnahme, Loslassen beendet sie."
+          "release": "Die Taste geht wieder nach oben."
         },
         "whichKey": "Taste",
         "openBox": "Diesen Kasten öffnen",
@@ -3640,7 +3639,6 @@
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
           "holdFromUp": "Die Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „{{tap}}“, starte die Aufnahme unter „{{press}}“ und schließ sie unter „{{release}}“ ab.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
-          "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
           "twoBoxes": "Das sind zwei Kästen: drücken und loslassen."
         },
         "recordsThere": "In {{circle}} läuft eine Aufnahme, nach diesen Aktionen aber keine. Deshalb führt die Taste nicht dorthin.",

@@ -128,7 +128,7 @@ Under **Event** you choose what happens to the key:
 
 - **tap** means pressing it and letting go at once. That adds two boxes, one for the press and one for the release, each with its own actions in the form. From then on you change each of them on its own.
 - **press down** is the press alone, such as for a key that records while you hold it. What happens when you let go is a box of its own, in the state the press leads to.
-- **hold** means, for a key that is up: you record while you hold it. Add the action that starts the recording under **As the key is pressed** and the one that finishes it under **As the key is let go of**. That works only where no recording is running yet. For a key that is already down in this state it means what happens once its hold time is over.
+- **hold** is there for a key that is already down in this state: it means what happens once its hold time is over. To record while you hold a key that is up, take **tap**, add the action that starts the recording under **As the key is pressed** and the one that finishes it under **As the key is let go of**.
 - **let go** is there for a key that is already down in this state. Such a key can't be pressed again; it has to be let go of first. If you choose such a key, the form says that it is down already.
 
 Rest begins only once every key is let go of. If something you chose can't be, the form says why and offers what you can take instead.

@@ -3584,8 +3584,7 @@
           "tap": "Appuyer sur la touche et la relâcher aussitôt.",
           "press": "Seulement l'appui, quand maintenir la touche et la relâcher doivent faire des choses différentes.",
           "time": "La touche reste enfoncée jusqu'à la fin de la durée de maintien ; ensuite se produit ce que vous choisissez ici.",
-          "release": "La touche remonte.",
-          "hold": "L'appui démarre l'enregistrement, le relâchement le termine."
+          "release": "La touche remonte."
         },
         "whichKey": "Touche",
         "openBox": "Ouvrir cette boîte",
@@ -3640,7 +3639,6 @@
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
           "holdFromUp": "La touche n'est pas encore enfoncée ici. Pour enregistrer pendant que vous la maintenez, choisissez « {{tap}} », lancez l'enregistrement sous « {{press}} » et terminez-le sous « {{release}} ».",
           "holdOver": "Le temps de maintien est déjà écoulé ici.",
-          "holdRecording": "Un enregistrement est déjà en cours ici, le maintien n'en démarre donc aucun.",
           "twoBoxes": "Ce sont deux boîtes : appui et relâchement."
         },
         "recordsThere": "Un enregistrement est en cours dans {{circle}}, mais pas après ces actions. La touche n'y mène donc pas.",

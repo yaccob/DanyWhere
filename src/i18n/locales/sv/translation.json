@@ -3584,8 +3584,7 @@
           "tap": "Tryck på tangenten och släpp den direkt.",
           "press": "Bara själva nedtryckningen, när olika saker ska hända när du håller ned tangenten och när du släpper den.",
           "time": "Tangenten är nere tills hålltiden har gått; sedan händer det du väljer här.",
-          "release": "Tangenten går upp igen.",
-          "hold": "Ett tryck startar inspelningen, och när du släpper slutar den."
+          "release": "Tangenten går upp igen."
         },
         "whichKey": "Tangent",
         "openBox": "Öppna den rutan",
@@ -3640,7 +3639,6 @@
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
           "holdFromUp": "Tangenten är inte nedtryckt här än. Vill du spela in medan du håller den, välj ”{{tap}}”, starta inspelningen under ”{{press}}” och avsluta den under ”{{release}}”.",
           "holdOver": "Hålltiden har redan gått ut här.",
-          "holdRecording": "Här pågår redan en inspelning, så att hålla ned tangenten startar ingen.",
           "twoBoxes": "Det här är två rutor: tryck ned och släpp."
         },
         "recordsThere": "En inspelning pågår i {{circle}}, men inte efter de här åtgärderna. Därför leder tangenten inte dit.",

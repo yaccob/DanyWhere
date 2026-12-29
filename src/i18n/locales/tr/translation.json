@@ -3584,8 +3584,7 @@
           "tap": "Tuşa basıp hemen bırakmak.",
           "press": "Yalnızca basma anı; tuşu basılı tutmak ile bırakmak farklı şeyler yapacaksa.",
           "time": "Tuş, basılı tutma süresi bitene kadar basılı kalır; sonra burada seçtiğin olur.",
-          "release": "Tuş yeniden yukarı kalkar.",
-          "hold": "Basmak kaydı başlatır, bırakmak bitirir."
+          "release": "Tuş yeniden yukarı kalkar."
         },
         "whichKey": "Tuş",
         "openBox": "O Kutuyu Aç",
@@ -3640,7 +3639,6 @@
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
           "holdFromUp": "Tuş burada henüz basılı değil. Basılı tutarken kaydetmek için “{{tap}}” seç, kaydı “{{press}}” altında başlat ve “{{release}}” altında bitir.",
           "holdOver": "Basılı tutma süresi burada zaten doldu.",
-          "holdRecording": "Burada zaten bir kayıt sürüyor, bu yüzden basılı tutmak kayıt başlatmaz.",
           "twoBoxes": "Bunlar iki kutu: basma ve bırakma."
         },
         "recordsThere": "{{circle}} içinde bir kayıt sürüyor, bu eylemlerden sonra ise sürmüyor. Bu yüzden tuş oraya çıkmaz.",

@@ -3584,8 +3584,7 @@
           "tap": "Tipko pritisneš in takoj spustiš.",
           "press": "Samo pritisk, kadar naj se ob držanju in ob spustitvi tipke zgodi vsakič kaj drugega.",
           "time": "Tipka ostane spodaj, dokler ne poteče čas držanja; nato se zgodi, kar izbereš tukaj.",
-          "release": "Tipka se spet dvigne.",
-          "hold": "Pritisk začne snemanje, spust ga konča."
+          "release": "Tipka se spet dvigne."
         },
         "whichKey": "Tipka",
         "openBox": "Odpri ta okvir",
@@ -3640,7 +3639,6 @@
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
           "holdFromUp": "Tipka tu še ni pritisnjena. Če želiš snemati med držanjem, izberi „{{tap}}“, začni snemanje pod „{{press}}“ in ga končaj pod „{{release}}“.",
           "holdOver": "Čas držanja je tukaj že potekel.",
-          "holdRecording": "Tu snemanje že teče, zato držanje ne začne nobenega.",
           "twoBoxes": "To sta dva okvira: pritisk in spustitev."
         },
         "recordsThere": "V {{circle}} teče snemanje, po teh dejanjih pa ne. Zato tipka ne vodi tja.",
