@@ -269,8 +269,9 @@ test("the box of a key going up that is no exit says why it is there, and has th
   const editing = editingOfView(view);
   // Another key ends that recording: its own release is drawn, without an exit.
   const { transitions, states } = view.diagram!;
-  const k = transitions.findIndex((way) => way.on === "release" && !way.exit);
-  const { keys, main_key, from } = transitions[k];
+  const { keys, main_key, from } = transitions.find(
+    (way) => way.on === "release" && !way.exit,
+  )!;
   // What the program says of the state the key was pressed into.
   editing.keys_at = [
     {
@@ -290,7 +291,13 @@ test("the box of a key going up that is no exit says why it is there, and has th
   ];
   await show({ view, editing });
   const before = edits().length;
-  await click(svg().querySelector(`[data-box="${k}"]`)!);
+  // The box that says nothing but that key's release.
+  const upAlone = /^release \S*U$/;
+  await click(
+    [...svg().querySelectorAll("[data-box]")].find((one) =>
+      upAlone.test(one.textContent!.trim()),
+    )!,
+  );
   expect(field()!.textContent).toContain("Here the key only goes up");
   expect(addButtons()).toEqual([]);
   await press(
