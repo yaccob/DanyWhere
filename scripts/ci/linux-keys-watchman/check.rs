@@ -290,11 +290,9 @@ fn seize(tids: &[i32]) {
     }
 }
 
-/// Let a seized thread run until it is about to make its next write, or has just made it.
-fn run_to_write(t: i32, made: bool) {
+/// Let a seized thread run until it is about to make the system call `call`.
+fn run_to(t: i32, call: i64) {
     let begin = Instant::now();
-    // Stopped just before a write, the end of that one is next; from anywhere else a call begins first and says it anew.
-    let mut writing = true;
     while begin.elapsed() < ms(5000) {
         let mut status = 0;
         // Of `struct ptrace_syscall_info`: byte 0 says entry (1) or exit (2), the number of the call is at 24.
@@ -308,19 +306,11 @@ fn run_to_write(t: i32, made: bool) {
             }
             assert!(libc::ptrace(libc::PTRACE_GET_SYSCALL_INFO, t, info.len(), info.as_mut_ptr()) > 0);
         }
-        let call = u64::from_ne_bytes(info[24..32].try_into().unwrap()) as i64;
-        match info[0] {
-            1 => {
-                writing = call == libc::SYS_write || call == libc::SYS_writev;
-                if writing && !made {
-                    return;
-                }
-            }
-            2 if writing && made => return,
-            _ => {}
+        if info[0] == 1 && u64::from_ne_bytes(info[24..32].try_into().unwrap()) as i64 == call {
+            return;
         }
     }
-    panic!("no write within 5 s");
+    panic!("system call {call} not made within 5 s");
 }
 
 fn put(path: &str, s: &str) -> bool {
@@ -547,7 +537,7 @@ fn read_and_not_sent(key: u16) -> bool {
     let reader = s.app.reader();
     seize(&reader);
     s.kb.key(key, 1);
-    run_to_write(reader[0], false);
+    run_to(reader[0], libc::SYS_write);
     let t = Instant::now();
     match s.until_free(t, 4000) {
         Some(after) => {
@@ -560,11 +550,11 @@ fn read_and_not_sent(key: u16) -> bool {
     sleep(ms(50));
     s.text_comes_once(&mut case, "meanwhile");
 
-    // It goes on, and stands still once more when it has sent the key and the end of its frame (or has been refused,
-    // and says so): the desktop gets the time to read what came.
+    // It goes on, and stands still once more before it reads the keyboard again: by then it has sent the key and the
+    // end of its frame, without which nobody sees the key, or has been refused. (Writes can't be counted instead: evdev
+    // makes an empty one after each.) So the desktop gets the time to read what came before the app drops the clone.
     let on = Instant::now();
-    run_to_write(reader[0], true);
-    run_to_write(reader[0], true);
+    run_to(reader[0], libc::SYS_read);
     sleep(ms(200));
     let late = s.desk.presses(on);
     case.must(late.is_empty(), format!("came after it went on: {late:?}"));
