@@ -67,6 +67,9 @@ export type Spot =
       side: Side;
       gap: number;
       along: number;
+      /** Above it: how far above the box its corner came to rest
+       * (`restingAt`), where it stays while there is room down to the box. */
+      stood?: number;
       /** The most height it has there, where more would cover what belongs
        * to its box. */
       high?: number;
@@ -235,7 +238,9 @@ const at = (
     side === "below"
       ? box.y + box.height + gap
       : side === "above"
-        ? box.y - gap - height
+        ? spot.stood === undefined
+          ? box.y - gap - height
+          : box.y - Math.max(spot.stood, GAP + height)
         : side === OVER
           ? box.y + gap
           : box.y + along;
@@ -272,6 +277,21 @@ const spotOf = (rect: Rect, box: Rect): Spot =>
             gap: box.x - rect.x - rect.width,
             along: rect.y - box.y,
           };
+
+/** The place `spot` with the field's corner at `top`, where it lies now: it
+ * stays there as the field gets lower, or higher while there is room. */
+export const restingAt = (spot: Spot, box: Rect, top: number): Spot => {
+  switch (spot.side) {
+    case "below":
+      return { ...spot, gap: top - box.y - box.height };
+    case "above":
+      return { ...spot, stood: box.y - top };
+    case OVER:
+      return { ...spot, gap: top - box.y };
+    default:
+      return { ...spot, along: top - box.y };
+  }
+};
 
 /** Every place a side of the frame offers, `STEP` apart, both ends too. */
 const stops = (long: number, seen: number, also: number[]): number[] => {
@@ -717,7 +737,10 @@ export const stayPut = ({
       spot:
         overlap(rect, there) > 0
           ? { side: OVER, gap: y - there.y, along: rect.x - there.x, high }
-          : { ...spotOf(rect, there), ...(high < long && { high }) },
+          : {
+              ...restingAt(spotOf(rect, there), there, y),
+              ...(high < long && { high }),
+            },
       left: rect.x,
       top: y,
       maxHeight: high < long ? high : bottom - y,

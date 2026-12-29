@@ -36,6 +36,9 @@ export const WorkflowField: React.FC<{
   capturing: boolean;
   /** Whether it was opened by keyboard and so takes the focus. */
   takesFocus: boolean;
+  /** What it held went in and what comes next isn't there yet: it stays as it
+   * is, and nothing in it is pressed twice. */
+  waits?: boolean;
   message: Message | null;
   /** Said while the diagram is still being drawn after a change. */
   busy?: string | null;
@@ -47,6 +50,7 @@ export const WorkflowField: React.FC<{
   line = null,
   capturing,
   takesFocus,
+  waits = false,
   message,
   busy = null,
   children,
@@ -178,6 +182,8 @@ export const WorkflowField: React.FC<{
         <div
           ref={body}
           data-field-body=""
+          // React 18 knows no `inert` and writes only a text.
+          {...(waits && { inert: "" })}
           hidden={line !== null}
           className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain scroll-py-9 px-3 pb-2"
         >
