@@ -2961,6 +2961,12 @@
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
       "ownWorkflow": "Este perfil tiene un flujo de trabajo propio; el diagrama lo muestra.",
+      "layer": {
+        "defaults": "Los cambios de aquí valen para la configuración básica y para todos los perfiles que la siguen.",
+        "own": "Los cambios de aquí valen solo para este perfil.",
+        "follows": "Con el primer cambio de aquí, este perfil pasa a tener un flujo de trabajo propio."
+      },
+      "begun": "Empezado y sin añadir: {{what}}",
       "failed": "No se pudo dibujar el diagrama.",
       "viewFailed": "No se pudo calcular el flujo de trabajo.",
       "grey": "En gris y con línea discontinua: ahora mismo ninguna tecla lleva ahí. Estos recuadros no hacen nada.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "mientras la tecla está pulsada",
         "removeState": "Quitar estado",
         "removeStateHow": "Un estado desaparece cuando ya no se puede llegar a él desde el reposo. Llevan aquí:",
+        "showBox": "Mostrar: {{box}}",
         "removeStateRelease": "Si lo que lleva aquí es soltar una tecla, quita el recuadro en el que se pulsa: el de soltarla siempre se queda en el diagrama.",
         "addConfirm": "Añadir",
         "from": "Desde",
@@ -3203,7 +3210,8 @@
           "startedOver": "La imagen inicial ha vuelto.",
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",
           "broughtBack": "El estado anterior ha vuelto; «Deshacer» lo revierte.",
-          "begunGone": "La tecla que habías empezado no se añadió: ahora hay aquí otro flujo de trabajo."
+          "begunGone": "La tecla que habías empezado no se añadió: ahora hay aquí otro flujo de trabajo.",
+          "begunWent": "Empezado, sin añadir y ya perdido: {{what}}."
         },
         "newCircleWaits": "El estado nuevo solo se guarda junto con su camino de vuelta al reposo: elige primero la tecla para ello.",
         "commandsCount": "Comandos desde fuera ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "En {{circle}}, adonde lleva ahora esta tecla, no se graba nada.",
         "needsNone": "En {{circle}}, adonde lleva ahora esta tecla, hay una grabación en curso.",
         "replaces": "Sustituye: {{what}}.",
+        "movesToo": "También cambia: {{what}}.",
         "goesWithIt": "Con ello desaparecerá: {{what}}.",
         "cannot": {
           "startsHere": "Este recuadro solo inicia la grabación. Qué pasa con ella lo deciden los recuadros siguientes.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Aquí ya hay una grabación en marcha.",
           "showsAlready": "La grabación ya se ve aquí.",
           "noRecording": "Aquí no se graba nada, así que tampoco hay texto.",
-          "onlyToHold": "Solo en reposo, con una tecla para mantener pulsada.",
+          "onlyToHold": "Eso solo es posible en reposo, con una tecla que mantienes pulsada.",
           "noInstructionKey": "Necesita una tecla de instrucción, y aquí no vale ninguna.",
-          "passOnlyHeldBack": "Solo donde se descarta una grabación iniciada de antemano, y solo en el Mac.",
+          "passOnlyHeldBack": "Eso solo es posible donde se descarta una grabación iniciada de antemano, y solo en el Mac.",
           "standsAlready": "Ya está en este recuadro.",
           "takeAwayFirst": "No va junto con «{{action}}». Quita eso primero.",
           "addFirst": "Primero necesita «{{action}}».",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere está ahora aquí: {{state}}. «{{toRest}}», en el menú de la bandeja, te saca de ahí."
       },
       "withoutEnd": {
-        "here": "Desde aquí ninguna tecla lleva al texto de la grabación. «{{insert}}», en la superposición y en el menú de la bandeja, termina la grabación e inserta el texto sin un modelo de lenguaje.",
+        "here": "Aquí falta todavía una tecla que termine la grabación. «{{insert}}», en la superposición y en el menú de la bandeja, termina la grabación e inserta el texto sin un modelo de lenguaje.",
         "commands": "Desde fuera también la termina: {{commands}}.",
         "note": "En los estados marcados con un triángulo de advertencia ninguna tecla termina la grabación con su texto. «{{insert}}», en la superposición y en el menú de la bandeja, sí."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Quitar tecla",
         "removeBox": "Quitar recuadro",
         "removeEffect": "Quitar las acciones al soltar",
-        "changesAlso": "Cambia también {{keys}} en {{circles}}.",
+        "removalEndless": "Después de «{{remove}}», ninguna tecla termina la grabación en {{circle}}.",
+        "changesAlso": "{{keys}} cambia también aquí: {{circles}}.",
         "boxStays": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada.",
         "boxStaysRunning": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada y la grabación continúa.",
         "doAtRelease": "Hacer algo al soltar…",
@@ -3667,7 +3677,7 @@
         "noAction": "Ninguna acción.",
         "allAtRelease": "Todas las acciones solo al soltar",
         "allAtPress": "Todas las acciones ya al pulsar",
-        "sharedRelease": "Este soltar vale también para {{keys}} en {{circles}}.",
+        "sharedRelease": "{{keys}} también lleva aquí desde {{circles}}; lo que cambies al soltar vale también allí.",
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",

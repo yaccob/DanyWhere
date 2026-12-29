@@ -12,6 +12,7 @@ import type {
   KeyDownAt,
   KeysAt,
   Result,
+  Told,
   StateWithoutRest,
   WorkflowEditing,
   WorkflowForeseen,
@@ -22,7 +23,7 @@ import type {
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { withoutEndIn } from "../afterEdit";
 import { phaseThrough, stands } from "../boxActions";
-import { phaseOfCircle, type CirclePhase } from "../circleFacts";
+import { onlyWaits, phaseOfCircle, type CirclePhase } from "../circleFacts";
 import { hasAnEnd } from "../stateExit";
 import { asDrawn, stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
@@ -456,8 +457,19 @@ export const editedBy = (
 ): Pretended | string => {
   let { exits, names } = structuredClone(workflow);
   const news = new Map<number, number>();
+  /** The first state named that isn't there as that part of the change is made. */
+  let missing: number | null = null;
   const circle = (target: WorkflowTarget): number => {
-    if ("circle" in target) return target.circle;
+    if ("circle" in target) {
+      const { circle: nr } = target;
+      const isThere =
+        nr === 0 ||
+        // A test's workflow is made with the numbers it names.
+        workflow.exits.length === 0 ||
+        exits.some(({ from, to }) => from === nr || to === nr);
+      if (!isThere) missing ??= nr;
+      return nr;
+    }
     const known = news.get(target.new);
     if (known !== undefined) return known;
     const next =
@@ -548,6 +560,7 @@ export const editedBy = (
     }
   };
   make(edit);
+  if (missing !== null) return `circle-not-found:${missing}`;
   if (!keyTwice(workflow.exits) && keyTwice(exits)) return "breaks:key-twice";
   // What happened before and can never happen any more goes along.
   const happened = new Set(
@@ -592,8 +605,81 @@ export const editedBy = (
   };
 };
 
-/** What the program foresees of `edit`: refused with a code, or the states it
- * leaves without an end; nothing of what goes along. */
+/** The exits `edit` changes or takes away by name. */
+const exitsNamed = (edit: WorkflowEdit): string[] =>
+  edit.op === "several"
+    ? edit.edits.flatMap(exitsNamed)
+    : "exit" in edit
+      ? [edit.exit]
+      : [];
+
+/** What the picture shows of `exits`, which follows the keys alone. */
+const shownOf = (exits: EditableExit[]) => {
+  const byKeys = exits.filter(({ on }) => on !== "command");
+  const places = placesOf(byKeys);
+  return {
+    circles: new Set(places.map(({ circle }) => circle)),
+    exits: new Set(
+      byKeys
+        .filter((exit) =>
+          places.some(
+            (place) => place.circle === exit.from && stepTo(exit, place),
+          ),
+        )
+        .map(({ id }) => id),
+    ),
+  };
+};
+
+/** What the program tells of `edit`, which made `next` of `workflow`: what
+ * went along, and what left the picture since only a command leads there
+ * (`page/left_picture.rs`). A state that only waits for the changed box's own
+ * key to go up before rest, and that nothing else leads to, is part of it. */
+export const toldOf = (
+  workflow: Pretended,
+  next: Pretended,
+  edit: WorkflowEdit,
+): Told => {
+  const named = exitsNamed(edit);
+  const keys = workflow.exits
+    .filter(({ id }) => named.includes(id))
+    .map((exit) => exit.keys ?? "");
+  const isOwn = (circle: number) =>
+    onlyWaits(workflow.exits, circle, (one) => stepsOf(one).length > 0) &&
+    workflow.exits
+      .filter(({ from }) => from === circle)
+      .every((exit) => keys.some((one) => same(one, exit.keys ?? ""))) &&
+    workflow.exits.every(({ id, to }) => to !== circle || named.includes(id));
+  const [was, is] = [shownOf(workflow.exits), shownOf(next.exits)];
+  const there = new Set(editingOf(next).circles);
+  const kept = new Set(next.exits.map(({ id }) => id));
+  const circles = editingOf(workflow).circles.filter((one) => !isOwn(one));
+  const exits = workflow.exits.filter(
+    ({ id, from }) => !named.includes(id) && !isOwn(from),
+  );
+  const left = {
+    circles: circles.filter((one) => !there.has(one)),
+    exits: exits.map(({ id }) => id).filter((one) => !kept.has(one)),
+  };
+  const by_command = {
+    circles: circles.filter(
+      (one) => there.has(one) && was.circles.has(one) && !is.circles.has(one),
+    ),
+    exits: exits
+      .map(({ id }) => id)
+      .filter(
+        (one) => kept.has(one) && was.exits.has(one) && !is.exits.has(one),
+      ),
+  };
+  const isAny = (one: { circles: number[]; exits: string[] }) =>
+    one.circles.length + one.exits.length > 0;
+  return isAny(left) || isAny(by_command)
+    ? { kind: "removed_with", ...left, by_command }
+    : { kind: "changed" };
+};
+
+/** What the program foresees of `edit`: refused with a code, or what goes
+ * along and the states it leaves without an end. */
 export const foreseenBy = (
   workflow: Pretended,
   edit: WorkflowEdit,
@@ -604,7 +690,7 @@ export const foreseenBy = (
   return {
     status: "ok",
     data: {
-      told: { kind: "changed" },
+      told: toldOf(workflow, next, edit),
       stays: [],
       without_end: withoutEndIn(next.exits)
         .filter((circle) => !had.includes(circle))

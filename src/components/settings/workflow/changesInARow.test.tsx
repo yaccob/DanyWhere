@@ -246,7 +246,7 @@ test("changing a key says in which other states it changes too, and does", async
   await show(PLAN);
   await openBox("press Space", 1);
   expect(screen.getByTestId("key-changes-also").textContent).toBe(
-    "Changes Space in state 2 too.",
+    "Space changes here too: state 2.",
   );
   await press(button(/^Change Key/));
   await pressKeys("F8");
@@ -254,6 +254,29 @@ test("changing a key says in which other states it changes too, and does", async
   expect(ways().some((way) => way.includes(" space "))).toBe(false);
   expect(ways().filter((way) => way.includes("press f8")).length).toBe(2);
   expect(rawTextIn()).toEqual([]);
+});
+
+test("of many states only the first are named", async () => {
+  const keys = ["f1", "f2", "f3", "f4", "f5", "f6"];
+  await show(
+    made([
+      [0, "press", "f9", 1],
+      [1, "release", "f9", 0],
+      ...keys.flatMap((key, i): Way[] => [
+        [0, "press", key, 10 + i],
+        [10 + i, "release", key, 20 + i],
+        [20 + i, "press", "f9", 30 + i],
+        [30 + i, "release", "f9", 0],
+        // Else the five do the same and are one circle.
+        [20 + i, "press", `f1${i}`, 40 + i],
+        [40 + i, "release", `f1${i}`, 0],
+      ]),
+    ]),
+  );
+  await openBox("press F9");
+  expect(screen.getByTestId("key-changes-also").textContent).toMatch(
+    /^F9 changes here too: (state \d+, ){5}…\.$/,
+  );
 });
 
 test("a key that is nowhere else says nothing of that", async () => {
@@ -324,4 +347,95 @@ test("a key held to talk leads back to where it was pressed, at rest too, unless
     expect(own.length).toBe(2);
     expect(own[1]).toStartWith(stays);
   }
+});
+
+test("a text to append is open with the focus as it is chosen, a letter's key in it already", async () => {
+  const text = () =>
+    field().getByRole("textbox", { name: "Text" }) as HTMLInputElement;
+  // A new key that is a letter, to be typed itself.
+  await show(PLAN);
+  await openState(5);
+  await press(button("Choose Key"));
+  await pressKeys("KeyT");
+  await pick(
+    inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+    /^append a text/,
+  );
+  expect(text().value).toBe("t");
+  expect(document.activeElement === text()).toBe(true);
+  // On another key nothing is there before one types, and nothing stored.
+  cleanup();
+  await show(PLAN);
+  await openBox("press Space", 1);
+  const was = ways();
+  await pick(
+    inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+    /^append a text/,
+  );
+  expect(document.activeElement === text()).toBe(true);
+  expect(text().value).toBe("");
+  expect(ways()).toEqual(was);
+  await act(async () => {
+    fireEvent.change(text(), { target: { value: "!" } });
+    text().blur();
+  });
+  await settle();
+  expect(endNow().slice(-2)).toEqual(["send_key", "type_text"]);
+  expect(JSON.stringify(stored.exits)).toContain('"text":"!"');
+  // Begun and left without a text, it is gone with its ×.
+  await pick(
+    inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+    /^append a text/,
+  );
+  await press(button("Remove “append a text”"));
+  expect(endNow().filter((step) => step === "type_text").length).toBe(1);
+  // A new key that isn't a letter is added without a text nobody typed.
+  cleanup();
+  await show(PLAN);
+  await openState(5);
+  await press(button("Choose Key"));
+  await pressKeys("F9");
+  await pick(
+    inActions("press").getByRole("combobox", { name: ADD_ACTION }),
+    /^append a text/,
+  );
+  expect(text().value).toBe("");
+  await press(button("Add"));
+  await settle();
+  expect(JSON.stringify(stored.exits)).not.toContain("type_text");
+});
+
+test("led into a new state, a key may come back to the one it led to, which nothing else leads to, and the lists begin with rest and a new state", async () => {
+  // As the user's: the release leads to a state without a key.
+  const plan = made([
+    [0, "press", "alt+space", 1],
+    [1, "release", "alt+space", 2],
+    [2, "press", "space", 3],
+    [3, "release", "space", 4],
+  ]);
+  await show(plan);
+  await openBox("release Space");
+  await press(list(LEADS));
+  expect(screen.getAllByRole("option").slice(0, 2).map(labelOf)).toEqual([
+    "rest (0)",
+    "a new state",
+  ]);
+  await press(list(LEADS));
+  await pick(list(LEADS), /^a new state/);
+  const asks = within(screen.getByTestId("action-leads"));
+  expect(asks.queryByTestId("workflow-refused") === null).toBe(true);
+  await press(asks.getByRole("button", { name: "Add" }));
+  await settle();
+  expect(waysOf(stored)).toContain("3 release space 5");
+  expect(waysOf(stored)).toContain("5 press space 6");
+  expect(waysOf(stored)).toContain("6 release space 4");
+  await undo();
+  expect(ways()).toEqual(waysOf(plan));
+  // The same list for a new key.
+  await openState(2);
+  await press(list(LEADS));
+  expect(screen.getAllByRole("option").slice(0, 2).map(labelOf)).toEqual([
+    "rest (0)",
+    "a new state",
+  ]);
 });

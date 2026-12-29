@@ -369,11 +369,12 @@ fn a_change_takes_along_what_can_t_happen_any_more() {
     });
 }
 
-/// What is added or changed still has to lead back to rest, but for a new
-/// state with a key down, which is let go of next, and one that leads where
-/// there was no way on before.
+/// What is added still has to lead back to rest, but for a new state with a key
+/// down, which is let go of next, and one that leads where there was no way on
+/// before. A box only led elsewhere may leave a state without one, as a box
+/// taken away may, and Undo brings it back.
 #[test]
-fn what_is_added_or_led_elsewhere_leads_back_to_rest() {
+fn what_is_added_leads_back_to_rest_and_what_is_led_elsewhere_may_not() {
     each(|mut page| {
         let on = |on: &str, from: Value, keys: &str, to: Value| {
             json!({ "op": "add_exit", "from": from, "on": on, "keys": keys,
@@ -440,7 +441,15 @@ fn what_is_added_or_led_elsewhere_leads_back_to_rest() {
         // The other state, led into the dead one, would lose its way.
         let led = json!({ "op": "set_target", "exit": page.press(other, "ctrl+f9").id,
                           "to": { "circle": dead } });
-        assert_eq!(code(page.make(&led)), refused);
+        let before = page.holds();
+        let undo = page.made(led).undo.unwrap();
+        let without_way = |page: &Page| {
+            let mut hints = page.hints().into_iter();
+            hints.any(|(code, _)| code == "no-way-to-rest")
+        };
+        assert!(page.reads().runs && without_way(&page));
+        page.made(undo);
+        assert_eq!(page.holds(), before);
         let further = adds(json!({ "circle": dead }), "ctrl+f10", json!({ "new": 0 }));
         // One that leads back where it came from loses none.
         page.made(json!({ "op": "several", "edits": [
@@ -453,8 +462,7 @@ fn what_is_added_or_led_elsewhere_leads_back_to_rest() {
             "ctrl+f7",
             json!({ "circle": 0 }),
         ));
-        let says = |(code, _): &(String, bool)| code == "no-way-to-rest";
-        assert!(!page.hints().iter().any(says));
+        assert!(!without_way(&page));
     });
 }
 

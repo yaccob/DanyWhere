@@ -108,8 +108,8 @@ test("a state names the boxes one comes to it by, a tap once, and each opens; no
   await show([held]);
   await openState(2);
   expect(names().sort()).toEqual([
-    "“release F6” in state 4",
-    "“tap F5” in rest (0)",
+    "Show: “release F6” in state 4",
+    "Show: “tap F5” in rest (0)",
   ]);
   expect(section()!.textContent).toContain(
     "A state goes once you can no longer get to it from rest.",
@@ -121,10 +121,12 @@ test("a state names the boxes one comes to it by, a tap once, and each opens; no
     "Where letting go of a key leads here, remove the box in which that key is pressed: the release alone always stays in the diagram.",
   );
   expect(rawTextIn()).toEqual([]);
-  await press(within(section()!).getByRole("button", { name: /^“tap F5”/ }));
+  await press(
+    within(section()!).getByRole("button", { name: /^Show: “tap F5”/ }),
+  );
   await settle();
   expect(screen.getByTestId("workflow-field").getAttribute("aria-label")).toBe(
-    "“tap F5” in rest (0)",
+    "“tap F5” in rest (0) – as the key is pressed",
   );
 });
 
@@ -132,7 +134,7 @@ test("where no release leads to it nothing is said of one, and nothing is asked"
   await show([]);
   const asked = callsOf("foreseeWorkflowEdit").length;
   await openState(6);
-  expect(names()).toEqual(["“tap F7” in state 2"]);
+  expect(names()).toEqual(["Show: “tap F7” in state 2"]);
   expect(section()!.textContent).not.toContain("the release alone");
   expect(callsOf("foreseeWorkflowEdit").length).toBe(asked);
 });

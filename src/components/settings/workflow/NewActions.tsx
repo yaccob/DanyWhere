@@ -122,6 +122,7 @@ const Half: React.FC<
   const { t } = useTranslation();
   const { scope, os, prompts } = around;
   const [opened, setOpened] = useState(() => postProcessAt(steps));
+  const [chosen, setChosen] = useState<number | null>(null);
   const { why } = cannotWords({ runs, editing, drawn, scope, os, t });
   const without = steps.map((_, at) => removing(steps, at, runs));
   const busy: Cannot = { because: "busyHalf" };
@@ -160,6 +161,7 @@ const Half: React.FC<
         }}
         opened={opened}
         onOpened={setOpened}
+        chosen={chosen}
         captureId={(at, now) => `workflow-step:new:${half ?? ""}${at}:${now}`}
         onCapturing={onCapturing}
       />
@@ -181,7 +183,15 @@ const Half: React.FC<
             const stay = instead
               ? []
               : opened.map((o) => (o >= place ? o + 1 : o));
-            setOpened([...new Set([...stay, ...postProcessAt(does.steps)])]);
+            const text = does.steps[place]?.do === "type_text" ? place : null;
+            setChosen(text);
+            setOpened([
+              ...new Set([
+                ...stay,
+                ...postProcessAt(does.steps),
+                ...(text === null ? [] : [text]),
+              ]),
+            ]);
             onChoose(does);
           }}
         />

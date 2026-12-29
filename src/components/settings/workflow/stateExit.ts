@@ -11,7 +11,7 @@
  * with its way out, a tap too, which ends the recording that runs in it.
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { endsFrom, waysAfter, type Way } from "./afterEdit";
+import { endsFrom } from "./afterEdit";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import {
@@ -39,7 +39,7 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { stepsOfBox, withoutSteps } from "./sharedEnd";
-import { stepsOf, type Step } from "./stepsOfExit";
+import { hasNoText, stepsOf, type Step } from "./stepsOfExit";
 import {
   several,
   type WorkflowEdit,
@@ -85,6 +85,17 @@ export const NOTHING_CHOSEN: StateExit = {
   backEarlier: "",
   backTo: "",
 };
+
+/** A release still to be added, of which `does` was chosen before. */
+export const releaseForm = (release: {
+  keys: string;
+  does?: Step[];
+}): StateExit => ({
+  ...NOTHING_CHOSEN,
+  on: "release",
+  keys: release.keys,
+  own: release.does ?? null,
+});
 
 /** What the actions `steps` are, none of them only leading on. */
 const doing = (steps: Step[], earlier: boolean): Effect =>
@@ -137,6 +148,8 @@ export interface Asked {
   changed?: Changed;
   /** The page asks for a way back to rest here (`asksForRest`). */
   toRest?: boolean;
+  /** No key is proposed, also not the one that would end the recording. */
+  noKey?: boolean;
 }
 
 /** What follows `box` once its key is up: the exit that leads there and the
@@ -277,6 +290,14 @@ const exitOn = (
         : mainKeyOf(exit.keys) === mainKeyOf(keys)),
   );
 
+/** `circles` as a list of targets has them: rest and a new state, which one
+ * mostly wants, before all the numbers. */
+export const restAndNewFirst = (circles: readonly number[]): string[] => [
+  ...circles.filter((circle) => circle === 0).map(String),
+  NEW,
+  ...circles.filter((circle) => circle !== 0).map(String),
+];
+
 /** Where a key may lead that leaves `phase` running, out of `from`; back there
  * too where that is `ofUse`: for a box there is (`Changed`), once it does
  * nothing any more, and for a key that does something. */
@@ -285,12 +306,12 @@ const mayLeadTo = (
   from: readonly number[],
   phase: CirclePhase,
   ofUse: boolean,
-): string[] => [
-  ...circlesIn(editing, phase)
-    .filter((circle) => phase !== "idle" || ofUse || !from.includes(circle))
-    .map(String),
-  NEW,
-];
+): string[] =>
+  restAndNewFirst(
+    circlesIn(editing, phase).filter(
+      (circle) => phase !== "idle" || ofUse || !from.includes(circle),
+    ),
+  );
 
 /** The states in which `phase` runs and no key is down. */
 const quietIn = (editing: WorkflowEditing, phase: CirclePhase): string[] =>
@@ -350,7 +371,7 @@ export const filled = (
   form: StateExit,
   asked: Asked = {},
 ): Filled => {
-  const { changed, toRest = false } = asked;
+  const { changed, toRest = false, noKey = false } = asked;
   const down = keysDownAt(editing, from);
   const surely = surelyDownAt(editing, from);
   const open = (on: "release" | "time", of = surely) =>
@@ -382,7 +403,7 @@ export const filled = (
   const keys = box
     ? (box.keys ?? "")
     : on === "tap" || on === "press"
-      ? form.keys || keyThatWouldEnd(editing, from, on)
+      ? form.keys || (noKey ? "" : keyThatWouldEnd(editing, from, on))
       : (
           held ??
           possible.find((key) => key.keys === form.keys) ??
@@ -571,7 +592,7 @@ const exit = (
   on,
   keys,
   to,
-  steps: does?.steps ?? [],
+  steps: (does?.steps ?? []).filter((step) => !hasNoText(step)),
   like: does?.like ?? null,
 });
 
@@ -687,6 +708,8 @@ export const changingOf = (
   const to = target(now.to);
   const kept = keptRelease(editing, changed);
   return several([
+    // First, as in `leadingTo`.
+    ...(now.to === NEW ? newState(now, form.name) : []),
     ...(now.on !== "tap"
       ? doingNow(does, to)
       : kept
@@ -695,7 +718,6 @@ export const changingOf = (
             ...doingNow(does, { new: 1 }),
             exit({ new: 1 }, "release", now.keys, to, null),
           ]),
-    ...(now.to === NEW ? newState(now, form.name) : []),
   ]);
 };
 
@@ -709,86 +731,15 @@ export const leadingTo = (
   if (!form.to) return null;
   const from = changed.exits.map((exit) => exit.from);
   return several([
+    // First, so that the state it leads back to is still there where only this
+    // box led to it.
+    ...(form.to === NEW
+      ? newState(filled(editing, from, form, { changed }), form.name)
+      : []),
     ...changed.exits.map(({ id }) => ({
       op: "set_target" as const,
       exit: id,
       to: target(form.to),
     })),
-    ...(form.to === NEW
-      ? newState(filled(editing, from, form, { changed }), form.name)
-      : []),
   ]);
-};
-
-/** What only a command from outside leads to once `edit` is made, so that it
- * leaves the picture; `went`: what goes for good. */
-export const unseenWith = (
-  { circles, exits }: Pick<WorkflowEditing, "exits" | "circles">,
-  edit: WorkflowEdit,
-  went: { circles: number[]; exits: string[] },
-): { circles: number[]; exits: string[] } => {
-  const byKeys = exits.filter(({ on }) => on !== "command");
-  const left = goesWith({ circles, exits: byKeys }, edit);
-  return {
-    circles: left.circles.filter((circle) => !went.circles.includes(circle)),
-    exits: left.exits.filter((exit) => !went.exits.includes(exit)),
-  };
-};
-
-/** The exits `edit` changes. */
-const exitsNamed = (edit: WorkflowEdit): string[] =>
-  edit.op === "several"
-    ? edit.edits.flatMap(exitsNamed)
-    : "exit" in edit
-      ? [edit.exit]
-      : [];
-
-/** The states and boxes that go with `edit`, since nothing leads to them any
- * more or their key is never down there: so that it is said before one makes
- * it. The changed box's own keys are followed, each by itself; every other
- * key moves as it likes. */
-export const goesWith = (
-  editing: Pick<WorkflowEditing, "exits" | "circles">,
-  edit: WorkflowEdit,
-): { circles: number[]; exits: string[] } => {
-  const changed = new Set(exitsNamed(edit));
-  const then = waysAfter(editing.exits, edit);
-  const keys = new Set(
-    editing.exits
-      .filter(({ id }) => changed.has(id))
-      .map((exit) => mainKeyOf(exit.keys ?? "")),
-  );
-  /** What happens while `key` goes up and down as the ways say. */
-  const happens = (ways: Way[], key: string) => {
-    const places = [{ circle: 0, down: false }];
-    const taken = new Set<string>();
-    for (const { circle, down } of places)
-      for (const way of ways) {
-        if (way.from !== circle) continue;
-        const own = way.on !== "command" && mainKeyOf(way.keys ?? "") === key;
-        if (own && (way.on === "press") === down) continue;
-        if (way.id !== "") taken.add(way.id);
-        const next = {
-          circle: way.to,
-          down: way.to !== 0 && (own ? way.on !== "release" : down),
-        };
-        if (
-          !places.some(
-            (one) => one.circle === next.circle && one.down === next.down,
-          )
-        )
-          places.push(next);
-      }
-    return { taken, circles: new Set(places.map((one) => one.circle)) };
-  };
-  const gone = { circles: new Set<number>(), exits: new Set<string>() };
-  for (const key of keys) {
-    const had = happens(editing.exits, key);
-    const has = happens(then, key);
-    for (const circle of had.circles)
-      if (!has.circles.has(circle)) gone.circles.add(circle);
-    for (const id of had.taken)
-      if (!has.taken.has(id) && !changed.has(id)) gone.exits.add(id);
-  }
-  return { circles: [...gone.circles], exits: [...gone.exits] };
 };

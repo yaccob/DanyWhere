@@ -2961,6 +2961,12 @@
       "none": "此設定檔已不存在。",
       "follows": "此設定檔沿用基本設定的工作流程；圖中顯示的是基本設定的工作流程。",
       "ownWorkflow": "此設定檔有自己的工作流程；圖中顯示的就是它。",
+      "layer": {
+        "defaults": "此處的變更適用於基本設定以及所有沿用它的設定檔。",
+        "own": "此處的變更僅適用於此設定檔。",
+        "follows": "在此處做第一次變更後，此設定檔就有了自己的工作流程。"
+      },
+      "begun": "已開始但未新增：{{what}}",
       "failed": "無法繪製圖表。",
       "viewFailed": "無法計算工作流程。",
       "grey": "灰色虛線：目前沒有任何按鍵通往那裡。這些方框不起作用。",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "按住按鍵期間",
         "removeState": "移除狀態",
         "removeStateHow": "一旦無法再從閒置到達某個狀態，它就會消失。通向這裡的有：",
+        "showBox": "顯示：{{box}}",
         "removeStateRelease": "如果是放開按鍵通向這裡，請移除按下該按鍵的方框：單獨的放開始終保留在圖中。",
         "addConfirm": "新增",
         "from": "從",
@@ -3203,7 +3210,8 @@
           "startedOver": "起始圖已恢復。",
           "templateApplied": "已用範本建立工作流程。{{keys}} 開始語音指令。",
           "broughtBack": "已還原上一個狀態；「復原」可取消此操作。",
-          "begunGone": "剛才開始填寫的按鍵沒有新增：這裡現在是另一個工作流程。"
+          "begunGone": "剛才開始填寫的按鍵沒有新增：這裡現在是另一個工作流程。",
+          "begunWent": "已開始但未新增，現已遺失：{{what}}。"
         },
         "newCircleWaits": "新狀態只有連同它回到閒置的路徑一起才會儲存：請先為此選擇按鍵。",
         "commandsCount": "來自外部的指令（{{n}}）",
@@ -3381,6 +3389,7 @@
         "needsRecording": "此按鍵現在通向的{{circle}}中不進行錄音。",
         "needsNone": "此按鍵現在通向的{{circle}}中正在錄音。",
         "replaces": "取代：{{what}}。",
+        "movesToo": "隨之變更的有：{{what}}。",
         "goesWithIt": "隨之消失的有：{{what}}。",
         "cannot": {
           "startsHere": "這個方框只是開始錄音。之後如何處理錄音，由後面的方框決定。",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "這裡已經在錄音。",
           "showsAlready": "錄音在這裡已經顯示。",
           "noRecording": "這裡沒有錄音，因此也沒有文字。",
-          "onlyToHold": "只能在靜止狀態下，用需要按住的鍵。",
+          "onlyToHold": "這只能在靜止狀態下，用你按住的鍵進行。",
           "noInstructionKey": "需要一個指令鍵，而這裡沒有可用的。",
-          "passOnlyHeldBack": "只能用在捨棄提前開始的錄音時，而且僅限 Mac。",
+          "passOnlyHeldBack": "這只能在捨棄提前開始的錄音時進行，而且僅限 Mac。",
           "standsAlready": "已在這個方框中。",
           "takeAwayFirst": "不能與「{{action}}」同時使用。請先移除它。",
           "addFirst": "需要先有「{{action}}」。",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere 目前在這裡：{{state}}。系統匣選單中的「{{toRest}}」可帶你離開。"
       },
       "withoutEnd": {
-        "here": "從這裡沒有按鍵能得到錄音的文字。懸浮窗和系統匣選單中的「{{insert}}」會結束錄音，並在不使用語言模型的情況下插入文字。",
+        "here": "這裡還缺少一個結束錄音的按鍵。懸浮窗和系統匣選單中的「{{insert}}」會結束錄音，並在不使用語言模型的情況下插入文字。",
         "commands": "來自外部的 {{commands}} 也能結束錄音。",
         "note": "在標有警告三角的狀態中，沒有按鍵能結束錄音並保留文字。懸浮窗和系統匣選單中的「{{insert}}」可以。"
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "移除按鍵",
         "removeBox": "移除方框",
         "removeEffect": "移除放開時的動作",
-        "changesAlso": "也會變更{{circles}}中的 {{keys}}。",
+        "removalEndless": "「{{remove}}」之後，在{{circle}}中沒有按鍵結束錄音。",
+        "changesAlso": "{{keys}} 在這裡也會改變：{{circles}}。",
         "boxStays": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作。",
         "boxStaysRunning": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作，錄音會繼續。",
         "doAtRelease": "放開時執行動作…",
@@ -3667,7 +3677,7 @@
         "noAction": "無動作。",
         "allAtRelease": "所有動作都只在放開時執行",
         "allAtPress": "所有動作在按下時就執行",
-        "sharedRelease": "此次放開也適用於{{circles}}中的 {{keys}}。",
+        "sharedRelease": "{{keys}} 也會從{{circles}}通向這裡；在放開時所做的更改也適用於那裡。",
         "cannot": {
           "alreadyDown": "{{keys}} 在這裡已經按下。",
           "isUp": "按鍵在這裡沒有按下。必須先按下它。",

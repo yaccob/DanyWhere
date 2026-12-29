@@ -4,7 +4,7 @@
  * which it differs from the workflow's defaults ("Deviate in", "Default").
  * A step holds only what differs; every change hands the whole step back.
  */
-import React, { useId } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ParameterView } from "@/bindings";
 import { useDraft } from "@/hooks/useDraft";
@@ -63,6 +63,9 @@ interface Props {
   /** Makes the change; true where it went in. */
   onChange: (step: Step) => Promise<boolean>;
   onCapturing: (capturing: boolean) => void;
+  /** It was only just chosen: the field of its text has the focus, all of it
+   * marked, so that what one types takes its place. */
+  chosen?: boolean;
 }
 
 export const StepDetails: React.FC<Props> = ({
@@ -76,7 +79,14 @@ export const StepDetails: React.FC<Props> = ({
   os,
   onChange,
   onCapturing,
+  chosen = false,
 }) => {
+  const textField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!chosen) return;
+    textField.current?.focus({ preventScroll: true });
+    textField.current?.select();
+  }, [chosen]);
   const { t, i18n } = useTranslation();
   const id = useId();
   const labels = useValueLabels();
@@ -140,6 +150,7 @@ export const StepDetails: React.FC<Props> = ({
       </p>
       {step.do === "type_text" && (
         <input
+          ref={textField}
           type="text"
           data-saves-on-blur
           aria-label={t(`${B}.text`)}

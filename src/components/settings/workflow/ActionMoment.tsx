@@ -1,9 +1,17 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { OSType } from "@/lib/utils/keyboard";
+import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Dropdown } from "../../ui/Dropdown";
-import { momentsOf, phaseThrough, type Cannot } from "./boxActions";
+import {
+  momentsOf,
+  phaseThrough,
+  type AtMoment,
+  type Cannot,
+} from "./boxActions";
 import { phaseOfCircle } from "./circleFacts";
+import { boxesInWords } from "./circleNames";
 import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
 import type { AddedExit } from "./NewCommandField";
@@ -20,7 +28,8 @@ const B = "settings.workflow.box";
  * Aktion gilt … das sollte wahrscheinlich frei definierbar sein"). Another one
  * chosen, it stands at the key's box for that moment, which opens, or, where
  * nothing ends the recording yet, the form for the key that does; what can't
- * be is grey, with why (`momentsOf`).
+ * be is grey, with why (`momentsOf`). Where the key leads out of several states
+ * into one, all its boxes there change: the choice names them first.
  */
 export const ActionMoment: React.FC<{
   step: Step;
@@ -29,18 +38,45 @@ export const ActionMoment: React.FC<{
   /** Every exit the box stands for. */
   exits: readonly EditableExit[];
   editing: WorkflowEditing;
+  /** The picture the box stands in. */
+  drawn: Drawn;
+  os: OSType;
   why: (cannot: Cannot) => string;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
   /** What opens then. */
   onMoved: (to: AddedExit) => void;
-}> = ({ step, name, exits, editing, why, onEdit, onMoved }) => {
-  const { t } = useTranslation();
+}> = ({ step, name, exits, editing, drawn, os, why, onEdit, onMoved }) => {
+  const { t, i18n } = useTranslation();
   const moments = momentsOf(editing, exits, step);
-  const options = moments.map(({ on, cannot }) => ({
-    value: on,
-    label: t(`${B}.moments.${on}`),
-    ...(cannot && { disabled: true, description: why(cannot) }),
-  }));
+  /** The boxes a choice changes that one wouldn't expect: not this one, nor
+   * the one box the action then stands at. */
+  const besides = (moment: AtMoment): string => {
+    if (moment.cannot !== null) return "";
+    const there = boxesInWords(moment.at, drawn, os, t);
+    const others = boxesInWords(
+      [...moment.steps.keys()].filter((exit) => !exits.includes(exit)),
+      drawn,
+      os,
+      t,
+    ).filter((box) => there.length > 1 || !there.includes(box));
+    return new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
+      others,
+    );
+  };
+  const options = moments.map((moment) => {
+    const { on, cannot } = moment;
+    const what = besides(moment);
+    return {
+      value: on,
+      label: t(`${B}.moments.${on}`),
+      disabled: cannot !== null,
+      description: cannot
+        ? why(cannot)
+        : what
+          ? t(`${B}.movesToo`, { what })
+          : undefined,
+    };
+  });
   const move = async (to: string) => {
     const moment = moments.find(({ on }) => on === to);
     if (!moment || moment.cannot !== null || to === exits[0].on) return;

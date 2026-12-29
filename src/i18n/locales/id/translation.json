@@ -2961,6 +2961,12 @@
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
       "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
+      "layer": {
+        "defaults": "Perubahan di sini berlaku untuk pengaturan dasar dan semua profil yang mengikutinya.",
+        "own": "Perubahan di sini hanya berlaku untuk profil ini.",
+        "follows": "Dengan perubahan pertama di sini, profil ini mendapat alur kerja sendiri."
+      },
+      "begun": "Sudah dimulai, belum ditambahkan: {{what}}",
       "failed": "Diagram tidak dapat digambar.",
       "viewFailed": "Alur kerja tidak dapat dihitung.",
       "grey": "Abu-abu dan putus-putus: saat ini tidak ada tombol yang menuju ke sana. Kotak-kotak ini tidak melakukan apa pun.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "selama tombol ditekan",
         "removeState": "Hapus Keadaan",
         "removeStateHow": "Sebuah keadaan hilang begitu tidak bisa lagi dicapai dari keadaan diam. Yang menuju ke sini:",
+        "showBox": "Tampilkan: {{box}}",
         "removeStateRelease": "Jika pelepasan tombol menuju ke sini, hapus kotak tempat tombol itu ditekan: pelepasannya saja selalu tetap ada di diagram.",
         "addConfirm": "Tambah",
         "from": "Dari",
@@ -3203,7 +3210,8 @@
           "startedOver": "Gambar awal kembali.",
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
           "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya.",
-          "begunGone": "Tombol yang sudah dimulai tidak ditambahkan: sekarang ada alur kerja lain di sini."
+          "begunGone": "Tombol yang sudah dimulai tidak ditambahkan: sekarang ada alur kerja lain di sini.",
+          "begunWent": "Sudah dimulai, belum ditambahkan, dan kini hilang: {{what}}."
         },
         "newCircleWaits": "Keadaan baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol untuk itu.",
         "commandsCount": "Perintah dari luar ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "Di {{circle}}, tujuan tombol ini sekarang, tidak ada yang direkam.",
         "needsNone": "Di {{circle}}, tujuan tombol ini sekarang, rekaman sedang berjalan.",
         "replaces": "Menggantikan: {{what}}.",
+        "movesToo": "Ikut berubah: {{what}}.",
         "goesWithIt": "Ini akan ikut hilang: {{what}}.",
         "cannot": {
           "startsHere": "Kotak ini baru memulai rekaman. Apa jadinya rekaman itu ditentukan kotak-kotak sesudahnya.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Sudah ada rekaman yang berjalan di sini.",
           "showsAlready": "Rekaman sudah terlihat di sini.",
           "noRecording": "Tidak ada yang direkam di sini, jadi tidak ada teks juga.",
-          "onlyToHold": "Hanya saat istirahat, dengan tombol yang ditahan.",
+          "onlyToHold": "Itu hanya bisa saat istirahat, dengan tombol yang kamu tahan.",
           "noInstructionKey": "Perlu tombol instruksi, dan tidak ada yang berlaku di sini.",
-          "passOnlyHeldBack": "Hanya saat rekaman yang dimulai lebih dulu dibuang, dan hanya di Mac.",
+          "passOnlyHeldBack": "Itu hanya bisa saat rekaman yang dimulai lebih dulu dibuang, dan hanya di Mac.",
           "standsAlready": "Sudah ada di kotak ini.",
           "takeAwayFirst": "Tidak bisa bersama “{{action}}”. Hapus itu dulu.",
           "addFirst": "Perlu “{{action}}” dulu.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere sedang di sini: {{state}}. “{{toRest}}” di menu baki membawamu keluar."
       },
       "withoutEnd": {
-        "here": "Dari sini tidak ada tombol yang menuju teks rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
+        "here": "Di sini masih kurang tombol yang mengakhiri rekaman. “{{insert}}” di overlay dan di menu baki mengakhiri rekaman dan menyisipkan teksnya tanpa model bahasa.",
         "commands": "Dari luar, ini juga mengakhirinya: {{commands}}.",
         "note": "Di keadaan bertanda segitiga peringatan, tidak ada tombol yang mengakhiri rekaman beserta teksnya. “{{insert}}” di overlay dan di menu baki bisa."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Hapus Tombol",
         "removeBox": "Hapus Kotak",
         "removeEffect": "Hapus Tindakan saat Dilepas",
-        "changesAlso": "Juga mengubah {{keys}} di {{circles}}.",
+        "removalEndless": "Setelah \"{{remove}}\", tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
+        "changesAlso": "{{keys}} juga berubah di sini: {{circles}}.",
         "boxStays": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa.",
         "boxStaysRunning": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa, dan rekaman berlanjut.",
         "doAtRelease": "Lakukan Sesuatu saat Dilepas…",
@@ -3667,7 +3677,7 @@
         "noAction": "Tidak ada tindakan.",
         "allAtRelease": "Semua Tindakan Hanya saat Dilepas",
         "allAtPress": "Semua Tindakan Sudah saat Ditekan",
-        "sharedRelease": "Pelepasan ini juga berlaku untuk {{keys}} di {{circles}}.",
+        "sharedRelease": "{{keys}} juga menuju ke sini dari {{circles}}; yang kamu ubah saat dilepas berlaku juga di sana.",
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",

@@ -9,9 +9,9 @@ const GOES_ON = ["pointerdown", "keydown", "wheel"] as const;
 /**
  * DanyWhere: the form of a new exit in the field at a circle. Opened to add
  * one (`now`: the "+" at the circle, N, the button at a box) its first
- * control has the focus and it is in sight, past the circle's name above it,
- * and so is where it leads, above the buttons that stay at the field's foot.
- * A field opened for its circle stays at its top, where the keys are.
+ * control has the focus and is in sight, past what stands above it; nothing
+ * of the form before it is scrolled away. A field opened for its circle stays
+ * at its top, where the keys are.
  */
 export const ReadyToFill: React.FC<{
   now: boolean;
@@ -33,7 +33,6 @@ export const ReadyToFill: React.FC<{
       const seen = body.getBoundingClientRect();
       if (first.getBoundingClientRect().bottom > seen.bottom)
         body.scrollTop += own.getBoundingClientRect().top - seen.top;
-      body.scrollTop += hidden(own, seen);
     });
     observer.observe(body);
     observer.observe(own);
@@ -45,18 +44,4 @@ export const ReadyToFill: React.FC<{
     };
   }, [now]);
   return <div ref={form}>{children}</div>;
-};
-
-/** How far the row that says where the exit leads lies below what one sees of
- * the form: the field's lower edge, or the foot that stays above it. */
-const hidden = (form: HTMLElement, seen: DOMRect): number => {
-  const row = form.querySelector("[data-leads-to]");
-  if (!row) return 0;
-  const edges = [...form.querySelectorAll("[data-form-foot]")]
-    .map((foot) => foot.getBoundingClientRect())
-    // In a low window only the buttons are a box of their own.
-    .filter(({ height }) => height > 0)
-    .map(({ top }) => top);
-  const { bottom } = row.getBoundingClientRect();
-  return Math.max(0, bottom - Math.min(seen.bottom, ...edges));
 };

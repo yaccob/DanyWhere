@@ -2961,6 +2961,12 @@
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
       "ownWorkflow": "Bu profilin kendi iş akışı var; şema onu gösteriyor.",
+      "layer": {
+        "defaults": "Buradaki değişiklikler temel ayarlar ve onları izleyen tüm profiller için geçerlidir.",
+        "own": "Buradaki değişiklikler yalnızca bu profil için geçerlidir.",
+        "follows": "Buradaki ilk değişiklikle bu profil kendi iş akışına sahip olur."
+      },
+      "begun": "Başlandı, eklenmedi: {{what}}",
       "failed": "Şema çizilemedi.",
       "viewFailed": "İş akışı hesaplanamadı.",
       "grey": "Gri ve kesikli: şu anda oraya hiçbir tuş götürmüyor. Bu kutular hiçbir şey yapmaz.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "tuş basılı olduğu sürece",
         "removeState": "Durumu Kaldır",
         "removeStateHow": "Bir durum, beklemeden artık ona ulaşılamadığında kaybolur. Buraya götürenler:",
+        "showBox": "Göster: {{box}}",
         "removeStateRelease": "Buraya bir tuşun bırakılması götürüyorsa o tuşa basılan kutuyu kaldır: tek başına bırakma şemada her zaman kalır.",
         "addConfirm": "Ekle",
         "from": "Nereden",
@@ -3203,7 +3210,8 @@
           "startedOver": "Başlangıç şeması geri geldi.",
           "templateApplied": "İş akışı şablondan oluşturuldu. {{keys}} sesli bir talimat başlatır.",
           "broughtBack": "Önceki durum geri geldi; “Geri Al” bunu geri alır.",
-          "begunGone": "Başladığın tuş eklenmedi: Artık burada başka bir iş akışı var."
+          "begunGone": "Başladığın tuş eklenmedi: Artık burada başka bir iş akışı var.",
+          "begunWent": "Başlandı, eklenmedi ve artık yok: {{what}}."
         },
         "newCircleWaits": "Yeni durum, beklemeye dönüş yoluyla birlikte kaydedilir: önce bunun için tuşu seçin.",
         "commandsCount": "Dışarıdan komutlar ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, kayıt yapılmıyor.",
         "needsNone": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, bir kayıt sürüyor.",
         "replaces": "Şunun yerine geçer: {{what}}.",
+        "movesToo": "Bununla birlikte değişir: {{what}}.",
         "goesWithIt": "Bununla birlikte silinecek: {{what}}.",
         "cannot": {
           "startsHere": "Bu kutu kaydı yalnızca başlatır. Kayda ne olacağını sonraki kutular belirler.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Burada zaten bir kayıt sürüyor.",
           "showsAlready": "Kayıt burada zaten görünüyor.",
           "noRecording": "Burada hiçbir şey kaydedilmiyor, bu yüzden metin de yok.",
-          "onlyToHold": "Yalnızca beklemede, basılı tutulan bir tuşla.",
+          "onlyToHold": "Bu yalnızca beklemede, basılı tuttuğun bir tuşla olur.",
           "noInstructionKey": "Bir talimat tuşu gerekir, burada ise hiçbiri geçerli değil.",
-          "passOnlyHeldBack": "Yalnızca önceden başlatılmış bir kaydın atıldığı yerde ve yalnızca Mac'te.",
+          "passOnlyHeldBack": "Bu yalnızca önceden başlatılmış bir kaydın atıldığı yerde ve yalnızca Mac'te olur.",
           "standsAlready": "Zaten bu kutuda.",
           "takeAwayFirst": "“{{action}}” ile birlikte olmaz. Önce onu kaldırın.",
           "addFirst": "Önce “{{action}}” gerekir.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere şu anda burada: {{state}}. Tepsi menüsündeki “{{toRest}}” seni oradan çıkarır."
       },
       "withoutEnd": {
-        "here": "Buradan hiçbir tuş kaydın metnine götürmüyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
+        "here": "Burada kaydı bitiren bir tuş hâlâ eksik. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” kaydı bitirir ve metni dil modeli olmadan ekler.",
         "commands": "Dışarıdan şu da kaydı bitirir: {{commands}}.",
         "note": "Uyarı üçgeniyle işaretli durumlarda hiçbir tuş kaydı metniyle bitirmiyor. Ekran katmanındaki ve tepsi menüsündeki “{{insert}}” bitirir."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Tuşu Kaldır",
         "removeBox": "Kutuyu Kaldır",
         "removeEffect": "Bırakınca Yapılan Eylemleri Kaldır",
-        "changesAlso": "{{circles}} içindeki {{keys}} de değişir.",
+        "removalEndless": "\"{{remove}}\" sonrasında kaydı hiçbir tuş bitirmez: {{circle}}.",
+        "changesAlso": "{{keys}} burada da değişir: {{circles}}.",
         "boxStays": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz.",
         "boxStaysRunning": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz ve kayıt sürer.",
         "doAtRelease": "Bırakınca Bir Şey Yap…",
@@ -3667,7 +3677,7 @@
         "noAction": "Eylem yok.",
         "allAtRelease": "Tüm Eylemler Ancak Bırakınca",
         "allAtPress": "Tüm Eylemler Basar Basmaz",
-        "sharedRelease": "Bu bırakma {{circles}} içindeki {{keys}} için de geçerlidir.",
+        "sharedRelease": "{{keys}} buraya {{circles}} da götürür; bırakınca olanı değiştirirsen orada da geçerli olur.",
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",

@@ -2961,6 +2961,12 @@
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
       "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
+      "layer": {
+        "defaults": "Spremembe tukaj veljajo za osnovne nastavitve in vse profile, ki jim sledijo.",
+        "own": "Spremembe tukaj veljajo samo za ta profil.",
+        "follows": "S prvo spremembo tukaj dobi ta profil svoj potek dela."
+      },
+      "begun": "Začeto, ni dodano: {{what}}",
       "failed": "Diagrama ni bilo mogoče narisati.",
       "viewFailed": "Poteka dela ni bilo mogoče izračunati.",
       "grey": "Sivo in črtkano: trenutno tja ne vodi nobena tipka. Ti okvirji ne naredijo ničesar.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "dokler je tipka pritisnjena",
         "removeState": "Odstrani stanje",
         "removeStateHow": "Stanje izgine, ko iz mirovanja do njega ni več mogoče priti. Sem vodijo:",
+        "showBox": "Pokaži: {{box}}",
         "removeStateRelease": "Če sem vodi spustitev tipke, odstrani okvir, v katerem jo pritisneš: sama spustitev vedno ostane v diagramu.",
         "addConfirm": "Dodaj",
         "from": "Iz",
@@ -3203,7 +3210,8 @@
           "startedOver": "Začetna slika je nazaj.",
           "templateApplied": "Potek dela je narejen iz predloge. {{keys}} začne izgovorjeno navodilo.",
           "broughtBack": "Prejšnje stanje je spet tu; »Razveljavi« to prekliče.",
-          "begunGone": "Začeta tipka ni bila dodana: tukaj je zdaj drug potek dela."
+          "begunGone": "Začeta tipka ni bila dodana: tukaj je zdaj drug potek dela.",
+          "begunWent": "Začeto, ni bilo dodano in je zdaj izginilo: {{what}}."
         },
         "newCircleWaits": "Novo stanje se shrani samo skupaj s potjo nazaj v mirovanje: najprej izberi tipko zanjo.",
         "commandsCount": "Ukazi od zunaj ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "V {{circle}}, kamor zdaj vodi ta tipka, se nič ne snema.",
         "needsNone": "V {{circle}}, kamor zdaj vodi ta tipka, teče snemanje.",
         "replaces": "Nadomesti: {{what}}.",
+        "movesToo": "Spremeni se tudi: {{what}}.",
         "goesWithIt": "S tem izgine: {{what}}.",
         "cannot": {
           "startsHere": "Ta okvir snemanje šele začne. Kaj bo z njim, določijo okviri za njim.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Tu snemanje že teče.",
           "showsAlready": "Snemanje je tu že vidno.",
           "noRecording": "Tu se nič ne snema, zato tudi ni besedila.",
-          "onlyToHold": "Samo v mirovanju, s tipko za držanje.",
+          "onlyToHold": "To gre samo v mirovanju, s tipko, ki jo držiš.",
           "noInstructionKey": "Potrebuje tipko za navodilo, tu pa ne velja nobena.",
-          "passOnlyHeldBack": "Samo tam, kjer se zavrže vnaprej začeto snemanje, in samo na Macu.",
+          "passOnlyHeldBack": "To gre samo tam, kjer se zavrže vnaprej začeto snemanje, in samo na Macu.",
           "standsAlready": "Je že v tem okviru.",
           "takeAwayFirst": "Ne gre skupaj z „{{action}}“. Najprej to odstranite.",
           "addFirst": "Najprej potrebuje „{{action}}“.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere je zdaj tukaj: {{state}}. „{{toRest}}“ v meniju v sistemski vrstici te popelje ven."
       },
       "withoutEnd": {
-        "here": "Od tu nobena tipka ne vodi do besedila posnetka. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
+        "here": "Tu še manjka tipka, ki konča snemanje. „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici konča snemanje in vstavi besedilo brez jezikovnega modela.",
         "commands": "Od zunaj ga konča tudi: {{commands}}.",
         "note": "V stanjih z opozorilnim trikotnikom nobena tipka ne konča snemanja z besedilom. To naredi „{{insert}}“ v prekrivnem prikazu in v meniju v sistemski vrstici."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Odstrani tipko",
         "removeBox": "Odstrani okvir",
         "removeEffect": "Odstrani dejanja ob spustitvi",
-        "changesAlso": "Spremeni {{keys}} tudi v {{circles}}.",
+        "removalEndless": "Po »{{remove}}« nobena tipka ne konča snemanja v {{circle}}.",
+        "changesAlso": "{{keys}} se spremeni tudi tu: {{circles}}.",
         "boxStays": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več.",
         "boxStaysRunning": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več, snemanje pa teče naprej.",
         "doAtRelease": "Naredi nekaj ob spustitvi …",
@@ -3667,7 +3677,7 @@
         "noAction": "Brez dejanja.",
         "allAtRelease": "Vsa dejanja šele ob spustitvi",
         "allAtPress": "Vsa dejanja že ob pritisku",
-        "sharedRelease": "Ta spustitev velja tudi za {{keys}} v {{circles}}.",
+        "sharedRelease": "{{keys}} vodi sem tudi iz {{circles}}; kar spremeniš ob spustitvi, velja tudi tam.",
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",

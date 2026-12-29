@@ -1613,7 +1613,7 @@ describe("the picture stays where it is", () => {
     expect(said.title).toBe(message());
     expect(visibleText()).not.toContain(hint);
     // It keeps the sentence's height, which may be two lines.
-    const place = said.parentElement!.parentElement!;
+    const place = said.closest(".grid")!;
     expect(place.textContent).toContain(hint);
     expect(place.className).toContain("grid");
   });

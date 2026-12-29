@@ -2961,6 +2961,12 @@
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
+      "layer": {
+        "defaults": "Les modifications faites ici valent pour les paramètres de base et pour tous les profils qui les suivent.",
+        "own": "Les modifications faites ici ne valent que pour ce profil.",
+        "follows": "Dès la première modification faite ici, ce profil a son propre flux de travail."
+      },
+      "begun": "Commencé, pas ajouté : {{what}}",
       "failed": "Le schéma n'a pas pu être dessiné.",
       "viewFailed": "Le flux de travail n'a pas pu être calculé.",
       "grey": "En gris et en pointillés : aucune touche n'y mène pour le moment. Ces boîtes ne font rien.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "tant que la touche est enfoncée",
         "removeState": "Supprimer l'état",
         "removeStateHow": "Un état disparaît dès qu'on ne peut plus y arriver depuis le repos. Mènent ici :",
+        "showBox": "Afficher : {{box}}",
         "removeStateRelease": "Si le relâchement d'une touche mène ici, supprimez la boîte où elle est enfoncée : le relâchement seul reste toujours dans le schéma.",
         "addConfirm": "Ajouter",
         "from": "Depuis",
@@ -3203,7 +3210,8 @@
           "startedOver": "Le schéma de départ est de retour.",
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
           "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière.",
-          "begunGone": "La touche commencée n'a pas été ajoutée : un autre flux de travail se trouve ici maintenant."
+          "begunGone": "La touche commencée n'a pas été ajoutée : un autre flux de travail se trouve ici maintenant.",
+          "begunWent": "Commencé, pas ajouté et maintenant perdu : {{what}}."
         },
         "newCircleWaits": "Le nouvel état n'est enregistré qu'avec son chemin de retour au repos : choisissez d'abord la touche pour cela.",
         "commandsCount": "Commandes venues de l'extérieur ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "Dans {{circle}}, où mène cette touche pour l'instant, rien n'est enregistré.",
         "needsNone": "Dans {{circle}}, où mène cette touche pour l'instant, un enregistrement est en cours.",
         "replaces": "Remplace : {{what}}.",
+        "movesToo": "Changera aussi : {{what}}.",
         "goesWithIt": "Disparaîtra avec cela : {{what}}.",
         "cannot": {
           "startsHere": "Cette boîte ne fait que lancer l'enregistrement. Ce qu'il devient dépend des boîtes suivantes.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Un enregistrement est déjà en cours ici.",
           "showsAlready": "L'enregistrement est déjà visible ici.",
           "noRecording": "Rien n'est enregistré ici, il n'y a donc pas de texte non plus.",
-          "onlyToHold": "Seulement au repos, avec une touche à maintenir.",
+          "onlyToHold": "Cela n'est possible qu'au repos, avec une touche que vous maintenez.",
           "noInstructionKey": "Il faut une touche d'instruction, et aucune ne vaut ici.",
-          "passOnlyHeldBack": "Seulement là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
+          "passOnlyHeldBack": "Cela n'est possible que là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
           "standsAlready": "Déjà dans cette boîte.",
           "takeAwayFirst": "Ne va pas avec « {{action}} ». Supprimez d'abord cela.",
           "addFirst": "Il faut d'abord « {{action}} ».",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere est ici en ce moment : {{state}}. « {{toRest}} », dans le menu de la barre système, permet d'en sortir."
       },
       "withoutEnd": {
-        "here": "D'ici, aucune touche ne mène au texte de l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
+        "here": "Il manque encore ici une touche qui termine l'enregistrement. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, termine l'enregistrement et insère le texte sans modèle de langage.",
         "commands": "De l'extérieur, ceci le termine aussi : {{commands}}.",
         "note": "Dans les états marqués d'un triangle d'avertissement, aucune touche ne termine l'enregistrement avec son texte. « {{insert}} », dans la fenêtre d'enregistrement et dans le menu de la barre système, le fait."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Supprimer la touche",
         "removeBox": "Supprimer la boîte",
         "removeEffect": "Supprimer les actions au relâchement",
-        "changesAlso": "Modifie aussi {{keys}} dans {{circles}}.",
+        "removalEndless": "Après « {{remove}} », aucune touche ne termine l'enregistrement dans {{circle}}.",
+        "changesAlso": "{{keys}} change aussi ici : {{circles}}.",
         "boxStays": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien.",
         "boxStaysRunning": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien, et l'enregistrement continue.",
         "doAtRelease": "Faire quelque chose au relâchement…",
@@ -3667,7 +3677,7 @@
         "noAction": "Aucune action.",
         "allAtRelease": "Toutes les actions seulement au relâchement",
         "allAtPress": "Toutes les actions dès l'appui",
-        "sharedRelease": "Ce relâchement vaut aussi pour {{keys}} dans {{circles}}.",
+        "sharedRelease": "{{keys}} mène aussi ici depuis {{circles}} ; ce que vous modifiez au relâchement vaut aussi là-bas.",
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",

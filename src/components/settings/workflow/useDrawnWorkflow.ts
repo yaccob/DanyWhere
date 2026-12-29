@@ -12,6 +12,7 @@ import {
   atOf,
   boxOf,
   changedBoxes,
+  circleOf,
   chosenThere,
   followPicture,
   renumbered,
@@ -19,11 +20,12 @@ import {
   type Followed,
   type Renamed,
 } from "./followPicture";
-import { renumberDrafts } from "./newExitDrafts";
+import { endDrafts, holdsBegun, renumberDrafts } from "./newExitDrafts";
+import { partName, type BegunField } from "./useBegunFields";
 import type { AddedExit } from "./NewCommandField";
 import { addedBranch, type AddedBranch } from "./addedBranch";
 import { atRest, standThere, type Stand } from "./pictureWalk";
-import { stepsNow, stepsOf } from "./stepsOfExit";
+import { stepsNow, stepsOf, type Step } from "./stepsOfExit";
 import type { Moved } from "./WorkflowPicture";
 
 /** A layer's workflow as the program says it, and what the page can change
@@ -89,6 +91,11 @@ const SLOW = 400;
 
 const NOTHING: ReadonlySet<number> = new Set();
 
+/** Whether an action of `before` stands at another place in `after`, or is
+ * gone. */
+export const haveMoved = (before: Step[], after: Step[]): boolean =>
+  stepsNow(before, after).some((to, at) => to !== at);
+
 /** The middle of a circle, which is as large as its lines need: with one line
  * less it stays there all the same. */
 const middle = ({ x, y, width, height }: DrawnAt): DrawnAt => ({
@@ -110,27 +117,31 @@ const allMoved = (before: Drawn, followed: Followed): Moved[] => [
   }),
 ];
 
-/** What stays at its place: the chosen box or circle, else, for a box
- * that's gone, the circle it left. */
-const firstMoved = (
+/** What stays at its place: the chosen box or circle; for one that's gone the
+ * circle it left, and where that is gone too, as with a tap whose release was
+ * chosen, the nearest one before it on the way from rest. */
+export const firstMoved = (
   before: Drawn,
   after: Drawn,
   chosen: Chosen | null,
   followed: Followed,
 ): Moved | null => {
-  const pair = (one: Chosen | null): Moved | null => {
-    const from = atOf(before, one);
-    const to = atOf(after, chosenThere(one, followed));
-    if (!from || !to) return null;
-    return one?.kind === "circle"
+  const from = atOf(before, chosen);
+  const to = atOf(after, chosenThere(chosen, followed));
+  if (from && to)
+    return chosen?.kind === "circle"
       ? { from: middle(from), to: middle(to) }
       : { from, to };
-  };
-  const found = pair(chosen);
-  if (found || chosen?.kind !== "box") return found;
-  const left = before.boxes.find((box) => box.k === chosen.k)?.from;
-  const circle = before.states.find((state) => state.number === left);
-  return circle ? pair({ kind: "circle", id: circle.id }) : null;
+  const start = boxOf(before, chosen)?.from ?? circleOf(before, chosen)?.number;
+  const back = new Set(start === undefined ? [] : [start]);
+  for (const number of back) {
+    const circle = before.states.find((state) => state.number === number);
+    const there = circle && followed.circles.get(circle.id);
+    if (there)
+      return { from: middle(circle.at), to: middle(there.at), gone: true };
+    for (const box of before.boxes) if (box.to === number) back.add(box.from);
+  }
+  return null;
 };
 
 /**
@@ -161,6 +172,13 @@ export const useDrawnWorkflow = (
   /** What the last change added, in the picture that came with it. */
   const [addedNow, setAddedNow] = useState<AddedBranch | null>(null);
   const [stand, setStand, standNow] = useLatest<Stand | null>(null);
+  /** The fields that are closed and hold something begun, followed from one
+   * picture into the next as what is chosen is. */
+  const [begunFields, setBegunFields, begunFieldsNow] = useLatest<BegunField[]>(
+    [],
+  );
+  /** What of them went with its part of the picture, in words. */
+  const [lost, setLost] = useState<string[]>([]);
   /** From which round of reads on the picture is another workflow's, in
    * which the keyboard begins at rest. */
   const restFrom = useRef<number | null>(null);
@@ -275,129 +293,158 @@ export const useDrawnWorkflow = (
   }, [scopeKey, settings, round]);
 
   /** Puts `drawn` in the place of the picture before. */
-  const put = useCallback((read: Read, drawn: Drawn | null) => {
-    const [before, chosen] = [shownNow.current, chosenNow.current];
-    const [changed, stand] = [changedNow.current, standNow.current];
-    const change = pending.current;
-    if (change?.round != null && read.round >= change.round)
-      pending.current = null;
-    const { scopeKey, editing } = read;
-    const was = last.current?.scopeKey === scopeKey ? last.current : null;
-    if (drawn) {
-      const known = was?.known ?? null;
-      last.current = {
-        scopeKey,
-        drawn,
-        known: editing ? { drawn, editing } : known,
+  const put = useCallback(
+    (read: Read, drawn: Drawn | null) => {
+      const [before, chosen] = [shownNow.current, chosenNow.current];
+      const [changed, stand] = [changedNow.current, standNow.current];
+      const change = pending.current;
+      if (change?.round != null && read.round >= change.round)
+        pending.current = null;
+      const { scopeKey, editing } = read;
+      const was = last.current?.scopeKey === scopeKey ? last.current : null;
+      const stepsIn = (editing: WorkflowEditing | null, box?: DrawnBox) => {
+        const exit = editing?.exits.find(({ id }) => box?.exits.includes(id));
+        return exit && stepsOf(exit);
       };
-      if (known && editing)
-        renumberDrafts(
-          placeOfScope(JSON.parse(scopeKey)),
-          renumbered(
-            known,
-            { editing },
-            followPicture(known.drawn, drawn, change?.renamed),
-            change?.renamed,
-          ),
-        );
-    }
-    if (!drawn || !before?.drawn || before.scopeKey !== scopeKey) {
-      const next = drawn
-        ? was &&
-          chosenThere(chosen, followPicture(was.drawn, drawn, change?.renamed))
-        : chosen;
-      setShown({ ...read, drawn });
-      setChosen(next);
-      setStand(drawn && atRest(drawn));
-      return;
-    }
-    const arrived = change?.round != null && read.round >= change.round;
-    // A picture drawn before the change shows it (another stored value) has
-    // the key by its old name still.
-    const followed = followPicture(before.drawn, drawn, change?.renamed);
-    const plain = change?.renamed ? followPicture(before.drawn, drawn) : null;
-    const follow =
-      chosen && !chosenThere(chosen, followed) && plain ? plain : followed;
-    let next = chosenThere(chosen, follow);
-    const added = change?.added;
-    let addedAt: Chosen | null = null;
-    if (added && arrived) {
-      const box = drawn.boxes.find(
-        (box) =>
-          box.on === added.on &&
-          box.key === added.key &&
-          drawn.states.some(
-            (state) =>
-              state.number === box.from &&
-              state.circles.some((circle) => added.from.includes(circle)),
-          ),
-      );
-      const state =
-        added.thenState && drawn.states.find((one) => one.number === box?.to);
-      if (state) next = addedAt = { kind: "circle", id: state.id };
-      else if (box) next = addedAt = { kind: "box", k: box.k };
-    }
-    const stepsIn = (editing: WorkflowEditing | null, box?: DrawnBox) => {
-      const exit = editing?.exits.find(({ id }) => box?.exits.includes(id));
-      return exit && stepsOf(exit);
-    };
-    const stepsBefore = stepsIn(before.editing, boxOf(before.drawn, chosen));
-    const stepsAfter = stepsIn(editing, boxOf(drawn, next));
-    setShown({
-      ...read,
-      drawn,
-      steps:
-        stepsBefore && stepsAfter && (!change || change.undoes)
-          ? stepsNow(stepsBefore, stepsAfter)
-          : undefined,
-      moved: {
-        first: firstMoved(
-          before.drawn,
-          drawn,
-          chosen ?? change?.chosen ?? null,
-          follow,
-        ),
-        all: allMoved(before.drawn, follow),
-      },
-    });
-    setChosen(next);
-    const marks = change
-      ? changedBoxes(
-          change.drawn,
-          drawn,
-          change.drawn === before.drawn
-            ? follow
-            : followPicture(change.drawn, drawn, change.renamed),
-        )
-      : new Set(
-          [...changed].flatMap((k) => {
-            const box = follow.boxes.get(k);
-            return box ? [box.k] : [];
+      if (drawn && was && begunFieldsNow.current.length > 0) {
+        const followed = followPicture(was.drawn, drawn, change?.renamed);
+        const place = placeOfScope(JSON.parse(scopeKey));
+        const gone: string[] = [];
+        setBegunFields(
+          begunFieldsNow.current.flatMap((field) => {
+            const at = chosenThere(field.at, followed);
+            // A form at a box names its actions by their place.
+            const before = stepsIn(
+              was.known?.editing ?? null,
+              boxOf(was.drawn, field.at),
+            );
+            const after = stepsIn(editing, boxOf(drawn, at));
+            if (at && !(before && after && haveMoved(before, after)))
+              return [{ ...field, at }];
+            if (holdsBegun(place, field.opening))
+              gone.push(partName(field.at, was.drawn, os, t));
+            endDrafts(place, field.opening);
+            return [];
           }),
         );
-    setChanged(marks);
-    // The same picture read once more, as after each stored change, still
-    // shows what was added.
-    if (addedAt) setAddedNow(addedBranch(drawn, addedAt, marks));
-    else if (before.drawn !== drawn) setAddedNow(null);
-    const fresh = restFrom.current !== null && read.round >= restFrom.current;
-    if (fresh) restFrom.current = null;
-    setStand(
-      addedAt
-        ? { at: addedAt, came: [] }
-        : fresh || !stand
-          ? atRest(drawn)
-          : // What a field is open at is what is spoken of, after Undo too.
-            change?.undoes && arrived && next
-            ? { at: next, came: [] }
-            : standThere(stand, {
-                before: before.drawn,
-                after: drawn,
-                followed: follow,
-                undone: change?.undoes && arrived ? marks : null,
-              }),
-    );
-  }, []);
+        if (gone.length > 0) setLost(gone);
+      }
+      if (drawn) {
+        const known = was?.known ?? null;
+        last.current = {
+          scopeKey,
+          drawn,
+          known: editing ? { drawn, editing } : known,
+        };
+        if (known && editing)
+          renumberDrafts(
+            placeOfScope(JSON.parse(scopeKey)),
+            renumbered(
+              known,
+              { editing },
+              followPicture(known.drawn, drawn, change?.renamed),
+              change?.renamed,
+            ),
+          );
+      }
+      if (!drawn || !before?.drawn || before.scopeKey !== scopeKey) {
+        const next = drawn
+          ? was &&
+            chosenThere(
+              chosen,
+              followPicture(was.drawn, drawn, change?.renamed),
+            )
+          : chosen;
+        setShown({ ...read, drawn });
+        setChosen(next);
+        setStand(drawn && atRest(drawn));
+        return;
+      }
+      const arrived = change?.round != null && read.round >= change.round;
+      // A picture drawn before the change shows it (another stored value) has
+      // the key by its old name still.
+      const followed = followPicture(before.drawn, drawn, change?.renamed);
+      const plain = change?.renamed ? followPicture(before.drawn, drawn) : null;
+      const follow =
+        chosen && !chosenThere(chosen, followed) && plain ? plain : followed;
+      let next = chosenThere(chosen, follow);
+      const added = change?.added;
+      let addedAt: Chosen | null = null;
+      if (added && arrived) {
+        const box = drawn.boxes.find(
+          (box) =>
+            box.on === added.on &&
+            box.key === added.key &&
+            drawn.states.some(
+              (state) =>
+                state.number === box.from &&
+                state.circles.some((circle) => added.from.includes(circle)),
+            ),
+        );
+        const state =
+          added.thenState && drawn.states.find((one) => one.number === box?.to);
+        if (state) next = addedAt = { kind: "circle", id: state.id };
+        else if (box) next = addedAt = { kind: "box", k: box.k };
+      }
+      const stepsBefore = stepsIn(before.editing, boxOf(before.drawn, chosen));
+      const stepsAfter = stepsIn(editing, boxOf(drawn, next));
+      setShown({
+        ...read,
+        drawn,
+        steps:
+          stepsBefore && stepsAfter && (!change || change.undoes)
+            ? stepsNow(stepsBefore, stepsAfter)
+            : undefined,
+        moved: {
+          first: firstMoved(
+            before.drawn,
+            drawn,
+            chosen ?? change?.chosen ?? null,
+            follow,
+          ),
+          all: allMoved(before.drawn, follow),
+        },
+      });
+      setChosen(next);
+      const marks = change
+        ? changedBoxes(
+            change.drawn,
+            drawn,
+            change.drawn === before.drawn
+              ? follow
+              : followPicture(change.drawn, drawn, change.renamed),
+          )
+        : new Set(
+            [...changed].flatMap((k) => {
+              const box = follow.boxes.get(k);
+              return box ? [box.k] : [];
+            }),
+          );
+      setChanged(marks);
+      // The same picture read once more, as after each stored change, still
+      // shows what was added.
+      if (addedAt) setAddedNow(addedBranch(drawn, addedAt, marks));
+      else if (before.drawn !== drawn) setAddedNow(null);
+      const fresh = restFrom.current !== null && read.round >= restFrom.current;
+      if (fresh) restFrom.current = null;
+      setStand(
+        addedAt
+          ? { at: addedAt, came: [] }
+          : fresh || !stand
+            ? atRest(drawn)
+            : // What a field is open at is what is spoken of, after Undo too.
+              change?.undoes && arrived && next
+              ? { at: next, came: [] }
+              : standThere(stand, {
+                  before: before.drawn,
+                  after: drawn,
+                  followed: follow,
+                  undone: change?.undoes && arrived ? marks : null,
+                }),
+      );
+    },
+    [os, t],
+  );
 
   useEffect(() => {
     if (!read) return;
@@ -470,6 +517,10 @@ export const useDrawnWorkflow = (
     addedNow,
     stand,
     setStand,
+    begunFields,
+    setBegunFields,
+    begunFieldsNow,
+    lost,
     goTo,
     toRest,
     standAtChosen,

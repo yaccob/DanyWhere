@@ -2961,6 +2961,12 @@
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
       "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",
+      "layer": {
+        "defaults": "Thay đổi ở đây áp dụng cho cài đặt cơ bản và mọi hồ sơ theo cài đặt đó.",
+        "own": "Thay đổi ở đây chỉ áp dụng cho hồ sơ này.",
+        "follows": "Với thay đổi đầu tiên ở đây, hồ sơ này sẽ có quy trình riêng."
+      },
+      "begun": "Đã bắt đầu, chưa thêm: {{what}}",
       "failed": "Không thể vẽ sơ đồ.",
       "viewFailed": "Không thể tính toán quy trình làm việc.",
       "grey": "Màu xám và nét đứt: hiện không có phím nào dẫn tới đó. Các ô này không làm gì cả.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "khi phím đang được nhấn",
         "removeState": "Xóa trạng thái",
         "removeStateHow": "Một trạng thái biến mất khi không còn đến được nó từ trạng thái nghỉ. Dẫn đến đây:",
+        "showBox": "Hiện: {{box}}",
         "removeStateRelease": "Nếu việc nhả một phím dẫn đến đây, hãy xóa ô mà phím đó được nhấn: riêng việc nhả phím luôn còn trong sơ đồ.",
         "addConfirm": "Thêm",
         "from": "Từ",
@@ -3203,7 +3210,8 @@
           "startedOver": "Sơ đồ ban đầu đã trở lại.",
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",
           "broughtBack": "Trạng thái trước đã trở lại; “Hoàn tác” sẽ bỏ việc đó.",
-          "begunGone": "Phím bạn đang làm dở chưa được thêm: giờ ở đây là một quy trình khác."
+          "begunGone": "Phím bạn đang làm dở chưa được thêm: giờ ở đây là một quy trình khác.",
+          "begunWent": "Đã bắt đầu, chưa thêm và nay đã mất: {{what}}."
         },
         "newCircleWaits": "Trạng thái mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím cho đường đó trước.",
         "commandsCount": "Lệnh từ bên ngoài ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "Trong {{circle}}, nơi phím này đang dẫn đến, không có gì được ghi.",
         "needsNone": "Trong {{circle}}, nơi phím này đang dẫn đến, có một bản ghi đang chạy.",
         "replaces": "Thay cho: {{what}}.",
+        "movesToo": "Cũng thay đổi theo: {{what}}.",
         "goesWithIt": "Những thứ này sẽ mất theo: {{what}}.",
         "cannot": {
           "startsHere": "Ô này chỉ bắt đầu ghi âm. Bản ghi sẽ ra sao là do các ô sau nó quyết định.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Ở đây đã có bản ghi âm đang chạy.",
           "showsAlready": "Bản ghi âm đã hiển thị ở đây.",
           "noRecording": "Ở đây không ghi âm gì nên cũng không có văn bản.",
-          "onlyToHold": "Chỉ khi nghỉ, với một phím để giữ.",
+          "onlyToHold": "Việc này chỉ làm được khi nghỉ, với một phím bạn giữ.",
           "noInstructionKey": "Cần một phím chỉ dẫn, mà ở đây không có phím nào áp dụng.",
-          "passOnlyHeldBack": "Chỉ ở nơi bỏ một bản ghi âm đã bắt đầu trước, và chỉ trên máy Mac.",
+          "passOnlyHeldBack": "Việc này chỉ làm được ở nơi bỏ một bản ghi âm đã bắt đầu trước, và chỉ trên máy Mac.",
           "standsAlready": "Đã có trong ô này.",
           "takeAwayFirst": "Không đi cùng “{{action}}”. Hãy xóa cái đó trước.",
           "addFirst": "Trước hết cần “{{action}}”.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere đang ở đây: {{state}}. “{{toRest}}” trong menu khay hệ thống đưa bạn ra ngoài."
       },
       "withoutEnd": {
-        "here": "Từ đây không phím nào dẫn tới văn bản của bản ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
+        "here": "Ở đây vẫn còn thiếu một phím kết thúc ghi âm. “{{insert}}” trên lớp phủ và trong menu khay hệ thống kết thúc ghi âm và chèn văn bản mà không dùng mô hình ngôn ngữ.",
         "commands": "Từ bên ngoài, lệnh này cũng kết thúc ghi âm: {{commands}}.",
         "note": "Ở các trạng thái có tam giác cảnh báo, không phím nào kết thúc ghi âm kèm văn bản. “{{insert}}” trên lớp phủ và trong menu khay hệ thống thì có."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Xóa phím",
         "removeBox": "Xóa ô",
         "removeEffect": "Xóa các hành động khi nhả",
-        "changesAlso": "Cũng thay đổi {{keys}} trong {{circles}}.",
+        "removalEndless": "Sau “{{remove}}”, không phím nào kết thúc bản ghi trong {{circle}}.",
+        "changesAlso": "{{keys}} cũng thay đổi ở đây: {{circles}}.",
         "boxStays": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa.",
         "boxStaysRunning": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa, và bản ghi vẫn tiếp tục.",
         "doAtRelease": "Làm gì đó khi nhả phím…",
@@ -3667,7 +3677,7 @@
         "noAction": "Không có hành động.",
         "allAtRelease": "Mọi hành động chỉ khi nhả phím",
         "allAtPress": "Mọi hành động ngay khi nhấn phím",
-        "sharedRelease": "Việc nhả phím này cũng áp dụng cho {{keys}} trong {{circles}}.",
+        "sharedRelease": "{{keys}} cũng dẫn đến đây từ {{circles}}; những gì bạn đổi khi nhả phím cũng áp dụng ở đó.",
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",

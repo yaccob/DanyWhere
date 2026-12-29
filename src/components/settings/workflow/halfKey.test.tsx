@@ -235,6 +235,37 @@ describe("the second window left without adding", () => {
     expect(asked()).toBe(1);
   });
 
+  test("what was chosen for the letting go before waits at its state, and Cancel there takes it", async () => {
+    await show();
+    await openRest();
+    await press(button("Choose Key"));
+    await pressKeys("F9");
+    await chooseDoes("start text recording");
+    const late = () =>
+      screen
+        .getAllByTestId("box-steps")
+        .find((part) => part.dataset.half === "release")!;
+    await press(
+      within(late()).getByRole("combobox", { name: "Add an action" }),
+    );
+    await press(
+      screen
+        .getAllByRole("option")
+        .find((one) => one.textContent!.startsWith("discard"))!,
+    );
+    await choose(EVENT, "press down");
+    await press(button("Add"));
+    await secondWindow();
+    const proposed = form().getByTestId("box-steps").textContent;
+    expect(proposed).toContain("discard");
+    await escape();
+    await press(screen.getByTestId("workflow-begun"));
+    expect(form().getByTestId("box-steps").textContent).toBe(proposed);
+    await press(button("Cancel"));
+    expect(screen.queryByTestId("workflow-begun") === null).toBe(true);
+    await pressStays();
+  });
+
   test("a change before it stays, and each has its own Undo", async () => {
     await show();
     await openRest();
@@ -423,7 +454,7 @@ test("what went along with a change is named and may be cut off; how it comes ba
   if (title() !== null) await escape();
   const said = screen.getByTestId("workflow-message");
   const all =
-    "Saved. Gone with it, since it can't happen any more: “release F7”. Undo brings it back.";
+    "Saved. Gone with it, since it can't happen any more: “release F7” in state 1. Undo brings it back.";
   expect([said.textContent, said.title]).toEqual([all, all]);
   expect(said.classList.contains("truncate")).toBe(false);
   const [list, end] = [...said.children];
@@ -478,7 +509,6 @@ test("in every language that end is a sentence after the list, a whole branch is
           name: `S${n}`,
           boxes: 0,
           keys: [],
-          onlyWhileDown: false,
         })),
         exits: [],
       }),

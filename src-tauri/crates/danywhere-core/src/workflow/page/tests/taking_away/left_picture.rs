@@ -101,12 +101,17 @@ fn whatever_leaves_the_picture_with_a_box_is_told() {
             told.extend(&by_command.circles);
             let left = after.drawn_states();
             let mut left: BTreeSet<u32> = states.difference(&left).copied().collect();
-            // The release of the key the box itself pressed is part of it.
+            // The release of the key the box itself pressed is part of it, but
+            // not a state another box leads to as well.
             let all = page.reads().exits;
             let own = |id: u32| {
                 let mut out = all.iter().filter(|one| one.from == id).peekable();
                 let same = |one: &EditableExit| one.on == "release" && one.keys == exit.keys;
-                rests(&all, id) && out.peek().is_some() && out.all(same)
+                let mut into = all.iter().filter(|one| one.to == id);
+                rests(&all, id)
+                    && out.peek().is_some()
+                    && out.all(same)
+                    && into.all(|one| one.id == exit.id)
             };
             assert!(!told.iter().any(|circle| own(*circle)), "{what}");
             let parts: BTreeSet<u32> = left.iter().copied().filter(|id| own(*id)).collect();
@@ -131,5 +136,36 @@ fn whatever_leaves_the_picture_with_a_box_is_told() {
             assert!(by_command.circles.iter().all(is_there), "{what}");
             assert!(!circles.iter().any(is_there), "{what}");
         }
+    });
+}
+
+/// Played in the app (2026-12-29): with the key that leads into a branch went
+/// the state in which the same key leads out of it, and nobody was told.
+#[test]
+fn a_state_that_waits_for_the_same_key_behind_another_box_is_told() {
+    const KEY: &str = "ctrl+alt+f9";
+    each_way(|mut page| {
+        let new = |n: u32| json!({ "new": n });
+        let leads = |from: Value, on: &str, to: Value| {
+            json!({ "op": "add_exit", "from": from, "on": on, "keys": KEY, "to": to,
+                    "steps": [], "like": null })
+        };
+        let rest = json!({ "circle": 0 });
+        page.made(json!({ "op": "several", "edits": [
+            leads(rest.clone(), "press", new(0)),
+            leads(new(0), "release", new(1)),
+            leads(new(1), "press", new(2)),
+            leads(new(2), "release", rest),
+        ]}));
+        let exits = page.reads().exits;
+        let mut on_key = exits
+            .iter()
+            .filter(|exit| exit.keys.as_deref() == Some(KEY));
+        let first = on_key.find(|exit| exit.from == 0).unwrap();
+        let states = page.drawn_states();
+        let done = page.remove(&first.id).unwrap();
+        let left: BTreeSet<u32> = states.difference(&page.drawn_states()).copied().collect();
+        assert_eq!(left.len(), 3, "{left:?}");
+        assert_eq!(told_of(&done.told).0, left, "{:?}", done.told);
     });
 }

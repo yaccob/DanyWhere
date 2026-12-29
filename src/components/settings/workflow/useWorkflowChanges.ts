@@ -126,7 +126,10 @@ interface Asked {
   picture: Pick<
     ReturnType<typeof useDrawnWorkflow>,
     "behind" | "begin" | "refuse" | "unmark" | "readAgain" | "toRest"
-  >;
+  > & {
+    /** None of the fields that are closed holds anything begun any more. */
+    forgetBegun: () => void;
+  };
   /** These circles and exits in words, as they stood before a change. */
   nameAlong: (circles: number[], exits: string[]) => Along;
   /** Closes the field: another workflow took this one's place. */
@@ -135,10 +138,16 @@ interface Asked {
   opening: number;
 }
 
+/** `said`, and then `more`, which is never cut off (`Said`). */
+const goingOn = ({ text, end }: Said, more: string): Said => ({
+  text: `${text} ${more}`,
+  end: end === undefined ? more : `${end} ${more}`,
+});
+
 export const useWorkflowChanges = ({
   scopeKey,
   os,
-  picture: { behind, begin, refuse, unmark, readAgain, toRest },
+  picture: { behind, begin, refuse, unmark, readAgain, toRest, forgetBegun },
   close,
   nameAlong,
   opening,
@@ -296,8 +305,6 @@ export const useWorkflowChanges = ({
           );
           return false;
         }
-        // What was begun since is taken back too.
-        if (from === "undo") forgetDrafts(of, "workflow", NEW_EXIT_DRAFTS);
         readAgain();
         sayWhoHolds(beside);
         if (layer.current !== scopeKey) return true;
@@ -426,10 +433,8 @@ export const useWorkflowChanges = ({
       readAgain();
       return;
     }
-    const lost = isAnyBegun(placeOfScope(of));
     close();
-    replaced();
-    if (lost) say(t("settings.workflow.edit.told.begunGone"), false);
+    if (replaced()) say(t("settings.workflow.edit.told.begunGone"), false);
   };
   useEffect(
     () =>
@@ -459,13 +464,23 @@ export const useWorkflowChanges = ({
   }, [undoable, os]);
 
   /** Another workflow took the place of the layer's: an exit begun in the
-   * one before names its circles and exits, which may be others now. */
-  const replaced = () => {
+   * one before names its circles and exits, which may be others now. True
+   * where one was. */
+  const replaced = (): boolean => {
+    const lost = isAnyBegun(placeOfScope(JSON.parse(scopeKey)));
+    forgetBegun();
     forgetDrafts(JSON.parse(scopeKey), "workflow", NEW_EXIT_DRAFTS);
     half.current = null;
     unmark();
     readAgain();
+    return lost;
   };
+  /** What came of a workflow put in the place of the one before, and that
+   * something begun there is gone, where it is. */
+  const withLost = (done: string, lost: boolean): Said =>
+    lost
+      ? goingOn({ text: done }, t("settings.workflow.edit.told.begunGone"))
+      : { text: done };
   /** Puts another whole workflow in the layer's place by `make`, which
    * gives back what takes it back, once the page asked: a template's, or
    * the state before. What `make` was refused with, or that it failed
@@ -487,14 +502,14 @@ export const useWorkflowChanges = ({
         readAgain();
         return false;
       }
-      replaced();
+      const lost = replaced();
       sayWhoHolds(beside);
       if (layer.current !== scopeKey) return true;
       const undone = bringsBack(beside) ? beside.undo : answer.data;
       setUndos((before) => [...before, { replaced: undone }]);
       close();
       toRest();
-      say(done, false);
+      say(withLost(done, lost), false);
       await useSettingsStore.getState().refreshSettings();
       return true;
     } catch {
@@ -543,8 +558,7 @@ export const useWorkflowChanges = ({
         return false;
       }
       close();
-      say(t("settings.workflow.edit.told.undone"), false);
-      replaced();
+      say(withLost(t("settings.workflow.edit.told.undone"), replaced()), false);
       await useSettingsStore.getState().refreshSettings();
       return true;
     } catch {
@@ -565,8 +579,10 @@ export const useWorkflowChanges = ({
       sayWhoHolds(beside);
       setUndos(() => []);
       close();
-      say(t("settings.workflow.edit.told.startedOver"), false);
-      replaced();
+      say(
+        withLost(t("settings.workflow.edit.told.startedOver"), replaced()),
+        false,
+      );
       toRest();
       return true;
     } catch {
@@ -575,8 +591,20 @@ export const useWorkflowChanges = ({
     }
   };
 
+  /** Says that what was begun at these boxes and states is gone, beside what
+   * is said of the change that took it along. */
+  const sayWent = (what: string[]) => {
+    const text = t("settings.workflow.edit.told.begunWent", {
+      what: what.join(t("settings.workflow.steps.separator")),
+    });
+    setMessage((now) =>
+      now ? { ...now, ...goingOn(now, text) } : { text, refused: false },
+    );
+  };
+
   return {
     message,
+    sayWent,
     /** The person goes on elsewhere: what was said of the change before is
      * no longer said, but for what this very press turned down. */
     quiet: useCallback(() => {

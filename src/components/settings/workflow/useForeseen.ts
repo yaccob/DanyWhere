@@ -32,6 +32,22 @@ export const foresee = async (
   }
 };
 
+/** Circles and exits of the workflow. */
+export interface Went {
+  circles: number[];
+  exits: string[];
+}
+
+/** What goes along with a change that would leave `foreseen`, and what only a
+ * command from outside leads to then, so that it leaves the picture; nothing
+ * for a change that would be refused. */
+export const goesWith = (
+  foreseen: Awaited<ReturnType<typeof foresee>>,
+): Went & { by_command: Went } =>
+  typeof foreseen === "object" && foreseen?.told.kind === "removed_with"
+    ? foreseen.told
+    : { circles: [], exits: [], by_command: { circles: [], exits: [] } };
+
 /** What `edit` would leave of the workflow read as `editing`; null while that
  * isn't known, for no change and for one that would be refused. */
 export const useForeseen = (

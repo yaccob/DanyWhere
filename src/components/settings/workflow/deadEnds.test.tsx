@@ -297,6 +297,31 @@ test("how one gets out is said only while DanyWhere is in such a state of the wo
   }
 });
 
+test("nor does it name the state before while a recording runs, which is in another", async () => {
+  const shown = without(1, "w2");
+  mockCommand("getWorkflowCircleNow", async () => ({
+    layer: "default",
+    circle: own(shown),
+    name: "English",
+  }));
+  mockCommand("isRecording", async () => false);
+  await show(shown);
+  expect(saysInside()).toBe(true);
+  for (const [phase, says] of [
+    ["started", false],
+    ["locked", false],
+    ["stopped", true],
+  ] as const) {
+    await act(async () => emitEvent("recordingStateEvent", { phase }));
+    expect([phase, saysInside()]).toEqual([phase, says]);
+  }
+  // The page opened while one runs.
+  cleanup();
+  mockCommand("isRecording", async () => true);
+  await show(shown);
+  expect(saysInside()).toBe(false);
+});
+
 test("the diagram stays where it is as DanyWhere comes to such a state, or leaves it", async () => {
   const shown = without(1, "w2");
   const there = own(shown);

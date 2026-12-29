@@ -341,7 +341,7 @@ describe("the row in a circle's field", () => {
     expect(commandsStored().length).toBe(2);
   });
 
-  test("a command begun and not added stays with the row closed, and goes with the field", async () => {
+  test("a command begun and not added stays with the row closed, and with the field", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
@@ -364,8 +364,9 @@ describe("the row in a circle's field", () => {
     });
     expectSame(screen.queryByTestId("workflow-field"), null);
     await clickCircle("0");
-    await openRow();
-    expectSame(screen.queryByTestId("workflow-add-command"), null);
+    expect(
+      form().getByRole("combobox", { name: "Command" }).textContent,
+    ).toContain("--toggle-transcription");
     expect(edits()).toEqual([]);
   });
 

@@ -3,18 +3,24 @@
  * (`useScopedDraft`), one per form of a circle's field. What is begun belongs
  * to the field it was begun in, by the field's opening and never by its
  * circle's number, which the program gives to the next new circle once this
- * one is deleted. It lives as long as that field is open at that circle:
- * whatever draws the picture anew leaves it, since the person closed nothing;
- * closing the field, opening it at another part, leaving the page and "Undo"
- * end it, so a field always opens empty (`endDrafts`). A form in which
- * something is chosen counts as text typed and not saved (`hasBegun`), so a
- * restart by itself waits for it and one asked for says that it goes.
+ * one is deleted. It stays until it is added or cancelled: whatever draws the
+ * picture anew leaves it, and a field that closes or opens at another part
+ * leaves it at its own, whose opening it has again (`useBegunFields.ts`).
+ * It ends with that part, with the workflow and with the page (`endDrafts`),
+ * which each say so. A form in which something is chosen counts as text typed
+ * and not saved (`hasBegun`), so a restart by itself waits for it and one
+ * asked for says that it goes.
  */
 import { createContext, useContext } from "react";
 import type { WorkflowEditing } from "@/bindings";
 import { useScopedDraft } from "@/hooks/useScopedDraft";
 import type { DrawnCircle } from "@/lib/workflowDiagram/draw";
-import { changeDrafts, useScopedDrafts } from "@/stores/scopedDraftStore";
+import {
+  changeDrafts,
+  draftsOf,
+  keepDraft,
+  useScopedDrafts,
+} from "@/stores/scopedDraftStore";
 import { phaseOfCircle } from "./circleFacts";
 import type { Renumbered } from "./followPicture";
 
@@ -74,12 +80,36 @@ export const useFormWaits = (place: string, opening: number): boolean =>
 
 /** Whether anything at `place` is begun and not added, in any form. */
 export const isAnyBegun = (place: string): boolean =>
-  Object.entries(useScopedDrafts.getState().drafts[place] ?? {}).some(
+  Object.entries(draftsOf(place)).some(
     ([name, { unsaved }]) => name.startsWith(NEW_EXIT_DRAFTS) && unsaved,
   );
 
-/** The field opened as `opening` is closed: what was begun in it at `place`
- * is over. */
+/** Whether anything is chosen and not added in a form of the field opened as
+ * `opening` at `place`; of all its forms, or of those in `forms`. */
+export const holdsBegun = (
+  place: string,
+  opening: number,
+  forms: readonly (Form | "")[] = [""],
+): boolean =>
+  Object.entries(draftsOf(place)).some(
+    ([name, { unsaved }]) =>
+      unsaved &&
+      forms.some((form) => name.startsWith(draftsOfOpening(opening) + form)),
+  );
+
+/** Keeps what the form for a new key out of a circle proposed by itself, once
+ * something in it was chosen before, elsewhere: it is a draft as any other. */
+export const keepProposed = (
+  place: string,
+  opening: number,
+  form: "state" | "key",
+  value: object,
+): void => {
+  const name = draftsOfOpening(opening) + form;
+  if (!draftsOf(place)[name]) keepDraft(place, name, { value, unsaved: true });
+};
+
+/** What was begun in the field opened as `opening` at `place` is over. */
 export const endDrafts = (place: string, opening: number): void =>
   changeDrafts(place, draftsOfOpening(opening), () => null);
 

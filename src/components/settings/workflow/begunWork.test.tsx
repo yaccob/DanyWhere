@@ -186,7 +186,7 @@ const chooseKey = async () => {
 };
 
 describe("begun on the page Workflow and not added", () => {
-  test("a key chosen for a new exit counts as long as its field is open, also once a restart was asked for", async () => {
+  test("a key chosen for a new exit counts until it is cancelled, also once a restart was asked for", async () => {
     await show(WITHOUT_STATE);
     await clickCircle(rest());
     expect(told()).toEqual(NOTHING);
@@ -201,6 +201,9 @@ describe("begun on the page Workflow and not added", () => {
     expect(callsOf("editWorkflow")).toEqual([]);
     expect(told()).toEqual(HELD);
     await press(button("Close"));
+    expect(told()).toEqual(HELD);
+    await clickCircle(rest());
+    await press(button("Cancel"));
     expect(told()).toEqual(NOTHING);
   });
 
@@ -319,7 +322,7 @@ describe("begun on the page Workflow and not added", () => {
     expect(told()).toEqual(NOTHING);
     await chooseKey();
     expect(told()).toEqual(HELD);
-    await press(button("Close"));
+    await press(button("Cancel"));
     expect(told()).toEqual(NOTHING);
   });
 

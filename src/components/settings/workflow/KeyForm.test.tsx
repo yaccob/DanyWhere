@@ -18,6 +18,7 @@ import {
   ADD_ACTION,
   actionsPart,
   doesNow,
+  fieldWithoutRemoval,
   inActions,
   LEADS,
 } from "@/test/keyForm";
@@ -225,7 +226,9 @@ describe("the same form", () => {
       ["release ⌥ Space", "release"],
     ] as const) {
       await openBox(event);
-      expect(title()).toBe("“tap ⌥ Space” in rest (0)");
+      expect(title()).toBe(
+        `“tap ⌥ Space” in rest (0) – as the key is ${half === "press" ? "pressed" : "let go of"}`,
+      );
       expect(list("Event").textContent).toBe("tap");
       expect(parts()).toEqual(TAP);
       expect(actionsPart().dataset.half).toBe(half);
@@ -235,9 +238,8 @@ describe("the same form", () => {
           .filter((part) => part.hasAttribute("aria-current")).length,
       ).toBe(1);
       expect(list(LEADS).textContent).toBe("state 2 · Off");
-      expect(screen.getByTestId("workflow-field").textContent).not.toMatch(
-        /state 1\b/,
-      );
+      // What goes with the key names it, since it leaves the picture then.
+      expect(fieldWithoutRemoval()).not.toMatch(/state 1\b/);
     }
     await openState("Off");
     await press(button("Choose Key"));
@@ -714,7 +716,7 @@ test("a release several presses lead to says whose it is too", async () => {
   );
   await openBox("press F8");
   expect(actionsPart("release").textContent).toContain(
-    "This letting go also applies to F8 in state 5.",
+    "F8 also leads here from state 5; what you change at the release applies there too.",
   );
   // Clicked itself, it is none of the two taps.
   await openBox("release F8");

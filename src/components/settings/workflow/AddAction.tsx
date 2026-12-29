@@ -22,7 +22,6 @@ import { phaseOfCircle, type CirclePhase } from "./circleFacts";
 import {
   alongInWords,
   circleName,
-  goneInWords,
   stateOption,
   withoutEndInWords,
 } from "./circleNames";
@@ -42,22 +41,21 @@ import {
   doingNow,
   filled,
   followsOn,
-  goesWith,
   impossible,
   leadingTo,
   NEW,
   NOTHING_CHOSEN,
   targetsOf,
-  unseenWith,
   type Changed,
   type StateExit,
 } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
 import { surelyDownAt } from "./possibleHere";
-import { useForeseen } from "./useForeseen";
+import { goesWith, useForeseen, type Went } from "./useForeseen";
 import { useRefusal } from "./useRefusal";
 import {
   listOf,
+  wordsOf,
   quotedList,
   refusalSentence,
   several,
@@ -391,30 +389,23 @@ export const WhereItLeads: React.FC<{
     ? leadingTo(editing, form, changed)
     : changingOf(editing, from, form, changed);
   const code = useRefusal(scope, edit);
-  const went = edit && goesWith(editing, edit);
-  const inWords = (what: { circles: number[]; exits: string[] } | null) =>
-    what && what.circles.length + what.exits.length > 0
-      ? listOf(
-          alongInWords(what, editing.exits, drawn, os, t),
-          t,
-          i18n.language,
-        )
-      : "";
+  const foreseen = useForeseen(scope, editing, edit);
+  const went = goesWith(foreseen);
+  const inWords = (what: Went) =>
+    alongInWords(what, editing.exits, drawn, os, t);
   /** What goes, each state with the keys it has, since its number alone says
    * nothing to a person. */
   const goes = new Intl.ListFormat(i18n.language, {
     type: "conjunction",
   }).format([
     ...along.map((text) => t("settings.workflow.possible.quoted", { text })),
-    ...(went ? goneInWords(went, editing.exits, drawn, os, t) : []),
+    ...wordsOf(inWords(went), t),
   ]);
-  const unseen = inWords(edit && went && unseenWith(editing, edit, went));
-  const foreseen = useForeseen(
-    scope,
-    editing,
-    takesAway || onlyLeads ? edit : null,
-  );
-  const endless = withoutEndInWords(foreseen, editing, drawn, t);
+  const unseen = listOf(inWords(went.by_command), t, i18n.language);
+  const endless =
+    takesAway || onlyLeads
+      ? withoutEndInWords(foreseen, editing, drawn, t)
+      : [];
   const begins =
     to === NEW && now.phase !== "idle" && now.down.length === 0
       ? beginsElsewhere(editing, changed.exits[0], Number(now.back.to))

@@ -20,7 +20,8 @@ const NOTHING = () => {};
  * there with its text, where none does, and then one `FieldSection` each: the
  * keys it has (`KeysOfState`; not while one is being added), its name (rest has none of its own; opened to add an exit the field holds no
  * renaming), a new exit from it on a key
- * (`StateExitField`), how the state goes (`BoxesToState`), and last the
+ * (`StateExitField`), how the state goes (`BoxesToState`; first of all where
+ * no key is left in it), and last the
  * commands from outside (`CircleCommands`).
  */
 export const CircleField: React.FC<
@@ -72,6 +73,19 @@ export const CircleField: React.FC<
   });
   const { t } = useTranslation();
   const { circle, editing } = props;
+  // With no key left in it, that it goes is likelier than that it gets one.
+  const bare =
+    !adding && !editing.exits.some(({ from }) => circle.circles.includes(from));
+  const goes = circle.number !== 0 && !adding && (
+    <BoxesToState
+      circle={circle}
+      drawn={props.drawn}
+      editing={editing}
+      scope={props.scope}
+      os={props.os}
+      onOpen={onOpen}
+    />
+  );
   return (
     <div className="space-y-2" data-testid="workflow-circle">
       {warning && (
@@ -80,6 +94,7 @@ export const CircleField: React.FC<
         </p>
       )}
       {stuck && <BackToRest />}
+      {bare && goes}
       {!adding && (
         <KeysOfState
           circle={circle}
@@ -109,6 +124,7 @@ export const CircleField: React.FC<
             {...props}
             {...pickingFor("key")}
             toRest={toRest}
+            noKey={bare}
             releasing={releasing}
             valueWords={valueWords}
             onCancel={onCancel}
@@ -116,16 +132,7 @@ export const CircleField: React.FC<
           />
         </ReadyToFill>
       </FieldSection>
-      {circle.number !== 0 && !adding && (
-        <BoxesToState
-          circle={circle}
-          drawn={props.drawn}
-          editing={editing}
-          scope={props.scope}
-          os={props.os}
-          onOpen={onOpen}
-        />
-      )}
+      {!bare && goes}
       <CircleCommands
         {...props}
         {...pickingFor("command")}

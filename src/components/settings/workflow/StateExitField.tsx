@@ -23,6 +23,7 @@ import {
   impossible,
   NEW,
   NOTHING_CHOSEN,
+  releaseForm,
   targetsOf,
   type Impossible,
   type StateExit,
@@ -45,12 +46,16 @@ export interface Releasing {
  * its press and its release at once, or pressed down, for one that does
  * something else while it is held. A new state no key is down in comes with
  * its way out; a recording started there says in the same form how it ends.
- * What is chosen and not added goes with the field (`newExitDrafts.ts`).
+ * What is chosen and not added stays at the state until it is added or
+ * cancelled (`newExitDrafts.ts`).
  */
 export const StateExitField: React.FC<
   NewExitProps & {
     /** The page asks for a way back to rest here, so it is proposed. */
     toRest: boolean;
+    /** No key is proposed: the state has none, and the one that would be may
+     * just have been taken away. */
+    noKey?: boolean;
     /** Opened to add the release of this key, with what was chosen for it
      * already; null: for any key. */
     releasing?: Releasing | null;
@@ -76,6 +81,7 @@ export const StateExitField: React.FC<
   onAdded,
   onOpen,
   toRest,
+  noKey = false,
   releasing = null,
   valueWords,
 }) => {
@@ -85,16 +91,10 @@ export const StateExitField: React.FC<
   );
   const from = circle.circles;
   const atRest = from.includes(0);
+  const ask = { toRest, noKey };
   const fresh: StateExit =
-    releasing === null
-      ? NOTHING_CHOSEN
-      : {
-          ...NOTHING_CHOSEN,
-          on: "release",
-          keys: releasing.keys,
-          own: releasing.does ?? null,
-        };
-  const chosen = (form: StateExit) => chosenOf(editing, from, form, { toRest });
+    releasing === null ? NOTHING_CHOSEN : releaseForm(releasing);
+  const chosen = (form: StateExit) => chosenOf(editing, from, form, ask);
   const [form, setForm] = useNewExitDraft<StateExit>(
     isIdle(editing, circle) ? "state" : "key",
     fresh,
@@ -109,11 +109,11 @@ export const StateExitField: React.FC<
     onTarget(
       picking
         ? (to) => {
-            const does = effectInto(editing, from, form, to, { toRest });
+            const does = effectInto(editing, from, form, to, ask);
             const then = { ...form, ...does, to: String(to) };
             // Where its actions don't fit the state, it leads where it led,
             // and why is said.
-            const fits = filled(editing, from, then, { toRest }).to === then.to;
+            const fits = filled(editing, from, then, ask).to === then.to;
             setMisfit(fits ? null : to);
             if (fits) setForm(then);
             onPicking(false);
@@ -123,9 +123,9 @@ export const StateExitField: React.FC<
     return () => onTarget(null);
   });
 
-  const now = filled(editing, from, form, { toRest });
+  const now = filled(editing, from, form, ask);
   const { on, keys } = now;
-  const edit = addingOf(editing, from, form, { toRest });
+  const edit = addingOf(editing, from, form, ask);
   // Whatever the lists offer, the program has the last word, before one adds.
   const code = useRefusal(scope, edit);
   // A key that stays down where nothing lets go of it can go to a new state.
@@ -135,7 +135,7 @@ export const StateExitField: React.FC<
     code !== null &&
     RESTLESS.test(code);
   const why: Impossible | null =
-    impossible(editing, from, form, { toRest }) ??
+    impossible(editing, from, form, ask) ??
     (stays ? { kind: "restKeys", keys: now.down } : null);
   const refused =
     why === null && code !== null
@@ -150,12 +150,10 @@ export const StateExitField: React.FC<
   const downHere = keysDownAt(editing, from);
   const choosesKey = on === "tap" || on === "press";
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
-  const over = (close: () => void) => {
-    setForm(fresh);
-    close();
-  };
+  const over = () => setForm(fresh);
   const add = async () => {
     if (!edit || why || refused || !(await onEdit(edit))) return;
+    over();
     onAdded({
       from,
       on: on === "tap" ? "press" : on,
@@ -164,7 +162,7 @@ export const StateExitField: React.FC<
       thenState: isNew && now.down.length > 0,
       ...(on === "press" && form.late?.length && { late: form.late }),
     });
-    over(onClose);
+    onClose();
   };
 
   const toBox = (exit: string) => {
@@ -181,7 +179,7 @@ export const StateExitField: React.FC<
       <LeadsTo
         label={target}
         ariaLabel={target}
-        options={targetsOf(editing, from, form, { toRest }).map((value) =>
+        options={targetsOf(editing, from, form, ask).map((value) =>
           value === NEW
             ? { value, label: t("settings.workflow.edit.newCircle") }
             : stateOption(Number(value), drawn, t),
@@ -261,7 +259,14 @@ export const StateExitField: React.FC<
           >
             {t("settings.workflow.edit.addConfirm")}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => over(onCancel)}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              over();
+              onCancel();
+            }}
+          >
             {t("settings.workflow.edit.cancel")}
           </Button>
         </div>

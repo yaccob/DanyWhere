@@ -131,11 +131,11 @@ test("the release that starts the recording is one click away, and so is the sta
   await openState(number);
   await press(button("on release: start text recording"));
   // The field shows the whole tap, that half of it marked.
-  expect(title()).toBe(`“tap Space” in state ${number} · Off`);
+  expect(title()).toStartWith(`“tap Space” in state ${number} · Off – `);
   expect(actionsPart().dataset.half).toBe("release");
   await openState(number);
   await press(button("Change “tap Space” in state " + number + " · Off"));
-  expect(title()).toBe(`“tap Space” in state ${number} · Off`);
+  expect(title()).toStartWith(`“tap Space” in state ${number} · Off – `);
   expect(actionsPart().dataset.half).toBe("press");
   await openState(number);
   const [, then] = within(field()).getAllByRole("button", {

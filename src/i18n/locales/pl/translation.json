@@ -2961,6 +2961,12 @@
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
       "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
+      "layer": {
+        "defaults": "Zmiany tutaj dotyczą ustawień podstawowych i wszystkich profili, które z nich korzystają.",
+        "own": "Zmiany tutaj dotyczą tylko tego profilu.",
+        "follows": "Wraz z pierwszą zmianą tutaj ten profil otrzyma własny przepływ pracy."
+      },
+      "begun": "Rozpoczęte, niedodane: {{what}}",
       "failed": "Nie udało się narysować diagramu.",
       "viewFailed": "Nie udało się ustalić przepływu pracy.",
       "grey": "Na szaro i linią przerywaną: w tej chwili żaden klawisz tam nie prowadzi. Te pola nic nie robią.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "dopóki klawisz jest wciśnięty",
         "removeState": "Usuń stan",
         "removeStateHow": "Stan znika, gdy ze stanu spoczynku nie da się już do niego dojść. Tu prowadzą:",
+        "showBox": "Pokaż: {{box}}",
         "removeStateRelease": "Jeśli prowadzi tu puszczenie klawisza, usuń pole, w którym jest on naciskany: samo puszczenie zawsze zostaje na diagramie.",
         "addConfirm": "Dodaj",
         "from": "Ze",
@@ -3203,7 +3210,8 @@
           "startedOver": "Diagram początkowy wrócił.",
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",
           "broughtBack": "Poprzedni stan wrócił; „Cofnij” to odwoła.",
-          "begunGone": "Rozpoczęty klawisz nie został dodany: jest tu teraz inny przepływ pracy."
+          "begunGone": "Rozpoczęty klawisz nie został dodany: jest tu teraz inny przepływ pracy.",
+          "begunWent": "Rozpoczęte, niedodane i teraz utracone: {{what}}."
         },
         "newCircleWaits": "Nowy stan zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz do niej klawisz.",
         "commandsCount": "Polecenia z zewnątrz ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "W {{circle}}, dokąd teraz prowadzi ten klawisz, nic się nie nagrywa.",
         "needsNone": "W {{circle}}, dokąd teraz prowadzi ten klawisz, trwa nagranie.",
         "replaces": "Zastępuje: {{what}}.",
+        "movesToo": "Zmieni się też: {{what}}.",
         "goesWithIt": "Razem z tym zniknie: {{what}}.",
         "cannot": {
           "startsHere": "To pole tylko rozpoczyna nagrywanie. Co się z nim stanie, określają pola po nim.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Tutaj już trwa nagrywanie.",
           "showsAlready": "Nagrywanie jest tu już widoczne.",
           "noRecording": "Tutaj nic nie jest nagrywane, więc nie ma też tekstu.",
-          "onlyToHold": "Tylko w spoczynku, klawiszem do przytrzymania.",
+          "onlyToHold": "To działa tylko w spoczynku, z klawiszem, który przytrzymujesz.",
           "noInstructionKey": "Wymaga klawisza instrukcji, a tu żaden nie obowiązuje.",
-          "passOnlyHeldBack": "Tylko tam, gdzie odrzucane jest nagranie rozpoczęte z wyprzedzeniem, i tylko na Macu.",
+          "passOnlyHeldBack": "To działa tylko tam, gdzie odrzucane jest nagranie rozpoczęte z wyprzedzeniem, i tylko na Macu.",
           "standsAlready": "Jest już w tym polu.",
           "takeAwayFirst": "Nie łączy się z „{{action}}”. Najpierw to usuń.",
           "addFirst": "Najpierw potrzebuje „{{action}}”.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere jest teraz tutaj: {{state}}. „{{toRest}}” w menu w zasobniku wyprowadzi cię stamtąd."
       },
       "withoutEnd": {
-        "here": "Stąd żaden klawisz nie prowadzi do tekstu nagrania. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
+        "here": "Brakuje tu jeszcze klawisza, który kończy nagranie. „{{insert}}” w nakładce i w menu w zasobniku kończy nagranie i wstawia tekst bez modelu językowego.",
         "commands": "Z zewnątrz kończy je też: {{commands}}.",
         "note": "W stanach oznaczonych trójkątem ostrzegawczym żaden klawisz nie kończy nagrania z jego tekstem. Robi to „{{insert}}” w nakładce i w menu w zasobniku."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Usuń klawisz",
         "removeBox": "Usuń pole",
         "removeEffect": "Usuń akcje przy puszczeniu",
-        "changesAlso": "Zmienia też {{keys}} w {{circles}}.",
+        "removalEndless": "Po „{{remove}}” żaden klawisz nie kończy nagrania w {{circle}}.",
+        "changesAlso": "{{keys}} zmienia się też tutaj: {{circles}}.",
         "boxStays": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi.",
         "boxStaysRunning": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi, a nagranie trwa dalej.",
         "doAtRelease": "Zrób coś przy puszczeniu…",
@@ -3667,7 +3677,7 @@
         "noAction": "Brak akcji.",
         "allAtRelease": "Wszystkie akcje dopiero przy puszczeniu",
         "allAtPress": "Wszystkie akcje już przy naciśnięciu",
-        "sharedRelease": "To puszczenie dotyczy też {{keys}} w {{circles}}.",
+        "sharedRelease": "{{keys}} prowadzi tu także ze {{circles}}; to, co zmienisz przy puszczeniu, obowiązuje też tam.",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",

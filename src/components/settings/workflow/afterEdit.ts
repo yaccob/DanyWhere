@@ -1,66 +1,19 @@
 /**
- * DanyWhere: the exits of a workflow as a change of the page would leave them,
- * so that the page can say what comes of it before one makes it: what goes
- * (`goesWith` in `stateExit.ts`) and in which states no key ends the recording
- * any more. Of the workflow that is stored the program says the latter
- * (`WorkflowView.without_end`), and a test holds this to its answers.
+ * DanyWhere: whether a recording has an end, for what the form of a new key
+ * proposes. In which states no key ends one the program says, of the workflow
+ * that is stored (`WorkflowView.without_end`), to whose answers a test holds
+ * this, and of a change before one makes it (`useForeseen.ts`).
  */
 import type { EditableExit } from "@/bindings";
 import { phaseThrough } from "./boxActions";
 import type { CirclePhase } from "./circleFacts";
 import { stepsOf, type Step } from "./stepsOfExit";
-import type { WorkflowEdit, WorkflowTarget } from "./workflowEdits";
 
 /** What of an exit a change here is about; `id` is empty for a new one. */
 export type Way = Pick<
   EditableExit,
   "id" | "from" | "to" | "on" | "keys" | "steps" | "end"
 >;
-
-/** A new state is no number of the workflow's. */
-const at = (of: WorkflowTarget): number =>
-  "new" in of ? -1 - of.new : of.circle;
-
-/** `ways` once `edit` is made. */
-export const waysAfter = (ways: Way[], edit: WorkflowEdit): Way[] => {
-  switch (edit.op) {
-    case "several":
-      return edit.edits.reduce(waysAfter, ways);
-    case "add_exit": {
-      const { on, keys } = edit;
-      const steps = edit.steps as Way["steps"];
-      return [
-        ...ways,
-        {
-          id: "",
-          from: at(edit.from),
-          to: at(edit.to),
-          on,
-          keys,
-          steps,
-          end: null,
-        },
-      ];
-    }
-    case "remove_exit":
-      return ways.filter(({ id }) => id !== edit.exit);
-    case "set_target":
-      return ways.map((way) =>
-        way.id === edit.exit ? { ...way, to: at(edit.to) } : way,
-      );
-    case "set_steps_of_end": {
-      const end = ways.find(({ id }) => id === edit.exit)?.end ?? null;
-      const steps = edit.steps as Way["steps"];
-      return ways.map((way) =>
-        way.id === edit.exit || (end !== null && way.end === end)
-          ? { ...way, steps }
-          : way,
-      );
-    }
-    default:
-      return ways;
-  }
-};
 
 const does = (way: Way): Step[] => stepsOf(way as EditableExit);
 

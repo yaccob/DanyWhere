@@ -258,8 +258,8 @@ describe("a form that waits for “Add”", () => {
     await begin();
     await press(screen.getByRole("button", { name: "Undo" }));
     await settle();
-    // Undo ends what was begun, and so the field has nothing that waits.
-    expect([inField(), above()]).toEqual(["Undone.", null]);
+    // What is begun stays, and "Undone." below it would be read as its own.
+    expect([inField(), above()]).toEqual([null, "Undone."]);
     await askedForEnd();
     await press(screen.getByRole("button", { name: "Undo" }));
     await settle();
@@ -314,11 +314,11 @@ describe("a form that waits for “Add”", () => {
     expect([inField(), above()]).toEqual(["Saved.", null]);
   });
 
-  test("closed and opened again, nothing waits in the field any more", async () => {
+  test("cancelled and opened again, nothing waits in the field any more", async () => {
     await show();
     await openState("Off");
     await begin();
-    await press(button("Close"));
+    await press(button("Cancel"));
     await openState("Off");
     expect([inField(), above()]).toEqual([null, null]);
     await rename("On");

@@ -2961,6 +2961,12 @@
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
       "ownWorkflow": "Tento profil má vlastní pracovní postup; diagram ukazuje ten.",
+      "layer": {
+        "defaults": "Změny zde platí pro základní nastavení a pro všechny profily, které se jím řídí.",
+        "own": "Změny zde platí jen pro tento profil.",
+        "follows": "První změnou zde získá tento profil vlastní pracovní postup."
+      },
+      "begun": "Rozpracováno, nepřidáno: {{what}}",
       "failed": "Diagram se nepodařilo nakreslit.",
       "viewFailed": "Pracovní postup se nepodařilo zjistit.",
       "grey": "Šedě a přerušovaně: tam teď nevede žádná klávesa. Tato pole nic nedělají.",
@@ -3181,6 +3187,7 @@
         "whileDownOnly": "dokud je klávesa stisknutá",
         "removeState": "Odebrat stav",
         "removeStateHow": "Stav zmizí, jakmile se k němu z klidu už nedá dostat. Sem vedou:",
+        "showBox": "Zobrazit: {{box}}",
         "removeStateRelease": "Vede-li sem puštění klávesy, odeber pole, ve kterém se tiskne: puštění zůstává v diagramu vždy.",
         "addConfirm": "Přidat",
         "from": "Odkud",
@@ -3203,7 +3210,8 @@
           "startedOver": "Výchozí obraz je zpět.",
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
           "broughtBack": "Předchozí stav je zpátky; tlačítko „Zpět“ to zruší.",
-          "begunGone": "Rozpracovaná klávesa nebyla přidána: teď je tu jiný pracovní postup."
+          "begunGone": "Rozpracovaná klávesa nebyla přidána: teď je tu jiný pracovní postup.",
+          "begunWent": "Rozpracováno, nepřidáno a teď pryč: {{what}}."
         },
         "newCircleWaits": "Nový stav se uloží jen spolu s cestou zpět do klidu: nejdřív pro ni zvol klávesu.",
         "commandsCount": "Příkazy zvenčí ({{n}})",
@@ -3381,6 +3389,7 @@
         "needsRecording": "V {{circle}}, kam tato klávesa teď vede, se nic nenahrává.",
         "needsNone": "V {{circle}}, kam tato klávesa teď vede, běží nahrávání.",
         "replaces": "Nahrazuje: {{what}}.",
+        "movesToo": "Změní se také: {{what}}.",
         "goesWithIt": "Tím zmizí: {{what}}.",
         "cannot": {
           "startsHere": "Toto pole nahrávání teprve spouští. Co se s ním stane, určují pole za ním.",
@@ -3390,9 +3399,9 @@
           "recordsAlready": "Tady už nahrávání běží.",
           "showsAlready": "Nahrávání je tu už vidět.",
           "noRecording": "Tady se nic nenahrává, takže není ani text.",
-          "onlyToHold": "Jen v klidu, s klávesou k podržení.",
+          "onlyToHold": "To jde jen v klidu, s klávesou, kterou držíš.",
           "noInstructionKey": "Potřebuje klávesu pro pokyn a tady žádná neplatí.",
-          "passOnlyHeldBack": "Jen tam, kde se zahazuje předem spuštěné nahrávání, a jen na Macu.",
+          "passOnlyHeldBack": "To jde jen tam, kde se zahazuje předem spuštěné nahrávání, a jen na Macu.",
           "standsAlready": "V tomto poli už je.",
           "takeAwayFirst": "Nejde dohromady s „{{action}}“. Nejdřív to odeberte.",
           "addFirst": "Nejdřív potřebuje „{{action}}“.",
@@ -3588,7 +3597,7 @@
         "inside": "DanyWhere je právě tady: {{state}}. „{{toRest}}“ v nabídce v oznamovací oblasti tě dostane ven."
       },
       "withoutEnd": {
-        "here": "Odtud žádná klávesa nevede k textu nahrávky. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
+        "here": "Tady ještě chybí klávesa, která nahrávání ukončí. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti nahrávání ukončí a vloží text bez jazykového modelu.",
         "commands": "Zvenčí ho ukončí i: {{commands}}.",
         "note": "Ve stavech označených výstražným trojúhelníkem žádná klávesa neukončí nahrávání s textem. „{{insert}}“ v překryvu a v nabídce v oznamovací oblasti ano."
       },
@@ -3659,7 +3668,8 @@
         "removeKey": "Odebrat klávesu",
         "removeBox": "Odebrat pole",
         "removeEffect": "Odebrat akce při puštění",
-        "changesAlso": "Změní {{keys}} i v {{circles}}.",
+        "removalEndless": "Po „{{remove}}“ žádná klávesa neukončí nahrávání {{circle}}.",
+        "changesAlso": "{{keys}} se změní i tady: {{circles}}.",
         "boxStays": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá.",
         "boxStaysRunning": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá a nahrávání běží dál.",
         "doAtRelease": "Udělat něco při puštění…",
@@ -3667,7 +3677,7 @@
         "noAction": "Žádná akce.",
         "allAtRelease": "Všechny akce až při puštění",
         "allAtPress": "Všechny akce už při stisknutí",
-        "sharedRelease": "Toto puštění platí i pro {{keys}} v {{circles}}.",
+        "sharedRelease": "{{keys}} sem vede i {{circles}}; co změníš při puštění, platí i tam.",
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
