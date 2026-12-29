@@ -28,7 +28,7 @@ use super::*;
 use crate::key_reports::{
     Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
 };
-use crate::workflow::complete::complete;
+use crate::workflow::complete::as_it_runs;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
 use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, NextHold, Place};
 use crate::workflow::orders::{
@@ -182,7 +182,7 @@ impl Ready {
             from_lists(&kept.values, hold_ms, platform, library)
         };
         let whole = Made {
-            workflow: complete(&made.workflow),
+            workflow: as_it_runs(&made.workflow),
             ..made
         };
         Some(Self {

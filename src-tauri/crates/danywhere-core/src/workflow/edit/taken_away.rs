@@ -22,6 +22,9 @@ use super::{check, prune, CheckContext, Edit, Problem, Refused};
 use crate::workflow::happening::happening;
 use crate::workflow::model::Workflow;
 
+/// Refused: another box's end would wait for a key that isn't down there.
+const WAITS_FOR_A_KEY_UP: &str = "breaks:release-without-press";
+
 /// Whether `edit` only takes boxes away.
 pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
     match edit {
@@ -59,11 +62,13 @@ pub(super) fn refused_by_the_checks(
 /// ([`happening`]). The exits the change itself added or changed are never
 /// dropped: refusing one is for the checks. An undo takes nothing along, nor
 /// does a change that gives a circle a key it has already: the run takes one of
-/// the two only, and the checks turn the change down.
+/// the two only, and the checks turn the change down. The releases out of the
+/// circles that wait (`waits`) stay with the boxes that lead there.
 pub(super) fn never_again(
     workflow: &Workflow,
     changed: &mut Workflow,
     edit: &Edit,
+    waits: &[u32],
     context: &CheckContext,
 ) -> Vec<String> {
     let mut gone = Vec::new();
@@ -78,7 +83,7 @@ pub(super) fn never_again(
     let left_alone: HashSet<String> = changed
         .exits
         .iter()
-        .filter(|exit| workflow.exits.contains(exit))
+        .filter(|exit| workflow.exits.contains(exit) && !waits.contains(&exit.from))
         .map(|exit| exit.id.clone())
         .collect();
     let before = happening(workflow);
@@ -118,6 +123,32 @@ fn by_the_checks(changed: &Workflow, had: &[Problem], context: &CheckContext) ->
         _ => None,
     })
     .collect()
+}
+
+/// Refuses `changed`, made of `workflow`, where one of the circles that wait
+/// (`waits`) would wait for a key that is up already on some way there: a
+/// dictation that ends in it wouldn't come to rest.
+pub(super) fn refused_for_a_circle_that_waits(
+    workflow: &Workflow,
+    changed: &Workflow,
+    waits: &[u32],
+    context: &CheckContext,
+) -> Result<(), Refused> {
+    let had = check(workflow, context);
+    let its = |circle: &u32| waits.contains(circle);
+    let stays = |problem: &Problem| match problem {
+        Problem::NoWayToRest { circle } => its(circle),
+        Problem::ReleaseWithoutPress { exit } => {
+            let mut exits = changed.exits.iter();
+            exits.any(|one| one.id == *exit && its(&one.from))
+        }
+        _ => false,
+    };
+    let found = check(changed, context).into_iter();
+    match found.filter(|one| !had.contains(one)).any(|one| stays(&one)) {
+        true => Err(Refused::new(WAITS_FOR_A_KEY_UP)),
+        false => Ok(()),
+    }
 }
 
 /// Whether the two have the same exits by what moves them and where they
