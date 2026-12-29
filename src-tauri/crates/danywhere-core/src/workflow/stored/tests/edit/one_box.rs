@@ -618,7 +618,10 @@ impl Tally {
 
     fn played(&mut self, more: played::Ways, dictations: played::Dictations) {
         self.dictations.to_rest += dictations.to_rest;
-        self.dictations.changed += dictations.changed;
+        for (without, ways) in dictations.changed {
+            let all = self.dictations.changed.entry(without).or_default();
+            all.extend(ways);
+        }
         self.ways.events += more.events;
         self.ways.to_rest += more.to_rest;
         self.ways.begun += more.begun;
@@ -733,9 +736,15 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
         *kinds.entry(kind.chars().take(230).collect()).or_default() += 1;
     }
     println!(
-        "played beside each other: {:?}, {:?}",
-        all.ways, all.dictations
+        "played beside each other: {:?}, {} dictations to rest",
+        all.ways, all.dictations.to_rest
     );
+    for (without, ways) in &all.dictations.changed {
+        println!("DICTATIONS WITHOUT {without}: {}", ways.len());
+        for way in ways.iter().collect::<BTreeSet<_>>() {
+            println!("  BY {way}");
+        }
+    }
     println!("wrong, by kind: {kinds:#?}");
     println!(
         "{entries} entries: made {}, {} of them the lists', refused {refused}, wrong {}\n\

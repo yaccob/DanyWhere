@@ -58,6 +58,7 @@ pub(super) fn happening(workflow: &Workflow) -> Option<HashSet<String>> {
                 continue;
             }
             found.extend(answer.taken);
+            found.extend(answer.over);
             let mut next = answer.place;
             let secret = evaluator.records(next.state) == StatePhase::Secret;
             next.down.retain(|down| {

@@ -2,11 +2,12 @@
 //! two keys down, commands and hold times, up to where a changed box is taken.
 //! A state that only waits for a release counts as the one it leads to.
 
-use std::collections::{BTreeSet, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
 use crate::key_combo::Hotkey;
 use crate::workflow::complete::changing::waits;
 use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, Place};
+use crate::workflow::keys_at::StatePhase;
 use crate::workflow::{Action, On, Workflow};
 
 /// The time every event happens at: a hold time that runs begins anew then.
@@ -178,19 +179,34 @@ pub(super) fn apart(
 }
 
 /// What came of the ordinary dictations played after a change.
-#[derive(Default, Clone, Copy, Debug)]
+#[derive(Default, Clone, Debug)]
 pub(super) struct Dictations {
     /// Those that end at rest as before, and a second one begins there.
     pub to_rest: usize,
-    /// Those the changed box itself is on the way of, and that end elsewhere.
-    pub changed: usize,
+    /// Those the changed box itself is on the way of and that don't, because
+    /// what led there is what the change took away or led elsewhere: how
+    /// ([`Dictated::without`]), and the ways.
+    pub changed: BTreeMap<&'static str, Vec<String>>,
+}
+
+/// An ordinary dictation played.
+struct Dictated {
+    way: String,
+    /// The boxes taken.
+    taken: BTreeSet<String>,
+    /// It ended at rest, no key down.
+    ended: bool,
+    /// The second one began after it.
+    again: bool,
+    /// What the change took from it, where it doesn't end so that a second one
+    /// begins; `None` where nothing did: the run stands where no key leads on.
+    without: Option<&'static str>,
 }
 
 /// Every ordinary dictation by the keys of `named`, played in `workflow`: a
 /// start pressed at rest, tapped or held past its time, ended by its release or
-/// by a press of Space or Enter, with the boxes taken and whether it came to rest
-/// and a second one began.
-fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<(String, BTreeSet<String>, bool)> {
+/// by a press of Space or Enter, and the same start again.
+fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<Dictated> {
     let evaluator = Evaluator::of(workflow);
     let main = |keys: &str| keys.parse::<Hotkey>().ok().map(|hotkey| hotkey.key);
     const STARTS: [Action; 3] = [
@@ -219,27 +235,50 @@ fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<(String, BTreeSet<St
         }
         for way in ways {
             let (mut place, mut now) = (Place::rest(), NOW);
-            let (mut taken, mut began, mut ended) = (BTreeSet::new(), false, false);
+            let (mut taken, mut again, mut ended) = (BTreeSet::new(), false, false);
+            let (mut began, mut stands) = (false, Place::rest());
             for event in way.iter().chain([&press(start)]) {
                 ended = place.state == 0 && place.down.is_empty();
+                began |= again;
+                stands = place.clone();
                 now += if *event == Happening::TimePassed {
                     5_000
                 } else {
                     20
                 };
                 let answer = evaluator.step(&place, event, now);
-                began = answer.acts.iter().any(starts);
+                again = answer.acts.iter().any(starts);
                 taken.extend(answer.taken);
                 place = answer.place;
             }
-            found.push((format!("{way:?}"), taken, ended && began));
+            let out = || workflow.exits_from(stands.state);
+            let leads_on = |on: &On| matches!(on, On::Press | On::Time | On::Command);
+            let without = if !began {
+                Some("its start")
+            } else if evaluator.records(stands.state) != StatePhase::Idle {
+                Some("its end")
+            } else if stands.state != 0 && out().next().is_none() {
+                Some("a way out of the state it ends in")
+            } else if stands.state != 0 && out().any(|exit| leads_on(&exit.on)) {
+                Some("its way to rest: it ends in another state")
+            } else {
+                None
+            };
+            found.push(Dictated {
+                way: format!("{way:?}"),
+                taken,
+                ended,
+                again,
+                without,
+            });
         }
     }
     found
 }
 
 /// Every ordinary dictation of `before` that comes to rest does in `after`, and
-/// a second one begins; but for those that take one of `changed`.
+/// a second one begins. One that takes one of `changed` may lack what the change
+/// took from it, but it stands nowhere without a way on either.
 pub(super) fn dictations_alike(
     before: &Workflow,
     after: &Workflow,
@@ -248,12 +287,18 @@ pub(super) fn dictations_alike(
     // A key of the changed box alone is pressed all the same.
     let now = dictations(after, before);
     let mut all = Dictations::default();
-    for ((way, taken, to_rest), (_, takes, still)) in dictations(before, before).iter().zip(&now) {
-        match still {
-            _ if !to_rest => {}
-            true => all.to_rest += 1,
-            _ if !taken.is_disjoint(changed) || !takes.is_disjoint(changed) => all.changed += 1,
-            _ => return Err(format!("no way to rest or no second start: {way}")),
+    let comes_to_rest = |one: &Dictated| one.ended && one.again;
+    for (was, is) in dictations(before, before).iter().zip(now) {
+        let its = !was.taken.is_disjoint(changed) || !is.taken.is_disjoint(changed);
+        match is.without.filter(|_| its) {
+            _ if !comes_to_rest(was) => {}
+            _ if comes_to_rest(&is) => all.to_rest += 1,
+            Some(without) => all.changed.entry(without).or_default().push(is.way),
+            None => {
+                let its = if its { ", by the changed box" } else { "" };
+                let way = is.way;
+                return Err(format!("no way to rest or no second start{its}: {way}"));
+            }
         }
     }
     Ok(all)
@@ -265,6 +310,6 @@ pub(super) fn count_dictations(workflow: &Workflow) -> (usize, usize) {
     let all = dictations(workflow, workflow);
     (
         all.len(),
-        all.iter().filter(|(_, _, to_rest)| *to_rest).count(),
+        all.iter().filter(|one| one.ended && one.again).count(),
     )
 }
