@@ -3709,7 +3709,11 @@
         "others_many": "{{keys}} tetap ada di {{count}} kotak lain.",
         "others_other": "{{keys}} tetap ada di {{count}} kotak lain.",
         "thereToo": "Ubah Juga di Sana",
-        "there": "Tidak disimpan: dalam keadaan ini, {{box}} sudah memakai tombol itu."
+        "there": "Tidak disimpan: dalam keadaan ini, {{box}} sudah memakai tombol itu.",
+        "inProfiles": {
+          "title": "Ubah juga di profil ini?",
+          "ask": "Profil ini punya alur kerja sendiri, tetapi juga mendapat tombol baru:"
+        }
       }
     }
   },

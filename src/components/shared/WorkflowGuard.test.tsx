@@ -79,8 +79,9 @@ const asked = (): PlannedChange[][] =>
   callsOf("getWorkflowsReplacedBy").map(([planned]) => planned);
 const click = (name: string) =>
   press(screen.getAllByRole("button", { name })[0]);
-const answer = (name: "Cancel" | "Replace" | "Follow the Defaults") =>
-  press(within(screen.getByRole("dialog")).getByRole("button", { name }));
+const answer = (
+  name: "Cancel" | "Replace" | "Follow the Defaults" | "Change There Too",
+) => press(within(screen.getByRole("dialog")).getByRole("button", { name }));
 const noQuestion = () => screen.queryByRole("dialog") === null;
 
 describe("when a dictation is post-processed", () => {
@@ -384,6 +385,29 @@ describe("back to the defaults in a profile", () => {
     expect(noQuestion()).toBe(true);
     expect(callsOf("resetProfileValues")).toEqual([[WORK, ["done_sound"], []]]);
   });
+});
+
+test("a box's new key that a profile's own workflow gets too: the question names that profile", async () => {
+  await render(<PostProcessWhen />);
+  mockCommand("getWorkflowsReplacedBy", async () => ({
+    layers: [],
+    follows: [],
+    keys: [WORK],
+    undo: UNDO,
+  }));
+  await click("Always");
+  const dialog = screen.getByRole("dialog");
+  expect(visibleText(dialog)).toContain("Change it in these profiles too?");
+  expect(
+    within(dialog)
+      .getAllByRole("listitem")
+      .map((one) => one.textContent),
+  ).toEqual(["Work"]);
+  // Nothing of theirs is lost, and none follows the defaults.
+  expect(visibleText(dialog)).not.toMatch(/lost|follow/);
+  expect(rawTextIn(dialog)).toEqual([]);
+  await answer("Change There Too");
+  expect(noQuestion()).toBe(true);
 });
 
 describe("the last thing of its own given back in a profile", () => {

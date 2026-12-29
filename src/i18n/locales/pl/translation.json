@@ -3709,7 +3709,11 @@
         "others_many": "{{keys}} pozostaje w {{count}} innych polach.",
         "others_other": "{{keys}} pozostaje w {{count}} innego pola.",
         "thereToo": "Zmień też tam",
-        "there": "Nie zapisano: w tym stanie {{box}} ma już ten klawisz."
+        "there": "Nie zapisano: w tym stanie {{box}} ma już ten klawisz.",
+        "inProfiles": {
+          "title": "Zmienić też w tych profilach?",
+          "ask": "Te profile mają własny przepływ pracy, ale także otrzymają nowy klawisz:"
+        }
       }
     }
   },

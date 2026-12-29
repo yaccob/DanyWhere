@@ -3709,7 +3709,11 @@
         "others_many": "{{keys}}, {{count}} başka kutuda kalıyor.",
         "others_other": "{{keys}}, {{count}} başka kutuda kalıyor.",
         "thereToo": "Orada da değiştir",
-        "there": "Kaydedilmedi: bu durumda o tuş zaten {{box}} kutusunda."
+        "there": "Kaydedilmedi: bu durumda o tuş zaten {{box}} kutusunda.",
+        "inProfiles": {
+          "title": "Bu profillerde de değiştirilsin mi?",
+          "ask": "Bu profillerin kendi iş akışı var, ama yeni tuşu onlar da alır:"
+        }
       }
     }
   },
