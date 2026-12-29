@@ -40,7 +40,11 @@ import {
   LEAST,
   placeField,
   placePinned,
+  isClear,
   roomFor,
+  stayPut,
+  type Asked,
+  type Pin,
   type Placed,
   type Rect,
   type Spot,
@@ -203,6 +207,11 @@ interface Props {
   bring?: boolean;
   /** What was just added, which comes in sight. */
   added?: AddedBranch | null;
+  /** How often the field went on to another part by what was pressed in it:
+   * then it stays where it is on the screen. */
+  goesOn?: number;
+  /** What was added in the field isn't drawn yet: nothing moves till then. */
+  waits?: boolean;
 }
 
 interface Point {
@@ -306,6 +315,8 @@ export const WorkflowPicture: React.FC<Props> = ({
   narrow = false,
   bring = false,
   added = null,
+  goesOn = 0,
+  waits = false,
 }) => {
   const { t } = useTranslation();
   const os = useOsType();
@@ -341,7 +352,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   const spots = useRef<{ field?: Spot; line?: Spot }>({});
   /** The field's height as it found its place. */
   const high = useRef(0);
-  const pinned = useRef<{ x: number; y: number } | null>(null);
+  const pinned = useRef<Pin | null>(null);
+  /** Where the field lies now, and whether its part is in sight beside it. */
+  const lies = useRef<
+    (Pick<Placed, "left" | "top"> & { height: number; clear: boolean }) | null
+  >(null);
   const move = useRef<{ x: number; y: number } | null>(null);
   /** Whether the picture still fits the width as at first, so that it
    * follows the frame's width; zooming ends that, fitting again starts it. */
@@ -386,8 +401,9 @@ export const WorkflowPicture: React.FC<Props> = ({
         smaller?: boolean;
       },
     ) => void;
+    stay: (as: "again" | "other" | "added") => boolean;
     bringIn: () => void;
-  }>({ place: () => {}, bringIn: () => {} });
+  }>({ place: () => {}, stay: () => false, bringIn: () => {} });
   /** Keeps the box one works at in its place as what stands above the frame
    * changes, as of the last drawing. */
   const staying = useRef<() => void>(() => {});
@@ -929,6 +945,69 @@ export const WorkflowPicture: React.FC<Props> = ({
     lay(next.x, next.y, scale);
   };
 
+  /** The field lies there now, in the part of the frame in sight that begins
+   * at `from`, once the picture moved by `dx`, `dy`. */
+  const putField = (
+    next: Pick<Placed, "left" | "top" | "maxHeight">,
+    { box, field, frame }: Pick<Asked, "box" | "field" | "frame">,
+    from: number,
+    { dx, dy }: { dx: number; dy: number },
+  ) => {
+    const { left, maxHeight } = next;
+    const top = next.top + from;
+    if (!narrow) {
+      const height = Math.min(field.height, maxHeight);
+      const rect = { x: left, y: next.top, width: field.width, height };
+      const there = { ...box, x: box.x + dx, y: box.y + dy };
+      lies.current = { left, top, height, clear: isClear(rect, there, frame) };
+    }
+    setPlaced((was) =>
+      was && was.left === left && was.top === top && was.maxHeight === maxHeight
+        ? was
+        : { left, top, maxHeight },
+    );
+  };
+
+  /** Leaves the field where it lies on the screen, once its part was drawn
+   * `again`, is an`other` one by what was pressed in the field, or was just
+   * `added` in it; the picture moves no more than has that part in sight
+   * beside it. False where the frame has no room for that. */
+  const stay = (as: "again" | "other" | "added"): boolean => {
+    const asked = sizes();
+    const was = lies.current;
+    if (!asked || !was || narrow) return false;
+    const { top: from, ...sized } = asked;
+    const along = as === "added" ? (added?.parts.slice(1) ?? []) : [];
+    const next = stayPut({
+      ...sized,
+      lies: { x: was.left, y: was.top - from, height: was.height },
+      belongs:
+        as === "again"
+          ? []
+          : [...marksOfChosen(), ...along.map(({ at }) => inFrame(at))].map(
+              (one) => ({ ...one, y: one.y - from }),
+            ),
+      clears: as !== "again" || was.clear,
+    });
+    if (!next) return false;
+    const { box, field } = sized;
+    high.current = field.height;
+    spots.current.field = next.spot;
+    if (pinned.current)
+      pinned.current = {
+        x: next.left - box.x - next.dx,
+        y: next.top - box.y - next.dy,
+        ...(next.maxHeight < field.height && { high: next.maxHeight }),
+      };
+    putField(next, sized, from, next);
+    if (next.dx || next.dy) {
+      fitted.current = false;
+      const { x, y, scale } = now.current;
+      lay(x + next.dx, y + next.dy, scale);
+    }
+    return true;
+  };
+
   /** Puts the field at its box, where it has room; `bring`: a box out of
    * sight comes in, `makeRoom`: one without room for the field gets some;
    * `anew`: what leads out of the box, or was added with it, is in sight with
@@ -938,6 +1017,8 @@ export const WorkflowPicture: React.FC<Props> = ({
     stays: Stays,
     { bring = false, makeRoom = false, anew = false, smaller = false } = {},
   ) => {
+    // Its own box isn't drawn yet, which it stays where it is for.
+    if (waits && !narrow && stays !== "some") return;
     if (smaller && !narrow) makeSmaller();
     const asked = sizes();
     if (!asked) return;
@@ -965,17 +1046,10 @@ export const WorkflowPicture: React.FC<Props> = ({
             ),
           }
         : next;
-    const put = (next: Pick<Placed, "left" | "top" | "maxHeight">) => {
-      const top = next.top + from;
-      setPlaced((was) =>
-        was &&
-        was.left === next.left &&
-        was.top === top &&
-        was.maxHeight === next.maxHeight
-          ? was
-          : { left: next.left, top, maxHeight: next.maxHeight },
-      );
-    };
+    const put = (
+      next: Pick<Placed, "left" | "top" | "maxHeight">,
+      { dx, dy } = { dx: 0, dy: 0 },
+    ) => putField(next, sized, from, { dx, dy });
     if (pinned.current && !narrow) {
       const { box, field, frame } = sized;
       const next = placePinned(box, pinned.current, field, frame);
@@ -1005,7 +1079,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     });
     if (narrow) spots.current.line = next.spot;
     else spots.current.field = next.spot;
-    put(within(next, next.spot.side));
+    put(within(next, next.spot.side), next);
     if (next.dx || next.dy) {
       fitted.current = false;
       const { x, y, scale } = now.current;
@@ -1030,7 +1104,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     const { x, y, scale } = now.current;
     lay(x, y + by, scale);
   };
-  placing.current = { place, bringIn };
+  placing.current = { place, stay, bringIn };
 
   // A new picture: another workflow's is fitted, the same one's stays where
   // it is, the box one changed at its place on the screen.
@@ -1153,30 +1227,43 @@ export const WorkflowPicture: React.FC<Props> = ({
   const at = chosen
     ? `${chosen.kind} ${chosen.kind === "box" ? chosen.k : chosen.id}`
     : "";
-  const lastAt = useRef<{ at: string; drawn: Drawn; narrow: boolean } | null>(
-    null,
-  );
+  const lastAt = useRef<{
+    at: string;
+    drawn: Drawn;
+    narrow: boolean;
+    goesOn: number;
+  } | null>(null);
   useLayoutEffect(() => {
     way.current.clear();
     if (!open) {
       lastAt.current = null;
       spots.current = {};
       pinned.current = null;
+      lies.current = null;
       setPlaced(null);
       return;
     }
     const was = lastAt.current;
-    lastAt.current = { at, drawn, narrow };
-    // The same field at its box in the picture drawn anew, or back where it
-    // was once a target is chosen.
-    // What was just added is another box, also where the form that added it
-    // wasn't closed before its picture came.
-    const isAdded = was?.drawn !== drawn && added?.drawn === drawn;
-    if (was && !isAdded && (was.drawn !== drawn || (was.narrow && !narrow))) {
+    lastAt.current = { at, drawn, narrow, goesOn };
+    if (waits && !narrow) return;
+    // One place decides it for every change and every button of the field: it
+    // stays on the screen, and so does the picture where its part is in sight.
+    const isDrawn = was !== null && was.drawn !== drawn;
+    const goes = was !== null && was.goesOn !== goesOn;
+    const isAdded = isDrawn && added?.drawn === drawn;
+    const isOther = goes || isAdded;
+    if (
+      (isDrawn || goes) &&
+      !was.narrow &&
+      placing.current.stay(isAdded ? "added" : goes ? "other" : "again")
+    )
+      return;
+    // Back where it was once a target is chosen.
+    if (was && !isOther && (isDrawn || (was.narrow && !narrow))) {
       placing.current.place("least");
       return;
     }
-    const anew = isAdded || was?.at !== at;
+    const anew = isOther || was?.at !== at;
     if (anew) {
       spots.current = {};
       pinned.current = null;
@@ -1186,9 +1273,10 @@ export const WorkflowPicture: React.FC<Props> = ({
     placing.current.place("whole", {
       bring: bring && anew,
       anew,
-      smaller: anew,
+      // The size the person has it at stays with what they do in the field.
+      smaller: anew && !isOther,
     });
-  }, [open, at, drawn, opened, narrow, bring]);
+  }, [open, at, drawn, opened, narrow, bring, goesOn, waits]);
 
   // The part the keyboard stands on is in sight as it moves on, as the
   // picture is drawn anew, and in a frame or a picture of another size; the

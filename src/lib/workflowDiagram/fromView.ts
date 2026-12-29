@@ -467,8 +467,7 @@ export function graphOf(
       dead: deadTransitions.has(index),
       exit: transition.exit,
       ...((before === "rest") !== (after === "rest") && {
-        recording:
-          before === "rest" ? ("begins" as const) : ("ends" as const),
+        recording: before === "rest" ? ("begins" as const) : ("ends" as const),
       }),
     };
   });

@@ -744,6 +744,18 @@ const changesOneKey = (workflow: Pretended, edit: WorkflowEdit): boolean =>
     ({ id, keys }) => edit.exits.includes(id) && keys !== OTHER_KEY,
   );
 
+/** `edit` at the copies of the exits it names. */
+const atCopies = (
+  edit: WorkflowEdit,
+  copies: ReadonlyMap<string, string>,
+): WorkflowEdit => {
+  const now = (id: string) => copies.get(id) ?? id;
+  if (edit.op === "several")
+    return { ...edit, edits: edit.edits.map((one) => atCopies(one, copies)) };
+  if ("exits" in edit) return { ...edit, exits: edit.exits.map(now) };
+  return "exit" in edit ? { ...edit, exit: now(edit.exit) } : edit;
+};
+
 /** `workflow` after `edit`, or the code it is refused with. */
 export const editedBy = (
   workflow: Pretended,
@@ -864,6 +876,32 @@ export const editedBy = (
           ),
         }));
         return;
+      case "own_state": {
+        const { ways, edit: then } = one;
+        const shared = exits.find(({ id }) => id === ways[0])!.to;
+        const isAlone = exits.every(
+          ({ id, to }) => to !== shared || ways.includes(id),
+        );
+        if (isAlone) return then ? make(then) : undefined;
+        const own = circle({ new: -1 });
+        const copies = new Map<string, string>();
+        for (const exit of exits.filter(({ from }) => from === shared)) {
+          const id = freshId(exits);
+          copies.set(exit.id, id);
+          exits.push({
+            ...structuredClone(exit),
+            id,
+            from: own,
+            to: exit.to === shared ? own : exit.to,
+            end: exit.end === null ? null : `own ${id}`,
+          });
+        }
+        exits = exits.map((exit) =>
+          ways.includes(exit.id) ? { ...exit, to: own } : exit,
+        );
+        if (then) make(atCopies(then, copies));
+        return;
+      }
       case "change_key": {
         const made = keyChanged(exits, one.exits, one.keys);
         if (typeof made === "string") refused ??= made;
@@ -942,9 +980,13 @@ export const editedBy = (
 const exitsNamed = (edit: WorkflowEdit): string[] =>
   edit.op === "several"
     ? edit.edits.flatMap(exitsNamed)
-    : "exit" in edit
-      ? [edit.exit]
-      : [];
+    : edit.op === "own_state"
+      ? edit.edit
+        ? exitsNamed(edit.edit)
+        : []
+      : "exit" in edit
+        ? [edit.exit]
+        : [];
 
 /** What the picture shows of `exits`, which follows the keys alone. */
 const shownOf = (exits: EditableExit[]) => {
@@ -1037,6 +1079,12 @@ export const staysAfter = (workflow: Pretended, edit: WorkflowEdit) => {
   return { keys, exits, moved: edit.exits, there_too: there_too as never };
 };
 
+/** The states of `workflow` no key leads back to rest from. */
+const noWayToRestIn = (workflow: Pretended): number[] => {
+  const { diagram, no_way_to_rest } = viewOf(workflow);
+  return no_way_to_rest.map(({ state }) => diagram.states[state].circle);
+};
+
 /** What the program foresees of `edit`: refused with a code, or what goes
  * along and the states it leaves without an end. */
 export const foreseenBy = (
@@ -1049,8 +1097,16 @@ export const foreseenBy = (
       ? { ...edit, keys: freeKey(workflow.exits, null) }
       : edit;
   const next = editedBy(workflow, asked);
-  if (typeof next === "string") return { status: "error", error: next };
+  if (typeof next === "string") {
+    const [code, presses] = next.split(":");
+    if (asked === edit || code !== "several-presses")
+      return { status: "error", error: next };
+    const told = { kind: "unchanged" as const };
+    const none = { stays: [], stays_to: [], without_end: [] };
+    return { status: "ok", data: { told, ...none, pressed_at: +presses } };
+  }
   const had = withoutEndIn(workflow.exits);
+  const [stuckBefore, stuck] = [workflow, next].map(noWayToRestIn);
   return {
     status: "ok",
     data: {
@@ -1063,6 +1119,9 @@ export const foreseenBy = (
       shared: [],
       handing_on: 0,
       pressed_at: 0,
+      without_rest: stuck
+        .filter((circle) => !stuckBefore.includes(circle))
+        .map((circle) => ({ circle, number: null })),
     },
   };
 };

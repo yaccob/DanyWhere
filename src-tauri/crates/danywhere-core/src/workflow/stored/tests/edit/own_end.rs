@@ -245,11 +245,18 @@ fn an_end_of_its_own_that_can_t_be_carried_out_is_refused() {
 }
 
 /// "Insert" in the overlay ends no box; what happens to its text is what the
-/// box of the end shortcut says, also once a change gave every such box an end
-/// of its own.
+/// box of the end shortcut says, also where the one box of it left has an end of
+/// its own by a change. Only that end post-processes here: the box of another
+/// would lose it.
 #[test]
 fn insert_does_as_the_box_that_got_an_end_of_its_own() {
-    let memory = fresh();
+    let mut settings = crate::settings::load(&fresh());
+    let defaults = settings.default_values.as_mut().unwrap();
+    defaults.end_keys[0].post_processes = true;
+    defaults.workflow = None;
+    settings.end_keys = defaults.end_keys.clone();
+    crate::profile_layers::propagate(&mut settings);
+    let memory = MemoryFile::holding(serde_json::to_value(settings).unwrap());
     let insert = || {
         let settings = crate::settings::load(&memory);
         let snapshot = ended(&settings, Some(FOLLOWS), &EndChoice::InsertOnly);
@@ -269,14 +276,27 @@ fn insert_does_as_the_box_that_got_an_end_of_its_own() {
             .cloned()
             .collect()
     };
-    let changed = boxes(&settings);
-    assert!(!changed.is_empty());
-    for exit in changed {
+    // On Linux a recording ends only on a key that starts one.
+    if platform() == crate::append_text::KeyPlatform::Linux {
+        return;
+    }
+    let one = &boxes(&settings)[0];
+    let beside = json!({
+        "op": "add_exit", "from": { "circle": one.from }, "on": "press", "keys": "f8",
+        "to": { "circle": one.to }, "steps": one.steps, "like": one.id,
+    });
+    make(&memory, &beside).unwrap();
+    let changed = boxes(&crate::settings::load(&memory));
+    {
+        let exit = &changed[0];
         let mut steps = serde_json::to_value(&exit.steps).unwrap();
         let text = json!({ "do": "type_text", "text": "!" });
         steps.as_array_mut().unwrap().push(text);
         let change = json!({ "op": "set_steps_of_end", "exit": exit.id, "steps": steps });
         make(&memory, &change).unwrap();
+    }
+    for exit in &changed[1..] {
+        make(&memory, &json!({ "op": "remove_exit", "exit": exit.id })).unwrap();
     }
     assert!(boxes(&crate::settings::load(&memory)).is_empty());
     assert_eq!(insert(), before);

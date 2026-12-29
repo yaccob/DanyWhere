@@ -48,6 +48,7 @@ import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
+import type { OwnRelease } from "./sharedWays";
 import type { Releasing } from "./StateExitField";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { NotDoneYet } from "./notDoneYet";
@@ -138,6 +139,8 @@ export const WorkflowSettings: React.FC = () => {
   const [clicked, setClicked] = useState(false);
   /** Whether it was opened to add an exit, whose form then has the focus. */
   const [adding, setAdding] = useState(false);
+  // The box whose field was open before, by its entries.
+  const [cameFrom, setCameFrom] = useState<readonly string[]>([]);
   /** The key whose release that form is for, where it was asked for so. */
   const [releasing, setReleasing] = useState<Releasing | null>(null);
   /** What a button above the diagram opened. */
@@ -371,6 +374,19 @@ export const WorkflowSettings: React.FC = () => {
   const dismiss = () => {
     close();
   };
+  /** How often the field went on to another part by what was pressed in it:
+   * it stays where it is on the screen (`WorkflowPicture`). */
+  const [goesOn, setGoesOn] = useState(0);
+  const goOn = () => setGoesOn((n) => n + 1);
+  /** The picture a box was added in, whose own isn't there yet. */
+  const [addedIn, setAddedIn] = useState<typeof drawn>(null);
+  const waitsForBox = drawn !== null && addedIn === drawn;
+  const drawnNow = useRef(drawn);
+  drawnNow.current = drawn;
+  // "Add", which had the focus, went with the form of the new box.
+  useLayoutEffect(() => {
+    if (waitsForBox) keepFocus();
+  }, [waitsForBox, keepFocus]);
   /** `stillSays`: the field opens by the change just made, and what the page
    * says of that stays. */
   const open = (next: Chosen, from: HTMLElement | null, stillSays = false) => {
@@ -380,9 +396,12 @@ export const WorkflowSettings: React.FC = () => {
     opener.current = from;
     setByList(from !== null);
     setClicked(from === null);
+    setAddedIn(null);
     setAdding(false);
     setReleasing(null);
     setOpenings((n) => n + 1);
+    const last = boxOf(drawn, chosen);
+    if (last && !stays) setCameFrom(last.exits);
     if (kept) setOpening(kept.opening);
     else if (!stays) newOpening();
     setPicking(false);
@@ -645,8 +664,10 @@ export const WorkflowSettings: React.FC = () => {
     circle.circles.includes(nowHere.circle) &&
     deadEnds.some(({ id }) => id === circle.id);
   /** An exit went in at the field: its new box is what opens next. */
-  const exitIn = (exit: AddedExit) => {
+  const exitIn = (exit: AddedExit | OwnRelease) => {
     if (!isStill()) return;
+    goOn();
+    setAddedIn(drawnNow.current);
     // What else is begun in the field stays there, not at what opens next.
     if (keepBegun.current()) newOpening();
     setClicked(false);
@@ -657,8 +678,10 @@ export const WorkflowSettings: React.FC = () => {
   };
   /** Opens a new box at a state: the one where `release` is let go of, or an
    * empty one. */
-  const newBoxAt = (at: { id: number }, release: Releasing | null) =>
+  const newBoxAt = (at: { id: number }, release: Releasing | null) => {
+    goOn();
     openToAdd({ kind: "circle", id: at.id }, false, release);
+  };
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -687,13 +710,15 @@ export const WorkflowSettings: React.FC = () => {
       }
       // What lies over the page has Escape first.
       capturing={capturing || openPanel !== null}
-      takesFocus={byList && !adding}
+      takesFocus={byList && !adding && !waitsForBox}
       message={saidIn === "field" ? message : null}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
       {(adds || !!box?.exits.length) && (
         <p className="font-semibold text-ink-2" data-testid="workflow-kept">
-          {t(`settings.workflow.form.${adds ? "notSaved" : "savedAtOnce"}`)}
+          {!adds && notDone > 0
+            ? "\u00a0"
+            : t(`settings.workflow.form.${adds ? "notSaved" : "savedAtOnce"}`)}
         </p>
       )}
       <p className="text-xs text-ink-2" data-testid="workflow-layer">
@@ -723,11 +748,14 @@ export const WorkflowSettings: React.FC = () => {
             opened={opened}
             onOpened={setOpened}
             endless={({ id }) => warned?.has(id) ?? false}
+            cameFrom={cameFrom}
+            onOwnRelease={exitIn}
             onAddRelease={(at, keys) => newBoxAt(at, { keys })}
             onRemoved={() => {
               if (!isStill()) return;
               // What is missing now is said at the state the box was in.
               const at = circleNumbered(drawn!, box.from);
+              goOn();
               if (at)
                 open(
                   { kind: "circle", id: at.id },
@@ -966,6 +994,8 @@ export const WorkflowSettings: React.FC = () => {
               narrow={picking}
               bring={!clicked}
               added={addedNow}
+              goesOn={goesOn}
+              waits={waitsForBox}
             />
           )}
           {drawn && (

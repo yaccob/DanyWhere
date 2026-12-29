@@ -481,7 +481,11 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
 /// The runs in which a recording goes on that nothing drawn ends or leads on
 /// from: every key down there only goes up without an exit, and so in each run
 /// that comes of it.
-fn without_a_way_on(Runs { runs, ways, idle, .. }: &Runs) -> HashSet<usize> {
+fn without_a_way_on(
+    Runs {
+        runs, ways, idle, ..
+    }: &Runs,
+) -> HashSet<usize> {
     let mut leads_on: HashSet<usize> = HashSet::new();
     let mut into: Vec<Vec<usize>> = vec![Vec::new(); runs.len()];
     for (at, out) in ways.iter().enumerate() {

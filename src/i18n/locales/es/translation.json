@@ -3679,6 +3679,14 @@
         "shared": "Otras teclas ({{n}}) también llevan {{circle}}. Allí la tecla nueva recibe su propio «soltar».",
         "handingOn": "Las casillas de detrás que dejan pasar {{keys}} ({{n}}) dejarán pasar la tecla nueva.",
         "pressedAt": "Esta tecla se pulsa en {{n}} lugares. Cámbiala donde se pulsa."
+      },
+      "sharedRelease": {
+        "says": "Por esta liberación pasan {{n}} recuadros. Lo que cambies aquí vale para todos.",
+        "own": "Liberación propia solo después de {{box}}",
+        "only": "Solo después de {{box}}",
+        "all": "Para los {{n}} recuadros",
+        "ask": "Aún no se ha cambiado nada: ¿para qué debe valer «{{change}}»?",
+        "noRest": "Después de «{{all}}»: {{what}} Entonces, después de estos recuadros no empieza ningún dictado hasta que elijas «{{toRest}}» en el menú de la bandeja."
       }
     }
   },

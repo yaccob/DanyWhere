@@ -3679,6 +3679,14 @@
         "shared": "Tombol lain ({{n}}) juga menuju {{circle}}. Di sana tombol baru mendapat lepasnya sendiri.",
         "handingOn": "Kotak setelahnya yang meloloskan {{keys}} ({{n}}) kemudian meloloskan tombol baru.",
         "pressedAt": "Tombol ini ditekan di {{n}} tempat. Ubah di tempat tombol itu ditekan."
+      },
+      "sharedRelease": {
+        "says": "{{n}} kotak melewati pelepasan ini. Yang Anda ubah di sini berlaku untuk semuanya.",
+        "own": "Pelepasan Sendiri Hanya setelah {{box}}",
+        "only": "Hanya setelah {{box}}",
+        "all": "Untuk Semua {{n}} Kotak",
+        "ask": "Belum ada yang diubah: “{{change}}” berlaku untuk apa?",
+        "noRest": "Setelah “{{all}}”: {{what}} Maka tidak ada dikte yang dimulai setelah kotak-kotak ini sampai Anda memilih “{{toRest}}” di menu baki."
       }
     }
   },

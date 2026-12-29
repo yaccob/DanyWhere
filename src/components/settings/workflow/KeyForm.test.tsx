@@ -520,7 +520,10 @@ describe("a box is one entry", () => {
     await removes("Enter↑");
     expect(edits()).toBe(2);
     expect(below()).toBe("Saved.");
+    const kept = () => field().getByTestId("workflow-kept").textContent?.trim();
+    expect(kept()).toBe("Saved. Changes apply at once.");
     await add("press a key");
+    expect(kept()).toBe("");
     expect(field().getByTestId("action-lacks").textContent).toBe(
       "Not saved yet: the key is missing.",
     );
