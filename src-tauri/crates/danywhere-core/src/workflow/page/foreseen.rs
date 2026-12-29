@@ -28,6 +28,9 @@ pub struct WorkflowForeseen {
     /// Of the exits it takes away those whose box stays: a key that is down is
     /// let go of, and each release is drawn, also where nothing waits for it.
     pub stays: Vec<String>,
+    /// The states those boxes lead to then, without anything they do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stays_to: Vec<StateForeseen>,
     /// The states in which a recording would run that no key ends with its
     /// text any more, though one does now, or that aren't there yet.
     pub without_end: Vec<StateForeseen>,
@@ -61,26 +64,41 @@ pub fn foreseen(
     let (was, is) = drawn(settings).zip(drawn(&next)).ok_or("layer-not-found")?;
     let edit: Edit =
         serde_json::from_value(edit.clone()).map_err(|error| format!("unreadable:{error}"))?;
+    let (stays, stays_to) = staying(&edit, &was, &is);
     Ok(WorkflowForeseen {
         told,
-        stays: staying(&edit, &was, &is),
+        stays,
+        stays_to,
         without_end: losing_their_end(&was, &is),
     })
 }
 
 /// The exits `edit` names that `was` has and `is` hasn't, though `is` draws the
-/// release of their key where they were.
-fn staying(edit: &Edit, was: &Drawing, is: &Drawing) -> Vec<String> {
+/// release of their key where they were, and the states that leads to.
+fn staying(edit: &Edit, was: &Drawing, is: &Drawing) -> (Vec<String>, Vec<StateForeseen>) {
     let mut named = BTreeSet::new();
     touched(edit, &mut named);
     let there = |id: &str| is.made.workflow.exits.iter().any(|exit| exit.id == id);
-    let drawn = |circle: u32, keys: &str| {
-        is.diagram.transitions.iter().any(|way| {
+    let mut leads: Vec<StateForeseen> = Vec::new();
+    let mut drawn = |circle: u32, keys: &str| {
+        let ways = is.diagram.transitions.iter().filter(|way| {
             way.on == WorkflowMoves::Release
                 && way.exit.is_none()
                 && is.diagram.states[way.from as usize].circle == circle
                 && same_key(&way.keys, keys)
-        })
+        });
+        let before = ways.clone().count();
+        for to in ways.filter_map(|way| way.to) {
+            let state = &is.diagram.states[to as usize];
+            let one = StateForeseen {
+                circle: state.circle,
+                number: state.number,
+            };
+            if !leads.contains(&one) {
+                leads.push(one);
+            }
+        }
+        before > 0
     };
     let releases = was.diagram.transitions.iter();
     let releases = releases.filter(|way| way.on == WorkflowMoves::Release);
@@ -92,7 +110,7 @@ fn staying(edit: &Edit, was: &Drawing, is: &Drawing) -> Vec<String> {
         })
         .map(|(_, id)| id)
         .collect();
-    staying.into_iter().cloned().collect()
+    (staying.into_iter().cloned().collect(), leads)
 }
 
 /// The states of `is` the page would warn of, for a recording no key ends, and

@@ -2994,7 +2994,8 @@
         "hold": "håll ned {{key}}",
         "tap": "tryck kort på {{key}}",
         "otherKey": "tryck på en annan tangent",
-        "busy": "Ritar diagrammet …"
+        "busy": "Ritar diagrammet …",
+        "missingEnd": "Slut saknas"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Inte sparat ännu: tangenten saknas.",
         "removeAndLeadToNew": "Ta bort och led till ett nytt tillstånd",
         "removeWithAndLeadToNew": "Ta bort tillsammans med {{what}} och led till ett nytt tillstånd",
-        "removeAndLeadTo": "Ta bort {{what}} och led till {{circle}}"
+        "removeAndLeadTo": "Ta bort {{what}} och led till {{circle}}",
+        "alwaysAlong": "Hör alltid till: {{what}}"
       },
       "templates": {
         "heading": "Börja från en mall",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Radera ruta",
         "removalEndless": "Efter ”{{remove}}” avslutar ingen tangent inspelningen i {{circle}}.",
-        "boxStays": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer.",
-        "boxStaysRunning": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer, och inspelningen fortsätter.",
         "noAction": "Ingen åtgärd.",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Inte sparat än",
         "savedAtOnce": "Sparat. Ändringar gäller direkt.",
         "changeKeyBoth": "Ändra tangent (tryck ned och släpp)",
-        "sameEntry": "Samma post finns på {{n}} ställen i bilden."
+        "sameEntry": "Samma post finns på {{n}} ställen i bilden.",
+        "boxLeft": "Efter ”{{remove}}” blir ett tomt släpp av tangenten kvar i diagrammet, som inte gör något."
       },
       "undo": {
         "none": "Det finns inget att ångra.",

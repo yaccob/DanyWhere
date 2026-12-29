@@ -2994,7 +2994,8 @@
         "hold": "przytrzymaj {{key}}",
         "tap": "stuknij {{key}}",
         "otherKey": "naciśnij inny klawisz",
-        "busy": "Rysowanie diagramu …"
+        "busy": "Rysowanie diagramu …",
+        "missingEnd": "Brak zakończenia"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
         "removeAndLeadToNew": "Usuń i prowadź do nowego stanu",
         "removeWithAndLeadToNew": "Usuń razem z {{what}} i prowadź do nowego stanu",
-        "removeAndLeadTo": "Usuń {{what}} i prowadź do {{circle}}"
+        "removeAndLeadTo": "Usuń {{what}} i prowadź do {{circle}}",
+        "alwaysAlong": "Zawsze do tego należy: {{what}}"
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Usuń pole",
         "removalEndless": "Po „{{remove}}” żaden klawisz nie kończy nagrania w {{circle}}.",
-        "boxStays": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi.",
-        "boxStaysRunning": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi, a nagranie trwa dalej.",
         "noAction": "Brak akcji.",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
         "changeKeyBoth": "Zmień klawisz (naciśnięcie i puszczenie)",
-        "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}."
+        "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}.",
+        "boxLeft": "Po „{{remove}}” na diagramie zostaje puste puszczenie klawisza, które nic nie robi."
       },
       "undo": {
         "none": "Nie ma nic do cofnięcia.",

@@ -2994,7 +2994,8 @@
         "hold": "podržet {{key}}",
         "tap": "klepnout na {{key}}",
         "otherKey": "stisknout jinou klávesu",
-        "busy": "Kreslím diagram …"
+        "busy": "Kreslím diagram …",
+        "missingEnd": "Chybí konec"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Zatím neuloženo: chybí klávesa.",
         "removeAndLeadToNew": "Odstranit a vést do nového stavu",
         "removeWithAndLeadToNew": "Odstranit i s {{what}} a vést do nového stavu",
-        "removeAndLeadTo": "Odstranit {{what}} a vést do {{circle}}"
+        "removeAndLeadTo": "Odstranit {{what}} a vést do {{circle}}",
+        "alwaysAlong": "Vždy k tomu patří: {{what}}"
       },
       "templates": {
         "heading": "Začít ze šablony",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Smazat pole",
         "removalEndless": "Po „{{remove}}“ žádná klávesa neukončí nahrávání {{circle}}.",
-        "boxStays": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá.",
-        "boxStaysRunning": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá a nahrávání běží dál.",
         "noAction": "Žádná akce.",
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Zatím neuloženo",
         "savedAtOnce": "Uloženo. Změny platí okamžitě.",
         "changeKeyBoth": "Změnit klávesu (stisknutí a puštění)",
-        "sameEntry": "Místa v diagramu se stejným záznamem: {{n}}."
+        "sameEntry": "Místa v diagramu se stejným záznamem: {{n}}.",
+        "boxLeft": "Po „{{remove}}“ zůstane v diagramu prázdné puštění klávesy, které nic nedělá."
       },
       "undo": {
         "none": "Není co vracet zpět.",

@@ -2994,7 +2994,8 @@
         "hold": "{{key}} を押し続ける",
         "tap": "{{key}} をタップする",
         "otherKey": "別のキーを押す",
-        "busy": "図を描画中 …"
+        "busy": "図を描画中 …",
+        "missingEnd": "終わりがありません"
       },
       "steps": {
         "separator": "、",
@@ -3452,7 +3453,8 @@
         "keyMissing": "まだ保存されていません。キーが選ばれていません。",
         "removeAndLeadToNew": "削除して新しい状態へ進める",
         "removeWithAndLeadToNew": "{{what}}と一緒に削除して新しい状態へ進める",
-        "removeAndLeadTo": "{{what}}を削除して {{circle}} へ進める"
+        "removeAndLeadTo": "{{what}}を削除して {{circle}} へ進める",
+        "alwaysAlong": "必ず含まれるもの: {{what}}"
       },
       "templates": {
         "heading": "テンプレートから始める",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "四角を削除",
         "removalEndless": "「{{remove}}」の後は、{{circle}}の録音を終えるキーがなくなります。",
-        "boxStays": "「{{remove}}」を押しても四角は残ります。キーを離す操作は必ず図に描かれるためです。その後、この四角は何もしません。",
-        "boxStaysRunning": "「{{remove}}」を押しても四角は残ります。キーを離す操作は必ず図に描かれるためです。その後、この四角は何もせず、録音は続きます。",
         "noAction": "動作なし。",
         "cannot": {
           "alreadyDown": "ここでは {{keys}} はすでに押されています。",
@@ -3652,7 +3652,8 @@
         "notSaved": "まだ保存されていません",
         "savedAtOnce": "保存しました。変更はすぐに反映されます。",
         "changeKeyBoth": "キーを変更(押すと離す)",
-        "sameEntry": "同じ項目が図の{{n}}か所にあります。"
+        "sameEntry": "同じ項目が図の{{n}}か所にあります。",
+        "boxLeft": "「{{remove}}」の後も、キーを離す空の操作が図に残りますが、何もしません。"
       },
       "undo": {
         "none": "元に戻す変更はありません。",

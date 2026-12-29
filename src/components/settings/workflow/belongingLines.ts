@@ -109,7 +109,11 @@ const stepsOf = (drawn: Drawn): Steps => {
     if (there) there.push(step);
     else to.set(stop, [step]);
   };
-  const boxes = new Map(drawn.boxes.map((box) => [box.k, box]));
+  const boxes = new Map<number, { from: number; to: number | null }>([
+    ...drawn.boxes.map((box) => [box.k, box] as const),
+    // Nothing leads on from the place of a missing end, only up to it.
+    ...drawn.missing.map(({ k, from }) => [k, { from, to: null }] as const),
+  ]);
   for (const line of allLines(drawn)) {
     const box = boxes.get(line.k);
     if (!box) continue;

@@ -7,7 +7,7 @@
  * new one (`KeyForm`); what a change does is up to those (`BoxSteps`,
  * `NewActions`).
  */
-import React, { useState } from "react";
+import React, { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { ParameterView } from "@/bindings";
 import {
@@ -36,6 +36,7 @@ import {
   ownOf,
   type Step,
   lacks,
+  standsInNoBox,
 } from "./stepsOfExit";
 import type { Values } from "./WorkflowDefaults";
 
@@ -139,7 +140,7 @@ export const ActionRows: React.FC<
   const actionName = (action: string) =>
     t(`${B}.actions.${action}`, { defaultValue: action });
   /** The action whose × was pressed though it can't go: why stands there. */
-  const [stays, setStays] = useState<number | null>(null);
+  const reasons = useId();
 
   const actions = actionsOfSteps(
     steps.map(asDrawn),
@@ -150,6 +151,15 @@ export const ActionRows: React.FC<
     valueWords,
   );
   const separator = t("settings.workflow.steps.separator");
+  // What stands in no box goes with the end it belongs to, as one says it.
+  const goesAlong =
+    steps.some(standsInNoBox) &&
+    t(`${B}.alwaysAlong`, {
+      what: steps
+        .filter(standsInNoBox)
+        .map((step) => actionName(step.do))
+        .join(separator),
+    });
   const seen = new Set<string>();
   /** The box's actions that stand for a step below. */
   const taken = new Set<DrawAction>();
@@ -245,13 +255,11 @@ export const ActionRows: React.FC<
                   type="button"
                   data-removes={at}
                   aria-disabled={!goes}
+                  aria-describedby={goes ? undefined : `${reasons}-${at}`}
                   className={`${FIELD_BUTTON} aria-disabled:opacity-50`}
                   aria-label={t(`${B}.removeStep`, { step: name })}
                   title={t(`${B}.removeStep`, { step: name })}
-                  onClick={() => {
-                    setStays(goes ? null : at);
-                    if (goes) onRemove(at);
-                  }}
+                  onClick={() => goes && onRemove(at)}
                 >
                   ×
                 </button>
@@ -266,13 +274,25 @@ export const ActionRows: React.FC<
                 {t(`${B}.${lacks(step)}Missing`)}
               </p>
             )}
-            {stays === at && cannot && (
-              <p role="status" className="ps-4 pb-1 text-ink-2">
+            {only === "seen" && cannot && (
+              <p
+                id={`${reasons}-${at}`}
+                className="ps-4 pb-1 text-ink-2"
+                data-testid="action-stays"
+              >
                 {why(cannot, (action) => {
                   // As the line it stands in calls it.
                   const other = steps.findIndex((one) => one.do === action);
                   return actions[other]?.does;
                 })}
+              </p>
+            )}
+            {only === "seen" && step.do === "stop_recording" && goesAlong && (
+              <p
+                className="ps-4 pb-1 text-ink-2"
+                data-testid="action-always-along"
+              >
+                {goesAlong}
               </p>
             )}
             {below?.(step, at, name)}
