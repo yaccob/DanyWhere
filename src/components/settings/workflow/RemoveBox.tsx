@@ -5,16 +5,19 @@ import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { withoutEndInWords } from "./circleNames";
+import { FormFoot } from "./FormFoot";
+import { leadsSentence } from "./pictureSentence";
 import { useAlongWords } from "./useAlongWords";
 import { WarningSign } from "./WarningSign";
 import { removal } from "./workflowEdits";
 
 /**
- * DanyWhere: the button that takes a key or a box away, with what comes of it
- * below it (user, 2026-12-28: who removed the release that ended a recording
- * expected the box to go, and was left with a recording no key ends). The
- * release of a key is always drawn, so there only what it does goes, and the
- * button says that. All of it the program says (`useForeseen`).
+ * DanyWhere: the button that takes a key or a box away, in sight at the end of
+ * the form, with what comes of it above it (user, 2026-12-28: who removed the
+ * release that ended a recording expected the box to go, and was left with a
+ * recording no key ends). Where the recording has another end, the picture has
+ * the release all the same, which does nothing then: that is said, and where it
+ * leads. All of it the program says (`useForeseen`).
  */
 export const RemoveBox: React.FC<{
   scope: Scope;
@@ -23,10 +26,10 @@ export const RemoveBox: React.FC<{
   os: OSType;
   /** The exits it takes away. */
   exits: readonly string[];
-  /** Whether a recording runs where the key is. */
-  runs: boolean;
   onRemove: () => void;
-}> = ({ scope, editing, drawn, os, exits, runs, onRemove }) => {
+  /** The button beside it. */
+  children?: React.ReactNode;
+}> = ({ scope, editing, drawn, os, exits, onRemove, children }) => {
   const { t, i18n } = useTranslation();
   const says = useId();
   const { foreseen, goes, unseen } = useAlongWords(
@@ -40,27 +43,17 @@ export const RemoveBox: React.FC<{
   const endless = withoutEndInWords(foreseen, editing, drawn, t);
   return (
     <>
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-describedby={says}
-        onClick={onRemove}
-      >
-        {remove}
-      </Button>
-      {/* Below the button and naming it: read without it in sight, they would
-          speak of what is already so. */}
-      <div
-        id={says}
-        role="status"
-        className="order-last basis-full space-y-1 empty:hidden"
-      >
+      {/* Each names the button, which stays in sight below them: else they
+          would speak of what is already so. */}
+      <div id={says} role="status" className="space-y-1 empty:hidden">
         {stays && (
           <p className="text-ink-2" data-testid="removal-stays">
-            {t(
-              `settings.workflow.form.${runs ? "boxStaysRunning" : "boxStays"}`,
-              { remove },
-            )}
+            {[
+              t("settings.workflow.form.boxLeft", { remove }),
+              ...(foreseen?.stays_to ?? []).map(({ circle, number }) =>
+                leadsSentence(number ?? circle, drawn, t),
+              ),
+            ].join(" ")}
           </p>
         )}
         {goes !== "" && (
@@ -88,6 +81,17 @@ export const RemoveBox: React.FC<{
           </p>
         )}
       </div>
+      <FormFoot says={null} reason={null}>
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-describedby={says}
+          onClick={onRemove}
+        >
+          {remove}
+        </Button>
+        {children}
+      </FormFoot>
     </>
   );
 };

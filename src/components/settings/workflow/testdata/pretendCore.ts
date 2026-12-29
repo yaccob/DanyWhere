@@ -777,6 +777,7 @@ export const foreseenBy = (
     data: {
       told: toldOf(workflow, next, edit),
       stays: [],
+      stays_to: [],
       without_end: withoutEndIn(next.exits)
         .filter((circle) => !had.includes(circle))
         .map((circle) => ({ circle, number: null })),

@@ -10937,6 +10937,10 @@ told: Told;
  */
 stays: string[]; 
 /**
+ * The states those boxes lead to then, without anything they do.
+ */
+stays_to?: StateForeseen[]; 
+/**
  * The states in which a recording would run that no key ends with its
  * text any more, though one does now, or that aren't there yet.
  */
