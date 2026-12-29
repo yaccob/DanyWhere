@@ -572,6 +572,9 @@ struct Tally {
     moved: [(usize, usize); 5],
     /// Those changes, each with the entries.
     told: Vec<String>,
+    /// The changes after which a key a box ignores goes on to the app in front, or
+    /// no more (`played::Ways::ignored`).
+    ignored: Vec<String>,
 }
 
 impl Tally {
@@ -596,6 +599,10 @@ impl Tally {
         );
         for one in &self.told {
             println!("MOVED {one}");
+        }
+        println!("{} changes after which an ignored key goes elsewhere", self.ignored.len());
+        for one in &self.ignored {
+            println!("IGNORED {one}");
         }
         for (what, refused) in &self.refused {
             println!("REFUSED {} {what}", refused.len());
@@ -625,12 +632,16 @@ impl Tally {
         self.ways.events += more.events;
         self.ways.to_rest += more.to_rest;
         self.ways.begun += more.begun;
+        self.ways.ignored += more.ignored;
     }
 
     fn note(&mut self, at: &str, what: &str, came: Result<Outcome, String>) {
         match came {
             Ok(Outcome::Stored(beside, played, dictations, moved)) => {
                 self.moves(at, &moved);
+                if played.ignored > 0 {
+                    self.ignored.push(format!("{at}: {} times", played.ignored));
+                }
                 self.played(played, dictations);
                 self.made += 1;
                 for one in beside {
@@ -657,6 +668,7 @@ impl Tally {
             all.1 += more.1;
         }
         self.told.extend(other.told);
+        self.ignored.extend(other.ignored);
         self.by_the_lists += other.by_the_lists;
         for (what, refused) in other.refused {
             self.refused.entry(what).or_default().extend(refused);
