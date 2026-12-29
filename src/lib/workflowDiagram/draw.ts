@@ -1120,7 +1120,7 @@ export interface Drawn {
   lines: DrawnLine[];
   /** The colours of the lines' heads, by whether a line ever happens, for a
    * page that draws paler ones. */
-  heads: { line: string; dead: string };
+  heads: { line: string; dead: string; missing: string };
   /** What didn't fit the drawing's rules (none for a good picture). */
   problems: string[];
 }
@@ -1558,7 +1558,11 @@ async function drawLaidOut(
       path,
       dead: !!boxes[Number(id.slice(1, -1))].dead,
     })),
-    heads: { line: palette.line, dead: palette.mutedInk },
+    heads: {
+      line: palette.line,
+      dead: palette.mutedInk,
+      missing: palette.missing,
+    },
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
     missing: boxes
       .filter((b) => b.missing)

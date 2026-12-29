@@ -708,7 +708,11 @@ export const WorkflowPicture: React.FC<Props> = ({
   );
   const headId = useId();
   const headIds = useMemo(
-    () => ({ line: `${headId}line`, dead: `${headId}dead` }),
+    () => ({
+      line: `${headId}line`,
+      dead: `${headId}dead`,
+      missing: `${headId}missing`,
+    }),
     [headId],
   );
   useLayoutEffect(() => {
@@ -1436,7 +1440,9 @@ export const WorkflowPicture: React.FC<Props> = ({
     if (target instanceof HTMLElement && target.dataset.addExit !== undefined)
       return target.click();
     if (!onPick || !(target instanceof Element)) return;
-    const place = target.closest("[data-missing]")?.getAttribute("data-missing");
+    const place = target
+      .closest("[data-missing]")
+      ?.getAttribute("data-missing");
     const missing = drawn?.missing.find(({ k }) => String(k) === place);
     if (missing) return onMissing?.(missing);
     const marked = target.closest("[data-box],[data-state]");
