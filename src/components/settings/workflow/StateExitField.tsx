@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -113,9 +114,11 @@ export const StateExitField: React.FC<
     return () => onTarget(null);
   });
 
-  const now = filled(editing, from, form);
+  /** What went in, which it shows until the new box takes its place. */
+  const [added, setAdded] = useState<StateExit | null>(null);
+  const now = filled(editing, from, added ?? form);
   const { on, keys } = now;
-  const edit = addingOf(editing, from, form);
+  const edit = addingOf(editing, from, added ?? form);
   // Whatever the lists offer, the program has the last word, before one adds.
   const code = useRefusal(scope, edit);
   // A key that stays down where nothing lets go of it can go to a new state.
@@ -146,6 +149,8 @@ export const StateExitField: React.FC<
   const over = () => setForm(fresh);
   const add = async () => {
     if (!addable || !(await onEdit(edit))) return;
+    // Before the draft is over: the store of the drafts draws at once.
+    flushSync(() => setAdded(form));
     over();
     onAdded({
       from,

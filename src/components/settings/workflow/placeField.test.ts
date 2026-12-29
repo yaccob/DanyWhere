@@ -14,6 +14,7 @@ import {
   placeField,
   placePinned,
   roomFor,
+  stayPut,
   type Part,
   type Placed,
   type Rect,
@@ -615,6 +616,30 @@ check("a picture lies anywhere in its frame", () => {
     [plain.left, plain.top, plain.right, plain.bottom],
     [0, 0, 0, 0],
   );
+});
+
+check("one that stayed above its box keeps its corner", () => {
+  const frame = { width: 1600, height: 900 };
+  const box = { x: 400, y: 700, width: 120, height: 30 };
+  const field = { width: 360, height: 400 };
+  const lies = { x: 500, y: 200, height: 460 };
+  const stood = stayPut({ box, field, frame, lies, clears: true })!;
+  assert.deepEqual([stood.left, stood.top, stood.dy], [500, 200, 0]);
+  const topWith = (height: number, y = box.y) =>
+    placeField({
+      box: { ...box, y },
+      field: { ...field, height },
+      frame,
+      stays: "least",
+      spot: stood.spot,
+    }).top;
+  // Lower, and higher down to its box; higher still it goes up.
+  assert.deepEqual(
+    [330, 400, 490, 540].map((high) => topWith(high)),
+    [200, 200, 200, 150],
+  );
+  // It goes along with its box.
+  assert.equal(topWith(400, 650), 150);
 });
 
 console.log(`placing the field: ${total} checks`);
