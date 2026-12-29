@@ -255,10 +255,21 @@ class Session:
                 os.killpg(p.pid, signal.SIGKILL)
             except OSError:
                 pass
+        # Collected, not left as zombies: the kernel asks the process that owns the console (seatd) to give it up, and
+        # a zombie takes that question and never answers, so chvt waited for ever.
+        for p in self.procs:
+            try:
+                p.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                print(f"still there: {p.args}", flush=True)
         if not DRY:
             sh(["pkill", "-9", "-x", "Xwayland"])
-            sh(["chvt", "1"])
+            try:
+                sh(["chvt", "1"], timeout=20)
+            except subprocess.TimeoutExpired:
+                print("the console did not change back", flush=True)
             time.sleep(2)
+        print(f"session {self.kind} ended, console {active_vt()}", flush=True)
 
 
 # --- the other window ------------------------------------------------------------

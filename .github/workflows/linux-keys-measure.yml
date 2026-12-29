@@ -34,7 +34,7 @@ jobs:
       - name: Get the deb
         env:
           GH_TOKEN: ${{ github.token }}
-          PACKAGES_RUN: 'released'
+          PACKAGES_RUN: '52111771227'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/packages" keys-measure
@@ -69,7 +69,7 @@ jobs:
           MODEL_FILE: whisper-tiny.en-Q8_0.gguf
           MODEL_ID: handy-computer/whisper-tiny.en-gguf/whisper-tiny.en-Q8_0.gguf
           SYSTEM: ${{ matrix.system }}
-          ONLY: 'handy_keys_idle_(stop-keys|kill)$'
+          ONLY: '(recording_(stop-keys|kill)|idle_stop-watchman|without-rights_idle_stop-keys)$'
         run: |
           set -euo pipefail
           bash scripts/ci/linux-keys-measure/run-in-vm.sh "$DEB" "$RUNNER_TEMP/speech" keys-measure "^${SYSTEM}_.*${ONLY}"

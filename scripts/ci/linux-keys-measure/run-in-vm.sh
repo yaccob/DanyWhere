@@ -78,7 +78,8 @@ if ! in_vm 'sudo bash kit/guest-install.sh > kit/install.log 2>&1'; then
 fi
 
 code=0
-in_vm "sudo env MEASURE_MODEL=/home/tester/kit/$model MEASURE_MODEL_ID=$model_id MEASURE_WAV=/home/tester/kit/jfk.wav \
+# Ended before the job's own limit, so that the results are fetched all the same.
+in_vm "sudo timeout --kill-after=30 9000 env MEASURE_MODEL=/home/tester/kit/$model MEASURE_MODEL_ID=$model_id MEASURE_WAV=/home/tester/kit/jfk.wav \
   python3 kit/measure.py kit/out --only '$pattern'" 2>&1 | tee "$out/measure.log" || code=$?
 # The logs and the results.
 in_vm 'sudo chown -R tester: kit/out; tar -C kit -cz out install.log system.txt' | tar -xz -C "$out" || code=1
