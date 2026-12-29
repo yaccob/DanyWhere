@@ -524,7 +524,11 @@ describe("the field at the box", () => {
         expect(all()).toEqual(before);
         expect(meet(fieldLies(), onScreen(box.firstElementChild!))).toBe(false);
       }
-      await press(inField().getByRole("button", { name: /^(Name|recognize|Pieces at this key)/ }));
+      await press(
+        inField().getByRole("button", {
+          name: /^(Name|recognize|Pieces at this key)/,
+        }),
+      );
       expect(all()).toEqual(before);
       await press(inField().getByRole("button", { name: "Close" }));
       expect(all()).toEqual(before);
@@ -1074,7 +1078,11 @@ describe("what stands in the field", () => {
     await click(tapped());
     // What happens to the key stands with it.
     expect(inField().getByRole("combobox", { name: "Event" })).toBeTruthy();
-    await press(inField().getByRole("button", { name: /^(Name|recognize|Pieces at this key)/ }));
+    await press(
+      inField().getByRole("button", {
+        name: /^(Name|recognize|Pieces at this key)/,
+      }),
+    );
     expect(
       within(screen.getByTestId("box-steps-unseen")).getAllByRole("listitem")
         .length,

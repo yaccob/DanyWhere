@@ -693,7 +693,9 @@ export const WorkflowSettings: React.FC = () => {
     >
       {(adds || !!box?.exits.length) && (
         <p className="font-semibold text-ink-2" data-testid="workflow-kept">
-          {t(`settings.workflow.form.${adds ? "notSaved" : "savedAtOnce"}`)}
+          {!adds && notDone > 0
+            ? "\u00a0"
+            : t(`settings.workflow.form.${adds ? "notSaved" : "savedAtOnce"}`)}
         </p>
       )}
       <p className="text-xs text-ink-2" data-testid="workflow-layer">
