@@ -14,13 +14,13 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::values_of;
+use crate::key_sides::identical_press;
 use crate::profile_layers::Scope;
 use crate::settings::AppSettings;
 use crate::workflow::complete::changing::{puts_back, waits};
 use crate::workflow::complete::whole;
 use crate::workflow::diagram::diagram;
 use crate::workflow::edit::{ByCommand, Edit, Told};
-use crate::workflow::keys::same_key;
 use crate::workflow::model::{Stored, Workflow, REST};
 
 /// A workflow with what its picture shows of it.
@@ -114,14 +114,16 @@ pub(super) fn told(
     }
 }
 
-/// The circles of `workflow` that only wait for the release of the key of one of
-/// the exits `meant` names, and that nothing but those leads to: they are part
-/// of that exit's box. One another box leads to is a state of its own.
+/// The circles of `workflow` that only wait for the release of the combination
+/// one of the exits `meant` names, and that nothing but those leads to: they are
+/// part of that exit's box. Another combination on the same main key is another
+/// box's (⌃⌥⇧Space beside ⌃Space), and one another box leads to is a state of
+/// its own.
 fn of_its_own_key(workflow: &Workflow, meant: &BTreeSet<&str>) -> BTreeSet<u32> {
     let exits = workflow.exits.iter();
     let changed = exits.filter(|exit| meant.contains(exit.id.as_str()));
     let own: Vec<&str> = changed.filter_map(|exit| exit.keys.as_deref()).collect();
-    let is_own = |keys: &str| own.iter().any(|own| same_key(own, keys));
+    let is_own = |keys: &str| own.iter().any(|own| identical_press(own, keys));
     let mut circles: BTreeSet<u32> = waits(workflow).into_iter().collect();
     circles.retain(|circle| {
         let mut out = workflow.exits_from(*circle);

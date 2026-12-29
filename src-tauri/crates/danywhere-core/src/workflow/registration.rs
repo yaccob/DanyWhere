@@ -52,7 +52,7 @@ pub mod by_state;
 
 use super::kept::Kept;
 use super::keys::{kinds, readable, same_key, with_held_modifiers as is_with};
-use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
+use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
 use crate::key_combo::registration::key_registration;
@@ -69,22 +69,30 @@ pub struct Registration {
     pub exit: String,
 }
 
-/// Whether rest's `exit` presses a key that holds the recording it starts:
-/// its circle waits for the key's release, or its time.
+/// Whether `exit` presses a key that holds the recording it starts: its circle
+/// waits for the key's release, or its time, or only a press of that key leads
+/// there, so that the key is down as it is come to. A circle whose release a
+/// person took away is one of the latter. That of a start shortcut that only
+/// starts is neither: the commands from outside lead there too.
 fn holds(workflow: &Workflow, exit: &Exit) -> bool {
     let Some(keys) = exit.keys.as_deref() else {
         return false;
     };
+    let of_it = |other: &Exit| {
+        let named = other.keys.as_deref();
+        named.is_some_and(|other| same_key(other, keys))
+    };
+    let mut into = workflow
+        .exits
+        .iter()
+        .filter(|other| other.to == exit.to && other.from != exit.to);
     exit.steps
         .iter()
         .any(|step| step.action == Action::StartSecret)
-        || workflow.exits_from(exit.to).any(|next| {
-            matches!(next.on, On::Release | On::Time)
-                && next
-                    .keys
-                    .as_deref()
-                    .is_some_and(|other| same_key(other, keys))
-        })
+        || workflow
+            .exits_from(exit.to)
+            .any(|next| matches!(next.on, On::Release | On::Time) && of_it(next))
+        || into.all(|other| other.on == On::Press && of_it(other))
 }
 
 /// Whether rest's press `exit` is registered on `platform` with `library`,
@@ -125,16 +133,24 @@ fn registers_at_rest(
     key_registration(&id, keys, platform, library).registers()
 }
 
-/// The modifiers of every key that holds a recording, as rest's exits
-/// press it; one that only switches to a state, however long that lasts,
-/// holds none.
+/// The modifiers of every key that holds a recording, wherever its press starts
+/// one: at rest, in another circle without a recording, or in place of a secret
+/// one; a key that only switches to a state, however long that lasts, holds
+/// none. The one answer for the run by the rules ([`super::evaluator`]), for
+/// the coordinator's and for what is registered ([`BesideHeld`]).
 pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
     #[cfg(test)]
     tests::HOLDING_READ.set(tests::HOLDING_READ.get() + 1);
     let idle = super::without_recording(workflow);
     let mut added: Vec<Modifiers> = Vec::new();
-    for exit in workflow.exits_from(REST) {
-        if exit.on != On::Press || idle.contains(&exit.to) || !holds(workflow, exit) {
+    for exit in workflow.exits.iter().filter(|exit| exit.on == On::Press) {
+        let anew = |step: &Step| {
+            let action = &step.action;
+            matches!(action, Action::StartRecording | Action::StartSecret)
+        };
+        let starts = idle.contains(&exit.from) || exit.steps.iter().any(anew);
+        let starts = starts && !idle.contains(&exit.to);
+        if !starts || !holds(workflow, exit) {
             continue;
         }
         let Some(hotkey) = exit

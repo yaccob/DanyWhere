@@ -43,6 +43,26 @@ impl Page {
         }
     }
 
+    /// The page on `platform` with the keys `template` has there, whatever
+    /// system the test runs on: a new installation's are that system's.
+    fn with_keys_of(
+        template: Template,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
+        let mut page = Self::new(platform, library);
+        let lists = template.lists(platform);
+        let values = page.settings.default_values.as_mut().unwrap();
+        values.start_keys = lists.start_keys;
+        values.hold_keys = lists.hold_keys;
+        values.end_keys = lists.end_keys;
+        values.instruction_keys = lists.instruction_keys;
+        values.post_process_mode = crate::settings::PostProcessMode::WithInstructionKey;
+        crate::profile_layers::propagate(&mut page.settings);
+        stored::settle(&mut page.settings, platform, None);
+        page
+    }
+
     pub(super) fn reads(&self) -> WorkflowEditing {
         editing(&self.settings, &self.scope, self.platform).unwrap()
     }
@@ -749,3 +769,4 @@ fn random_keys_with_many_exits_go_box_by_box_at_length() {
 
 mod left_picture;
 mod read_again;
+mod registered;
