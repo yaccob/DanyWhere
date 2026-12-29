@@ -75,7 +75,8 @@ impl Thing {
                 let spoken = |exit: &&EditableExit| {
                     let steps = exit.steps.as_array().unwrap();
                     let does = |what: &str| steps.iter().any(|step| step["do"] == json!(what));
-                    does("recognize") && !does("post_process")
+                    let ends = exit.on != "command" && exit.end.is_some();
+                    ends && does("recognize") && !does("post_process")
                 };
                 let exit = exits.iter().find(spoken).unwrap();
                 let mut steps = exit.steps.as_array().unwrap().clone();
