@@ -600,8 +600,15 @@ fn built_up(page: &mut Page, numbers: &mut Numbers) {
 }
 
 /// The factory's workflow and the templates', as they are and built up
-/// further, in `orders` of the three orders each.
+/// further, in `orders` of the three orders each, with the settings each system
+/// starts with, whichever this computer has.
 fn any_workflow(orders: usize) {
+    for system in SYSTEMS {
+        crate::settings::on_system(system, || any_workflow_of(system, orders));
+    }
+}
+
+fn any_workflow_of(system: KeyPlatform, orders: usize) {
     const ORDERS: [Order; 3] = [Order::FromBehind, Order::FromTheFront, Order::Any];
     let mut numbers = Numbers(0x5eed_2026_1227);
     let (mut along, mut turn) = (0, 0);
@@ -628,7 +635,9 @@ fn any_workflow(orders: usize) {
                     if turn % 2 == 0 {
                         built_up(&mut page, &mut numbers);
                     }
-                    let what = format!("{platform:?} {library:?} {template:?}, {turn}");
+                    let what = format!(
+                        "settings of {system:?}, {platform:?} {library:?} {template:?}, {turn}"
+                    );
                     along += down_to_rest(&mut page, order, &mut numbers, &what);
                 }
             }

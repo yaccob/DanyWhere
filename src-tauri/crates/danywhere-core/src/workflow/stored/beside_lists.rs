@@ -35,7 +35,7 @@ use crate::settings::{AppSettings, KeyboardImplementation, PostProcessMode};
 use crate::workflow::checks::CheckContext;
 use crate::workflow::complete::changing::Older;
 use crate::workflow::complete::whole;
-use crate::workflow::edit::{apply, bare, Edit, EditContext, Edited, Told};
+use crate::workflow::edit::{apply, bare, Edit, EditContext};
 use crate::workflow::from_lists::Made;
 use crate::workflow::model::{On, Stored, Workflow, OTHER_KEY};
 
@@ -292,15 +292,12 @@ impl Change {
         let Stored::Known(workflow) = Stored::read(stored) else {
             return Stays::Another;
         };
-        // Changed as on the page (`edit::apply`): without the circles that
-        // wait for a release, which are made for what leads to rest then.
+        // Without the circles that wait for a release, which are made for what
+        // leads to rest then.
         let workflow = whole(&workflow);
-        let older = Older::beside_lists(&workflow);
+        let older = Older::of(&workflow);
         let complete = |next: Workflow| match &older {
-            Some(older) => {
-                let (workflow, told) = (next, Told::Changed);
-                older.completed(Edited { workflow, told }).workflow
-            }
+            Some(older) => older.completed(&next),
             None => next,
         };
         let workflow = older.as_ref().map_or(&workflow, |older| &older.workflow);
