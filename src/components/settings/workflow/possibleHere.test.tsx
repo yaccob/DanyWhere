@@ -1072,7 +1072,7 @@ test("the key chosen, the form stays: the picture is asked only where one asks i
   await key("Enter");
   expect(form().getByText("Key: Enter")).toBeTruthy();
   expect(
-    screen.queryAllByText(/^Click the circle it should lead to/).length,
+    screen.queryAllByText(/^Click the state it should lead to/).length,
   ).toBe(0);
 });
 
@@ -1258,7 +1258,7 @@ test("in German, with the user's keys", async () => {
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
     "antippenDrücken und gleich wieder loslassen. Das sind zwei Kästen: drücken und loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-    "festhaltenDrücken startet die Aufnahme, Loslassen beendet sie. Das sind zwei Kästen: drücken und loslassen.",
+    "festhaltenDie Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „antippen“, starte die Aufnahme unter „Beim Drücken“ und schließ sie unter „Beim Loslassen“ ab.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);
