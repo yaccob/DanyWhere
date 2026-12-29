@@ -5,7 +5,7 @@ use crate::end_keys::EndKey;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{get_default_settings, KeyboardImplementation, PasteMethod};
 use crate::workflow::edit::Edit;
-use crate::workflow::{registration, stored, Action, Exit, Origin, Step};
+use crate::workflow::{registration, stored, Action, Exit, On, Origin, Step};
 use std::time::Duration;
 
 fn end(id: &str, shortcut: &str, append_text: &str) -> EndKey {
@@ -380,6 +380,26 @@ fn exits_of(settings: &AppSettings, id: &str) -> Vec<Exit> {
         .collect()
 }
 
+/// Every box of `settings`' workflow whose key ends a recording as the end
+/// `id`.
+fn boxes_of(settings: &AppSettings, id: &str) -> Vec<Exit> {
+    let made = kept(settings).made;
+    let end = Origin::Ends(EndChoice::Key(id.to_string()));
+    let mut boxes = made.workflow.exits;
+    boxes.retain(|exit| exit.on != On::Command && made.origins.get(&exit.id) == Some(&end));
+    boxes
+}
+
+/// `boxes` of `settings` delivering by `delivery`, changed one after another
+/// as on the page, where a change is of one box alone.
+fn boxes_delivering(settings: AppSettings, boxes: &[Exit], delivery: &[Step]) -> AppSettings {
+    boxes.iter().fold(settings, |settings, exit| {
+        let steps = delivering(exit, delivery);
+        let exit = exit.id.clone();
+        edited(settings, vec![Edit::SetStepsOfEnd { exit, steps }])
+    })
+}
+
 /// The exit's steps with those that deliver replaced by `delivery`.
 fn delivering(exit: &Exit, delivery: &[Step]) -> Vec<Step> {
     let frame = exit.steps.iter().take_while(|step| {
@@ -423,13 +443,50 @@ fn an_end_whose_enter_was_taken_away_in_the_workflow_isnt_caught() {
 
 #[test]
 fn an_end_whose_enter_was_added_in_the_workflow_is_caught() {
-    let settings = end_delivering(
-        without_accessibility(vec![end("plain", "return", "")]),
-        "plain",
-        &[insert(), send("Enter")],
-    );
+    // At each of its boxes, since a change is of one box alone.
+    let settings = without_accessibility(vec![end("plain", "return", "")]);
+    let boxes = boxes_of(&settings, "plain");
+    let settings = boxes_delivering(settings, &boxes, &[insert(), send("Enter")]);
     let caught = caught(&settings, || true);
     assert_eq!(ids(&caught), [crate::end_keys::binding_id("plain")]);
+    assert_eq!(caught[0].key, CatchKey { code: 36, mods: 0 });
+}
+
+#[test]
+fn a_key_is_caught_only_where_every_box_it_ends_a_recording_by_sends_it() {
+    // The key is armed for the whole recording: caught for the one box, it
+    // would go out where another one ends the recording without it.
+    let settings = without_accessibility(vec![end("plain", "return", "")]);
+    let boxes = boxes_of(&settings, "plain");
+    let (last, others) = boxes.split_last().expect("a box");
+    assert!(!others.is_empty(), "more than one box");
+    let sends = [insert(), send("Enter")];
+    let settings = boxes_delivering(settings, others, &sends);
+    assert_eq!(ids(&caught(&settings, || true)), Vec::<&str>::new());
+    let settings = boxes_delivering(settings, std::slice::from_ref(last), &sends);
+    assert_eq!(caught(&settings, || true).len(), 1);
+}
+
+#[test]
+fn a_box_with_an_end_of_its_own_lets_its_key_through() {
+    // Moved to ↩ in the workflow, which no list has then, and changed
+    // otherwise: no box of the end is left there to go by.
+    let settings = edited(
+        without_accessibility(vec![end("send", "f5", "{Enter}")]),
+        vec![
+            Edit::RenameKey {
+                from: "f5".to_string(),
+                to: "return".to_string(),
+            },
+            Edit::SetHoldMs { ms: 700 },
+        ],
+    );
+    let boxes = boxes_of(&settings, "send");
+    let blank = Step::type_text(" ");
+    let settings = boxes_delivering(settings, &boxes, &[insert(), blank, send("Enter")]);
+    let caught = caught(&settings, || true);
+    assert_eq!(caught.len(), 1, "{caught:?}");
+    assert_eq!(caught[0].combination, "return");
     assert_eq!(caught[0].key, CatchKey { code: 36, mods: 0 });
 }
 
