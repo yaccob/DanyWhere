@@ -10,6 +10,8 @@ use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::stored::{previous, refusal, restore};
 use crate::workflow::Exit;
 
+mod beside_a_changed_box;
+
 const NEW: &str = "f5";
 /// Starts the recording a person drew.
 const DRAWN: &str = "option+f9";
