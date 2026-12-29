@@ -3452,7 +3452,7 @@
         "keyMissing": "لم يُحفظ بعد: المفتاح ناقص.",
         "removeAndLeadToNew": "حذف والقيادة إلى حالة جديدة",
         "removeWithAndLeadToNew": "حذف مع {{what}} والقيادة إلى حالة جديدة",
-        "removeAndLeadTo": "حذف {{what}} والتوجيه إلى {{circle}}"
+        "removeAndLeadTo": "حذف {{what}} والقيادة إلى {{circle}}"
       },
       "templates": {
         "heading": "البدء من قالب",

@@ -3452,7 +3452,7 @@
         "keyMissing": "まだ保存されていません。キーが選ばれていません。",
         "removeAndLeadToNew": "削除して新しい状態へ進める",
         "removeWithAndLeadToNew": "{{what}}と一緒に削除して新しい状態へ進める",
-        "removeAndLeadTo": "{{what}}を削除して {{circle}} へ進む"
+        "removeAndLeadTo": "{{what}}を削除して {{circle}} へ進める"
       },
       "templates": {
         "heading": "テンプレートから始める",

@@ -3452,7 +3452,7 @@
         "keyMissing": "尚未儲存：缺少按鍵。",
         "removeAndLeadToNew": "移除並通向新狀態",
         "removeWithAndLeadToNew": "連同{{what}}一起移除並通向新狀態",
-        "removeAndLeadTo": "移除{{what}}並通往{{circle}}"
+        "removeAndLeadTo": "移除{{what}}並通向{{circle}}"
       },
       "templates": {
         "heading": "從範本開始",
