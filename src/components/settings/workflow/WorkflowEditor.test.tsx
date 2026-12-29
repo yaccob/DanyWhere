@@ -592,7 +592,10 @@ describe("changing the workflow", () => {
       });
       expect(form().textContent === fresh).toBe(false);
       await press(within(form()).getByRole("button", { name: end }));
-      expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+      // Added, it stays as it was until its box is drawn, and takes no press.
+      const left = screen.queryByTestId("workflow-add");
+      expect(left === null).toBe(end === "Cancel");
+      expect(!left || left.closest("[inert]") !== null).toBe(true);
       const before = callsOf("editWorkflow").length;
       expect(before).toBe(end === "Add" ? 1 : 0);
 
