@@ -3639,6 +3639,7 @@
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
           "holdFromUp": "Klawisz nie jest tu jeszcze wciśnięty. Aby nagrywać podczas przytrzymywania, wybierz „{{tap}}”, rozpocznij nagranie w „{{press}}” i zakończ je w „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
+          "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
           "twoBoxes": "To dwa pola: naciśnięcie i puszczenie."
         },
         "recordsThere": "W {{circle}} trwa nagranie, ale po tych akcjach nie. Dlatego klawisz tam nie prowadzi.",

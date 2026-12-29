@@ -3639,6 +3639,7 @@
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
           "holdFromUp": "Tipka tu še ni pritisnjena. Če želiš snemati med držanjem, izberi „{{tap}}“, začni snemanje pod „{{press}}“ in ga končaj pod „{{release}}“.",
           "holdOver": "Čas držanja je tukaj že potekel.",
+          "holdRecording": "Tu snemanje že teče, zato držanje ne začne nobenega.",
           "twoBoxes": "To sta dva okvira: pritisk in spustitev."
         },
         "recordsThere": "V {{circle}} teče snemanje, po teh dejanjih pa ne. Zato tipka ne vodi tja.",

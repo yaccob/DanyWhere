@@ -3639,6 +3639,7 @@
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
           "holdFromUp": "Tombol ini belum ditekan di sini. Untuk merekam selama kamu menahannya, pilih “{{tap}}”, mulai rekaman di bawah “{{press}}” dan akhiri di bawah “{{release}}”.",
           "holdOver": "Waktu tahan sudah lewat di sini.",
+          "holdRecording": "Sudah ada rekaman yang berjalan di sini, jadi menahan tombol tidak memulai rekaman.",
           "twoBoxes": "Ini dua kotak: tekan dan lepas."
         },
         "recordsThere": "Rekaman berjalan di {{circle}}, tetapi tidak setelah tindakan ini. Karena itu tombol tidak menuju ke sana.",

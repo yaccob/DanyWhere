@@ -3639,6 +3639,7 @@
           "isUp": "A billentyű itt nincs lenyomva. Előbb le kell nyomni.",
           "holdFromUp": "A billentyű itt még nincs lenyomva. Ha nyomva tartás közben szeretnél felvenni, válaszd ezt: „{{tap}}”, indítsd a felvételt itt: „{{press}}”, és fejezd be itt: „{{release}}”.",
           "holdOver": "A nyomva tartás ideje itt már letelt.",
+          "holdRecording": "Itt már fut egy felvétel, a nyomva tartás ezért nem indít újat.",
           "twoBoxes": "Ez két doboz: lenyomás és felengedés."
         },
         "recordsThere": "Itt felvétel fut: {{circle}}, ezek után a műveletek után viszont nem. Ezért a billentyű nem oda vezet.",

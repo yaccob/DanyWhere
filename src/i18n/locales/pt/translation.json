@@ -3639,6 +3639,7 @@
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
           "holdFromUp": "A tecla ainda não está pressionada aqui. Para gravar enquanto a mantém pressionada, escolha “{{tap}}”, inicie a gravação em “{{press}}” e termine-a em “{{release}}”.",
           "holdOver": "Aqui o tempo de segurar já passou.",
+          "holdRecording": "Já há uma gravação em andamento aqui; segurar não inicia nenhuma.",
           "twoBoxes": "São duas caixas: pressionar e soltar."
         },
         "recordsThere": "Há uma gravação em andamento em {{circle}}, mas não depois destas ações. Por isso a tecla não leva para lá.",
