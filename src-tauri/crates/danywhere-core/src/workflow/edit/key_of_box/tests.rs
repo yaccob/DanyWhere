@@ -6,10 +6,13 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
+use super::change;
 use super::super::{apply, bare, Edit, EditContext, Edited, Refused};
 use crate::append_text::KeyPlatform;
 use crate::key_combo::Modifiers;
 use crate::key_sides::{identical_press, same_press};
+use crate::profiles::DEFAULT_PROFILE_ID;
+use crate::settings::testing::MemoryFile;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::complete::{testing, whole};
 use crate::workflow::evaluator::{Evaluator, Happening, Place};
@@ -126,9 +129,9 @@ fn exit_of<'w>(workflow: &'w Workflow, from: u32, on: On, keys: &str) -> &'w Exi
     found.unwrap_or_else(|| panic!("no {on:?} of {keys} out of {from}"))
 }
 
-/// Runs `check` as it is with the coordinator deciding and with the rules.
+/// Runs `check` with the workflows complete, as they are stored: a key is
+/// changed at one box where it stands, so each release is there already.
 fn both(check: impl Fn()) {
-    testing::switched_off(&check);
     testing::switched_on(&check);
 }
 
@@ -605,34 +608,22 @@ fn a_start_takes_its_hold_time_and_its_releases_along_and_no_end() {
 /// ⇥ goes on to the instruction out of the recording that runs on and out of
 /// the one ⌃Space holds: both ways lead to one state.
 #[test]
-fn a_way_into_a_state_another_way_needs_as_it_is_gets_one_of_its_own() {
+fn a_key_that_leads_into_a_state_of_others_is_let_go_of_beside_theirs() {
     both(|| {
         let platform = KeyPlatform::Macos;
-        let mut bench = Bench::of(Template::OneKeyTapPostProcesses, platform, false);
+        let bench = Bench::of(Template::OneKeyTapPostProcesses, platform, false);
         let free = end_of_a_tap(&bench, "ctrl+space").from;
         let cut = bench.exit(free, On::Press, "tab").clone();
-        let shared = cut.to;
-        bench.workflow = bench
-            .make(&Edit::SetCircleName {
-                circle: super::super::Target::Circle(shared),
-                name: Some("Instruction".to_string()),
-            })
-            .unwrap()
-            .workflow;
         let edited = bench.put(&cut, "f9").unwrap().workflow;
-        let own = exit_of(&edited, free, On::Press, "f9").to;
-        assert_ne!(own, shared);
-        assert_eq!(edited.circle_name(own), Some("Instruction"));
-        assert_eq!(edited.circle_name(shared), Some("Instruction"));
+        let press = exit_of(&edited, free, On::Press, "f9");
+        assert_eq!((&press.id, press.to), (&cut.id, cut.to));
         for on in [On::Release, On::Time] {
-            exit_of(&edited, own, on.clone(), "f9");
-            exit_of(&edited, shared, on, "tab");
+            let theirs = bench.exit(cut.to, on.clone(), "tab");
+            assert_eq!(exit_of(&edited, cut.to, on.clone(), "tab"), theirs);
+            let own = exit_of(&edited, cut.to, on, "f9");
+            assert_eq!((own.to, &own.steps), (theirs.to, &theirs.steps));
+            assert_eq!(own.extra.get("like"), None);
         }
-        let on = |circle: u32, keys: &str| {
-            let mut out = edited.exits_from(circle);
-            out.any(|exit| exit.on != On::Command && exit.keys.as_deref() == Some(keys))
-        };
-        assert!(!on(own, "tab") && !on(shared, "f9"));
         nothing_impossible(&bench.workflow, &edited, &bench.checks, "the cut");
     });
 }
@@ -769,6 +760,134 @@ fn on_a_large_workflow_too_one_box_alone_changes() {
             made += 1;
         }
         assert!(made >= 6, "{made}");
+    });
+}
+
+/// A person's own file, `{"settings": …, "kept": …}`, where the environment
+/// names one: never one of the repository.
+fn own_file() -> Option<Bench> {
+    let path = std::env::var_os("DANYWHERE_OWN_WORKFLOW")?;
+    let held: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let file = MemoryFile::holding(held["settings"].clone()).with_kept(held["kept"].clone());
+    let settings = crate::settings::load(&file);
+    let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
+    let values = crate::profiles::values_of(&settings, DEFAULT_PROFILE_ID).unwrap();
+    let stored = held["kept"]["layers"][DEFAULT_PROFILE_ID]["workflow"].clone();
+    Some(Bench {
+        name: "the file's".to_string(),
+        checks: CheckContext::new(platform, library),
+        lists: from_lists(&values, 300, platform, library),
+        workflow: whole(&serde_json::from_value(stored).unwrap()),
+    })
+}
+
+/// What another key for one box did beside it.
+#[derive(Default, Debug)]
+struct Beside {
+    changed: usize,
+    /// The releases and hold times more than one press leads to: all of those
+    /// go along, by how many.
+    several_presses: Vec<usize>,
+    /// Those that share a state with other keys, and what was added there.
+    shared: usize,
+    releases: usize,
+    hold_times: usize,
+    /// Boxes of other keys in a state only the changed one leads to that name
+    /// it, since they hand it on to the app in front.
+    handing_on: usize,
+    refused: Vec<String>,
+    wrong: Vec<String>,
+}
+
+/// Holds every exit of `before` against `after`, in which `exit` went from
+/// `old` to `new`. The press, the hold times and the releases of the one key
+/// may name the other. New are only a release or a hold time of the new key,
+/// beside the one of the old key it does the same as, and like no other.
+fn others_stay(all: &mut Beside, before: &Workflow, after: &Workflow, (old, new): (&str, &str), at: &str) {
+    for was in &before.exits {
+        let Some(now) = after.exits.iter().find(|now| now.id == was.id) else {
+            all.wrong.push(format!("{at}: {} out of {} is gone", was.id, was.from));
+            continue;
+        };
+        let mut back = now.clone();
+        let mut hands_on = false;
+        for (step, had) in back.steps.iter_mut().zip(&was.steps) {
+            if step.action == Action::PassKey && step.key.as_deref() == Some(new) {
+                hands_on |= step.key != had.key;
+                step.key = had.key.clone();
+            }
+        }
+        let is_its = was.keys.as_deref().is_some_and(|keys| same_key(keys, old));
+        if is_its && now.keys.as_deref() == Some(new) {
+            back.keys = was.keys.clone();
+        } else if hands_on {
+            all.handing_on += 1;
+        }
+        if &back != was {
+            all.wrong.push(format!("{at}: {} out of {} is otherwise", was.id, was.from));
+        }
+    }
+    let had = |id: &String| before.exits.iter().any(|was| was.id == *id);
+    let mut added = 0;
+    for more in after.exits.iter().filter(|exit| !had(&exit.id)) {
+        let mut there = before.exits_from(more.from);
+        let does_the_same = there.any(|was| {
+            let steps = |exit: &Exit| -> Vec<_> { exit.steps.iter().map(|step| step.action.clone()).collect() };
+            let its = was.keys.as_deref().is_some_and(|keys| same_key(keys, old));
+            its && was.on == more.on && (was.to, was.ms, steps(was)) == (more.to, more.ms, steps(more))
+        });
+        let on_it = more.keys.as_deref() == Some(new) && !more.extra.contains_key("like");
+        match more.on {
+            On::Release if does_the_same && on_it => all.releases += 1,
+            On::Time if does_the_same && on_it => all.hold_times += 1,
+            _ => all.wrong.push(format!("{at}: {} out of {} is new", more.id, more.from)),
+        }
+        added += 1;
+    }
+    all.changed += 1;
+    let presses = pressed_otherwise(before, after).len();
+    if presses != 1 {
+        all.several_presses.push(presses);
+    }
+    all.shared += usize::from(added > 0);
+    if before.circle_names != after.circle_names || before.circle_numbers() != after.circle_numbers() {
+        all.wrong.push(format!("{at}: the states"));
+    }
+}
+
+/// Every box of the templates, and of the file named in the environment, on a
+/// free key: all that was there stays, and the page says before what is added.
+#[test]
+fn whichever_box_gets_another_key_every_other_one_stays_as_it_was() {
+    testing::switched_on(|| {
+        let mut wrong = 0;
+        for bench in Bench::all().into_iter().chain(own_file()) {
+            let began = Instant::now();
+            let exits = &bench.workflow.exits;
+            let is_on = |key: &str| exits.iter().any(|exit| exit.keys.as_deref() == Some(key));
+            let free = ["f13", "f14", "f15", "f16"];
+            let new = free.into_iter().find(|key| !is_on(key)).unwrap();
+            let mut all = Beside::default();
+            for exit in exits.iter().filter(|exit| is_on_a_key(exit)) {
+                let old = exit.keys.as_deref().unwrap();
+                let at = format!("{} out of {}", exit.id, exit.from);
+                match bench.put(exit, new) {
+                    Err(refused) => all.refused.push(format!("{at}: {refused:?}")),
+                    Ok(edited) => {
+                        let shared = all.shared;
+                        others_stay(&mut all, &bench.workflow, &edited.workflow, (old, new), &at);
+                        let ids = std::slice::from_ref(&exit.id);
+                        let said = change(&mut bench.workflow.clone(), ids, new).unwrap();
+                        assert_eq!(said.is_empty(), all.shared == shared, "{at}: {said:?}");
+                        assert!(said.iter().all(|one| one.others > 0), "{at}: {said:?}");
+                    }
+                }
+            }
+            eprintln!("EVERY {}: {all:?} in {:?}", bench.name, began.elapsed());
+            assert!(all.changed > 0, "{}", bench.name);
+            wrong += all.wrong.len();
+        }
+        assert_eq!(wrong, 0);
     });
 }
 

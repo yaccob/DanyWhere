@@ -44,6 +44,8 @@ pub(in crate::workflow) struct Older {
     pub edit: Edit,
     was: Workflow,
     waits: Vec<Waits>,
+    /// The circles that wait for one of several keys ([`for_one_of_several`]).
+    several: BTreeSet<u32>,
 }
 
 impl Older {
@@ -54,7 +56,8 @@ impl Older {
         if !switched_on() || puts_back(edit) {
             return None;
         }
-        let mut drawn = BTreeSet::new();
+        let several = for_one_of_several(workflow);
+        let mut drawn = several.clone();
         drawn_at(workflow, edit, &mut drawn);
         let circles = those_that_wait(workflow, drawn);
         let down = Down::of(workflow);
@@ -81,6 +84,7 @@ impl Older {
             edit: to_rest(edit, &circles),
             was: workflow.clone(),
             waits,
+            several,
         })
     }
 
@@ -107,6 +111,12 @@ impl Older {
         let mut workflow = anew(&edited.workflow);
         self.keep_numbers(&edited.workflow, &mut workflow);
         self.keep_ids(&mut workflow);
+        let still = workflow.circle_numbers();
+        let mut marked = made(&workflow);
+        marked.extend(self.several.iter().filter(|circle| still.contains(circle)));
+        marked.sort_unstable();
+        marked.dedup();
+        workflow.extra.insert(COMPLETE.to_string(), marked.into());
         keep_origins_of_its_exits(&mut workflow);
         Edited { workflow, ..edited }
     }
@@ -255,6 +265,23 @@ fn to_rest(edit: &Edit, circles: &[u32]) -> Edit {
 
 fn key_of(exit: &Exit) -> String {
     normalized(exit.keys.as_deref().unwrap_or_default())
+}
+
+/// The circles made in `workflow` in which one of several keys is let go of,
+/// by the way one came: a box got another key than the others that lead there
+/// (`edit::key_of_box`). They wait like the rest, but stay as they are.
+fn for_one_of_several(workflow: &Workflow) -> BTreeSet<u32> {
+    let circles = made(workflow);
+    if circles.is_empty() {
+        return BTreeSet::new();
+    }
+    let down = Down::of(workflow);
+    let more_than_down = |circle: &u32| {
+        let held = down.in_circle.get(circle).map(names).unwrap_or_default();
+        let out = workflow.exits_from(*circle);
+        out.filter(|exit| exit.on == On::Release).count() > held.len()
+    };
+    circles.into_iter().filter(more_than_down).collect()
 }
 
 /// The circles made in `workflow` that still only wait: without those a person
