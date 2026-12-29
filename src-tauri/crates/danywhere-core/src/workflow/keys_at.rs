@@ -120,6 +120,9 @@ pub fn keys_at(workflow: &Workflow) -> Vec<KeysAt> {
         let mut found: HashMap<(u32, usize), Found> = HashMap::new();
         let come_to = walk.come_to();
         for (at, state) in walk.states.iter().enumerate() {
+            if walk.passed.contains(&at) {
+                continue;
+            }
             let arrived = usize::from(come_to.contains(&at));
             let times = times.entry(state.circle).or_default();
             times.0 += 1;

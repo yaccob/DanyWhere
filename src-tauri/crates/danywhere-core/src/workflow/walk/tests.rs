@@ -27,6 +27,7 @@ fn every_state(workflow: &Workflow) -> Walk {
         edges: vec![Vec::new()],
         // Only `reaching_by` reads these, which this walk doesn't ask.
         by: Vec::new(),
+        passed: HashSet::new(),
         cut: HashSet::new(),
         reaching: HashSet::new(),
         released: HashSet::new(),
@@ -86,7 +87,19 @@ fn every_state(workflow: &Workflow) -> Walk {
                 On::Command | On::Unknown(_) => next.push(to(exit.to, state.held.clone())),
             }
         }
-        for down in &state.held {
+        let is_down = |exit: &Exit| {
+            let keys = exit.keys.as_deref().unwrap_or_default();
+            let up = release_of(down.iter().copied(), keys) == Up::Nothing;
+            Keys::of(keys).is_none() || !up
+        };
+        let exits_of = |circle| workflow.exits_from(circle).collect();
+        let over = rules().over(state.circle, exits_of, is_down);
+        for exit in &over {
+            walk.released.insert(exit.id.clone());
+            next.push(to(exit.to, state.held.clone()));
+        }
+        // Left at once, no key goes up there.
+        for down in state.held.iter().filter(|_| over.is_empty()) {
             let waited_for = workflow.exits_from(state.circle).any(|exit| {
                 exit.on == On::Release
                     && exit
