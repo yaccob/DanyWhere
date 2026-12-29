@@ -682,6 +682,56 @@ fn a_key_that_leaves_a_state_as_any_other_does_what_it_does_behind_it() {
     assert_eq!(run.place.state, 0);
 }
 
+/// ⌃F1 records secretly, and any other key leads on to a state where ⌃F2 starts
+/// a recording. Let go of, ⌃F1 leads there too, or to rest: a library that holds
+/// it back tells that release first, so ⌃F2 is registered only where both lead
+/// to the same, and else is any other key, for the app in front.
+#[test]
+fn a_key_that_leaves_a_state_as_any_other_does_no_more_where_a_tap_leads_elsewhere() {
+    for (tapped, does) in [(3, &["other", "starts"][..]), (0, &["other"][..])] {
+        let typed = |keys: &str| Step::with_key(Action::PassKey, keys);
+        let up = vec![Step::of(Action::DiscardRecording), typed("ctrl+f1")];
+        let other = [&up[..], &[typed(OTHER_KEY)]].concat();
+        let secret = vec![Step::of(Action::StartSecret)];
+        let start = || vec![Step::of(Action::StartRecording)];
+        let workflow = workflow_of(vec![
+            exit("secret", 0, On::Press, Some("ctrl+f1"), 1, secret),
+            exit("typed", 1, On::Release, Some("ctrl+f1"), tapped, up),
+            exit("other", 1, On::Press, Some(OTHER_KEY), 3, other),
+            exit("at-rest", 0, On::Press, Some("ctrl+f2"), 2, start()),
+            exit("starts", 3, On::Press, Some("ctrl+f2"), 2, start()),
+            exit("ends", 2, On::Press, Some("ctrl+f2"), 0, ending()),
+        ]);
+        let mut run = Run::of(&workflow);
+        run.press("ctrl+f1");
+        let evaluator = Evaluator::of(&workflow);
+        let taken = evaluator.pressed_exit(&run.place, "ctrl+f2", |_| false);
+        let registered = (does.len() == 2).then_some("starts");
+        assert_eq!(taken.map(|exit| exit.id.as_str()), registered);
+        assert_eq!(run.press("ctrl+f2").taken, does);
+    }
+}
+
+/// F1 starts a recording that shows, and any other key ends it: a start key does
+/// that too, and nothing else, and it is registered for it.
+#[test]
+fn a_key_that_ends_a_recording_that_shows_as_any_other_does_only_that() {
+    let start = || vec![Step::of(Action::StartRecording)];
+    let workflow = workflow_of(vec![
+        exit("first", 0, On::Press, Some("ctrl+f1"), 1, start()),
+        exit("other", 1, On::Press, Some(OTHER_KEY), 0, ending()),
+        exit("second", 0, On::Press, Some("ctrl+f2"), 2, start()),
+        exit("ends", 2, On::Press, Some("ctrl+f2"), 0, ending()),
+    ]);
+    let mut run = Run::of(&workflow);
+    run.press("ctrl+f1");
+    let evaluator = Evaluator::of(&workflow);
+    let taken = evaluator.pressed_exit(&run.place, "ctrl+f2", |_| false);
+    assert_eq!(taken.map(|exit| exit.id.as_str()), Some("other"));
+    assert_eq!(run.press("ctrl+f2").taken, ["other"]);
+    assert_eq!(run.place.state, 0);
+}
+
 /// `cut_with`, by either value: ⇥ goes on to the instruction, ⌃F1 holds a
 /// recording, F5 starts one and F2 ends it. ⌃⇥ pressed anew is ⇥ by the first,
 /// by the second only while ⌃ may still be down from ⌃F1; the same is

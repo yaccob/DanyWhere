@@ -630,9 +630,11 @@ impl Evaluator {
 
     /// The exit a press of `keys` would take at `place`, one for that very
     /// key and none for any other: what [`Self::step_without`] makes of it,
-    /// for whoever registers the keys. Where it leaves the state as any other
-    /// key, the one it takes where that leads ([`Self::behind`]). None where it goes to the app in
-    /// front, also by an exit that says so, and for a key that is down.
+    /// for whoever registers the keys. Where it leaves a secret recording as any
+    /// other key, the one it takes where that leads ([`Self::behind`]); in a
+    /// recording that shows, the one for any other key, if that does something.
+    /// None where it goes to the app in front, also by an exit that says so, and
+    /// for a key that is down.
     pub fn pressed_exit(
         &self,
         place: &Place,
@@ -642,8 +644,18 @@ impl Evaluator {
         if place.down.iter().any(|down| self.is_down(down, keys)) {
             return None;
         }
-        let exit = self.press_takes(&mut Answer::nothing_at(place), keys, &left_out);
-        exit.filter(|exit| !is_other(exit) && !self.hands_on.contains(&exit.id))
+        let mut answer = Answer::nothing_at(place);
+        let exit = self.press_takes(&mut answer, keys, &left_out);
+        let shows = matches!(
+            self.recording(answer.place.state),
+            Recording::Text | Recording::Instruction
+        );
+        let ends = |exit: &Exit| {
+            let mut steps = exit.steps.iter();
+            shows && steps.any(|step| step.action != Action::PassKey)
+        };
+        let is_its = |exit: &&Exit| !is_other(exit) || ends(exit);
+        exit.filter(|exit| is_its(exit) && !self.hands_on.contains(&exit.id))
     }
 
     /// Where the release of `keys`, one of those down, leads from `place`.
@@ -810,21 +822,32 @@ impl Evaluator {
         }
     }
 
-    /// The exit a press takes that leaves the state by `exit`, the one for any
-    /// other key, and has one of its own where that leads: it leaves the state,
-    /// is handed on to nobody and does there what it does there.
+    /// The exit a press takes that leaves a secret recording by `exit`, the one
+    /// for any other key, and has one of its own where that leads: the recording
+    /// was none, so the press does there what it does there, and is handed on to
+    /// nobody. Where a recording shows or none runs, `exit` is all it does, and
+    /// so it is where the release of the key that records leads elsewhere: a
+    /// library that holds that key back tells its release first.
     fn behind<'e>(
         &self,
         answer: &mut Answer,
         exit: &Exit,
         find: impl Fn(&Place) -> Option<&'e Exit>,
     ) -> Option<&'e Exit> {
-        let mut left = answer.clone();
-        self.take(&mut left, exit);
-        let own = find(&left.place).filter(|own| !is_other(own))?;
-        if left.refused.is_some() || left.place.state == answer.place.state {
+        if self.recording(answer.place.state) != Recording::Secret {
             return None;
         }
+        let mut left = answer.clone();
+        self.take(&mut left, exit);
+        if left.refused.is_some() || self.recording(left.place.state) != Recording::None {
+            return None;
+        }
+        let records = answer.place.down.iter().find(|down| down.began)?;
+        let tapped = self.let_go(&answer.place, &records.reported);
+        if tapped.state != left.place.state {
+            return None;
+        }
+        let own = find(&left.place).filter(|own| !is_other(own))?;
         let hands_it_on = |act: &Act| {
             act.step.action == Action::PassKey && act.step.key.as_deref() == Some(OTHER_KEY)
         };
