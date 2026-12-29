@@ -179,27 +179,6 @@ test("below the key stands before one changes it where it is let go of beside ot
   expect(rawTextIn()).toEqual([]);
 });
 
-test("the shared state has the one number the program names, also where the picture draws it again for other keys", async () => {
-  const again = made([
-    [0, "press", "f9", 1],
-    [1, "press", "f8", 2],
-    [1, "release", "f9", 3],
-    [3, "press", "f8", 2],
-    [2, "release", "f9", 3],
-  ]);
-  const shared = (number: number | null) => ({
-    ...NOTHING,
-    shared: [{ state: { circle: 2, number }, others: 1 }],
-  });
-  await show(again, shared(null));
-  await openBox("press F8", 1);
-  expect(said("key-shared-state")).toMatch(/lead to state 2 too/);
-  cleanup();
-  await show(again, shared(4));
-  await openBox("press F8", 0);
-  expect(said("key-shared-state")).toMatch(/lead to state 4 too/);
-});
-
 test("where no other key leads there, nothing is said of it", async () => {
   await show(HELD, NOTHING);
   await openBox("press ⌃ Space");

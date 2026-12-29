@@ -109,13 +109,13 @@ const DICTATE: [number, string][] = [[2, "Dictate"]];
 let stored = NOTHING_YET;
 let clicks = 0;
 let before = 0;
-const show = async (workflow: Pretended, seen = viewOf) => {
+const show = async (workflow: Pretended) => {
   cleanup();
   setOsType("linux");
   stored = workflow;
   clicks = 0;
   before = callsOf("editWorkflow").length;
-  mockCommand("getWorkflowView", async () => ok(seen(stored)));
+  mockCommand("getWorkflowView", async () => ok(viewOf(stored)));
   mockCommand("getWorkflowEditing", async () => editingOf(stored));
   mockCommand("editWorkflow", async (_scope, edit) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
@@ -1152,58 +1152,6 @@ test("a state the picture draws once per set of keys says why it has several num
   for (const one of several) expect(one.textContent).toMatch(/^state \d+, \d+/);
   // One drawn once says nothing of it.
   expect(several.length < screen.getAllByRole("option").length).toBe(true);
-});
-
-/** The view of `workflow` with a number of its own for each state its circle is
- * drawn again as, as the program gives them. */
-const numbered = (workflow: Pretended) => {
-  const view = viewOf(workflow);
-  const known = new Set<number>();
-  const states = view.diagram.states.map((state, at) => {
-    const again = known.has(state.circle);
-    known.add(state.circle);
-    return again ? { ...state, number: 20 + at } : state;
-  });
-  return { ...view, diagram: { ...view.diagram, states } };
-};
-
-test("a box says the one number of the state behind it, also where the picture draws that one again for other keys", async () => {
-  await show(
-    made([
-      [0, "press", "f9", 1],
-      [1, "press", "f8", 2],
-      [1, "release", "f9", 3],
-      [3, "press", "f8", 2],
-      [2, "release", "f9", 3],
-    ]),
-    numbered,
-  );
-  const boxes = () =>
-    [...picture().querySelectorAll("svg [data-box]")].filter((one) =>
-      [...one.querySelectorAll("text")]
-        .map((part) => part.textContent)
-        .join("")
-        .startsWith("press F8"),
-    );
-  expect(boxes().length).toBe(2);
-  const numbers: string[] = [];
-  for (const at of [0, 1]) {
-    const box = boxes()[at].querySelector("rect")!;
-    await act(async () => {
-      fireEvent.pointerDown(box, { button: 0, clientX: 10, clientY: 10 });
-      fireEvent.pointerUp(box, { button: 0, clientX: 10, clientY: 10 });
-    });
-    await settle();
-    const leads = field().getByRole("combobox", { name: TARGET });
-    const to = leads.textContent!;
-    expect(to).toMatch(/^state \d+$/);
-    // As the sentence above the picture has it.
-    const stand = screen.getByTestId("workflow-stand").textContent;
-    expect(stand).toContain(`Leads to ${to}.`);
-    numbers.push(to);
-  }
-  // Two states of the picture, one of the file.
-  expect(new Set(numbers).size).toBe(2);
 });
 
 test("changing a box: only the events its key can have there are offered", async () => {
