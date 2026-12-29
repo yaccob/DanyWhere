@@ -198,14 +198,18 @@ pub(super) struct Dictations {
 /// An ordinary dictation played.
 struct Dictated {
     way: String,
+    /// The box its start key takes at rest.
+    start: Option<String>,
     /// The boxes taken.
     taken: BTreeSet<String>,
     /// Where it stands at its end: the state, the keys down, and what leads on.
     stands: String,
     /// It ended at rest, no key down.
     ended: bool,
-    /// The second one began after it.
+    /// The second one began after it, by the same key.
     again: bool,
+    /// Another start key of the workflow begins one there.
+    another: bool,
     /// What the change took from it, where it doesn't end so that a second one
     /// begins; `None` where nothing did: the run stands where no key leads on.
     without: Option<&'static str>,
@@ -231,6 +235,8 @@ fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<Dictated> {
     let is_end = |keys: &&&str| [main("space"), main("return")].contains(&main(keys));
     let press = |keys: &str| Happening::Press(keys.to_string());
     let release = |keys: &str| Happening::Release(keys.to_string());
+    let at_rest = workflow.exits_from(0).filter(|exit| exit.on == On::Press);
+    let own: Vec<&str> = at_rest.filter_map(|exit| exit.keys.as_deref()).collect();
     let mut found = Vec::new();
     for start in presses(Some(0)) {
         let mut ways = vec![vec![press(start), Happening::TimePassed, release(start)]];
@@ -259,6 +265,12 @@ fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<Dictated> {
                 taken.extend(answer.taken);
                 place = answer.place;
             }
+            let begins = |keys: &&str| {
+                let answer = evaluator.step(&stands, &press(keys), now);
+                *keys != start && answer.acts.iter().any(starts)
+            };
+            let another = own.iter().any(begins);
+            let at_rest = evaluator.step(&Place::rest(), &press(start), NOW);
             let out = || workflow.exits_from(stands.state);
             let leads_on = |on: &On| matches!(on, On::Press | On::Time | On::Command);
             let without = if !began {
@@ -278,16 +290,18 @@ fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<Dictated> {
             };
             let down: Vec<&String> = stands.down.iter().map(|down| &down.keys).collect();
             let stands = format!(
-                "at {}, down {down:?}, out {:?}, a second one {again}",
+                "at {}, down {down:?}, out {:?}, a second one {again}, by another key {another}",
                 stands.state,
                 out().map(on).collect::<Vec<_>>(),
             );
             found.push(Dictated {
                 way: format!("{way:?}"),
+                start: at_rest.taken.into_iter().next(),
                 stands,
                 taken,
                 ended,
                 again,
+                another,
                 without,
             });
         }
@@ -297,7 +311,9 @@ fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<Dictated> {
 
 /// Every ordinary dictation of `before` that comes to rest does in `after`, and
 /// a second one begins. One that takes one of `changed` may lack what the change
-/// took from it, but it stands nowhere without a way on either.
+/// took from it, but it stands nowhere without a way on either. Where that is
+/// its start key, another key on its way may begin one: it ends at rest too, and
+/// a start key `after` has begins the second.
 pub(super) fn dictations_alike(
     before: &Workflow,
     after: &Workflow,
@@ -309,9 +325,14 @@ pub(super) fn dictations_alike(
     let comes_to_rest = |one: &Dictated| one.ended && one.again;
     for (was, is) in dictations(before, before).iter().zip(now) {
         let its = !was.taken.is_disjoint(changed) || !is.taken.is_disjoint(changed);
+        let lost = was.start.as_ref().is_some_and(|id| changed.contains(id));
         match is.without.filter(|_| its) {
             _ if !comes_to_rest(was) => {}
             _ if comes_to_rest(&is) => all.to_rest += 1,
+            None if lost && is.start.is_none() && is.ended && is.another => {
+                let begun = "its start key: another one begins it";
+                all.changed.entry(begun).or_default().push(is.way);
+            }
             Some(without) => all.changed.entry(without).or_default().push(is.way),
             None => {
                 let its = if its { ", by the changed box" } else { "" };
