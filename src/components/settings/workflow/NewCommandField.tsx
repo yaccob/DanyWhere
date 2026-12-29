@@ -19,6 +19,7 @@ import { stepsOf, type Step } from "./stepsOfExit";
 import {
   COMMANDS,
   commandAsTyped,
+  quotedList,
   several,
   type WorkflowEdit,
 } from "./workflowEdits";
@@ -29,6 +30,8 @@ interface NewCommand {
   to: string;
   does: string;
 }
+
+const NOTHING_CHOSEN: NewCommand = { command: "", to: "", does: "" };
 
 /** An exit just added, by which its box is found in the next picture. */
 export interface AddedExit {
@@ -48,8 +51,9 @@ export type NewExitProps = FieldProps & {
 
 /**
  * DanyWhere: a new exit by a command from outside, to a state there is or a
- * new, empty one, doing what an exit of that state can. What is
- * chosen and not added goes with the field (`newExitDrafts.ts`).
+ * new, empty one, doing what an exit of that state can. It begins empty and
+ * can be added once command, effect and target are chosen. What is chosen and
+ * not added goes with the field (`newExitDrafts.ts`).
  */
 export const NewCommandField: React.FC<NewExitProps> = ({
   circle,
@@ -63,15 +67,15 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   onClose,
   onAdded,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const prompts = useSettingsStore(
     (s) => s.settings?.post_process_prompts ?? NO_PROMPTS,
   );
   const from = circle.circles;
   const here = from[0] ?? 0;
   const runs = phaseOfCircle(editing, here);
-  // A command does and leads where the state's other one does, else what an
-  // end out of the state does: anything else is chosen, not the rule.
+  // First of what it can do stands what the state's other command does, else
+  // what an end out of the state does.
   const there = editing.exits.filter((exit) => exit.from === here);
   const commands = there.filter((exit) => exit.on === "command");
   const model =
@@ -83,17 +87,10 @@ export const NewCommandField: React.FC<NewExitProps> = ({
     ...(as ? [as] : []),
     ...effectsOfCommand(editing, from),
   ]);
-  const fresh: NewCommand = {
-    command:
-      COMMANDS.find((name) => !commands.some((exit) => exit.keys === name)) ??
-      COMMANDS[0],
-    to: String(model ? leadsTo(editing, model) : 0),
-    does: effects[0].id,
-  };
   const [form, setForm] = useNewExitDraft<NewCommand>(
     "command",
-    fresh,
-    (form) => hasBegun(form, fresh),
+    NOTHING_CHOSEN,
+    (form) => hasBegun(form, NOTHING_CHOSEN),
   );
   const { command, to } = form;
   const put = (part: Partial<NewCommand>) =>
@@ -111,15 +108,23 @@ export const NewCommandField: React.FC<NewExitProps> = ({
     return () => onTarget(null);
   });
 
-  const does = effects.find((one) => one.id === form.does) ?? effects[0];
+  const does = effects.find((one) => one.id === form.does);
+  const target = t("settings.workflow.edit.target");
+  /** What is still to be chosen, by the names of its rows. */
+  const missing = [
+    ...(command ? [] : [t("settings.workflow.edit.command")]),
+    ...(does ? [] : [t("settings.workflow.edit.does")]),
+    ...(to ? [] : [target]),
+  ];
   const told = { editing, drawn, os, t, prompts };
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = () => {
-    setForm(fresh);
+    setForm(NOTHING_CHOSEN);
     onClose();
   };
 
   const add = async () => {
+    if (!does || missing.length > 0) return;
     const edits: WorkflowEdit[] = from.map((circle) => ({
       op: "add_exit",
       from: { circle },
@@ -156,11 +161,12 @@ export const NewCommandField: React.FC<NewExitProps> = ({
           compact
           options={doing}
           menuClassName={menuFor(doing)}
-          selectedValue={does.id}
+          selectedValue={does?.id ?? ""}
           onSelect={(value) => put({ does: value })}
         />
       </FormRow>
       <LeadsTo
+        label={target}
         ariaLabel={t("settings.workflow.edit.newTarget")}
         options={[
           ...canBeLedTo(editing).map((circle) => stateOption(circle, drawn, t)),
@@ -170,8 +176,23 @@ export const NewCommandField: React.FC<NewExitProps> = ({
         onSelect={(value) => put({ to: value })}
         onPick={() => onPicking(true)}
       />
-      <FormFoot reason={null} says={null}>
-        <Button size="sm" onClick={() => void add()}>
+      <FormFoot
+        reason={null}
+        says={
+          missing.length > 0 && (
+            <p className="text-ink-2" data-testid="workflow-still-missing">
+              {t("settings.workflow.form.stillMissing", {
+                what: quotedList(missing, t, i18n.language),
+              })}
+            </p>
+          )
+        }
+      >
+        <Button
+          size="sm"
+          disabled={missing.length > 0}
+          onClick={() => void add()}
+        >
           {t("settings.workflow.edit.addConfirm")}
         </Button>
         <Button variant="secondary" size="sm" onClick={over}>

@@ -748,8 +748,19 @@ describe("numbers no circle had before", () => {
         .getAllByRole("combobox")
         .map((one) => one.textContent)
         .join("|")
-        .replace(/State \d+/g, "State");
+        .replace(/state \d+/gi, "state");
+    await press(
+      within(command()).getByRole("combobox", {
+        name: "Where the new exit leads",
+      }),
+    );
+    await press(
+      screen
+        .getAllByRole("option")
+        .find((one) => one.textContent!.includes("Second"))!,
+    );
     const before = said();
+    expect(before).toContain("Second");
     await becomes(BOTH);
     expect(said()).toBe(before);
     await becomes(NEW_NUMBERS);
