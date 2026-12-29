@@ -3263,7 +3263,7 @@
         "postProcessNever": "Ta profil nikoli ne obdeluje naknadno. Najprej zanj vklopite naknadno obdelavo.",
         "postProcessNeverInDefaults": "Naknadna obdelava je v osnovnih nastavitvah izklopljena. Najprej jo vklopite.",
         "deliveryNotCarriedOut": "Ni shranjeno: ene od tipk po besedilu ni mogoče pritisniti. Črko zapiše »{{typeText}}«.",
-        "endStepsDiffer": "Ta konec izhaja tudi iz drugih stanj, konec snemanja pa za vse izvede ista dejanja. Spremenite jih enako."
+        "commandActions": "Dejanj tega ukaza tukaj ni mogoče spremeniti: ukaz od zunaj konča posnetek z dejanji konca, ki mu pripada v nastavitvah."
       },
       "keyOfWorkflow": "Tipka delovnega toka že uporablja to bližnjico",
       "keyOfWorkflowIn": "Tipka delovnega toka profila »{{profile}}« že uporablja to bližnjico",

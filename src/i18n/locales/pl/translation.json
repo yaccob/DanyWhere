@@ -3263,7 +3263,7 @@
         "postProcessNever": "Ten profil nigdy nie przetwarza końcowo. Najpierw włącz dla niego przetwarzanie końcowe.",
         "postProcessNeverInDefaults": "Przetwarzanie końcowe jest wyłączone w ustawieniach podstawowych. Najpierw je włącz.",
         "deliveryNotCarriedOut": "Nie zapisano: jednego z klawiszy nie da się nacisnąć po tekście. Literę pisze „{{typeText}}”.",
-        "endStepsDiffer": "To zakończenie wychodzi też z innych stanów, a koniec nagrania wykonuje dla wszystkich te same akcje. Zmień je tak samo."
+        "commandActions": "Akcji tego polecenia nie można tu zmienić: polecenie z zewnątrz kończy nagranie akcjami zakończenia, do którego należy w ustawieniach."
       },
       "keyOfWorkflow": "Klawisz przepływu pracy już używa tego skrótu",
       "keyOfWorkflowIn": "Klawisz przepływu pracy profilu „{{profile}}” już używa tego skrótu",

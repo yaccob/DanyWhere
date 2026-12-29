@@ -3263,7 +3263,7 @@
         "postProcessNever": "Den här profilen efterbearbetar aldrig. Slå först på efterbearbetning för den.",
         "postProcessNeverInDefaults": "Efterbearbetning är avstängd i grundinställningarna. Slå först på den.",
         "deliveryNotCarriedOut": "Inte sparat: en av tangenterna kan inte tryckas efter texten. ”{{typeText}}” skriver en bokstav.",
-        "endStepsDiffer": "Det här slutet går även ut från andra tillstånd, och inspelningens slut utför samma åtgärder för alla. Ändra dem likadant."
+        "commandActions": "Åtgärderna för det här kommandot kan inte ändras här: Ett kommando utifrån avslutar en inspelning med åtgärderna för det slut som det hör till i inställningarna."
       },
       "keyOfWorkflow": "En tangent i arbetsflödet använder redan det här kortkommandot",
       "keyOfWorkflowIn": "En tangent i arbetsflödet för ”{{profile}}” använder redan det här kortkommandot",

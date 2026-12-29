@@ -3263,7 +3263,7 @@
         "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
         "postProcessNeverInDefaults": "El postprocessament està desactivat a la configuració bàsica. Activeu-lo primer.",
         "deliveryNotCarriedOut": "No s'ha desat: una de les tecles no es pot prémer després del text. «{{typeText}}» escriu una lletra.",
-        "endStepsDiffer": "Aquest final també surt d'altres estats, i el final de la gravació fa les mateixes accions per a tots. Canvia-les igual."
+        "commandActions": "Les accions d'aquesta ordre no es poden canviar aquí: una ordre externa acaba una gravació amb les accions del final a què pertany a la configuració."
       },
       "keyOfWorkflow": "Una tecla del flux de treball ja fa servir aquesta drecera",
       "keyOfWorkflowIn": "Una tecla del flux de treball de «{{profile}}» ja fa servir aquesta drecera",

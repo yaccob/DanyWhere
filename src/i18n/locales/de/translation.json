@@ -3263,7 +3263,7 @@
         "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
         "postProcessNeverInDefaults": "In den Grundeinstellungen ist die Nachbearbeitung ausgeschaltet. Schalte sie zuerst ein.",
         "deliveryNotCarriedOut": "Nicht gespeichert: Eine der Tasten lässt sich nach dem Text nicht drücken. Einen Buchstaben schreibt „{{typeText}}“.",
-        "endStepsDiffer": "Dieses Ende geht auch von anderen Zuständen aus, und das Ende der Aufnahme führt für alle dieselben Aktionen aus. Ändere sie gleich."
+        "commandActions": "Die Aktionen dieses Befehls lassen sich hier nicht ändern: Ein Befehl von außen beendet eine Aufnahme mit den Aktionen des Endes, zu dem er in den Einstellungen gehört."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",
       "keyOfWorkflowIn": "Eine Taste des Workflows von „{{profile}}“ verwendet diese Tastenkombination schon",

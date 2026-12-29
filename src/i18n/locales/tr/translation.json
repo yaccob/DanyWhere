@@ -3263,7 +3263,7 @@
         "postProcessNever": "Bu profil hiçbir zaman son işleme yapmaz. Önce onun için son işlemeyi açın.",
         "postProcessNeverInDefaults": "Son işleme temel ayarlarda kapalı. Önce onu açın.",
         "deliveryNotCarriedOut": "Kaydedilmedi: Tuşlardan birine metinden sonra basılamaz. Bir harfi “{{typeText}}” yazar.",
-        "endStepsDiffer": "Bu bitiş başka durumlardan da çıkar ve kaydın sonu hepsi için aynı eylemleri uygular. Hepsini aynı şekilde değiştirin."
+        "commandActions": "Bu komutun eylemleri burada değiştirilemez: Dışarıdan gelen bir komut, kaydı ayarlarda ait olduğu bitişin eylemleriyle sonlandırır."
       },
       "keyOfWorkflow": "İş akışının bir tuşu bu kısayolu zaten kullanıyor",
       "keyOfWorkflowIn": "“{{profile}}” iş akışının bir tuşu bu kısayolu zaten kullanıyor",

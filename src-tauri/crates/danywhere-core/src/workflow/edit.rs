@@ -341,7 +341,8 @@ fn applied(
     let never = context.checks.never_post_processes;
     if let Err(code) = carried_out(&changed, context.lists, never) {
         if carried_out(workflow, context.lists, never).is_ok() {
-            return Err(Refused::new(code));
+            let of_command = of_end::refused_for_a_command(workflow, &changed, &code);
+            return Err(Refused::new(of_command.unwrap_or(code)));
         }
     }
     let told = if changed == *workflow {

@@ -713,7 +713,9 @@ mod tests {
             .exits
             .into_iter()
             .find(|exit| {
-                does(&exit.steps, Action::PostProcess) && does(&exit.steps, Action::Insert)
+                exit.on != crate::workflow::On::Command
+                    && does(&exit.steps, Action::PostProcess)
+                    && does(&exit.steps, Action::Insert)
             })
             .expect("an end that post-processes");
         let mut steps = end.steps.clone();

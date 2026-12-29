@@ -3263,7 +3263,7 @@
         "postProcessNever": "Ce profil ne fait jamais de post-traitement. Activez d'abord le post-traitement pour lui.",
         "postProcessNeverInDefaults": "Le post-traitement est désactivé dans les paramètres de base. Activez-le d'abord.",
         "deliveryNotCarriedOut": "Non enregistré : une des touches ne peut pas être pressée après le texte. « {{typeText}} » écrit une lettre.",
-        "endStepsDiffer": "Cette fin part aussi d'autres états, et la fin de l'enregistrement exécute les mêmes actions pour toutes. Modifiez-les de la même façon."
+        "commandActions": "Les actions de cette commande ne peuvent pas être modifiées ici : une commande externe termine un enregistrement avec les actions de la fin à laquelle elle appartient dans les réglages."
       },
       "keyOfWorkflow": "Une touche du flux de travail utilise déjà ce raccourci",
       "keyOfWorkflowIn": "Une touche du flux de travail de « {{profile}} » utilise déjà ce raccourci",

@@ -3263,7 +3263,7 @@
         "postProcessNever": "此配置文件从不进行后处理。请先为它开启后处理。",
         "postProcessNeverInDefaults": "基本设置中的后处理已关闭。请先开启。",
         "deliveryNotCarriedOut": "未保存：其中一个键无法在文本之后按下。要写字母，请用“{{typeText}}”。",
-        "endStepsDiffer": "这个结束也从其他状态出发，录音结束时对它们都执行同一组操作。请把它们改成一样。"
+        "commandActions": "此命令的操作无法在这里更改：来自外部的命令会用它在设置中所属的那个结束的操作来结束录音。"
       },
       "keyOfWorkflow": "工作流中的一个按键已在使用此快捷键",
       "keyOfWorkflowIn": "“{{profile}}”工作流中的一个按键已在使用此快捷键",
