@@ -147,6 +147,39 @@ describe("the post-processing line with the dictation's record", () => {
     );
   });
 
+  test("an end at a box a person drew is named by the box's key", () => {
+    setOsType("macos");
+    madeLine({
+      dictation: record({
+        end: { id: "box:w7", name: "", shortcut: "return", prompt_id: "" },
+      }),
+    });
+    expect(visibleText(document.body)).toContain(
+      "Profile “Arbeit” · Ended with ↩",
+    );
+  });
+
+  test("an end kept without a name and a key isn't mentioned", () => {
+    setOsType("macos");
+    const end = { id: "box:w7", name: "", shortcut: "", prompt_id: "" };
+    const { unmount } = madeLine({ dictation: record({ end }) });
+    expect(visibleText(document.body).trim()).toBe(
+      "Not post-processed · Profile “Arbeit”",
+    );
+    unmount();
+    madeLine({
+      versions: [
+        transcription,
+        { text: "Übergib das Nachsehen.", steps: [aiStep] },
+      ],
+      post_process_requested: true,
+      dictation: record({ end }),
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain("Profile “Arbeit”");
+    expect(text).not.toContain("Ended with");
+  });
+
   test("a post-processing asked for without a result names its reason", () => {
     setOsType("macos");
     madeLine({
