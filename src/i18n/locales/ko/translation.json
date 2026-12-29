@@ -3452,7 +3452,7 @@
         "keyMissing": "아직 저장되지 않았습니다. 키가 없습니다.",
         "removeAndLeadToNew": "제거하고 새 상태로 잇기",
         "removeWithAndLeadToNew": "{{what}}도 함께 제거하고 새 상태로 잇기",
-        "removeAndLeadTo": "{{what}} 제거하고 {{circle}}(으)로 연결"
+        "removeAndLeadTo": "{{what}} 제거하고 {{circle}}(으)로 잇기"
       },
       "templates": {
         "heading": "템플릿으로 시작",

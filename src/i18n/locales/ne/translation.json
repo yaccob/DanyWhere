@@ -3452,7 +3452,7 @@
         "keyMissing": "अझै सुरक्षित भएको छैन: कुञ्जी छैन।",
         "removeAndLeadToNew": "हटाएर नयाँ अवस्थामा पुर्‍याउनुहोस्",
         "removeWithAndLeadToNew": "{{what}} सँगै हटाएर नयाँ अवस्थामा पुर्‍याउनुहोस्",
-        "removeAndLeadTo": "{{what}} हटाएर {{circle}} मा लैजानुहोस्"
+        "removeAndLeadTo": "{{what}} हटाएर {{circle}} मा पुर्‍याउनुहोस्"
       },
       "templates": {
         "heading": "टेम्प्लेटबाट सुरु गर्नुहोस्",

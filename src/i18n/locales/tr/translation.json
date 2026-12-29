@@ -3452,7 +3452,7 @@
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
         "removeAndLeadToNew": "Kaldır ve Yeni Bir Duruma Götür",
         "removeWithAndLeadToNew": "{{what}} ile Birlikte Kaldır ve Yeni Bir Duruma Götür",
-        "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} götür"
+        "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} Götür"
       },
       "templates": {
         "heading": "Bir şablonla başla",

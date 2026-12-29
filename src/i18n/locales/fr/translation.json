@@ -3219,7 +3219,7 @@
         "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
         "leadToFree": "Mener à {{circle}}",
         "leadAndGoes": "{{lead}} ; disparaît alors : {{what}}",
-        "notLedYet": "Rien n’a encore changé : ensuite, aucune touche ne mènera plus à une partie du flux de travail."
+        "notLedYet": "Rien n'a encore changé : ensuite, aucune touche ne mènera plus à une partie du flux de travail."
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
