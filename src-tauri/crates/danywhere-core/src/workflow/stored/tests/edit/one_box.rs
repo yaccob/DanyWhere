@@ -12,8 +12,11 @@ use crate::workflow::edit::LIKE;
 use crate::workflow::kept::Kept;
 use crate::workflow::model::PiecesOverride;
 use crate::workflow::templates::Template;
+use crate::workflow::walk::Walk;
 use crate::workflow::Exit;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+mod played;
 
 /// The settings with the workflow of `template` in the defaults.
 fn with_template(template: Template) -> AppSettings {
@@ -117,15 +120,42 @@ fn changes_of_steps(exit: &Exit) -> Vec<(String, Edit)> {
     all
 }
 
+/// The states nothing but releases that do nothing lead out of, to rest or to
+/// another such: those the page takes for part of the way there (`onlyWaits`).
+fn waits_by_form(workflow: &Workflow) -> Vec<u32> {
+    let mut found: Vec<u32> = Vec::new();
+    loop {
+        let more = workflow.circle_numbers().into_iter().find(|circle| {
+            let mut out = workflow.exits_from(*circle).peekable();
+            let idle = |exit: &Exit| {
+                exit.on == On::Release
+                    && exit.steps.is_empty()
+                    && (exit.to == REST || found.contains(&exit.to))
+            };
+            *circle != REST && !found.contains(circle) && out.peek().is_some() && out.all(idle)
+        });
+        match more {
+            Some(circle) => found.push(circle),
+            None => return found,
+        }
+    }
+}
+
 /// Every other change of `exit` of `workflow`: led to other states and to a new
 /// one, another key, and taken away.
 fn other_changes(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
     let id = || exit.id.clone();
-    let waits = waits(workflow);
+    let waits = waits_by_form(workflow);
     let mut all: Vec<(String, Edit)> = workflow
         .circle_numbers()
         .into_iter()
         .filter(|circle| *circle != exit.to && !waits.contains(circle))
+        // A large workflow of a person's has thousands: rest, and a few others.
+        .filter(|circle| {
+            let at = workflow.exits.iter().position(|one| one.id == exit.id);
+            let nr = *circle as usize + at.unwrap_or_default();
+            layer_file().is_none() || *circle == REST || nr % 13 == 0
+        })
         .map(Target::Circle)
         .chain([Target::New(1)])
         .map(|to| ("target".to_string(), Edit::SetTarget { exit: id(), to }))
@@ -187,9 +217,8 @@ fn boxes(settings: &AppSettings, id: &str) -> (Workflow, BTreeMap<String, AsTold
     let told = |exit: &Exit| {
         let waits = waiting.contains(&exit.to);
         // Nothing but a release that does nothing leads on from there.
-        let after: Vec<&Exit> = workflow.exits_from(exit.to).filter(|_| waits).collect();
-        let idly = |after: &&Exit| after.on == On::Release && after.steps.is_empty();
-        assert!(after.iter().all(idly));
+        let mut after = workflow.exits_from(exit.to).filter(|_| waits);
+        assert!(after.all(|after| after.on == On::Release && after.steps.is_empty()));
         AsTold {
             says: json!([
                 exit.on,
@@ -202,7 +231,7 @@ fn boxes(settings: &AppSettings, id: &str) -> (Workflow, BTreeMap<String, AsTold
             ])
             .to_string(),
             from: exit.from,
-            to: after.first().map_or(exit.to, |after| after.to),
+            to: played::past_waiting(&workflow, &waiting, exit.to),
             waits,
             carries: carries(exit),
         }
@@ -213,15 +242,22 @@ fn boxes(settings: &AppSettings, id: &str) -> (Workflow, BTreeMap<String, AsTold
     (workflow, all)
 }
 
+/// The states of `workflow` no way leads to. The core runs none that has one
+/// (`stored::runs`), so there is none before a change; and a change may leave
+/// none behind, or the lists' would run after it.
+fn nobody_comes(workflow: &Workflow) -> BTreeSet<u32> {
+    let walk = Walk::of(workflow);
+    let come_to: BTreeSet<u32> = walk.states.iter().map(|state| state.circle).collect();
+    let circles: BTreeSet<u32> = workflow.circle_numbers().into_iter().collect();
+    &circles - &come_to
+}
+
 /// What a change came to at another box than its own.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 enum Beside {
-    /// A state that only waits for a release came between it and rest; for a
-    /// command from outside or a key's box.
-    WaitCame { command: bool },
-    /// The one between it and rest went: over the changed box the key may be up
-    /// there by now.
-    WaitWent { command: bool },
+    /// A state that only waits for a release came or went between it and where
+    /// it leads, and played, the same comes of it ([`played::apart`]).
+    Waits,
     /// A command from outside asks a language model for less, as the key's box
     /// it ends as does (`no_exit::command_as_its_key`).
     CommandAsksLess,
@@ -237,11 +273,8 @@ fn beside(was: &AsTold, is: &AsTold, command: bool) -> Result<Option<Beside>, St
         waits: was.waits,
         ..is.clone()
     };
-    if *was == but_for_waiting && is.to == REST {
-        return Ok(Some(match is.waits {
-            true => Beside::WaitCame { command },
-            false => Beside::WaitWent { command },
-        }));
+    if *was == but_for_waiting {
+        return Ok(Some(Beside::Waits));
     }
     let asks = |told: &AsTold| {
         let steps = told.carries.iter().flat_map(|carries| &carries.steps);
@@ -263,17 +296,27 @@ fn beside(was: &AsTold, is: &AsTold, command: bool) -> Result<Option<Beside>, St
     if command && *was == but_for_the_end && has <= had && rest == left {
         return Ok(Some(Beside::CommandAsksLess));
     }
+    let (says, now): (Vec<Value>, Vec<Value>) = (
+        serde_json::from_str(&was.says).unwrap(),
+        serde_json::from_str(&is.says).unwrap(),
+    );
+    let names = ["on", "keys", "ms", "steps", "pieces", "like", "end"];
     let mut what = Vec::new();
+    for (name, (was, is)) in names.iter().zip(says.iter().zip(&now)) {
+        if was != is {
+            what.push(format!("{name} {was} -> {is}"));
+        }
+    }
+    let asked_of = |told: &AsTold| {
+        let steps = told.carries.iter().flat_map(|carries| &carries.steps);
+        let names: Vec<_> = steps.map(|step| step.action.name().to_string()).collect();
+        names.join(" ")
+    };
     for (field, was, is) in [
         ("from", was.from.to_string(), is.from.to_string()),
         ("to", was.to.to_string(), is.to.to_string()),
         ("waits", was.waits.to_string(), is.waits.to_string()),
-        ("says", was.says.clone(), is.says.clone()),
-        (
-            "carries",
-            format!("{:?}", was.carries),
-            format!("{:?}", is.carries),
-        ),
+        ("carries", asked_of(was), asked_of(is)),
     ] {
         if was != is {
             what.push(format!("{field} {was} -> {is}"));
@@ -288,8 +331,7 @@ enum Outcome {
     Refused(String),
     /// The lists can say it, whose workflow numbers its boxes itself.
     ByTheLists,
-    /// What is known to come to others, each with the first box it came to.
-    Stored(BTreeMap<Beside, String>),
+    Stored(Vec<Beside>, played::Ways, played::Dictations),
 }
 
 /// Makes `edit` at box `exit` of layer `id`, or says what went wrong.
@@ -311,17 +353,26 @@ fn made_at(
     };
     settle(&mut next, platform(), None);
     if what_runs(&next, id).1 != Source::Stored {
-        return Err("stored, but the lists' workflow runs".to_string());
+        return Err("NOT RUN: the lists' workflow runs".to_string());
     }
     if note(&next, id).lossless {
         return Ok(Outcome::ByTheLists);
     }
-    let (_, is) = boxes(&next, id);
+    let (after, is) = boxes(&next, id);
+    let stored = layer(&next, id).workflow.clone().expect("a workflow");
+    let stored = Workflow::from_json(&stored).expect("it reads");
+    if stored.exits != after.exits {
+        return Err("NOT RUN: other exits than those stored".to_string());
+    }
+    let left = nobody_comes(&after);
+    if !left.is_empty() {
+        return Err(format!("UNREACHABLE: {left:?}"));
+    }
     let gone: Vec<String> = match told {
         super::Told::RemovedWith { exits, .. } => exits,
         _ => Vec::new(),
     };
-    let mut known = BTreeMap::new();
+    let mut known = Vec::new();
     for one in was.keys().filter(|one| *one != exit) {
         let command = before
             .exits
@@ -329,10 +380,7 @@ fn made_at(
             .any(|exit| exit.id == *one && exit.on == On::Command);
         match is.get(one) {
             Some(now) => {
-                let came = beside(&was[one], now, command);
-                if let Some(came) = came.map_err(|why| format!("{one} {why}"))? {
-                    known.entry(came).or_insert_with(|| one.clone());
-                }
+                known.extend(beside(&was[one], now, command).map_err(|why| format!("{one} {why}"))?)
             }
             None if gone.contains(one) => {}
             None => return Err(format!("{one} went untold")),
@@ -341,7 +389,26 @@ fn made_at(
     if let Some(new) = is.keys().find(|id| !was.contains_key(*id)) {
         return Err(format!("{new} came"));
     }
+    let played = {
+        let changed: BTreeSet<String> = gone.iter().cloned().chain([exit.to_string()]).collect();
+        played::apart(before, &after, &changed).map_err(|why| format!("PLAYED: {why}"))?
+    };
+    let changed: BTreeSet<String> = gone.iter().cloned().chain([exit.to_string()]).collect();
+    let dictations = played::dictations_alike(before, &after, &changed);
+    let dictations = dictations.map_err(|why| format!("DICTATION: {why}"))?;
     let now = is.get(exit);
+    if let Edit::SetTarget {
+        to: Target::Circle(to),
+        ..
+    } = edit
+    {
+        let its = after.exits.iter().find(|one| one.id == exit);
+        let stored = its.ok_or("TARGET: the box went")?.to;
+        let on_the_way = *to == REST && now.is_some_and(|now| now.waits && now.to == REST);
+        if stored != *to && !on_the_way {
+            return Err(format!("TARGET: asked {to}, stored {stored}"));
+        }
+    }
     match edit {
         Edit::SetStepsOfEnd { steps, .. } => {
             let now = now.ok_or("the box went")?;
@@ -363,7 +430,9 @@ fn made_at(
         }
         _ => {}
     }
-    Ok(Outcome::Stored(known))
+    known.sort();
+    known.dedup();
+    Ok(Outcome::Stored(known, played, dictations))
 }
 
 /// What came of the changes gone through.
@@ -372,22 +441,28 @@ struct Tally {
     made: usize,
     by_the_lists: usize,
     refused: BTreeMap<String, usize>,
-    /// How often, and two examples.
-    known: BTreeMap<(String, Beside), (usize, Vec<String>)>,
+    known: BTreeMap<(String, Beside), usize>,
     wrong: Vec<String>,
+    ways: played::Ways,
+    dictations: played::Dictations,
 }
 
 impl Tally {
-    fn note(&mut self, what: &str, at: &str, came: Result<Outcome, String>) {
+    fn played(&mut self, more: played::Ways, dictations: played::Dictations) {
+        self.dictations.to_rest += dictations.to_rest;
+        self.dictations.changed += dictations.changed;
+        self.ways.events += more.events;
+        self.ways.to_rest += more.to_rest;
+        self.ways.begun += more.begun;
+    }
+
+    fn note(&mut self, what: &str, came: Result<Outcome, String>) {
         match came {
-            Ok(Outcome::Stored(beside)) => {
+            Ok(Outcome::Stored(beside, played, dictations)) => {
+                self.played(played, dictations);
                 self.made += 1;
-                for (kind, one) in beside {
-                    let known = self.known.entry((what.to_string(), kind)).or_default();
-                    known.0 += 1;
-                    if known.1.len() < 2 {
-                        known.1.push(format!("{at}: {one}"));
-                    }
+                for one in beside {
+                    *self.known.entry((what.to_string(), one)).or_default() += 1;
                 }
             }
             Ok(Outcome::ByTheLists) => {
@@ -402,16 +477,14 @@ impl Tally {
     }
 
     fn add(&mut self, other: Self) {
+        self.played(other.ways, other.dictations);
         self.made += other.made;
         self.by_the_lists += other.by_the_lists;
         for (what, count) in other.refused {
             *self.refused.entry(what).or_default() += count;
         }
-        for (what, (count, examples)) in other.known {
-            let known = self.known.entry(what).or_default();
-            known.0 += count;
-            known.1.extend(examples);
-            known.1.truncate(2);
+        for (what, count) in other.known {
+            *self.known.entry(what).or_default() += count;
         }
         self.wrong.extend(other.wrong);
     }
@@ -420,12 +493,17 @@ impl Tally {
 /// Goes through `changes` at every box of every workflow, and says how many
 /// were made, refused by which code, and what is known to come to other boxes.
 fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
-    let threads = if layer_file().is_some() { 3 } else { 1 };
+    let threads = 3;
     let mut all = Tally::default();
     let mut entries = 0;
     for (name, settings, id) in all_settings() {
         let its = boxes(&settings, &id);
         entries += its.1.len();
+        assert_eq!(
+            nobody_comes(&its.0),
+            BTreeSet::new(),
+            "{name}, before any change"
+        );
         let drawn = its.0.exits.iter().filter(|one| its.1.contains_key(&one.id));
         let every: Vec<(&Exit, String, Edit)> = drawn
             .flat_map(|exit| {
@@ -442,12 +520,10 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
             let mut tally = Tally::default();
             for (exit, what, edit) in every.iter().skip(thread).step_by(threads) {
                 let came = made_at(&settings, &id, &its, &exit.id, edit);
-                let to = match edit {
-                    Edit::SetTarget { to, .. } => format!(" to {to:?}"),
-                    _ => String::new(),
-                };
-                let at = format!("{name}, {} out of {}{to}", exit.id, exit.from);
-                tally.note(what, &at, came.map_err(|why| format!("{at} {what}: {why}")));
+                tally.note(
+                    what,
+                    came.map_err(|why| format!("{name}, {} {what}: {why}", exit.id)),
+                );
             }
             tally
         };
@@ -466,17 +542,14 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
     let refused: usize = all.refused.values().sum();
     let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     for one in &all.wrong {
-        let kind: String = one
-            .split_once(": ")
-            .map_or("", |(_, rest)| rest)
-            .chars()
-            .take(110)
-            .collect();
-        let words = kind.split(' ').filter(|word| !word.starts_with('x'));
-        *kinds
-            .entry(words.collect::<Vec<_>>().join(" "))
-            .or_default() += 1;
+        let words = one.split(' ').filter(|word| !word.starts_with('x'));
+        let kind = words.collect::<Vec<_>>().join(" ");
+        *kinds.entry(kind.chars().take(230).collect()).or_default() += 1;
     }
+    println!(
+        "played beside each other: {:?}, {:?}",
+        all.ways, all.dictations
+    );
     println!("wrong, by kind: {kinds:#?}");
     println!(
         "{entries} entries: made {}, {} of them the lists', refused {refused}, wrong {}\n\
@@ -487,17 +560,10 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
         all.refused,
         all.known
     );
-    let shown: Vec<String> = all
-        .wrong
-        .iter()
-        .take(25)
-        .map(|one| one.chars().take(600).collect())
-        .collect();
-    assert!(
-        all.wrong.is_empty(),
-        "{} wrong: {shown:#?}",
-        all.wrong.len()
-    );
+    for one in &all.wrong {
+        println!("WRONG {}", one.chars().take(420).collect::<String>());
+    }
+    assert!(all.wrong.is_empty(), "{} wrong", all.wrong.len());
     all
 }
 
@@ -588,5 +654,53 @@ fn one_of_two_boxes_of_an_end_gets_an_end_of_its_own() {
         if with_it.count() > 1 {
             assert_eq!(now.origins.get(&exit.id), Some(&own));
         }
+    }
+}
+
+/// A file made by hand, with a state nothing leads to: one box more, out of a
+/// state of its own. As it is loaded the lists' workflow runs in its place, and
+/// the file stays as it was.
+#[test]
+fn a_file_with_a_state_nothing_leads_to() {
+    for (name, settings, id) in all_settings() {
+        let (made, _) = what_runs(&settings, &id);
+        let end = made.workflow.exits.iter().find(|exit| {
+            exit.on == On::Press && matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)))
+        });
+        let end = end.expect("an end").clone();
+        let steps = [end.steps.clone(), vec![Step::type_text("!")]].concat();
+        let exit = end.id.clone();
+        let mut next = settings.clone();
+        edit_layer(
+            &mut next,
+            &id,
+            &Edit::SetStepsOfEnd { exit, steps },
+            platform(),
+        )
+        .unwrap();
+        settle(&mut next, platform(), None);
+        assert_eq!(what_runs(&next, &id).1, Source::Stored);
+        let values = next.default_values.as_mut().unwrap();
+        let stored = values.workflow.as_mut().unwrap();
+        let exits = stored["exits"].as_array_mut().unwrap();
+        let mut more = exits
+            .iter()
+            .find(|exit| exit["id"] == json!(end.id))
+            .unwrap()
+            .clone();
+        more["id"] = json!("x900");
+        more["from"] = json!(90);
+        more["keys"] = json!("f9");
+        exits.push(more);
+        let by_hand = stored.clone();
+        settle(&mut next, platform(), None);
+        let (runs, source) = what_runs(&next, &id);
+        let kept = layer(&next, &id).workflow == Some(by_hand);
+        let there = runs.workflow.exits.iter().any(|exit| exit.id == "x900");
+        assert_eq!(
+            (source, kept, there),
+            (Source::Lists, true, false),
+            "{name}"
+        );
     }
 }
