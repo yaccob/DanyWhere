@@ -30,8 +30,7 @@ fn template(memory: &MemoryFile, scope: &Scope, template: Template) -> Value {
 
 /// Builds in `scope` what no list can say: its hold time and a key typed at
 /// the end; at every box of it where the factory has several, as on macOS,
-/// since a change is of its box alone and a new end of the lists goes only
-/// where the others do the same.
+/// since a change is of its box alone.
 fn built(memory: &MemoryFile, scope: &Scope, ms: u32) -> Value {
     hold_ms(memory, scope, ms);
     for end in page_of(memory, scope).exits {
