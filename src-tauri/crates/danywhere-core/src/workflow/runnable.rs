@@ -1,26 +1,51 @@
 //! Which boxes of a workflow run, and what the others lack: the one answer for
 //! the run, for the keys registered and for the picture. A box that doesn't
 //! run counts as not there; the others go on running.
+//!
+//! It is asked of every arrival: a state with the keys down in it and what is
+//! recorded. An arrival is good where
+//! - a way over good arrivals leads to rest, with nothing recorded there and
+//!   no key surely down; and
+//! - whichever key that is down goes up, the arrival after it is good: the one
+//!   its box leads to, else the same state without that key. A press can be
+//!   left undone, a release can't.
+//!
+//! A box runs where the arrival it leads to is good and its steps have the
+//! recording they need. Found by taking every arrival for good and striking
+//! the others until nothing changes.
+//!
+//! A key counts as surely down at rest where it came there down without a
+//! state that has no box for its release: from such a one on it may be up, as
+//! that of a start that isn't held ([`super::down`]). A box that does nothing
+//! and stays in its state is no way. Only boxes are ways: that Escape drops
+//! any recording is no box, unless it is drawn.
+
+use std::collections::hash_map::Entry;
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use serde::Serialize;
 use specta::Type;
 
+use super::down::{named, Down, Held};
 use super::evaluator::Place;
-use super::model::{Action, Exit, Workflow};
+use super::keys::Keys;
+use super::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
+use super::rules::{rules, KeyIs, Now, Recording};
+use super::walk::WaitedFor;
 
-/// What a workflow's boxes come to, worked out once.
-#[derive(Debug, Clone, Default)]
-pub struct Runnable {
-    not_running: Vec<NotRunning>,
-}
+/// At most this many keys down at once, and this many arrivals: a person has
+/// ten fingers, and a workflow a page made is far smaller. A way past them
+/// counts as good.
+const MOST_HELD: usize = 6;
+const MOST_ARRIVALS: usize = 50_000;
 
 /// A box that doesn't run in one place of the picture.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct NotRunning {
     /// The box, by its exit's id.
     pub id: String,
-    /// The circle it leaves, and the keys surely down there, as the picture
-    /// names them (`WorkflowState::held`).
+    /// The circle it leaves, and the keys down there, as the picture names
+    /// them (`WorkflowState::held`).
     pub state: u32,
     pub down: Vec<String>,
     /// What is missing for it to run, the nearest to it.
@@ -31,7 +56,8 @@ pub struct NotRunning {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Lacks {
-    /// `keys` would still be down in `state`, which is rest.
+    /// The release of `keys` in `state`: one of them may go up there and
+    /// nothing leads on, or, where that is rest, they would still be down.
     Release { keys: Vec<String>, state: u32 },
     /// A recording runs in `state` that no way from there ends.
     EndOfRecording { state: u32 },
@@ -43,15 +69,162 @@ pub enum Lacks {
     NeverHappens,
 }
 
-impl Runnable {
-    /// The boxes of `workflow`, as it is drawn.
-    pub fn of(_workflow: &Workflow) -> Self {
-        Self::default()
+/// What a workflow's boxes come to, worked out once.
+#[derive(Debug, Clone, Default)]
+pub struct Runnable {
+    keys: Vec<Keys>,
+    /// The place of each exit, by its id.
+    exits: HashMap<String, usize>,
+    states: HashMap<u32, State>,
+    not_running: Vec<NotRunning>,
+}
+
+#[derive(Debug, Clone, Default)]
+struct State {
+    /// The keys whose release or hold time is waited for there or further on,
+    /// by their places in [`Runnable::keys`].
+    awaited: BTreeSet<usize>,
+    /// Those it has a box for the release of.
+    released: BTreeSet<usize>,
+    arrivals: Vec<Known>,
+}
+
+impl State {
+    /// Whether the exit `at` runs in one of the arrivals that `are` asked for;
+    /// `None` where its event can happen in none.
+    fn answers(&self, at: usize, are: impl Fn(&&Known) -> bool) -> Option<bool> {
+        let exits = self.arrivals.iter().filter(are).flat_map(|known| &known.exits);
+        let runs = exits.filter(|(exit, _)| *exit == at).map(|(_, runs)| *runs);
+        runs.reduce(|a, b| a || b)
     }
 
-    /// Whether `exit`, one out of the state of `place`, runs there.
-    pub fn runs(&self, _place: &Place, _exit: &Exit) -> bool {
-        true
+    /// Those of `down` the state has a box for the release of.
+    fn drawn(&self, down: &BTreeSet<(usize, bool)>) -> BTreeSet<usize> {
+        let keys = down.iter().map(|(key, _)| *key);
+        keys.filter(|key| self.released.contains(key)).collect()
+    }
+}
+
+/// An arrival as [`Runnable::runs`] looks it up.
+#[derive(Debug, Clone)]
+struct Known {
+    /// The keys down, each with whether its hold time passed.
+    down: BTreeSet<(usize, bool)>,
+    /// The exits whose event can happen, each with whether it runs.
+    exits: Vec<(usize, bool)>,
+}
+
+/// A state with the keys down in it that still matter, and what is recorded.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct Arrival {
+    state: u32,
+    recording: Recording,
+    held: Held,
+    /// Those of `held` whose hold time passed.
+    passed: BTreeSet<usize>,
+    /// Those of `held` that came through a state without a box for their
+    /// release.
+    loose: BTreeSet<usize>,
+}
+
+/// Where an exit leads from an arrival.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Leads {
+    Rest,
+    To(usize),
+    /// Nowhere, for want of this.
+    Lacks(Lacks),
+    /// Further than is followed.
+    Further,
+}
+
+/// A key that goes up.
+#[derive(Debug, Clone)]
+struct Up {
+    key: usize,
+    /// The exit for it there.
+    by: Option<usize>,
+    /// The same arrival without it.
+    without: usize,
+}
+
+/// The ways out of an arrival.
+#[derive(Debug, Clone, Default)]
+struct Ways {
+    exits: Vec<(usize, Leads)>,
+    ups: Vec<Up>,
+}
+
+impl Runnable {
+    /// The boxes of `workflow`, as it is drawn.
+    pub fn of(workflow: &Workflow) -> Self {
+        let boxes = Boxes::of(workflow);
+        let arrivals = Arrivals::of(&boxes);
+        let good = arrivals.good();
+        let mut states: HashMap<u32, State> = HashMap::new();
+        // Those the picture shows, and those that come of a release that
+        // doesn't run.
+        let shown = arrivals.reached(|_, _| true).into_iter();
+        let come_to = arrivals.reached(|from, at| arrivals.runs(from, at, &good));
+        let asked: BTreeSet<usize> = shown.chain(come_to).collect();
+        for at in asked {
+            let (arrival, ways) = (&arrivals.all[at], &arrivals.ways[at]);
+            let held = arrival.held.keys();
+            let exits = ways.exits.iter();
+            let known = Known {
+                down: held
+                    .map(|key| (*key, arrival.passed.contains(key)))
+                    .collect(),
+                exits: exits.map(|(at, to)| (*at, runs(to, &good))).collect(),
+            };
+            let released = boxes.released.get(&arrival.state).cloned();
+            let state = states.entry(arrival.state).or_insert_with(|| State {
+                awaited: boxes.awaited[&arrival.state].clone(),
+                released: released.unwrap_or_default(),
+                arrivals: Vec::new(),
+            });
+            state.arrivals.push(known);
+        }
+        let exits = workflow.exits.iter().enumerate();
+        Self {
+            exits: exits.map(|(at, exit)| (exit.id.clone(), at)).collect(),
+            not_running: arrivals.not_running(&boxes, &good),
+            states,
+            keys: boxes.down.keys,
+        }
+    }
+
+    /// Whether `exit`, one out of the state of `place`, runs there. A place no
+    /// way of the workflow leads to (a key more is down, the profile changed) is
+    /// asked for by the keys the state has a box for the release of; where that
+    /// is none either, the box runs, so that no dictation loses one.
+    pub fn runs(&self, place: &Place, exit: &Exit) -> bool {
+        let (Some(at), Some(state)) = (self.exits.get(&exit.id), self.states.get(&place.state))
+        else {
+            return true;
+        };
+        let down = place.down.iter().filter(|down| !down.other);
+        let down: BTreeSet<(usize, bool)> = down
+            .filter_map(|down| {
+                let keys = Keys::of(&down.keys)?;
+                let key = self.keys.iter().position(|known| known.same_key(&keys))?;
+                state.awaited.contains(&key).then_some((key, down.held))
+            })
+            .collect();
+        let drawn = state.drawn(&down);
+        let by_all = |known: &&Known| known.down == down;
+        let by_the_drawn = |known: &&Known| state.drawn(&known.down) == drawn;
+        let found = state.answers(*at, by_all);
+        let found = found.or_else(|| state.answers(*at, by_the_drawn));
+        found.unwrap_or(true)
+    }
+
+    /// Whether `exit` runs in some place of its state: not where it lacks
+    /// something in every one. One whose event never happens lacks nothing.
+    pub fn runs_somewhere(&self, exit: &Exit) -> bool {
+        let state = self.states.get(&exit.from).zip(self.exits.get(&exit.id));
+        let found = state.and_then(|(state, at)| state.answers(*at, |_| true));
+        found.unwrap_or(true)
     }
 
     /// Every box that doesn't run, once for each place of the picture it
@@ -59,4 +232,441 @@ impl Runnable {
     pub fn not_running(&self) -> &[NotRunning] {
         &self.not_running
     }
+
+    #[cfg(test)]
+    fn arrivals(&self) -> usize {
+        let states = self.states.values();
+        states.map(|state| state.arrivals.len()).sum()
+    }
 }
+
+/// Whether an exit that leads there runs.
+fn runs(leads: &Leads, good: &[bool]) -> bool {
+    match leads {
+        Leads::Rest | Leads::Further => true,
+        Leads::To(to) => good[*to],
+        Leads::Lacks(_) => false,
+    }
+}
+
+/// A workflow made ready to be followed.
+struct Boxes<'w> {
+    exits: &'w [Exit],
+    down: Down,
+    /// The key each exit names, by its place in [`Down::keys`].
+    key_of: Vec<Option<usize>>,
+    /// The exits of each state, but those that say that it ignores the key.
+    out: HashMap<u32, Vec<usize>>,
+    /// The keys a state has a box for the release of.
+    released: HashMap<u32, BTreeSet<usize>>,
+    awaited: HashMap<u32, BTreeSet<usize>>,
+}
+
+impl<'w> Boxes<'w> {
+    fn of(workflow: &'w Workflow) -> Self {
+        let down = Down::of(workflow);
+        let waited_for = WaitedFor::until_rest(workflow);
+        let exits = workflow.exits.iter();
+        let key_of: Vec<Option<usize>> = exits.map(|exit| down.key(named(exit)?)).collect();
+        let mut out: HashMap<u32, Vec<usize>> = HashMap::from([(REST, Vec::new())]);
+        let mut released: HashMap<u32, BTreeSet<usize>> = HashMap::new();
+        for (at, exit) in workflow.exits.iter().enumerate() {
+            out.entry(exit.to).or_default();
+            let here = out.entry(exit.from).or_default();
+            if !(exit.on == On::Press && rules().ignores(exit)) {
+                here.push(at);
+            }
+            if exit.on == On::Release {
+                released.entry(exit.from).or_default().extend(key_of[at]);
+            }
+        }
+        let awaited = |state: &u32| {
+            let keys = down.keys.iter().enumerate();
+            let awaited = keys.filter(|(_, key)| waited_for.is_key(*state, key));
+            (*state, awaited.map(|(at, _)| at).collect())
+        };
+        let awaited = out.keys().map(awaited).collect();
+        Self {
+            exits: &workflow.exits,
+            down,
+            key_of,
+            out,
+            released,
+            awaited,
+        }
+    }
+
+    fn has_release(&self, state: u32, key: usize) -> bool {
+        let released = self.released.get(&state);
+        released.is_some_and(|released| released.contains(&key))
+    }
+
+    /// Where the exit `at` leads from `from`: to rest, to another arrival, or
+    /// nowhere; `None` where its event can't happen.
+    fn after(&self, from: &Arrival, at: usize) -> Option<Result<Option<Arrival>, Lacks>> {
+        let (exit, key) = (&self.exits[at], self.key_of[at]);
+        let is_down = key.is_some_and(|key| from.held.contains_key(&key));
+        let mut all_up = false;
+        let can = match &exit.on {
+            On::Press if exit.keys.as_deref().map(str::trim) == Some(OTHER_KEY) => true,
+            On::Press => key.is_some() && !is_down,
+            On::Release => is_down,
+            On::Time => is_down && key.is_some_and(|key| !from.passed.contains(&key)),
+            On::Command => true,
+            On::Unknown(name) => {
+                let every_key = rules().happens(name, from.recording)?;
+                all_up = every_key == Some(KeyIs::Up);
+                true
+            }
+        };
+        if !can {
+            return None;
+        }
+        let mut held = self.down.moved(&from.held, exit)?;
+        if all_up {
+            held.clear();
+        }
+        let (mut passed, mut loose) = (from.passed.clone(), from.loose.clone());
+        if let (On::Press | On::Time, Some(key)) = (&exit.on, key) {
+            loose.remove(&key);
+            passed.remove(&key);
+            passed.extend((exit.on == On::Time).then_some(key));
+        }
+        let recording = match recorded_after(&exit.steps, from) {
+            Ok(recording) => recording,
+            Err(lacks) => return Some(Err(lacks)),
+        };
+        let state = exit.to;
+        if state != REST {
+            held.retain(|key, _| self.awaited[&state].contains(key));
+            let keys = held.keys().copied();
+            loose.extend(keys.filter(|key| !self.has_release(state, *key)));
+            loose.retain(|key| held.contains_key(key));
+            passed.retain(|key| held.contains_key(key));
+            return Some(Ok(Some(Arrival {
+                state,
+                recording,
+                held,
+                passed,
+                loose,
+            })));
+        }
+        if recording != Recording::None {
+            return Some(Err(Lacks::EndOfRecording { state: from.state }));
+        }
+        held.retain(|key, _| !loose.contains(key) && !rules().at_rest(KeyIs::Down));
+        if held.is_empty() {
+            return Some(Ok(None));
+        }
+        let keys = held.into_values().map(|pressed| pressed.name).collect();
+        Some(Err(Lacks::Release { keys, state: REST }))
+    }
+
+    /// The keys down in `arrival` as the picture names them.
+    fn drawn_down(&self, arrival: &Arrival) -> Vec<String> {
+        let held = arrival.held.iter();
+        let drawn = held.filter(|(key, _)| self.has_release(arrival.state, **key));
+        let mut names: Vec<String> = drawn.map(|(_, pressed)| pressed.name.clone()).collect();
+        names.sort();
+        names
+    }
+}
+
+/// What is recorded once `steps` were taken in `from`, or what the first of
+/// them lacks that can't take what is recorded. A step that lacks something
+/// else changes nothing, and the checks say so.
+fn recorded_after(steps: &[Step], from: &Arrival) -> Result<Recording, Lacks> {
+    let mut now = Now::with(from.recording);
+    for step in steps {
+        let with = |recording: Recording| rules().step(&step.action, &Now { recording, ..now });
+        if let Some(after) = with(now.recording) {
+            now = after;
+        } else if now.recording != Recording::None && with(Recording::None).is_some() {
+            return Err(Lacks::EndOfRecording { state: from.state });
+        } else if [Recording::Secret, Recording::Text, Recording::Instruction]
+            .into_iter()
+            .any(|recording| with(recording).is_some())
+        {
+            let action = step.action.clone();
+            return Err(Lacks::Recording { action });
+        }
+    }
+    Ok(now.recording)
+}
+
+/// Every arrival from rest, by each exit whose event can happen and each key
+/// that can go up, whether an exit is there for it or not: that one may turn
+/// out not to run.
+struct Arrivals {
+    all: Vec<Arrival>,
+    ways: Vec<Ways>,
+}
+
+impl Arrivals {
+    fn of(boxes: &Boxes) -> Self {
+        let rest = Arrival {
+            state: REST,
+            recording: Recording::None,
+            held: Held::new(),
+            passed: BTreeSet::new(),
+            loose: BTreeSet::new(),
+        };
+        let mut index = HashMap::from([(rest.clone(), 0)]);
+        let mut all = vec![rest];
+        let mut ways: Vec<Ways> = Vec::new();
+        while let Some(from) = all.get(ways.len()).cloned() {
+            let mut add = |arrival: Arrival| {
+                let next = all.len();
+                match index.entry(arrival) {
+                    Entry::Occupied(known) => Some(*known.get()),
+                    Entry::Vacant(_) if next >= MOST_ARRIVALS => None,
+                    Entry::Vacant(new) => {
+                        all.push(new.key().clone());
+                        new.insert(next);
+                        Some(next)
+                    }
+                }
+            };
+            let mut out = Ways::default();
+            for &at in &boxes.out[&from.state] {
+                let leads = match boxes.after(&from, at) {
+                    None => continue,
+                    Some(Err(lacks)) => Leads::Lacks(lacks),
+                    Some(Ok(None)) => Leads::Rest,
+                    Some(Ok(Some(to))) if to.held.len() > MOST_HELD => Leads::Further,
+                    Some(Ok(Some(to))) => add(to).map_or(Leads::Further, Leads::To),
+                };
+                out.exits.push((at, leads));
+            }
+            for &key in from.held.keys() {
+                let mut without = from.clone();
+                without.held.remove(&key);
+                without.passed.remove(&key);
+                without.loose.remove(&key);
+                let by = |at: &&usize| {
+                    boxes.exits[**at].on == On::Release && boxes.key_of[**at] == Some(key)
+                };
+                let by = boxes.out[&from.state].iter().find(by).copied();
+                if let Some(without) = add(without) {
+                    out.ups.push(Up { key, by, without });
+                }
+            }
+            ways.push(out);
+        }
+        Self { all, ways }
+    }
+
+    /// Whether the exit `at` runs from `from`.
+    fn runs(&self, from: usize, at: usize, good: &[bool]) -> bool {
+        let mut exits = self.ways[from].exits.iter();
+        exits.any(|(exit, leads)| *exit == at && runs(leads, good))
+    }
+
+    /// Whether the arrival after `up` is good.
+    fn goes_on(&self, from: usize, up: &Up, good: &[bool]) -> bool {
+        up.by.is_some_and(|by| self.runs(from, by, good)) || good[up.without]
+    }
+
+    /// Which arrivals are good. The run knows one recording for each state
+    /// (`evaluator`): where good arrivals differ in it, those of the box that
+    /// comes first in the file stay good.
+    fn good(&self) -> Vec<bool> {
+        let mut into: Vec<Vec<usize>> = vec![Vec::new(); self.all.len()];
+        for (from, ways) in self.ways.iter().enumerate() {
+            for (_, leads) in &ways.exits {
+                if let Leads::To(to) = leads {
+                    into[*to].push(from);
+                }
+            }
+            for up in &ways.ups {
+                into[up.without].push(from);
+            }
+        }
+        let mut allowed = vec![true; self.all.len()];
+        loop {
+            let good = self.good_of(&into, allowed.clone());
+            let reached = self.reached(|from, at| self.runs(from, at, &good));
+            // The first box into each state, with what it brings along.
+            let mut first: HashMap<u32, (usize, Recording)> = HashMap::new();
+            for &from in &reached {
+                for (exit, leads) in &self.ways[from].exits {
+                    let Leads::To(to) = leads else { continue };
+                    if good[*to] {
+                        let (state, by) = (self.all[*to].state, (*exit, self.all[*to].recording));
+                        let known = first.entry(state).or_insert(by);
+                        if by.0 < known.0 {
+                            *known = by;
+                        }
+                    }
+                }
+            }
+            let differs = |at: &usize| {
+                let arrival = &self.all[*at];
+                let first = first.get(&arrival.state);
+                first.is_some_and(|(_, recording)| *recording != arrival.recording)
+            };
+            // The nearest to rest alone: further on they may differ by it.
+            let Some(nearest) = reached.iter().copied().find(differs) else {
+                return good;
+            };
+            let state = self.all[nearest].state;
+            for at in reached.into_iter().filter(differs) {
+                allowed[at] &= self.all[at].state != state;
+            }
+        }
+    }
+
+    /// Those of `good` that stay so.
+    fn good_of(&self, into: &[Vec<usize>], mut good: Vec<bool>) -> Vec<bool> {
+        loop {
+            // Backwards from rest.
+            let mut leads_to_rest = vec![false; self.all.len()];
+            leads_to_rest[0] = true;
+            let mut open: Vec<usize> = vec![0];
+            for (at, ways) in self.ways.iter().enumerate() {
+                let mut exits = ways.exits.iter();
+                let there = exits.any(|(_, to)| matches!(to, Leads::Rest | Leads::Further));
+                if at != 0 && good[at] && there {
+                    leads_to_rest[at] = true;
+                    open.push(at);
+                }
+            }
+            while let Some(at) = open.pop() {
+                for &from in &into[at] {
+                    if good[from] && !leads_to_rest[from] {
+                        leads_to_rest[from] = true;
+                        open.push(from);
+                    }
+                }
+            }
+            let stays = |at: usize| {
+                let mut ups = self.ways[at].ups.iter();
+                leads_to_rest[at] && ups.all(|up| self.goes_on(at, up, &good))
+            };
+            let next: Vec<bool> = (0..good.len()).map(stays).collect();
+            if next == good {
+                return good;
+            }
+            good = next;
+        }
+    }
+
+    /// The arrivals come to from rest by the exits `takes` names, in their
+    /// order; a key goes up without an exit where none of those is for it.
+    fn reached(&self, takes: impl Fn(usize, usize) -> bool) -> Vec<usize> {
+        let mut found = vec![0];
+        let mut known = HashSet::from([0]);
+        let mut next = 0;
+        while let Some(&from) = found.get(next) {
+            next += 1;
+            let exits = self.ways[from].exits.iter();
+            let by_exits = exits.filter_map(|(at, leads)| match leads {
+                Leads::To(to) if takes(from, *at) => Some(*to),
+                _ => None,
+            });
+            let ups = self.ways[from].ups.iter();
+            let without = ups.filter(|up| !up.by.is_some_and(|by| takes(from, by)));
+            let to = by_exits.chain(without.map(|up| up.without));
+            found.extend(to.filter(|to| known.insert(*to)));
+        }
+        found
+    }
+
+    /// Every box that doesn't run, once for each place of the picture: that
+    /// shows every way drawn, those that don't run too.
+    fn not_running(&self, boxes: &Boxes, good: &[bool]) -> Vec<NotRunning> {
+        let drawn = self.reached(|_, _| true);
+        let mut happens: HashSet<usize> = HashSet::new();
+        for &at in &drawn {
+            happens.extend(self.ways[at].exits.iter().map(|(exit, _)| *exit));
+        }
+        let mut known: HashSet<(usize, u32, Vec<String>)> = HashSet::new();
+        let mut found = Vec::new();
+        for &at in &drawn {
+            let state = self.all[at].state;
+            let down = boxes.drawn_down(&self.all[at]);
+            let mut say = |exit: usize, lacks: Vec<Lacks>| {
+                if known.insert((exit, state, down.clone())) {
+                    found.push(NotRunning {
+                        id: boxes.exits[exit].id.clone(),
+                        state,
+                        down: down.clone(),
+                        lacks,
+                    });
+                }
+            };
+            for (exit, leads) in &self.ways[at].exits {
+                match leads {
+                    Leads::Lacks(lacks) => say(*exit, vec![lacks.clone()]),
+                    Leads::To(to) if !good[*to] => say(*exit, self.lacking(*to, good)),
+                    _ => {}
+                }
+            }
+            for &exit in &boxes.out[&state] {
+                if !happens.contains(&exit) {
+                    say(exit, vec![Lacks::NeverHappens]);
+                }
+            }
+        }
+        found
+    }
+
+    /// What the arrival `at`, which isn't good, lacks: what the nearest ones
+    /// from there on do.
+    fn lacking(&self, at: usize, good: &[bool]) -> Vec<Lacks> {
+        let nothing_ends = |at: usize| {
+            let Arrival {
+                state, recording, ..
+            } = self.all[at];
+            match recording {
+                Recording::None => Lacks::WayToRest { state },
+                _ => Lacks::EndOfRecording { state },
+            }
+        };
+        let mut known = HashSet::from([at]);
+        let mut level = VecDeque::from([at]);
+        while !level.is_empty() {
+            let mut found: Vec<Lacks> = Vec::new();
+            let mut next = VecDeque::new();
+            for from in level {
+                let ways = &self.ways[from];
+                let leads_on = |(_, leads): &&(usize, Leads)| *leads != Leads::To(from);
+                let exits: Vec<_> = ways.exits.iter().filter(leads_on).collect();
+                if exits.is_empty() {
+                    found.push(nothing_ends(from));
+                }
+                let one_runs = exits.iter().any(|(_, leads)| runs(leads, good));
+                for (_, leads) in exits {
+                    match leads {
+                        Leads::Lacks(lacks) if !one_runs => found.push(lacks.clone()),
+                        Leads::To(to) if known.insert(*to) && !good[*to] => next.push_back(*to),
+                        _ => {}
+                    }
+                }
+                let ups = ways.ups.iter().filter(|_| one_runs);
+                let missing = ups.filter(|up| up.by.is_none() && !good[up.without]);
+                let keys: Vec<String> = missing
+                    .map(|up| self.all[from].held[&up.key].name.clone())
+                    .collect();
+                if !keys.is_empty() {
+                    let state = self.all[from].state;
+                    found.push(Lacks::Release { keys, state });
+                }
+            }
+            let mut once: Vec<Lacks> = Vec::new();
+            for lacks in found {
+                if !once.contains(&lacks) {
+                    once.push(lacks);
+                }
+            }
+            if !once.is_empty() {
+                return once;
+            }
+            level = next;
+        }
+        vec![nothing_ends(at)]
+    }
+}
+
+#[cfg(test)]
+mod tests;
