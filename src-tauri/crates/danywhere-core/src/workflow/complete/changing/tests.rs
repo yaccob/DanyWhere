@@ -516,7 +516,9 @@ fn only_with_the_end_s_key_down() -> Edit {
 fn others_changed(was: &Workflow, now: &Workflow, changed: &[&str]) -> Vec<String> {
     let of_others = |workflow: &Workflow| -> BTreeMap<String, u32> {
         let mut others = workflow.clone();
-        others.exits.retain(|exit| !changed.contains(&exit.id.as_str()));
+        others
+            .exits
+            .retain(|exit| !changed.contains(&exit.id.as_str()));
         crate::workflow::edit::prune(&mut others);
         let exits = others.exits.into_iter();
         exits.map(|exit| (exit.id, exit.to)).collect()
@@ -587,12 +589,14 @@ fn a_box_that_can_t_come_takes_no_waiting_state_from_the_others() {
     let old = switched_on(|| whole(&factory(Macos)));
     assert!(!made(&old).is_empty());
     match switched_on(|| made_to(&old, &only_with_the_end_s_key_down(), Macos)) {
-        Err(refused) => assert!(
-            refused.code.contains("release-without-press"),
-            "{refused}"
-        ),
+        Err(refused) => assert!(refused.code.contains("release-without-press"), "{refused}"),
         Ok(edited) => {
-            let new: Vec<&str> = edited.workflow.exits.iter().map(|exit| exit.id.as_str()).collect();
+            let new: Vec<&str> = edited
+                .workflow
+                .exits
+                .iter()
+                .map(|exit| exit.id.as_str())
+                .collect();
             let new: Vec<&str> = new.into_iter().filter(|id| id.starts_with('w')).collect();
             let others = others_changed(&old, &edited.workflow, &new);
             panic!("stored, and at other boxes: {others:?}");
@@ -608,13 +612,22 @@ fn a_box_taken_away_gives_no_other_box_a_waiting_state() {
     let old = switched_on(|| whole(&changed.unwrap().workflow));
     assert!(made(&old).is_empty(), "one that can't be completed");
     let press = found(&old, REST, On::Press, FREE);
-    let gone: Vec<String> = old.exits_from(press.to).map(|exit| exit.id.clone()).collect();
+    let gone: Vec<String> = old
+        .exits_from(press.to)
+        .map(|exit| exit.id.clone())
+        .collect();
     let mut gone: Vec<&str> = gone.iter().map(String::as_str).collect();
     gone.push(&press.id);
     let exit = press.id.clone();
     let edited = switched_on(|| made_to(&old, &Edit::RemoveExit { exit }, Macos)).unwrap();
-    assert_eq!(others_changed(&old, &edited.workflow, &gone), Vec::<String>::new());
+    assert_eq!(
+        others_changed(&old, &edited.workflow, &gone),
+        Vec::<String>::new()
+    );
     // Nor does the next change of another box.
     let next = switched_on(|| made_to(&edited.workflow, &Edit::SetHoldMs { ms: 450 }, Macos));
-    assert_eq!(others_changed(&edited.workflow, &next.unwrap().workflow, &[]), Vec::<String>::new());
+    assert_eq!(
+        others_changed(&edited.workflow, &next.unwrap().workflow, &[]),
+        Vec::<String>::new()
+    );
 }

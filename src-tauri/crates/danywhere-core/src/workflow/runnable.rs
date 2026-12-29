@@ -93,7 +93,11 @@ impl State {
     /// Whether the exit `at` runs in one of the arrivals that `are` asked for;
     /// `None` where its event can happen in none.
     fn answers(&self, at: usize, are: impl Fn(&&Known) -> bool) -> Option<bool> {
-        let exits = self.arrivals.iter().filter(are).flat_map(|known| &known.exits);
+        let exits = self
+            .arrivals
+            .iter()
+            .filter(are)
+            .flat_map(|known| &known.exits);
         let runs = exits.filter(|(exit, _)| *exit == at).map(|(_, runs)| *runs);
         runs.reduce(|a, b| a || b)
     }
