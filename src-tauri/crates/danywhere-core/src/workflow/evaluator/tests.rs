@@ -3,6 +3,8 @@
 
 use serde_json::Value;
 
+mod already_up;
+
 use super::super::diagram::main_key;
 use super::super::tests::{ending, exit};
 use super::*;
