@@ -286,7 +286,7 @@ describe("a half of a tap alone", () => {
     await pick(list("Event"), "let go");
     await press(button("Remove Box"));
     await settle();
-    expect(ways().at(-1)).toBe(`5 press space 6 ${ENDS}`);
+    expect(ways().slice(-1)[0]).toBe(`5 press space 6 ${ENDS}`);
     await show(PLAN);
     await openBox("release Space", 1);
     await press(button("Remove Key"));
