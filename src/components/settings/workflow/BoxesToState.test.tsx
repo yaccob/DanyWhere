@@ -76,7 +76,15 @@ const show = async (stays: string[]) => {
   mockCommand("getWorkflowEditing", async () => editingOf(PLAN));
   mockCommand("checkWorkflowEdit", async () => null);
   mockCommand("foreseeWorkflowEdit", async () =>
-    ok({ told: { kind: "changed" as const }, stays, without_end: [] }),
+    ok({
+      told: { kind: "changed" as const },
+      stays,
+      stays_to: [],
+      without_end: [],
+      shared: [],
+      handing_on: 0,
+      pressed_at: 0,
+    }),
   );
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),
