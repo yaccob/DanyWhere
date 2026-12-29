@@ -32,7 +32,14 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
-import { goesWith, NEW, NOTHING_CHOSEN, type StateExit } from "./stateExit";
+import {
+  goesWith,
+  leadingTo,
+  NEW,
+  NOTHING_CHOSEN,
+  targetsOf,
+  type StateExit,
+} from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
@@ -144,19 +151,30 @@ export const BoxField: React.FC<
     NOTHING_CHOSEN,
     (form) => hasBegun(form, NOTHING_CHOSEN),
   );
+  /** The last box as it is, to lead elsewhere. */
+  const asItIs = () => ({
+    exits,
+    does: effect(stepsOf(exits[0]), editing.defaults.earlier_dictations),
+  });
   const lead = async (circle: number) => {
     setLeading(NOTHING_CHOSEN);
-    const edit = several(
-      exits.map((exit) => ({
-        op: "set_target",
-        exit: exit.id,
-        to: { circle },
-      })),
-    );
-    // What only this key leads to goes then: that is said first.
+    const form = { ...NOTHING_CHOSEN, to: String(circle) };
+    const edit = leadingTo(editing, form, asItIs());
+    if (!edit) return;
+    // What only this key leads to goes then: that is said first. Where it can't
+    // lead there the program says why.
     const went = goesWith(editing, edit);
-    if (exits[0]?.on === "release" && went.circles.length + went.exits.length) {
-      setLeading({ ...NOTHING_CHOSEN, to: String(circle) });
+    if (
+      last.on === "release" &&
+      went.circles.length + went.exits.length > 0 &&
+      targetsOf(
+        editing,
+        exits.map(({ from }) => from),
+        form,
+        { changed: asItIs() },
+      ).includes(form.to)
+    ) {
+      setLeading(form);
       onPicking(false);
       return;
     }
@@ -343,10 +361,7 @@ export const BoxField: React.FC<
           />
           {asks && (
             <WhereItLeads
-              changed={{
-                exits,
-                does: effect(stepsOf(last), stepsAround.earlier),
-              }}
+              changed={asItIs()}
               asks="new"
               form={leading}
               put={(part) => setLeading((now) => ({ ...now, ...part }))}

@@ -690,6 +690,27 @@ export const changingOf = (
   ]);
 };
 
+/** The change that has a box lead where `form.to` says and leaves all else as
+ * it is; null while it says nothing. */
+export const leadingTo = (
+  editing: WorkflowEditing,
+  form: StateExit,
+  changed: Changed,
+): WorkflowEdit | null => {
+  if (!form.to) return null;
+  const from = changed.exits.map((exit) => exit.from);
+  return several([
+    ...changed.exits.map(({ id }) => ({
+      op: "set_target" as const,
+      exit: id,
+      to: target(form.to),
+    })),
+    ...(form.to === NEW
+      ? newState(filled(editing, from, form, { changed }), form.name)
+      : []),
+  ]);
+};
+
 /** What only a command from outside leads to once `edit` is made, so that it
  * leaves the picture; `went`: what goes for good. */
 export const unseenWith = (
