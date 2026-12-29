@@ -5,7 +5,8 @@
 //!
 //! No rule stands here. [`KeysNow::at`] asks the evaluator of each key the
 //! workflow names what its press would do in this very place
-//! ([`Evaluator::pressed_exit`]), so a state that only waits for releases and
+//! ([`Evaluator::pressed_exit`]), so the key of a box that doesn't run there
+//! stays with the app in front, and a state that only waits for releases and
 //! a key pressed with a modifier that is still down come out as the run takes
 //! them, and so does a key that leaves a secret recording as any other key and
 //! begins one where that leads. While a start waits for the last dictation
