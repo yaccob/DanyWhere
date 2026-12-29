@@ -3476,6 +3476,14 @@
         "ask": "Denne ændring erstatter en arbejdsgang, du selv har ændret, og dine ændringer i den går tabt. Det gælder:",
         "yes": "Erstat"
       },
+      "changesBoxes": {
+        "title": "Vil du også ændre bokse i din arbejdsgang?",
+        "ask": "Det ændrer også bokse i en arbejdsgang, du selv har ændret:",
+        "changed": "ændret: {{boxes}}",
+        "added": "nye: {{boxes}}",
+        "gone": "fjernet: {{boxes}}",
+        "yes": "Ændr"
+      },
       "stays": {
         "title": "Skift det i arbejdsgangen",
         "detail": "Denne ændring passer ikke ind i en arbejdsgang, du selv har ændret, så intet er ændret. Skift det dér, i den boks, det handler om. Det gælder: {{layers}}.",

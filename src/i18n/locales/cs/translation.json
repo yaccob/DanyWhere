@@ -3476,6 +3476,14 @@
         "ask": "Tato změna nahradí pracovní postup, který jste sami upravili, a vaše úpravy se ztratí. Týká se:",
         "yes": "Nahradit"
       },
+      "changesBoxes": {
+        "title": "Změnit i pole ve vašem pracovním postupu?",
+        "ask": "Tím se změní i pole v pracovním postupu, který jste sami změnili:",
+        "changed": "změněná: {{boxes}}",
+        "added": "nová: {{boxes}}",
+        "gone": "odebraná: {{boxes}}",
+        "yes": "Změnit"
+      },
       "stays": {
         "title": "Změňte to v pracovním postupu",
         "detail": "Tato změna se nehodí do pracovního postupu, který jste sami upravili, a proto se nic nezměnilo. Změňte to tam, v poli, kterého se to týká. Týká se: {{layers}}.",

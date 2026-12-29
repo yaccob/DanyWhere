@@ -3476,6 +3476,14 @@
         "ask": "Ta sprememba zamenja potek dela, ki ste ga spremenili sami, in vaše spremembe v njem se izgubijo. Zadeva:",
         "yes": "Zamenjaj"
       },
+      "changesBoxes": {
+        "title": "Želite spremeniti tudi okvirje v svojem poteku dela?",
+        "ask": "To spremeni tudi okvirje v poteku dela, ki ste ga spremenili sami:",
+        "changed": "spremenjeno: {{boxes}}",
+        "added": "novo: {{boxes}}",
+        "gone": "odstranjeno: {{boxes}}",
+        "yes": "Spremeni"
+      },
       "stays": {
         "title": "Spremenite to v poteku dela",
         "detail": "Ta sprememba ne ustreza poteku dela, ki ste ga spremenili sami, zato ni bilo nič spremenjeno. Spremenite to tam, v okviru, za katerega gre. Zadeva: {{layers}}.",

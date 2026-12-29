@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { FollowsNow } from "@/bindings";
+import type { FollowsNow, OtherBoxes } from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { storeLayerName } from "@/components/settings/end-keys/keyRefLabel";
@@ -12,6 +12,7 @@ import { useWorkflowGuard } from "@/stores/workflowGuardStore";
 const FOLLOWS = "settings.workflow.followsNow";
 const REPLACES = "settings.workflow.replaces";
 const KEYS = "settings.workflow.onlyThisKey.inProfiles";
+const BOXES = "settings.workflow.changesBoxes";
 
 /** What comes from the defaults' workflow with `follows`, one sentence
  * each. */
@@ -42,11 +43,23 @@ const comesFromThere = (
   return lines;
 };
 
+/** How many boxes of a workflow a change changes, adds and takes away. */
+const boxesInWords = (boxes: OtherBoxes, t: T): string =>
+  (["changed", "added", "gone"] as const)
+    .filter((what) => boxes[what] > 0)
+    .map((what) =>
+      t(`${BOXES}.${what}`, {
+        boxes: t("settings.workflow.stand.boxes", { count: boxes[what] }),
+      }),
+    )
+    .join(t("settings.workflow.steps.separator"));
+
 /** DanyWhere: the question before a change that replaces a workflow the
  * person changed in the diagram (`stores/workflowGuardStore.ts`): it names
  * the default settings or the profiles whose workflow goes. A profile that
  * follows the defaults' workflow with the change is named with what comes
- * from there, one whose own workflow gets a box's new key by its name.
+ * from there, one whose own workflow gets a box's new key by its name, and a
+ * workflow in which the change changes boxes with how many.
  * Cancelling leaves everything as it was. */
 export const WorkflowGuard: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -54,9 +67,15 @@ export const WorkflowGuard: React.FC = () => {
   const asked = useWorkflowGuard((state) => state.asked);
   const layerName = storeLayerName((key, options) => t(key, options));
   if (!asked) return null;
-  const { layers, follows, keys } = asked;
+  const { layers, follows, keys, boxes } = asked;
   const question =
-    layers.length > 0 ? REPLACES : follows.length > 0 ? FOLLOWS : KEYS;
+    layers.length > 0
+      ? REPLACES
+      : follows.length > 0
+        ? FOLLOWS
+        : keys.length > 0
+          ? KEYS
+          : BOXES;
   const named = (ask: string, ids: string[]) =>
     ids.length > 0 && (
       <>
@@ -117,6 +136,19 @@ export const WorkflowGuard: React.FC = () => {
           </React.Fragment>
         ))}
         {named(`${KEYS}.ask`, keys)}
+        {boxes.length > 0 && (
+          <>
+            <p>{t(`${BOXES}.ask`)}</p>
+            <ul className="list-disc ps-5">
+              {boxes.map((one) => (
+                <li key={one.layer}>
+                  {layerName(one.layer) ?? one.layer}
+                  <p className="text-ink-2">{boxesInWords(one, t)}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </Dialog>
   );

@@ -3476,6 +3476,14 @@
         "ask": "Den här ändringen ersätter ett arbetsflöde som du själv har ändrat, och dina ändringar i det går förlorade. Det gäller:",
         "yes": "Ersätt"
       },
+      "changesBoxes": {
+        "title": "Ändra även rutor i ditt arbetsflöde?",
+        "ask": "Det här ändrar även rutor i ett arbetsflöde som du själv har ändrat:",
+        "changed": "ändrade: {{boxes}}",
+        "added": "nya: {{boxes}}",
+        "gone": "borttagna: {{boxes}}",
+        "yes": "Ändra"
+      },
       "stays": {
         "title": "Ändra detta i arbetsflödet",
         "detail": "Den här ändringen passar inte in i ett arbetsflöde som du själv har ändrat, så ingenting har ändrats. Ändra det där, i rutan det gäller. Det gäller: {{layers}}.",

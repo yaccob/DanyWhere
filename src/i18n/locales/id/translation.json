@@ -3476,6 +3476,14 @@
         "ask": "Perubahan ini menggantikan alur kerja yang Anda ubah sendiri, dan perubahan Anda di dalamnya hilang. Yang terdampak:",
         "yes": "Ganti"
       },
+      "changesBoxes": {
+        "title": "Ubah juga kotak di alur kerja Anda?",
+        "ask": "Ini juga mengubah kotak di alur kerja yang Anda ubah sendiri:",
+        "changed": "diubah: {{boxes}}",
+        "added": "baru: {{boxes}}",
+        "gone": "dihapus: {{boxes}}",
+        "yes": "Ubah"
+      },
       "stays": {
         "title": "Ubah ini di alur kerja",
         "detail": "Perubahan ini tidak cocok dengan alur kerja yang Anda ubah sendiri, jadi tidak ada yang diubah. Ubah di sana, di kotak yang bersangkutan. Yang terdampak: {{layers}}.",

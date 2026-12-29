@@ -3476,6 +3476,14 @@
         "ask": "Ta zmiana zastępuje przepływ pracy zmieniony przez Ciebie, a Twoje zmiany w nim przepadną. Dotyczy:",
         "yes": "Zastąp"
       },
+      "changesBoxes": {
+        "title": "Zmienić też pola w Twoim przepływie pracy?",
+        "ask": "To zmienia też pola w przepływie pracy, który został przez Ciebie zmieniony:",
+        "changed": "zmienione: {{boxes}}",
+        "added": "nowe: {{boxes}}",
+        "gone": "usunięte: {{boxes}}",
+        "yes": "Zmień"
+      },
       "stays": {
         "title": "Zmień to w przepływie pracy",
         "detail": "Ta zmiana nie pasuje do przepływu pracy zmienionego przez Ciebie, więc nic nie zostało zmienione. Zmień to tam, w polu, którego dotyczy. Dotyczy: {{layers}}.",

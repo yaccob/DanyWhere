@@ -14,7 +14,7 @@
 //! which layers' changed workflows a planned change replaces, which can't
 //! take it, and what brings each back.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -522,6 +522,57 @@ fn with_renames(
     (next, pairs)
 }
 
+/// What a change of the lists makes of the boxes of a workflow a person
+/// changed: how many do something else then, are new and are gone. A command
+/// from outside is no box.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct OtherBoxes {
+    /// `default` for the defaults, else the profile's id.
+    pub layer: String,
+    pub changed: u32,
+    pub added: u32,
+    pub gone: u32,
+}
+
+/// [`OtherBoxes`] of layer `id` between `before` and `after`; `None` where
+/// every box is as it was.
+fn other_boxes(before: &AppSettings, after: &AppSettings, id: &str) -> Option<OtherBoxes> {
+    let read = |settings: &AppSettings| Workflow::from_json(of_layer(settings, id)?).ok();
+    let (was, is) = (bare(&read(before)?), bare(&read(after)?));
+    if same_shape(&was, &is) {
+        return None;
+    }
+    let boxes = |workflow: &Workflow| -> BTreeMap<String, Value> {
+        let drawn = workflow.exits.iter().filter(|exit| exit.on != On::Command);
+        let does = drawn.map(|exit| {
+            let keys = key_form(&exit.keys);
+            let does = serde_json::json!([
+                exit.from,
+                exit.on.name(),
+                keys,
+                exit.ms,
+                exit.to,
+                exit.steps,
+                exit.pieces
+            ]);
+            (exit.id.clone(), does)
+        });
+        does.collect()
+    };
+    let (was, is) = (boxes(&was), boxes(&is));
+    let missing = |of: &BTreeMap<String, Value>, there: &BTreeMap<String, Value>| {
+        of.keys().filter(|id| !there.contains_key(*id)).count() as u32
+    };
+    let differs = |(id, does): &(&String, &Value)| is.get(*id).is_some_and(|now| now != *does);
+    let boxes = OtherBoxes {
+        layer: id.to_string(),
+        changed: was.iter().filter(differs).count() as u32,
+        added: missing(&is, &was),
+        gone: missing(&was, &is),
+    };
+    (boxes.changed + boxes.added + boxes.gone > 0).then_some(boxes)
+}
+
 /// The changed workflows a change replaces, and the profiles it leaves
 /// without a workflow of their own.
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -540,6 +591,10 @@ pub struct ReplacedWorkflows {
     /// The layers whose changed workflow the change goes into.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub carried: Vec<String>,
+    /// How many boxes that changes in each of them; one whose boxes all stay as
+    /// they are isn't among these.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub boxes: Vec<OtherBoxes>,
     /// The profiles that keep their lists and their choice as their own,
     /// since their changed workflow doesn't take the change of the defaults.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
@@ -681,7 +736,16 @@ where
             Some(super::since::noted(undo, &after, id))
         })
         .collect();
+    let mut into: Vec<&String> = told.carried.iter().collect();
+    into.sort();
+    into.dedup();
+    let boxes = into
+        .into_iter()
+        .filter(|id| !layers.contains(id))
+        .filter_map(|id| other_boxes(settings, &after, id))
+        .collect();
     ReplacedWorkflows {
+        boxes,
         layers,
         follows,
         blocked: told.blocked,

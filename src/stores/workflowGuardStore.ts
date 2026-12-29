@@ -7,9 +7,11 @@
 // theirs their own, with what else changes there: and nothing is changed before the answer.
 // Another key for a box of the defaults that a profile's own workflow gets too
 // is asked about in the same place, with those profiles named.
-// A change that goes into a changed workflow replaces nothing and isn't asked
-// about; one that can't be said there isn't made, and a notice says where it
-// is made instead.
+// A change that goes into a changed workflow replaces nothing. Where it changes
+// boxes there, that is asked about too, with how many (user, 2026-12-29: what
+// changes more than what one clicked stands on a button first); where every box
+// stays as it is, nothing is asked. One that can't be said there isn't made, and
+// a notice says where it is made instead.
 // One place for every such change; the dialog is
 // `components/shared/WorkflowGuard.tsx`.
 import { create } from "zustand";
@@ -18,6 +20,7 @@ import {
   commands,
   type FollowsNow,
   type JsonValue,
+  type OtherBoxes,
   type PlannedChange,
   type ReplacedWorkflows,
 } from "@/bindings";
@@ -62,6 +65,8 @@ interface Asked {
   follows: FollowsNow[];
   /** The profiles whose own workflow gets the new key too. */
   keys: string[];
+  /** The changed workflows it goes into, with how many boxes it changes. */
+  boxes: OtherBoxes[];
   answer: (goOn: boolean) => void;
 }
 
@@ -97,6 +102,7 @@ const ask = ({
   layers,
   follows,
   keys = [],
+  boxes = [],
 }: ReplacedWorkflows): Promise<boolean> =>
   new Promise((resolve) => {
     // A second question takes the place of an unanswered one, which is a no.
@@ -106,6 +112,7 @@ const ask = ({
         layers,
         follows,
         keys,
+        boxes,
         answer: (goOn) => {
           useWorkflowGuard.setState({ asked: null });
           resolve(goOn);
@@ -115,8 +122,13 @@ const ask = ({
   });
 
 /** Whether a change that replaces `replaced` has to be asked about. */
-export const asksAbout = ({ layers, follows, keys = [] }: ReplacedWorkflows) =>
-  layers.length > 0 || follows.length > 0 || keys.length > 0;
+export const asksAbout = ({
+  layers,
+  follows,
+  keys = [],
+  boxes = [],
+}: ReplacedWorkflows) =>
+  layers.length + follows.length + keys.length + boxes.length > 0;
 
 /** Whether the undo of a change has to bring back what `replaced` names:
  * what was asked about, and the changed workflows the change went into, with
@@ -168,6 +180,7 @@ export const askBeforeReplacing = async (
       replaced.layers,
       replaced.follows,
       replaced.keys,
+      replaced.boxes,
     ]);
     if (!asksAbout(replaced) || named === agreed) return replaced;
     if (!(await ask(replaced))) return null;
