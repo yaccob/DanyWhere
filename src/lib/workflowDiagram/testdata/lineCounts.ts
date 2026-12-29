@@ -32,9 +32,20 @@ function clean(points: Point[]): Point[] {
 }
 const same = (a: number, b: number) => Math.abs(a - b) < 0.01;
 
+/** What the lines join, by their number: the boxes, and the places of missing
+ * ends, which lead nowhere. */
+const joinedBy = (drawn: Drawn) =>
+  new Map<number, { from: number; to: number | null; event: string }>([
+    ...drawn.boxes.map((b) => [b.k, b] as const),
+    ...drawn.missing.map(
+      ({ k, from, key }) =>
+        [k, { from, to: null, event: `missing end: ${key}` }] as const,
+    ),
+  ]);
+
 /** Each line with its name: the circle, the box's event, the next circle. */
 export function linesOf(drawn: Drawn): Line[] {
-  const boxes = new Map(drawn.boxes.map((b) => [b.k, b]));
+  const boxes = joinedBy(drawn);
   return drawn.lines.map(({ k, into, points }) => {
     const b = boxes.get(k)!;
     return {
@@ -104,6 +115,10 @@ const nodesOf = (drawn: Drawn): { name: string; at: DrawnAt }[] => [
   ...drawn.boxes.map((b) => ({
     name: `box ${b.from} „${b.event}“`,
     at: box(b.at, b.to === null),
+  })),
+  ...drawn.missing.map((m) => ({
+    name: `missing end ${m.from} „${m.key}“`,
+    at: box(m.at, false),
   })),
   ...drawn.states.map((s) => ({ name: `circle ${s.number}`, at: s.at })),
 ];
@@ -212,8 +227,9 @@ const REACH = 0.9;
 export function needlessCorners(drawn: Drawn): string[] {
   const lines = linesOf(drawn),
     nodes = nodesOf(drawn);
+  const boxes = joinedBy(drawn);
   const circles = drawn.lines.map(({ k, into }) => {
-    const b = drawn.boxes.find((x) => x.k === k)!;
+    const b = boxes.get(k)!;
     return drawn.states.find((s) => s.number === (into ? b.from : b.to))!.at;
   });
   const all = lines.map((l) => l.points);
