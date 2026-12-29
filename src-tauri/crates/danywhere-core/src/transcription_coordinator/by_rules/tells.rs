@@ -96,7 +96,7 @@ impl ByRules {
         // While a start waits nothing is recorded yet: whoever types is where
         // it was asked for, or in the workflow in front since.
         if let Some((ready, place)) = self.typed_in() {
-            let platform = platform_of(&ready);
+            let platform = ready.kept.platform();
             return Some(KeysOf {
                 kept: ready.kept.clone(),
                 now: KeysNow::at(&ready.evaluator, &place, &held, platform),
@@ -161,7 +161,7 @@ impl ByRules {
 
     fn keys_now(&self, ready: &Ready, held: &[String]) -> KeysNow {
         let evaluator = &ready.evaluator;
-        let platform = platform_of(ready);
+        let platform = ready.kept.platform();
         if self
             .own
             .as_ref()
@@ -287,12 +287,6 @@ impl ByRules {
     pub(in super::super) fn key_holds(&self) -> bool {
         self.phase().records_shown() && self.is_held()
     }
-}
-
-/// The system `ready` was made for.
-fn platform_of(ready: &Ready) -> KeyPlatform {
-    let made_with = ready.kept.made_with;
-    made_with.map_or_else(KeyPlatform::current, |with| with.1)
 }
 
 impl Ready {

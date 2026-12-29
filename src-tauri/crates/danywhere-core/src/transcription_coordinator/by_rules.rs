@@ -188,7 +188,7 @@ impl Ready {
         Some(Self {
             kept: kept.clone(),
             idle: without_recording(&whole.workflow),
-            evaluator: Evaluator::of(&whole.workflow),
+            evaluator: Evaluator::with_lists(&whole.workflow, &kept.values, kept.platform()),
             whole,
             places: OnceLock::new(),
         })

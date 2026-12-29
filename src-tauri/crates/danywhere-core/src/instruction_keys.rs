@@ -218,12 +218,7 @@ pub fn bindings_while_holding_on(
     hold_keys: &[EndKey],
     platform: KeyPlatform,
 ) -> Vec<ShortcutBinding> {
-    let held: Vec<Modifiers> = hold_keys
-        .iter()
-        .filter_map(|key| key.shortcut.trim().parse::<Hotkey>().ok())
-        .map(|hotkey| hotkey.modifiers)
-        .filter(|modifiers| !modifiers.is_empty())
-        .collect();
+    let held = held_modifiers(hold_keys);
     let mut bindings: Vec<ShortcutBinding> = Vec::new();
     for key in instruction_keys {
         let own = key.shortcut.trim();
@@ -261,6 +256,16 @@ pub fn bindings_while_holding_on(
         }
     }
     bindings
+}
+
+/// The modifiers of each hold shortcut that has some.
+pub(crate) fn held_modifiers(hold_keys: &[EndKey]) -> Vec<Modifiers> {
+    hold_keys
+        .iter()
+        .filter_map(|key| key.shortcut.trim().parse::<Hotkey>().ok())
+        .map(|hotkey| hotkey.modifiers)
+        .filter(|modifiers| !modifiers.is_empty())
+        .collect()
 }
 
 /// [`bindings_while_holding_on`] on this system.

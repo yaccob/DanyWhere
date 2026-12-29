@@ -1,55 +1,24 @@
 //! Which keys hold a recording ([`super::super::registration`]'s
-//! `holding_modifiers`): the same as before a box taken away changed nothing
-//! about it, for every workflow nobody took a box from, but for one with a start
-//! in a state of its own; and how that goes with what a key's release does
-//! ([`super::super::states::drives`]).
+//! `holding_modifiers`), and how that goes with what a key's release does
+//! ([`super::super::states::drives`]). That an instruction's key counts beside
+//! the same ones as in today's flow is played with whole keys
+//! (`transcription_coordinator/workflow_beside_held_tests.rs`).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::Path;
 
-use super::super::complete::testing::{switched_off, switched_on};
 use super::super::complete::whole;
 use super::super::kept::make;
-use super::super::keys::same_key;
 use super::super::registration::holding_modifiers;
 use super::super::states::{drives, played, stays_down};
 use super::super::templates::Template;
-use super::super::{stored, without_recording, Action, Drives, Exit, On, Step, Workflow, REST};
+use super::super::{stored, without_recording, Action, Drives, On, Step, Workflow, REST};
 use super::random_lists::{random_values, Numbers};
 use super::view::settings_on;
 use super::{ending, every_context, exit};
 use crate::append_text::KeyPlatform;
-use crate::key_combo::Hotkey;
 use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{on_system, AppSettings, SystemFacts};
-
-/// The modifiers of a key that holds a recording as they were worked out
-/// before: of rest's presses alone, whose circle waits for the key's release
-/// or its time, or that start secretly.
-fn as_before(workflow: &Workflow) -> BTreeSet<String> {
-    let idle = without_recording(workflow);
-    let holds = |exit: &&Exit| {
-        let of_it = |next: &Exit| {
-            let named = next.keys.as_deref().zip(exit.keys.as_deref());
-            named.is_some_and(|(next, keys)| same_key(next, keys))
-        };
-        let mut steps = exit.steps.iter();
-        steps.any(|step| step.action == Action::StartSecret)
-            || workflow
-                .exits_from(exit.to)
-                .any(|next| matches!(next.on, On::Release | On::Time) && of_it(next))
-    };
-    let presses = workflow
-        .exits_from(REST)
-        .filter(|exit| exit.on == On::Press && !idle.contains(&exit.to));
-    presses.filter(holds).filter_map(modifiers_of).collect()
-}
-
-/// The modifiers of `exit`'s key, if it has any.
-fn modifiers_of(exit: &Exit) -> Option<String> {
-    let hotkey = exit.keys.as_deref()?.trim().parse::<Hotkey>().ok()?;
-    (!hotkey.modifiers.is_empty()).then(|| format!("{:?}", hotkey.modifiers))
-}
 
 fn now(workflow: &Workflow) -> BTreeSet<String> {
     let modifiers = holding_modifiers(workflow).into_iter();
@@ -93,9 +62,10 @@ impl Found {
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 
-/// The templates of each system, and what every kept settings file runs with.
-fn templates_and_files() -> Found {
-    let mut found = Found::default();
+/// The settings of the templates on each system, and every kept settings file
+/// as each reads it, by its name.
+pub(crate) fn settings_of_templates_and_files() -> Vec<(String, AppSettings, KeyPlatform)> {
+    let mut found = Vec::new();
     for platform in SYSTEMS {
         for template in Template::ALL {
             let settings = on_system(platform, || {
@@ -105,7 +75,7 @@ fn templates_and_files() -> Found {
                 stored::settle(&mut settings, platform, None);
                 settings
             });
-            found.of_settings(&format!("{template:?}"), &settings, platform);
+            found.push((format!("{template:?}"), settings, platform));
         }
     }
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../danywhere-storage/settings-files");
@@ -123,10 +93,19 @@ fn templates_and_files() -> Found {
                 ..SystemFacts::default()
             };
             let settings = crate::settings::loaded_for(&facts, file["settings"].clone());
-            found.of_settings(&path.display().to_string(), &settings, platform);
+            found.push((path.display().to_string(), settings, platform));
         }
     }
     assert!(files >= 9, "only {files} settings files");
+    found
+}
+
+/// What each of them runs with.
+fn templates_and_files() -> Found {
+    let mut found = Found::default();
+    for (name, settings, platform) in settings_of_templates_and_files() {
+        found.of_settings(&name, &settings, platform);
+    }
     found
 }
 
@@ -155,56 +134,6 @@ fn of_the_rules() -> BTreeMap<String, Workflow> {
         found.insert(name, Workflow::from_json(&workflow).unwrap());
     }
     found
-}
-
-fn different<'a>(workflows: impl IntoIterator<Item = (&'a String, &'a Workflow)>) -> Vec<String> {
-    let all = workflows.into_iter();
-    all.filter(|(_, workflow)| as_before(workflow) != now(workflow))
-        .map(|(name, _)| name.clone())
-        .collect()
-}
-
-#[test]
-fn the_same_keys_hold_a_recording_as_before_where_no_box_was_taken_away() {
-    for switched in [switched_off::<Found>, switched_on::<Found>] {
-        let found = switched(templates_and_files).0;
-        let holding = found.values().filter(|one| !now(one).is_empty()).count();
-        assert!(holding > 10, "{holding} of {}", found.len());
-        assert_eq!(different(&found), Vec::<String>::new());
-    }
-    // How many changes come before the first that takes a box away.
-    let untouched = [("factory", 0), ("large", 2), ("named", 1), ("small", 4)];
-    let as_drawn = |name: &str| {
-        let (sequence, at) = name.split_once(", ").unwrap();
-        let nr = at
-            .strip_prefix("after change ")
-            .map_or(0, |nr| nr.parse().unwrap());
-        untouched.contains(&(sequence, nr))
-            || untouched
-                .iter()
-                .any(|(own, last)| *own == sequence && nr < *last)
-    };
-    let mut drawn = by_hand();
-    drawn.retain(|name, _| as_drawn(name));
-    drawn.extend(of_the_rules());
-    assert!(drawn.len() > 10, "{:?}", drawn.keys());
-    // A key that starts a recording in a state a person drew holds it too. That
-    // workflow is the one left once the key's box at rest is gone, so the two
-    // can't be told apart.
-    let elsewhere = different(&drawn);
-    let known = ["small, after change 3", "small, after change 4"];
-    assert_eq!(elsewhere, [&known[..], &["while-f9-is-down"]].concat());
-    for name in elsewhere {
-        let workflow = &drawn[&name];
-        let idle = without_recording(workflow);
-        let from_a_state = workflow.exits.iter().filter(|exit| {
-            let starts = idle.contains(&exit.from) && !idle.contains(&exit.to);
-            exit.on == On::Press && exit.from != REST && starts
-        });
-        let mut with_it = as_before(workflow);
-        with_it.extend(from_a_state.filter_map(modifiers_of));
-        assert_eq!(now(workflow), with_it, "{name}");
-    }
 }
 
 /// Every start of `workflow` whose key drives its recording though it doesn't

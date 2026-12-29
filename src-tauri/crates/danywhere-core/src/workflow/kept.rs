@@ -277,6 +277,12 @@ impl Kept {
         }
     }
 
+    /// The system it was made for.
+    pub(crate) fn platform(&self) -> KeyPlatform {
+        let made_with = self.made_with;
+        made_with.map_or_else(KeyPlatform::current, |with| with.1)
+    }
+
     /// The exits whose press comes to DanyWhere while the run by the rules
     /// decides (`registration::by_state::heard`).
     pub fn heard_by_state(&self) -> &std::collections::HashSet<String> {

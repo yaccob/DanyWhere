@@ -470,7 +470,8 @@ pub fn heard(
     platform: KeyPlatform,
     library: KeyboardImplementation,
 ) -> HashSet<String> {
-    let evaluator = Evaluator::of(&crate::workflow::complete::complete(&made.workflow));
+    let whole = crate::workflow::complete::complete(&made.workflow);
+    let evaluator = Evaluator::with_lists(&whole, values, platform);
     let mut known = registered_at_rest(values, made, platform, library);
     known.extend(recording_bindings_of(values, made, platform, library));
     let today = |combo: &str| {

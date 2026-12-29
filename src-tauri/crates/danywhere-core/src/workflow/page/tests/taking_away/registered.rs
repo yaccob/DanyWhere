@@ -51,7 +51,7 @@ impl Runs {
         Self {
             settings,
             kept,
-            evaluator: Evaluator::of(&workflow),
+            evaluator: Evaluator::with_lists(&workflow, &values, page.platform),
             exits: workflow.exits.into_iter().map(|exit| exit.id).collect(),
             platform: page.platform,
             known: HashMap::new(),

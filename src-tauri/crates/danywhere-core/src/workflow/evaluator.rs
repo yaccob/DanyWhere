@@ -16,7 +16,9 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
+use crate::append_text::KeyPlatform;
 use crate::key_reports::Waits;
+use crate::profiles::ProfileValues;
 
 use super::keys::Keys;
 use super::keys_at::StatePhase;
@@ -306,6 +308,18 @@ impl Evaluator {
                 .map(super::keys::kinds)
                 .collect(),
             only_starts: only_starts(workflow),
+        }
+    }
+
+    /// The run of `workflow` in the app, where the lists of `values` it was made
+    /// from say beside which of its starts an instruction's key counts with
+    /// their modifiers added (`registration::holding_in_lists`). [`Self::of`]
+    /// has only the workflow, and lets it count beside each.
+    pub fn with_lists(workflow: &Workflow, values: &ProfileValues, platform: KeyPlatform) -> Self {
+        let holding = super::registration::holding_in_lists(workflow, values, platform);
+        Self {
+            holding: holding.into_iter().map(super::keys::kinds).collect(),
+            ..Self::of(workflow)
         }
     }
 

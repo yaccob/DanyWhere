@@ -106,6 +106,12 @@ pub fn command(kept: &Kept, values: &ProfileValues, post_process: bool) -> Comma
 /// be that the run doesn't follow, by what is known of it: its phase, and
 /// whether a key holds it (`held`), which its circle then waits for. A
 /// workflow without such a circle says nothing against the command.
+///
+/// That is another question than whether a start's key is still down
+/// ([`super::states::stays_down`]): where no box waits for its release, the key
+/// is down and holds nothing (`held` is false), and the recording stays in that
+/// circle once it is up. Left out for the key, that circle's command would end
+/// nothing any more.
 pub(crate) fn drawn_in(workflow: &Workflow, name: &str, phase: Phase, held: bool) -> bool {
     let waits = |circle: u32| {
         workflow

@@ -57,7 +57,7 @@ use super::states::stays_down;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndChoice;
 use crate::key_combo::registration::key_registration;
-use crate::key_combo::{Hotkey, Modifiers};
+use crate::key_combo::{Hotkey, Key, Modifiers};
 use crate::key_sides::identical_press;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
@@ -111,10 +111,11 @@ fn registers_at_rest(
 /// The modifiers of every key that holds a recording, wherever its press starts
 /// one: at rest, in another circle without a recording, or in place of a secret
 /// one; a key that only switches to a state, however long that lasts, holds
-/// none. The one answer for the run by the rules ([`super::evaluator`]), for
-/// the coordinator's and for what is registered ([`BesideHeld`]). Whether a key
-/// holds one says [`stays_down`], not what its release does
+/// none. Whether a key holds one says [`stays_down`], not what its release does
 /// ([`super::states::drives`]).
+///
+/// Which of them an instruction's key comes with is said by the lists too
+/// ([`holding_in_lists`]).
 pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
     #[cfg(test)]
     tests::HOLDING_READ.set(tests::HOLDING_READ.get() + 1);
@@ -142,6 +143,32 @@ pub(super) fn holding_modifiers(workflow: &Workflow) -> Vec<Modifiers> {
         }
     }
     added
+}
+
+/// Those of [`holding_modifiers`] that a hold shortcut of `values` has too: with
+/// no others is an instruction's key registered
+/// (`instruction_keys::bindings_while_holding_on`, [`listed`]). Beside any other
+/// start a person drew, ⌥F8 say, ⌥⇥ is the app's in front, as every key that
+/// does nothing (the user's decision, 2026-12-29). The workflow alone can't say
+/// it: one whose start at rest was taken away is the same as one drawn like that.
+pub(super) fn holding_in_lists(
+    workflow: &Workflow,
+    values: &ProfileValues,
+    platform: KeyPlatform,
+) -> Vec<Modifiers> {
+    let listed = crate::instruction_keys::held_modifiers(&values.hold_keys);
+    let with_a_key = |modifiers: &Modifiers| {
+        let key = Some(Key::Tab);
+        let modifiers = *modifiers;
+        crate::key_sides::recorded_string(Hotkey { modifiers, key }, platform)
+    };
+    let listed: Vec<String> = listed.iter().map(with_a_key).collect();
+    let mut holding = holding_modifiers(workflow);
+    holding.retain(|modifiers| {
+        let own = with_a_key(modifiers);
+        listed.iter().any(|one| identical_press(one, &own))
+    });
+    holding
 }
 
 /// The keys that go on to the instruction somewhere in `workflow`: out of a
