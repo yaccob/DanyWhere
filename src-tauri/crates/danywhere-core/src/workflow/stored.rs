@@ -1879,7 +1879,7 @@ pub use previous::{
     StateBefore, STATES_KEPT,
 };
 pub use runs::{
-    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_out_of,
+    changed_that_runs, defaults_for, defaults_in, end_steps, end_steps_in, ends_by_key,
     lists_beside, lists_read_by, runs, Source,
 };
 use runs::{readers, Reader};
