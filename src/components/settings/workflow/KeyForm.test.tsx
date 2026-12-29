@@ -25,6 +25,8 @@ import {
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
+import { placesOf } from "./entryPlaces";
+import { drawnOf, FACTORY } from "./testdata/factoryWorkflows";
 import {
   editedBy,
   editingOf,
@@ -383,6 +385,8 @@ describe("a box is one entry", () => {
     await press(button("Delete Box"));
     await settle();
     expect([edits(), mine(), others()]).toEqual([4, [], true]);
+    // The field that opens then leaves standing what the page says of it.
+    expect(screen.getByTestId("workflow-message").textContent).toBe("Saved.");
     await press(button("Add the Release"));
     expect(doesNow()).toBe(ONLY_LEADS);
     await add("finish text recording, insert");
@@ -529,6 +533,26 @@ describe("a box is one entry", () => {
     expect(ways().filter((way) => way.includes(" f8 ")).length).toBe(2);
     expect(title()).toBe("“press F8” in state 2 · Off");
   });
+});
+
+test("an entry that stands at several places in the picture says so in its field", async () => {
+  const drawn = await drawnOf(FACTORY.macos, "macos");
+  const several = drawn.boxes.find(
+    ({ k, on }) => on === "press" && placesOf(drawn, k).length > 1,
+  )!;
+  const once = drawn.boxes.find(
+    ({ k, exits }) => exits.length > 0 && placesOf(drawn, k).length === 1,
+  )!;
+  const n = placesOf(drawn, several.k).length;
+  await show(FACTORY.macos);
+  const open = (k: number) =>
+    point(picture().querySelector(`svg [data-box="${k}"] rect`)!);
+  await open(once.k);
+  expect(field().queryByTestId("box-same-entry") === null).toBe(true);
+  await open(several.k);
+  expect(field().getByTestId("box-same-entry").textContent).toBe(
+    `The same entry stands in ${n} places in the picture.`,
+  );
 });
 
 test("actions added to a new box and taken away again leave nothing begun", () => {
