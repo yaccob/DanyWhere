@@ -1,0 +1,57 @@
+name: "Linux keys hang"
+
+# What the keyboard does under Linux while our keyboard library, or one
+# thread of the program that uses it, stands still: stopped, in a debugger,
+# frozen, starved, crashing with a dump, asleep with the computer. And what
+# a watchman process could give back. The keys come from a virtual keyboard
+# (uinput) inside a small virtual machine (scripts/ci/linux-keys-hang/).
+#
+# It builds the library alone, at the revision DanyWhere pins, with the
+# measuring program as an example of it; no DanyWhere, no desktop. Started by the
+# push of the branch measure/linux-keys-hang only; it knows no secret, and its token only reads.
+on:
+  push:
+    branches: [measure/linux-keys-hang]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: "Keys while something hangs"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Build the measuring program
+        run: |
+          set -euo pipefail
+          rev="$(sed -n 's/^handy-keys = .*rev = "\([0-9a-f]\{40\}\)".*/\1/p' src-tauri/Cargo.toml)"
+          git clone --quiet https://github.com/yaccob/handy-keys "$RUNNER_TEMP/handy-keys"
+          cp scripts/ci/linux-keys-hang/hang.rs "$RUNNER_TEMP/handy-keys/examples/"
+          cd "$RUNNER_TEMP/handy-keys"
+          git checkout --quiet "$rev"
+          mkdir -p "$GITHUB_WORKSPACE/keys-hang"
+          git log -1 --format='handy-keys %H' | tee "$GITHUB_WORKSPACE/keys-hang/library.txt"
+          # The library keeps no lockfile; this one is what the program was built with first.
+          cp "$GITHUB_WORKSPACE/scripts/ci/linux-keys-hang/Cargo.lock" .
+          cargo build --locked --example hang
+
+      - name: Measure in a virtual machine
+        env:
+          ONLY: ""
+        run: |
+          set -euo pipefail
+          bash scripts/ci/linux-keys-hang/run-in-vm.sh "$RUNNER_TEMP/handy-keys/target/debug/examples/hang" keys-hang "$ONLY"
+
+      # Also after a failed run: the logs say why.
+      - name: Keep the tables and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-keys-hang
+          path: keys-hang
+          if-no-files-found: warn
+          retention-days: 30
