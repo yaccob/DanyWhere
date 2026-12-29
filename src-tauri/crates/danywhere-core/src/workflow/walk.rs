@@ -284,11 +284,16 @@ impl WaitedFor {
 
     /// Whether the key `down` is one of `circle`'s.
     pub fn is(&self, circle: u32, down: &str) -> bool {
-        let Some((awaited, down)) = self.circles.get(&circle).zip(Keys::of(down)) else {
+        Keys::of(down).is_some_and(|down| self.is_key(circle, &down))
+    }
+
+    /// [`Self::is`] of a key that is read.
+    pub fn is_key(&self, circle: u32, down: &Keys) -> bool {
+        let Some(awaited) = self.circles.get(&circle) else {
             return false;
         };
         let mut keys = self.keys.iter().zip(awaited);
-        keys.any(|(keys, awaited)| *awaited && keys.same_key(&down))
+        keys.any(|(keys, awaited)| *awaited && keys.same_key(down))
     }
 }
 
