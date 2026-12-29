@@ -1,8 +1,12 @@
 // DanyWhere: a change at one box changes that box and nothing else. Every change
 // its field offers (`BoxField`) is made at the boxes of whole workflows, by the
 // page's own field, once and there and back again, and after each every other
-// entry of the file is as it was, whatever the page says of it (`reached`), and
-// all other keys do what they did (`testdata/otherWays.ts`). The program's side is
+// entry of the file is as it was, also the other half of a tap, whatever the
+// page says of it (`reached`), and all other keys do what they did
+// (`testdata/otherWays.ts`). Another key alone goes for the press, the hold time
+// and the release, as its button says. Each kind of change (`KINDS`) has to have
+// been made in each workflow: a button the test no longer finds turns it red.
+// The program's side is
 // `pretendCore.ts`; that the program makes exactly the change it is handed its
 // own test holds (`page/tests/taking_away/read_again/boxes_changed.rs`).
 //
@@ -23,12 +27,13 @@ import { Component, useState, type ReactNode } from "react";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import { mockCommand } from "@/test/bindings-mock";
+import { err, mockCommand } from "@/test/bindings-mock";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { BoxField, type Opened } from "./BoxField";
 import { canBeLedTo, phaseOfCircle } from "./circleFacts";
 import { boxOf, chosenThere, followPicture } from "./followPicture";
+import { mainKeyOf } from "@/lib/keyPress";
 import { oneTapOf } from "./landing";
 import {
   drawnOf,
@@ -71,8 +76,13 @@ let refused: string[] = [];
 /** What the page says once a change is saved, of each made. */
 let saved: string[] = [];
 let take: ((circle: number) => void) | null = null;
+/** The kinds of question the page put before the change, each answered with
+ * its button, which names all it does. */
+let answered: string[] = [];
 
-/** Why the page fell over with the last change, if it did. */
+/** Why the page fell over with the last change, if it did, or what the
+ * stand-in lacks for it, which begins with `LACKS`. */
+const LACKS = "the stand-in";
 let fell: string | null = null;
 
 /** Holds a page that falls over, so that the next box is played all the same. */
@@ -109,7 +119,7 @@ const Field = ({ start, os }: { start: Shown; os: OSType }) => {
         try {
           next = editedBy(workflow, edit);
         } catch (error) {
-          fell = `the stand-in: ${String(error).slice(0, 90)}`;
+          fell = `${LACKS}: ${String(error).slice(0, 90)}`;
           return false;
         }
         if (typeof next === "string") {
@@ -162,13 +172,24 @@ const open = async (start: Shown, os: OSType) => {
   made = [];
   saved = [];
   refused = [];
+  answered = [];
   fell = null;
-  mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
-    foreseenBy(now.workflow, edit as unknown as WorkflowEdit),
-  );
+  // What the stand-in can't do it turns down here, and says so once it is asked
+  // to make it (`onEdit`).
+  mockCommand("foreseeWorkflowEdit", async (_scope, edit) => {
+    try {
+      return foreseenBy(now.workflow, edit as unknown as WorkflowEdit);
+    } catch {
+      return err(LACKS);
+    }
+  });
   mockCommand("checkWorkflowEdit", async (_scope, edit) => {
-    const next = editedBy(now.workflow, edit as unknown as WorkflowEdit);
-    return typeof next === "string" ? next : null;
+    try {
+      const next = editedBy(now.workflow, edit as unknown as WorkflowEdit);
+      return typeof next === "string" ? next : null;
+    } catch {
+      return LACKS;
+    }
   });
   now = start;
   await renderPage(
@@ -191,25 +212,26 @@ const optionsNow = () =>
     can: one.getAttribute("aria-disabled") !== "true",
     one,
   }));
-/** The question that stands open is answered as it proposes, and what can't be
- * as long as the box leads where it does is made with a new state. */
+/** What the page asks before it changes more than the box, by its test id. */
+const QUESTIONS = {
+  "action-not-changed": "an action asked first",
+  "box-asked-first": "a target or an event asked first",
+};
+/** The question that stands open is answered with its button. */
 const confirm = async () => {
   await settle();
-  const lead = all("[data-testid=action-not-changed] button")[0];
-  if (lead?.hasAttribute("disabled")) refused.push("asked: a new state");
-  else if (lead) await press(lead);
-  const yes = all("[data-testid=action-leads] [data-form-foot] button").find(
-    (one) => /^(Add|Change|Remove Action)$/.test(one.textContent ?? ""),
-  );
-  if (!yes) return;
-  if (
-    yes.hasAttribute("disabled") ||
-    yes.getAttribute("aria-disabled") === "true"
-  )
-    refused.push(
-      `asked: ${document.querySelector("[data-testid=action-leads] [data-form-foot]")?.textContent}`,
-    );
-  else await press(yes);
+  for (const [id, kind] of Object.entries(QUESTIONS)) {
+    const [yes] = all(`[data-testid=${id}] button`);
+    if (!yes) {
+      if (all(`[data-testid=${id}]`).length > 0)
+        refused.push(`${kind}: nothing would do`);
+    } else if (yes.hasAttribute("disabled")) refused.push(`${kind}: grey`);
+    else {
+      answered.push(kind);
+      await press(yes);
+      await settle();
+    }
+  }
 };
 
 /** One change the field offers: its kind, what it is, and how it is made. */
@@ -238,25 +260,32 @@ const choose = (name: string, at: number, label: string) => async () => {
   if (option) await press(option.one);
   await confirm();
 };
-const rename = (code: string) => async () => {
-  await press(button("Change Key")!);
-  await pressKeys(code);
-};
-
+const CHANGE_KEY = "Change Key (Press and Release)";
+const REMOVE = "Delete Box";
 const EVENT = "Event";
+const LEADS = "Leads to";
 const ADD = "Add an action";
-const MOVES = [
-  "All Actions Only as It Is Let Go Of",
-  "All Actions Already as It Is Pressed",
+const ANOTHER_KEY = "another key";
+/** The kinds of change a box can have, by what they begin with: each has to be
+ * made in every workflow, and each question answered. */
+const KINDS = [
+  "leads to rest",
+  "leads elsewhere",
+  "leads to a new state",
+  "another event",
+  "without an action",
+  "an action more",
+  ANOTHER_KEY,
+  "removed",
+  ...Object.values(QUESTIONS),
 ];
 
 /** Every change the open field offers; with `known` the one the page is known
  * to fall over too. */
 const offered = async (known = false): Promise<Change[]> => {
-  const { editing, drawn, box } = now;
-  const tap = oneTapOf(drawn, box!);
-  const [last] = (tap?.release ?? box!).exits;
-  const { from, to, on } = editing.exits.find(({ id }) => id === last)!;
+  const { editing, box } = now;
+  const [own] = box!.exits;
+  const { from, to, on } = editing.exits.find(({ id }) => id === own)!;
   const found: Change[] = canBeLedTo(editing, to)
     // A release led back to where its key is down leaves a state that nothing
     // but itself leads out of, and the page falls over it (`onlyWaits`).
@@ -276,12 +305,11 @@ const offered = async (known = false): Promise<Change[]> => {
       back: leadTo(to),
       falls: circle === from && on === "release",
     }));
-  const leads = tap ? "Then it leads to" : "Leads to";
-  if (list(leads))
+  if (list(LEADS))
     found.push({
       kind: "leads to a new state",
       what: "leads to a new state",
-      make: choose(leads, 0, "a new state"),
+      make: choose(LEADS, 0, "a new state"),
       back: leadTo(to),
     });
   const events = list(EVENT);
@@ -291,106 +319,142 @@ const offered = async (known = false): Promise<Change[]> => {
     for (const { label, can } of optionsNow())
       if (can && !was.includes(label))
         found.push({
-          kind: `event ${label}`,
+          kind: `another event: ${label}`,
           what: `event ${label}`,
           make: choose(EVENT, 0, label),
         });
     await press(events);
   }
-  const halves = all("[data-testid=box-steps]");
-  halves.forEach((half, at) => {
-    const which = half.dataset.half ?? "box";
-    const removing = [...half.querySelectorAll<HTMLElement>("[data-removes]")];
-    removing.forEach((one, step) => {
-      if (one.getAttribute("aria-disabled") !== "true")
-        found.push({
-          kind: `without an action at its ${which}`,
-          what: `without action ${step} of its ${which}`,
-          make: async () => {
-            await press(
-              all("[data-testid=box-steps]")[at].querySelectorAll(
-                "[data-removes]",
-              )[step],
-            );
-            await confirm();
-          },
-        });
-    });
-  });
-  const adding = all("[role=combobox]").filter(
-    (one) => one.getAttribute("aria-label") === ADD,
-  );
-  for (const [at, one] of adding.entries()) {
-    const which = halves[at]?.dataset.half ?? "box";
-    await press(one);
+  for (const [step, one] of all(
+    "[data-testid=box-steps] [data-removes]",
+  ).entries())
+    if (one.getAttribute("aria-disabled") !== "true")
+      found.push({
+        kind: "without an action",
+        what: `without action ${step}`,
+        make: async () => {
+          await press(all("[data-testid=box-steps] [data-removes]")[step]);
+          await confirm();
+        },
+      });
+  const adding = list(ADD);
+  if (adding) {
+    await press(adding);
     for (const { label, can } of optionsNow())
       if (can)
         found.push({
-          kind: `an action more at its ${which}`,
-          what: `"${label}" at its ${which}`,
-          make: choose(ADD, at, label),
+          kind: "an action more",
+          what: `"${label}" added`,
+          make: choose(ADD, 0, label),
         });
-    await press(one);
+    await press(adding);
   }
-  for (const [at, name] of MOVES.entries())
-    if (button(name))
-      found.push({
-        kind: name,
-        what: name,
-        make: () => press(button(name)!),
-        back: async () => {
-          const other = button(MOVES[1 - at]);
-          if (other) await press(other);
-        },
-      });
-  if (button("Change Key"))
+  if (button(CHANGE_KEY))
     found.push({
-      kind: "another key",
-      what: "another key",
-      make: rename("F9"),
+      kind: ANOTHER_KEY,
+      what: ANOTHER_KEY,
+      make: async () => {
+        await press(button(CHANGE_KEY)!);
+        await pressKeys("F9");
+        await confirm();
+      },
     });
-  const remove = ["Remove Key", "Remove Box", "Remove Actions at the Release"]
-    .map((name) => button(name))
-    .find(Boolean);
-  if (remove)
+  if (button(REMOVE))
     found.push({
       kind: "removed",
       what: "removed",
       make: async () => {
-        const name = remove.textContent!;
-        await press(button(name)!);
+        await press(button(REMOVE)!);
+        await settle();
       },
     });
   return found;
 };
 
-/** What a person means who changes something at `box`: that box, of a tap the
- * key as it is pressed there. */
-const meantAt = ({ drawn, box }: Shown): Meant => ({
-  exits: new Set((oneTapOf(drawn, box!)?.first ?? box!).exits),
+/** The entries another key at `box` goes for: the press, and what waits for the
+ * hold time and the release of that key where the press leads. */
+const ofItsKey = ({ workflow: { exits }, box }: Shown): string[] => {
+  const own = exits.filter(({ id }) => box!.exits.includes(id));
+  const isSame = (one: EditableExit) =>
+    own.some(({ keys }) => mainKeyOf(keys ?? "") === mainKeyOf(one.keys ?? ""));
+  const presses = exits.filter(
+    (one) =>
+      one.on === "press" &&
+      isSame(one) &&
+      own.some(({ id, on, from }) =>
+        on === "press" ? id === one.id : from === one.to,
+      ),
+  );
+  const after = exits.filter(
+    (one) =>
+      ["time", "release"].includes(one.on) &&
+      isSame(one) &&
+      presses.some(({ to }) => to === one.from),
+  );
+  return [...own, ...presses, ...after].map(({ id }) => id);
+};
+
+/** What a person means who makes a change of that kind at `box`: that box, and
+ * with another key all that waits for it. */
+const meantAt = (shown: Shown, kind: string): Meant => ({
+  exits: new Set(kind === ANOTHER_KEY ? ofItsKey(shown) : shown.box!.exits),
 });
 
 /** The entries of the file a change reached that aren't those of the box whose
- * field is open: each stays as it is, also where the page says that it doesn't
- * (user, 2026-12-29: a box is one entry). One that nothing leads to any more
- * goes, and another key is that of the whole way, pressed, held and let go of. */
+ * field is open, the other half of its tap among them: each stays as it is, also
+ * where the page says that it doesn't (user, 2026-12-29: a box is one entry),
+ * and none is added. Of those another key goes for only the key is another. One
+ * goes only with a box removed, whose button says so before, or once the page
+ * has `asked`. */
 const reached = (
-  { workflow, drawn, box }: Shown,
+  shown: Shown,
   after: Pretended,
   kind: string,
+  asked: boolean,
 ): string[] => {
-  const tap = oneTapOf(drawn, box!);
-  const own = tap ? [...tap.first.exits, ...tap.release.exits] : box!.exits;
-  const isKey = kind === "another key";
-  const entry = ({ from, on, keys, ms, to, steps, pieces }: EditableExit) =>
-    JSON.stringify([from, on, ms, to, pieces, ...(isKey ? [] : [keys, steps])]);
-  const now = new Map(after.exits.map((exit) => [exit.id, entry(exit)]));
-  return workflow.exits.flatMap((exit) => {
-    const is = now.get(exit.id);
-    return own.includes(exit.id) || is === undefined || is === entry(exit)
-      ? []
-      : [`${exit.id} was ${entry(exit)}, is ${is}`];
-  });
+  const { workflow, box } = shown;
+  const isKey = kind === ANOTHER_KEY;
+  const mine = isKey ? ofItsKey(shown) : box!.exits;
+  const entry = (
+    { id, from, on, keys, ms, to, steps, pieces }: EditableExit,
+    without = isKey && mine.includes(id),
+  ) =>
+    JSON.stringify([
+      from,
+      on,
+      ms,
+      to,
+      pieces,
+      steps,
+      ...(without ? [] : [keys]),
+    ]);
+  const now = new Map(after.exits.map((exit) => [exit.id, exit]));
+  const was = new Set(workflow.exits.map(({ id }) => id));
+  // A box that leaves the end it shared is a new entry in its own place.
+  const inPlace = (exit: EditableExit) =>
+    workflow.exits.some(
+      (one) =>
+        box!.exits.includes(one.id) &&
+        !now.has(one.id) &&
+        [one.from, one.on, one.keys].join() ===
+          [exit.from, exit.on, exit.keys].join(),
+    );
+  return [
+    ...workflow.exits.flatMap((exit) => {
+      if (!isKey && mine.includes(exit.id)) return [];
+      const is = now.get(exit.id);
+      if (!is)
+        return asked || kind === "removed"
+          ? []
+          : [`${exit.id} went unasked, was ${entry(exit, false)}`];
+      return entry(is) === entry(exit)
+        ? []
+        : [`${exit.id} was ${entry(exit, false)}, is ${entry(is, false)}`];
+    }),
+    ...after.exits
+      .filter((exit) => !was.has(exit.id) && !inPlace(exit))
+      .map((exit) => `${exit.id} is new: ${entry(exit, false)}`),
+  ];
 };
 
 interface Found {
@@ -407,6 +471,9 @@ interface Tally {
    * release led into a state that only waits for releases, round in a circle,
    * is walked without an end (`onlyWaits`). */
   fell: string[];
+  /** The changes the stand-in can't make: not played, and no kind counts as
+   * made by them. */
+  lacks: Map<string, number>;
 }
 
 const count = (into: Map<string, number>, name: string) =>
@@ -429,6 +496,7 @@ const played = async (
     nothing: new Map(),
     found: [],
     fell: [],
+    lacks: new Map(),
   };
   const editing = editingOf(workflow);
   const drawn = await drawnOf(workflow, os);
@@ -458,7 +526,7 @@ const played = async (
         continue;
       count(tried, sort);
       await open(start, os);
-      const meant = meantAt(start);
+      const meant = meantAt(start, change.kind);
       const tell = (turn: string) => {
         const renamed = made.flatMap((edit) =>
           edit.op === "rename_key" ? [{ from: edit.from, to: edit.to }] : [],
@@ -473,12 +541,17 @@ const played = async (
                 ]
               : [];
           });
-        const entries = reached(start, now.workflow, change.kind);
+        const entries = reached(
+          start,
+          now.workflow,
+          change.kind,
+          answered.length > 0,
+        );
         if (entries.length > 0)
           tally.found.push({
             kind: `${turn}: ${change.kind}, another entry`,
             dictates: true,
-            told: `${name}, box "${box.event}" out of ${box.from} [${box.exits}], ${turn}: ${change.what} => ${entries.length} other entries: ${entries[0]}`,
+            told: `${name}, box "${box.event}" out of ${box.from} [${box.exits}], ${turn}: ${change.what} => ${entries.length} other entries: ${entries.slice(0, 8).join("; ")}`,
           });
         const others = otherwise(workflow, now.workflow, { ...meant, renamed });
         if (others.length === 0) return;
@@ -498,9 +571,11 @@ const played = async (
       };
       const falls = () => {
         if (fell === null) return false;
-        tally.fell.push(
-          `box "${box.event}" out of ${box.from} [${box.exits}]: ${change.what}: ${fell}`,
-        );
+        if (fell.startsWith(LACKS)) count(tally.lacks, change.kind);
+        else
+          tally.fell.push(
+            `box "${box.event}" out of ${box.from} [${box.exits}]: ${change.what}: ${fell}`,
+          );
         return true;
       };
       await change.make();
@@ -516,6 +591,7 @@ const played = async (
       }
       known.add(sort);
       count(tally.made, change.kind);
+      for (const kind of answered) count(tally.made, kind);
       tell("once");
       if (!change.back || !now.box) continue;
       const before = made.length;
@@ -567,8 +643,7 @@ const listed = async (workflow: Pretended, os: OSType, part: string) => {
     await open(start, os);
     const says = text();
     const changes = await offered(true);
-    const ids = tap ? [...tap.first.exits, ...tap.release.exits] : box.exits;
-    const own = workflow.exits.filter(({ id }) => ids.includes(id));
+    const own = workflow.exits.filter(({ id }) => box.exits.includes(id));
     const does = own.flatMap(({ steps }) =>
       (steps as { do: string }[]).map((step) => step.do),
     );
@@ -637,7 +712,7 @@ const playedOf = async (
     line("start", { at, nr });
     const began = Date.now();
     await open(start, os);
-    const meant = meantAt(start);
+    const meant = meantAt(start, change.kind);
     const turns: object[] = [];
     const tell = (turn: string) => {
       const renamed = made.flatMap((edit) =>
@@ -708,6 +783,7 @@ const summary = (name: string, { found, fell, ...counts }: Tally): string => {
   return [
     `${name}: made ${words(counts.made)}`,
     `  refused ${words(counts.refused)}; nothing came of ${words(counts.nothing)}`,
+    `  not played, since the stand-in can't: ${words(counts.lacks)}`,
     `  the page fell over ${fell.length} times: ${fell[0] ?? ""}`,
     ...[...kinds].map(([kind, all]) => {
       const dictating = all.filter(({ dictates }) => dictates);
@@ -723,7 +799,13 @@ const holds = async (name: string, workflow: Pretended, os: OSType) => {
   const began = Date.now();
   const tally = await played(name, workflow, os);
   console.info(`${summary(name, tally)}\n  in ${Date.now() - began} ms`);
-  expect(tally.made.size).toBeGreaterThan(ONLY ? 0 : 3);
+  const names = [...tally.made.keys()];
+  const never = KINDS.filter(
+    (kind) => kind.includes(ONLY) && !names.some((one) => one.startsWith(kind)),
+  );
+  expect([name, "never made", never]).toEqual([name, "never made", []]);
+  // Every box played there is finds what the head says of it.
+  if (!EVERY) expect(tally.fell).toEqual([]);
   expect(tally.found.map(({ told }) => told).slice(0, 20)).toEqual([]);
 };
 
