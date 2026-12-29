@@ -16,11 +16,7 @@ import {
   type ActionsAround,
 } from "./ActionRows";
 import { AddAction } from "./AddAction";
-import {
-  effect,
-  phaseThrough,
-  removing,
-} from "./boxActions";
+import { effect, phaseThrough, removing } from "./boxActions";
 import { cannotWords } from "./cannotWords";
 import { phaseOfCircle } from "./circleFacts";
 import { ActionsPart } from "./KeyForm";
@@ -140,10 +136,7 @@ export const UnseenSteps: React.FC<Parameters<typeof useBoxRows>[0]> = (
   );
 };
 
-export const BoxSteps: React.FC<Props> = ({
-  drawn,
-  ...props
-}) => {
+export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
   const { t, i18n } = useTranslation();
   const { exits, editing, picture, scope, os, prompts, onEdit, onCapturing } =
     props;
@@ -189,8 +182,7 @@ export const BoxSteps: React.FC<Props> = ({
     const changed = withoutIt(at);
     if (
       phaseThrough(next, runs) !== phaseThrough(steps, runs) &&
-      typeof (await foresee(scope, several(doingNow(changed)))) ===
-        "string" &&
+      typeof (await foresee(scope, several(doingNow(changed)))) === "string" &&
       leadsElsewhere(editing, changed)
     ) {
       setStuck(at);

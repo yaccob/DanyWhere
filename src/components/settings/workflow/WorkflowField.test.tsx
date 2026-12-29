@@ -1075,7 +1075,9 @@ describe("what stands in the field", () => {
     expect(drawing() === before).toBe(true);
     expect(staying().map(textOf)).toEqual(stayed);
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 

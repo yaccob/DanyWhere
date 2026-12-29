@@ -328,7 +328,9 @@ describe("changing the workflow", () => {
       "Not saved: that key belongs to the shortcut “Paste Last Transcript”; one press would set off both.",
     );
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 
@@ -469,7 +471,9 @@ describe("changing the workflow", () => {
 
     // It would put the first profile's workflow into this one.
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
     expect(editCalls().map(([scope]) => scope)).toEqual([
       { kind: "profile", id: WORK },
@@ -626,13 +630,17 @@ describe("changing the workflow", () => {
     await chooseEndInList();
     await press(screen.getByRole("button", { name: /^Remove (Key|Box)$/ }));
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(false);
     await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     expect(lastEdit()[1]).toEqual(UNDO);
     expect(message()).toBe("Undone.");
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 
@@ -854,7 +862,9 @@ describe("a changed workflow that is replaced", () => {
     expect(callsOf("undoWorkflowTemplate")).toEqual([[BACK]]);
     expect(message()).toBe("Undone.");
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 
@@ -866,7 +876,9 @@ describe("a changed workflow that is replaced", () => {
     await answer("Cancel");
     expect(callsOf("setProfileValue")).toEqual([]);
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 
@@ -963,7 +975,9 @@ describe("the templates", () => {
     expect(callsOf("editWorkflow")).toEqual([]);
     expect(message()).toBe("Undone.");
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 
@@ -1022,7 +1036,9 @@ describe("the templates", () => {
       "The template couldn't be used.",
     );
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 

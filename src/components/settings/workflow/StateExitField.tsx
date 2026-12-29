@@ -16,7 +16,12 @@ import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
-import { eventsForNew, isBothHalves, keysDownAt, keysFor } from "./possibleHere";
+import {
+  eventsForNew,
+  isBothHalves,
+  keysDownAt,
+  keysFor,
+} from "./possibleHere";
 import {
   addingOf,
   filled,
@@ -235,11 +240,7 @@ export const StateExitField: React.FC<
         </>
       }
     >
-      <Button
-        size="sm"
-        disabled={!addable}
-        onClick={() => void add()}
-      >
+      <Button size="sm" disabled={!addable} onClick={() => void add()}>
         {t("settings.workflow.edit.addConfirm")}
       </Button>
       <Button
@@ -287,11 +288,7 @@ export const StateExitField: React.FC<
           earlier={editing.defaults.earlier_dictations}
         />
       }
-      leads={
-        isNew && (
-          <NewStateForm part={newState} form={form} put={put} />
-        )
-      }
+      leads={isNew && <NewStateForm part={newState} form={form} put={put} />}
       foot={foot}
     />
   );

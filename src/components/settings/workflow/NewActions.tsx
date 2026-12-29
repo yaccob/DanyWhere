@@ -33,7 +33,10 @@ export const NewActions: React.FC<
 > = ({ now, put, from, runs, editing, drawn, ...around }) => {
   const { does, late, between } = now;
   const setFirst = (steps: Step[]) => put({ does: "", own: steps });
+  // Only one that has to name the exit it is like goes by its name: the steps
+  // of another by that name may have a key or a text this one still lacks.
   const choose = (chosen: Effect) =>
+    chosen.like !== null &&
     effectsOf(editing, from).some(({ id }) => id === chosen.id)
       ? put({ does: chosen.id, own: null })
       : setFirst(chosen.steps);

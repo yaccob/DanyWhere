@@ -615,4 +615,3 @@ const fits = (exits: readonly EditableExit[]): boolean => {
 export type AllMoved =
   | { cannot: null; left: EditableExit[]; at: EditableExit[]; steps: Step[] }
   | { cannot: Cannot };
-

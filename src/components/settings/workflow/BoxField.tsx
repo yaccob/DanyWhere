@@ -138,7 +138,9 @@ export const BoxField: React.FC<
     return (
       <div className="space-y-2" data-testid="workflow-box">
         <p className="text-ink-2">{t("settings.workflow.edit.notAnExit")}</p>
-        {from && <AddRelease circle={from} {...{ editing, os, onAddRelease }} />}
+        {from && (
+          <AddRelease circle={from} {...{ editing, os, onAddRelease }} />
+        )}
       </div>
     );
 

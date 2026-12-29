@@ -221,8 +221,7 @@ export const eventsForBox = (
   const key = down.find((one) => sameKey(one, keys));
   return inOrder("time", {
     tap: "twoBoxes",
-    press:
-      of.on === "press" || !stillDown(down, keys) ? null : "alreadyDown",
+    press: of.on === "press" || !stillDown(down, keys) ? null : "alreadyDown",
     held:
       of.on === "time" || (key && !key.held)
         ? null

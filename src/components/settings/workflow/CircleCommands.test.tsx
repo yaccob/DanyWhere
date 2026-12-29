@@ -499,7 +499,8 @@ describe("the sentence under the closed row", () => {
     await openRow();
     await press(row().getByRole("button", { name: /^Remove --/ }));
     expect(said()).toBe(ENDS_NOTHING);
-    const undo = () => press(screen.getAllByRole("button", { name: "Undo" })[0]);
+    const undo = () =>
+      press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await undo();
     expect(commandsStored().length).toBe(1);
     expect(said()).toBe(CONTROLS);

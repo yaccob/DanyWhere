@@ -15,12 +15,7 @@ import {
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import {
-  ADD_ACTION,
-  doesNow,
-  inActions,
-  ONLY_LEADS,
-} from "@/test/keyForm";
+import { ADD_ACTION, doesNow, inActions, ONLY_LEADS } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
