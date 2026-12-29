@@ -3659,7 +3659,6 @@
       "form": {
         "removeBox": "Doboz törlése",
         "removalEndless": "A(z) „{{remove}}” után egyetlen billentyű sem fejezi be a felvételt itt: {{circle}}.",
-        "changesAlso": "„{{change}}”: {{keys}} itt is megváltozik: {{circles}}.",
         "boxStays": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit.",
         "boxStaysRunning": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit, és a felvétel folytatódik.",
         "thenTo": "Utána ide vezet",
@@ -3694,6 +3693,17 @@
         "none": "Nincs mit visszavonni.",
         "changed": "Ezt a munkafolyamatot legutóbb máshol módosították, például a gyorsbillentyűknél, az alapbeállításokban vagy itt: „{{mode}}”. Ezt a visszavonás nem állítja vissza.",
         "startedOver": "A visszavonás nem hozza vissza a kiindulási ábra előtti munkafolyamatot. A(z) „{{previous}}” igen, itt: „{{template}}”."
+      },
+      "onlyThisKey": {
+        "start": "Az indítás továbbra is: {{keys}}.",
+        "others_zero": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_one": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_two": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_few": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_many": "{{count}} másik dobozon marad: {{keys}}.",
+        "others_other": "{{count}} másik dobozon marad: {{keys}}.",
+        "thereToo": "Ott is módosítom",
+        "there": "Nincs mentve: ebben az állapotban ez a billentyű már foglalt: {{box}}."
       }
     }
   },

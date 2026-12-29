@@ -1005,6 +1005,9 @@ mod workflow_page;
 #[path = "workflow_action_added_tests.rs"]
 mod workflow_action_added;
 
+#[path = "workflow_key_of_box_tests.rs"]
+mod workflow_key_of_box;
+
 #[path = "workflow_dead_end_tests.rs"]
 mod workflow_dead_end;
 

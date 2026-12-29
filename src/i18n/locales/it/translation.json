@@ -3659,7 +3659,6 @@
       "form": {
         "removeBox": "Elimina riquadro",
         "removalEndless": "Dopo «{{remove}}» nessun tasto termina la registrazione {{circle}}.",
-        "changesAlso": "«{{change}}»: {{keys}} cambia anche qui: {{circles}}.",
         "boxStays": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla.",
         "boxStaysRunning": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla e la registrazione continua.",
         "thenTo": "Poi porta a",
@@ -3694,6 +3693,17 @@
         "none": "Non c'è nulla da annullare.",
         "changed": "Questo workflow è stato modificato l'ultima volta altrove, ad esempio nelle scorciatoie, nelle impostazioni di base o in «{{mode}}». Annulla non lo ripristina.",
         "startedOver": "Annulla non può riportare il workflow precedente al diagramma iniziale. «{{previous}}» in «{{template}}» sì."
+      },
+      "onlyThisKey": {
+        "start": "L’avvio resta su {{keys}}.",
+        "others_zero": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_one": "{{keys}} resta su {{count}} altro riquadro.",
+        "others_two": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_few": "{{keys}} resta su altri {{count}} riquadri.",
+        "others_many": "{{keys}} resta su altri {{count}} di riquadri.",
+        "others_other": "{{keys}} resta su altri {{count}} riquadri.",
+        "thereToo": "Cambia anche lì",
+        "there": "Non salvato: in questo stato {{box}} ha già quel tasto."
       }
     }
   },

@@ -152,6 +152,15 @@ const change = (edit: Record<string, unknown>) => {
         JSON.stringify(view).split(`"${edit.from}"`).join(`"${edit.to}"`),
       );
       break;
+    case "change_key":
+      for (const transition of all)
+        if ((edit.exits as string[]).includes(transition.exit ?? ""))
+          transition.keys = edit.keys as string;
+      break;
+    case "rename_instead":
+      change(edit.undo as Record<string, unknown>);
+      change({ ...edit, op: "rename_key" });
+      break;
     case "remove_exit":
       view.diagram.transitions = all.filter((t) => t.exit !== edit.exit);
       break;
@@ -159,6 +168,26 @@ const change = (edit: Record<string, unknown>) => {
       view = structuredClone(edit.workflow) as WorkflowView;
       break;
   }
+};
+
+/** Where the key of the box an edit put on another still is, as the program
+ * says it: the presses alone, by what they were before. */
+const staysAfter = (
+  edit: Record<string, unknown>,
+  before: WorkflowView,
+  undo: unknown,
+) => {
+  if (edit.op !== "change_key") return undefined;
+  const moved = edit.exits as string[];
+  const all = before.diagram.transitions;
+  const keys = all.find((t) => moved.includes(t.exit ?? ""))!.keys!;
+  const left = all.filter(
+    (t) => t.on === "press" && t.keys === keys && !moved.includes(t.exit ?? ""),
+  );
+  const exits = [...new Set(left.map((t) => t.exit!))];
+  if (!exits.length) return undefined;
+  const there_too = { op: "rename_instead", undo, from: keys, to: edit.keys };
+  return { keys, exits, moved, there_too: there_too as never };
 };
 
 /** The frame's size, and the field's. */
@@ -207,9 +236,11 @@ const show = async (
     if (refuses) return err(refuses);
     const before = structuredClone(view);
     change(edit as Record<string, unknown>);
+    const undo = { op: "replace", workflow: before, entries: [] };
     return ok({
       told: { kind: "changed" as const },
-      undo: { op: "replace", workflow: before, entries: [] } as never,
+      undo: undo as never,
+      stays: staysAfter(edit as Record<string, unknown>, before, undo),
     });
   });
   const page = await renderPage(
@@ -807,11 +838,11 @@ describe("what the last change changed", () => {
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     await drawnAgain(before);
-    // Every box of the key, wherever it stands, and only those.
+    // The box that got the key, and no other.
     const named = parts("[data-box]").filter((box) =>
       box.textContent!.includes("⌃E"),
     );
-    expect(named.length > 3).toBe(true);
+    expect(named.length).toBe(1);
     expect(staying().map(textOf)).toEqual(named.map(textOf));
     // One frame, the chosen box's, and no other over the picture.
     const frames = [
@@ -830,7 +861,7 @@ describe("what the last change changed", () => {
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
     await drawnAgain(before);
-    expect(staying().length > 3).toBe(true);
+    expect(staying().length).toBe(1);
     mockCommand("applyWorkflowTemplate", async () => {
       view = structuredClone(VIEWS["factory-macos"]);
       return ok({});
@@ -976,7 +1007,7 @@ describe("what stands in the field", () => {
         await button(/^Change Key/);
         await pressKeys("ControlLeft", "KeyE");
       }),
-    ).toEqual([2, "rename_key"]);
+    ).toEqual([2, "change_key"]);
     expect(
       await taken(async () => {
         await on(tapped());
@@ -1025,7 +1056,7 @@ describe("what stands in the field", () => {
     // Its key and where it leads are this box's alone.
     await press(inField().getByRole("button", { name: /^Change Key/ }));
     await pressKeys("ControlLeft", "KeyE");
-    expect(said()).toBe("Saved.");
+    expect(said()).toMatch(/^Saved\. ⌃ Space stays on \d other boxes\.$/);
   });
 
   test("a change of an end reached one way alone says it is saved, no more", async () => {
@@ -1580,6 +1611,128 @@ describe("the picture stays where it is", () => {
     expect(
       inField().getByRole("button", { name: "Change Key: ⌃E" }),
     ).toBeTruthy();
+  });
+
+  /** Puts the box whose field is open on ⌃E. */
+  const onCtrlE = async () => {
+    const before = drawing();
+    await press(inField().getByRole("button", { name: /^Change Key/ }));
+    await pressKeys("ControlLeft", "KeyE");
+    return before;
+  };
+  const thereToo = () =>
+    screen.queryByRole("button", { name: "Change There Too" });
+  /** How many boxes press `key`. */
+  const pressing = (key: string) =>
+    boxes().filter((box) => textsOf(box)[0] === `press ${key}`).length;
+
+  test("a key goes to the box one clicked alone, the page says where the old one stays, and one button takes it there", async () => {
+    await atWork();
+    const had = pressing("⌃ Space");
+    expect(had).toBeGreaterThan(2);
+    await click(tapped());
+    await drawnAgain(await onCtrlE());
+    expect(edits()[0]).toEqual({
+      op: "change_key",
+      exits: [expect.any(String)],
+      keys: "ctrl+e",
+    } as never);
+    expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([1, had - 1]);
+    const said = `Saved. ⌃ Space stays on ${had - 1} other boxes.`;
+    expect(message()).toBe(said);
+    // What is read aloud is that sentence; the button stands beside it.
+    const status = inField().getByTestId("workflow-message");
+    expect([status.role, status.textContent]).toEqual(["status", said]);
+    expect(rawTextIn()).toEqual([]);
+
+    let before = drawing();
+    await press(thereToo()!);
+    await drawnAgain(before);
+    expect(edits()[1].op).toBe("rename_instead");
+    expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([had, 0]);
+    expect(message()).toBe("Saved.");
+    expect(thereToo() === null).toBe(true);
+
+    // Each of the two is one step for Undo.
+    for (const [now, then] of [
+      [1, had - 1],
+      [0, had],
+    ]) {
+      before = drawing();
+      await press(screen.getByRole("button", { name: "Undo" }));
+      await drawnAgain(before);
+      expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([now, then]);
+      expect(message()).toBe("Undone.");
+      expect(thereToo() === null).toBe(true);
+    }
+  });
+
+  test("where only the start is left on the key, it says so", async () => {
+    await atWork();
+    const start = view.diagram.transitions.find(
+      (t) => t.from === 0 && t.on === "press" && t.keys === "ctrl+space",
+    )!.exit!;
+    await click(tapped());
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      const before = structuredClone(view);
+      const change_ = edit as Record<string, unknown>;
+      change(change_);
+      const stays = staysAfter(change_, before, null)!;
+      return ok({
+        told: { kind: "changed" as const },
+        undo: { op: "replace", workflow: before, entries: [] } as never,
+        stays: { ...stays, exits: [start] },
+      });
+    });
+    await drawnAgain(await onCtrlE());
+    expect(message()).toBe("Saved. The start stays on ⌃ Space.");
+    expect(thereToo() === null).toBe(false);
+  });
+
+  test("a key no other box is on is said to be nowhere", async () => {
+    await atWork();
+    mockCommand("editWorkflow", async (_scope, edit) => {
+      change(edit as Record<string, unknown>);
+      return ok({ told: { kind: "changed" as const }, undo: null });
+    });
+    await click(tapped());
+    await drawnAgain(await onCtrlE());
+    expect(message()).toBe("Saved.");
+    expect(thereToo() === null).toBe(true);
+  });
+
+  test("a key another box of the state is on is refused with that box's name", async () => {
+    await atWork();
+    const end = tapped();
+    const from = view.diagram.transitions.find(
+      (t) => t.on === "press" && t.keys === "tab" && t.from !== 0,
+    )!;
+    refuses = `key-in-state:${from.exit}`;
+    await click(end);
+    await onCtrlE();
+    expect(message()).toMatch(
+      /^Not saved: in this state, “press ⇥[^“”]*” in state \d+ already has that key\.$/,
+    );
+    expect(thereToo() === null).toBe(true);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on Linux, where an end is heard on a start's key alone, all boxes go together or none", async () => {
+    await atWork();
+    await click(tapped());
+    refuses = "end-not-on-linux:ctrl+e";
+    await onCtrlE();
+    expect(message()).toContain("Not saved: on Linux");
+    refuses = null;
+    const before = drawing();
+    await press(thereToo()!);
+    await drawnAgain(before);
+    expect(edits()[1]).toEqual({
+      op: "rename_key",
+      from: "ctrl+space",
+      to: "ctrl+e",
+    } as never);
+    expect(pressing("⌃ Space")).toBe(0);
   });
 
   test("a long answer takes the place of the sentence above the diagram, whole and in its height, so it moves nothing", async () => {

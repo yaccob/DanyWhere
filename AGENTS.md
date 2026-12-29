@@ -10,7 +10,8 @@ Before you change code in an area, read its file; where two fit, read both. For 
 
 - `docs/architecture/keys.md` - before you touch what a key press does: start, hold, end and instruction shortcuts, the whole app's shortcuts, their registration (`src-tauri/src/shortcut/`), the main key's release, Secure Input, keys sent after a text, "Forward Typed Keys", the fields that record a combination; also the overlay's and the tray's code in `src-tauri/src/` and the word lists' check
 - `docs/architecture/workflow.md` - a profile's workflow in the core: the run, checks, circles without a recording, storing, the steps at a dictation's end
-- `docs/architecture/workflow-page.md` - the page "Workflow" (`src/components/settings/workflow/`): what it shows and changes, templates, the diagram's drawer (`src/lib/workflowDiagram/`), its keyboard, "Find"
+- `docs/architecture/workflow-page.md` - the page "Workflow" (`src/components/settings/workflow/`): what it shows and changes, templates, its keyboard, "Find"
+- `docs/architecture/workflow-diagram.md` - the drawer of workflow diagrams (`src/lib/workflowDiagram/`): layout, worker, elkjs
 - `docs/architecture/dictation.md` - the coordinator, the dictation flow, spoken instructions, the recorder (`danywhere-audio`), sounds, the live overlay and whose turn the overlay is, delivery
 - `docs/architecture/collected-context.md` - pieces: "Add to Text", "Add to Context", the selection read on request, their sign on the overlay, their files and tables
 - `docs/architecture/language-model.md` - post-processing (`danywhere-llm`): the request's form, the answer's check, prompts, providers, OpenRouter, the local model (`src-tauri/src/local_llm/`), sign-ins with a provider
@@ -144,7 +145,7 @@ The file of `docs/architecture/` named behind each explains it.
 - **A field for a key or a password** whose text can be shown carries `data-secret`, so that "Add to Text" and "Add to Context" never take it; every new text field is sorted in `src/lib/ownSelection.test.tsx` (`collected-context.md`).
 - **The four lists of keys, `post_process_mode` and `word_list_llm_check`:** a command that changes them goes through `guardWorkflows` (`src/stores/workflowGuardStore.ts`), since a workflow the person changed takes only what the change says, or can't take it at all, and a reset may take the last thing from a profile that made its workflow its own (`workflow-page.md`). The lists never make a workflow a person changed anew (`workflow.md`).
 - **What can happen in a workflow** stands in `src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json`, and only `workflow/evaluator.rs` carries it out: whoever needs to know which event a key can have, what is possible in a state or when it is at rest asks there and has no rule of its own (`workflow.md`).
-- **A picture of a workflow,** for a proposal too, is drawn only with `bun scripts/workflow-draw.ts <model.json>`, never by hand or by a drawer of its own (`workflow-page.md`).
+- **A picture of a workflow,** for a proposal too, is drawn only with `bun scripts/workflow-draw.ts <model.json>`, never by hand or by a drawer of its own (`workflow-diagram.md`).
 - **A rule that stands in Rust and in the window** is held to one table of cases both sides' tests read, such as `src-tauri/crates/danywhere-core/src/key_sides_cases.json` (`keys.md`).
 - **What a window may load** is the Content-Security-Policy: a new source needs its reason in `scripts/webview-policy.ts`, then `bun run build` and `bun scripts/check-csp-in-browser.ts` (`frontend.md`).
 - **What leaves the Windows package** goes onto the list in `src-tauri/nsis/old-files.nsh`, or an update leaves it in the program's folder (`app.md`).

@@ -3659,7 +3659,6 @@
       "form": {
         "removeBox": "상자 삭제",
         "removalEndless": "'{{remove}}' 뒤에는 {{circle}}에서 녹음을 끝내는 키가 없습니다.",
-        "changesAlso": "“{{change}}”: {{keys}}: 여기에서도 바뀝니다: {{circles}}.",
         "boxStays": "'{{remove}}'를 눌러도 상자는 남습니다. 키를 떼는 동작은 항상 그려지기 때문입니다. 그 뒤에는 아무 동작도 하지 않습니다.",
         "boxStaysRunning": "'{{remove}}'를 눌러도 상자는 남습니다. 키를 떼는 동작은 항상 그려지기 때문입니다. 그 뒤에는 아무 동작도 하지 않으며 녹음은 계속됩니다.",
         "thenTo": "그다음 이어지는 곳",
@@ -3694,6 +3693,17 @@
         "none": "실행 취소할 변경이 없습니다.",
         "changed": "이 워크플로는 마지막으로 다른 곳(단축키, 기본 설정, “{{mode}}” 등)에서 변경되었습니다. 실행 취소로는 되돌릴 수 없습니다.",
         "startedOver": "처음 다이어그램으로 돌아가기 전의 워크플로는 실행 취소로 되돌릴 수 없습니다. “{{template}}”의 “{{previous}}”로는 되돌릴 수 있습니다."
+      },
+      "onlyThisKey": {
+        "start": "시작은 계속 {{keys}}입니다.",
+        "others_zero": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_one": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_two": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_few": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_many": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "others_other": "다른 상자 {{count}}개에는 {{keys}}이(가) 그대로 있습니다.",
+        "thereToo": "거기도 바꾸기",
+        "there": "저장하지 않음: 이 상태에서는 {{box}}에서 이미 그 키를 씁니다."
       }
     }
   },

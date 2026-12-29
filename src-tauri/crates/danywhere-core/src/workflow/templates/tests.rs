@@ -14,7 +14,10 @@ const LIBRARIES: [KeyboardImplementation; 2] = [
 ];
 
 /// The factory's values on `platform` with `template`'s lists.
-fn values_of(template: Template, platform: KeyPlatform) -> crate::profiles::ProfileValues {
+pub(in crate::workflow) fn values_of(
+    template: Template,
+    platform: KeyPlatform,
+) -> crate::profiles::ProfileValues {
     let facts = crate::settings::SystemFacts {
         platform: Some(platform),
         ..Default::default()
