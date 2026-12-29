@@ -11,7 +11,7 @@ import {
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { ADD_ACTION, doesNow, inActions, LEADS } from "@/test/keyForm";
+import { ADD_ACTION, doesNow, inActions, ONLY_LEADS } from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
@@ -155,6 +155,18 @@ const pick = async (from: HTMLElement, option: RegExp) => {
   await press(all.find((each) => option.test(labelOf(each)))!);
   await settle();
 };
+/** The form of a new box in the state `number`, which is empty. */
+const newBox = async (number: number) => {
+  await openState(number);
+  await press(button("Add a Box"));
+};
+/** Has the box that is open do `action` too. */
+const act1 = (action: RegExp, half?: "press" | "release") =>
+  pick(inActions(half).getByRole("combobox", { name: ADD_ACTION }), action);
+const chooseKey = async (key: string) => {
+  await press(button("Choose Key"));
+  await pressKeys(key);
+};
 const undo = async () => {
   await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   await settle();
@@ -206,12 +218,18 @@ test("actions taken away one right after the other all stay away", async () => {
 test("another target and back, an action less, and Undo step by step gives each state of before", async () => {
   await show(PLAN);
   const states = [ways()];
-  await openBox("press Space", 1);
+  await openBox("release Space", 1);
   for (const step of [
-    () => pick(list(LEADS), /^rest/),
-    () => pick(list(LEADS), /^state 2/),
-    () => press(button("Remove “Enter”")),
-    () => pick(list(LEADS), /^rest/),
+    () => pick(list("Leads to"), /^rest/),
+    () => pick(list("Leads to"), /^state 2/),
+    async () => {
+      await openBox("press Space", 1);
+      await press(button("Remove “Enter”"));
+    },
+    async () => {
+      await openBox("release Space", 1);
+      await pick(list("Leads to"), /^rest/);
+    },
   ]) {
     await step();
     await later(50);
@@ -225,27 +243,30 @@ test("another target and back, an action less, and Undo step by step gives each 
   }
 });
 
-test("what a new key is to do at its release is there again once it is only pressed down", async () => {
+test("what a new key is to do at its release is there again with the event it was chosen for, and doesn't go in with a press alone", async () => {
   await show(PLAN);
-  await openState(2);
-  await press(button("Choose Key"));
-  await pressKeys("F9");
-  if (!doesNow("press").includes("start text"))
-    await pick(
-      inActions("press").getByRole("combobox", { name: ADD_ACTION }),
-      /start text/,
-    );
-  await pick(
-    inActions("release").getByRole("combobox", { name: ADD_ACTION }),
-    /discard/,
-  );
-  const late = doesNow("release");
+  await newBox(2);
+  await chooseKey("F9");
+  await pick(list("Event"), /^tap$/);
+  await act1(/^start text recording$/, "press");
+  await act1(/^discard text recording$/, "release");
   await pick(list("Event"), /^press down$/);
+  expect(doesNow()).toBe("start text recording");
+  await pick(list("Event"), /^tap$/);
+  expect([doesNow("press"), doesNow("release")]).toEqual([
+    "start text recording",
+    "discard text recording",
+  ]);
+  await pick(list("Event"), /^press down$/);
+  await pick(list("Leads to"), /^a new state$/);
   await press(button("Add"));
   await settle();
-  expect(ways().filter((way) => way.includes("f9")).length).toBe(1);
-  expect(list("Event").textContent).toBe("let go");
-  expect(doesNow()).toBe(late);
+  expect(ways().filter((way) => way.includes("f9"))).toEqual([
+    "2 press f9 7 start_recording",
+  ]);
+  // Nothing of it is proposed for the release either.
+  await press(button("Add the Release"));
+  expect(doesNow()).toBe(ONLY_LEADS);
 });
 
 test("another key goes to the box one clicked alone; the page says where the old one stays, and one press takes it there too", async () => {
@@ -291,7 +312,7 @@ test("a key that is nowhere else is said to stay nowhere", async () => {
   expect(screen.queryByRole("button", { name: THERE_TOO }) === null).toBe(true);
 });
 
-test("a key led where no key leads out of any more: said before, kept, and Undo brings it back", async () => {
+test("a key led where no key leads out of any more: said before, done with a button alone, and Undo brings it back", async () => {
   // F6 leads on in the recording to the one state where a key ends it.
   const plan = made([
     [0, "press", "f5", 1, "start_recording"],
@@ -302,21 +323,25 @@ test("a key led where no key leads out of any more: said before, kept, and Undo 
     [5, "release", "f7", 0],
   ]);
   await show(plan);
-  await openBox("press F6");
-  await pick(list(LEADS), /^state 2/);
-  const asks = screen.getByTestId("action-leads");
-  expect(asks.textContent).toContain("state 4 (tap F7)");
+  await openBox("release F6");
+  await pick(list("Leads to"), /^state 2/);
+  const asks = screen.getByTestId("box-asked-first");
+  expect(ways()).toEqual(waysOf(plan));
+  const lead = within(asks).getByRole("button");
+  expect(lead.textContent).toContain("Lead to state 2; This Goes with It: ");
+  expect(lead.textContent).toContain("state 4 (tap F7)");
+  // The recording has no end in state 2 then, which is said before too.
   expect(
     within(asks).getByTestId("action-leaves-no-end").textContent,
   ).toContain("state 2");
-  await press(within(asks).getByRole("button", { name: "Change" }));
+  await press(lead);
   await settle();
   expect(ways()).toContain("3 release f6 2");
   await undo();
   expect(ways()).toEqual(waysOf(plan));
 });
 
-test("a key held to talk leads back to where it was pressed, at rest too and where no key leads to rest yet, unless one chose otherwise", async () => {
+test("a key held to talk leads where one chose, back to where it was pressed or to rest, and nowhere by itself", async () => {
   const dead = made([
     [0, "press", "alt+space", 1],
     [1, "release", "alt+space", 2],
@@ -328,23 +353,18 @@ test("a key held to talk leads back to where it was pressed, at rest too and whe
   ] as const) {
     cleanup();
     await show(plan);
-    await openState(state);
-    await press(button("Choose Key"));
-    await pressKeys("F9");
-    if (!doesNow("press").includes("start text"))
-      await pick(
-        inActions("press").getByRole("combobox", { name: ADD_ACTION }),
-        /start text/,
-      );
+    await newBox(state);
+    await chooseKey("F9");
+    await pick(list("Event"), /^tap$/);
+    await act1(/^start text recording$/, "press");
+    await act1(/^finish text recording, insert$/, "release");
+    expect(list("Leads to").textContent).toBe("Choose…");
+    expect((button("Add") as HTMLButtonElement).disabled).toBe(true);
     await pick(
-      inActions("release").getByRole("combobox", { name: ADD_ACTION }),
-      /insert/,
+      list("Leads to"),
+      new RegExp(`^${name.replace(/[()]/g, "\\$&")}`),
     );
-    expect(list(LEADS).textContent).toBe(name);
-    // A new state chosen by hand stays one.
-    await pick(list(LEADS), /^a new state/);
-    expect(list(LEADS).textContent).toBe("a new state");
-    await pick(list(LEADS), new RegExp(`^${name.replace(/[()]/g, "\\$&")}`));
+    expect(list("Leads to").textContent).toBe(name);
     await press(button("Add"));
     await settle();
     const own = ways().filter((way) => way.includes("f9"));
@@ -353,19 +373,20 @@ test("a key held to talk leads back to where it was pressed, at rest too and whe
   }
 });
 
-test("a text to append is open with the focus as it is chosen, a letter's key in it already", async () => {
+test("a text to append is open with the focus as it is chosen, and empty, on a letter's key too", async () => {
   const text = () =>
     field().getByRole("textbox", { name: "Text" }) as HTMLInputElement;
-  // A new key that is a letter, to be typed itself.
+  // Not even the letter of the key itself is filled in.
   await show(PLAN);
-  await openState(5);
-  await press(button("Choose Key"));
-  await pressKeys("KeyT");
-  await pick(
-    inActions("press").getByRole("combobox", { name: ADD_ACTION }),
-    /^append a text/,
+  await newBox(5);
+  await chooseKey("KeyT");
+  await pick(list("Event"), /^tap$/);
+  await act1(/^finish text recording, insert$/, "press");
+  await act1(/^append a text/, "press");
+  expect(text().value).toBe("");
+  expect(field().getByTestId("workflow-action-lacks").textContent).toBe(
+    "Not saved yet: the text is missing.",
   );
-  expect(text().value).toBe("t");
   expect(document.activeElement === text()).toBe(true);
   // On another key nothing is there before one types, and nothing stored.
   cleanup();
@@ -393,23 +414,33 @@ test("a text to append is open with the focus as it is chosen, a letter's key in
   );
   await press(button("Remove “append a text”"));
   expect(endNow().filter((step) => step === "type_text").length).toBe(1);
-  // A new key that isn't a letter is added without a text nobody typed.
+  // In a new box on a key that isn't a letter it waits for the text, and with
+  // it "Add".
   cleanup();
   await show(PLAN);
-  await openState(5);
-  await press(button("Choose Key"));
-  await pressKeys("F9");
-  await pick(
-    inActions("press").getByRole("combobox", { name: ADD_ACTION }),
-    /^append a text/,
-  );
+  await newBox(5);
+  await chooseKey("F9");
+  await pick(list("Event"), /^tap$/);
+  await act1(/^finish text recording, insert$/, "press");
+  await pick(list("Leads to"), /^a new state$/);
+  const add = () => button("Add") as HTMLButtonElement;
+  expect(add().disabled).toBe(false);
+  await act1(/^append a text/, "press");
   expect(text().value).toBe("");
-  await press(button("Add"));
+  expect(add().disabled).toBe(true);
+  expect(field().getByTestId("workflow-action-lacks").textContent).toBe(
+    "Not saved yet: the text is missing.",
+  );
+  await act(async () => {
+    fireEvent.change(text(), { target: { value: "?" } });
+    text().blur();
+  });
   await settle();
-  expect(JSON.stringify(stored.exits)).not.toContain("type_text");
+  expect(add().disabled).toBe(false);
+  expect(ways()).toEqual(was);
 });
 
-test("led into a new state, a key may come back to the one it led to, which nothing else leads to, and the lists begin with rest and a new state", async () => {
+test("led into a new state, that state is empty and the one it led to goes only with a button that says so; the lists begin with rest and a new state", async () => {
   // As the user's: the release leads to a state without a key.
   const plan = made([
     [0, "press", "alt+space", 1],
@@ -417,29 +448,33 @@ test("led into a new state, a key may come back to the one it led to, which noth
     [2, "press", "space", 3],
     [3, "release", "space", 4],
   ]);
+  const firstTwo = async () => {
+    await press(list("Leads to"));
+    const first = screen.getAllByRole("option").slice(0, 2).map(labelOf);
+    await press(list("Leads to"));
+    return first;
+  };
   await show(plan);
   await openBox("release Space");
-  await press(list(LEADS));
-  expect(screen.getAllByRole("option").slice(0, 2).map(labelOf)).toEqual([
-    "rest (0)",
-    "a new state",
-  ]);
-  await press(list(LEADS));
-  await pick(list(LEADS), /^a new state/);
-  const asks = within(screen.getByTestId("action-leads"));
-  expect(asks.queryByTestId("workflow-refused") === null).toBe(true);
-  await press(asks.getByRole("button", { name: "Add" }));
+  expect(await firstTwo()).toEqual(["rest (0)", "a new state"]);
+  await pick(list("Leads to"), /^a new state/);
+  expect(ways()).toEqual(waysOf(plan));
+  const lead = within(screen.getByTestId("box-asked-first")).getByRole(
+    "button",
+  );
+  expect(lead.textContent).toBe(
+    "Lead to a New State; This Goes with It: state 4",
+  );
+  await press(lead);
   await settle();
-  expect(waysOf(stored)).toContain("3 release space 5");
-  expect(waysOf(stored)).toContain("5 press space 6");
-  expect(waysOf(stored)).toContain("6 release space 4");
+  // One box changed, and none came along.
+  expect(ways()).toEqual([
+    ...waysOf(plan).filter((way) => !way.startsWith("3 ")),
+    "3 release space 5",
+  ]);
   await undo();
   expect(ways()).toEqual(waysOf(plan));
-  // The same list for a new key.
-  await openState(2);
-  await press(list(LEADS));
-  expect(screen.getAllByRole("option").slice(0, 2).map(labelOf)).toEqual([
-    "rest (0)",
-    "a new state",
-  ]);
+  // The same list in a new box.
+  await newBox(2);
+  expect(await firstTwo()).toEqual(["rest (0)", "a new state"]);
 });
