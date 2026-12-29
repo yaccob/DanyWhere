@@ -3180,8 +3180,8 @@
         "whileDown": "dokud je klávesa stisknutá ({{circle}})",
         "whileDownOnly": "dokud je klávesa stisknutá",
         "removeState": "Odebrat stav",
-        "removeStateHow": "Stav zmizí, jakmile k němu nevede žádné pole. Sem vedou:",
-        "removeStateRelease": "Vede-li sem puštění klávesy, její pole zůstane a na místo tohoto stavu nastoupí jiný.",
+        "removeStateHow": "Stav zmizí, jakmile se k němu z klidu už nedá dostat. Sem vedou:",
+        "removeStateRelease": "Vede-li sem puštění klávesy, odeber pole, ve kterém se tiskne: puštění zůstává v diagramu vždy.",
         "addConfirm": "Přidat",
         "from": "Odkud",
         "does": "Provede",
@@ -3380,6 +3380,7 @@
         "addStep": "Přidat akci",
         "needsRecording": "V {{circle}}, kam tato klávesa teď vede, se nic nenahrává.",
         "needsNone": "V {{circle}}, kam tato klávesa teď vede, běží nahrávání.",
+        "replaces": "Nahrazuje: {{what}}.",
         "goesWithIt": "Tím zmizí: {{what}}.",
         "cannot": {
           "startsHere": "Toto pole nahrávání teprve spouští. Co se s ním stane, určují pole za ním.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Vést do nového stavu",
         "tapped": "Stisknutí a puštění {{keys}} se přidají zároveň.",
         "newAfterTap": "Platí, jakmile se {{keys}} stiskne a zase pustí. Obojí se přidá s ním, stejně jako cesta zpět.",
-        "newState": "Cesta zpět se přidá s ním. Další klávesy přidáš potom u kruhu nového stavu.",
+        "newState": "Cesta zpět se přidá s ním. Další klávesy přidáš potom v novém stavu.",
         "needsRelease": "Platí, dokud je {{keys}} stisknutá. Co se stane při puštění, určíš hned potom.",
         "leftBy": "Opustit: klepnout na {{keys}}",
         "endedBy": "Ukončit: klepnout na {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Ukaž na kruh a objeví se „+“: přidá tam klávesu a to, co dělá."
+        "hint": "Ukaž na stav a objeví se „+“: přidá tam klávesu a to, co dělá."
       },
       "keys": {
         "title": "Klávesy v tomto stavu",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Odebrat klávesu",
         "removeBox": "Odebrat pole",
-        "removeEffect": "Odebrat účinek",
+        "removeEffect": "Odebrat akce při puštění",
+        "changesAlso": "Změní {{keys}} i v {{circles}}.",
         "boxStays": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá.",
         "boxStaysRunning": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá a nahrávání běží dál.",
         "doAtRelease": "Udělat něco při puštění…",

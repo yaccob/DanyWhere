@@ -3180,8 +3180,8 @@
         "whileDown": "while the key is down ({{circle}})",
         "whileDownOnly": "while the key is down",
         "removeState": "Remove State",
-        "removeStateHow": "A state goes once no box leads to it any more. These lead here:",
-        "removeStateRelease": "Where a release leads here, its box stays, and another state takes this one's place.",
+        "removeStateHow": "A state goes once you can no longer get to it from rest. These lead here:",
+        "removeStateRelease": "Where letting go of a key leads here, remove the box in which that key is pressed: the release alone always stays in the diagram.",
         "addConfirm": "Add",
         "from": "From",
         "does": "Does",
@@ -3380,6 +3380,7 @@
         "addStep": "Add an action",
         "needsRecording": "Nothing is recorded in {{circle}}, where this key leads now.",
         "needsNone": "A recording runs in {{circle}}, where this key leads now.",
+        "replaces": "Replaces: {{what}}.",
         "goesWithIt": "This will go with it: {{what}}.",
         "cannot": {
           "startsHere": "This box only starts the recording. What becomes of it is up to the boxes after it.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Lead to a New State",
         "tapped": "Pressing {{keys}} and letting it go are added together.",
         "newAfterTap": "It applies once {{keys}} has been pressed and let go of. Both are added along with it, and so is the way back.",
-        "newState": "The way back is added along with it. You add further keys afterwards at the circle of the new state.",
+        "newState": "The way back is added along with it. You add further keys afterwards in the new state.",
         "needsRelease": "It applies while {{keys}} is down. You set what happens when it is let go of right after this.",
         "leftBy": "Leave with: tap {{keys}}",
         "endedBy": "End with: tap {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Point at a circle and a “+” appears: it adds a key there and what it does."
+        "hint": "Point at a state and a “+” appears: it adds a key there and what it does."
       },
       "keys": {
         "title": "Keys in This State",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Remove Key",
         "removeBox": "Remove Box",
-        "removeEffect": "Remove Effect",
+        "removeEffect": "Remove Actions at the Release",
+        "changesAlso": "Changes {{keys}} in {{circles}} too.",
         "boxStays": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then.",
         "boxStaysRunning": "“{{remove}}” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
         "doAtRelease": "Do Something at the Release…",

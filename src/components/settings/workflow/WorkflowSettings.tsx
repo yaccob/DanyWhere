@@ -47,6 +47,7 @@ import { entryInWorkflow } from "@/lib/settingsIndex";
 import { locationKey, scopePage } from "@/lib/navigation";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
+import type { Releasing } from "./StateExitField";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
 import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
@@ -133,7 +134,7 @@ export const WorkflowSettings: React.FC = () => {
   /** Whether it was opened to add an exit, whose form then has the focus. */
   const [adding, setAdding] = useState(false);
   /** The key whose release that form is for, where it was asked for so. */
-  const [releasing, setReleasing] = useState<string | null>(null);
+  const [releasing, setReleasing] = useState<Releasing | null>(null);
   /** What a button above the diagram opened. */
   const [panel, setPanel] = useState<Panel | null>(null);
   /** The value one looks for in the defaults. */
@@ -354,7 +355,7 @@ export const WorkflowSettings: React.FC = () => {
   const openToAdd = (
     circle: Chosen,
     inSight: boolean,
-    release: string | null = null,
+    release: Releasing | null = null,
   ) => {
     // The "+" takes no focus: a name being typed is stored all the same.
     leaveField();
@@ -580,7 +581,7 @@ export const WorkflowSettings: React.FC = () => {
     // With a key down its release is what comes next; the field at a
     // new box takes the focus as any other does.
     setAdding(exit.thenState === true);
-    setReleasing(null);
+    setReleasing(exit.late ? { keys: exit.key, does: exit.late } : null);
     added(exit);
   };
   const field = (box || circle) && (
@@ -639,7 +640,8 @@ export const WorkflowSettings: React.FC = () => {
           onAdd={({ id }) => openToAdd({ kind: "circle", id }, false)}
           onAddRelease={({ from, key }) => {
             const at = circleNumbered(drawn!, from);
-            if (at) openToAdd({ kind: "circle", id: at.id }, false, key);
+            if (at)
+              openToAdd({ kind: "circle", id: at.id }, false, { keys: key });
           }}
           onAdded={exitIn}
         />

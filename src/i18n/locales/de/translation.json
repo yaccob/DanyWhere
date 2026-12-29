@@ -3180,8 +3180,8 @@
         "whileDown": "solange die Taste unten ist ({{circle}})",
         "whileDownOnly": "solange die Taste unten ist",
         "removeState": "Zustand entfernen",
-        "removeStateHow": "Ein Zustand verschwindet, sobald kein Kasten mehr zu ihm führt. Hierher führen:",
-        "removeStateRelease": "Führt ein Loslassen hierher, bleibt dessen Kasten stehen, und ein anderer Zustand tritt an die Stelle von diesem.",
+        "removeStateHow": "Ein Zustand verschwindet, sobald du von der Ruhe aus nicht mehr zu ihm kommst. Hierher führen:",
+        "removeStateRelease": "Führt das Loslassen einer Taste hierher, entferne den Kasten, in dem sie gedrückt wird: Das Loslassen allein bleibt immer im Diagramm stehen.",
         "addConfirm": "Hinzufügen",
         "from": "Von",
         "does": "Bewirkt",
@@ -3380,6 +3380,7 @@
         "addStep": "Aktion hinzufügen",
         "needsRecording": "In {{circle}}, wohin diese Taste jetzt führt, läuft keine Aufnahme.",
         "needsNone": "In {{circle}}, wohin diese Taste jetzt führt, läuft eine Aufnahme.",
+        "replaces": "Ersetzt: {{what}}.",
         "goesWithIt": "Damit fällt weg: {{what}}.",
         "cannot": {
           "startsHere": "Dieser Kasten startet die Aufnahme erst. Was aus ihr wird, bestimmen die Kästen danach.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Zu einem neuen Zustand führen",
         "tapped": "Drücken und Loslassen von {{keys}} werden zusammen angelegt.",
         "newAfterTap": "Er gilt, sobald {{keys}} gedrückt und wieder losgelassen ist. Beides wird mit angelegt, ebenso der Weg zurück.",
-        "newState": "Der Weg zurück wird mit angelegt. Weitere Tasten fügst du danach am Kreis des neuen Zustands hinzu.",
+        "newState": "Der Weg zurück wird mit angelegt. Weitere Tasten fügst du danach im neuen Zustand hinzu.",
         "needsRelease": "Er gilt, solange {{keys}} unten ist. Was beim Loslassen geschieht, legst du gleich danach fest.",
         "leftBy": "Verlassen mit: {{keys}} antippen",
         "endedBy": "Beenden mit: {{keys}} antippen",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort eine Taste hinzu und was sie bewirkt."
+        "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort eine Taste hinzu und was sie bewirkt."
       },
       "keys": {
         "title": "Tasten in diesem Zustand",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Taste entfernen",
         "removeBox": "Kasten entfernen",
-        "removeEffect": "Wirkung entfernen",
+        "removeEffect": "Aktionen beim Loslassen entfernen",
+        "changesAlso": "Ändert {{keys}} auch in {{circles}}.",
         "boxStays": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr.",
         "boxStaysRunning": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr, und die Aufnahme läuft weiter.",
         "doAtRelease": "Beim Loslassen etwas tun …",

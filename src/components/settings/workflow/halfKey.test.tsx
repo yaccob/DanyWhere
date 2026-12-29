@@ -474,7 +474,12 @@ test("in every language that end is a sentence after the list, a whole branch is
       i18n.t.bind(i18n),
       language,
       (circles) => ({
-        states: circles.map((n) => ({ name: `S${n}`, boxes: 0 })),
+        states: circles.map((n) => ({
+          name: `S${n}`,
+          boxes: 0,
+          keys: [],
+          onlyWhileDown: false,
+        })),
         exits: [],
       }),
     );

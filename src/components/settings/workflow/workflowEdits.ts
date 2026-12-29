@@ -161,22 +161,51 @@ const LIST = "\u0000";
 const NAMED_AT_MOST = 4;
 
 /** What went with a change, or left the picture, in words, as it stood before:
- * each state with how many boxes it had, and the exits of states that stay. */
+ * each state with its keys and how many boxes it had, whether it is only there
+ * while the key of another one that went is down, and the exits of states that
+ * stay. */
 export interface Along {
-  states: { name: string; boxes: number }[];
+  states: {
+    name: string;
+    boxes: number;
+    keys: string[];
+    onlyWhileDown: boolean;
+  }[];
   exits: string[];
 }
+
+/** The actions `names` in one list, each in quotation marks. */
+export const quotedList = (
+  names: readonly string[],
+  t: T,
+  language: string,
+): string =>
+  new Intl.ListFormat(language, { type: "conjunction" }).format(
+    names.map((text) => t("settings.workflow.possible.quoted", { text })),
+  );
+
+/** Each of `states` by its keys, which say more to a person than its number; one
+ * that is only there while a key is down goes with that key's tap. */
+export const withTheirKeys = (states: Along["states"]): string[] =>
+  states
+    .filter(({ onlyWhileDown }) => !onlyWhileDown)
+    .map(({ name, keys }) =>
+      keys.length > 0 ? `${name} (${keys.join(", ")})` : name,
+    );
 
 /** `along` as one list. */
 export const listOf = (along: Along, t: T, language: string): string => {
   const boxes = (count: number) =>
     t("settings.workflow.stand.boxes", { count });
   const exits = [...new Set(along.exits)];
+  const states = withTheirKeys(along.states);
   return new Intl.ListFormat(language, { type: "conjunction" }).format([
-    ...along.states.map(({ name, boxes: count }) =>
-      count ? `${name} (${boxes(count)})` : name,
-    ),
     // A whole branch is no list anybody reads.
+    ...(states.length > NAMED_AT_MOST
+      ? along.states.map(({ name, boxes: count }) =>
+          count ? `${name} (${boxes(count)})` : name,
+        )
+      : states),
     ...(exits.length > NAMED_AT_MOST
       ? [boxes(exits.length)]
       : exits.map((text) => t("settings.workflow.possible.quoted", { text }))),

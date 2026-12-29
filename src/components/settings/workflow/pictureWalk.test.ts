@@ -45,6 +45,42 @@ const BY_HAND = Object.entries(
     ) as { states: Record<string, { view: WorkflowView }> }
   ).states,
 ).map(([key, { view }]) => [`by hand ${key}`, view] as const);
+/** Two recordings, one begun by Space and one by F12, which F12 ends alike;
+ * Space ends the first one too. Without that box both are the same circle. */
+const ALIKE = (() => {
+  const { view } = JSON.parse(
+    readFileSync(join(import.meta.dir, "testdata/offState.json"), "utf8"),
+  ) as { view: WorkflowView };
+  const { transitions } = view.diagram;
+  const by = (keys: string) =>
+    transitions.find(
+      (one) =>
+        one.on === "press" &&
+        one.keys === keys &&
+        one.steps.some(({ action }) => action === "insert"),
+    )!;
+  transitions.push({ ...by("f12"), from: by("space").from, exit: "alike" });
+  return view;
+})();
+/** The same two, one of them an instruction's, which F9 alone leads on from,
+ * without ending either: both are drawn as one circle. */
+const RUNS_APART = (() => {
+  const view = structuredClone(ALIKE);
+  const { states, transitions } = view.diagram;
+  view.diagram.transitions = transitions.filter(({ exit }) => exit !== "alike");
+  const does = (one: (typeof transitions)[number], action: string) =>
+    one.steps.some((step) => step.action === action);
+  const F9 = { keys: "f9", main_key: "f9" };
+  for (const one of view.diagram.transitions)
+    if (does(one, "insert")) {
+      Object.assign(one, F9, { steps: [] });
+      Object.assign(states[one.to!], { held: ["f9"], main_keys: ["f9"] });
+      for (const up of transitions)
+        if (up.from === one.to) Object.assign(up, F9);
+    } else if (one.keys === "f12" && does(one, "start_recording"))
+      one.steps[0].action = "start_instruction";
+  return view;
+})();
 const words = async (lng: string, translation: object) => {
   const i18n = createInstance();
   await i18n.init({
@@ -268,6 +304,7 @@ const says = (
   for (const [name, view, os] of [
     ["factory-macos", VIEWS["factory-macos"], "macos"],
     ["factory-windows", VIEWS["factory-windows"], "windows"],
+    ["two recordings alike", ALIKE, "macos"],
     ...BY_HAND.filter(
       ([, { diagram }]) => diagram.transitions.length <= 45,
     ).map(([key, one]) => [key, one, "macos"] as const),
@@ -328,6 +365,7 @@ const says = (
   for (const view of [
     ...["factory-macos", "factory-windows"].map((name) => VIEWS[name]),
     ...BY_HAND.map(([, view]) => view),
+    RUNS_APART,
   ]) {
     const drawn = await drawnOf(view);
     const each = phasesOf(view);

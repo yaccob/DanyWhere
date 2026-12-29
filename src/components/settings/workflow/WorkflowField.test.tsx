@@ -1223,7 +1223,12 @@ describe("a second change while the first is still being made", () => {
     const first = drawing();
     await click(tapped());
     await remove("space");
-    await remove("post-process");
+    // Another action taken away waits its turn (`changesInARow.test.tsx`).
+    await act(async () => {
+      fireEvent.click(
+        inField().getByRole("button", { name: "Move “insert” down" }),
+      );
+    });
     expect(edits().length).toBe(1);
     expect(message()).toBe(tooSoon);
     expect(screen.getByTestId("workflow-message").className).toContain(

@@ -3180,8 +3180,8 @@
         "whileDown": "tuş basılı olduğu sürece ({{circle}})",
         "whileDownOnly": "tuş basılı olduğu sürece",
         "removeState": "Durumu Kaldır",
-        "removeStateHow": "Bir durum, ona götüren kutu kalmayınca kaybolur. Buraya götürenler:",
-        "removeStateRelease": "Buraya bir tuşun bırakılması götürüyorsa kutusu kalır ve bunun yerini başka bir durum alır.",
+        "removeStateHow": "Bir durum, beklemeden artık ona ulaşılamadığında kaybolur. Buraya götürenler:",
+        "removeStateRelease": "Buraya bir tuşun bırakılması götürüyorsa o tuşa basılan kutuyu kaldır: tek başına bırakma şemada her zaman kalır.",
         "addConfirm": "Ekle",
         "from": "Nereden",
         "does": "Yapar",
@@ -3380,6 +3380,7 @@
         "addStep": "Eylem ekle",
         "needsRecording": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, kayıt yapılmıyor.",
         "needsNone": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, bir kayıt sürüyor.",
+        "replaces": "Şunun yerine geçer: {{what}}.",
         "goesWithIt": "Bununla birlikte silinecek: {{what}}.",
         "cannot": {
           "startsHere": "Bu kutu kaydı yalnızca başlatır. Kayda ne olacağını sonraki kutular belirler.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Yeni Bir Duruma Götür",
         "tapped": "{{keys}} için basma ve bırakma birlikte eklenir.",
         "newAfterTap": "{{keys}} tuşuna basılıp tuş bırakılınca geçerli olur. İkisi de onunla birlikte eklenir, dönüş yolu da.",
-        "newState": "Dönüş yolu onunla birlikte eklenir. Diğer tuşları sonra yeni durumun dairesinde eklersin.",
+        "newState": "Dönüş yolu onunla birlikte eklenir. Diğer tuşları sonra yeni durumda eklersin.",
         "needsRelease": "{{keys}} basılı olduğu sürece geçerlidir. Bırakılınca ne olacağını hemen ardından belirlersin.",
         "leftBy": "Çıkış: {{keys}} tuşuna dokun",
         "endedBy": "Bitiriş: {{keys}} tuşuna dokun",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir tuş ve yaptığı işi ekler."
+        "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir tuş ve yaptığı işi ekler."
       },
       "keys": {
         "title": "Bu durumdaki tuşlar",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Tuşu Kaldır",
         "removeBox": "Kutuyu Kaldır",
-        "removeEffect": "Etkiyi Kaldır",
+        "removeEffect": "Bırakınca Yapılan Eylemleri Kaldır",
+        "changesAlso": "{{circles}} içindeki {{keys}} de değişir.",
         "boxStays": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz.",
         "boxStaysRunning": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz ve kayıt sürer.",
         "doAtRelease": "Bırakınca Bir Şey Yap…",

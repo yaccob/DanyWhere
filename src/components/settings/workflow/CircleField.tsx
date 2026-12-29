@@ -9,7 +9,7 @@ import type { Chosen } from "./followPicture";
 import { KeysOfState } from "./KeysOfState";
 import type { NewExitProps } from "./NewCommandField";
 import { ReadyToFill } from "./ReadyToFill";
-import { StateExitField } from "./StateExitField";
+import { StateExitField, type Releasing } from "./StateExitField";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { WarningSign } from "./WarningSign";
 
@@ -34,8 +34,8 @@ export const CircleField: React.FC<
     stuck: boolean;
     /** Opened to add an exit: the form for it has the focus. */
     adding: boolean;
-    /** That exit is the release of this key (`StateExitField`). */
-    releasing?: string | null;
+    /** That exit is the release of a key (`StateExitField`). */
+    releasing?: Releasing | null;
     /** Closes the field without an exit added (`StateExitField`). */
     onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */

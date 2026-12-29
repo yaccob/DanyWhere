@@ -3180,8 +3180,8 @@
         "whileDown": "tant que la touche est enfoncée ({{circle}})",
         "whileDownOnly": "tant que la touche est enfoncée",
         "removeState": "Supprimer l'état",
-        "removeStateHow": "Un état disparaît dès qu'aucune boîte n'y mène plus. Mènent ici :",
-        "removeStateRelease": "Si un relâchement mène ici, sa boîte reste et un autre état prend la place de celui-ci.",
+        "removeStateHow": "Un état disparaît dès qu'on ne peut plus y arriver depuis le repos. Mènent ici :",
+        "removeStateRelease": "Si le relâchement d'une touche mène ici, supprimez la boîte où elle est enfoncée : le relâchement seul reste toujours dans le schéma.",
         "addConfirm": "Ajouter",
         "from": "Depuis",
         "does": "Fait",
@@ -3380,6 +3380,7 @@
         "addStep": "Ajouter une action",
         "needsRecording": "Dans {{circle}}, où mène cette touche pour l'instant, rien n'est enregistré.",
         "needsNone": "Dans {{circle}}, où mène cette touche pour l'instant, un enregistrement est en cours.",
+        "replaces": "Remplace : {{what}}.",
         "goesWithIt": "Disparaîtra avec cela : {{what}}.",
         "cannot": {
           "startsHere": "Cette boîte ne fait que lancer l'enregistrement. Ce qu'il devient dépend des boîtes suivantes.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Mener à un nouvel état",
         "tapped": "L'appui sur {{keys}} et son relâchement sont ajoutés ensemble.",
         "newAfterTap": "Il s'applique dès que {{keys}} a été enfoncée puis relâchée. Les deux sont ajoutés avec lui, tout comme le chemin de retour.",
-        "newState": "Le chemin de retour est ajouté avec lui. Vous ajoutez ensuite les autres touches au cercle du nouvel état.",
+        "newState": "Le chemin de retour est ajouté avec lui. Vous ajoutez ensuite les autres touches dans le nouvel état.",
         "needsRelease": "Il s'applique tant que {{keys}} est enfoncée. Vous définissez juste après ce qui se passe au relâchement.",
         "leftBy": "Quitter avec : appui bref sur {{keys}}",
         "endedBy": "Terminer avec : appui bref sur {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une touche et ce qu'elle fait."
+        "hint": "Pointez un état et un « + » apparaît : il y ajoute une touche et ce qu'elle fait."
       },
       "keys": {
         "title": "Touches dans cet état",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Supprimer la touche",
         "removeBox": "Supprimer la boîte",
-        "removeEffect": "Supprimer l'effet",
+        "removeEffect": "Supprimer les actions au relâchement",
+        "changesAlso": "Modifie aussi {{keys}} dans {{circles}}.",
         "boxStays": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien.",
         "boxStaysRunning": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien, et l'enregistrement continue.",
         "doAtRelease": "Faire quelque chose au relâchement…",

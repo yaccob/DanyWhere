@@ -481,6 +481,26 @@ export const offersAt = (
   ];
 };
 
+/** The other things a new key out of `from` could do in the place of `steps`,
+ * all of them at once; none where it does nothing yet, or only what can be
+ * added (`offersAt`) makes of it. */
+export const insteadAt = (
+  editing: WorkflowEditing,
+  from: readonly number[],
+  steps: Step[],
+  added: readonly Offer[],
+  told: Parameters<typeof offersAt>[3],
+): Extract<Offer, { cannot: null }>[] => {
+  if (steps.length === 0) return [];
+  const own = effect(steps, editing.defaults.earlier_dictations).id;
+  return offersAt(editing, from, [], told).filter(
+    (one): one is Extract<Offer, { cannot: null }> =>
+      one.cannot === null &&
+      one.effect.id !== own &&
+      !added.some(({ effect }) => effect?.id === one.effect.id),
+  );
+};
+
 /** Whether what `steps` finish, where `phase` runs, is a spoken instruction. */
 const spokenAt = (steps: readonly Step[], phase: CirclePhase): boolean =>
   phaseThrough(

@@ -3180,8 +3180,8 @@
         "whileDown": "dopóki klawisz jest wciśnięty ({{circle}})",
         "whileDownOnly": "dopóki klawisz jest wciśnięty",
         "removeState": "Usuń stan",
-        "removeStateHow": "Stan znika, gdy nie prowadzi już do niego żadne pole. Tu prowadzą:",
-        "removeStateRelease": "Jeśli prowadzi tu puszczenie klawisza, jego pole zostaje, a miejsce tego stanu zajmuje inny.",
+        "removeStateHow": "Stan znika, gdy ze stanu spoczynku nie da się już do niego dojść. Tu prowadzą:",
+        "removeStateRelease": "Jeśli prowadzi tu puszczenie klawisza, usuń pole, w którym jest on naciskany: samo puszczenie zawsze zostaje na diagramie.",
         "addConfirm": "Dodaj",
         "from": "Ze",
         "does": "Robi",
@@ -3380,6 +3380,7 @@
         "addStep": "Dodaj akcję",
         "needsRecording": "W {{circle}}, dokąd teraz prowadzi ten klawisz, nic się nie nagrywa.",
         "needsNone": "W {{circle}}, dokąd teraz prowadzi ten klawisz, trwa nagranie.",
+        "replaces": "Zastępuje: {{what}}.",
         "goesWithIt": "Razem z tym zniknie: {{what}}.",
         "cannot": {
           "startsHere": "To pole tylko rozpoczyna nagrywanie. Co się z nim stanie, określają pola po nim.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Prowadź do nowego stanu",
         "tapped": "Naciśnięcie i puszczenie {{keys}} są dodawane razem.",
         "newAfterTap": "Obowiązuje po naciśnięciu i puszczeniu {{keys}}. Jedno i drugie jest dodawane razem z nim, tak samo droga powrotna.",
-        "newState": "Droga powrotna jest dodawana razem z nim. Następne klawisze dodasz potem przy kole nowego stanu.",
+        "newState": "Droga powrotna jest dodawana razem z nim. Następne klawisze dodasz potem w nowym stanie.",
         "needsRelease": "Obowiązuje, dopóki {{keys}} jest wciśnięty. Co się dzieje przy puszczeniu, ustalisz zaraz potem.",
         "leftBy": "Wyjście przez: stuknięcie w {{keys}}",
         "endedBy": "Zakończenie przez: stuknięcie w {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Wskaż koło, a pojawi się „+”: dodaje tam klawisz i to, co robi."
+        "hint": "Wskaż stan, a pojawi się „+”: dodaje tam klawisz i to, co robi."
       },
       "keys": {
         "title": "Klawisze w tym stanie",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Usuń klawisz",
         "removeBox": "Usuń pole",
-        "removeEffect": "Usuń działanie",
+        "removeEffect": "Usuń akcje przy puszczeniu",
+        "changesAlso": "Zmienia też {{keys}} w {{circles}}.",
         "boxStays": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi.",
         "boxStaysRunning": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi, a nagranie trwa dalej.",
         "doAtRelease": "Zrób coś przy puszczeniu…",

@@ -479,7 +479,7 @@ test("where no exit to rest can be added, it says from which state one is missin
   expect(said).toHaveLength(2);
   expect(said).toContain(`${HERE} ${FIX}`);
   expect(said.find((one) => !one.endsWith(FIX))).toMatch(
-    /^No key leads back to rest from here\. An exit is missing from state \d+ · Dictate\.$/,
+    /^No key leads back to rest from here\. A key that leads out of state \d+ · Dictate is missing\.$/,
   );
 });
 

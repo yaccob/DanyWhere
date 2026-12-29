@@ -277,16 +277,17 @@ const exitOn = (
         : mainKeyOf(exit.keys) === mainKeyOf(keys)),
   );
 
-/** Where a key may lead that leaves `phase` running, out of `from`; a box
- * there is (`changed`) back there too, once it does nothing any more. */
+/** Where a key may lead that leaves `phase` running, out of `from`; back there
+ * too where that is `ofUse`: for a box there is (`Changed`), once it does
+ * nothing any more, and for a key that does something. */
 const mayLeadTo = (
   editing: WorkflowEditing,
   from: readonly number[],
   phase: CirclePhase,
-  changed?: Changed,
+  ofUse: boolean,
 ): string[] => [
   ...circlesIn(editing, phase)
-    .filter((circle) => phase !== "idle" || changed || !from.includes(circle))
+    .filter((circle) => phase !== "idle" || ofUse || !from.includes(circle))
     .map(String),
   NEW,
 ];
@@ -406,7 +407,8 @@ export const filled = (
   );
   const phase = phaseThrough(late.steps, between);
   const left = downAfter(surely, on, keys, [...does.steps, ...late.steps]);
-  const ended = runs !== "idle" && phase === "idle";
+  // Also the recording of a key held to talk, begun and ended by itself.
+  const ended = (runs !== "idle" || between !== "idle") && phase === "idle";
   /** Whether it is rest that is asked for: not as a key held here is let go
    * of, one goes on from there; nor for a recording that runs from now on,
    * which ends where its key was pressed. */
@@ -422,7 +424,12 @@ export const filled = (
         : []),
       pressedAt(editing, from[0] ?? 0, runs),
     ].find((circle) => may.includes(circle)) ?? "0";
-  const targets = mayLeadTo(editing, from, phase, changed);
+  const targets = mayLeadTo(
+    editing,
+    from,
+    phase,
+    !!changed || does.steps.length + late.steps.length > 0,
+  );
   /** It only leads on from now on, what it began is gone. */
   const onlyLeads = !!box && phase === runs;
   const to = targets.includes(form.to)
@@ -456,13 +463,15 @@ export const targetsOf = (
   from: readonly number[],
   form: StateExit,
   asked: Asked = {},
-): string[] =>
-  mayLeadTo(
+): string[] => {
+  const { phase, does, late } = filled(editing, from, form, asked);
+  return mayLeadTo(
     editing,
     from,
-    filled(editing, from, form, asked).phase,
-    asked.changed,
+    phase,
+    !!asked.changed || does.steps.length + late.steps.length > 0,
   );
+};
 
 /** Why what `form` says can't be, said in its place: a key that has its exit
  * (`by`) for that already, rest reached with a key down, by the press itself or

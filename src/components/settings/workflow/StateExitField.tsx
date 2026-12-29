@@ -27,8 +27,16 @@ import {
   type Impossible,
   type StateExit,
 } from "./stateExit";
+import type { Step } from "./stepsOfExit";
 import { useRefusal } from "./useRefusal";
 import { refusalSentence } from "./workflowEdits";
+
+/** A release to be added: its key, and what it is to do where that was chosen
+ * before. */
+export interface Releasing {
+  keys: string;
+  does?: Step[];
+}
 
 /**
  * DanyWhere: in the field at a state a new key, in the form every key has
@@ -43,8 +51,9 @@ export const StateExitField: React.FC<
   NewExitProps & {
     /** The page asks for a way back to rest here, so it is proposed. */
     toRest: boolean;
-    /** Opened to add the release of this key; null: for any key. */
-    releasing?: string | null;
+    /** Opened to add the release of this key, with what was chosen for it
+     * already; null: for any key. */
+    releasing?: Releasing | null;
     valueWords?: ValueWords;
     /** Closes the field without an exit added; `onClose`: once one was. */
     onCancel: () => void;
@@ -79,7 +88,12 @@ export const StateExitField: React.FC<
   const fresh: StateExit =
     releasing === null
       ? NOTHING_CHOSEN
-      : { ...NOTHING_CHOSEN, on: "release", keys: releasing };
+      : {
+          ...NOTHING_CHOSEN,
+          on: "release",
+          keys: releasing.keys,
+          own: releasing.does ?? null,
+        };
   const chosen = (form: StateExit) => chosenOf(editing, from, form, { toRest });
   const [form, setForm] = useNewExitDraft<StateExit>(
     isIdle(editing, circle) ? "state" : "key",
@@ -148,6 +162,7 @@ export const StateExitField: React.FC<
       key: keys,
       // Its release is the next thing to add, at the state it leads to.
       thenState: isNew && now.down.length > 0,
+      ...(on === "press" && form.late?.length && { late: form.late }),
     });
     over(onClose);
   };

@@ -3180,8 +3180,8 @@
         "whileDown": "mentre la tecla està premuda ({{circle}})",
         "whileDownOnly": "mentre la tecla està premuda",
         "removeState": "Elimina l'estat",
-        "removeStateHow": "Un estat desapareix quan cap requadre ja no hi porta. Porten aquí:",
-        "removeStateRelease": "Si hi porta el fet de deixar anar una tecla, el seu requadre es queda i un altre estat ocupa el lloc d'aquest.",
+        "removeStateHow": "Un estat desapareix quan ja no s'hi pot arribar des del repòs. Porten aquí:",
+        "removeStateRelease": "Si hi porta el fet de deixar anar una tecla, elimina el requadre on es prem: el de deixar-la anar sempre es queda al diagrama.",
         "addConfirm": "Afegeix",
         "from": "Des de",
         "does": "Fa",
@@ -3380,6 +3380,7 @@
         "addStep": "Afegeix una acció",
         "needsRecording": "A {{circle}}, on porta ara aquesta tecla, no es grava res.",
         "needsNone": "A {{circle}}, on porta ara aquesta tecla, hi ha una gravació en curs.",
+        "replaces": "Substitueix: {{what}}.",
         "goesWithIt": "Amb això desapareixerà: {{what}}.",
         "cannot": {
           "startsHere": "Aquest requadre només comença la gravació. Què se'n fa ho decideixen els requadres següents.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Porta a un estat nou",
         "tapped": "Prémer {{keys}} i deixar-la anar s'afegeixen alhora.",
         "newAfterTap": "Val quan s'ha premut {{keys}} i s'ha deixat anar. Totes dues coses s'afegeixen amb ell, i també el camí de tornada.",
-        "newState": "El camí de tornada s'afegeix amb ell. Les altres tecles les afegeixes després al cercle de l'estat nou.",
+        "newState": "El camí de tornada s'afegeix amb ell. Les altres tecles les afegeixes després a l'estat nou.",
         "needsRelease": "Val mentre {{keys}} està premuda. Què passa en deixar-la anar ho decideixes tot seguit.",
         "leftBy": "Surt amb: tocar {{keys}}",
         "endedBy": "Acaba amb: tocar {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una tecla i el que fa."
+        "hint": "Assenyala un estat i apareix un «+»: hi afegeix una tecla i el que fa."
       },
       "keys": {
         "title": "Tecles en aquest estat",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Elimina la tecla",
         "removeBox": "Elimina el requadre",
-        "removeEffect": "Elimina l'efecte",
+        "removeEffect": "Elimina les accions en deixar anar",
+        "changesAlso": "Canvia també {{keys}} a {{circles}}.",
         "boxStays": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res.",
         "boxStaysRunning": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res, i la gravació continua.",
         "doAtRelease": "Fes alguna cosa en deixar anar…",

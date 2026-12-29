@@ -23,7 +23,7 @@ import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { LeadsTo } from "./LeadsTo";
 import { NewStatePart } from "./NewStatePart";
 import { NEW, tapping } from "./stateExit";
-import { stepsOf } from "./stepsOfExit";
+import { stepsOf, type Step } from "./stepsOfExit";
 import { TakesFromTyping } from "./TakesFromTyping";
 import {
   COMMANDS,
@@ -48,6 +48,8 @@ export interface AddedExit {
   key: string;
   /** The person goes on at the state it leads to: a key is down there. */
   thenState?: boolean;
+  /** What its release is to do, chosen before the key was only pressed down. */
+  late?: Step[];
   /** What went in is whole without that: it stays when the person leaves. */
   whole?: boolean;
 }

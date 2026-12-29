@@ -77,8 +77,6 @@ const THE_SHAPE = [
   "edit.newStateWhy",
   "edit.circleNameShown",
   "edit.circleNameInPicture",
-  "addHere.hint",
-  "possible.newState",
 ];
 
 /** What says something about the way back from a new state. */
