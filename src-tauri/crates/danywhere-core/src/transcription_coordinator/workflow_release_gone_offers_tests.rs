@@ -9,9 +9,7 @@ use crate::transcription_coordinator::tests::workflow_taken_down::WorkflowView;
 
 /// The number of the offer that stands for `keyboard` now.
 pub(super) fn offered(keyboard: &Keyboard) -> Option<u32> {
-    let mut state = keyboard.state.clone();
-    state.look_at_offer(keyboard.at(), true);
-    state.offering.stands
+    keyboard.clone().offer()
 }
 
 /// Whether the picture `view` warns where `drawn` is; `None` where it draws
@@ -108,6 +106,8 @@ fn without_its_end(platform: KeyPlatform, library: KeyboardImplementation) -> Ap
 
 #[test]
 fn the_last_box_that_ends_a_recording_goes_and_insert_ends_it_once() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     on_every_machine(|platform, library, name| {
         let mut keyboard = Keyboard::new(&without_its_end(platform, library), platform, library);
         keyboard.press("ctrl+x");
@@ -116,7 +116,8 @@ fn the_last_box_that_ends_a_recording_goes_and_insert_ends_it_once() {
         assert!(turn.is_some(), "{name}: while it is down");
         keyboard.release("ctrl+x");
         assert_eq!(keyboard.phase(), (true, true), "{name}: it runs on");
-        keyboard.state.look_at_offer(keyboard.at(), true);
+        let at = keyboard.at();
+        keyboard.state.look_at_offer(at, true);
         let turn = keyboard.state.offering.stands.expect("offered");
         keyboard.did.clear();
         for _ in 0..2 {
@@ -126,13 +127,15 @@ fn the_last_box_that_ends_a_recording_goes_and_insert_ends_it_once() {
         assert_eq!(keyboard.did, ["stop_recording as AsSpoken"], "{name}");
         keyboard.state.settle_follow();
         // As the thread looks before it carries the end out.
-        keyboard.state.look_at_offer(keyboard.at(), true);
+        let at = keyboard.at();
+        keyboard.state.look_at_offer(at, true);
         let over = keyboard.state.offering.stands;
         assert_eq!(over, None, "{name}: over with the recording");
         // The next one has a number of its own.
         keyboard.press("ctrl+x");
         keyboard.until(keyboard.now + HOLD_MS + 100);
-        keyboard.state.look_at_offer(keyboard.at(), true);
+        let at = keyboard.at();
+        keyboard.state.look_at_offer(at, true);
         assert!(keyboard
             .state
             .offering
@@ -179,6 +182,8 @@ fn an_end_this_system_does_not_hear_is_none() {
 /// is used: it counts there, and nowhere else.
 #[test]
 fn a_command_counts_only_where_no_key_is_heard_and_is_named_everywhere() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     on_every_machine(|platform, library, name| {
         let settings = without_its_end(platform, library);
         let shown = Shown::of(&settings, platform, library);
@@ -210,6 +215,8 @@ fn a_command_counts_only_where_no_key_is_heard_and_is_named_everywhere() {
 /// same; tapped, nothing ever shows.
 #[test]
 fn a_secret_recording_offers_insert_only_once_its_key_is_held() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
     let whole = a_hold_alone(platform, library);
     let exits = exits_of(&whole, platform);
@@ -224,7 +231,8 @@ fn a_secret_recording_offers_insert_only_once_its_key_is_held() {
     assert!(offered(&keyboard).is_some());
     let mut inserted = keyboard.clone();
     let effect = {
-        inserted.state.look_at_offer(inserted.at(), true);
+        let at = inserted.at();
+        inserted.state.look_at_offer(at, true);
         let turn = inserted.state.offering.stands.unwrap();
         inserted.state.on_insert_recording(turn)
     };
@@ -243,6 +251,8 @@ fn a_secret_recording_offers_insert_only_once_its_key_is_held() {
 /// moves: "Insert" comes with it, at that moment.
 #[test]
 fn insert_comes_with_the_hold_time_that_leads_past_the_last_end() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     on_every_machine(|platform, library, name| {
         if platform == KeyPlatform::Macos && library == KeyboardImplementation::HandyKeys {
             return; // Its hold time is the library's report.
@@ -326,6 +336,8 @@ fn x_ends_it(keyboard: &Keyboard) -> bool {
 /// text, or "Insert".
 #[test]
 fn no_other_profile_leaves_a_recording_unseen_or_without_a_way_to_its_text() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     on_every_machine(|platform, library, name| {
         let whole = a_hold_alone(platform, library);
         let each = whichever_boxes_are_gone(&whole, platform, library);

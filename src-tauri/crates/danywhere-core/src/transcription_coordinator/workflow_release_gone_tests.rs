@@ -34,11 +34,16 @@ fn a_start_and_a_hold(platform: KeyPlatform, library: KeyboardImplementation) ->
 }
 
 fn exits_of(settings: &AppSettings, platform: KeyPlatform) -> Vec<Exit> {
-    workflow_for(false, settings, platform, settings.keyboard_implementation)
-        .made
-        .workflow
-        .exits
-        .clone()
+    workflow_for(
+        rules_decide(),
+        settings,
+        platform,
+        settings.keyboard_implementation,
+    )
+    .made
+    .workflow
+    .exits
+    .clone()
 }
 
 /// The box a release of `keys` takes where it does `action`.
@@ -120,8 +125,8 @@ fn a_hold_key_whose_release_is_taken_away_starts_and_its_recording_runs_on() {
         keyboard.release("ctrl+x");
         assert!(!keyboard.phase().0, "{name}: a tap is dropped");
         assert_eq!(keyboard.did[1], "discard_recording", "{name}");
-        let differed = &keyboard.state.follow.last_difference;
-        assert_eq!(keyboard.state.follow.differed, 0, "{name}: {differed:?}");
+        let differed = keyboard.last_difference();
+        assert_eq!(keyboard.differed(), 0, "{name}: {differed:?}");
     });
 }
 
@@ -147,9 +152,7 @@ fn such_a_key_pressed_while_a_dictation_is_at_work_starts_after_it() {
             if up_before {
                 keyboard.release("ctrl+x");
             }
-            let next = keyboard.state.on_processing_finished();
-            keyboard.took(next);
-            keyboard.state.settle_follow();
+            keyboard.finishes();
             if !up_before {
                 keyboard.release("ctrl+x");
             }
@@ -577,7 +580,7 @@ fn random_orders(
                     drawn.phase,
                     keyboard.did,
                     keyboard.phase(),
-                    keyboard.state.follow.last_difference,
+                    keyboard.last_difference(),
                 );
             };
             let settle = |keyboard: &mut Keyboard, drawn: &mut Drawn, combo: &str, up: bool| {
@@ -647,11 +650,9 @@ fn random_orders(
                     ends || after.phase().0 && keys.iter().any(|then| pressed(&after, then).0)
                 });
                 let mut last = keyboard.clone();
-                last.state.look_at_offer(last.at(), true);
-                let inserts = last.state.offering.stands.is_some_and(|turn| {
+                let inserts = last.offer().is_some_and(|offer| {
                     last.did.clear();
-                    let effect = last.state.on_insert_recording(turn);
-                    last.took(effect);
+                    last.inserts(offer);
                     last.did == ["stop_recording as AsSpoken"] && last.phase() == (false, false)
                 });
                 assert!(
