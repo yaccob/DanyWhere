@@ -375,7 +375,15 @@ describe("a new box", () => {
     await show(PLAN);
     await newBox(2);
     await chooseKey("F9");
-    await pick(list("Event"), /^hold$/);
+    // Holding it is no choice of its own: that is grey, and says how.
+    await press(list("Event"));
+    const hold = options().find((one) => labelOf(one) === "hold")!;
+    expect(hold.getAttribute("aria-disabled")).toBe("true");
+    expect(hold.textContent).toContain(
+      "To record while you hold it, choose “tap”, start the recording under “As the key is pressed” and finish it under “As the key is let go of”.",
+    );
+    await press(list("Event"));
+    await pick(list("Event"), /^tap$/);
     // The event brings no action and no target along.
     expect([
       doesNow("press"),
@@ -409,7 +417,7 @@ describe("a new box", () => {
   test("keeps event, actions and target whichever key one chooses after that", async () => {
     await show(PLAN);
     await newBox(2);
-    await pick(list("Event"), /^hold$/);
+    await pick(list("Event"), /^tap$/);
     await chooseKey("F9");
     await pick(
       inActions("press").getByRole("combobox", { name: ADD_ACTION }),
@@ -422,7 +430,7 @@ describe("a new box", () => {
       doesNow("release"),
       list("Leads to").textContent,
     ];
-    const asked = ["hold", "start text recording", ONLY_LEADS, "a new state"];
+    const asked = ["tap", "start text recording", ONLY_LEADS, "a new state"];
     expect(held()).toEqual(asked);
     await press(button(/^Change Key/));
     await pressKeys("F10");
@@ -459,9 +467,9 @@ describe("a new box", () => {
     await press(list("Event"));
     const hold = options().find((one) => labelOf(one) === "hold")!;
     expect(hold.getAttribute("aria-disabled")).toBe("true");
-    expect(hold.textContent).toContain(
-      "A recording is already running here, so holding the key starts none.",
-    );
+    expect(hold.textContent).toContain("The key isn't pressed here yet.");
+    // Nothing to be started is advised where a recording runs already.
+    expect(hold.textContent).not.toContain("start the recording");
   });
 
   test("pressed down, is open once it is added, and no form for what comes next", async () => {
