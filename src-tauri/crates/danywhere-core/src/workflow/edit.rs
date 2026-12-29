@@ -65,7 +65,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::checks::{check, CheckContext, Problem};
-use super::complete::changing::{puts_back, Older};
+use super::complete::changing::{puts_back, InPlace};
 use super::decide::{self, Unnamed};
 use super::from_lists::{Made, Origin};
 use super::model::{Action, Exit, Extra, On, PiecesOverride, Step, Workflow, REST};
@@ -294,9 +294,9 @@ pub struct EditContext<'a> {
 /// stands for ([`STANDS_FOR`], [`with_origins`]), so that it stays the
 /// same entry whatever the lists' numbering of their exits is later.
 ///
-/// A complete workflow is changed in its older form and completed anew
-/// ([`Older`]): the one place that keeps the circles which wait for a
-/// release to the exits that lead there.
+/// A complete workflow is changed as it stands ([`InPlace`]), an older one once
+/// it is complete: only the changed box gets or loses a circle that waits for a
+/// release.
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
     let workflow = &with_origins(workflow, context.lists);
     if let Edit::RenameInstead { undo, from, to } = edit {
@@ -307,24 +307,24 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     }
     let edit = &key_of_box::by_its_presses(workflow, edit)?;
     let shown = drawn::beside_circles(workflow);
-    // A box's key is changed where it stands: completed anew, a state that waits
-    // for a release would be made for each key. One on any other key has no
-    // release yet.
+    // A box's key is changed with the releases that belong to it: given a state
+    // of its own that waits, it would have one for each key. One on any other key
+    // has no release yet.
     let on_a_key = |exits: &[String]| {
         key_of_box::key_of(workflow, exits).is_some_and(|keys| keys != super::model::OTHER_KEY)
     };
-    let older = match edit {
+    let in_place = match edit {
         Edit::ChangeKey { exits, .. } if on_a_key(exits) => None,
-        _ => Older::of(workflow, edit),
+        _ => InPlace::of(workflow, edit),
     };
-    let mut edited = match older {
-        None => applied(workflow, edit, context, &shown)?,
-        Some(older) => {
-            let taken = [older.numbers(), shown].concat();
-            let edited = applied(&older.workflow, &older.edit, context, &taken)?;
-            older.completed(edited)
-        }
-    };
+    let edit = in_place.as_ref().map_or(edit, |in_place| &in_place.edit);
+    let complete = in_place
+        .as_ref()
+        .map_or(workflow, |in_place| &in_place.workflow);
+    let mut edited = applied(complete, edit, context, &shown, in_place.as_ref())?;
+    if edited.told == Told::Unchanged {
+        edited.workflow = workflow.clone();
+    }
     // An undo brings back the numbers of its workflow with it.
     if edited.told != Told::Unchanged && !puts_back(edit) {
         drawn::keep_seen(workflow, &mut edited.workflow);
@@ -359,13 +359,16 @@ fn renamed_instead(
 }
 
 /// [`apply`] to `workflow` as it is; a new circle gets none of the numbers
-/// `taken`.
+/// `taken`. With `in_place` the changed box gets the circle that waits for the
+/// keys it leaves down.
 fn applied(
     workflow: &Workflow,
     edit: &Edit,
     context: &EditContext,
     taken: &[u32],
+    in_place: Option<&InPlace>,
 ) -> Result<Edited, Refused> {
+    let waits = in_place.map_or(&[][..], |in_place| &in_place.waits);
     let mut changed = workflow.clone();
     let mut news = News {
         made: HashMap::new(),
@@ -376,6 +379,7 @@ fn applied(
         of_end::untie(workflow, &mut changed, context.lists);
     }
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
+    let gets_its_circle = in_place.is_none_or(|one| one.give(workflow, &mut changed, taken));
     // Also a circle without an exit, which only the removed box led to; an undo
     // takes away what the change brought.
     let mut before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
@@ -387,21 +391,34 @@ fn applied(
         Edit::ChangeKey { .. } => (Vec::new(), Vec::new()),
         _ => (
             prune(&mut changed),
-            taken_away::never_again(workflow, &mut changed, edit, &context.checks),
+            taken_away::never_again(workflow, &mut changed, edit, waits, &context.checks),
         ),
     };
     pruned_exits.extend(over);
+    if let Some(in_place) = in_place {
+        in_place.mark(workflow, &mut changed);
+        pruned_exits = in_place.told(workflow, pruned_exits);
+    }
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
     let back = matches!(edit, Edit::Replace { .. });
     super::stored::forget_changed(workflow, &mut changed, back);
     let after_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
-    let pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
+    let mut pruned_circles: Vec<u32> = before_prune.difference(&after_prune).copied().collect();
+    pruned_circles.retain(|circle| !waits.contains(circle));
 
-    if let Some(impossible) = super::impossible::brought(workflow, &changed, edit) {
+    // Rest with a key down is what an end by a press without its circle has.
+    let before = in_place.map_or(workflow, |in_place| &in_place.older);
+    if let Some(impossible) = super::impossible::brought(before, &changed, edit) {
         return Err(Refused::new(impossible));
     }
     taken_away::refused_by_the_checks(workflow, &changed, &context.checks)?;
+    if !gets_its_circle {
+        return Err(Refused::new(super::impossible::REST_WITH_KEY));
+    }
+    if !taken_away::only_removes(edit) {
+        taken_away::refused_for_a_circle_that_waits(workflow, &changed, waits, &context.checks)?;
+    }
     if let Err(unnamed) = nameable(&changed, context.lists) {
         if nameable(workflow, context.lists).is_ok() {
             return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
@@ -1175,22 +1192,28 @@ pub(super) fn fresh_id(workflow: &Workflow) -> String {
         .unwrap_or_default()
 }
 
-/// Takes every exit out of a circle no way from rest reaches, and the
-/// name of every circle that is gone; returns the exits' ids.
-pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
+/// The circles the exits of `workflow` lead to from rest, but for those `without`.
+pub(super) fn reached(workflow: &Workflow, without: &BTreeSet<String>) -> BTreeSet<u32> {
     let mut reached: BTreeSet<u32> = BTreeSet::from([REST]);
     loop {
         let more: Vec<u32> = workflow
             .exits
             .iter()
             .filter(|exit| reached.contains(&exit.from) && !reached.contains(&exit.to))
+            .filter(|exit| !without.contains(&exit.id))
             .map(|exit| exit.to)
             .collect();
         if more.is_empty() {
-            break;
+            return reached;
         }
         reached.extend(more);
     }
+}
+
+/// Takes every exit out of a circle no way from rest reaches, and the
+/// name of every circle that is gone; returns the exits' ids.
+pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
+    let reached = reached(workflow, &BTreeSet::new());
     let mut gone = Vec::new();
     workflow.exits.retain(|exit| {
         let stays = reached.contains(&exit.from);

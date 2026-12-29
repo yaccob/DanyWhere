@@ -192,7 +192,12 @@ pub(super) struct Dictations {
 fn dictations(workflow: &Workflow) -> Vec<(String, BTreeSet<String>, bool)> {
     let evaluator = Evaluator::of(workflow);
     let main = |keys: &str| keys.parse::<Hotkey>().ok().map(|hotkey| hotkey.key);
-    let starts = |act: &Act| act.step.action == Action::StartRecording;
+    const STARTS: [Action; 3] = [
+        Action::StartRecording,
+        Action::StartSecret,
+        Action::StartInstruction,
+    ];
+    let starts = |act: &Act| STARTS.contains(&act.step.action);
     let presses = |from: Option<u32>| -> BTreeSet<&str> {
         let on_it = workflow.exits.iter().filter(|exit| exit.on == On::Press);
         let on_it = on_it.filter(|exit| from.is_none_or(|from| exit.from == from));
@@ -215,12 +220,7 @@ fn dictations(workflow: &Workflow) -> Vec<(String, BTreeSet<String>, bool)> {
             let (mut place, mut now) = (Place::rest(), NOW);
             let (mut taken, mut began, mut ended) = (BTreeSet::new(), false, false);
             for event in way.iter().chain([&press(start)]) {
-                ended = place
-                    == still(Place {
-                        state: 0,
-                        down: Vec::new(),
-                        ..place.clone()
-                    });
+                ended = place.state == 0 && place.down.is_empty();
                 now += if *event == Happening::TimePassed {
                     5_000
                 } else {
@@ -260,4 +260,14 @@ pub(super) fn dictations_alike(
         }
     }
     Ok(all)
+}
+
+/// How many ordinary dictations `workflow` has, and how many of them come to
+/// rest with a second one after them.
+pub(super) fn count_dictations(workflow: &Workflow) -> (usize, usize) {
+    let all = dictations(workflow);
+    (
+        all.len(),
+        all.iter().filter(|(_, _, to_rest)| *to_rest).count(),
+    )
 }

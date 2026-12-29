@@ -1,16 +1,15 @@
-//! A change made to a complete workflow and the same change made to the older
-//! one, which is completed then: both have to end in the same workflow, for
-//! every change the page offers.
+//! A change made to a complete workflow, for every change the page offers: the
+//! changed box alone gets or loses a circle that waits, every other stays as it
+//! is.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use super::names_exits;
 use crate::append_text::KeyPlatform::{self, Linux, Macos, Windows};
 use crate::settings::KeyboardImplementation;
 use crate::workflow::complete::testing::{switched_off, switched_on};
 use crate::workflow::complete::tests::{example, factory, older};
-use crate::workflow::complete::{
-    complete, complete as complete_anew, is_marked, made, whole, COMPLETE,
-};
+use crate::workflow::complete::{complete, complete as complete_anew, made, whole};
 use crate::workflow::edit::{apply, Edit, EditContext, Edited, Refused, Target, Told};
 use crate::workflow::keys::same_key;
 use crate::workflow::model::{Action, Exit, On, Step, Workflow, OTHER_KEY, REST};
@@ -36,22 +35,6 @@ fn made_to(workflow: &Workflow, edit: &Edit, platform: KeyPlatform) -> Result<Ed
     let checks = context(platform);
     let lists = &made_of(workflow);
     apply(workflow, edit, &EditContext { checks, lists })
-}
-
-/// `edit` made to `old` and completed, and made to `old` complete.
-fn both(old: &Workflow, edit: &Edit, platform: KeyPlatform) -> [Result<Workflow, String>; 2] {
-    let first = switched_off(|| made_to(old, edit, platform));
-    let first = first.map(|edited| match is_marked(&edited.workflow) {
-        true => edited.workflow,
-        false => complete(&edited.workflow),
-    });
-    let second = switched_on(|| made_to(&whole(old), edit, platform));
-    [
-        first.map_err(|refused| refused.code),
-        second
-            .map(|edited| edited.workflow)
-            .map_err(|refused| refused.code),
-    ]
 }
 
 /// `workflow` as text, its circles numbered as the exits come to them and
@@ -194,41 +177,6 @@ fn offered(workflow: &Workflow) -> Vec<Edit> {
     edits
 }
 
-/// Compares both ways round for the changes of `edits` that `at` picks, and
-/// says where they part; the kinds in the order of the changes.
-fn parted(name: &str, old: &Workflow, edits: &[Edit], platform: KeyPlatform) -> Vec<String> {
-    let mut parted = Vec::new();
-    for edit in edits {
-        let [first, second] = both(old, edit, platform);
-        let same = match (&first, &second) {
-            (Ok(first), Ok(second)) => {
-                let first = renumbered(first, &numbers_in(first, second));
-                shape(&first) == shape(second)
-            }
-            (first, second) => first == second,
-        };
-        if !same {
-            let differ = match (&first, &second) {
-                (Ok(first), Ok(second)) => {
-                    let first = renumbered(first, &numbers_in(first, second));
-                    let (first, second) = (shape(&first), shape(second));
-                    let only = |a: &[String], b: &[String]| -> Vec<String> {
-                        a.iter().filter(|one| !b.contains(one)).cloned().collect()
-                    };
-                    let (a, b) = (only(&first, &second), only(&second, &first));
-                    format!("{} and {} lines, {a:?} / {b:?}", first.len(), second.len())
-                }
-                (first, second) => {
-                    let (first, second) = (first.as_ref().err(), second.as_ref().err());
-                    format!("refused: {first:?} / {second:?}")
-                }
-            };
-            parted.push(format!("{name}: {edit:?}: {differ}"));
-        }
-    }
-    parted
-}
-
 fn every_workflow() -> Vec<(String, Workflow, KeyPlatform)> {
     let all = older().into_iter().map(|(name, workflow)| {
         let platform = match &name {
@@ -239,110 +187,6 @@ fn every_workflow() -> Vec<(String, Workflow, KeyPlatform)> {
         (name, workflow, platform)
     });
     all.collect()
-}
-
-fn assert_none(parted: &[String], of: usize) {
-    for line in parted.iter().take(40) {
-        println!("{}", line.chars().take(900).collect::<String>());
-    }
-    assert!(parted.is_empty(), "{} of {of} part", parted.len());
-}
-
-#[test]
-fn a_change_does_the_same_before_and_after_completing() {
-    let mut numbers = Numbers(0x0827_2026_1228);
-    let (mut all, mut found) = (0, Vec::new());
-    for (name, old, platform) in every_workflow() {
-        let offered = offered(&old);
-        let some: Vec<Edit> = (0..6)
-            .map(|_| offered[numbers.below(offered.len())].clone())
-            .collect();
-        all += some.len();
-        found.extend(parted(&name, &old, &some, platform));
-    }
-    assert_none(&found, all);
-}
-
-/// Every change at every box of the factory's workflows and the example, and
-/// some hundred of each other, by three threads.
-#[test]
-#[ignore = "takes half an hour"]
-fn every_change_does_the_same_before_and_after_completing() {
-    const SOME: usize = 150;
-    let mut numbers = Numbers(0x0827_0a11);
-    let mut seen: Vec<Vec<String>> = Vec::new();
-    let mut todo = Vec::new();
-    for (name, old, platform) in every_workflow() {
-        let shape = shape(&old);
-        if seen.contains(&shape) {
-            continue;
-        }
-        seen.push(shape);
-        let mut edits = offered(&old);
-        let whole = name == "example" || name.starts_with("OneKeyTap") && !name.contains("with");
-        while !whole && edits.len() > SOME {
-            edits.swap_remove(numbers.below(edits.len()));
-        }
-        // Small ones, so that the threads end together.
-        let parts = edits.chunks(50).map(<[Edit]>::to_vec);
-        todo.extend(parts.map(|edits| (name.clone(), old.clone(), edits, platform)));
-    }
-    let all: usize = todo.iter().map(|(_, _, edits, _)| edits.len()).sum();
-    println!("{all} changes of {} workflows", seen.len());
-    let next = std::sync::Mutex::new(todo.into_iter());
-    let found = std::sync::Mutex::new(Vec::new());
-    std::thread::scope(|scope| {
-        for _ in 0..3 {
-            scope.spawn(|| loop {
-                let Some((name, old, edits, platform)) = next.lock().unwrap().next() else {
-                    break;
-                };
-                let parted = parted(&name, &old, &edits, platform);
-                found.lock().unwrap().extend(parted);
-            });
-        }
-    });
-    assert_none(&found.into_inner().unwrap(), all);
-}
-
-/// `edit`, chosen for `old`, for `new`, whose circles have the numbers
-/// `numbers` says.
-fn translated(edit: &Edit, numbers: &BTreeMap<u32, u32>) -> Edit {
-    let to = |target: Target| match target {
-        Target::Circle(circle) => Target::Circle(numbers[&circle]),
-        new => new,
-    };
-    let mut edit = edit.clone();
-    match &mut edit {
-        Edit::SetTarget { to: target, .. } => *target = to(*target),
-        Edit::AddExit {
-            from, to: target, ..
-        } => (*from, *target) = (to(*from), to(*target)),
-        Edit::SetCircleName { circle, .. } => *circle = to(*circle),
-        Edit::Several { edits } => {
-            for edit in edits {
-                *edit = translated(edit, numbers);
-            }
-        }
-        _ => {}
-    }
-    edit
-}
-
-/// The number each circle of `old` has in `new`, by the exits both have; not
-/// those that wait, whose exits get their ids as they come.
-fn numbers_in(old: &Workflow, new: &Workflow) -> BTreeMap<u32, u32> {
-    let mut numbers = BTreeMap::from([(REST, REST)]);
-    let waits = made(old);
-    for was in old.exits.iter().filter(|exit| !waits.contains(&exit.from)) {
-        if let Some(is) = new.exits.iter().find(|exit| exit.id == was.id) {
-            numbers.insert(was.from, is.from);
-            if was.to != REST && !waits.contains(&was.to) {
-                numbers.insert(was.to, is.to);
-            }
-        }
-    }
-    numbers
 }
 
 /// What the older run plays: the same as before the workflow was completed.
@@ -361,71 +205,6 @@ fn the_older_form_of_a_complete_workflow_is_the_one_it_was_made_of() {
         assert!(missing.iter().all(nothing), "{name}: {missing:?}");
         assert!(is.iter().all(|exit| was.contains(exit)), "{name}");
     }
-}
-
-/// Rows of changes, one upon the other: the numbers of the states differ by
-/// then, and nothing else may.
-#[test]
-fn rows_of_changes_do_the_same_before_and_after_completing() {
-    let mut numbers = Numbers(0x0827_4077);
-    let (mut made, mut parted) = (0, Vec::new());
-    for platform in [Macos, Windows, Linux] {
-        for row in 0..6 {
-            let mut old = match (platform, row % 2) {
-                (Macos, 1) => example(),
-                _ => factory(platform),
-            };
-            let mut new = switched_on(|| whole(&old));
-            let mut done: Vec<Edit> = Vec::new();
-            for _ in 0..10 {
-                let offered = offered(&old);
-                let edit = offered[numbers.below(offered.len())].clone();
-                let as_new = translated(&edit, &numbers_in(&old, &new));
-                let first = switched_off(|| made_to(&old, &edit, platform));
-                let second = switched_on(|| made_to(&new, &as_new, platform));
-                done.push(edit);
-                match (first, second) {
-                    (Ok(first), Ok(second)) => (old, new) = (first.workflow, second.workflow),
-                    (first, second) => {
-                        let (first, second) = (first.err(), second.err());
-                        if first != second {
-                            parted.push(format!("{done:?}: {first:?} / {second:?}"));
-                            break;
-                        }
-                        done.pop();
-                        continue;
-                    }
-                }
-                made += 1;
-                let renumbered = renumbered(&complete(&old), &numbers_in(&old, &new));
-                if shape(&renumbered) != shape(&new) {
-                    parted.push(format!("{done:?}"));
-                    break;
-                }
-            }
-        }
-    }
-    assert!(made > 60, "{made}");
-    assert_none(&parted, made);
-}
-
-/// `workflow` with its circles numbered as `numbers` says, but those that
-/// wait, whose numbers no shape names.
-fn renumbered(workflow: &Workflow, numbers: &BTreeMap<u32, u32>) -> Workflow {
-    let mut workflow = workflow.clone();
-    let mut waits = made(&workflow);
-    let number = |circle: u32| numbers.get(&circle).copied().unwrap_or(circle + 1_000);
-    for exit in &mut workflow.exits {
-        exit.from = number(exit.from);
-        exit.to = number(exit.to);
-    }
-    for circle in &mut waits {
-        *circle = number(*circle);
-    }
-    workflow.extra.insert(COMPLETE.to_string(), waits.into());
-    let names = std::mem::take(&mut workflow.circle_names).into_iter();
-    workflow.circle_names = names.map(|(circle, name)| (number(circle), name)).collect();
-    workflow
 }
 
 /// The factory's workflow on macOS, complete, and what `edit` makes of it.
@@ -717,4 +496,138 @@ fn what_rest_does_as_a_key_goes_up_comes_back_once() {
         }
     }
     assert!(played > 0);
+}
+
+/// A press at rest, and in the state it leads to the release of the key that
+/// starts and ends: it comes only where that key is still down at rest, and in
+/// a complete workflow it never is.
+fn only_with_the_end_s_key_down() -> Edit {
+    let (rest, new) = (Target::Circle(REST), Target::New(0));
+    let edits = vec![
+        adds(rest, On::Press, FREE, new, Vec::new()),
+        adds(new, On::Release, "ctrl+space", rest, Vec::new()),
+        adds(new, On::Press, "f18", rest, Vec::new()),
+    ];
+    Edit::Several { edits }
+}
+
+/// The exits of `was` that aren't in `now` or lead elsewhere there, and those
+/// that came; but for `changed` and what only those lead to.
+fn others_changed(was: &Workflow, now: &Workflow, changed: &[&str]) -> Vec<String> {
+    let of_others = |workflow: &Workflow| -> BTreeMap<String, u32> {
+        let mut others = workflow.clone();
+        others
+            .exits
+            .retain(|exit| !changed.contains(&exit.id.as_str()));
+        crate::workflow::edit::prune(&mut others);
+        let exits = others.exits.into_iter();
+        exits.map(|exit| (exit.id, exit.to)).collect()
+    };
+    let all = |workflow: &Workflow| -> BTreeMap<String, u32> {
+        let exits = workflow.exits.iter();
+        exits.map(|exit| (exit.id.clone(), exit.to)).collect()
+    };
+    let (had, has) = (all(was), all(now));
+    let mut found: Vec<String> = of_others(was)
+        .into_iter()
+        .filter(|(id, to)| has.get(id) != Some(to))
+        .map(|(id, to)| format!("{id}: {to}, {:?}", has.get(&id)))
+        .collect();
+    let came = of_others(now).into_iter();
+    let came = came.filter(|(id, _)| !had.contains_key(id));
+    found.extend(came.map(|(id, to)| format!("{id} came, to {to}")));
+    found
+}
+
+/// Whatever a person changes in a complete workflow, every other box leads
+/// where it did, and none comes or goes untold.
+#[test]
+fn a_change_leaves_every_other_box_as_it_is() {
+    let mut numbers = Numbers(0x0827_2026_1228);
+    let (mut made, mut refused, mut found) = (0, 0, Vec::new());
+    for (name, old, platform) in every_workflow() {
+        let old = switched_on(|| whole(&old));
+        let offered = offered(&old);
+        for _ in 0..12 {
+            let edit = &offered[numbers.below(offered.len())];
+            let Ok(edited) = switched_on(|| made_to(&old, edit, platform)) else {
+                refused += 1;
+                continue;
+            };
+            made += 1;
+            let mut its = BTreeSet::new();
+            names_exits(edit, &mut its);
+            if let Edit::RemoveExit { exit } = edit {
+                its.insert(exit.clone());
+            }
+            if let Told::RemovedWith { exits, .. } = edited.told {
+                its.extend(exits);
+            }
+            let new = edited.workflow.exits.iter();
+            let new = new.filter(|exit| exit.id.starts_with('w'));
+            let new = new.filter(|exit| old.exits.iter().all(|one| one.id != exit.id));
+            its.extend(new.map(|exit| exit.id.clone()));
+            let its: Vec<&str> = its.iter().map(String::as_str).collect();
+            let others = others_changed(&old, &edited.workflow, &its);
+            if !others.is_empty() {
+                found.push(format!("{name}: {edit:?}: {others:?}"));
+            }
+        }
+    }
+    println!("{made} made, {refused} refused");
+    assert!(made > refused / 4, "{made} made, {refused} refused");
+    for line in found.iter().take(20) {
+        println!("{}", line.chars().take(500).collect::<String>());
+    }
+    assert!(found.is_empty(), "{} of {made} change others", found.len());
+}
+
+/// A box with which the circles that wait couldn't stay is refused; it takes
+/// none of them from the others.
+#[test]
+fn a_box_that_can_t_come_takes_no_waiting_state_from_the_others() {
+    let old = switched_on(|| whole(&factory(Macos)));
+    assert!(!made(&old).is_empty());
+    match switched_on(|| made_to(&old, &only_with_the_end_s_key_down(), Macos)) {
+        Err(refused) => assert!(refused.code.contains("release-without-press"), "{refused}"),
+        Ok(edited) => {
+            let new: Vec<&str> = edited
+                .workflow
+                .exits
+                .iter()
+                .map(|exit| exit.id.as_str())
+                .collect();
+            let new: Vec<&str> = new.into_iter().filter(|id| id.starts_with('w')).collect();
+            let others = others_changed(&old, &edited.workflow, &new);
+            panic!("stored, and at other boxes: {others:?}");
+        }
+    }
+}
+
+/// Where the ends of an older workflow lead to rest with their key down, they
+/// go on doing so once the box is gone that kept it from being completed.
+#[test]
+fn a_box_taken_away_gives_no_other_box_a_waiting_state() {
+    let changed = switched_off(|| made_to(&factory(Macos), &only_with_the_end_s_key_down(), Macos));
+    let old = switched_on(|| whole(&changed.unwrap().workflow));
+    assert!(made(&old).is_empty(), "one that can't be completed");
+    let press = found(&old, REST, On::Press, FREE);
+    let gone: Vec<String> = old
+        .exits_from(press.to)
+        .map(|exit| exit.id.clone())
+        .collect();
+    let mut gone: Vec<&str> = gone.iter().map(String::as_str).collect();
+    gone.push(&press.id);
+    let exit = press.id.clone();
+    let edited = switched_on(|| made_to(&old, &Edit::RemoveExit { exit }, Macos)).unwrap();
+    assert_eq!(
+        others_changed(&old, &edited.workflow, &gone),
+        Vec::<String>::new()
+    );
+    // Nor does the next change of another box.
+    let next = switched_on(|| made_to(&edited.workflow, &Edit::SetHoldMs { ms: 450 }, Macos));
+    assert_eq!(
+        others_changed(&edited.workflow, &next.unwrap().workflow, &[]),
+        Vec::<String>::new()
+    );
 }
