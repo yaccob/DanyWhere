@@ -3648,7 +3648,6 @@
         "addRelease": "Thêm lúc nhả phím",
         "noEndIn": "Thiếu phần kết thúc trong {{circle}}.",
         "stillMissing": "Còn phải chọn: {{what}}.",
-        "choose": "Chọn…",
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
         "changeKeyBoth": "Đổi phím (nhấn và nhả)",
@@ -3721,7 +3720,8 @@
     "copy": "Sao chép",
     "clear": "Xóa",
     "noOptionsFound": "Không tìm thấy tùy chọn",
-    "moreInformation": "Thêm thông tin"
+    "moreInformation": "Thêm thông tin",
+    "choose": "Chọn…"
   },
   "errors": {
     "loadDirectory": "Lỗi khi tải thư mục: {{error}}",

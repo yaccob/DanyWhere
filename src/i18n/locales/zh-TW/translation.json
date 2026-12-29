@@ -3648,7 +3648,6 @@
         "addRelease": "新增放開時的方框",
         "noEndIn": "{{circle}} 中缺少結束。",
         "stillMissing": "還需選擇:{{what}}。",
-        "choose": "選擇…",
         "notSaved": "尚未儲存",
         "savedAtOnce": "已儲存。變更立即生效。",
         "changeKeyBoth": "變更按鍵(按下和放開)",
@@ -3721,7 +3720,8 @@
     "copy": "複製",
     "clear": "清除",
     "noOptionsFound": "未找到選項",
-    "moreInformation": "更多資訊"
+    "moreInformation": "更多資訊",
+    "choose": "選擇…"
   },
   "errors": {
     "loadDirectory": "載入目錄時發生錯誤: {{error}}",

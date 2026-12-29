@@ -3648,7 +3648,6 @@
         "addRelease": "Loslaten toevoegen",
         "noEndIn": "In {{circle}} ontbreekt een einde.",
         "stillMissing": "Nog te kiezen: {{what}}.",
-        "choose": "Kiezen…",
         "notSaved": "Nog niet opgeslagen",
         "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
         "changeKeyBoth": "Toets wijzigen (indrukken en loslaten)",
@@ -3721,7 +3720,8 @@
     "copy": "Kopiëren",
     "clear": "Wissen",
     "noOptionsFound": "Geen opties gevonden",
-    "moreInformation": "Meer informatie"
+    "moreInformation": "Meer informatie",
+    "choose": "Kiezen…"
   },
   "errors": {
     "loadDirectory": "Fout bij laden van map: {{error}}",

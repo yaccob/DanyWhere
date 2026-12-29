@@ -114,7 +114,6 @@ export const KeyForm: React.FC<{
           <Dropdown
             ariaLabel={t(`${P}.whichKey`)}
             compact
-            placeholder={t("settings.workflow.form.choose")}
             options={among.map((value) => ({ value, label: named(value) }))}
             selectedValue={keys}
             onSelect={onKey}
@@ -143,7 +142,6 @@ export const KeyForm: React.FC<{
         <Dropdown
           ariaLabel={t("settings.workflow.edit.event")}
           compact
-          placeholder={t("settings.workflow.form.choose")}
           options={options}
           menuClassName={menuFor(options)}
           selectedValue={on}

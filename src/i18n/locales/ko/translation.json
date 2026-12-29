@@ -3648,7 +3648,6 @@
         "addRelease": "떼기 추가",
         "noEndIn": "{{circle}}에 끝이 없습니다.",
         "stillMissing": "아직 선택할 항목: {{what}}.",
-        "choose": "선택…",
         "notSaved": "아직 저장되지 않음",
         "savedAtOnce": "저장했습니다. 변경 사항은 바로 적용됩니다.",
         "changeKeyBoth": "키 변경(누르기와 떼기)",
@@ -3721,7 +3720,8 @@
     "copy": "복사",
     "clear": "지우기",
     "noOptionsFound": "옵션을 찾을 수 없습니다",
-    "moreInformation": "자세한 정보"
+    "moreInformation": "자세한 정보",
+    "choose": "선택…"
   },
   "errors": {
     "loadDirectory": "디렉토리 로딩 오류: {{error}}",

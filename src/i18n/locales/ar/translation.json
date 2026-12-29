@@ -3648,7 +3648,6 @@
         "addRelease": "إضافة التحرير",
         "noEndIn": "لا توجد نهاية في {{circle}}.",
         "stillMissing": "ما زال عليك اختيار: {{what}}.",
-        "choose": "اختر…",
         "notSaved": "لم يُحفظ بعد",
         "savedAtOnce": "تم الحفظ. تسري التغييرات فورًا.",
         "changeKeyBoth": "تغيير المفتاح (الضغط والتحرير)",
@@ -3721,7 +3720,8 @@
     "copy": "نسخ",
     "clear": "مسح",
     "noOptionsFound": "لم يتم العثور على خيارات",
-    "moreInformation": "مزيد من المعلومات"
+    "moreInformation": "مزيد من المعلومات",
+    "choose": "اختر…"
   },
   "errors": {
     "loadDirectory": "خطأ في تحميل المجلد: {{error}}",

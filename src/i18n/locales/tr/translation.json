@@ -3648,7 +3648,6 @@
         "addRelease": "Bırakmayı Ekle",
         "noEndIn": "Bitiş eksik: {{circle}}.",
         "stillMissing": "Henüz seçilecekler: {{what}}.",
-        "choose": "Seç…",
         "notSaved": "Henüz kaydedilmedi",
         "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
         "changeKeyBoth": "Tuşu Değiştir (Basma ve Bırakma)",
@@ -3721,7 +3720,8 @@
     "copy": "Kopyala",
     "clear": "Temizle",
     "noOptionsFound": "Seçenek bulunamadı",
-    "moreInformation": "Daha fazla bilgi"
+    "moreInformation": "Daha fazla bilgi",
+    "choose": "Seç…"
   },
   "errors": {
     "loadDirectory": "Dizin yüklenirken hata oluştu: {{error}}",

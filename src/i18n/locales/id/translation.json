@@ -3648,7 +3648,6 @@
         "addRelease": "Tambah Pelepasan",
         "noEndIn": "Belum ada akhir di {{circle}}.",
         "stillMissing": "Masih harus dipilih: {{what}}.",
-        "choose": "Pilih…",
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
         "changeKeyBoth": "Ubah Tombol (Tekan dan Lepas)",
@@ -3721,7 +3720,8 @@
     "copy": "Salin",
     "clear": "Bersihkan",
     "noOptionsFound": "Tidak ada opsi yang ditemukan",
-    "moreInformation": "Informasi lebih lanjut"
+    "moreInformation": "Informasi lebih lanjut",
+    "choose": "Pilih…"
   },
   "errors": {
     "loadDirectory": "Kesalahan saat memuat direktori: {{error}}",
