@@ -3693,7 +3693,11 @@
         "others_many": "{{keys}} sigue en otros {{count}} de recuadros.",
         "others_other": "{{keys}} sigue en otros {{count}} recuadros.",
         "thereToo": "Cambiar también allí",
-        "there": "No guardado: en este estado, {{box}} ya tiene esa tecla."
+        "there": "No guardado: en este estado, {{box}} ya tiene esa tecla.",
+        "inProfiles": {
+          "title": "¿Cambiar también en estos perfiles?",
+          "ask": "Estos perfiles tienen un flujo de trabajo propio, pero también reciben la nueva tecla:"
+        }
       }
     }
   },

@@ -3693,7 +3693,11 @@
         "others_many": "{{keys}} reste sur {{count}} autres boîtes.",
         "others_other": "{{keys}} reste sur {{count}} autres boîtes.",
         "thereToo": "Changer là aussi",
-        "there": "Non enregistré : dans cet état, {{box}} a déjà cette touche."
+        "there": "Non enregistré : dans cet état, {{box}} a déjà cette touche.",
+        "inProfiles": {
+          "title": "Changer aussi dans ces profils ?",
+          "ask": "Ces profils ont leur propre flux de travail, mais reçoivent aussi la nouvelle touche :"
+        }
       }
     }
   },
