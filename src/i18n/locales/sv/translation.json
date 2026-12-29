@@ -3603,7 +3603,11 @@
         "others_many": "{{keys}} ligger kvar på {{count}} andra rutor.",
         "others_other": "{{keys}} ligger kvar på {{count}} andra rutor.",
         "thereToo": "Ändra där också",
-        "there": "Inte sparat: i det här tillståndet har {{box}} redan den tangenten."
+        "there": "Inte sparat: i det här tillståndet har {{box}} redan den tangenten.",
+        "inProfiles": {
+          "title": "Ändra även i de här profilerna?",
+          "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
+        }
       }
     }
   },

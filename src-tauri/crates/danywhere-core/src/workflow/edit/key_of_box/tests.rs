@@ -334,12 +334,30 @@ struct Both<'w> {
     now: u64,
 }
 
-impl Both<'_> {
+impl<'w> Both<'w> {
     /// Whether a changed box of `played` takes `keys` now.
     fn is_the_way(&self, played: &Played, keys: &str) -> bool {
         let press = Does::Press(keys.to_string());
         let taken = played.clone().takes(&press, self.now);
         taken.iter().any(|exit| self.changed.contains(&exit.id))
+    }
+
+    /// The one before once `keys`, no key of its own there, has left the state
+    /// as any other key and is up again, with what it took. By the rules a key
+    /// that leaves a state so does what it does where that leads, too
+    /// (`Evaluator::behind`), and the new key does it for a changed box there.
+    fn left_as_any_other(&self, keys: &str) -> Option<(Played<'w>, Vec<&'w Exit>)> {
+        let mut left = self.before.clone();
+        if matches!(left, Played::Run(..)) {
+            return None;
+        }
+        let taken = left.takes(&Does::Press(keys.to_string()), self.now);
+        let last = taken.last()?;
+        if last.keys.as_deref() != Some(OTHER_KEY) || last.to == last.from {
+            return None;
+        }
+        left.takes(&Does::Release(keys.to_string()), self.now);
+        Some((left, taken))
     }
 
     /// Whether `played` takes `keys` as a key with modifiers added.
@@ -371,9 +389,19 @@ impl Both<'_> {
         }
         let mut olds = self.olds.iter().filter(|_| is_new);
         let old = olds.find(|old| self.is_the_way(&self.before, old));
+        let behind = self.left_as_any_other(keys).filter(|_| is_new);
+        let old_behind = behind.and_then(|(left, taken)| {
+            let mut olds = self.olds.iter();
+            let old = olds.find(|old| self.is_the_way(&left, old))?;
+            Some((left.clone(), taken, old.clone()))
+        });
         if let Some(old) = old.cloned() {
             self.down.push((keys.to_string(), Some(old.clone())));
             self.both(&Does::Press(old), &press, at);
+        } else if let Some((left, taken, old)) = old_behind {
+            self.down.push((keys.to_string(), Some(old.clone())));
+            self.before = left;
+            self.both_after(taken, &Does::Press(old), &press, at);
         } else if !is_new && self.is_the_way(&self.before, keys) {
             // The box is off this key, which does nothing here now but what
             // any other key does.
@@ -411,9 +439,15 @@ impl Both<'_> {
     }
 
     fn both(&mut self, before: &Does, after: &Does, at: &str) {
+        self.both_after(Vec::new(), before, after, at);
+    }
+
+    /// As [`Self::both`], where the one before has taken `left` already.
+    fn both_after(&mut self, left: Vec<&'w Exit>, before: &Does, after: &Does, at: &str) {
         self.now += 1;
         let stood = [self.before.stands(), self.after.stands()];
-        let was = self.before.takes(before, self.now);
+        let mut was = left;
+        was.extend(self.before.takes(before, self.now));
         let is = self.after.takes(after, self.now);
         let what = || format!("{at}: {before:?}, {after:?}\n{}\n{}", stood[0], stood[1]);
         assert_eq!(

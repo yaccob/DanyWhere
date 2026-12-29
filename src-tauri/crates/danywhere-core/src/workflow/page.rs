@@ -454,14 +454,17 @@ pub fn factory_values() -> ProfileValues {
 
 /// Why [`edit`] wouldn't take `edit` of `scope`'s workflow as it is stored
 /// now, by the refusal's code; `None` where it would. Nothing is changed: the
-/// form of a new exit asks before the person adds it.
+/// form of a new exit asks before the person adds it, and the page before it
+/// offers a box's new key for the other boxes ([`KeyStays::there_too`]).
 pub fn refusal(
     settings: &AppSettings,
     scope: &Scope,
     edit: &Value,
     platform: KeyPlatform,
 ) -> Option<String> {
-    change(&mut settings.clone(), scope, edit, platform).err()
+    let mut next = settings.clone();
+    let refused = change(&mut next, scope, edit, platform).err();
+    refused.or_else(|| stored::refusal(settings, &next, platform))
 }
 
 /// The starting picture of `scope` (`stored::start_over`): the defaults'

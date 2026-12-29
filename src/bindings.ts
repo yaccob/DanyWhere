@@ -8512,6 +8512,11 @@ carried?: string[];
  */
 holds?: string[]; 
 /**
+ * The profiles whose own workflow gets another key too, where the change
+ * gives one to a box of the defaults ([`crate::workflow::planned::replaced_by`]).
+ */
+keys?: string[]; 
+/**
  * What brings them back with the lists and the mode they stood beside,
  * and those of the layers changed, as `undo_workflow_template` takes
  * it.

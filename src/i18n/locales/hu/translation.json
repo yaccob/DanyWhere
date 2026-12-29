@@ -3603,7 +3603,11 @@
         "others_many": "{{count}} másik dobozon marad: {{keys}}.",
         "others_other": "{{count}} másik dobozon marad: {{keys}}.",
         "thereToo": "Ott is módosítom",
-        "there": "Nincs mentve: ebben az állapotban ez a billentyű már foglalt: {{box}}."
+        "there": "Nincs mentve: ebben az állapotban ez a billentyű már foglalt: {{box}}.",
+        "inProfiles": {
+          "title": "Ezekben a profilokban is módosítod?",
+          "ask": "Ezeknek a profiloknak saját munkafolyamatuk van, de az új billentyűt ezek is megkapják:"
+        }
       }
     }
   },

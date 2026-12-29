@@ -125,7 +125,7 @@ export interface Message extends Said {
   refused: boolean;
   inCommands?: boolean;
   /** Puts every other box on the key too that one just got; there only where
-   * others are still on its old one. */
+   * others are still on its old one and the program would take it. */
   thereToo?: () => void;
 }
 
@@ -264,24 +264,21 @@ export const useWorkflowChanges = ({
     [scopeKey, setUndos],
   );
 
-  /** Says what came of a change. */
+  /** Says what came of a change; what it says, or null where that is of a
+   * change pressed too soon as well. */
   const say = useCallback(
-    (
-      said: string | Said,
-      refused: boolean,
-      inCommands = false,
-      thereToo?: () => void,
-    ) => {
+    (said: string | Said, refused: boolean, inCommands = false) => {
       const { text, end } = typeof said === "string" ? { text: said } : said;
       const second = tooSoon.current;
       const more = second ? ` ${t("settings.workflow.edit.tooSoon")}` : "";
-      setMessage({
+      const message: Message = {
         text: text + more,
         end: end && end + more,
         refused: refused || second !== null,
         inCommands: second ? second.inCommands : inCommands,
-        thereToo: second ? undefined : thereToo,
-      });
+      };
+      setMessage(message);
+      return second ? null : message;
     },
     [t],
   );
@@ -305,13 +302,34 @@ export const useWorkflowChanges = ({
         });
         if (beside === null) return false;
         const [named, on] = [nameNow.current, boxesNow.current];
-        // It holds as long as an undo does, which the program sees to, so it
-        // waits for no picture; pressed once, it is gone.
-        const thereToo = (all: JsonValue) => () => {
+        /** Puts `all`, the key everywhere, beside what was `said` once the
+         * program says that it would take it; else that stands alone. It
+         * holds as long as an undo does, which the program sees to, so it
+         * waits for no picture; pressed, it is gone, until the person says
+         * no to what the page asks then. */
+        const offerThereToo = async (said: Message | null, all: JsonValue) => {
+          if (!said) return;
           const everywhere = renamed && { from: renamed.from, to: renamed.to };
-          setMessage((now) => now && { ...now, thereToo: undefined });
-          void inLine(() => latestRun.current(all, everywhere, from));
+          const why = await commands.checkWorkflowEdit(of, all);
+          if (why !== null) return;
+          const offered: Message = {
+            ...said,
+            thereToo: () => {
+              setMessage((now) => (now === offered ? said : now));
+              void inLine(() => latestRun.current(all, everywhere, from)).then(
+                (done) => {
+                  if (!done)
+                    setMessage((now) => (now === said ? offered : now));
+                },
+              );
+            },
+          };
+          setMessage((now) => (now === said ? offered : now));
         };
+        const offer = (said: Message | null, all: JsonValue) =>
+          void offerThereToo(said, all).catch((error) =>
+            console.error("Couldn't check the other boxes:", error),
+          );
         begin(renamed, from === "undo");
         const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
         if (answer.status === "error") {
@@ -331,12 +349,8 @@ export const useWorkflowChanges = ({
             renamed?.only && answer.error.startsWith(NOT_ON_LINUX)
               ? { op: "rename_key", from: renamed.from, to: renamed.to }
               : null;
-          say(
-            says,
-            true,
-            inCommands,
-            together ? thereToo(together) : undefined,
-          );
+          const said = say(says, true, inCommands);
+          if (together) offer(said, together);
           return false;
         }
         // What was begun since is taken back too.
@@ -380,12 +394,12 @@ export const useWorkflowChanges = ({
             : (told.kind === "changed" && saved) ||
               toldSentence(told, t, language, named);
         const { text, end } = typeof says === "string" ? { text: says } : says;
-        say(
+        const said = say(
           { text: text + others, end: end && end + others },
           false,
           inCommands,
-          stays && others ? thereToo(stays.there_too) : undefined,
         );
+        if (stays && others) offer(said, stays.there_too);
         return true;
       } catch {
         refuse();

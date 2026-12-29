@@ -34,7 +34,7 @@ import { settingsWith } from "@/test/fixtures";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { withSizes } from "@/test/layout";
 import { setOsType } from "@/test/tauri-mock";
-import { press, pressKeys, renderPage } from "@/test/render";
+import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { drawnAlone, standing } from "@/test/workflowWays";
 import { fieldSaved } from "@/lib/fieldSaves";
@@ -1723,6 +1723,93 @@ describe("the picture stays where it is", () => {
       to: "ctrl+e",
     } as never);
     expect(pressing("⌃ Space")).toBe(0);
+  });
+
+  test("the button stands only where the program would put every box on the key, and is asked about as it would be made", async () => {
+    await atWork();
+    let answer: (code: string | null) => void = () => {};
+    mockCommand(
+      "checkWorkflowEdit",
+      () =>
+        new Promise<string | null>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    await click(tapped());
+    await drawnAgain(await onCtrlE());
+    const said = message();
+    expect(said).toMatch(/^Saved\. ⌃ Space stays on \d+ other boxes\.$/);
+    expect(thereToo() === null).toBe(true);
+    const [[, asked]] = callsOf("checkWorkflowEdit");
+    expect((asked as { op: string }).op).toBe("rename_instead");
+    await act(async () => answer("key-still-down:ctrl+e"));
+    expect([message(), thereToo()?.textContent]).toEqual([said, undefined]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on Linux too, the button stands only where the program would take the key everywhere", async () => {
+    await atWork();
+    await click(tapped());
+    refuses = "end-not-on-linux:ctrl+e";
+    mockCommand("checkWorkflowEdit", async () => "key-still-down:ctrl+e");
+    await onCtrlE();
+    await settle();
+    expect(message()).toContain("Not saved: on Linux");
+    expect(callsOf("checkWorkflowEdit").map(([, edit]) => edit)).toEqual([
+      { op: "rename_key", from: "ctrl+space", to: "ctrl+e" },
+    ]);
+    expect(thereToo() === null).toBe(true);
+  });
+
+  test("a profile whose own workflow gets the key too is named before anything is stored, at the box and there too", async () => {
+    await atWork();
+    const had = pressing("⌃ Space");
+    mockCommand("getWorkflowsReplacedBy", async () => ({
+      layers: [],
+      follows: [],
+      keys: [WORK],
+      undo: LAYERS,
+    }));
+    const LAYERS = [{ layer: "default" }, { layer: WORK }];
+    const question = () => useWorkflowGuard.getState().asked;
+    const answer = (yes: boolean) => act(async () => question()!.answer(yes));
+    await click(tapped());
+    await onCtrlE();
+    expect(question()?.keys).toEqual([WORK]);
+    await answer(false);
+    expect([edits().length, pressing("⌃ Space")]).toEqual([0, had]);
+
+    let before = await onCtrlE();
+    await answer(true);
+    await drawnAgain(before);
+    expect(pressing("⌃E")).toBe(1);
+
+    // A no leaves the button for another time.
+    const said = message();
+    await press(thereToo()!);
+    expect(question()?.keys).toEqual([WORK]);
+    await answer(false);
+    expect([edits().length, message(), thereToo() === null]).toEqual([
+      1,
+      said,
+      false,
+    ]);
+    before = drawing();
+    await press(thereToo()!);
+    await answer(true);
+    await drawnAgain(before);
+    expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([had, 0]);
+
+    // Each step is taken back with the profile as it was before, whose own
+    // boxes on the new key an undo of the workflow alone would take along.
+    mockCommand("undoWorkflowTemplate", async () => ok(null));
+    for (const steps of [1, 2]) {
+      await press(screen.getByRole("button", { name: "Undo" }));
+      expect(callsOf("undoWorkflowTemplate")).toEqual(
+        Array.from({ length: steps }, () => [LAYERS]),
+      );
+    }
+    expect(edits().length).toBe(2);
   });
 
   test("a long answer takes the place of the sentence above the diagram, whole and in its height, so it moves nothing", async () => {
