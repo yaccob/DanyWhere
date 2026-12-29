@@ -396,7 +396,9 @@ fn followed(workflow: &Workflow, taken: &mut HashSet<String>) -> HashMap<Place, 
                 let exit = exits.find(|exit| exit.id == *id).expect("of its state");
                 assert_ne!(state, REST, "{}", name());
                 for exit in workflow.exits_from(state) {
-                    let key = KEYS.iter().position(|key| Some(*key) == exit.keys.as_deref());
+                    let key = KEYS
+                        .iter()
+                        .position(|key| Some(*key) == exit.keys.as_deref());
                     let waits = exit.on == On::Release && exit.steps.is_empty();
                     assert!(waits && keys[key.unwrap()] == KeyIs::Up, "{}", name());
                 }

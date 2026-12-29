@@ -52,7 +52,9 @@ fn changed(made: &Made, checks: &CheckContext, edit: &Edit) -> Workflow {
         checks: checks.clone(),
         lists: made,
     };
-    apply(&made.workflow, edit, &context).expect("the change").workflow
+    apply(&made.workflow, edit, &context)
+        .expect("the change")
+        .workflow
 }
 
 /// The exits each event takes, one after the other from rest.
@@ -60,7 +62,11 @@ fn taken(workflow: &Workflow, events: &[Happening]) -> Vec<Vec<String>> {
     let evaluator = Evaluator::of(workflow);
     let (mut place, mut now) = (Place::rest(), 1_000);
     let each = events.iter().map(|event| {
-        now += if *event == Happening::TimePassed { 5_000 } else { 20 };
+        now += if *event == Happening::TimePassed {
+            5_000
+        } else {
+            20
+        };
         let answer = evaluator.step(&place, event, now);
         place = answer.place;
         answer.taken
@@ -106,11 +112,19 @@ fn a_start_goes_on_beside_a_key_still_down_whatever_else_its_state_has() {
     for platform in SYSTEMS {
         let (mut made, checks) = with_states(platform);
         let on = ["a2", "a3"];
-        assert_eq!(f8_beside_f7(&made.workflow), on, "{platform:?}, one that waits");
+        assert_eq!(
+            f8_beside_f7(&made.workflow),
+            on,
+            "{platform:?}, one that waits"
+        );
         let more = changed(&made, &checks, &one_more(On::Press, "f9"));
         assert_eq!(f8_beside_f7(&more), on, "{platform:?}, a box more");
         made.workflow.exits.push(never_comes());
-        assert_eq!(f8_beside_f7(&made.workflow), on, "{platform:?}, one that never comes");
+        assert_eq!(
+            f8_beside_f7(&made.workflow),
+            on,
+            "{platform:?}, one that never comes"
+        );
         let less = changed(&made, &checks, &removed("a6"));
         assert_eq!(f8_beside_f7(&less), on, "{platform:?}, a box less");
         let to = Target::Circle(80);
@@ -146,7 +160,10 @@ fn the_order_two_boxes_of_a_state_are_drawn_in_makes_no_difference() {
     let (up, more) = (one_more(On::Release, "f7"), one_more(On::Press, "f9"));
     let orders = [[up.clone(), more.clone()], [more, up]].map(drawn);
     let keys = ["f7", "f8", "f9", "f10"];
-    let events: Vec<Happening> = keys.iter().flat_map(|keys| [press(keys), release(keys)]).collect();
+    let events: Vec<Happening> = keys
+        .iter()
+        .flat_map(|keys| [press(keys), release(keys)])
+        .collect();
     let does = |workflow: &Workflow, row: &[Happening]| -> Vec<Vec<String>> {
         // The two have ids of their own, by the order they were drawn in.
         let what = |id: &String| {
@@ -157,7 +174,8 @@ fn the_order_two_boxes_of_a_state_are_drawn_in_makes_no_difference() {
             drawn.then(|| format!("{} {:?} {:?}", exit.from, exit.on, exit.keys))
         };
         let rows = taken(workflow, row).into_iter();
-        rows.map(|ids| ids.iter().filter_map(what).collect()).collect()
+        rows.map(|ids| ids.iter().filter_map(what).collect())
+            .collect()
     };
     for a in &events {
         for b in &events {
@@ -182,9 +200,12 @@ fn a_modifier_held_beside_a_start_begins_no_recording() {
             exit.keys = Some("shift".to_string());
         }
     }
-    workflow.exits.push(serde_json::from_value(
-        json!({ "id": "a8", "from": 80, "on": "press", "keys": "f9", "steps": [], "to": 0 }),
-    ).unwrap());
+    workflow.exits.push(
+        serde_json::from_value(
+            json!({ "id": "a8", "from": 80, "on": "press", "keys": "f9", "steps": [], "to": 0 }),
+        )
+        .unwrap(),
+    );
     for start in ["shift+f8", "shift+f10"] {
         let all = taken(&workflow, &[press("shift"), press(start)]);
         assert_eq!(all, [vec!["a1".to_string()], Vec::new()], "{start}");
