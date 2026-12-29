@@ -232,8 +232,6 @@ const optionsNow = () =>
   }));
 /** What the page asks before it changes more than the box, by its test id. */
 const QUESTIONS = {
-  "action-not-changed": "an action asked first",
-  "box-asked-first": "a target or an event asked first",
 };
 /** The question that stands open is answered with its button. */
 const confirm = async () => {
