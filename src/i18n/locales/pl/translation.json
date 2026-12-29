@@ -3370,8 +3370,8 @@
         "up": "Przesuń „{{step}}” w górę",
         "down": "Przesuń „{{step}}” w dół",
         "addStep": "Dodaj akcję",
-        "needsRecording": "W {{circle}}, dokąd teraz prowadzi ten klawisz, nic się nie nagrywa. Nagranie trwa zamiast tego tutaj:",
-        "needsNone": "W {{circle}}, dokąd teraz prowadzi ten klawisz, trwa nagranie. Zamiast tego prowadzi tutaj:",
+        "needsRecording": "W {{circle}}, dokąd teraz prowadzi ten klawisz, nic się nie nagrywa.",
+        "needsNone": "W {{circle}}, dokąd teraz prowadzi ten klawisz, trwa nagranie.",
         "goesWithIt": "Razem z tym zniknie: {{what}}.",
         "cannot": {
           "startsHere": "To pole tylko rozpoczyna nagrywanie. Co się z nim stanie, określają pola po nim.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "Klawisz nie ma tu jeszcze pola do tego.",
           "busyThere": "Tamto pole już coś robi: „{{exit}}”.",
           "liesBetween": "Pomiędzy jest „{{exit}}” i już by nie pasowało. Najpierw to usuń.",
-          "busyHalf": "Tam już coś się dzieje. Najpierw to usuń."
+          "busyHalf": "Tam już coś się dzieje. Najpierw to usuń.",
+          "afterEnd": "Działa tylko po końcu nagrania."
         },
         "text": "Tekst",
         "keyOf": "Klawisz: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "po przytrzymaniu klawisza",
           "release": "przy puszczeniu klawisza"
         },
-        "leadsWithout": "Bez tej akcji nic się potem nie nagrywa. Klawisz prowadzi wtedy tutaj:",
+        "leadsWithout": "Bez tej akcji nic się potem nie nagrywa.",
         "removeConfirm": "Usuń akcję",
-        "runsOnWithout": "Bez tej akcji nagrywanie trwa dalej. Klawisz prowadzi wtedy tutaj:",
+        "runsOnWithout": "Bez tej akcji nagrywanie trwa dalej.",
         "noEndThen": "Potem żaden klawisz nie kończy nagrania w {{circle}}. Diagram ostrzega tam o tym.",
         "endsElsewhere": "Potem jesteś w {{circle}}, a nie w {{start}}. W {{circle}} {{keys}} nie zaczyna nagrania.",
         "leadsNow": "Zapisano. Klawisz prowadzi teraz do {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "W tej chwili żaden klawisz tu nie prowadzi: to pole nic nie robi.",
       "deadEnd": {
         "here": "Stąd żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fix": "Dodaj wyjście, które tam prowadzi.",
-        "missing": "Brakuje wyjścia stąd: {{state}}.",
+        "fix": "Dodaj klawisz, który tam prowadzi.",
+        "missing": "Brakuje klawisza, który stąd wyprowadza: {{state}}.",
         "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
         "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
         "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",
@@ -3652,7 +3653,7 @@
         "noAction": "Brak akcji.",
         "allAtRelease": "Wszystkie akcje dopiero przy puszczeniu",
         "allAtPress": "Wszystkie akcje już przy naciśnięciu",
-        "sharedRelease": "Puszczenie to to samo pole dla {{ways}}. To, co w nim zmienisz, obowiązuje też tam.",
+        "sharedRelease": "To puszczenie dotyczy też {{keys}} w {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",

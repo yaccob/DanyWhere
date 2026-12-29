@@ -3370,8 +3370,8 @@
         "up": "Flytta ”{{step}}” uppåt",
         "down": "Flytta ”{{step}}” nedåt",
         "addStep": "Lägg till en åtgärd",
-        "needsRecording": "I {{circle}}, dit den här tangenten leder nu, spelas inget in. Inspelningen körs i stället här:",
-        "needsNone": "I {{circle}}, dit den här tangenten leder nu, pågår en inspelning. I stället leder den hit:",
+        "needsRecording": "I {{circle}}, dit den här tangenten leder nu, spelas inget in.",
+        "needsNone": "I {{circle}}, dit den här tangenten leder nu, pågår en inspelning.",
         "goesWithIt": "Med det försvinner: {{what}}.",
         "cannot": {
           "startsHere": "Den här rutan startar bara inspelningen. Vad som händer med den bestämmer rutorna efter den.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "Tangenten har ingen ruta för det här än.",
           "busyThere": "Den rutan gör redan något: ”{{exit}}”.",
           "liesBetween": "”{{exit}}” ligger emellan och skulle inte passa längre. Ta bort det först.",
-          "busyHalf": "Där händer redan något. Ta bort det först."
+          "busyHalf": "Där händer redan något. Ta bort det först.",
+          "afterEnd": "Går bara efter slutet på en inspelning."
         },
         "text": "Text",
         "keyOf": "Tangent: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "när tangenten har hållits ned",
           "release": "när tangenten släpps"
         },
-        "leadsWithout": "Utan den här åtgärden spelas inget in efteråt. Tangenten leder då hit:",
+        "leadsWithout": "Utan den här åtgärden spelas inget in efteråt.",
         "removeConfirm": "Ta bort åtgärd",
-        "runsOnWithout": "Utan den här åtgärden fortsätter inspelningen. Tangenten leder då hit:",
+        "runsOnWithout": "Utan den här åtgärden fortsätter inspelningen.",
         "noEndThen": "Sedan avslutar ingen tangent inspelningen i {{circle}}. Diagrammet varnar för det där.",
         "endsElsewhere": "Sedan är du i {{circle}}, inte i {{start}}. I {{circle}} startar {{keys}} ingen inspelning.",
         "leadsNow": "Sparat. Tangenten leder nu till {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Just nu leder ingen tangent hit: den här rutan gör ingenting.",
       "deadEnd": {
         "here": "Härifrån leder ingen tangent tillbaka till vila.",
-        "fix": "Lägg till en utgång som leder dit.",
-        "missing": "Det saknas en utgång från {{state}}.",
+        "fix": "Lägg till en tangent som leder dit.",
+        "missing": "Det saknas en tangent som leder ut ur {{state}}.",
         "from": "Ingen tangent leder tillbaka till vila från {{state}}.",
         "fromSeveral_zero": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
         "fromSeveral_one": "Ingen tangent leder tillbaka till vila från {{count}} tillstånd.",
@@ -3652,7 +3653,7 @@
         "noAction": "Ingen åtgärd.",
         "allAtRelease": "Alla åtgärder först när tangenten släpps",
         "allAtPress": "Alla åtgärder redan när tangenten trycks ned",
-        "sharedRelease": "Att släppa är samma ruta för {{ways}}. Det du ändrar i den gäller även där.",
+        "sharedRelease": "Det här släppet gäller även {{keys}} i {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",

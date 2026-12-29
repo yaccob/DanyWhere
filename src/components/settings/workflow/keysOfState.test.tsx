@@ -17,6 +17,7 @@ import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
+import { actionsPart } from "@/test/keyForm";
 import { press, renderPage, settle } from "@/test/render";
 import { expectSame } from "@/test/same";
 import { setOsType } from "@/test/tauri-mock";
@@ -128,10 +129,13 @@ test("the release that starts the recording is one click away, and so is the sta
   const number = await numberOf("Off");
   await openState(number);
   await press(button("on release: start text recording"));
-  expect(title()).toMatch(/^“release Space” in state \d+/);
+  // The field shows the whole tap, that half of it marked.
+  expect(title()).toBe(`“tap Space” in state ${number} · Off`);
+  expect(actionsPart().dataset.half).toBe("release");
   await openState(number);
   await press(button("Change “tap Space” in state " + number + " · Off"));
-  expect(title()).toMatch(/^“press Space” in state \d+ · Off/);
+  expect(title()).toBe(`“tap Space” in state ${number} · Off`);
+  expect(actionsPart().dataset.half).toBe("press");
   await openState(number);
   const [, then] = within(field()).getAllByRole("button", {
     name: /^then state/,

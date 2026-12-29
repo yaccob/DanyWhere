@@ -1,8 +1,10 @@
 // The program's side of the page "Workflow" as far as the form of a new exit
 // needs it: a workflow made of the changes the page hands over, which keys
 // are down in each of its states (`keys_at`), and its diagram. It refuses
-// what the program refuses of a key that is down. For tests and pictures of
-// the page only; what the program really does its own tests hold.
+// what the program refuses of a key that is down. What a box can do, and what
+// runs then, it asks where the page does (`boxActions.ts`), which one table of
+// cases holds to the core's checks (`box_actions_cases.json`). For tests and
+// pictures of the page only; what the program really does its own tests hold.
 import type {
   CircleName,
   EditableExit,
@@ -43,8 +45,25 @@ const nameOf = ({ circle, down }: Place) =>
     down.map(({ keys, held }) => `${mainKeyOf(keys)} ${held}`).sort(),
   ]);
 
-/** Where `exit` leads from `place`; null where its key can't do that. */
-const stepTo = (exit: EditableExit, { down }: Place): Place | null => {
+/** Where `exit` leads from `place`; null where its key can't do that. A key
+ * handed on to the app in front is down there no more. */
+const stepTo = (exit: EditableExit, place: Place): Place | null => {
+  const next = moved(exit, place);
+  const handedOn = stepsOf(exit).flatMap((step) =>
+    step.do === "pass_key" && typeof step.key === "string" ? [step.key] : [],
+  );
+  return (
+    next && {
+      ...next,
+      down: next.down.filter(
+        ({ keys }) => !handedOn.some((key) => same(key, keys)),
+      ),
+    }
+  );
+};
+
+/** Where the key of `exit` leads from `place` by itself. */
+const moved = (exit: EditableExit, { down }: Place): Place | null => {
   const keys = exit.keys ?? "";
   const others = down.filter((one) => !same(one.keys, keys));
   const own = down.find((one) => same(one.keys, keys));

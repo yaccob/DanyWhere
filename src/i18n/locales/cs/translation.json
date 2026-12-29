@@ -3370,8 +3370,8 @@
         "up": "Posunout „{{step}}“ nahoru",
         "down": "Posunout „{{step}}“ dolů",
         "addStep": "Přidat akci",
-        "needsRecording": "V {{circle}}, kam tato klávesa teď vede, se nic nenahrává. Nahrávání místo toho běží tady:",
-        "needsNone": "V {{circle}}, kam tato klávesa teď vede, běží nahrávání. Místo toho vede sem:",
+        "needsRecording": "V {{circle}}, kam tato klávesa teď vede, se nic nenahrává.",
+        "needsNone": "V {{circle}}, kam tato klávesa teď vede, běží nahrávání.",
         "goesWithIt": "Tím zmizí: {{what}}.",
         "cannot": {
           "startsHere": "Toto pole nahrávání teprve spouští. Co se s ním stane, určují pole za ním.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "Klávesa tu pro to ještě nemá pole.",
           "busyThere": "To pole už něco dělá: „{{exit}}“.",
           "liesBetween": "Mezi nimi je „{{exit}}“ a už by se nehodilo. Nejdřív to odeberte.",
-          "busyHalf": "Tam už se něco děje. Nejdřív to odeber."
+          "busyHalf": "Tam už se něco děje. Nejdřív to odeber.",
+          "afterEnd": "Jde jen po konci nahrávání."
         },
         "text": "Text",
         "keyOf": "Klávesa: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "po podržení klávesy",
           "release": "při puštění klávesy"
         },
-        "leadsWithout": "Bez této akce se potom nic nenahrává. Klávesa pak vede sem:",
+        "leadsWithout": "Bez této akce se potom nic nenahrává.",
         "removeConfirm": "Odebrat akci",
-        "runsOnWithout": "Bez této akce nahrávání běží dál. Klávesa pak vede sem:",
+        "runsOnWithout": "Bez této akce nahrávání běží dál.",
         "noEndThen": "Potom žádná klávesa neukončí nahrávání v {{circle}}. Diagram na to tam upozorní.",
         "endsElsewhere": "Potom jsi v {{circle}}, ne v {{start}}. V {{circle}} {{keys}} žádné nahrávání nespustí.",
         "leadsNow": "Uloženo. Klávesa teď vede do {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Sem teď nevede žádná klávesa: toto pole nic nedělá.",
       "deadEnd": {
         "here": "Odtud žádná klávesa nevede zpět do klidu.",
-        "fix": "Přidej výstup, který tam vede.",
-        "missing": "Chybí výstup odsud: {{state}}.",
+        "fix": "Přidej klávesu, která tam vede.",
+        "missing": "Chybí klávesa, která vede odsud: {{state}}.",
         "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
         "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
         "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
@@ -3652,7 +3653,7 @@
         "noAction": "Žádná akce.",
         "allAtRelease": "Všechny akce až při puštění",
         "allAtPress": "Všechny akce už při stisknutí",
-        "sharedRelease": "Puštění je stejné pole pro {{ways}}. Co v něm změníš, platí i tam.",
+        "sharedRelease": "Toto puštění platí i pro {{keys}} v {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",

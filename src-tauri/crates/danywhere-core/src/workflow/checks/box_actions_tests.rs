@@ -17,6 +17,8 @@ struct Case {
     phase: String,
     steps: String,
     stands: bool,
+    /// What runs once the steps did, where they can.
+    runs: Option<String>,
 }
 
 /// An action of the box `of` that goes or applies at another moment (`to`).
@@ -102,6 +104,17 @@ fn an_action_goes_or_moves_where_the_page_says_so_and_nowhere_else() {
     assert!(moved.len() > 20);
 }
 
+/// What is recorded, as the table names it.
+fn phase(name: &str) -> Phase {
+    match name {
+        "idle" => Phase::Idle,
+        "secret" => Phase::Secret,
+        "text" => Phase::Text,
+        "instruction" => Phase::Instruction,
+        _ => panic!("{name}"),
+    }
+}
+
 /// The step named `name`, with what it can't be without.
 fn step(name: &str) -> Step {
     let value = match name {
@@ -126,12 +139,7 @@ fn the_checks_take_what_the_page_offers_and_nothing_else_of_the_table() {
     let wrong: Vec<String> = cases
         .iter()
         .filter_map(|case| {
-            let phase = match case.phase.as_str() {
-                "idle" => Phase::Idle,
-                "secret" => Phase::Secret,
-                "text" => Phase::Text,
-                _ => Phase::Instruction,
-            };
+            let phase = phase(&case.phase);
             let exit = Exit {
                 id: "x".to_string(),
                 from: 1,
@@ -143,11 +151,14 @@ fn the_checks_take_what_the_page_offers_and_nothing_else_of_the_table() {
                 pieces: None,
                 extra: Default::default(),
             };
-            let (_, lacks) = simulate(&exit, phase, &context);
-            (lacks.is_empty() != case.stands).then(|| {
+            let (runs, lacks) = simulate(&exit, phase, &context);
+            let there = case
+                .stands
+                .then(|| self::phase(case.runs.as_deref().expect("what runs then")));
+            (lacks.is_empty().then_some(runs) != there).then(|| {
                 format!(
-                    "{}: {} is {} on the page: {lacks:?}",
-                    case.phase, case.steps, case.stands
+                    "{}: {} is {}, then {:?} on the page: {lacks:?}, {runs:?}",
+                    case.phase, case.steps, case.stands, case.runs
                 )
             })
         })

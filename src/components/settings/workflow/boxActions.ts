@@ -291,6 +291,7 @@ export type Cannot = {
     | "recordsAlready"
     | "showsAlready"
     | "noRecording"
+    | "afterEnd"
     | "onlyToHold"
     | "noInstructionKey"
     | "passOnlyHeldBack"
@@ -446,7 +447,7 @@ export const offersAt = (
     if (now === "idle")
       return action === "start_secret"
         ? { because: "onlyToHold" }
-        : { because: "noRecording" };
+        : { because: action === "send_key" ? "afterEnd" : "noRecording" };
     if (action === "reveal_recording") return { because: "showsAlready" };
     if (starting)
       return {

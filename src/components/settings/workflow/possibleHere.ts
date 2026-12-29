@@ -8,6 +8,7 @@
 import type { KeyDownAt, KeysAt, WorkflowEditing } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
+import type { Step } from "./stepsOfExit";
 
 /** The events of an exit as the form offers them. `tap` is the form's alone:
  * it is stored as a press, a state in which the key is down, and its
@@ -106,18 +107,37 @@ export const missingAt = (
       ),
   );
 
-/** The keys that are down after `on` of `keys`, as they are written. */
+/** The steps that move the key they name up, by the rules: one handed on to
+ * the app in front is the workflow's no more. */
+const LETS_GO = rules.effects
+  .filter(({ cases }) =>
+    cases.some(({ changes }) => "key" in changes && changes.key === "up"),
+  )
+  .map(({ id }) => id);
+
+/** The keys that are down after `on` of `keys`, which does `steps`, as they
+ * are written. */
 export const downAfter = (
   down: readonly KeyDownAt[],
   on: string,
   keys: string,
+  steps: readonly Step[],
 ): string[] => {
+  const handedOn = steps.flatMap((step) =>
+    LETS_GO.includes(step.do) && typeof step.key === "string"
+      ? [mainKeyOf(step.key)]
+      : [],
+  );
   const others = down
     .filter((key) => !sameKey(key, keys))
     .map((key) => key.keys);
-  if (on === "press") return [...others, keys];
-  if (on === "time") return down.map((key) => key.keys);
-  return others;
+  const after =
+    on === "press"
+      ? [...others, keys]
+      : on === "time"
+        ? down.map((key) => key.keys)
+        : others;
+  return after.filter((key) => !handedOn.includes(mainKeyOf(key)));
 };
 
 /** Why something can't happen to a key in a state, as

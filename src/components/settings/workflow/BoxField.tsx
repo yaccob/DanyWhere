@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
-import type { OSType } from "@/lib/utils/keyboard";
+import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { Button } from "../../ui/Button";
@@ -226,15 +226,11 @@ export const BoxField: React.FC<
   const sharedRelease =
     whole && pressedElsewhere.length > 0
       ? t("settings.workflow.form.sharedRelease", {
-          ways: new Intl.ListFormat(i18n.language, {
+          keys: formatKeyCombination(first.keys ?? "", os, t),
+          circles: new Intl.ListFormat(i18n.language, {
             type: "conjunction",
           }).format(
-            pressedElsewhere.map((one) =>
-              t("settings.workflow.edit.commandIn", {
-                command: one.event,
-                circle: drawnName(one.from, drawn, t, "in"),
-              }),
-            ),
+            pressedElsewhere.map((one) => drawnName(one.from, drawn, t, "in")),
           ),
         })
       : null;
@@ -379,6 +375,7 @@ export const BoxField: React.FC<
                 surelyDownAt(editing, [last.from]),
                 last.on,
                 last.keys,
+                stepsOf(last),
               )}
               onInstead={(free) => void lead(free)}
             />

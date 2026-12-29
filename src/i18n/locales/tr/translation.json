@@ -3370,8 +3370,8 @@
         "up": "“{{step}}” adımını yukarı taşı",
         "down": "“{{step}}” adımını aşağı taşı",
         "addStep": "Eylem ekle",
-        "needsRecording": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, kayıt yapılmıyor. Kayıt bunun yerine burada sürer:",
-        "needsNone": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, bir kayıt sürüyor. Tuş bunun yerine buraya çıkar:",
+        "needsRecording": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, kayıt yapılmıyor.",
+        "needsNone": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, bir kayıt sürüyor.",
         "goesWithIt": "Bununla birlikte silinecek: {{what}}.",
         "cannot": {
           "startsHere": "Bu kutu kaydı yalnızca başlatır. Kayda ne olacağını sonraki kutular belirler.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "Tuşun burada bunun için henüz bir kutusu yok.",
           "busyThere": "O kutu zaten bir şey yapıyor: “{{exit}}”.",
           "liesBetween": "Arada “{{exit}}” var ve artık uymaz. Önce onu kaldırın.",
-          "busyHalf": "Orada zaten bir şey oluyor. Önce onu kaldır."
+          "busyHalf": "Orada zaten bir şey oluyor. Önce onu kaldır.",
+          "afterEnd": "Yalnızca bir kaydın bitiminden sonra olur."
         },
         "text": "Metin",
         "keyOf": "Tuş: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "tuş basılı tutulduktan sonra",
           "release": "tuş bırakılınca"
         },
-        "leadsWithout": "Bu eylem olmadan sonrasında hiçbir şey kaydedilmez. Tuş o zaman buraya çıkar:",
+        "leadsWithout": "Bu eylem olmadan sonrasında hiçbir şey kaydedilmez.",
         "removeConfirm": "Eylemi Kaldır",
-        "runsOnWithout": "Bu eylem olmadan kayıt sürer. Tuş o zaman buraya çıkar:",
+        "runsOnWithout": "Bu eylem olmadan kayıt sürer.",
         "noEndThen": "Bundan sonra {{circle}} içinde kaydı hiçbir tuş bitirmez. Şema orada bu konuda uyarır.",
         "endsElsewhere": "Ardından {{start}} içinde değil, {{circle}} içindesin. {{circle}} içinde {{keys}} kayıt başlatmaz.",
         "leadsNow": "Kaydedildi. Tuşun şimdi çıktığı yer: {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Şu anda buraya hiçbir tuş götürmüyor: Bu kutu hiçbir şey yapmaz.",
       "deadEnd": {
         "here": "Buradan hiçbir tuş beklemeye döndürmüyor.",
-        "fix": "Oraya götüren bir çıkış ekle.",
-        "missing": "Buradan bir çıkış eksik: {{state}}.",
+        "fix": "Oraya götüren bir tuş ekle.",
+        "missing": "Buradan çıkaran bir tuş eksik: {{state}}.",
         "from": "Hiçbir tuş buradan beklemeye döndürmüyor: {{state}}.",
         "fromSeveral_zero": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
         "fromSeveral_one": "{{count}} durumdan hiçbir tuş beklemeye döndürmüyor.",
@@ -3652,7 +3653,7 @@
         "noAction": "Eylem yok.",
         "allAtRelease": "Tüm Eylemler Ancak Bırakınca",
         "allAtPress": "Tüm Eylemler Basar Basmaz",
-        "sharedRelease": "Bırakma, {{ways}} için de aynı kutudur. İçinde değiştirdiklerin orada da geçerli olur.",
+        "sharedRelease": "Bu bırakma {{circles}} içindeki {{keys}} için de geçerlidir.",
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",

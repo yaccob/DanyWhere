@@ -3370,8 +3370,8 @@
         "up": "Move “{{step}}” up",
         "down": "Move “{{step}}” down",
         "addStep": "Add an action",
-        "needsRecording": "Nothing is recorded in {{circle}}, where this key leads now. This is where the recording runs instead:",
-        "needsNone": "A recording runs in {{circle}}, where this key leads now. This is where it leads instead:",
+        "needsRecording": "Nothing is recorded in {{circle}}, where this key leads now.",
+        "needsNone": "A recording runs in {{circle}}, where this key leads now.",
         "goesWithIt": "This will go with it: {{what}}.",
         "cannot": {
           "startsHere": "This box only starts the recording. What becomes of it is up to the boxes after it.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "The key has no box for that here yet.",
           "busyThere": "That box does something already: “{{exit}}”.",
           "liesBetween": "“{{exit}}” lies in between and wouldn't fit any more. Remove that first.",
-          "busyHalf": "Something already happens there. Remove that first."
+          "busyHalf": "Something already happens there. Remove that first.",
+          "afterEnd": "Only works after the end of a recording."
         },
         "text": "Text",
         "keyOf": "Key: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "once the key was held",
           "release": "as the key is let go of"
         },
-        "leadsWithout": "Without this action nothing is recorded after it. The key then leads here:",
+        "leadsWithout": "Without this action nothing is recorded after it.",
         "removeConfirm": "Remove Action",
-        "runsOnWithout": "Without this action the recording runs on. The key then leads here:",
+        "runsOnWithout": "Without this action the recording runs on.",
         "noEndThen": "No key ends the recording in {{circle}} then. The diagram warns of it there.",
         "endsElsewhere": "After that you are in {{circle}}, not in {{start}}. In {{circle}} {{keys}} starts no recording.",
         "leadsNow": "Saved. The key leads to {{circle}} now.",
@@ -3566,8 +3567,8 @@
       "greyBox": "No key leads here at the moment: this box does nothing.",
       "deadEnd": {
         "here": "No key leads back to rest from here.",
-        "fix": "Add an exit that leads there.",
-        "missing": "An exit is missing from {{state}}.",
+        "fix": "Add a key that leads there.",
+        "missing": "A key that leads out of {{state}} is missing.",
         "from": "No key leads back to rest from {{state}}.",
         "fromSeveral_zero": "No key leads back to rest from {{count}} states.",
         "fromSeveral_one": "No key leads back to rest from {{count}} state.",
@@ -3652,7 +3653,7 @@
         "noAction": "No action.",
         "allAtRelease": "All Actions Only as It Is Let Go Of",
         "allAtPress": "All Actions Already as It Is Pressed",
-        "sharedRelease": "Letting go is the same box for {{ways}}. What you change in it applies there too.",
+        "sharedRelease": "This letting go also applies to {{keys}} in {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
           "isUp": "The key isn't pressed here. It has to be pressed first.",

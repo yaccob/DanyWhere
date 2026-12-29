@@ -3370,8 +3370,8 @@
         "up": "Flyt »{{step}}« op",
         "down": "Flyt »{{step}}« ned",
         "addStep": "Tilføj en handling",
-        "needsRecording": "I {{circle}}, som denne tast fører til nu, optages intet. I stedet kører optagelsen her:",
-        "needsNone": "I {{circle}}, som denne tast fører til nu, kører en optagelse. I stedet fører den hertil:",
+        "needsRecording": "I {{circle}}, som denne tast fører til nu, optages intet.",
+        "needsNone": "I {{circle}}, som denne tast fører til nu, kører en optagelse.",
         "goesWithIt": "Dermed forsvinder: {{what}}.",
         "cannot": {
           "startsHere": "Denne boks starter kun optagelsen. Hvad der sker med den, bestemmer boksene efter den.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "Tasten har endnu ingen boks til det her.",
           "busyThere": "Den boks gør allerede noget: »{{exit}}«.",
           "liesBetween": "»{{exit}}« ligger imellem og ville ikke passe mere. Fjern det først.",
-          "busyHalf": "Der sker allerede noget dér. Fjern det først."
+          "busyHalf": "Der sker allerede noget dér. Fjern det først.",
+          "afterEnd": "Virker kun efter slutningen af en optagelse."
         },
         "text": "Tekst",
         "keyOf": "Tast: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "når tasten har været holdt",
           "release": "når tasten slippes"
         },
-        "leadsWithout": "Uden denne handling optages intet bagefter. Tasten fører så hertil:",
+        "leadsWithout": "Uden denne handling optages intet bagefter.",
         "removeConfirm": "Fjern handling",
-        "runsOnWithout": "Uden denne handling kører optagelsen videre. Tasten fører så hertil:",
+        "runsOnWithout": "Uden denne handling kører optagelsen videre.",
         "noEndThen": "Derefter afslutter ingen tast optagelsen i {{circle}}. Diagrammet advarer om det dér.",
         "endsElsewhere": "Derefter er du i {{circle}}, ikke i {{start}}. I {{circle}} starter {{keys}} ingen optagelse.",
         "leadsNow": "Gemt. Tasten fører nu til {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Ingen tast fører hertil lige nu: Denne boks gør ingenting.",
       "deadEnd": {
         "here": "Ingen tast fører herfra tilbage til hvile.",
-        "fix": "Tilføj en udgang, der fører dertil.",
-        "missing": "Der mangler en udgang fra {{state}}.",
+        "fix": "Tilføj en tast, der fører dertil.",
+        "missing": "Der mangler en tast, der fører ud af {{state}}.",
         "from": "Ingen tast fører tilbage til hvile fra {{state}}.",
         "fromSeveral_zero": "Ingen tast fører tilbage til hvile fra {{count}} tilstande.",
         "fromSeveral_one": "Ingen tast fører tilbage til hvile fra {{count}} tilstand.",
@@ -3652,7 +3653,7 @@
         "noAction": "Ingen handling.",
         "allAtRelease": "Alle handlinger først når tasten slippes",
         "allAtPress": "Alle handlinger allerede når tasten trykkes ned",
-        "sharedRelease": "At slippe er den samme boks for {{ways}}. Det, du ændrer i den, gælder også dér.",
+        "sharedRelease": "At slippe her gælder også for {{keys}} i {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",

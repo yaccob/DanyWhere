@@ -3370,8 +3370,8 @@
         "up": "Premakni „{{step}}“ navzgor",
         "down": "Premakni „{{step}}“ navzdol",
         "addStep": "Dodaj dejanje",
-        "needsRecording": "V {{circle}}, kamor zdaj vodi ta tipka, se nič ne snema. Snemanje namesto tega teče tukaj:",
-        "needsNone": "V {{circle}}, kamor zdaj vodi ta tipka, teče snemanje. Namesto tega vodi sem:",
+        "needsRecording": "V {{circle}}, kamor zdaj vodi ta tipka, se nič ne snema.",
+        "needsNone": "V {{circle}}, kamor zdaj vodi ta tipka, teče snemanje.",
         "goesWithIt": "S tem izgine: {{what}}.",
         "cannot": {
           "startsHere": "Ta okvir snemanje šele začne. Kaj bo z njim, določijo okviri za njim.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "Tipka tu za to še nima okvira.",
           "busyThere": "Tisti okvir že nekaj naredi: „{{exit}}“.",
           "liesBetween": "Vmes je „{{exit}}“ in ne bi več ustrezalo. Najprej to odstranite.",
-          "busyHalf": "Tam se že nekaj zgodi. Najprej odstrani to."
+          "busyHalf": "Tam se že nekaj zgodi. Najprej odstrani to.",
+          "afterEnd": "Gre samo po koncu snemanja."
         },
         "text": "Besedilo",
         "keyOf": "Tipka: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "po držanju tipke",
           "release": "ob spustitvi tipke"
         },
-        "leadsWithout": "Brez tega dejanja se potem nič ne snema. Tipka takrat vodi sem:",
+        "leadsWithout": "Brez tega dejanja se potem nič ne snema.",
         "removeConfirm": "Odstrani dejanje",
-        "runsOnWithout": "Brez tega dejanja snemanje teče naprej. Tipka takrat vodi sem:",
+        "runsOnWithout": "Brez tega dejanja snemanje teče naprej.",
         "noEndThen": "Potem nobena tipka ne konča snemanja v {{circle}}. Diagram tam na to opozori.",
         "endsElsewhere": "Potem si v {{circle}}, ne v {{start}}. V {{circle}} {{keys}} ne začne snemanja.",
         "leadsNow": "Shranjeno. Tipka zdaj vodi v {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Sem trenutno ne vodi nobena tipka: ta okvir ne naredi ničesar.",
       "deadEnd": {
         "here": "Od tu nobena tipka ne vodi nazaj v mirovanje.",
-        "fix": "Dodaj izhod, ki vodi tja.",
-        "missing": "Manjka izhod od tu: {{state}}.",
+        "fix": "Dodaj tipko, ki vodi tja.",
+        "missing": "Manjka tipka, ki vodi od tu: {{state}}.",
         "from": "Nobena tipka ne vodi nazaj v mirovanje od tu: {{state}}.",
         "fromSeveral_zero": "Iz {{count}} stanj nobena tipka ne vodi nazaj v mirovanje.",
         "fromSeveral_one": "Iz {{count}} stanja nobena tipka ne vodi nazaj v mirovanje.",
@@ -3652,7 +3653,7 @@
         "noAction": "Brez dejanja.",
         "allAtRelease": "Vsa dejanja šele ob spustitvi",
         "allAtPress": "Vsa dejanja že ob pritisku",
-        "sharedRelease": "Spustitev je isti okvir za {{ways}}. Kar v njem spremeniš, velja tudi tam.",
+        "sharedRelease": "Ta spustitev velja tudi za {{keys}} v {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",

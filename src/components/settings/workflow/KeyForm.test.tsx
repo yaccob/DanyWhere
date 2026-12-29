@@ -123,12 +123,20 @@ const show = async (workflow: Pretended) => {
   await screen.findByTestId("workflow-picture", {}, { timeout: 60_000 });
 };
 const edits = () => callsOf("editWorkflow").length - before;
+/** The ways stored, by the states they leave; a box that leaves its end is a
+ * new one in its place. */
 const ways = () =>
-  stored.exits.map(({ from, on, keys, to, steps }) =>
-    [from, on, keys, to, ...(steps as { do: string }[]).map((s) => s.do)].join(
-      " ",
-    ),
-  );
+  stored.exits
+    .map(({ from, on, keys, to, steps }) =>
+      [
+        from,
+        on,
+        keys,
+        to,
+        ...(steps as { do: string }[]).map((s) => s.do),
+      ].join(" "),
+    )
+    .sort((a, b) => parseInt(a) - parseInt(b));
 const undo = async () => {
   await press(screen.getByRole("button", { name: "Undo" }));
   await settle();
@@ -259,10 +267,11 @@ describe("the same form", () => {
     await settle();
     expect(edits()).toBe(1);
     // The recording begins as the key goes up.
-    expect(ways().slice(8, 10)).toEqual([
-      "2 press f9 7",
-      "7 release f9 8 start_recording",
-    ]);
+    expect(
+      ways()
+        .filter((way) => way.includes(" f9 "))
+        .slice(0, 2),
+    ).toEqual(["2 press f9 7", "7 release f9 8 start_recording"]);
   });
 });
 
@@ -447,7 +456,7 @@ describe("several actions", () => {
     expect(edits()).toBe(0);
     await press(button("Add"));
     await settle();
-    expect(ways().slice(8)).toEqual([
+    expect(ways().filter((way) => way.includes(" f9 "))).toEqual([
       "5 press f9 7",
       "7 release f9 2 stop_recording recognize history send_key insert",
     ]);
@@ -677,7 +686,7 @@ test("a release several presses lead to says whose it is too", async () => {
   );
   await openBox("press F8");
   expect(actionsPart("release").textContent).toContain(
-    "Letting go is the same box for press F8 in state 5. What you change in it applies there too.",
+    "This letting go also applies to F8 in state 5.",
   );
   // Clicked itself, it is none of the two taps.
   await openBox("release F8");

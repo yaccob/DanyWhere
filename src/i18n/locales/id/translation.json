@@ -3370,8 +3370,8 @@
         "up": "Pindahkan “{{step}}” ke atas",
         "down": "Pindahkan “{{step}}” ke bawah",
         "addStep": "Tambah tindakan",
-        "needsRecording": "Di {{circle}}, tujuan tombol ini sekarang, tidak ada yang direkam. Rekaman berjalan di sini sebagai gantinya:",
-        "needsNone": "Di {{circle}}, tujuan tombol ini sekarang, rekaman sedang berjalan. Sebagai gantinya tombol ini menuju ke sini:",
+        "needsRecording": "Di {{circle}}, tujuan tombol ini sekarang, tidak ada yang direkam.",
+        "needsNone": "Di {{circle}}, tujuan tombol ini sekarang, rekaman sedang berjalan.",
         "goesWithIt": "Ini akan ikut hilang: {{what}}.",
         "cannot": {
           "startsHere": "Kotak ini baru memulai rekaman. Apa jadinya rekaman itu ditentukan kotak-kotak sesudahnya.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "Tombol ini belum punya kotak untuk itu di sini.",
           "busyThere": "Kotak itu sudah melakukan sesuatu: “{{exit}}”.",
           "liesBetween": "Di antaranya ada “{{exit}}” dan itu tidak akan cocok lagi. Hapus itu dulu.",
-          "busyHalf": "Di sana sudah terjadi sesuatu. Hapus itu dulu."
+          "busyHalf": "Di sana sudah terjadi sesuatu. Hapus itu dulu.",
+          "afterEnd": "Hanya bisa setelah akhir sebuah rekaman."
         },
         "text": "Teks",
         "keyOf": "Tombol: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "setelah tombol ditahan",
           "release": "saat tombol dilepas"
         },
-        "leadsWithout": "Tanpa tindakan ini tidak ada yang direkam sesudahnya. Tombol lalu menuju ke sini:",
+        "leadsWithout": "Tanpa tindakan ini tidak ada yang direkam sesudahnya.",
         "removeConfirm": "Hapus Tindakan",
-        "runsOnWithout": "Tanpa tindakan ini rekaman terus berjalan. Tombol lalu menuju ke sini:",
+        "runsOnWithout": "Tanpa tindakan ini rekaman terus berjalan.",
         "noEndThen": "Setelah itu tidak ada tombol yang mengakhiri rekaman di {{circle}}. Diagram memperingatkannya di sana.",
         "endsElsewhere": "Setelah itu kamu berada di {{circle}}, bukan di {{start}}. Di {{circle}}, {{keys}} tidak memulai rekaman.",
         "leadsNow": "Tersimpan. Tombol ini sekarang menuju {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Saat ini tidak ada tombol yang menuju ke sini: kotak ini tidak melakukan apa pun.",
       "deadEnd": {
         "here": "Dari sini tidak ada tombol yang membawa kembali ke diam.",
-        "fix": "Tambahkan jalur keluar yang menuju ke sana.",
-        "missing": "Kurang satu jalur keluar dari {{state}}.",
+        "fix": "Tambahkan tombol yang menuju ke sana.",
+        "missing": "Kurang satu tombol yang mengarah keluar dari {{state}}.",
         "from": "Dari {{state}} tidak ada tombol yang membawa kembali ke diam.",
         "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
         "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
@@ -3652,7 +3653,7 @@
         "noAction": "Tidak ada tindakan.",
         "allAtRelease": "Semua Tindakan Hanya saat Dilepas",
         "allAtPress": "Semua Tindakan Sudah saat Ditekan",
-        "sharedRelease": "Pelepasan adalah kotak yang sama untuk {{ways}}. Yang kamu ubah di dalamnya juga berlaku di sana.",
+        "sharedRelease": "Pelepasan ini juga berlaku untuk {{keys}} di {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",

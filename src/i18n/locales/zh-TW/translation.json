@@ -3370,8 +3370,8 @@
         "up": "上移「{{step}}」",
         "down": "下移「{{step}}」",
         "addStep": "新增動作",
-        "needsRecording": "此按鍵現在通向的{{circle}}中不進行錄音。錄音改在這裡進行：",
-        "needsNone": "此按鍵現在通向的{{circle}}中正在錄音。它改為通向這裡：",
+        "needsRecording": "此按鍵現在通向的{{circle}}中不進行錄音。",
+        "needsNone": "此按鍵現在通向的{{circle}}中正在錄音。",
         "goesWithIt": "隨之消失的有：{{what}}。",
         "cannot": {
           "startsHere": "這個方框只是開始錄音。之後如何處理錄音，由後面的方框決定。",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "這個按鍵在這裡還沒有對應的方框。",
           "busyThere": "那個方框已有動作：「{{exit}}」。",
           "liesBetween": "中間有「{{exit}}」，屆時將不再適用。請先移除它。",
-          "busyHalf": "那裡已經有動作。請先移除它。"
+          "busyHalf": "那裡已經有動作。請先移除它。",
+          "afterEnd": "僅在錄音結束後可用。"
         },
         "text": "文字",
         "keyOf": "按鍵：{{key}}",
@@ -3455,9 +3456,9 @@
           "time": "按住按鍵後",
           "release": "放開按鍵時"
         },
-        "leadsWithout": "沒有此動作，之後不會錄音。此按鍵隨後通向這裡：",
+        "leadsWithout": "沒有此動作，之後不會錄音。",
         "removeConfirm": "移除動作",
-        "runsOnWithout": "沒有此動作，錄音會繼續。此按鍵隨後通向這裡：",
+        "runsOnWithout": "沒有此動作，錄音會繼續。",
         "noEndThen": "之後在{{circle}}中沒有按鍵結束錄音。圖中會在那裡發出警告。",
         "endsElsewhere": "之後你位於{{circle}}，而不是{{start}}。在{{circle}}中，{{keys}} 不會開始錄音。",
         "leadsNow": "已儲存。此按鍵現在通向{{circle}}。",
@@ -3566,8 +3567,8 @@
       "greyBox": "目前沒有任何按鍵通往這裡。這個方框不起作用。",
       "deadEnd": {
         "here": "從這裡沒有按鍵能回到閒置。",
-        "fix": "新增一個通往閒置的出口。",
-        "missing": "{{state}}缺少一個出口。",
+        "fix": "新增一個通往閒置的按鍵。",
+        "missing": "缺少一個離開{{state}}的按鍵。",
         "from": "從{{state}}沒有按鍵能回到閒置。",
         "fromSeveral_zero": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
         "fromSeveral_one": "從 {{count}} 個狀態沒有按鍵能回到閒置。",
@@ -3652,7 +3653,7 @@
         "noAction": "無動作。",
         "allAtRelease": "所有動作都只在放開時執行",
         "allAtPress": "所有動作在按下時就執行",
-        "sharedRelease": "放開是 {{ways}} 共用的方框。在這裡的更改也適用於那裡。",
+        "sharedRelease": "此次放開也適用於{{circles}}中的 {{keys}}。",
         "cannot": {
           "alreadyDown": "{{keys}} 在這裡已經按下。",
           "isUp": "按鍵在這裡沒有按下。必須先按下它。",

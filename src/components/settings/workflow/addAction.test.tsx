@@ -333,7 +333,7 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
     insert: none,
     "to the clipboard": none,
     "append a text": none,
-    "press a key": none,
+    "press a key": "Only works after the end of a recording.",
   });
 });
 
@@ -439,7 +439,7 @@ describe("an action whose next state doesn't fit", () => {
     expect(edits().length).toBe(0);
     expect(stored === BACK).toBe(true);
     expect(leads().getAllByRole("status")[0].textContent).toBe(
-      "Nothing is recorded in state 2 · Off, where this key leads now. This is where the recording runs instead:",
+      "Nothing is recorded in state 2 · Off, where this key leads now.",
     );
     expect(leads().getByText("End with: tap F8")).toBeTruthy();
     expect(rawTextIn()).toEqual([]);
@@ -621,7 +621,7 @@ describe("an action whose next state doesn't fit", () => {
     expect(screen.queryAllByTestId("action-leads").length).toBe(0);
     expect(stored === was).toBe(true);
     await act1("start text recording");
-    await pick(leads().getByRole("combobox", { name: "Leads to" }), "state 6");
+    await pick(leads().getByRole("combobox", { name: LEADS }), "state 6");
     await until(
       () =>
         !(leads().getByRole("button", { name: "Add" }) as HTMLButtonElement)
@@ -940,11 +940,11 @@ test("where the recording has its boxes, it is said first which of them go; the 
   await settle();
   expect(edits().length).toBe(0);
   expect(leads().getAllByRole("status")[0].textContent).toBe(
-    "Without this action nothing is recorded after it. The key then leads here:",
+    "Without this action nothing is recorded after it.",
   );
-  expect(
-    leads().getByRole("combobox", { name: "Leads to" }).textContent,
-  ).toContain("Off");
+  expect(leads().getByRole("combobox", { name: LEADS }).textContent).toContain(
+    "Off",
+  );
   expect(said()).toMatch(/^This will go with it: state 5 \(tap Space\)\.$/);
   expect(rawTextIn()).toEqual([]);
   // Cancel leaves it, and gives the keyboard back.

@@ -3370,8 +3370,8 @@
         "up": "„{{step}}“ nach oben",
         "down": "„{{step}}“ nach unten",
         "addStep": "Aktion hinzufügen",
-        "needsRecording": "In {{circle}}, wohin diese Taste jetzt führt, läuft keine Aufnahme. Stattdessen läuft sie hier:",
-        "needsNone": "In {{circle}}, wohin diese Taste jetzt führt, läuft eine Aufnahme. Stattdessen führt sie hierhin:",
+        "needsRecording": "In {{circle}}, wohin diese Taste jetzt führt, läuft keine Aufnahme.",
+        "needsNone": "In {{circle}}, wohin diese Taste jetzt führt, läuft eine Aufnahme.",
         "goesWithIt": "Damit fällt weg: {{what}}.",
         "cannot": {
           "startsHere": "Dieser Kasten startet die Aufnahme erst. Was aus ihr wird, bestimmen die Kästen danach.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "Dafür hat die Taste hier noch keinen Kasten.",
           "busyThere": "Dieser Kasten tut schon etwas: „{{exit}}“.",
           "liesBetween": "Dazwischen liegt „{{exit}}“, das passt dann nicht mehr. Entferne das zuerst.",
-          "busyHalf": "Dort geschieht schon etwas. Entferne das zuerst."
+          "busyHalf": "Dort geschieht schon etwas. Entferne das zuerst.",
+          "afterEnd": "Geht nur nach dem Ende einer Aufnahme."
         },
         "text": "Text",
         "keyOf": "Taste: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "nach dem Festhalten",
           "release": "beim Loslassen"
         },
-        "leadsWithout": "Ohne diese Aktion wird danach nichts aufgenommen. Die Taste führt dann hierhin:",
+        "leadsWithout": "Ohne diese Aktion wird danach nichts aufgenommen.",
         "removeConfirm": "Aktion entfernen",
-        "runsOnWithout": "Ohne diese Aktion läuft die Aufnahme weiter. Die Taste führt dann hierhin:",
+        "runsOnWithout": "Ohne diese Aktion läuft die Aufnahme weiter.",
         "noEndThen": "Danach beendet keine Taste die Aufnahme in {{circle}}. Das Diagramm warnt dort davor.",
         "endsElsewhere": "Danach bist du in {{circle}}, nicht in {{start}}. In {{circle}} startet {{keys}} keine Aufnahme.",
         "leadsNow": "Gespeichert. Die Taste führt jetzt zu {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Hierher führt im Moment keine Taste: Dieser Kasten bewirkt nichts.",
       "deadEnd": {
         "here": "Von hier führt keine Taste zurück in die Ruhe.",
-        "fix": "Füg einen Ausgang hinzu, der dorthin führt.",
-        "missing": "Es fehlt ein Ausgang aus {{state}}.",
+        "fix": "Füg eine Taste hinzu, die dorthin führt.",
+        "missing": "Es fehlt eine Taste, die aus {{state}} hinausführt.",
         "from": "Aus {{state}} führt keine Taste zurück in die Ruhe.",
         "fromSeveral_zero": "Aus {{count}} Zuständen führt keine Taste zurück in die Ruhe.",
         "fromSeveral_one": "Aus {{count}} Zustand führt keine Taste zurück in die Ruhe.",
@@ -3652,7 +3653,7 @@
         "noAction": "Keine Aktion.",
         "allAtRelease": "Alle Aktionen erst beim Loslassen",
         "allAtPress": "Alle Aktionen schon beim Drücken",
-        "sharedRelease": "Das Loslassen ist derselbe Kasten für {{ways}}. Was du darin änderst, gilt auch dort.",
+        "sharedRelease": "Dieses Loslassen gilt auch für {{keys}} in {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",

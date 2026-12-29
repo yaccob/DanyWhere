@@ -1,7 +1,22 @@
 [
-  { "phase": "idle", "steps": "start_recording", "stands": true },
-  { "phase": "idle", "steps": "start_instruction", "stands": true },
-  { "phase": "idle", "steps": "start_secret", "stands": true },
+  {
+    "phase": "idle",
+    "steps": "start_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "idle",
+    "steps": "start_instruction",
+    "stands": true,
+    "runs": "instruction"
+  },
+  {
+    "phase": "idle",
+    "steps": "start_secret",
+    "stands": true,
+    "runs": "secret"
+  },
   { "phase": "idle", "steps": "reveal_recording", "stands": false },
   { "phase": "idle", "steps": "discard_recording", "stands": false },
   { "phase": "idle", "steps": "pass_key", "stands": false },
@@ -35,7 +50,8 @@
   {
     "phase": "idle",
     "steps": "start_recording discard_recording",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   { "phase": "idle", "steps": "start_recording pass_key", "stands": false },
   { "phase": "idle", "steps": "start_recording post_process", "stands": false },
@@ -56,11 +72,17 @@
     "stands": false
   },
   { "phase": "idle", "steps": "start_secret start_secret", "stands": false },
-  { "phase": "idle", "steps": "start_secret reveal_recording", "stands": true },
+  {
+    "phase": "idle",
+    "steps": "start_secret reveal_recording",
+    "stands": true,
+    "runs": "text"
+  },
   {
     "phase": "idle",
     "steps": "start_secret discard_recording",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   { "phase": "idle", "steps": "start_secret pass_key", "stands": false },
   { "phase": "idle", "steps": "start_secret post_process", "stands": false },
@@ -97,7 +119,8 @@
   {
     "phase": "idle",
     "steps": "start_instruction discard_recording",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   { "phase": "idle", "steps": "start_instruction pass_key", "stands": false },
   {
@@ -858,8 +881,18 @@
   { "phase": "secret", "steps": "start_recording", "stands": false },
   { "phase": "secret", "steps": "start_instruction", "stands": false },
   { "phase": "secret", "steps": "start_secret", "stands": false },
-  { "phase": "secret", "steps": "reveal_recording", "stands": true },
-  { "phase": "secret", "steps": "discard_recording", "stands": true },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording",
+    "stands": true,
+    "runs": "text"
+  },
+  {
+    "phase": "secret",
+    "steps": "discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
   { "phase": "secret", "steps": "pass_key", "stands": false },
   { "phase": "secret", "steps": "post_process", "stands": false },
   {
@@ -1026,7 +1059,8 @@
   {
     "phase": "secret",
     "steps": "reveal_recording discard_recording",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   { "phase": "secret", "steps": "reveal_recording pass_key", "stands": false },
   {
@@ -1051,7 +1085,8 @@
   {
     "phase": "secret",
     "steps": "discard_recording start_recording",
-    "stands": true
+    "stands": true,
+    "runs": "text"
   },
   {
     "phase": "secret",
@@ -1061,7 +1096,8 @@
   {
     "phase": "secret",
     "steps": "discard_recording start_secret",
-    "stands": true
+    "stands": true,
+    "runs": "secret"
   },
   {
     "phase": "secret",
@@ -1073,7 +1109,12 @@
     "steps": "discard_recording discard_recording",
     "stands": false
   },
-  { "phase": "secret", "steps": "discard_recording pass_key", "stands": true },
+  {
+    "phase": "secret",
+    "steps": "discard_recording pass_key",
+    "stands": true,
+    "runs": "idle"
+  },
   {
     "phase": "secret",
     "steps": "discard_recording post_process",
@@ -1104,7 +1145,8 @@
   {
     "phase": "secret",
     "steps": "discard_recording pass_key start_recording",
-    "stands": true
+    "stands": true,
+    "runs": "text"
   },
   {
     "phase": "secret",
@@ -1114,7 +1156,8 @@
   {
     "phase": "secret",
     "steps": "discard_recording pass_key start_secret",
-    "stands": true
+    "stands": true,
+    "runs": "secret"
   },
   {
     "phase": "secret",
@@ -1129,7 +1172,8 @@
   {
     "phase": "secret",
     "steps": "discard_recording pass_key pass_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "secret",
@@ -1684,7 +1728,8 @@
   {
     "phase": "secret",
     "steps": "reveal_recording stop_recording recognize history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "secret",
@@ -1719,7 +1764,8 @@
   {
     "phase": "secret",
     "steps": "reveal_recording stop_recording recognize post_process history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "secret",
@@ -1729,7 +1775,8 @@
   {
     "phase": "secret",
     "steps": "reveal_recording stop_recording recognize check_names history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "secret",
@@ -1744,18 +1791,25 @@
   {
     "phase": "secret",
     "steps": "reveal_recording stop_recording recognize history insert type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "secret",
     "steps": "reveal_recording stop_recording recognize history insert send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   { "phase": "text", "steps": "start_recording", "stands": false },
   { "phase": "text", "steps": "start_instruction", "stands": false },
   { "phase": "text", "steps": "start_secret", "stands": false },
   { "phase": "text", "steps": "reveal_recording", "stands": false },
-  { "phase": "text", "steps": "discard_recording", "stands": true },
+  {
+    "phase": "text",
+    "steps": "discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
   { "phase": "text", "steps": "pass_key", "stands": false },
   { "phase": "text", "steps": "post_process", "stands": false },
   {
@@ -1919,7 +1973,8 @@
   {
     "phase": "text",
     "steps": "discard_recording start_recording",
-    "stands": true
+    "stands": true,
+    "runs": "text"
   },
   {
     "phase": "text",
@@ -1929,7 +1984,8 @@
   {
     "phase": "text",
     "steps": "discard_recording start_secret",
-    "stands": true
+    "stands": true,
+    "runs": "secret"
   },
   {
     "phase": "text",
@@ -1941,7 +1997,12 @@
     "steps": "discard_recording discard_recording",
     "stands": false
   },
-  { "phase": "text", "steps": "discard_recording pass_key", "stands": true },
+  {
+    "phase": "text",
+    "steps": "discard_recording pass_key",
+    "stands": true,
+    "runs": "idle"
+  },
   {
     "phase": "text",
     "steps": "discard_recording post_process",
@@ -1964,7 +2025,8 @@
   {
     "phase": "text",
     "steps": "discard_recording pass_key start_recording",
-    "stands": true
+    "stands": true,
+    "runs": "text"
   },
   {
     "phase": "text",
@@ -1974,7 +2036,8 @@
   {
     "phase": "text",
     "steps": "discard_recording pass_key start_secret",
-    "stands": true
+    "stands": true,
+    "runs": "secret"
   },
   {
     "phase": "text",
@@ -1989,7 +2052,8 @@
   {
     "phase": "text",
     "steps": "discard_recording pass_key pass_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2029,7 +2093,8 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize history",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2064,7 +2129,8 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize post_process history",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2074,17 +2140,20 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize check_names history",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
     "steps": "stop_recording recognize history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
     "steps": "stop_recording recognize history clipboard",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2129,7 +2198,8 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize post_process history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2139,7 +2209,8 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize check_names history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2154,12 +2225,14 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize history insert type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
     "steps": "stop_recording recognize history insert send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2194,7 +2267,8 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize post_process history clipboard",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2204,7 +2278,8 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize check_names history clipboard",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2219,7 +2294,8 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize history clipboard type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2284,12 +2360,14 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize post_process history insert type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
     "steps": "stop_recording recognize post_process history insert send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2414,12 +2492,14 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize check_names history insert type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
     "steps": "stop_recording recognize check_names history insert send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
@@ -2464,17 +2544,20 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize history insert send_key type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
     "steps": "stop_recording recognize history insert send_key send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "text",
     "steps": "stop_recording recognize start_instruction",
-    "stands": true
+    "stands": true,
+    "runs": "instruction"
   },
   {
     "phase": "text",
@@ -2509,7 +2592,8 @@
   {
     "phase": "text",
     "steps": "stop_recording recognize post_process start_instruction",
-    "stands": true
+    "stands": true,
+    "runs": "instruction"
   },
   {
     "phase": "text",
@@ -2615,7 +2699,12 @@
   { "phase": "instruction", "steps": "start_instruction", "stands": false },
   { "phase": "instruction", "steps": "start_secret", "stands": false },
   { "phase": "instruction", "steps": "reveal_recording", "stands": false },
-  { "phase": "instruction", "steps": "discard_recording", "stands": true },
+  {
+    "phase": "instruction",
+    "steps": "discard_recording",
+    "stands": true,
+    "runs": "idle"
+  },
   { "phase": "instruction", "steps": "pass_key", "stands": false },
   { "phase": "instruction", "steps": "post_process", "stands": false },
   {
@@ -2879,7 +2968,8 @@
   {
     "phase": "instruction",
     "steps": "discard_recording start_recording",
-    "stands": true
+    "stands": true,
+    "runs": "text"
   },
   {
     "phase": "instruction",
@@ -2889,7 +2979,8 @@
   {
     "phase": "instruction",
     "steps": "discard_recording start_secret",
-    "stands": true
+    "stands": true,
+    "runs": "secret"
   },
   {
     "phase": "instruction",
@@ -2904,7 +2995,8 @@
   {
     "phase": "instruction",
     "steps": "discard_recording pass_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -2944,7 +3036,8 @@
   {
     "phase": "instruction",
     "steps": "discard_recording pass_key start_recording",
-    "stands": true
+    "stands": true,
+    "runs": "text"
   },
   {
     "phase": "instruction",
@@ -2954,7 +3047,8 @@
   {
     "phase": "instruction",
     "steps": "discard_recording pass_key start_secret",
-    "stands": true
+    "stands": true,
+    "runs": "secret"
   },
   {
     "phase": "instruction",
@@ -2969,7 +3063,8 @@
   {
     "phase": "instruction",
     "steps": "discard_recording pass_key pass_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3009,7 +3104,8 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize history",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3049,22 +3145,26 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize post_process_with_instruction history",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize check_names history",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize history clipboard",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3114,12 +3214,14 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize post_process_with_instruction history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize check_names history insert",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3134,12 +3236,14 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize history insert type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize history insert send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3179,12 +3283,14 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize post_process_with_instruction history clipboard",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize check_names history clipboard",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3199,7 +3305,8 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize history clipboard type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3329,12 +3436,14 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize post_process_with_instruction history insert type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize post_process_with_instruction history insert send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3394,12 +3503,14 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize check_names history insert type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize check_names history insert send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -3444,12 +3555,14 @@
   {
     "phase": "instruction",
     "steps": "stop_recording recognize history insert send_key type_text",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
     "steps": "stop_recording recognize history insert send_key send_key",
-    "stands": true
+    "stands": true,
+    "runs": "idle"
   },
   {
     "phase": "instruction",
@@ -4140,6 +4253,23 @@
       "2 press f8 4: discard_recording",
       "3 release f9 0:",
       "4 release f8 0:"
+    ]
+  },
+  {
+    "ways": [
+      "0 press f8 1: start_secret",
+      "1 release f8 0: discard_recording pass_key",
+      "1 press f9 2: discard_recording pass_key start_secret",
+      "2 release f9 0: discard_recording"
+    ],
+    "of": "1 press f9",
+    "to": "away",
+    "stands": true,
+    "then": [
+      "0 press f8 1: start_secret",
+      "1 release f8 0: discard_recording pass_key",
+      "1 press f9 3: discard_recording pass_key",
+      "3 release f9 0:"
     ]
   }
 ]

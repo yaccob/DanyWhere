@@ -240,7 +240,7 @@ export const AddAction: React.FC<{
     setForm(NOTHING_CHOSEN);
     if (phaseThrough(effect.steps, runs) === phaseThrough(steps, runs))
       return onSteps(effect.steps);
-    const edit = several(doingNow({ exits, does: effect }, editing));
+    const edit = several(doingNow({ exits, does: effect }));
     const code = await commands
       .checkWorkflowEdit(scope, edit as never)
       // Making it then says what is wrong.
@@ -406,7 +406,8 @@ export const WhereItLeads: React.FC<{
       )}
       {asks !== "new" && (
         <LeadsTo
-          ariaLabel={t("settings.workflow.edit.target")}
+          label={t("settings.workflow.form.thenTo")}
+          ariaLabel={t("settings.workflow.form.thenTo")}
           options={targetsOf(editing, from, form, { changed }).map((value) =>
             value === NEW
               ? { value, label: t("settings.workflow.edit.newCircle") }
