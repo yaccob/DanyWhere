@@ -80,41 +80,55 @@ The **Defaults of the Workflow** stay as they are.
 
 ## Change the workflow
 
-You change a box or a circle right where it is: click it, and a small field opens beside it. The box or circle you clicked has a thick frame while its field is open. Changes are saved at once, a new key and a new state only with **Add**; the field answers **Saved.** or says why it didn't save the change.
+You change a box or a state right where it is: click it, and a small field opens beside it. What you clicked has a thick frame while its field is open. A box is one entry of the workflow: its field shows that box alone, and what you change there changes no other. At its top the field says **Saved. Changes apply at once.**; at a new box it says **Not saved yet** until you click **Add**.
 
 <Steps>
 
 1. Click a box in the diagram, or **Change** in its row of the list.
 2. Change what you want in the field:
-   - **The key:** click **Change Key** and press the new keys. If the key does something in other states too, the field says which: it changes there as well.
-   - **What happens to it:** the **Event**. A key you tap has two boxes in the diagram and one field: under **As the key is pressed** and **As the key is let go of** stands what happens then, and the box you clicked is the coloured one. **press down** or **let go** shows that box alone, with where it leads itself; nothing is saved by that. What can't happen to the key in this state is grey and says why.
+   - **The key:** click **Change Key (Press and Release)** and press the new keys. The boxes of its press, its hold time and its release change together. If other boxes still have the old key, the page says so, and **Change There Too** changes it there as well.
+   - **What happens to it:** the **Event**. A key you tap has two boxes in the diagram, one for pressing it and one for letting go, each with its own actions and its own target. What can't happen to the key in this state is grey and says why.
    - **The hold time,** at a box with **hold**: how long the key has to stay down. **for all** changes it for every such box, **only here** gives this box a time of its own.
-   - **The actions:** they stand in the field as in the box, one per line. **×** takes an action away, the arrows move it. Click an action to see what it does and what you can set for it; **post-process** has its prompt there, and whether earlier dictations go along. **All Actions Only as It Is Let Go Of** moves all actions of a tapped key at once, and in the same place there is the way back.
+   - **The actions:** they stand in the field as in the box, one per line. **×** takes an action away, the arrows move it. Click an action to see what it does and what you can set for it; **post-process** has its prompt there, and whether earlier dictations go along.
    - **Add an action** stands at every box, also at one that only leads on so far: letting go of a key can start a recording, for example. What can't be there is grey and says why. If the state the box leads to doesn't fit the new action, nothing changes and the field says why: choose where else the box leads first, or press **Add and Lead to a New State**, which leads it to a new, empty state.
    - **press a key** presses one of five keys after the text: <kbd>↩</kbd>, <kbd>⇧↩</kbd>, <kbd>⌃↩</kbd>, <kbd>⌘↩</kbd> (on the Mac only) or <kbd>⇥</kbd>. None is suggested: until you choose one, the line says that the key is missing, and nothing is saved. The list offers no other keys; **append a text** writes a letter.
-   - **An action that starts a recording** says beside **Applies** when it does so: as the key is pressed, once it was held, or as it is let go of. Choose another moment, and the action moves to the key's box for that, which opens. Where other boxes change with it, the choice names them first. If you take away an action that starts or finishes a recording, the box may lead to a state that doesn't fit any more. Then nothing changes, and the field says why: choose where else the box leads first, or press **Lead to a New State**. The actions that can't be without the one you took away go with it, and the page names them.
-   - **Where it leads:** choose another state under **Leads to** (**Then it leads to** for a key you tap), or click **Choose in the Picture** and then its circle. While you choose, the field is one line, so it hides no circle.
-   - **The key itself:** **Remove Key** takes it away, **Remove Box** a box that is no tap. The release of a key always has a box, so there the button is **Remove Actions at the Release**: the box stays and does nothing. Below the button the page says what goes along and which state would have no key left to end its recording. You can remove every box, even the last one of a branch or the last one that ends a recording. What can no longer happen after that goes with it, and the page names it. If no way leads out of a state any more, **Back to Rest** in the tray menu gets you out; cancel a running recording with <kbd>Esc</kbd> first. Without the box **release** of a key you hold, the recording runs on after you let go, until another key ends it. Where no key does any more, the state gets a warning triangle, and **Insert** in the overlay and in the tray menu ends the recording with its text.
+   - **An action that starts or finishes a recording** decides which states the box can lead to. If you take one away and the box leads to a state that doesn't fit then, nothing changes, and the field says why: choose where else the box leads first, or press **Remove and Lead to a New State**. If other actions can't be without the one you take away, the button names them, and they go with it.
+   - **Where it leads:** choose another state under **Leads to**, or click **Choose in the Picture** and then the state. While you choose, the field is one line, so it hides nothing. **a new state** makes an empty one at once. If the box can't lead there with its actions, or if no key would lead to other boxes any more, nothing changes yet: the field says so, and the button below says all it will do.
+   - **The box itself:** **Delete Box** takes it away. Below the button the page says what goes along and which state would have no key left to end its recording. You can delete every box, even the last one of a branch or the last one that ends a recording. The release of a key is always drawn: its box stays and does nothing. What can no longer happen after that goes with it, and the page names it. A recording no box ends any more runs on after you let go: its state gets a warning triangle, <kbd>Esc</kbd> cancels the recording, and **Insert** in the overlay and in the tray menu ends it with its text. If no way leads out of a state without a recording, **Back to Rest** in the tray menu gets you out.
    - **More** holds what you need less often: the name, the actions that stand in no box, and the pieces.
 3. Close the field with its cross, with <kbd>Esc</kbd> or with a click beside the boxes. What you typed in it is saved.
 
 </Steps>
 
+### Example: record while you hold the space bar
+
+In a state of your own, such as "Dictate", the space bar is to record as long as you hold it, and the text is to be inserted when you let go.
+
+<Steps>
+
+1. Click the state, then **Add a Box**. Choose the space bar and **press down**, add the action **start text recording**, and choose **a new state** under **Leads to**. Click **Add**.
+2. The new state has a warning triangle: nothing ends the recording there yet. Click **Add the Release**, add the actions **finish text recording**, **post-process** and **insert**, and choose "Dictate" under **Leads to**. Click **Add**. Now the space bar dictates.
+3. If the text is to be inserted as you spoke it, click the box in which the key is let go of, and there **×** beside **post-process**. Only this box changes.
+4. **Delete Box** takes this box's actions and its target away, and nothing else. The new state has its warning triangle again, and **Add the Release** begins a new, empty box.
+5. For another key click **Change Key (Press and Release)** in one of the two boxes and press it. Both boxes change.
+
+</Steps>
+
 The diagram stays where it is while you work: a change neither moves the box you are at nor changes the size. One exit often stands behind several boxes, so after a change everything that changed stays as it is while the rest turns paler, until you click or press a key. When you click a circle or a box, the diagram moves, and gets a little smaller where it must, only if what leads out of it would not be in sight beside the field otherwise. If the field still covers something you want to see, drag it by its title. An arrow at its edge says that it goes on there: scroll in it.
 
-Point at a circle and a “+” appears. It adds a key to that state, and what it does. The button **Add a key in state …** in a box's field and the key <kbd>N</kbd> in the diagram do the same.
+Point at a state and a “+” appears. It adds a box there: a key and what it does. The button **Add a Box** in the state's field and the key <kbd>N</kbd> in the diagram do the same.
 
 Click a circle and its field lists every key the state has: what happens **on press** and **on release**, and where you are then. A key you tap stands there as one, though the diagram has two boxes for it. Click its name or one of its lines to change it there, **then …** to go on to the next state, and **what works while it is down** to see what else can happen before you let go. A key that only leads on says so: **only switches to …**. A key that is saved but has no box in the diagram stands in the list too, and you can remove it there.
 
-To add a way out of a state, click its circle, or **Add a Key** beside the state in the list. The form is the same as for a key that is there. Choose the key, what it does and where it leads; with **Choose in the Picture** you click the target there. **Add** saves the key; until then nothing is stored. What you began stays at its state or box when you click elsewhere or close the field: above the diagram the page then says **Begun, not added: …**, and a click there takes you back. **Cancel** throws it away, and so does leaving the page, which tells you when you come back.
+**Add a Box** stands beside each state in the list too. The form is the same as for a box that is there, but it begins empty: choose the key, the event, the actions and where it leads; with **Choose in the Picture** you click the target there. **Add** saves the box as soon as key, event and target are chosen; until then nothing is stored, and the diagram stays as it is. What you began stays at its state or box when you click elsewhere or close the field: above the diagram the page then says **Begun, not added: …**, and a click there takes you back. **Cancel** throws it away, and so does leaving the page, which tells you when you come back.
 
 At its top the field says whether a change counts for the Defaults and every profile that follows them, or for this profile alone. A profile that follows the Defaults gets a workflow of its own with the first change.
 
 Under **Event** you choose what happens to the key:
 
-- **tap** means pressing it and letting go at once; both are added together.
-- **press down** is the press alone. Take it where holding the key and letting it go are to do different things. If it leads to a new state, you set there what happens when the key is let go of.
-- **hold** means, for a key that is up: pressing it starts the recording, letting go finishes it. Both are chosen already, and you can change them. That works only where no recording is running yet. For a key that is already down in this state it means what happens once its hold time is over.
+- **tap** means pressing it and letting go at once. That adds two boxes, one for the press and one for the release, each with its own actions in the form. From then on you change each of them on its own.
+- **press down** is the press alone, such as for a key that records while you hold it. What happens when you let go is a box of its own, in the state the press leads to.
+- **hold** means, for a key that is up: you record while you hold it. Add the action that starts the recording under **As the key is pressed** and the one that finishes it under **As the key is let go of**. That works only where no recording is running yet. For a key that is already down in this state it means what happens once its hold time is over.
 - **let go** is there for a key that is already down in this state. Such a key can't be pressed again; it has to be let go of first. If you choose such a key, the form says that it is down already.
 
 Rest begins only once every key is let go of. If something you chose can't be, the form says why and offers what you can take instead.
@@ -122,9 +136,9 @@ Rest begins only once every key is let go of. If something you chose can't be, t
 What **Add an action** offers depends on the state:
 
 - **While nothing records**, at rest or in a state a key only switches to, the key switches to another state or starts a text or an instruction recording. [Switch with a key](#switch-with-a-key) says more.
-- **During a recording** the key ends it, only leads to another state, or does what another key does during such a recording. The first ends in the list are the ordinary ones: insert the text as you spoke it, or post-process it first. They belong to this key alone. If you choose an end that is already in the workflow, the two share their actions from then on: an action or a prompt you change at one applies to the other too. For a new key the ordinary end is chosen already; what the key can do instead, such as discard the recording, stands in the same list, which says what it replaces.
+- **During a recording** the key ends it, discards it or only leads to another state. The first ends in the list are the ordinary ones: insert the text as you spoke it, or post-process it first. What you choose belongs to this box alone. What the key can do instead of all it does stands in the same list, which says what it replaces.
 
-A **new state** in which no key is down gets its way back along with it: a tap of the same key, unless you choose another one.
+A **new state** is empty: it has no box, and a name only if you give it one. Where a key is down in a state and letting go of it has no box, **Add the Release** stands in the field of the state and in the field of the box that leads there. It opens a new box in which only the key and **let go** are chosen. A state in which no key ends the recording is saved all the same; the warning triangle shows that something is missing there.
 
 **Hold time (ms)** is how long a key has to stay down before a box with **hold** counts. It takes 50 to 3000 ms. It stands in the field of every such box, and for the whole workflow as **Hold Threshold** under **Defaults …** in the tab **Time**.
 
@@ -156,15 +170,15 @@ To add a state:
 <Steps>
 
 1. Click circle **0** in the diagram, which is rest.
-2. Click **Choose Key** and press the key that should switch, for example <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> on Windows and Linux). It does nothing but switch as long as you add no action, and **Then it leads to** already says **a new state**.
-3. Give the state a name under **Name of the new state** if you like, such as "Instructions".
-4. Click **Add**. That makes two ways: one there and one from the new state back to rest, with the same key. With **Choose Another Key** beside **Leave with** you pick another one for the way back first, and **Back to** says where it leads.
+2. Click **Add a Box**, then **Choose Key**, and press the key that should switch, for example <kbd>⌃F9</kbd> (<kbd>Ctrl+F9</kbd> on Windows and Linux). Choose **tap** as the event and add no action, so the key does nothing but switch. Under **Leads to** choose **a new state**.
+3. Give the state a name under **Name (optional)** if you like, such as "Instructions".
+4. Click **Add**. The new state is there and empty. For the way back click it, then **Add a Box**: the same key or another one, **tap**, and rest under **Leads to**.
 
 </Steps>
 
 Then you say what your keys do there: click the circle of the new state and add a key. Choose the key, and with **Add an action** choose **start text recording** or **start instruction recording**. For example, at rest tap <kbd>⌥ Space</kbd> (<kbd>Ctrl+F8</kbd> on Windows and Linux) and name the new state "Dictate"; add the space bar there with **start text recording**. Now the space bar dictates, but only there. Where the recording leads decides what applies after it:
 
-- to **a new state**: the same form says what ends the recording (**End with**), what becomes of the text (**Then**) and where you are afterwards (**Back to**, or **After that on to** if you haven't been there yet). Proposed are the same key, inserting, and your state. That way it stays over several dictations.
+- to **a new state**: it is empty, so you add the box there that ends the recording, with what becomes of the text and where you are afterwards. If it leads back to your state, that one stays over several dictations.
 - to a state that is there: the recording goes on like any other that leads there and ends like it, mostly at rest. If it expects a key to be held, the field says so and suggests the state where the recording runs on without one.
 
 **As a prefix** you use a state when each of its keys leads out of it: first <kbd>⌃F9</kbd>, then <kbd>T</kbd>, and a text recording begins that ends at rest. In a state a key may also be a single letter; at rest, on Windows and Linux, it may not. While the state applies that letter doesn't reach other apps; the field tells you which one.
@@ -175,7 +189,7 @@ Then you say what your keys do there: click the circle of the new state and add 
 
 **Where you see it:** when you switch, the overlay shows the state's name for a moment, and the tray names it while it applies. While a dictation is on the overlay, the name comes after it. With the overlay off and no icon in the tray, a notification says it. In the diagram the name is below the circle. You change or clear it in the state's field; without a name you see the number. A state in which something records can have a name too; that one is only in the diagram.
 
-**To remove** a state, use the keys that lead to it: click its circle, and under **Remove State** each of them is a button, **Show: …**, that opens it. There, press **Remove Key**. If nothing else leads there, the state goes with everything only it could reach. **Undo** brings it all back, the name too.
+**To remove** a state, use the keys that lead to it: click its circle, and under **Remove State** each of them is a button, **Show: …**, that opens it. There, press **Delete Box**. If nothing else leads there, the state goes with everything only it could reach. **Undo** brings it all back, the name too.
 
 ## Find a box
 
