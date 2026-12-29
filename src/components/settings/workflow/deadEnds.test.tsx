@@ -174,48 +174,56 @@ const openOwn = async (shown: Shown) => {
       .querySelector(`[data-state="${there.getAttribute("data-state")}"]`)!,
   );
 };
-/** Where the form of a new exit proposes to lead. */
-const proposed = () =>
+/** The form of a new box in the open field. */
+const addBox = () => press(screen.getByRole("button", { name: "Add a Box" }));
+/** Where the form of a new box leads, as far as that is chosen. */
+const chosenTarget = () =>
   within(screen.getByTestId("workflow-add")).getByRole("combobox", {
     name: LEADS,
   }).textContent;
 
-test("where the page asks for an exit that leads to rest, the form proposes rest, except where a key stays down or is let go of", async () => {
-  // In the first a key is down, whose release the form begins with.
-  for (const [shown, leadsTo] of [
-    [without(1, "w2"), "a new state"],
-    [tapped(), "rest (0)"],
+test("the state the page leads to begins no box by itself: a release that is missing is a button there, and a new box proposes no target", async () => {
+  // In the first a key is down that no box lets go of.
+  for (const [shown, release] of [
+    [without(1, "w2"), true],
+    [tapped(), false],
   ] as const) {
     await show(shown);
     await press(line());
     expect(field()).toBe(`${HERE} ${FIX}`);
-    expect(proposed()).toBe(leadsTo);
+    expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+    const add = screen.queryByRole("button", { name: "Add the Release" });
+    expect(add !== null).toBe(release);
+    const form = () => within(screen.getByTestId("workflow-add"));
+    const event = () => form().getByRole("combobox", { name: "Event" });
+    if (add) {
+      await press(add);
+      expect(event().textContent).toBe("let go");
+      expect(chosenTarget()).toBe("Choose…");
+      await press(form().getByRole("button", { name: "Cancel" }));
+      await press(line());
+    }
+    await addBox();
+    expect([event().textContent, chosenTarget()]).toEqual([
+      "Choose…",
+      "Choose…",
+    ]);
+    // Nor does the event chosen choose one.
+    for (const name of ["press down", "tap"]) {
+      await press(event());
+      await press(screen.getByRole("option", { name }));
+      expect([event().textContent, chosenTarget()]).toEqual([name, "Choose…"]);
+    }
     cleanup();
   }
-  // A key that stays down can't lead to rest.
-  await show(tapped());
-  await press(line());
-  const form = within(screen.getByTestId("workflow-add"));
-  const event = () => form.getByRole("combobox", { name: "Event" });
-  const choose = async (name: string) => {
-    await press(event());
-    await press(
-      screen
-        .getAllByRole("option")
-        .find((one) => one.textContent!.startsWith(name))!,
-    );
-  };
-  await choose("press");
-  expect(proposed()).toBe("a new state");
-  await choose("tap");
-  expect(proposed()).toBe("rest (0)");
 });
 
-test("a state that has a way back proposes a new state as before", async () => {
+test("a state that has a way back says nothing of one, and a new box there proposes no target either", async () => {
   await show(STATES[1]);
   await openOwn(STATES[1]);
   expect(screen.queryByTestId("workflow-without-end") === null).toBe(true);
-  expect(proposed()).toBe("a new state");
+  await addBox();
+  expect(chosenTarget()).toBe("Choose…");
 });
 
 test("of several each press goes on to the next, and round again", async () => {

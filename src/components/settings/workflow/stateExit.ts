@@ -25,9 +25,7 @@ import { releaseOf } from "./landing";
 import type { AddedExit } from "./NewCommandField";
 import {
   downAfter,
-  eventsForNew,
   isBothHalves,
-  keysDownAt,
   missingAt,
   surelyDownAt,
   TAP_ACTS_ON,
@@ -153,16 +151,10 @@ export const filled = (
   from: readonly number[],
   form: StateExit,
 ): Filled => {
-  const { keys, to } = form;
+  const { on, keys, to } = form;
   const down = surelyDownAt(editing, from);
   const runs = phaseOfCircle(editing, from[0] ?? 0);
   const { earlier_dictations: earlier } = editing.defaults;
-  // Both meanings of "hold" have one name: the one that is meant for the key.
-  const on = HOLDS.includes(form.on)
-    ? (eventsForNew(keysDownAt(editing, from), keys, runs).find((one) =>
-        HOLDS.includes(one.on),
-      )?.on ?? form.on)
-    : form.on;
   const does =
     (form.own && doing(form.own, earlier)) ??
     effectsOf(editing, from).find(({ id }) => id === form.does) ??
@@ -182,8 +174,6 @@ export const filled = (
     to,
   };
 };
-
-const HOLDS: readonly string[] = ["hold", "time"] satisfies FormEvent[];
 
 /** Where the exit of `form` may lead; the state chosen is among them also where
  * its actions don't fit it (`misfit`). */

@@ -43,6 +43,7 @@ use crate::key_sides::{identical_press, same_press};
 use crate::profiles::ProfileValues;
 use crate::settings::PostProcessMode;
 use crate::workflow::checks::{check, errors, phases_of, CheckContext, Phase};
+use crate::workflow::edit::of_end::ended_as;
 use crate::workflow::edit::{
     carried_out, delivers, fresh_id, keys_taken, nameable, origins_of, post_processes, prune,
     with_origins, STANDS_FOR,
@@ -182,7 +183,16 @@ pub(super) fn carried(
 
     let mut own = remembered(workflow);
     let mut next = with_origins(&body(workflow), &was.made);
-    let origins = origins_of(&next, &was.made);
+    let mut origins = origins_of(&next, &was.made);
+    // A box a change gave an end of its own follows a choice as the end it was.
+    for exit in &next.exits {
+        let origin = origins.get_mut(&exit.id);
+        if let (Some(origin @ Origin::Ends(EndChoice::OfBox(_))), Some(end)) =
+            (origin, ended_as(exit))
+        {
+            *origin = Origin::Ends(end);
+        }
+    }
     let phases = phases_of(&next);
     let mut left = keys_moved(&mut next, &origins, then, now)?;
     let gone = boxes_gone(&next, &origins, &phases, &was, &is)?;
