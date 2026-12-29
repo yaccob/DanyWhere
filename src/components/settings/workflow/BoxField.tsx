@@ -186,7 +186,7 @@ export const BoxField: React.FC<
   const chooseEvent = async (to: FormEvent) => {
     setAskedOn(null);
     const edit = eventEdit(to);
-    if (takesAway(await foresee(scope, edit))) setAskedOn(to);
+    if (takesAway(editing, await foresee(scope, edit))) setAskedOn(to);
     else changeEvent(edit);
   };
   const stepsProps = {
@@ -360,14 +360,14 @@ export const BoxField: React.FC<
             </FieldSection>
           )}
           <RemoveBox
-              {...{ scope, editing, drawn, os }}
-              exits={ids}
-              onRemove={() =>
-                void onEdit(removal(ids)).then((done) => {
-                  if (done) onRemoved();
-                })
-              }
-            >
+            {...{ scope, editing, drawn, os }}
+            exits={ids}
+            onRemove={() =>
+              void onEdit(removal(ids)).then((done) => {
+                if (done) onRemoved();
+              })
+            }
+          >
             <Button
               variant="secondary"
               size="sm"

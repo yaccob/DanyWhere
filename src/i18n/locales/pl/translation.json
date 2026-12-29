@@ -3220,7 +3220,8 @@
         "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
         "leadToFree": "Prowadź do {{circle}}",
         "leadAndGoes": "{{lead}}; przy tym zniknie: {{what}}",
-        "notLedYet": "Jeszcze nic nie zmieniono: potem do części przepływu pracy nie prowadzi już żaden klawisz."
+        "notLedYet": "Jeszcze nic nie zmieniono: potem do części przepływu pracy nie prowadzi już żaden klawisz.",
+        "emptyState": "pusty"
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Usuń i prowadź do nowego stanu",
         "removeWithAndLeadToNew": "Usuń razem z {{what}} i prowadź do nowego stanu",
         "removeAndLeadTo": "Usuń {{what}} i prowadź do {{circle}}",
-        "alwaysAlong": "Zawsze do tego należy: {{what}}"
+        "alwaysAlong": "Zawsze do tego należy: {{what}}",
+        "othersNeedIt": "Nic nie zmieniono: bez „{{action}}” te akcje nie mogą się wykonać: {{what}}.",
+        "removeAll": "Usuń wszystkie ({{n}})"
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3648,7 +3651,6 @@
         "addRelease": "Dodaj puszczenie",
         "noEndIn": "W {{circle}} brakuje zakończenia.",
         "stillMissing": "Do wybrania pozostaje: {{what}}.",
-        "choose": "Wybierz…",
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
         "changeKeyBoth": "Zmień klawisz (naciśnięcie i puszczenie)",
@@ -3723,7 +3725,8 @@
     "copy": "Kopiuj",
     "clear": "Wyczyść",
     "noOptionsFound": "Nie znaleziono opcji",
-    "moreInformation": "Więcej informacji"
+    "moreInformation": "Więcej informacji",
+    "choose": "Wybierz…"
   },
   "errors": {
     "loadDirectory": "Błąd wczytywania katalogu: {{error}}",

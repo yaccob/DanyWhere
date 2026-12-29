@@ -108,13 +108,13 @@ const useBoxRows = ({
     onOpened,
   };
   /** The steps without the action at `at`, one opened staying open. */
-  const goWithout = async (at: number, says?: string): Promise<boolean> => {
+  const goWithout = async (at: number): Promise<boolean> => {
     const { steps: next } = without[at];
     if (!next) return false;
     // An instruction's beginning goes with the end before it.
     const alone = next.length === steps.length - 1;
     const edit = several(doingNow({ exits, does: effect(next, false) }));
-    if (!(await onEdit(edit, says))) return false;
+    if (!(await onEdit(edit))) return false;
     onOpened(
       alone
         ? opened.filter((o) => o !== at).map((o) => (o > at ? o - 1 : o))
@@ -143,9 +143,11 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
   const { steps, runs, why, without, rearrange, goWithout, rows } =
     useBoxRows(props);
   const [exit] = exits;
-  /** The action that couldn't go as long as the box leads where it does, by its
-   * place (`NotChanged`). */
-  const [stuck, setStuck] = useState<number | null>(null);
+  /** The action that couldn't go as long as the box leads where it does, or
+   * (`stays`) not without others, by its place (`NotChanged`). */
+  const [stuck, setStuck] = useState<{ at: number; stays: boolean } | null>(
+    null,
+  );
   useEffect(() => setStuck(null), [editing]);
   /** An action that was chosen and still lacks its text or its key, and where
    * it goes. */
@@ -185,10 +187,15 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
       typeof (await foresee(scope, several(doingNow(changed)))) === "string" &&
       leadsElsewhere(editing, changed)
     ) {
-      setStuck(at);
+      setStuck({ at, stays: false });
       return false;
     }
-    return goWithout(at, saidOf(at));
+    // Nothing goes along that wasn't said before.
+    if (along(at).length > 0) {
+      setStuck({ at, stays: true });
+      return false;
+    }
+    return goWithout(at);
   };
   // Each × pressed while the program still answers for the one before goes
   // after it, with the steps as they are then.
@@ -239,16 +246,20 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
           below={(step, at, name) => {
             return (
               <>
-                {stuck === at && (
+                {stuck?.at === at && (
                   <NotChanged
                     changed={withoutIt(at)}
+                    action={name}
                     along={along(at)}
+                    stays={stuck.stays}
                     editing={editing}
                     drawn={picture}
                     scope={scope}
                     os={os}
                     onLead={async (edit) => {
-                      if (await onEdit(edit, saidOf(at))) setStuck(null);
+                      if (!(await onEdit(edit, saidOf(at)))) return;
+                      setStuck(null);
+                      props.onOpened([]);
                     }}
                     onCancel={() => {
                       setStuck(null);
