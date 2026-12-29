@@ -9,7 +9,7 @@ use super::{
     from_lists_of, keep_changed, layer_values, lists_checksum, lists_own, lossless, of_layer,
     switch_own, Refused, FIELD,
 };
-use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
+use crate::profiles::{Profile, ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::AppSettings;
 use crate::workflow::model::{On, Workflow, OTHER_KEY};
 
@@ -193,14 +193,68 @@ fn settled_of_layer<'a>(
     }
 }
 
+/// The bindings profile `id` follows that have other keys in `next` than it
+/// had in `before`, each by its id with its keys: what the defaults' change
+/// brings into it, or a reset. None for a profile that wasn't there or whose
+/// lists are the defaults': the check of their layer looked at those.
+fn followed_anew(before: &AppSettings, next: &AppSettings, id: &str) -> Vec<(String, String)> {
+    let of = |settings: &AppSettings| {
+        let mut profiles = settings.profiles.iter();
+        profiles.find(|profile| profile.id == id).cloned()
+    };
+    let (Some(then), Some(now)) = (of(before), of(next)) else {
+        return Vec::new();
+    };
+    if !lists_own(&now) {
+        return Vec::new();
+    }
+    let held = now.own_entries.get("bindings");
+    let follows = |binding: &String| held.is_none_or(|held| !held.own.contains(binding));
+    let keys = |profile: &Profile, binding: &str| {
+        let binding = profile.values.bindings.get(binding);
+        binding.map(|binding| binding.current_binding.trim().to_string())
+    };
+    let bindings = now.values.bindings.keys();
+    let mut anew: Vec<(String, String)> = bindings
+        .filter(|binding| !crate::app_keys::is_app_binding(binding) && follows(binding))
+        .filter(|binding| keys(&then, binding) != keys(&now, binding))
+        .filter_map(|binding| Some((binding.clone(), keys(&now, binding)?)))
+        .filter(|(_, keys)| !keys.is_empty())
+        .collect();
+    anew.sort();
+    anew
+}
+
+/// The exit of `workflow`, made from the lists of a profile that has some of
+/// its own, on a key of one of `anew` ([`followed_anew`]). One the defaults'
+/// workflow has on the same keys is their layer's matter.
+fn kept_on(
+    workflow: &Workflow,
+    defaults: Option<&Workflow>,
+    anew: &[(String, String)],
+) -> Option<String> {
+    let theirs = defaults.map(|theirs| on_keys_beside(theirs, anew));
+    let theirs = theirs.unwrap_or_default();
+    let is_theirs = |keys: &str| {
+        let mut theirs = theirs.iter();
+        theirs.any(|(_, _, other)| crate::key_sides::identical_press(other, keys))
+    };
+    let mut kept = on_keys_beside(workflow, anew).into_iter();
+    kept.find(|(_, _, keys)| !is_theirs(keys))
+        .map(|(_, exit, _)| exit.to_string())
+}
+
 /// Refuses a change of the settings from `before` to `next` that puts one
 /// of a layer's own bindings (cancel) onto a key of the workflow it runs,
 /// a changed one ([`lossless`] not), that it didn't share before: the way
 /// back of [`keys_beside`], since a list's keys are checked against the
 /// bindings by the lists' own checks, but a changed workflow may have keys
 /// no list has (`conflict:workflow:<exit>@<layer>`, as `app_keys` names
-/// one of the whole app's shortcuts on such a key). Called by every change
-/// of the layers (`profile_layers::commit`).
+/// one of the whole app's shortcuts on such a key). The lists' own checks know
+/// the layer that is changed alone, so one a profile follows is refused here
+/// too where it would come onto a key only that profile's lists have, which it
+/// added or kept as the defaults renamed theirs. Called by every change of the
+/// layers (`profile_layers::commit`).
 pub fn bindings_beside_workflows(before: &AppSettings, next: &AppSettings) -> Result<(), String> {
     // As the store keeps them: a changed workflow stays beside lists that
     // do what they did, with the keys they renamed.
@@ -215,6 +269,13 @@ pub fn bindings_beside_workflows(before: &AppSettings, next: &AppSettings) -> Re
             continue;
         };
         if lossless(stored) {
+            let anew = followed_anew(before, next, &id);
+            let read = |stored: &Value| Workflow::from_json(stored).ok();
+            let defaults = of_layer(next, DEFAULT_PROFILE_ID).and_then(read);
+            let made = read(stored).filter(|_| !anew.is_empty());
+            if let Some(exit) = made.and_then(|made| kept_on(&made, defaults.as_ref(), &anew)) {
+                return Err(format!("conflict:workflow:{exit}@{id}"));
+            }
             continue;
         }
         let bindings_of = |settings: &AppSettings| {
