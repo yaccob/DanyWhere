@@ -199,7 +199,7 @@ const changeKey = async (code: string) => {
   await press(within(row).getByRole("button", { name: /^Change “/ }));
   await press(
     within(screen.getByTestId("workflow-box")).getByRole("button", {
-      name: /^Change Key \(Press and Release\): /,
+      name: /^Change Key: /,
     }),
   );
   await pressKeys("ControlLeft", code);
