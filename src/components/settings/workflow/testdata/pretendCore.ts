@@ -478,6 +478,11 @@ export const editedBy = (
     news.set(target.new, next);
     return next;
   };
+  const freshId = (): string => {
+    let n = 1;
+    while (exits.some(({ id }) => id === `w${n}`)) n += 1;
+    return `w${n}`;
+  };
   const make = (one: WorkflowEdit): void => {
     switch (one.op) {
       case "several":
@@ -485,13 +490,12 @@ export const editedBy = (
       case "add_exit": {
         const from = circle(one.from);
         const to = circle(one.to);
-        let n = 1;
-        while (exits.some(({ id }) => id === `w${n}`)) n += 1;
+        const id = freshId();
         const ends = (one.steps as { do: string }[]).some(
           (step) => step.do === "stop_recording",
         );
         exits.push({
-          id: `w${n}`,
+          id,
           from,
           on: one.on,
           keys: one.keys,
@@ -500,7 +504,7 @@ export const editedBy = (
           steps: one.steps as JsonValue,
           pieces: null,
           end: ends
-            ? (exits.find(({ id }) => id === one.like)?.end ?? `own w${n}`)
+            ? (exits.find(({ id }) => id === one.like)?.end ?? `own ${id}`)
             : null,
           phase: "idle",
           entry: null,
@@ -561,29 +565,39 @@ export const editedBy = (
         );
         if (presses.length !== one.exits.length)
           throw new Error("The pretended program changes keys at presses only");
-        const moved = new Set(one.exits);
+        const isOf = (exit: EditableExit, state: number) =>
+          presses.some(
+            ({ to, keys }) => to === state && same(keys ?? "", exit.keys ?? ""),
+          );
         // With a press go the hold time and the release of its key.
-        for (const press of presses)
-          for (const exit of exits)
-            if (
-              exit.from === press.to &&
-              (exit.on === "release" || exit.on === "time") &&
-              same(exit.keys ?? "", press.keys ?? "")
-            )
-              moved.add(exit.id);
-        const beside = exits.some(
-          (exit) =>
+        const waits = (exit: EditableExit) =>
+          (exit.on === "release" || exit.on === "time") &&
+          isOf(exit, exit.from);
+        // Where another press of that key leads too, the one changed gets a
+        // state of its own (`key_of_box.rs`, `own_states`).
+        const own = new Map<number, number>();
+        const last = Math.max(...exits.flatMap(({ from, to }) => [from, to]));
+        for (const exit of exits)
+          if (
             exit.on === "press" &&
-            !moved.has(exit.id) &&
-            presses.some(
-              ({ to, keys }) =>
-                to === exit.to && same(keys ?? "", exit.keys ?? ""),
-            ),
-        );
-        if (beside)
-          throw new Error("The pretended program makes no state for a key");
+            !one.exits.includes(exit.id) &&
+            isOf(exit, exit.to) &&
+            !own.has(exit.to)
+          )
+            own.set(exit.to, last + own.size + 1);
+        for (const exit of exits.filter(({ from }) => own.has(from)))
+          exits.push({
+            ...exit,
+            id: freshId(),
+            from: own.get(exit.from)!,
+            keys: waits(exit) ? one.keys : exit.keys,
+          });
         exits = exits.map((exit) =>
-          moved.has(exit.id) ? { ...exit, keys: one.keys } : exit,
+          one.exits.includes(exit.id)
+            ? { ...exit, keys: one.keys, to: own.get(exit.to) ?? exit.to }
+            : waits(exit) && !own.has(exit.from)
+              ? { ...exit, keys: one.keys }
+              : exit,
         );
         return;
       }

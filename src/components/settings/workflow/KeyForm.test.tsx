@@ -787,26 +787,143 @@ test("a key that is there can lead to a new state too, which asks what that need
   expect(ways()).toEqual(PLAN_WAYS);
 });
 
-test("a release several presses lead to says whose it is too", async () => {
-  await show(
-    made([
-      [0, "press", "f9", 1, STARTS],
-      [1, "release", "f9", 2],
-      [2, "press", "f8", 3, "stop_recording recognize history insert"],
-      [3, "release", "f8", 0],
-      [2, "press", "f7", 4],
-      [4, "release", "f7", 5],
-      [5, "press", "f8", 3, "stop_recording recognize history insert"],
-    ]),
-  );
-  await openBox("press F8");
-  expect(actionsPart("release").textContent).toContain(
-    "F8 also leads here from state 5; what you change at the release applies there too.",
-  );
-  // Clicked itself, it is none of the two taps.
-  await openBox("release F8");
-  expect(event()).toBe("let go");
-  expect(screen.getAllByTestId("box-steps").length).toBe(1);
+// Seen in the app (2026-12-29): a key led to rest and back took the end of every
+// ordinary dictation along, whose release the picture drew as the same box.
+describe("what one changes behind a tap is that tap's alone", () => {
+  const INSERTS = "stop_recording recognize history insert";
+  /** Two dictations ended with F8, one from rest and one from "Off", which is
+   * state 5; `down`: the state in which F8 is down at the end of the second.
+   * F6 is there in the second alone, so that they are drawn as two. */
+  const two = (down: number, does = "", ends = INSERTS) =>
+    made(
+      [
+        [0, "press", "f9", 1, STARTS],
+        [1, "release", "f9", 2],
+        [2, "press", "f8", 3, ends],
+        [3, "release", "f8", 0, does],
+        [0, "press", "f7", 4],
+        [4, "release", "f7", 5],
+        [5, "press", "f9", 6, STARTS],
+        [6, "release", "f9", 7],
+        [7, "press", "f8", down, ends],
+        ...(down === 3 ? [] : [[down, "release", "f8", 5, does] as Way]),
+        [5, "press", "f7", 9],
+        [9, "release", "f7", 0],
+        [7, "press", "f6", 10],
+        [10, "release", "f6", 7],
+      ],
+      [[5, "Off"]],
+    );
+  /** All that isn't the end of the second dictation. */
+  const others = (own: number) =>
+    ways().filter((way) => !way.startsWith("7 ") && !way.startsWith(`${own} `));
+  /** The end of the second dictation, clicked: the one box F8 has there. */
+  const openSecond = () => openBox("press F8", 1);
+  const SHARED = "applies there too";
+
+  test("led to rest and back, the other dictation still ends at rest", async () => {
+    await show(two(8));
+    const was = others(8);
+    await openSecond();
+    await pick(list(LEADS), "rest (0)");
+    expect(ways()).toContain("8 release f8 0");
+    expect(others(8)).toEqual(was);
+    // Both are drawn as one box now.
+    await openSecond();
+    await pick(list(LEADS), "state 5 · Off");
+    expect(ways()).toContain("8 release f8 5");
+    expect(others(8)).toEqual(was);
+    expect(field().queryByText(new RegExp(SHARED)) === null).toBe(true);
+  });
+
+  test("a release stored once for both becomes two as one of them leads elsewhere", async () => {
+    await show(two(3));
+    const was = ways();
+    await openSecond();
+    await pick(list(LEADS), "state 5 · Off");
+    expect(ways()).toEqual([
+      ...was.map((way) => way.replace("7 press f8 3", "7 press f8 11")),
+      "11 release f8 5",
+    ]);
+    await undo();
+    expect(ways()).toEqual(was);
+    await openSecond();
+    expect(field().queryByText(new RegExp(SHARED)) === null).toBe(true);
+  });
+
+  test("an action as it is let go of too, and what the release did stays", async () => {
+    await show(two(3, `${INSERTS} send_key`, ""));
+    const was = ways();
+    await openSecond();
+    // Only what becomes of the pieces is that end's, which both are.
+    expect(field().queryByText(new RegExp(SHARED)) === null).toBe(true);
+    await press(button("More"));
+    expect(field().queryByText(new RegExp(SHARED)) === null).toBe(false);
+    await press(
+      inActions("release")
+        .getAllByRole("button", { name: /^Remove/ })
+        .slice(-1)[0],
+    );
+    await settle();
+    expect(ways()).toEqual([
+      ...was.map((way) => way.replace("7 press f8 3", "7 press f8 11")),
+      `11 release f8 0 ${INSERTS}`,
+    ]);
+    await show(two(3, `${INSERTS} send_key`, ""));
+    await openSecond();
+    await pick(list(LEADS), "state 5 · Off");
+    expect(ways().slice(-1)).toEqual([`11 release f8 5 ${INSERTS} send_key`]);
+    expect(ways()).toContain(`3 release f8 0 ${INSERTS} send_key`);
+  });
+
+  test("all actions moved to the release leave the other press its own", async () => {
+    await show(two(3));
+    await openSecond();
+    await press(button("All Actions Only as It Is Let Go Of"));
+    await settle();
+    expect(ways()).toContain(`2 press f8 3 ${INSERTS}`);
+    expect(ways()).toContain("3 release f8 0");
+    expect(ways()).toContain("7 press f8 11");
+    expect(ways().slice(-1)).toEqual([`11 release f8 0 ${INSERTS}`]);
+    // The page goes on at the tap that was changed.
+    expect(title()).toContain("“press F8” in state 7");
+  });
+
+  test("another key at its release alone leaves the other dictation its key", async () => {
+    await show(two(3));
+    const was = ways();
+    await openSecond();
+    await pick(list("Event"), "let go");
+    await press(button(/^Change Key/));
+    await pressKeys("F5");
+    await settle();
+    expect(ways()).toEqual([
+      ...was.map((way) => way.replace("7 press f8 3", "7 press f5 11")),
+      "11 release f5 0",
+    ]);
+  });
+
+  test("a release nobody shares stays the box it is", async () => {
+    await show(PLAN);
+    await openBox("press Space", 1);
+    await pick(list(LEADS), "rest (0)");
+    expect(callsOf("editWorkflow").slice(-1)[0][1] as unknown).toEqual({
+      op: "set_target",
+      exit: PLAN.exits[7].id,
+      to: { circle: 0 },
+    });
+    expect(ways().slice(-1)).toEqual(["6 release space 0"]);
+  });
+
+  test("clicked itself, the release is that of both", async () => {
+    await show(two(3));
+    await openBox("release F8");
+    expect(event()).toBe("let go");
+    expect(screen.getAllByTestId("box-steps").length).toBe(1);
+    await pick(list(LEADS), "state 5 · Off");
+    expect(ways()).toContain("3 release f8 5");
+    expect(ways().length).toBe(13);
+  });
 });
 
 // Seen in the app (2026-12-29): the new state was drawn as the empty one there
