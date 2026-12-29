@@ -1,0 +1,323 @@
+//! Which boxes run, at small workflows made for one rule each, and that every
+//! box of a workflow the app makes or has stored runs.
+
+use super::*;
+use crate::workflow::evaluator::Down as KeyDown;
+use crate::workflow::model::{On, Step};
+use crate::workflow::tests::exit;
+
+mod all_run;
+
+/// The steps of an end with its text.
+const END: &[Action] = &[
+    Action::StopRecording,
+    Action::Recognize,
+    Action::History,
+    Action::Insert,
+];
+const START: &[Action] = &[Action::StartRecording];
+const DISCARD: &[Action] = &[Action::DiscardRecording];
+const NOTHING: &[Action] = &[];
+
+/// A box: the state it leaves, its event, its key, where it leads, its steps.
+type Drawn<'a> = (u32, On, &'a str, u32, &'a [Action]);
+
+/// The name of a box in these tests: `1 press f6`.
+fn name(from: u32, on: &On, keys: &str) -> String {
+    format!("{from} {} {keys}", on.name())
+}
+
+fn flow(boxes: &[Drawn]) -> Workflow {
+    let mut workflow = Workflow::new(300);
+    for (from, on, keys, to, steps) in boxes {
+        let steps = steps.iter().cloned().map(Step::of).collect();
+        let id = name(*from, on, keys);
+        let made = exit(&id, *from, on.clone(), Some(keys), *to, steps);
+        workflow.exits.push(made);
+    }
+    workflow
+}
+
+/// Every box that doesn't run: its name, the keys down there, what it lacks.
+fn not_running(boxes: &[Drawn]) -> Vec<(String, Vec<String>, Vec<Lacks>)> {
+    let found = Runnable::of(&flow(boxes));
+    let not_running = found.not_running().iter();
+    not_running
+        .map(|one| (one.id.clone(), one.down.clone(), one.lacks.clone()))
+        .collect()
+}
+
+fn assert_all_run(boxes: &[Drawn]) {
+    let found = not_running(boxes);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+fn lacks(name: &str, down: &[&str], lacks: Lacks) -> (String, Vec<String>, Vec<Lacks>) {
+    let down = down.iter().map(|keys| keys.to_string()).collect();
+    (name.to_string(), down, vec![lacks])
+}
+
+fn release(keys: &str, state: u32) -> Lacks {
+    let keys = vec![keys.to_string()];
+    Lacks::Release { keys, state }
+}
+
+/// Whether the box runs where the keys `down` are, each with whether its hold
+/// time passed.
+fn runs_at(boxes: &[Drawn], name: &str, down: &[(&str, bool)]) -> bool {
+    let workflow = flow(boxes);
+    let exit = workflow.exits.iter().find(|exit| exit.id == name).unwrap();
+    let down = down.iter().map(|(keys, held)| KeyDown {
+        keys: keys.to_string(),
+        reported: keys.to_string(),
+        since_ms: 0,
+        held: *held,
+        other: false,
+        held_back: false,
+        began: false,
+        shows: false,
+    });
+    let place = Place {
+        state: exit.from,
+        down: down.collect(),
+        ..Place::rest()
+    };
+    Runnable::of(&workflow).runs(&place, exit)
+}
+
+/// A start key that isn't held, and an end whose key's release is drawn.
+const DICTATION: [Drawn; 3] = [
+    (0, On::Press, "f5", 1, START),
+    (1, On::Press, "f6", 2, END),
+    (2, On::Release, "f6", 0, NOTHING),
+];
+
+// The plainest one, on which every start key is that isn't held: its release
+// is drawn nowhere and keeps no box from running.
+#[test]
+fn a_start_and_an_end_whose_release_is_drawn_run() {
+    assert_all_run(&DICTATION);
+    assert!(runs_at(&DICTATION, "0 press f5", &[]));
+    assert!(runs_at(&DICTATION, "1 press f6", &[("f5", false)]));
+}
+
+// What an editor that adds nothing leaves: the end as a person draws it first.
+#[test]
+fn an_end_into_rest_with_its_key_down_doesnt_run_nor_does_its_start() {
+    let boxes = [DICTATION[0].clone(), (1, On::Press, "f6", 0, END)];
+    let both = [
+        lacks("0 press f5", &[], release("f6", 0)),
+        lacks("1 press f6", &[], release("f6", 0)),
+    ];
+    assert_eq!(not_running(&boxes), both);
+    assert!(!runs_at(&boxes, "0 press f5", &[]));
+}
+
+// Only the new way must stop, never the end both ways share.
+#[test]
+fn of_two_ways_into_one_state_only_the_one_that_comes_to_rest_runs() {
+    let boxes = [&DICTATION[..], &[(1, On::Press, "f7", 2, END)]].concat();
+    let way = Lacks::WayToRest { state: 2 };
+    assert_eq!(not_running(&boxes), [lacks("1 press f7", &[], way)]);
+    assert!(runs_at(&boxes, "1 press f6", &[]));
+    assert!(runs_at(&boxes, "2 release f6", &[("f6", false)]));
+}
+
+// A ring of boxes has a way out of each state and still never ends.
+#[test]
+fn a_ring_of_states_is_no_way_to_rest() {
+    let boxes = [
+        DICTATION[0].clone(),
+        (1, On::Press, "f7", 2, NOTHING),
+        (2, On::Press, "f8", 1, NOTHING),
+    ];
+    let end = Lacks::EndOfRecording { state: 1 };
+    let start = not_running(&boxes);
+    assert_eq!(start.len(), 3, "{start:?}");
+    assert_eq!(start[0], lacks("0 press f5", &[], end));
+}
+
+// It stays in its state, so it must not count as a way on from there.
+#[test]
+fn a_box_that_does_nothing_is_no_way_out() {
+    let boxes = [DICTATION[0].clone(), (1, On::Press, "f7", 1, NOTHING)];
+    let end = Lacks::EndOfRecording { state: 1 };
+    assert_eq!(not_running(&boxes), [lacks("0 press f5", &[], end)]);
+}
+
+// The one way out there is can't come: nobody ever pressed that key.
+#[test]
+fn the_release_of_a_key_never_pressed_is_no_way_out() {
+    let boxes = [DICTATION[0].clone(), (1, On::Release, "f9", 0, END)];
+    let end = Lacks::EndOfRecording { state: 1 };
+    let expected = [
+        lacks("0 press f5", &[], end),
+        lacks("1 release f9", &[], Lacks::NeverHappens),
+    ];
+    assert_eq!(not_running(&boxes), expected);
+}
+
+// The keys are right, the recording isn't: rest would go on listening.
+#[test]
+fn a_way_to_rest_that_leaves_the_recording_running_doesnt_run() {
+    let boxes = [
+        DICTATION[0].clone(),
+        (1, On::Press, "f6", 2, NOTHING),
+        DICTATION[2].clone(),
+    ];
+    let end = || Lacks::EndOfRecording { state: 2 };
+    let expected = [
+        lacks("0 press f5", &[], end()),
+        lacks("1 press f6", &[], end()),
+        lacks("2 release f6", &["f6"], end()),
+    ];
+    assert_eq!(not_running(&boxes), expected);
+}
+
+// One box is wrong by itself, wherever it leads; its neighbours go on.
+#[test]
+fn an_end_where_nothing_is_recorded_doesnt_run() {
+    let at_rest = [
+        (0, On::Press, "f7", 3, END),
+        (3, On::Release, "f7", 0, NOTHING),
+    ];
+    let boxes = [&DICTATION[..], &at_rest].concat();
+    let action = Action::StopRecording;
+    let recording = Lacks::Recording { action };
+    assert_eq!(not_running(&boxes), [lacks("0 press f7", &[], recording)]);
+}
+
+// A second start would drop what was said before it.
+#[test]
+fn a_start_where_a_recording_runs_doesnt_run() {
+    let again = [(1, On::Press, "f7", 1, START)];
+    let boxes = [&DICTATION[..], &again].concat();
+    let end = Lacks::EndOfRecording { state: 1 };
+    assert_eq!(not_running(&boxes), [lacks("1 press f7", &[], end)]);
+}
+
+/// A key that is held for the recording, and an end by another one: both are
+/// down after it, and go up in either order.
+const TWO_DOWN: [Drawn; 7] = [
+    (0, On::Press, "f5", 1, START),
+    (1, On::Release, "f5", 0, END),
+    (1, On::Press, "f6", 2, END),
+    (2, On::Release, "f5", 3, NOTHING),
+    (2, On::Release, "f6", 4, NOTHING),
+    (3, On::Release, "f6", 0, NOTHING),
+    (4, On::Release, "f5", 0, NOTHING),
+];
+
+// The two keys of one end, each of which may go up first.
+#[test]
+fn two_keys_down_run_where_either_may_go_up_first() {
+    assert_all_run(&TWO_DOWN);
+}
+
+// No finger can be kept from going up first: where one of the two orders waits
+// for ever, the way into it doesn't run, though the other order comes to rest.
+#[test]
+fn two_keys_down_dont_run_where_one_order_waits_for_ever() {
+    let mut boxes = TWO_DOWN.to_vec();
+    boxes.remove(4);
+    let missing = lacks("1 press f6", &["f5"], release("f6", 2));
+    assert_eq!(not_running(&boxes), [missing]);
+    // The recording still ends as its own key goes up.
+    assert!(runs_at(&boxes, "0 press f5", &[]));
+    assert!(runs_at(&boxes, "1 release f5", &[("f5", false)]));
+}
+
+// Let go of early, the key would leave its recording running, whatever is
+// drawn for the one who holds it.
+#[test]
+fn a_start_that_only_its_hold_time_leads_on_from_doesnt_run() {
+    let held = [
+        DICTATION[0].clone(),
+        (1, On::Time, "f5", 3, NOTHING),
+        (3, On::Release, "f5", 0, END),
+    ];
+    let missing = lacks("0 press f5", &[], release("f5", 1));
+    assert_eq!(not_running(&held), [missing]);
+    // Beside another end a tap leaves a recording that one ends.
+    let both = [&held[..], &DICTATION[1..]].concat();
+    assert_all_run(&both);
+}
+
+/// A recording a key holds or a command starts, and that either ends.
+const BY_KEY_OR_COMMAND: [Drawn; 4] = [
+    (0, On::Press, "f5", 1, START),
+    (0, On::Command, "toggle", 1, START),
+    (1, On::Release, "f5", 0, END),
+    (1, On::Command, "toggle", 0, END),
+];
+
+// One box, two arrivals: with f5 still down its way ends at rest with f5 down.
+#[test]
+fn a_box_is_asked_for_by_the_keys_down_in_its_state() {
+    let boxes = BY_KEY_OR_COMMAND;
+    let missing = lacks("1 command toggle", &["f5"], release("f5", 0));
+    assert_eq!(not_running(&boxes), [missing]);
+    assert!(runs_at(&boxes, "1 command toggle", &[]));
+    assert!(!runs_at(&boxes, "1 command toggle", &[("f5", false)]));
+}
+
+// A key more than any way brings along must not take a dictation's boxes away.
+#[test]
+fn a_place_no_way_leads_to_is_asked_for_by_its_drawn_keys_and_else_runs() {
+    let boxes = [
+        (0, On::Press, "f5", 1, START),
+        (1, On::Release, "f5", 0, END),
+        (1, On::Press, "f6", 0, END),
+        (0, On::Press, "f7", 3, NOTHING),
+        (3, On::Release, "f7", 0, NOTHING),
+    ];
+    assert!(!runs_at(&boxes, "1 press f6", &[("f5", false)]));
+    let more = [("f5", false), ("f7", false)];
+    assert!(!runs_at(&boxes, "1 press f6", &more));
+    assert!(!runs_at(&boxes, "1 press f6", &[("f5", true)]));
+    assert!(runs_at(&boxes, "1 press f6", &[]));
+}
+
+// What the run leaves out for good: a box that runs in one place stays, and so
+// does one whose event can't come, which lacks nothing.
+#[test]
+fn a_box_runs_nowhere_only_where_it_lacks_something_in_every_place() {
+    let somewhere = |boxes: &[Drawn], name: &str| {
+        let workflow = flow(boxes);
+        let exit = workflow.exits.iter().find(|exit| exit.id == name).unwrap();
+        Runnable::of(&workflow).runs_somewhere(exit)
+    };
+    assert!(somewhere(&BY_KEY_OR_COMMAND, "1 command toggle"));
+    let end = [DICTATION[0].clone(), (1, On::Press, "f6", 0, END)];
+    assert!(!somewhere(&end, "1 press f6"));
+    let never = [&DICTATION[..], &[(1, On::Release, "f9", 0, END)]].concat();
+    assert!(somewhere(&never, "1 release f9"));
+}
+
+// By its order alone the box led elsewhere would stop another's: it comes to
+// no end there, so it is the one that doesn't run, though it comes first.
+#[test]
+fn a_way_that_comes_to_no_end_stops_no_other_into_its_state() {
+    let first = [(0, On::Press, "f7", 1, NOTHING)];
+    let boxes = [&first[..], &DICTATION].concat();
+    let action = Action::StopRecording;
+    let recording = Lacks::Recording { action };
+    assert_eq!(not_running(&boxes)[0], lacks("0 press f7", &[], recording));
+    assert!(runs_at(&boxes, "0 press f5", &[]));
+}
+
+// Both would end, but a state is recorded in or not: the first in the file runs.
+#[test]
+fn a_way_without_a_recording_into_a_state_with_one_doesnt_run() {
+    let other = [
+        (0, On::Press, "f7", 1, NOTHING),
+        (1, On::Command, "toggle", 0, NOTHING),
+        (1, On::Press, "f8", 1, DISCARD),
+    ];
+    let boxes = [&DICTATION[..], &other].concat();
+    let found = not_running(&boxes);
+    let ids: Vec<&str> = found.iter().map(|(id, _, _)| id.as_str()).collect();
+    assert!(ids.contains(&"0 press f7"), "{found:?}");
+    assert!(!ids.contains(&"0 press f5"), "{found:?}");
+    assert!(runs_at(&boxes, "1 press f6", &[]));
+}
