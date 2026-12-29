@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một phím ở đó và việc phím đó làm."
+        "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một ô ở đó."
       },
       "keys": {
         "title": "Các phím ở trạng thái này",

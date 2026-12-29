@@ -304,7 +304,7 @@ test("the box of a key going up that is no exit says why it is there, and has th
 test("the sentence above the diagram says both: what a click changes and what the “+” adds", async () => {
   await showUsers();
   expect(screen.getByTestId("workflow-click-hint").textContent).toBe(
-    "Click a box or a circle to change it. Point at a state and a “+” appears: it adds a key there and what it does.",
+    "Click a box or a state to change it. Point at a state and a “+” appears: it adds a box there.",
   );
 });
 

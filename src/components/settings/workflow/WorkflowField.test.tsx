@@ -409,7 +409,7 @@ describe("what one can click", () => {
 
   test("a short sentence above the diagram says so, and nothing below says it again", async () => {
     await show();
-    const hint = screen.getByText("Click a box or a circle to change it.");
+    const hint = screen.getByText("Click a box or a state to change it.");
     expect(
       (hint.compareDocumentPosition(frame()) &
         Node.DOCUMENT_POSITION_FOLLOWING) !==
@@ -1126,7 +1126,7 @@ describe("what stands in the field", () => {
       inField().getByRole("button", { name: "Choose in the Picture" }),
     );
     expect(visibleText(field()!)).toContain(
-      "Click the circle it should lead to",
+      "Click the state it should lead to",
     );
     await click(circle);
     expect(
@@ -1177,7 +1177,7 @@ describe("choosing the target in the picture", () => {
       inField().getByRole("button", { name: "Choose in the Picture" }),
     );
     expect(visibleText(field()!).replace(/\s+/g, " ").trim()).toBe(
-      "Click the circle it should lead to; circle 0 is rest. Cancel",
+      "Click the state it should lead to; state 0 is rest. Cancel",
     );
     const marks = screen.getByTestId("workflow-marks");
     expect(marks.querySelectorAll("rect[data-box]").length).toBe(0);
@@ -1224,11 +1224,11 @@ describe("choosing the target in the picture", () => {
     expect(
       within(field()!).getByTestId("workflow-message").textContent,
     ).toMatch(/^Not saved: /);
-    expect(visibleText(field()!)).toContain("Click the circle");
+    expect(visibleText(field()!)).toContain("Click the state");
     refuses = null;
     await click(circle(1));
     expect(edits().length).toBe(2);
-    expect(visibleText(field()!)).not.toContain("Click the circle");
+    expect(visibleText(field()!)).not.toContain("Click the state");
   });
 });
 
@@ -1846,7 +1846,7 @@ describe("the picture stays where it is", () => {
         undo: { op: "replace", workflow: before, entries: [] } as never,
       });
     });
-    const hint = "Click a box or a circle to change it.";
+    const hint = "Click a box or a state to change it.";
     expect(visibleText()).toContain(hint);
     await click(boxOf("release ⌃ Space"));
     const before = drawing();

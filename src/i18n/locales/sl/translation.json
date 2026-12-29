@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Pokaži na stanje in pojavi se »+«: tam doda tipko in to, kar naredi."
+        "hint": "Pokaži na stanje in pojavi se »+«: tam doda okvir."
       },
       "keys": {
         "title": "Tipke v tem stanju",
