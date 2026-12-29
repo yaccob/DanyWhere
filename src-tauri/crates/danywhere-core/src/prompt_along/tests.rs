@@ -488,24 +488,19 @@ fn installed(platform: KeyPlatform) -> AppSettings {
     settings
 }
 
-/// Changes the steps of every end of `scope`'s workflow in the diagram, as
-/// the page "Workflow" does: `change` gives an end's new steps, `None`
-/// where it stays.
+/// Changes the steps at every box of `scope`'s workflow that ends a
+/// recording, as the page "Workflow" does: `change` gives the new steps, `None`
+/// where they stay. What a command from outside does it can't change.
 fn change_ends(
     settings: &mut AppSettings,
     scope: &Scope,
     change: impl Fn(&EditableExit, Vec<Step>) -> Option<Vec<Step>>,
 ) {
     let editing = page::editing(settings, scope, KeyPlatform::Macos).expect("a workflow");
-    let mut seen = std::collections::BTreeSet::new();
     let edits: Vec<Edit> = editing
         .exits
         .iter()
-        .filter(|exit| {
-            exit.end
-                .as_ref()
-                .is_some_and(|end| seen.insert(end.clone()))
-        })
+        .filter(|exit| exit.end.is_some())
         .filter_map(|exit| {
             let steps: Vec<Step> = serde_json::from_value(exit.steps.clone()).unwrap();
             Some(Edit::SetStepsOfEnd {
@@ -783,15 +778,10 @@ fn the_pieces_go_by_the_exits_rule_and_only_where_there_are_some() {
         ..RuleOverride::default()
     });
     let editing = page::editing(&settings, &Scope::Defaults, KeyPlatform::Macos).unwrap();
-    let mut seen = std::collections::BTreeSet::new();
     let edits = editing
         .exits
         .iter()
-        .filter(|exit| {
-            exit.end
-                .as_ref()
-                .is_some_and(|end| seen.insert(end.clone()))
-        })
+        .filter(|exit| exit.end.is_some())
         .map(|exit| Edit::SetPiecesOfEnd {
             exit: exit.id.clone(),
             pieces: Some(PiecesOverride {

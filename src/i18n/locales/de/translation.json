@@ -3251,10 +3251,10 @@
         "postProcessPlace": "Nachbearbeiten kommt einmal, direkt nachdem der Text erkannt ist.",
         "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
         "postProcessNeverInDefaults": "In den Grundeinstellungen ist die Nachbearbeitung ausgeschaltet. Schalte sie zuerst ein.",
-        "endStepsDiffer": "Dieses Ende geht auch von anderen Zuständen aus, und das Ende der Aufnahme führt für alle dieselben Aktionen aus. Ändere sie gleich.",
         "keyNotPressed": "Nicht gespeichert: Eine der Tasten, die nach dem Text kommen, kann DanyWhere nicht drücken. Wähl eine andere.",
         "keyWithoutInsert": "Nicht gespeichert: Eine Taste wird nur gedrückt, wenn der Text eingefügt ist. Füg davor „{{insert}}“ hinzu.",
-        "twoDeliveries": "Nicht gespeichert: Der Text geht nur an einen Ort, eingefügt oder in die Zwischenablage. Nimm eines davon weg."
+        "twoDeliveries": "Nicht gespeichert: Der Text geht nur an einen Ort, eingefügt oder in die Zwischenablage. Nimm eines davon weg.",
+        "commandActions": "Die Aktionen dieses Befehls lassen sich hier nicht ändern: Ein Befehl von außen beendet eine Aufnahme mit den Aktionen des Endes, zu dem er in den Einstellungen gehört."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",
       "keyOfWorkflowIn": "Eine Taste des Workflows von „{{profile}}“ verwendet diese Tastenkombination schon",

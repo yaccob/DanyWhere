@@ -3251,10 +3251,10 @@
         "postProcessPlace": "Efterbehandling sker én gang, lige efter at teksten er genkendt.",
         "postProcessNever": "Denne profil efterbehandler aldrig. Slå først efterbehandling til for den.",
         "postProcessNeverInDefaults": "Efterbehandling er slået fra i grundindstillingerne. Slå den først til.",
-        "endStepsDiffer": "Denne afslutning går også ud fra andre tilstande, og optagelsens afslutning udfører de samme handlinger for dem alle. Ændr dem ens.",
         "keyNotPressed": "Ikke gemt: DanyWhere kan ikke trykke på en af de taster, der kommer efter teksten. Vælg en anden.",
         "keyWithoutInsert": "Ikke gemt: En tast trykkes kun, når teksten er indsat. Tilføj »{{insert}}« før den.",
-        "twoDeliveries": "Ikke gemt: Teksten går kun ét sted hen, indsat eller i udklipsholderen. Fjern en af dem."
+        "twoDeliveries": "Ikke gemt: Teksten går kun ét sted hen, indsat eller i udklipsholderen. Fjern en af dem.",
+        "commandActions": "Handlingerne for denne kommando kan ikke ændres her: En kommando udefra afslutter en optagelse med handlingerne fra den afslutning, den hører til i indstillingerne."
       },
       "keyOfWorkflow": "En tast i arbejdsgangen bruger allerede denne genvej",
       "keyOfWorkflowIn": "En tast i arbejdsgangen for “{{profile}}” bruger allerede denne genvej",

@@ -3251,10 +3251,10 @@
         "postProcessPlace": "Son işleme bir kez, metin tanındıktan hemen sonra yapılır.",
         "postProcessNever": "Bu profil hiçbir zaman son işleme yapmaz. Önce onun için son işlemeyi açın.",
         "postProcessNeverInDefaults": "Son işleme temel ayarlarda kapalı. Önce onu açın.",
-        "endStepsDiffer": "Bu bitiş başka durumlardan da çıkar ve kaydın sonu hepsi için aynı eylemleri uygular. Hepsini aynı şekilde değiştirin.",
         "keyNotPressed": "Kaydedilmedi: DanyWhere metinden sonraki tuşlardan birine basamıyor. Başka bir tuş seç.",
         "keyWithoutInsert": "Kaydedilmedi: Bir tuşa ancak metin eklendikten sonra basılır. Ondan önce “{{insert}}” ekle.",
-        "twoDeliveries": "Kaydedilmedi: Metin yalnızca tek bir yere gider, eklenir ya da panoya konur. İkisinden birini kaldır."
+        "twoDeliveries": "Kaydedilmedi: Metin yalnızca tek bir yere gider, eklenir ya da panoya konur. İkisinden birini kaldır.",
+        "commandActions": "Bu komutun eylemleri burada değiştirilemez: Dışarıdan gelen bir komut, kaydı ayarlarda ait olduğu bitişin eylemleriyle sonlandırır."
       },
       "keyOfWorkflow": "İş akışının bir tuşu bu kısayolu zaten kullanıyor",
       "keyOfWorkflowIn": "“{{profile}}” iş akışının bir tuşu bu kısayolu zaten kullanıyor",

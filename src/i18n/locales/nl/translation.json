@@ -3251,10 +3251,10 @@
         "postProcessPlace": "Nabewerking komt één keer, direct nadat de tekst is herkend.",
         "postProcessNever": "Dit profiel bewerkt nooit na. Zet nabewerking er eerst voor aan.",
         "postProcessNeverInDefaults": "Naverwerking staat uit in de basisinstellingen. Zet die eerst aan.",
-        "endStepsDiffer": "Dit einde vertrekt ook vanuit andere toestanden, en het einde van de opname voert voor allemaal dezelfde acties uit. Wijzig ze gelijk.",
         "keyNotPressed": "Niet opgeslagen: DanyWhere kan een van de toetsen na de tekst niet indrukken. Kies een andere.",
         "keyWithoutInsert": "Niet opgeslagen: een toets wordt alleen ingedrukt als de tekst is ingevoegd. Voeg er „{{insert}}” voor toe.",
-        "twoDeliveries": "Niet opgeslagen: de tekst gaat maar naar één plek, ingevoegd of naar het klembord. Haal een van de twee weg."
+        "twoDeliveries": "Niet opgeslagen: de tekst gaat maar naar één plek, ingevoegd of naar het klembord. Haal een van de twee weg.",
+        "commandActions": "De acties van deze opdracht kunnen hier niet worden gewijzigd: een opdracht van buitenaf beëindigt een opname met de acties van het einde waar hij in de instellingen bij hoort."
       },
       "keyOfWorkflow": "Een toets van de workflow gebruikt deze sneltoets al",
       "keyOfWorkflowIn": "Een toets van de workflow van ‘{{profile}}’ gebruikt deze sneltoets al",

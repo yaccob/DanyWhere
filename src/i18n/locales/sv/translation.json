@@ -3251,10 +3251,10 @@
         "postProcessPlace": "Efterbearbetning sker en gång, direkt efter att texten känts igen.",
         "postProcessNever": "Den här profilen efterbearbetar aldrig. Slå först på efterbearbetning för den.",
         "postProcessNeverInDefaults": "Efterbearbetning är avstängd i grundinställningarna. Slå först på den.",
-        "endStepsDiffer": "Det här slutet går även ut från andra tillstånd, och inspelningens slut utför samma åtgärder för alla. Ändra dem likadant.",
         "keyNotPressed": "Inte sparat: DanyWhere kan inte trycka på en av tangenterna efter texten. Välj en annan.",
         "keyWithoutInsert": "Inte sparat: En tangent trycks bara när texten är infogad. Lägg till ”{{insert}}” före den.",
-        "twoDeliveries": "Inte sparat: Texten går bara till ett ställe, infogad eller till urklipp. Ta bort en av dem."
+        "twoDeliveries": "Inte sparat: Texten går bara till ett ställe, infogad eller till urklipp. Ta bort en av dem.",
+        "commandActions": "Åtgärderna för det här kommandot kan inte ändras här: Ett kommando utifrån avslutar en inspelning med åtgärderna för det slut som det hör till i inställningarna."
       },
       "keyOfWorkflow": "En tangent i arbetsflödet använder redan det här kortkommandot",
       "keyOfWorkflowIn": "En tangent i arbetsflödet för ”{{profile}}” använder redan det här kortkommandot",

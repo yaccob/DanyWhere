@@ -3251,10 +3251,10 @@
         "postProcessPlace": "La post-elaborazione avviene una volta, subito dopo il riconoscimento del testo.",
         "postProcessNever": "Questo profilo non esegue mai la post-elaborazione. Attiva prima la post-elaborazione per esso.",
         "postProcessNeverInDefaults": "La post-elaborazione è disattivata nelle impostazioni di base. Attivala prima.",
-        "endStepsDiffer": "Questa fine parte anche da altri stati, e la fine della registrazione esegue le stesse azioni per tutte. Cambiale allo stesso modo.",
         "keyNotPressed": "Non salvato: DanyWhere non può premere uno dei tasti che seguono il testo. Scegline un altro.",
         "keyWithoutInsert": "Non salvato: un tasto viene premuto solo quando il testo è inserito. Aggiungi prima «{{insert}}».",
-        "twoDeliveries": "Non salvato: il testo va in un solo posto, inserito o negli appunti. Togli uno dei due."
+        "twoDeliveries": "Non salvato: il testo va in un solo posto, inserito o negli appunti. Togli uno dei due.",
+        "commandActions": "Le azioni di questo comando non si possono cambiare qui: un comando esterno termina una registrazione con le azioni della fine a cui appartiene nelle impostazioni."
       },
       "keyOfWorkflow": "Un tasto del flusso di lavoro usa già questa scorciatoia",
       "keyOfWorkflowIn": "Un tasto del flusso di lavoro di «{{profile}}» usa già questa scorciatoia",

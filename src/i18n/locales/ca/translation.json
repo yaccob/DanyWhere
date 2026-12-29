@@ -3251,10 +3251,10 @@
         "postProcessPlace": "El postprocessament es fa una vegada, just després de reconèixer el text.",
         "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
         "postProcessNeverInDefaults": "El postprocessament està desactivat a la configuració bàsica. Activeu-lo primer.",
-        "endStepsDiffer": "Aquest final també surt d'altres estats, i el final de la gravació fa les mateixes accions per a tots. Canvia-les igual.",
         "keyNotPressed": "No s'ha desat: DanyWhere no pot prémer una de les tecles que venen després del text. Tria'n una altra.",
         "keyWithoutInsert": "No s'ha desat: una tecla només es prem quan el text ja és inserit. Afegeix «{{insert}}» abans.",
-        "twoDeliveries": "No s'ha desat: el text només va a un lloc, inserit o al porta-retalls. Treu-ne un."
+        "twoDeliveries": "No s'ha desat: el text només va a un lloc, inserit o al porta-retalls. Treu-ne un.",
+        "commandActions": "Les accions d'aquesta ordre no es poden canviar aquí: una ordre externa acaba una gravació amb les accions del final a què pertany a la configuració."
       },
       "keyOfWorkflow": "Una tecla del flux de treball ja fa servir aquesta drecera",
       "keyOfWorkflowIn": "Una tecla del flux de treball de «{{profile}}» ja fa servir aquesta drecera",

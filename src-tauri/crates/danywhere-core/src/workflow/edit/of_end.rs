@@ -14,7 +14,7 @@ use super::{as_carried_out, origins_of, own_end, read_as, LIKE, STANDS_FOR};
 use crate::end_keys::EndChoice;
 use crate::workflow::checks::phases_of;
 use crate::workflow::from_lists::{Made, Origin};
-use crate::workflow::model::{Exit, On, Workflow};
+use crate::workflow::model::{Exit, On, PiecesOverride, Step, Workflow};
 use crate::workflow::without_recording;
 
 /// The group of each exit of `workflow` that ends a recording: exits of
@@ -48,24 +48,46 @@ pub(in crate::workflow) fn ended_as(exit: &Exit) -> Option<EndChoice> {
     serde_json::from_value(exit.extra.get(ENDED_AS)?.clone()).ok()
 }
 
+/// What a box does, as an end carries it out.
+fn says(exit: &Exit) -> (&[Step], &Option<PiecesOverride>) {
+    (as_carried_out(&exit.steps), &exit.pieces)
+}
+
+/// The exits of `now` that do something else than in `before`, or are new.
+fn saying_otherwise<'a>(
+    before: &'a Workflow,
+    now: &'a Workflow,
+) -> impl Iterator<Item = &'a Exit> {
+    now.exits.iter().filter(|exit| {
+        let mut had = before.exits.iter();
+        let had = had.find(|other| other.id == exit.id);
+        had.map(says) != Some(says(exit))
+    })
+}
+
+/// `command-actions:<exit>` instead of `code`, an `end-steps-differ`, where the
+/// change was of what a command from outside does: it ends a recording by the
+/// entry of the lists it shares with others, so its box alone can't say
+/// anything else ([`untie`]).
+pub(super) fn refused_for_a_command(
+    before: &Workflow,
+    now: &Workflow,
+    code: &str,
+) -> Option<String> {
+    let command = saying_otherwise(before, now).find(|exit| exit.on == On::Command)?;
+    code.starts_with("end-steps-differ:")
+        .then(|| format!("command-actions:{}", command.id))
+}
+
 /// Gives each box of `now` whose steps or pieces differ from those it had in
 /// `before`, or that is new there, an end of its own where the others of its
 /// end say something else, or where it ends no recording any more: its note
 /// ([`super::STANDS_FOR`]) and the box it is like ([`super::LIKE`]) go, for it
 /// alone. A command from outside has no end of its own, so its box stays with
-/// the others.
+/// the others ([`refused_for_a_command`]).
 pub(super) fn untie(before: &Workflow, now: &mut Workflow, lists: &Made) {
-    let says = |exit: &Exit| (as_carried_out(&exit.steps).to_vec(), exit.pieces.clone());
-    let had: HashMap<&str, _> = before
-        .exits
-        .iter()
-        .map(|exit| (exit.id.as_str(), says(exit)))
-        .collect();
-    let changed: Vec<String> = now
-        .exits
-        .iter()
+    let changed: Vec<String> = saying_otherwise(before, now)
         .filter(|exit| exit.on != On::Command)
-        .filter(|exit| had.get(exit.id.as_str()) != Some(&says(exit)))
         .map(|exit| exit.id.clone())
         .collect();
     for id in changed {
