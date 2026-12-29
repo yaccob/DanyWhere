@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort eine Taste hinzu und was sie bewirkt."
+        "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort einen Kasten hinzu."
       },
       "keys": {
         "title": "Tasten in diesem Zustand",

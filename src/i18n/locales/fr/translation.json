@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Pointez un état et un « + » apparaît : il y ajoute une touche et ce qu'elle fait."
+        "hint": "Pointez un état et un « + » apparaît : il y ajoute une boîte."
       },
       "keys": {
         "title": "Touches dans cet état",

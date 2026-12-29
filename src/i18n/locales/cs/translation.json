@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Ukaž na stav a objeví se „+“: přidá tam klávesu a to, co dělá."
+        "hint": "Ukaž na stav a objeví se „+“: přidá tam pole."
       },
       "keys": {
         "title": "Klávesy v tomto stavu",

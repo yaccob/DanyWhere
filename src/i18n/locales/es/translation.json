@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Apunta a un estado y aparece un «+»: añade ahí una tecla y lo que hace."
+        "hint": "Apunta a un estado y aparece un «+»: añade ahí un recuadro."
       },
       "keys": {
         "title": "Teclas en este estado",

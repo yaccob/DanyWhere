@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy billentyűt ad hozzá és azt, amit az tesz."
+        "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy dobozt ad hozzá."
       },
       "keys": {
         "title": "Billentyűk ebben az állapotban",
