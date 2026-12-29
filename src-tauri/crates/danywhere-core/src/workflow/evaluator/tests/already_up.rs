@@ -185,6 +185,51 @@ fn a_cancelled_recording_isnt_left_in_a_wait_that_is_over() {
     assert_eq!(run.place.state, REST);
 }
 
+/// F7 leads to 5, any other key from there to 6, which waits for `waits`.
+fn left_by_any_other_key(waits: &str) -> Run {
+    let mut workflow = two_starts(&[(6, waits, 0)]);
+    workflow.exits.extend([
+        exit("in", 0, On::Press, Some("f7"), 5, vec![]),
+        exit("any", 5, On::Press, Some(OTHER_KEY), 6, vec![]),
+    ]);
+    let mut run = Run::of(&workflow);
+    run.press("f7");
+    run.release("f7");
+    run
+}
+
+/// A key is down where it leads as any other one: that a state waits for it
+/// isn't over as it is pressed, and the start it has at rest is none yet.
+#[test]
+fn a_key_that_leaves_as_any_other_is_down_where_a_state_waits_for_it() {
+    let mut run = left_by_any_other_key(OTHER_KEY);
+    let registered = run.evaluator.pressed_exit(&run.place, FIRST, |_| false);
+    assert!(registered.is_none(), "{registered:?}");
+    let left = run.press(FIRST);
+    assert_eq!(left.taken, ["any"]);
+    assert!(left.acts.is_empty(), "{left:?}");
+    assert_eq!((run.place.state, run.down()), (6, vec![FIRST]));
+    run.release(FIRST);
+    assert!(run.evaluator.is_rest(&run.place));
+    assert_eq!(acts(&run.press(FIRST)), ["start_recording"]);
+}
+
+/// Where the state waits for a key that is up, the run is at rest behind it,
+/// and it is the next press that starts.
+#[test]
+fn a_key_that_leaves_as_any_other_starts_nothing_behind_a_wait() {
+    let mut run = left_by_any_other_key("f8");
+    let left = run.press(FIRST);
+    assert_eq!(
+        (left.taken, left.over),
+        (vec!["any".to_string()], vec!["f8 up in 6".to_string()])
+    );
+    assert!(left.acts.is_empty());
+    run.release(FIRST);
+    assert!(run.evaluator.is_rest(&run.place));
+    assert_eq!(acts(&run.press(FIRST)), ["start_recording"]);
+}
+
 /// A recording can wait as well: nothing but a cancel led out of there.
 #[test]
 fn a_recording_isnt_left_without_its_end() {

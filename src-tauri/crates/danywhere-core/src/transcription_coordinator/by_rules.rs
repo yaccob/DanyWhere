@@ -675,7 +675,7 @@ impl ByRules {
         if !matches!(self.orders.recorder(), Recorder::Waits(_)) {
             return false;
         }
-        let there = at_the_origin(&self.place);
+        let there = at_the_origin(ready, &self.place);
         let exit = ready.evaluator.pressed_exit(&there, keys, |_| false);
         exit.is_some_and(|exit| {
             ready.starts(exit).is_some() && self.orders.meets(&self.actions(exit)) == Meets::Taken

@@ -825,7 +825,8 @@ impl Evaluator {
         find: impl Fn(&Place) -> Option<&'e Exit>,
     ) -> Option<&'e Exit> {
         let mut left = answer.clone();
-        self.take(&mut left, exit);
+        // Not on from there: the key is down, and a wait for it isn't over.
+        self.take_alone(&mut left, exit);
         let own = find(&left.place).filter(|own| !is_other(own))?;
         if left.refused.is_some() || left.place.state == answer.place.state {
             return None;
@@ -1088,7 +1089,22 @@ impl Evaluator {
 
     /// Leads the run on from a state that only waits for keys that are up.
     fn goes_on(&self, answer: &mut Answer) {
-        let place = &mut answer.place;
+        let over = self.over(&answer.place);
+        if let Some(last) = over.last() {
+            answer.place.state = last.to;
+        }
+        answer.over.extend(over.iter().map(|exit| exit.id.clone()));
+    }
+
+    /// `place`, or where the run goes on to from there by itself, for whoever
+    /// puts it there without an event.
+    pub fn gone_on(&self, place: Place) -> Place {
+        let state = self.over(&place).last().map_or(place.state, |last| last.to);
+        Place { state, ..place }
+    }
+
+    /// The waits that are over at `place` (`over` in the rules).
+    fn over(&self, place: &Place) -> Vec<&Exit> {
         let exits_of = |state| {
             let ways = self.ways_from(state).iter();
             ways.map(|way| &way.exit).collect()
@@ -1101,11 +1117,7 @@ impl Evaluator {
             };
             place.down.iter().any(is_it)
         };
-        let over = rules().over(place.state, exits_of, is_down);
-        if let Some(last) = over.last() {
-            place.state = last.to;
-        }
-        answer.over.extend(over.iter().map(|exit| exit.id.clone()));
+        rules().over(place.state, exits_of, is_down)
     }
 
     /// The key `step` names is the workflow's no more, if it is still down.
@@ -1122,9 +1134,18 @@ impl Evaluator {
         }
     }
 
-    /// Takes `exit`, unless it has a step this version doesn't know; whether
-    /// that began a recording.
+    /// Takes `exit`, unless it has a step this version doesn't know, and goes
+    /// on from a wait that is over; whether that began a recording.
     fn take(&self, answer: &mut Answer, exit: &Exit) -> bool {
+        let begins = self.take_alone(answer, exit);
+        if answer.refused.is_none() {
+            self.goes_on(answer);
+        }
+        begins
+    }
+
+    /// The same without going on.
+    fn take_alone(&self, answer: &mut Answer, exit: &Exit) -> bool {
         let unknown = |step: &Step| matches!(step.action, Action::Unknown(_));
         if exit.steps.iter().any(unknown) {
             answer.refused = Some(exit.id.clone());
@@ -1158,7 +1179,6 @@ impl Evaluator {
             });
             place.state = self.led_on(place.state, &gone);
         }
-        self.goes_on(answer);
         let begins = before == Recording::None && after != Recording::None;
         if begins {
             answer

@@ -96,19 +96,19 @@ fn leads_on(ready: &Ready, place: &mut Place, event: &Happening, at_ms: u64) {
 }
 
 /// Where a recording cancelled at `place` leads: the state it began in, with
-/// the keys down in it that still are.
-pub(super) fn at_the_origin(place: &Place) -> Place {
+/// the keys down in it that still are, or on from there.
+pub(super) fn at_the_origin(ready: &Ready, place: &Place) -> Place {
     let is_there = |down: &&Down| place.origin.down.contains(&down.reported);
     let down = place.down.iter().filter(is_there);
     let down = down.map(|down| Down {
         began: false,
         ..down.clone()
     });
-    Place {
+    ready.evaluator.gone_on(Place {
         state: place.origin.state,
         down: down.collect(),
         ..place.clone()
-    }
+    })
 }
 
 impl ByRules {
@@ -228,7 +228,7 @@ impl ByRules {
         let other = other.filter(|(ready, _)| !same_workflow(&ready.kept, &here.kept));
         Some(match other {
             Some((ready, place)) => (ready.clone(), place.clone()),
-            None => (here.clone(), at_the_origin(&self.place)),
+            None => (here.clone(), at_the_origin(here, &self.place)),
         })
     }
 
@@ -322,7 +322,7 @@ impl ByRules {
         for keys in &let_go {
             self.reports.let_go(keys);
         }
-        let origin = at_the_origin(&self.place);
+        let origin = at_the_origin(&ready, &self.place);
         let before = (ready.clone(), self.layer.take(), self.place.clone());
         self.homes.before.get_or_insert(before);
         self.homes.put(ready, origin);
