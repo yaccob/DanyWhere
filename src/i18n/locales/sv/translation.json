@@ -3220,7 +3220,8 @@
         "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",
         "leadToFree": "Led till {{circle}}",
         "leadAndGoes": "{{lead}}; då försvinner: {{what}}",
-        "notLedYet": "Inget ändrat än: Därefter leder ingen tangent till en del av arbetsflödet."
+        "notLedYet": "Inget ändrat än: Därefter leder ingen tangent till en del av arbetsflödet.",
+        "emptyState": "tomt"
       },
       "refused": {
         "holdTime": "Hålltiden är {{min}} till {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Ta bort och led till ett nytt tillstånd",
         "removeWithAndLeadToNew": "Ta bort tillsammans med {{what}} och led till ett nytt tillstånd",
         "removeAndLeadTo": "Ta bort {{what}} och led till {{circle}}",
-        "alwaysAlong": "Hör alltid till: {{what}}"
+        "alwaysAlong": "Hör alltid till: {{what}}",
+        "othersNeedIt": "Inget ändrat: Utan ”{{action}}” kan de här åtgärderna inte köras: {{what}}.",
+        "removeAll": "Ta bort alla {{n}}"
       },
       "templates": {
         "heading": "Börja från en mall",
@@ -3648,7 +3651,6 @@
         "addRelease": "Lägg till släppet",
         "noEndIn": "Det saknas ett slut i {{circle}}.",
         "stillMissing": "Kvar att välja: {{what}}.",
-        "choose": "Välj …",
         "notSaved": "Inte sparat än",
         "savedAtOnce": "Sparat. Ändringar gäller direkt.",
         "changeKeyBoth": "Ändra tangent (tryck ned och släpp)",
@@ -3723,7 +3725,8 @@
     "copy": "Kopiera",
     "clear": "Rensa",
     "noOptionsFound": "Inga alternativ hittades",
-    "moreInformation": "Mer information"
+    "moreInformation": "Mer information",
+    "choose": "Välj …"
   },
   "errors": {
     "loadDirectory": "Fel vid laddning av mapp: {{error}}",

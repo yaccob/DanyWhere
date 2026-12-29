@@ -440,7 +440,7 @@ test("a text to append is open with the focus as it is chosen, and empty, on a l
   expect(ways()).toEqual(was);
 });
 
-test("led into a new state, that state is empty and the one it led to goes only with a button that says so; the lists begin with rest and a new state", async () => {
+test("led into a new state, that state is empty and the one it led to, empty too, goes without a question; the lists begin with rest and a new state", async () => {
   // As the user's: the release leads to a state without a key.
   const plan = made([
     [0, "press", "alt+space", 1],
@@ -458,15 +458,8 @@ test("led into a new state, that state is empty and the one it led to goes only 
   await openBox("release Space");
   expect(await firstTwo()).toEqual(["rest (0)", "a new state"]);
   await pick(list("Leads to"), /^a new state/);
-  expect(ways()).toEqual(waysOf(plan));
-  const lead = within(screen.getByTestId("box-asked-first")).getByRole(
-    "button",
-  );
-  expect(lead.textContent).toBe(
-    "Lead to a New State; This Goes with It: state 4",
-  );
-  await press(lead);
   await settle();
+  expect(screen.queryByTestId("box-asked-first") === null).toBe(true);
   // One box changed, and none came along.
   expect(ways()).toEqual([
     ...waysOf(plan).filter((way) => !way.startsWith("3 ")),

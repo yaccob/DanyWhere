@@ -3220,7 +3220,8 @@
         "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
         "leadToFree": "Arahkan ke {{circle}}",
         "leadAndGoes": "{{lead}}; ini ikut hilang: {{what}}",
-        "notLedYet": "Belum diubah: Setelah itu tidak ada tombol yang menuju ke sebagian alur kerja."
+        "notLedYet": "Belum diubah: Setelah itu tidak ada tombol yang menuju ke sebagian alur kerja.",
+        "emptyState": "kosong"
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Hapus dan Arahkan ke Status Baru",
         "removeWithAndLeadToNew": "Hapus bersama {{what}} dan Arahkan ke Status Baru",
         "removeAndLeadTo": "Hapus {{what}} dan Arahkan ke {{circle}}",
-        "alwaysAlong": "Selalu termasuk: {{what}}"
+        "alwaysAlong": "Selalu termasuk: {{what}}",
+        "othersNeedIt": "Tidak diubah: Tanpa “{{action}}”, tindakan ini tidak dapat berjalan: {{what}}.",
+        "removeAll": "Hapus Semua ({{n}})"
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3648,7 +3651,6 @@
         "addRelease": "Tambah Pelepasan",
         "noEndIn": "Belum ada akhir di {{circle}}.",
         "stillMissing": "Masih harus dipilih: {{what}}.",
-        "choose": "Pilih…",
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
         "changeKeyBoth": "Ubah Tombol (Tekan dan Lepas)",
@@ -3723,7 +3725,8 @@
     "copy": "Salin",
     "clear": "Bersihkan",
     "noOptionsFound": "Tidak ada opsi yang ditemukan",
-    "moreInformation": "Informasi lebih lanjut"
+    "moreInformation": "Informasi lebih lanjut",
+    "choose": "Pilih…"
   },
   "errors": {
     "loadDirectory": "Kesalahan saat memuat direktori: {{error}}",

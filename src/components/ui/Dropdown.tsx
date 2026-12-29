@@ -72,6 +72,7 @@ interface DropdownBaseProps {
   menuClassName?: string;
   selectedValue: string | null;
   onSelect: (value: string) => void;
+  /** What stands in it while nothing is chosen; else that one is to choose. */
   placeholder?: string;
   disabled?: boolean;
   onOpen?: () => void;
@@ -106,7 +107,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   onSelect,
   className = "",
   menuClassName,
-  placeholder = "Select an option...",
+  placeholder,
   disabled = false,
   onOpen,
   placement = "below",
@@ -466,7 +467,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
               : "line-clamp-2 hyphens-auto break-words leading-tight"
           }
         >
-          {selectedOption?.label || placeholder}
+          {selectedOption?.label || (placeholder ?? t("common.choose"))}
         </span>
         <svg
           aria-hidden="true"

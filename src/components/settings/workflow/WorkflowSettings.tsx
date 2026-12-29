@@ -50,6 +50,7 @@ import { useValueLabels } from "../profiles/scope/useValueLabels";
 import type { AddedExit } from "./NewCommandField";
 import type { Releasing } from "./StateExitField";
 import { BoxField, type FieldProps, type Opened } from "./BoxField";
+import { NotDoneYet } from "./notDoneYet";
 import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
@@ -370,6 +371,19 @@ export const WorkflowSettings: React.FC = () => {
   const dismiss = () => {
     close();
   };
+  /** How often the field went on to another part by what was pressed in it:
+   * it stays where it is on the screen (`WorkflowPicture`). */
+  const [goesOn, setGoesOn] = useState(0);
+  const goOn = () => setGoesOn((n) => n + 1);
+  /** The picture a box was added in, whose own isn't there yet. */
+  const [addedIn, setAddedIn] = useState<typeof drawn>(null);
+  const waitsForBox = drawn !== null && addedIn === drawn;
+  const drawnNow = useRef(drawn);
+  drawnNow.current = drawn;
+  // "Add", which had the focus, went with the form of the new box.
+  useLayoutEffect(() => {
+    if (waitsForBox) keepFocus();
+  }, [waitsForBox, keepFocus]);
   /** `stillSays`: the field opens by the change just made, and what the page
    * says of that stays. */
   const open = (next: Chosen, from: HTMLElement | null, stillSays = false) => {
@@ -379,6 +393,7 @@ export const WorkflowSettings: React.FC = () => {
     opener.current = from;
     setByList(from !== null);
     setClicked(from === null);
+    setAddedIn(null);
     setAdding(false);
     setReleasing(null);
     setOpenings((n) => n + 1);
@@ -526,12 +541,19 @@ export const WorkflowSettings: React.FC = () => {
   useLayoutEffect(() => {
     if (begun) quiet();
   }, [begun, quiet]);
+  /** How much in the field isn't made or stored yet (`useNotDoneYet`). */
+  const [notDone, setNotDone] = useState(0);
+  const notDoneYet = useCallback(() => {
+    quiet();
+    setNotDone((n) => n + 1);
+    return () => setNotDone((n) => n - 1);
+  }, [quiet]);
   // What came of a change is said once: over the page while something is
   // open there, at the commands in the picture's place, in the field it was
   // made in, else above the diagram. There too while the field holds an exit
-  // that waits for "Add", the one it was opened for or one begun: "Saved."
-  // below that one would be read as its own.
-  const waits = adds || begun;
+  // that waits for "Add", the one it was opened for or one begun, or what isn't
+  // done yet: "Saved." below that one would be read as its own.
+  const waits = adds || begun || notDone > 0;
   const saidIn = openPanel
     ? "panel"
     : message?.inCommands
@@ -639,6 +661,8 @@ export const WorkflowSettings: React.FC = () => {
   /** An exit went in at the field: its new box is what opens next. */
   const exitIn = (exit: AddedExit) => {
     if (!isStill()) return;
+    goOn();
+    setAddedIn(drawnNow.current);
     // What else is begun in the field stays there, not at what opens next.
     if (keepBegun.current()) newOpening();
     setClicked(false);
@@ -649,8 +673,10 @@ export const WorkflowSettings: React.FC = () => {
   };
   /** Opens a new box at a state: the one where `release` is let go of, or an
    * empty one. */
-  const newBoxAt = (at: { id: number }, release: Releasing | null) =>
+  const newBoxAt = (at: { id: number }, release: Releasing | null) => {
+    goOn();
     openToAdd({ kind: "circle", id: at.id }, false, release);
+  };
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -679,13 +705,15 @@ export const WorkflowSettings: React.FC = () => {
       }
       // What lies over the page has Escape first.
       capturing={capturing || openPanel !== null}
-      takesFocus={byList && !adding}
+      takesFocus={byList && !adding && !waitsForBox}
       message={saidIn === "field" ? message : null}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
       {(adds || !!box?.exits.length) && (
         <p className="font-semibold text-ink-2" data-testid="workflow-kept">
-          {t(`settings.workflow.form.${adds ? "notSaved" : "savedAtOnce"}`)}
+          {!adds && notDone > 0
+            ? "\u00a0"
+            : t(`settings.workflow.form.${adds ? "notSaved" : "savedAtOnce"}`)}
         </p>
       )}
       <p className="text-xs text-ink-2" data-testid="workflow-layer">
@@ -698,59 +726,71 @@ export const WorkflowSettings: React.FC = () => {
           {t(`settings.workflow.unheard.${inPicture!.view!.keys_unheard}`)}
         </p>
       )}
-      {box ? (
-        <BoxField
-          {...fieldProps()}
-          box={box}
-          notesOf={(of) =>
-            inPicture!
-              .view!.hints.filter((hint) => of.exits.includes(hint.exit ?? ""))
-              .map((hint) => hintSentence(hint, os, t, isDefaults))
-          }
-          prompts={inPicture!.view!.prompts}
-          valueWords={valueWords}
-          opened={opened}
-          onOpened={setOpened}
-          endless={({ id }) => warned?.has(id) ?? false}
-          onAddRelease={(at, keys) => newBoxAt(at, { keys })}
-          onRemoved={() => {
-            if (!isStill()) return;
-            // What is missing now is said at the state the box was in.
-            const at = circleNumbered(drawn!, box.from);
-            if (at)
-              open(
-                { kind: "circle", id: at.id },
-                byMouse.current ? null : picture.current,
-                true,
-              );
-            else close();
-          }}
-          onUndo={undoable ? () => void undo() : null}
-        />
-      ) : (
-        <CircleField
-          {...fieldProps()}
-          circle={circle!}
-          prompts={inPicture!.view!.prompts}
-          valueWords={valueWords}
-          warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
-          stuck={stuck}
-          adding={adds}
-          releasing={releasing}
-          onAdd={(release) => newBoxAt(circle!, release)}
-          onOpen={(at) => {
-            setStand({ at, came: [] });
-            open(at, byMouse.current ? null : picture.current);
-          }}
-          commandsOpen={opened.commands}
-          onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
-          onCancel={() => {
-            if (!isStill()) return;
-            dismiss();
-          }}
-          onAdded={exitIn}
-        />
-      )}
+      <NotDoneYet.Provider value={notDoneYet}>
+        {box ? (
+          <BoxField
+            {...fieldProps()}
+            box={box}
+            notesOf={(of) =>
+              inPicture!
+                .view!.hints.filter((hint) =>
+                  of.exits.includes(hint.exit ?? ""),
+                )
+                .map((hint) => hintSentence(hint, os, t, isDefaults))
+            }
+            prompts={inPicture!.view!.prompts}
+            valueWords={valueWords}
+            opened={opened}
+            onOpened={setOpened}
+            endless={({ id }) => warned?.has(id) ?? false}
+            onAddRelease={(at, keys) => newBoxAt(at, { keys })}
+            onRemoved={() => {
+              if (!isStill()) return;
+              // What is missing now is said at the state the box was in.
+              const at = circleNumbered(drawn!, box.from);
+              goOn();
+              if (at)
+                open(
+                  { kind: "circle", id: at.id },
+                  byMouse.current ? null : picture.current,
+                  true,
+                );
+              else close();
+            }}
+            onUndo={undoable ? () => void undo() : null}
+          />
+        ) : (
+          <CircleField
+            {...fieldProps()}
+            circle={circle!}
+            prompts={inPicture!.view!.prompts}
+            valueWords={valueWords}
+            warning={warningSentence(
+              drawn!,
+              inPicture!.view!,
+              circle!,
+              t,
+              true,
+            )}
+            stuck={stuck}
+            adding={adds}
+            releasing={releasing}
+            onAdd={(release) => newBoxAt(circle!, release)}
+            onOpen={(at) => {
+              setStand({ at, came: [] });
+              open(at, byMouse.current ? null : picture.current);
+            }}
+            commandsOpen={opened.commands}
+            onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
+            onUndo={undoable ? () => void undo() : null}
+            onCancel={() => {
+              if (!isStill()) return;
+              dismiss();
+            }}
+            onAdded={exitIn}
+          />
+        )}
+      </NotDoneYet.Provider>
     </WorkflowField>
   );
 
@@ -947,6 +987,8 @@ export const WorkflowSettings: React.FC = () => {
               narrow={picking}
               bring={!clicked}
               added={addedNow}
+              goesOn={goesOn}
+              waits={waitsForBox}
             />
           )}
           {drawn && (

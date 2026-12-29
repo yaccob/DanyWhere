@@ -192,11 +192,12 @@ export const alongInWords = (
     ({ circles }) => circles.length > 0 && circles.every(isGone),
   );
   return {
-    states: states.map(({ number }) => {
+    states: states.map(({ number, circles }) => {
       const own = drawn!.boxes.filter(({ from }) => from === number);
       return {
         name: drawnName(number, drawn!, t),
         boxes: own.length,
+        empty: !exits.some(({ from }) => circles.includes(from)),
         // A release is here what lets go of the key: its press is a box of the
         // state before.
         keys: [

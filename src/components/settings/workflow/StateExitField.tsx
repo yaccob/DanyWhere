@@ -61,7 +61,8 @@ export const StateExitField: React.FC<
     /** Opened to add the release of this key; null: for any key. */
     releasing?: Releasing | null;
     valueWords?: ValueWords;
-    /** Closes the field without an exit added; `onClose`: once one was. */
+    /** Closes the field without an exit added; once one was, it stays and
+     * goes on at the new box (`onAdded`). */
     onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */
     onOpen: (part: Chosen) => void;
@@ -77,7 +78,6 @@ export const StateExitField: React.FC<
   onPicking,
   onTarget,
   onCapturing,
-  onClose,
   onCancel,
   onAdded,
   onOpen,
@@ -151,7 +151,6 @@ export const StateExitField: React.FC<
       on: isBothHalves(on) ? "press" : on,
       key: keys,
     });
-    onClose();
   };
 
   const toBox = (exit: string) => {

@@ -13,6 +13,7 @@ use super::{
 use crate::append_text::KeyPlatform;
 use crate::settings::AppSettings;
 use crate::workflow::complete::{circles_of, COMPLETE};
+use crate::workflow::edit::of_end::{ended_as, ENDED_AS};
 use crate::workflow::edit::{HOLD_MS_MAX, HOLD_MS_MIN, LIKE, STANDS_FOR};
 use crate::workflow::model::{Action, Stored, Workflow, OTHER_KEY};
 use crate::workflow::numbers::drawn::{keep_known, DRAWN};
@@ -191,7 +192,9 @@ fn known_fields(workflow: &mut Workflow) {
     }
     workflow.defaults.extra.clear();
     for exit in &mut workflow.exits {
-        exit.extra.retain(|name, _| name == LIKE);
+        let ended = ended_as(exit).is_some();
+        exit.extra
+            .retain(|name, _| name == LIKE || ended && name == ENDED_AS);
         exit.steps.iter_mut().for_each(|step| step.extra.clear());
     }
 }

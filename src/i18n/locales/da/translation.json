@@ -3220,7 +3220,8 @@
         "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
         "leadToFree": "Før til {{circle}}",
         "leadAndGoes": "{{lead}}; dermed forsvinder: {{what}}",
-        "notLedYet": "Ikke ændret endnu: Derefter fører ingen tast længere til en del af arbejdsgangen."
+        "notLedYet": "Ikke ændret endnu: Derefter fører ingen tast længere til en del af arbejdsgangen.",
+        "emptyState": "tom"
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Fjern og før til en ny tilstand",
         "removeWithAndLeadToNew": "Fjern sammen med {{what}} og før til en ny tilstand",
         "removeAndLeadTo": "Fjern {{what}} og før til {{circle}}",
-        "alwaysAlong": "Hører altid med: {{what}}"
+        "alwaysAlong": "Hører altid med: {{what}}",
+        "othersNeedIt": "Ikke ændret: Uden »{{action}}« kan disse handlinger ikke køre: {{what}}.",
+        "removeAll": "Fjern alle {{n}}"
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3648,7 +3651,6 @@
         "addRelease": "Tilføj slip af tasten",
         "noEndIn": "Der mangler en afslutning i {{circle}}.",
         "stillMissing": "Mangler at blive valgt: {{what}}.",
-        "choose": "Vælg …",
         "notSaved": "Ikke gemt endnu",
         "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
         "changeKeyBoth": "Ændr tast (tryk ned og slip)",
@@ -3723,7 +3725,8 @@
     "copy": "Kopiér",
     "clear": "Ryd",
     "noOptionsFound": "Ingen muligheder fundet",
-    "moreInformation": "Flere oplysninger"
+    "moreInformation": "Flere oplysninger",
+    "choose": "Vælg …"
   },
   "errors": {
     "loadDirectory": "Fejl ved indlæsning af mappe: {{error}}",

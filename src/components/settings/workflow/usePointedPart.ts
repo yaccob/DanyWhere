@@ -21,9 +21,10 @@ interface Asked {
 
 /**
  * DanyWhere: the part of the diagram the pointer means. One that only rests
- * while the keyboard goes on means none until it moves or presses: the
- * picture moves under it, or the page scrolls the picture under one that
- * lies beside it, and the browser says each time that the pointer came.
+ * while the keyboard goes on, or while the picture is drawn anew, means none
+ * until it moves or presses: the picture moves under it, or the page scrolls
+ * the picture under one that lies beside it, and the browser says each time
+ * that the pointer came.
  */
 export const usePointedPart = ({
   partThere,
@@ -54,6 +55,9 @@ export const usePointedPart = ({
   useLayoutEffect(() => {
     if (focused) rest();
   }, [focused]);
+  // A picture drawn anew lies otherwise under the pointer that rests: what
+  // changed in it is what one looks at, until the pointer moves.
+  useLayoutEffect(rest, [drawn]);
   // A new picture, this one at another size or place, or the keyboard's turn.
   useLayoutEffect(point, [drawn, view, focused]);
 

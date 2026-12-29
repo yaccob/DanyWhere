@@ -1060,6 +1060,9 @@ export const foreseenBy = (
       without_end: withoutEndIn(next.exits)
         .filter((circle) => !had.includes(circle))
         .map((circle) => ({ circle, number: null })),
+      shared: [],
+      handing_on: 0,
+      pressed_at: 0,
     },
   };
 };
