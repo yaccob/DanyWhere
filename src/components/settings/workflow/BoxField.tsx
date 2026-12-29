@@ -32,7 +32,7 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
-import { NEW, NOTHING_CHOSEN, type StateExit } from "./stateExit";
+import { goesWith, NEW, NOTHING_CHOSEN, type StateExit } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
@@ -146,15 +146,21 @@ export const BoxField: React.FC<
   );
   const lead = async (circle: number) => {
     setLeading(NOTHING_CHOSEN);
-    const done = await onEdit(
-      several(
-        exits.map((exit) => ({
-          op: "set_target",
-          exit: exit.id,
-          to: { circle },
-        })),
-      ),
+    const edit = several(
+      exits.map((exit) => ({
+        op: "set_target",
+        exit: exit.id,
+        to: { circle },
+      })),
     );
+    // What only this key leads to goes then: that is said first.
+    const went = goesWith(editing, edit);
+    if (exits[0]?.on === "release" && went.circles.length + went.exits.length) {
+      setLeading({ ...NOTHING_CHOSEN, to: String(circle) });
+      onPicking(false);
+      return;
+    }
+    const done = await onEdit(edit);
     // Refused, the field says why, and another circle may do.
     setTurnedDown(done ? null : circle);
     if (done) onPicking(false);
@@ -270,7 +276,7 @@ export const BoxField: React.FC<
   const target = t(
     `settings.workflow.${whole ? "form.thenTo" : "edit.target"}`,
   );
-  const asksNew = last.on === "release" && leading.to === NEW;
+  const asks = last.on === "release" && leading.to !== "";
   return (
     <KeyForm
       testId="workflow-box"
@@ -331,7 +337,7 @@ export const BoxField: React.FC<
                 ? [{ value: NEW, label: t("settings.workflow.edit.newCircle") }]
                 : []),
             ]}
-            selected={asksNew ? NEW : String(last.to)}
+            selected={asks ? leading.to : String(last.to)}
             onSelect={(value) => {
               if (value === NEW) setLeading({ ...NOTHING_CHOSEN, to: NEW });
               else if (Number(value) === last.to) setLeading(NOTHING_CHOSEN);
@@ -339,7 +345,7 @@ export const BoxField: React.FC<
             }}
             onPick={() => onPicking(true)}
           />
-          {asksNew && (
+          {asks && (
             <WhereItLeads
               changed={{
                 exits,

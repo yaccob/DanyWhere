@@ -3459,8 +3459,9 @@
         "removeConfirm": "移除操作",
         "runsOnWithout": "没有此操作，录音会继续。此按键随后通向这里：",
         "noEndThen": "之后在{{circle}}中没有按键结束录音。图中会在那里发出警告。",
-        "endsElsewhere": "之后你位于{{circle}}，而不是{{start}}：在那里 {{keys}} 不会开始录音。",
-        "leadsNow": "已保存。此按键现在通向{{circle}}。"
+        "endsElsewhere": "之后你位于{{circle}}，而不是{{start}}。在{{circle}}中，{{keys}} 不会开始录音。",
+        "leadsNow": "已保存。此按键现在通向{{circle}}。",
+        "leadsNowTo": "它现在通向{{circle}}。"
       },
       "templates": {
         "heading": "从模板开始",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} 在这里已经按下。",
           "isUp": "按键在这里没有按下。必须先按下它。",
           "holdOver": "按住时间在这里已经结束。",
-          "notTapped": "只有松开紧接着这一次按下、中间没有其他内容时才可以。"
-        }
+          "notTapped": "轻按是指按下按键后立即松开。在这里，中间还可能发生其他事情，或者松开还没有方框。"
+        },
+        "recordsThere": "{{circle}}中正在录音，但这些操作之后没有录音。因此按键不通向那里。",
+        "recordsNoneThere": "{{circle}}中不进行录音，但这些操作之后正在录音。因此按键不通向那里。"
       }
     }
   },

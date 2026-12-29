@@ -300,6 +300,106 @@ const recordingWrong = (exits: EditableExit[]): string | null => {
   return null;
 };
 
+/** The states no key leads back to rest from. */
+const deadIn = (exits: EditableExit[]): number[] => {
+  const alive = new Set([0]);
+  for (let more = true; more; ) {
+    more = false;
+    for (const { from, to, on } of exits)
+      if (on !== "command" && alive.has(to) && !alive.has(from)) {
+        alive.add(from);
+        more = true;
+      }
+  }
+  const all = new Set(exits.flatMap(({ from, to }) => [from, to]));
+  return [...all].filter((circle) => !alive.has(circle));
+};
+
+/** Whether `edit` only takes boxes or actions away, as the program sees it
+ * (`edit/taken_away.rs`): it may leave a state without a way to rest. */
+const onlyTakesAway = (exits: EditableExit[], edit: WorkflowEdit): boolean => {
+  const parts: WorkflowEdit[] = [];
+  const flatten = (one: WorkflowEdit): void => {
+    if (one.op === "several") one.edits.forEach(flatten);
+    else parts.push(one);
+  };
+  flatten(edit);
+  const exitOf = (id: string) => exits.find((exit) => exit.id === id);
+  const loses = (one: WorkflowEdit) => {
+    if (one.op !== "set_steps_of_end") return false;
+    const had = stepsOf(exitOf(one.exit)!).map((step) => step.do);
+    const has = (one.steps as { do: string }[]).map((step) => step.do);
+    let at = 0;
+    return (
+      has.length < had.length &&
+      has.every((step) => (at = had.indexOf(step, at) + 1) > 0)
+    );
+  };
+  const losing = parts.flatMap((one) =>
+    one.op === "remove_exit" || loses(one)
+      ? [exitOf((one as { exit: string }).exit)!]
+      : [],
+  );
+  return (
+    losing.length > 0 &&
+    parts.every((one) => {
+      if (one.op === "remove_exit") return true;
+      if (one.op === "set_steps_of_end") return loses(one);
+      if (one.op === "set_target") {
+        const exit = exitOf(one.exit)!;
+        return (
+          losing.includes(exit) ||
+          (exit.on === "release" && stepsOf(exit).length === 0)
+        );
+      }
+      return (
+        one.op === "add_exit" &&
+        (one.steps as unknown[]).length === 0 &&
+        losing.some(
+          (exit) =>
+            same(exit.keys ?? "", one.keys ?? "") &&
+            (one.on === exit.on || one.on === "release"),
+        )
+      );
+    })
+  );
+};
+
+/** Whether `edit` leaves a state it may not without a way to rest: one it
+ * brings may be gone on from where a key is still down. */
+const leavesNoWay = (
+  before: EditableExit[],
+  after: EditableExit[],
+  edit: WorkflowEdit,
+): boolean => {
+  // A test's workflow is made at once, whatever it lacks.
+  if (before.length === 0 || onlyTakesAway(before, edit)) return false;
+  const had = deadIn(before);
+  const known = new Set([0, ...before.flatMap(({ from, to }) => [from, to])]);
+  // What can't happen any more went along, which is told and not refused.
+  const ids = new Set(after.map(({ id }) => id));
+  if (before.some(({ id }) => !ids.has(id))) return false;
+  const places = placesOf(after);
+  const goesOn = (circle: number): boolean => {
+    const seen = new Set([circle]);
+    for (const at of seen) {
+      if (had.includes(at)) return true;
+      const out = after.filter(({ from }) => from === at);
+      if (
+        !known.has(at) &&
+        out.length === 0 &&
+        places.some((place) => place.circle === at && place.down.length > 0)
+      )
+        return true;
+      for (const { to } of out) if (to !== 0) seen.add(to);
+    }
+    return false;
+  };
+  return deadIn(after).some(
+    (circle) => !had.includes(circle) && (known.has(circle) || !goesOn(circle)),
+  );
+};
+
 /** `workflow` after `edit`, or the code it is refused with. */
 export const editedBy = (
   workflow: Pretended,
@@ -382,6 +482,13 @@ export const editedBy = (
         );
         return;
       }
+      case "set_pieces_of_end":
+        exits = exits.map((exit) =>
+          exit.id === one.exit
+            ? { ...exit, pieces: one.pieces as JsonValue }
+            : exit,
+        );
+        return;
       default:
         throw new Error(`The pretended program knows no ${one.op}`);
     }
@@ -405,6 +512,7 @@ export const editedBy = (
   }
   const wrong = recordingWrong(exits);
   if (wrong) return wrong;
+  if (leavesNoWay(workflow.exits, exits, edit)) return "breaks:no-way-to-rest";
   return {
     exits: editingOf({ exits, names }).exits,
     names: names.filter((name) =>

@@ -3459,8 +3459,9 @@
         "removeConfirm": "Aktion entfernen",
         "runsOnWithout": "Ohne diese Aktion läuft die Aufnahme weiter. Die Taste führt dann hierhin:",
         "noEndThen": "Danach beendet keine Taste die Aufnahme in {{circle}}. Das Diagramm warnt dort davor.",
-        "endsElsewhere": "Danach bist du in {{circle}}, nicht in {{start}}: Dort startet {{keys}} keine Aufnahme.",
-        "leadsNow": "Gespeichert. Die Taste führt jetzt zu {{circle}}."
+        "endsElsewhere": "Danach bist du in {{circle}}, nicht in {{start}}. In {{circle}} startet {{keys}} keine Aufnahme.",
+        "leadsNow": "Gespeichert. Die Taste führt jetzt zu {{circle}}.",
+        "leadsNowTo": "Sie führt jetzt zu {{circle}}."
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",
@@ -3654,10 +3655,12 @@
         "sharedRelease": "Das Loslassen ist derselbe Kasten für {{ways}}. Was du darin änderst, gilt auch dort.",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
-          "isUp": "Die Taste ist hier oben. Sie muss zuerst gedrückt werden.",
+          "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
-          "notTapped": "Nur wo das Loslassen direkt auf dieses eine Drücken folgt und nichts anderes dazwischenliegt."
-        }
+          "notTapped": "Antippen heißt drücken und gleich wieder loslassen. Hier kann dazwischen noch etwas anderes geschehen, oder das Loslassen hat noch keinen Kasten."
+        },
+        "recordsThere": "In {{circle}} läuft eine Aufnahme, nach diesen Aktionen aber keine. Deshalb führt die Taste nicht dorthin.",
+        "recordsNoneThere": "In {{circle}} läuft keine Aufnahme, nach diesen Aktionen aber schon. Deshalb führt die Taste nicht dorthin."
       }
     }
   },

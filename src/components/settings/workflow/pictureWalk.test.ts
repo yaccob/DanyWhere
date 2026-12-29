@@ -389,7 +389,7 @@ const inGerman = await drawView(
     ]).map((text) => text.replace(/\d (von \d)/, "n $1")),
     [
       "Control+Leertaste festhalten: nichts. Führt zu Zustand 2. Kasten n von 3 in Zustand 1.",
-      `Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe, solange die Taste unten ist: Zustand ${boxNamed(inGerman, 3, "⌃ Leertaste drücken").to}. Kasten n von 2 in Zustand 3.`,
+      `Control+Leertaste drücken: Textaufnahme abschließen, nachbearbeiten (mit früheren Diktaten), einfügen, Leerzeichen. Führt zurück in die Ruhe (solange die Taste unten ist: Zustand ${boxNamed(inGerman, 3, "⌃ Leertaste drücken").to}). Kasten n von 2 in Zustand 3.`,
       "Tab drücken: Textaufnahme abschließen, Anweisungsaufnahme starten. Führt zu Zustand 4. Kasten n von 3 in Zustand 1.",
     ],
   );
@@ -426,7 +426,7 @@ for (const [view, os] of [
       next[0].key === box.key;
     const end = passes ? next[0].to : box.to;
     const leads = end === null ? "Leads back to rest" : `Leads to state ${end}`;
-    const between = passes ? `, while the key is down: state ${box.to}` : "";
+    const between = passes ? ` (while the key is down: state ${box.to})` : "";
     assert.ok(text.includes(` ${leads}${between}. Box `), text);
     assert.equal(text.includes("(doesn't work here)"), box.muted);
     if (os === "macos") continue;

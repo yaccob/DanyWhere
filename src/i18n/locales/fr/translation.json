@@ -3459,8 +3459,9 @@
         "removeConfirm": "Supprimer l'action",
         "runsOnWithout": "Sans cette action, l'enregistrement continue. La touche mène alors ici :",
         "noEndThen": "Ensuite, aucune touche ne termine l'enregistrement dans {{circle}}. Le schéma le signale à cet endroit.",
-        "endsElsewhere": "Ensuite, vous êtes dans {{circle}}, et non dans {{start}} : {{keys}} n'y lance aucun enregistrement.",
-        "leadsNow": "Enregistré. La touche mène maintenant à {{circle}}."
+        "endsElsewhere": "Ensuite, vous êtes dans {{circle}}, et non dans {{start}}. Dans {{circle}}, {{keys}} ne lance aucun enregistrement.",
+        "leadsNow": "Enregistré. La touche mène maintenant à {{circle}}.",
+        "leadsNowTo": "Elle mène maintenant à {{circle}}."
       },
       "templates": {
         "heading": "Partir d'un modèle",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
           "holdOver": "Le temps de maintien est déjà écoulé ici.",
-          "notTapped": "Seulement là où le relâchement suit directement cet unique appui, sans rien d'autre entre les deux."
-        }
+          "notTapped": "Un appui bref, c'est appuyer sur la touche et la relâcher aussitôt. Ici, autre chose peut se passer entre les deux, ou le relâchement n'a pas encore de boîte."
+        },
+        "recordsThere": "Un enregistrement est en cours dans {{circle}}, mais pas après ces actions. La touche n'y mène donc pas.",
+        "recordsNoneThere": "Rien n'est enregistré dans {{circle}}, mais un enregistrement est en cours après ces actions. La touche n'y mène donc pas."
       }
     }
   },

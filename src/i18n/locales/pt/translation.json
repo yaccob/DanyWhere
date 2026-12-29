@@ -3459,8 +3459,9 @@
         "removeConfirm": "Remover ação",
         "runsOnWithout": "Sem esta ação a gravação continua. A tecla leva então aqui:",
         "noEndThen": "Depois nenhuma tecla termina a gravação em {{circle}}. O diagrama avisa disso ali.",
-        "endsElsewhere": "Depois você está em {{circle}}, não em {{start}}: lá {{keys}} não inicia nenhuma gravação.",
-        "leadsNow": "Salvo. A tecla agora leva a {{circle}}."
+        "endsElsewhere": "Depois você está em {{circle}}, não em {{start}}. Em {{circle}}, {{keys}} não inicia nenhuma gravação.",
+        "leadsNow": "Salvo. A tecla agora leva a {{circle}}.",
+        "leadsNowTo": "Agora leva a {{circle}}."
       },
       "templates": {
         "heading": "Começar com um modelo",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} já está pressionada aqui.",
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
           "holdOver": "Aqui o tempo de segurar já passou.",
-          "notTapped": "Só onde soltar vem logo depois desse único toque, sem nada no meio."
-        }
+          "notTapped": "Tocar é pressionar a tecla e soltá-la logo. Aqui algo mais pode acontecer no meio, ou soltar ainda não tem caixa."
+        },
+        "recordsThere": "Há uma gravação em andamento em {{circle}}, mas não depois destas ações. Por isso a tecla não leva para lá.",
+        "recordsNoneThere": "Nada é gravado em {{circle}}, mas depois destas ações há uma gravação. Por isso a tecla não leva para lá."
       }
     }
   },

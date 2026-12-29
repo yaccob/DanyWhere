@@ -21,6 +21,7 @@ import {
   actionsOfSteps,
   inOneLine,
   type Phase,
+  type T,
   type ValueWords,
 } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -52,6 +53,21 @@ export interface ActionsAround {
   /** Whether earlier dictations go along where a step doesn't say. */
   earlier: boolean;
 }
+
+/** The actions `steps` stand for, by the names the picture has for them, each
+ * once. */
+export const actionNames = (
+  steps: readonly Step[],
+  phase: Phase,
+  { prompts, os, valueWords }: ActionsAround,
+  t: T,
+): string[] => [
+  ...new Set(
+    actionsOfSteps(steps.map(asDrawn), phase, { prompts }, os, t, valueWords)
+      .filter((action) => action !== null)
+      .map(({ does }) => does),
+  ),
+];
 
 export const ActionRows: React.FC<
   ActionsAround & {

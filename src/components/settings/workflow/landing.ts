@@ -13,6 +13,7 @@ import type {
   DrawnBox,
   Moves,
 } from "@/lib/workflowDiagram/draw";
+import type { EditableExit } from "@/bindings";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { mainKeyOf } from "@/lib/keyPress";
 import { drawnName } from "./circleNames";
@@ -42,6 +43,35 @@ export const releaseOf = <W extends Way>(
     const other = keysOf(one);
     return other !== null && mainKeyOf(other) === main;
   });
+};
+
+const sameKey = (a: EditableExit, b: EditableExit) =>
+  a.keys !== null && b.keys !== null && mainKeyOf(a.keys) === mainKeyOf(b.keys);
+
+/** The exits of the key of `of` on its one way down and up again, for those
+ * that change them: the presses, what waits for the hold time after them, the
+ * releases, and of those the ones after the hold time. Of a tap these are its
+ * two halves (`oneTapOf`). */
+export const wayOfKey = (exits: readonly EditableExit[], of: EditableExit) => {
+  const on = (event: string, is: (exit: EditableExit) => boolean) =>
+    exits.filter((exit) => exit.on === event && sameKey(exit, of) && is(exit));
+  const heldInto = on("time", ({ to }) => to === of.from);
+  const down =
+    of.on === "press"
+      ? of.to
+      : of.on === "release" && heldInto.length > 0
+        ? heldInto[0].from
+        : of.from;
+  const time = on("time", ({ from }) => from === down);
+  const afterHold = on("release", ({ from }) =>
+    time.some(({ to }) => to === from),
+  );
+  return {
+    press: on("press", ({ to }) => to === down),
+    time,
+    release: [...on("release", ({ from }) => from === down), ...afterHold],
+    afterHold,
+  };
 };
 
 /** The numbers of the picture's circles; null for rest. */

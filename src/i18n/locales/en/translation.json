@@ -3459,8 +3459,9 @@
         "removeConfirm": "Remove Action",
         "runsOnWithout": "Without this action the recording runs on. The key then leads here:",
         "noEndThen": "No key ends the recording in {{circle}} then. The diagram warns of it there.",
-        "endsElsewhere": "After that you are in {{circle}}, not in {{start}}: there {{keys}} starts no recording.",
-        "leadsNow": "Saved. The key leads to {{circle}} now."
+        "endsElsewhere": "After that you are in {{circle}}, not in {{start}}. In {{circle}} {{keys}} starts no recording.",
+        "leadsNow": "Saved. The key leads to {{circle}} now.",
+        "leadsNowTo": "It leads to {{circle}} now."
       },
       "templates": {
         "heading": "Start From a Template",
@@ -3654,10 +3655,12 @@
         "sharedRelease": "Letting go is the same box for {{ways}}. What you change in it applies there too.",
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
-          "isUp": "The key is up here. It has to be pressed first.",
+          "isUp": "The key isn't pressed here. It has to be pressed first.",
           "holdOver": "The hold time is already over here.",
-          "notTapped": "Only where letting go follows that one press directly, with nothing else in between."
-        }
+          "notTapped": "Tapping means pressing the key and letting go at once. Here something else can happen in between, or letting go has no box yet."
+        },
+        "recordsThere": "A recording runs in {{circle}}, but not after these actions. So the key doesn't lead there.",
+        "recordsNoneThere": "Nothing is recorded in {{circle}}, but after these actions a recording runs. So the key doesn't lead there."
       }
     }
   },

@@ -14,8 +14,8 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
-import { mainKeyOf } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
+import { wayOfKey } from "./landing";
 import { endsOf, phaseOfCircle, type CirclePhase } from "./circleFacts";
 import {
   added,
@@ -547,37 +547,6 @@ export type AtMoment = { on: Moment } & (
   | { cannot: Cannot }
 );
 
-const sameKey = (a: EditableExit, b: EditableExit) =>
-  a.keys !== null && b.keys !== null && mainKeyOf(a.keys) === mainKeyOf(b.keys);
-
-/** The boxes of the key of `exit` on its one way down and up again: the
- * presses, what waits for the hold time after them, the releases, and of
- * those the ones after the hold time. */
-const wayOfKey = (
-  { exits }: Pick<WorkflowEditing, "exits">,
-  of: EditableExit,
-) => {
-  const on = (event: Moment, is: (exit: EditableExit) => boolean) =>
-    exits.filter((exit) => exit.on === event && sameKey(exit, of) && is(exit));
-  const heldInto = on("time", ({ to }) => to === of.from);
-  const down =
-    of.on === "press"
-      ? of.to
-      : of.on === "release" && heldInto.length > 0
-        ? heldInto[0].from
-        : of.from;
-  const time = on("time", ({ from }) => from === down);
-  const afterHold = on("release", ({ from }) =>
-    time.some(({ to }) => to === from),
-  );
-  return {
-    press: on("press", ({ to }) => to === down),
-    time,
-    release: [...on("release", ({ from }) => from === down), ...afterHold],
-    afterHold,
-  };
-};
-
 /** `exits` with the steps of `steps` in the place of theirs. */
 const withSteps = (
   exits: readonly EditableExit[],
@@ -613,7 +582,7 @@ export const momentsOf = (
   box: readonly EditableExit[],
   step: Step,
 ): AtMoment[] => {
-  const ways = box.map((exit) => wayOfKey(editing, exit));
+  const ways = box.map((exit) => wayOfKey(editing.exits, exit));
   const all = (of: (way: (typeof ways)[number]) => EditableExit[]) => [
     ...new Set(ways.flatMap(of)),
   ];
@@ -693,7 +662,7 @@ export const allAtOther = (
   editing: Pick<WorkflowEditing, "exits">,
   half: EditableExit,
 ): AllMoved => {
-  const way = wayOfKey(editing, half);
+  const way = wayOfKey(editing.exits, half);
   const [left, at] =
     half.on === "press" ? [way.press, way.release] : [way.release, way.press];
   const steps = stepsOf(half);
