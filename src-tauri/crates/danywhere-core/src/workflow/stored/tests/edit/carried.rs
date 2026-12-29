@@ -217,6 +217,43 @@ fn a_stored_end_whose_steps_the_app_doesnt_carry_out_doesnt_run() {
     assert_eq!(what_runs(&settings, WORK).1, Source::Lists);
 }
 
+/// Each reason a delivery isn't run has a code of its own, which the page says
+/// in a sentence of its own (user, 2026-12-29, who read a wrong one).
+#[test]
+fn a_delivery_the_app_doesnt_run_says_which_of_the_reasons_it_is() {
+    let settings = three_profiles();
+    let exit = end_exit_with(&settings, WORK, Action::Insert, true).unwrap();
+    let lists = from_lists(
+        &layer(&settings, WORK),
+        settings.hold_threshold_ms,
+        platform(),
+        settings.keyboard_implementation,
+    );
+    let enter = || Step::with_key(Action::SendKey, "Enter");
+    let insert = || Step::of(Action::Insert);
+    let clipboard = || Step::of(Action::Clipboard);
+    let unknown = Step::with_key(Action::SendKey, "Hyper+Q");
+    let cases = [
+        (vec![insert(), unknown], "key-not-pressed"),
+        (vec![clipboard(), enter()], "key-without-insert"),
+        (vec![enter()], "key-without-insert"),
+        (vec![insert(), clipboard()], "two-deliveries"),
+        (vec![insert(), insert()], "two-deliveries"),
+    ];
+    for (delivery, code) in cases {
+        let mut changed = crate::workflow::edit::with_origins(&lists.workflow, &lists);
+        let its = changed.exits.iter_mut().find(|other| other.id == exit.id);
+        let its = its.unwrap();
+        its.steps.retain(|step| !delivers(step));
+        its.steps.extend(delivery.iter().cloned());
+        assert_eq!(
+            crate::workflow::edit::carried_out(&changed, &lists, false),
+            Err(format!("{code}:{}", exit.id)),
+            "{delivery:?}"
+        );
+    }
+}
+
 // ---- the commands from outside: an end reads the exits of its entry in
 // ---- the phase it ends in, a secret recording's among a text recording's
 

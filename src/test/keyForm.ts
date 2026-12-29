@@ -2,7 +2,8 @@
 // what its actions say together, and one chosen in the place of all of them,
 // which is what a new key's form proposes and a person changes.
 import { screen, within } from "@testing-library/react";
-import { press } from "./render";
+import { mockCommand } from "./bindings-mock";
+import { press, settle } from "./render";
 
 /** The two names of the list where a key leads: a tap's, and any other's. */
 export const LEADS = /^(Leads to|Then it leads to)$/;
@@ -22,6 +23,22 @@ export const actionsPart = (half?: "press" | "release"): HTMLElement => {
 };
 export const inActions = (half?: "press" | "release") =>
   within(actionsPart(half));
+
+/** Adds the action "press a key", from the list `adding`, and says which: none
+ * is proposed. */
+export const addSentKey = async (
+  half?: "press" | "release",
+  adding = inActions(half).getByRole("combobox", { name: ADD_ACTION }),
+) => {
+  mockCommand("appendKeyOptions", async () => ["enter", "tab"]);
+  await press(adding);
+  await press(screen.getByRole("option", { name: "press a key" }));
+  await settle();
+  const row = screen.getByTestId("action-lacks").closest("li")!;
+  await press(within(row).getByRole("combobox"));
+  await press(screen.getAllByRole("option")[0]);
+  await settle();
+};
 
 /** The actions as one line. */
 export const doesNow = (half?: "press" | "release"): string =>

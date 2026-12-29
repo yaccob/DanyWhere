@@ -146,9 +146,9 @@ export const refusalSentence = (
     case "key-not-found":
     case "layer-not-found":
       return r("gone");
-    case "delivery-not-carried-out":
-      return r("deliveryNotCarriedOut", {
-        typeText: t("settings.workflow.box.actions.type_text"),
+    case "key-without-insert":
+      return r("keyWithoutInsert", {
+        insert: t("settings.workflow.box.actions.insert"),
       });
     case "post-process-never":
       return r(inDefaults ? "postProcessNeverInDefaults" : "postProcessNever");

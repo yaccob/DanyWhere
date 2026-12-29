@@ -374,15 +374,13 @@ fn a_change_takes_along_what_can_t_happen_any_more() {
 /// before. A box only led elsewhere may leave a state without one, as a box
 /// taken away may, and Undo brings it back.
 #[test]
-fn what_is_added_leads_back_to_rest_and_what_is_led_elsewhere_may_not() {
+fn what_is_added_or_led_elsewhere_may_have_no_way_back_to_rest() {
     each(|mut page| {
         let on = |on: &str, from: Value, keys: &str, to: Value| {
             json!({ "op": "add_exit", "from": from, "on": on, "keys": keys,
                     "to": to, "steps": [], "like": null })
         };
         let adds = |from: Value, keys: &str, to: Value| on("press", from, keys, to);
-        let refused = Err("breaks:no-way-to-rest".to_string());
-        let code = |done: Result<WorkflowEdited, String>| done.map(|_| ());
         let alone = adds(json!({ "circle": 0 }), "ctrl+f6", json!({ "new": 0 }));
         let begun = page.made(alone);
         let state = page.press(0, "ctrl+f6").to;
@@ -396,7 +394,9 @@ fn what_is_added_leads_back_to_rest_and_what_is_led_elsewhere_may_not() {
             "ctrl+f6",
             json!({ "new": 0 }),
         );
-        assert_eq!(code(page.make(&let_go)), refused);
+        let more = page.made(let_go);
+        assert!(page.reads().runs);
+        page.made(more.undo.unwrap());
         // Held on, or with one of two keys let go of, a key is down still.
         for changes in [
             vec![on(

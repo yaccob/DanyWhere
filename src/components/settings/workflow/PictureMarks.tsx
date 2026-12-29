@@ -1,5 +1,6 @@
 import React from "react";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
+import { placesOf } from "./entryPlaces";
 import { atOf, type Chosen } from "./followPicture";
 import { warningPlaces } from "./withoutEnd";
 
@@ -98,13 +99,17 @@ export const PictureMarks: React.FC<Props> = React.memo(
     });
     const hit =
       "pointer-events-auto cursor-pointer fill-transparent stroke-transparent group-active:cursor-grabbing";
+    // One entry of the file may stand at several places.
+    const same =
+      chosen?.kind === "box" ? placesOf(drawn, chosen.k).map(({ k }) => k) : [];
     const all = [
       ...drawn.boxes.map((box) => ({
         round: false,
         at: box.at,
         mark: { "data-box": box.k },
         takes: takes === "all",
-        chosen: chosen?.kind === "box" && chosen.k === box.k,
+        chosen: same.includes(box.k),
+        clicked: chosen?.kind === "box" && chosen.k === box.k,
         id: box.k,
         key: `b${box.k}`,
       })),
@@ -114,6 +119,7 @@ export const PictureMarks: React.FC<Props> = React.memo(
         mark: { "data-state": state.id },
         takes: takes !== "none",
         chosen: chosen?.kind === "circle" && chosen.id === state.id,
+        clicked: true,
         id: state.id,
         key: `s${state.id}`,
       })),
@@ -185,14 +191,16 @@ export const PictureMarks: React.FC<Props> = React.memo(
             />
           )}
           {all.map(
-            ({ chosen: chosenIt, round, at, id, key }) =>
+            ({ chosen: chosenIt, clicked, round, at, id, key }) =>
               chosenIt && (
                 <Shape
                   key={key}
                   at={at}
                   round={round}
                   out={CHOSEN.out / scale}
-                  data-chosen=""
+                  {...(clicked
+                    ? { "data-chosen": "" }
+                    : { "data-same-entry": "" })}
                   data-of={id}
                   className="stroke-logo-primary"
                   {...line(CHOSEN.width)}

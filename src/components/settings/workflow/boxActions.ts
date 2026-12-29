@@ -118,8 +118,8 @@ export const phaseThrough = (
 /** What a key does that only leads to another state. */
 export const SWITCH = "switch";
 
-/** What a key can do: its steps, and the exit of the workflow it does as,
- * whose entry of the lists it then stands for. */
+/** What a key can do: its steps, and the exit of the workflow whose entry of
+ * the lists it then stands for, only where it needs one (`like`). */
 export interface Effect {
   /** Its name in a list: what it does, so that nothing stands there twice. */
   id: string;
@@ -198,14 +198,27 @@ export const once = (effects: Effect[]): Effect[] =>
     ({ id }, at) => effects.findIndex((one) => one.id === id) === at,
   );
 
-/** What `exit` does, to do as it does. */
-export const like = (editing: WorkflowEditing, exit: EditableExit): Effect =>
-  effect(
-    stepsOf(exit),
-    editing.defaults.earlier_dictations,
-    exit.id,
-    exit.pieces,
-  );
+/** Whether only an exit that stands for an entry of the lists can do `steps`:
+ * a spoken instruction begun in a recording is cut from it as an instruction
+ * key's (`own_end.rs`), and a command from outside has no end of its own. */
+const needsEntry = (steps: readonly Step[], byCommand: boolean): boolean =>
+  steps.some((step) => step.do === "stop_recording") &&
+  (byCommand || steps.some((step) => step.do === "start_instruction"));
+
+/** What `exit` does, to do the same: its actions, and nothing that ties the two,
+ * so that each changes alone from then on; its entry only where they can't be
+ * without one (`needsEntry`). */
+export const like = (
+  editing: WorkflowEditing,
+  exit: EditableExit,
+  byCommand = false,
+): Effect => {
+  const steps = stepsOf(exit);
+  const { earlier_dictations: earlier } = editing.defaults;
+  return needsEntry(steps, byCommand)
+    ? effect(steps, earlier, exit.id, exit.pieces)
+    : effect(steps, earlier);
+};
 
 const ownEffects = (
   editing: WorkflowEditing,
@@ -215,9 +228,8 @@ const ownEffects = (
     effect(steps, editing.defaults.earlier_dictations),
   );
 
-/** How a recording in `phase` can end: the ordinary ends, each an end of its
- * own, so that changing another one later changes nothing here; then what
- * else the ends of the workflow do, each as that end. */
+/** How a recording in `phase` can end: the ordinary ends, then what else the
+ * ends of the workflow do; each is an end of its own (`like`). */
 export const endingsOf = (
   editing: WorkflowEditing,
   phase: CirclePhase,
@@ -269,7 +281,7 @@ export const effectsOfCommand = (
 ): Effect[] =>
   once([
     ...endsOf(editing, phaseOfCircle(editing, from[0] ?? 0)).map((exit) =>
-      like(editing, exit),
+      like(editing, exit, true),
     ),
     ...effectsOf(editing, from),
   ]).filter(
