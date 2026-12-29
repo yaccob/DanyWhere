@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-use super::model::{Action, Exit, On, Step};
+use super::model::{Action, Exit, On, Step, REST};
 
 /// Of a key: up, down, or down for longer than the hold time.
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -245,6 +245,12 @@ struct DeferredIn {
     recording: Vec<Recording>,
 }
 
+/// The events a state only waits for: none of its keys down, it is over.
+#[derive(Deserialize)]
+struct Over {
+    exits: Vec<String>,
+}
+
 #[derive(Deserialize)]
 struct EffectRule {
     id: String,
@@ -340,6 +346,7 @@ pub(super) struct Rules {
     rest: Rest,
     keys: Vec<KeyRule>,
     deferred: Deferred,
+    over: Over,
 }
 
 /// The rules of `workflow-rules.json`, read once.
@@ -358,6 +365,32 @@ pub(super) fn event_id(on: &On) -> &str {
         On::Time => "hold",
         on => on.name(),
     }
+}
+
+/// Whether a run at `state` comes to one that doesn't only wait for keys that
+/// are up, by the exits it adds to `by`; `waits` gives the exits of one that
+/// does, and `seen` are those it came through.
+fn leads_out<'e>(
+    state: u32,
+    waits: &dyn Fn(u32) -> Option<Vec<&'e Exit>>,
+    seen: &mut Vec<u32>,
+    by: &mut Vec<&'e Exit>,
+) -> bool {
+    let Some(exits) = waits(state) else {
+        return true;
+    };
+    if seen.contains(&state) {
+        return false;
+    }
+    seen.push(state);
+    exits.into_iter().any(|exit| {
+        by.push(exit);
+        let out = leads_out(exit.to, waits, seen, by);
+        if !out {
+            by.pop();
+        }
+        out
+    })
 }
 
 impl Rules {
@@ -446,6 +479,31 @@ impl Rules {
         deferred.at_most_ms == 0
             && deferred.events.iter().any(|event| event == event_id(on))
             && deferred.within.recording.contains(&recording)
+    }
+
+    /// The exits a run takes by itself that comes to `state`, in their order:
+    /// those of the waits that are over there. `exits_of` gives the exits of a
+    /// state as the file has them, `is_down` says whether the key one waits for
+    /// is down. The one answer for the run and for the checks.
+    pub fn over<'e>(
+        &self,
+        state: u32,
+        exits_of: impl Fn(u32) -> Vec<&'e Exit>,
+        is_down: impl Fn(&Exit) -> bool,
+    ) -> Vec<&'e Exit> {
+        let waits = |state: u32| {
+            let exits = exits_of(state);
+            let is_over = |exit: &&Exit| {
+                let mut only = self.over.exits.iter();
+                let waits = only.any(|only| only == event_id(&exit.on));
+                waits && exit.steps.is_empty() && !is_down(exit)
+            };
+            let all = state != REST && !exits.is_empty() && exits.iter().all(is_over);
+            all.then_some(exits)
+        };
+        let mut by = Vec::new();
+        leads_out(state, &waits, &mut Vec::new(), &mut by);
+        by
     }
 
     /// Whether a workflow at rest can have a key that is `key`, while
