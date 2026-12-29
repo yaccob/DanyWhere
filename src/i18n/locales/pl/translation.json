@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "To pole tylko rozpoczyna nagrywanie. Co się z nim stanie, określają pola po nim.",
           "goesOnSpoken": "Tu nagrywanie trwa dalej z wypowiedzianą instrukcją. Co się stanie z tekstem, określa pole, które je kończy.",
-          "overHere": "Na tym polu nagrywanie się kończy. To, co dalej, należy do pola stanu, do którego ono prowadzi.",
+          "overHere": "Nagranie kończy się tutaj. Co ma być potem, ustawiasz w stanie, do którego prowadzi klawisz.",
           "dropped": "To pole odrzuca nagranie, więc nie ma tekstu.",
           "recordsAlready": "Tutaj już trwa nagrywanie.",
           "showsAlready": "Nagrywanie jest tu już widoczne.",
@@ -3463,7 +3463,7 @@
           "history": "Wpis w historii.",
           "insert": "Cały tekst do aplikacji na wierzchu.",
           "clipboard": "Cały tekst do schowka.",
-          "type_text": "Dołączony tekst.",
+          "type_text": "Dodaje stały tekst po dyktowaniu.",
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
           "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Naciśnięcie klawisza i puszczenie go od razu.",
           "press": "Samo naciśnięcie, gdy przytrzymanie i puszczenie klawisza mają robić co innego.",
-          "time": "Klawisz pozostaje wciśnięty, aż minie czas przytrzymania.",
+          "time": "Klawisz pozostaje wciśnięty, aż minie czas przytrzymania; wtedy dzieje się to, co tu wybierzesz.",
           "release": "Klawisz wraca do góry."
         },
         "whichKey": "Klawisz",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
+          "holdFromUp": "Klawisz nie jest tu jeszcze wciśnięty. Aby nagrywać podczas przytrzymywania, wybierz „{{tap}}”, rozpocznij nagranie w „{{press}}” i zakończ je w „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
           "notTapped": "Stuknięcie to naciśnięcie klawisza i natychmiastowe puszczenie. Tutaj pomiędzy może się wydarzyć coś jeszcze albo puszczenie nie ma jeszcze pola."
         },

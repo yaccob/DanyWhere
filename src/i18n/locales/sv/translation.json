@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Den här rutan startar bara inspelningen. Vad som händer med den bestämmer rutorna efter den.",
           "goesOnSpoken": "Här fortsätter inspelningen med din talade instruktion. Vad som händer med texten bestämmer rutan som avslutar den.",
-          "overHere": "Med den här rutan är inspelningen slut. Det som kommer sedan hör till en ruta i tillståndet den leder till.",
+          "overHere": "Inspelningen slutar här. Vad som ska komma sedan ställer du in i tillståndet som tangenten leder till.",
           "dropped": "Den här rutan kastar inspelningen, så det finns ingen text.",
           "recordsAlready": "Här pågår redan en inspelning.",
           "showsAlready": "Inspelningen syns redan här.",
@@ -3463,7 +3463,7 @@
           "history": "En post i historiken.",
           "insert": "Hela texten i appen längst fram.",
           "clipboard": "Hela texten till urklipp.",
-          "type_text": "En tillagd text.",
+          "type_text": "Lägger till en fast text efter dikteringen.",
           "send_key": "Ett tangenttryck till appen längst fram.",
           "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Tryck på tangenten och släpp den direkt.",
           "press": "Bara själva nedtryckningen, när olika saker ska hända när du håller ned tangenten och när du släpper den.",
-          "time": "Tangenten är nedtryckt tills hålltiden har gått.",
+          "time": "Tangenten är nere tills hålltiden har gått; sedan händer det du väljer här.",
           "release": "Tangenten går upp igen."
         },
         "whichKey": "Tangent",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
+          "holdFromUp": "Tangenten är inte nedtryckt här än. Vill du spela in medan du håller den, välj ”{{tap}}”, starta inspelningen under ”{{press}}” och avsluta den under ”{{release}}”.",
           "holdOver": "Hålltiden har redan gått ut här.",
           "notTapped": "Att trycka kort är att trycka ned tangenten och släppa den direkt. Här kan något annat hända däremellan, eller så har släppet ingen ruta ännu."
         },

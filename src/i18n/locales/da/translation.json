@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Denne boks starter kun optagelsen. Hvad der sker med den, bestemmer boksene efter den.",
           "goesOnSpoken": "Her fortsætter optagelsen med din talte instruktion. Hvad der sker med teksten, bestemmer boksen, der afslutter den.",
-          "overHere": "Med denne boks er optagelsen slut. Det næste hører til en boks i den tilstand, den fører til.",
+          "overHere": "Optagelsen slutter her. Hvad der skal ske bagefter, angiver du i den tilstand, tasten fører til.",
           "dropped": "Denne boks kasserer optagelsen, så der er ingen tekst.",
           "recordsAlready": "Her kører allerede en optagelse.",
           "showsAlready": "Optagelsen vises allerede her.",
@@ -3463,7 +3463,7 @@
           "history": "En post i historikken.",
           "insert": "Hele teksten i appen forrest.",
           "clipboard": "Hele teksten på udklipsholderen.",
-          "type_text": "En tilføjet tekst.",
+          "type_text": "Tilføjer en fast tekst efter diktatet.",
           "send_key": "Et tastetryk til appen forrest.",
           "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Tryk på tasten, og slip den med det samme.",
           "press": "Kun selve trykket, når der skal ske noget forskelligt, når du holder tasten, og når du slipper den.",
-          "time": "Tasten bliver nede, til holdetiden er gået.",
+          "time": "Tasten bliver nede, til holdetiden er gået; så sker det, du vælger her.",
           "release": "Tasten går op igen."
         },
         "whichKey": "Tast",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
+          "holdFromUp": "Tasten er ikke trykket ned her endnu. Vil du optage, mens du holder den, så vælg “{{tap}}”, start optagelsen under “{{press}}”, og afslut den under “{{release}}”.",
           "holdOver": "Holdetiden er allerede gået her.",
           "notTapped": "At trykke kort er at trykke tasten ned og slippe den med det samme. Her kan der ske noget andet imellem, eller det at slippe har ingen boks endnu."
         },

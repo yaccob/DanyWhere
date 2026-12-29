@@ -319,6 +319,13 @@ describe("the steps of a box", () => {
       within(field()).getByRole("combobox", { name: "Add an action" }),
     );
     await press(screen.getByRole("option", { name: "append a text" }));
+    // There once it is typed.
+    expect(edits.length).toBe(0);
+    const text = within(field()).getByRole("textbox", { name: "Text" });
+    await act(async () => {
+      fireEvent.change(text, { target: { value: "!" } });
+      text.blur();
+    });
     expect(stepsOf(edits[0])).toEqual([
       "stop_recording",
       "recognize",

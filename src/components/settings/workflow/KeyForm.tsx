@@ -74,7 +74,12 @@ export const KeyForm: React.FC<{
     value,
     label: t(`${P}.events.${value}`),
     description: cannot
-      ? t(`settings.workflow.form.cannot.${cannot}`, { keys: named(keys) })
+      ? t(`settings.workflow.form.cannot.${cannot}`, {
+          keys: named(keys),
+          tap: t(`${P}.events.tap`),
+          press: halfTitle("press", t),
+          release: halfTitle("release", t),
+        })
       : t(`${P}.eventIs.${value}`),
     disabled: cannot !== null,
   }));

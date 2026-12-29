@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Dieser Kasten startet die Aufnahme erst. Was aus ihr wird, bestimmen die Kästen danach.",
           "goesOnSpoken": "Hier geht die Aufnahme mit deiner gesprochenen Anweisung weiter. Was aus dem Text wird, bestimmt der Kasten, der sie beendet.",
-          "overHere": "Mit diesem Kasten ist die Aufnahme zu Ende. Was danach kommt, gehört an einen Kasten des Zustands, zu dem er führt.",
+          "overHere": "Hier endet die Aufnahme. Was danach kommen soll, legst du in dem Zustand an, zu dem die Taste führt.",
           "dropped": "Dieser Kasten verwirft die Aufnahme, es gibt also keinen Text.",
           "recordsAlready": "Hier läuft schon eine Aufnahme.",
           "showsAlready": "Die Aufnahme ist hier schon zu sehen.",
@@ -3463,7 +3463,7 @@
           "history": "Ein Eintrag im Verlauf.",
           "insert": "Der ganze Text in die App vorne.",
           "clipboard": "Der ganze Text in die Zwischenablage.",
-          "type_text": "Ein angehängter Text.",
+          "type_text": "Fügt nach dem Diktat einen festen Text an.",
           "send_key": "Ein Tastendruck an die App vorne.",
           "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Drücken und gleich wieder loslassen.",
           "press": "Nur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-          "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist.",
+          "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist; dann geschieht, was du hier wählst.",
           "release": "Die Taste geht wieder nach oben."
         },
         "whichKey": "Taste",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
+          "holdFromUp": "Die Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „{{tap}}“, starte die Aufnahme unter „{{press}}“ und schließ sie unter „{{release}}“ ab.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
           "notTapped": "Antippen heißt drücken und gleich wieder loslassen. Hier kann dazwischen noch etwas anderes geschehen, oder das Loslassen hat noch keinen Kasten."
         },

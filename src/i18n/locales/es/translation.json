@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Este recuadro solo inicia la grabación. Qué pasa con ella lo deciden los recuadros siguientes.",
           "goesOnSpoken": "Aquí la grabación sigue con tu instrucción hablada. Qué pasa con el texto lo decide el recuadro que la termina.",
-          "overHere": "La grabación termina con este recuadro. Lo que sigue va en un recuadro del estado al que lleva.",
+          "overHere": "La grabación termina aquí. Lo que venga después lo configuras en el estado al que lleva la tecla.",
           "dropped": "Este recuadro descarta la grabación, así que no hay texto.",
           "recordsAlready": "Aquí ya hay una grabación en marcha.",
           "showsAlready": "La grabación ya se ve aquí.",
@@ -3463,7 +3463,7 @@
           "history": "Una entrada en el historial.",
           "insert": "Todo el texto en la aplicación de delante.",
           "clipboard": "Todo el texto al portapapeles.",
-          "type_text": "Un texto añadido.",
+          "type_text": "Añade un texto fijo después del dictado.",
           "send_key": "Una pulsación de tecla a la aplicación de delante.",
           "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Pulsar la tecla y soltarla enseguida.",
           "press": "Solo el momento de pulsar, cuando mantener la tecla pulsada y soltarla deben hacer cosas distintas.",
-          "time": "La tecla sigue pulsada hasta que se cumple el tiempo de pulsación.",
+          "time": "La tecla sigue pulsada hasta que acaba el tiempo de pulsación; entonces ocurre lo que elijas aquí.",
           "release": "La tecla vuelve a subir."
         },
         "whichKey": "Tecla",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",
+          "holdFromUp": "La tecla todavía no está pulsada aquí. Para grabar mientras la mantienes pulsada, elige «{{tap}}», inicia la grabación en «{{press}}» y termínala en «{{release}}».",
           "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
           "notTapped": "Tocar es pulsar la tecla y soltarla enseguida. Aquí puede ocurrir algo más en medio, o soltar aún no tiene recuadro."
         },

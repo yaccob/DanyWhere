@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Ta okvir snemanje šele začne. Kaj bo z njim, določijo okviri za njim.",
           "goesOnSpoken": "Tu se snemanje nadaljuje z izgovorjenim navodilom. Kaj bo z besedilom, določi okvir, ki ga konča.",
-          "overHere": "S tem okvirom je snemanja konec. Kar sledi, spada v okvir stanja, v katero vodi.",
+          "overHere": "Snemanje se tu konča. Kaj naj sledi, nastaviš v stanju, v katero vodi tipka.",
           "dropped": "Ta okvir zavrže snemanje, zato ni besedila.",
           "recordsAlready": "Tu snemanje že teče.",
           "showsAlready": "Snemanje je tu že vidno.",
@@ -3463,7 +3463,7 @@
           "history": "Vnos v zgodovini.",
           "insert": "Vse besedilo v aplikacijo v ospredju.",
           "clipboard": "Vse besedilo v odložišče.",
-          "type_text": "Dodano besedilo.",
+          "type_text": "Za narekom doda stalno besedilo.",
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
           "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Tipko pritisneš in takoj spustiš.",
           "press": "Samo pritisk, kadar naj se ob držanju in ob spustitvi tipke zgodi vsakič kaj drugega.",
-          "time": "Tipka ostane pritisnjena, dokler ne mine čas držanja.",
+          "time": "Tipka ostane spodaj, dokler ne poteče čas držanja; nato se zgodi, kar izbereš tukaj.",
           "release": "Tipka se spet dvigne."
         },
         "whichKey": "Tipka",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
+          "holdFromUp": "Tipka tu še ni pritisnjena. Če želiš snemati med držanjem, izberi „{{tap}}“, začni snemanje pod „{{press}}“ in ga končaj pod „{{release}}“.",
           "holdOver": "Čas držanja je tukaj že potekel.",
           "notTapped": "Kratek pritisk pomeni, da tipko pritisneš in jo takoj spustiš. Tukaj se lahko vmes zgodi še kaj drugega ali pa spustitev še nima okvira."
         },

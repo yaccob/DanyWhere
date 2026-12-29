@@ -142,7 +142,12 @@ export const downAfter = (
 
 /** Why something can't happen to a key in a state, as
  * `settings.workflow.form.cannot` says it. */
-export type EventCannot = "alreadyDown" | "isUp" | "holdOver" | "notTapped";
+export type EventCannot =
+  | "alreadyDown"
+  | "isUp"
+  | "holdFromUp"
+  | "holdOver"
+  | "notTapped";
 
 /** One thing that can happen to a key, or why it can't. */
 export interface EventHere {
@@ -171,7 +176,7 @@ export const eventsForNew = (
       ? null
       : down.length
         ? "holdOver"
-        : "isUp",
+        : "holdFromUp",
     release: down.length ? null : "isUp",
   });
 };
@@ -193,7 +198,11 @@ export const eventsForBox = (
         ? null
         : "alreadyDown",
     time:
-      of.on === "time" || (key && !key.held) ? null : key ? "holdOver" : "isUp",
+      of.on === "time" || (key && !key.held)
+        ? null
+        : key
+          ? "holdOver"
+          : "holdFromUp",
     release: of.on === "release" || tapped || key ? null : "isUp",
   });
 };

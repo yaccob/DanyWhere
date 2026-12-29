@@ -430,7 +430,11 @@ describe("what can happen to a key", () => {
       expect(all).toEqual([
         ["tap", true, down],
         ["press down", true, down],
-        ["hold", false, "The key stays down until the hold time is over."],
+        [
+          "hold",
+          false,
+          "The key stays down until the hold time is over; then what you choose here happens.",
+        ],
         ["let go", false, "The key goes up again."],
       ]);
       await press(list(EVENT));
@@ -486,7 +490,7 @@ describe("what can happen to a key", () => {
       fireEvent.pointerUp(first, at);
     });
     await settle();
-    expect(title()).toMatch(/in rest \(0\)$/);
+    expect(title()).toMatch(/in rest \(0\)( – as the key is pressed)?$/);
     await act(async () => {
       fireEvent.keyDown(picture(), { key: "Escape" });
     });
@@ -1155,7 +1159,7 @@ test("in German, with the user's keys", async () => {
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
     "antippenDrücken und gleich wieder loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-    "festhaltenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
+    "festhaltenDie Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „antippen“, starte die Aufnahme unter „Beim Drücken“ und schließ sie unter „Beim Loslassen“ ab.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);
@@ -1178,7 +1182,7 @@ test("a state that takes a key for held is named, with the one that doesn't a pr
   await key("Space");
   await choose(DOES, "start text recording");
   const held = await optionsOf(TARGET);
-  await choose(TARGET, held[0]!);
+  await choose(TARGET, held.find((one) => one!.startsWith("state "))!);
   const says = within(form().getByTestId("workflow-needs-held"));
   expect(says.getByText(/expects F9 to be held down/)).toBeTruthy();
   expect(addButton().disabled).toBe(true);

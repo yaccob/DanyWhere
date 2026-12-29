@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Aquest requadre només comença la gravació. Què se'n fa ho decideixen els requadres següents.",
           "goesOnSpoken": "Aquí la gravació continua amb la instrucció parlada. Què se'n fa del text ho decideix el requadre que l'acaba.",
-          "overHere": "La gravació s'acaba amb aquest requadre. El que ve després va en un requadre de l'estat on porta.",
+          "overHere": "L'enregistrament acaba aquí. El que ve després es configura a l'estat on porta la tecla.",
           "dropped": "Aquest requadre descarta la gravació, de manera que no hi ha text.",
           "recordsAlready": "Aquí ja hi ha una gravació en marxa.",
           "showsAlready": "La gravació ja es veu aquí.",
@@ -3463,7 +3463,7 @@
           "history": "Una entrada a l'historial.",
           "insert": "Tot el text a l'aplicació de davant.",
           "clipboard": "Tot el text al porta-retalls.",
-          "type_text": "Un text afegit.",
+          "type_text": "Afegeix un text fix després del dictat.",
           "send_key": "Una pulsació de tecla a l'aplicació de davant.",
           "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Prémer la tecla i deixar-la anar de seguida.",
           "press": "Només el moment de prémer, quan mantenir la tecla premuda i deixar-la anar han de fer coses diferents.",
-          "time": "La tecla queda premuda fins que s'acaba el temps de manteniment.",
+          "time": "La tecla es queda premuda fins que s'acaba el temps de manteniment; llavors passa el que trieu aquí.",
           "release": "La tecla torna a pujar."
         },
         "whichKey": "Tecla",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} aquí ja està premuda.",
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
+          "holdFromUp": "La tecla encara no està premuda aquí. Per gravar mentre la manteniu premuda, trieu «{{tap}}», comenceu la gravació a «{{press}}» i acabeu-la a «{{release}}».",
           "holdOver": "Aquí el temps de manteniment ja ha passat.",
           "notTapped": "Tocar vol dir prémer la tecla i deixar-la anar de seguida. Aquí hi pot passar una altra cosa entremig, o deixar anar encara no té requadre."
         },

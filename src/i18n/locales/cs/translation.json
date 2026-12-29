@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Toto pole nahrávání teprve spouští. Co se s ním stane, určují pole za ním.",
           "goesOnSpoken": "Nahrávání tu pokračuje mluveným pokynem. Co se stane s textem, určuje pole, které ho ukončí.",
-          "overHere": "Tímto polem nahrávání končí. Co následuje, patří k poli stavu, do kterého vede.",
+          "overHere": "Nahrávání tu končí. Co má přijít potom, nastavíš ve stavu, do kterého klávesa vede.",
           "dropped": "Toto pole nahrávání zahazuje, takže žádný text není.",
           "recordsAlready": "Tady už nahrávání běží.",
           "showsAlready": "Nahrávání je tu už vidět.",
@@ -3463,7 +3463,7 @@
           "history": "Záznam v historii.",
           "insert": "Celý text do aplikace v popředí.",
           "clipboard": "Celý text do schránky.",
-          "type_text": "Připojený text.",
+          "type_text": "Přidá za diktát pevný text.",
           "send_key": "Stisk klávesy do aplikace v popředí.",
           "check_names": "Když se slovo podobá položce seznamů slov, celý text jde do jazykového modelu, který rozhodne, zda byla položka myšlena."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Stisknout klávesu a hned ji zase pustit.",
           "press": "Jen stisknutí, když se při podržení a při puštění má stát pokaždé něco jiného.",
-          "time": "Klávesa zůstane dole, dokud neuplyne doba držení.",
+          "time": "Klávesa zůstane dole, dokud neuplyne doba podržení; pak se stane to, co tu vybereš.",
           "release": "Klávesa jde zase nahoru."
         },
         "whichKey": "Klávesa",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
+          "holdFromUp": "Klávesa tu ještě není stisknutá. Chceš-li nahrávat při držení, vyber „{{tap}}“, spusť nahrávání pod „{{press}}“ a ukonči ho pod „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
           "notTapped": "Klepnutí znamená klávesu stisknout a hned pustit. Tady se mezi tím může stát ještě něco jiného, nebo puštění zatím nemá pole."
         },

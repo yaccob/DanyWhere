@@ -384,7 +384,7 @@ test("a second action at the same box: beside an end the text goes on, beside a 
     insert: "Already in this box.",
     "to the clipboard": "Doesn't go with “insert”. Remove that first.",
     "start text recording":
-      "The recording is over with this box. What comes next belongs to a box of the state it leads to.",
+      "The recording ends here. What comes after it you set up in the state this key leads to.",
   });
   await act1("press a key");
   expect(does(3, "press", "f9")).toEqual([5, `${INSERTS} send_key`]);

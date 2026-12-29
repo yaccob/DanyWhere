@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Cette boîte ne fait que lancer l'enregistrement. Ce qu'il devient dépend des boîtes suivantes.",
           "goesOnSpoken": "Ici, l'enregistrement continue avec votre instruction parlée. Ce que devient le texte dépend de la boîte qui le termine.",
-          "overHere": "L'enregistrement se termine avec cette boîte. La suite va dans une boîte de l'état auquel elle mène.",
+          "overHere": "L'enregistrement se termine ici. Ce qui doit suivre se règle dans l'état auquel mène cette touche.",
           "dropped": "Cette boîte écarte l'enregistrement, il n'y a donc pas de texte.",
           "recordsAlready": "Un enregistrement est déjà en cours ici.",
           "showsAlready": "L'enregistrement est déjà visible ici.",
@@ -3463,7 +3463,7 @@
           "history": "Une entrée dans l'historique.",
           "insert": "Tout le texte dans l'application au premier plan.",
           "clipboard": "Tout le texte dans le presse-papiers.",
-          "type_text": "Un texte ajouté.",
+          "type_text": "Un texte fixe, ajouté après la dictée.",
           "send_key": "Un appui de touche vers l'application au premier plan.",
           "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Appuyer sur la touche et la relâcher aussitôt.",
           "press": "Seulement l'appui, quand maintenir la touche et la relâcher doivent faire des choses différentes.",
-          "time": "La touche reste enfoncée jusqu'à la fin de la durée de maintien.",
+          "time": "La touche reste enfoncée jusqu'à la fin de la durée de maintien ; ensuite se produit ce que vous choisissez ici.",
           "release": "La touche remonte."
         },
         "whichKey": "Touche",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
+          "holdFromUp": "La touche n'est pas encore enfoncée ici. Pour enregistrer pendant que vous la maintenez, choisissez « {{tap}} », lancez l'enregistrement sous « {{press}} » et terminez-le sous « {{release}} ».",
           "holdOver": "Le temps de maintien est déjà écoulé ici.",
           "notTapped": "Un appui bref, c'est appuyer sur la touche et la relâcher aussitôt. Ici, autre chose peut se passer entre les deux, ou le relâchement n'a pas encore de boîte."
         },

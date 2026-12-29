@@ -431,9 +431,10 @@ export const filled = (
   // Also the recording of a key held to talk, begun and ended by itself.
   const ended = (runs !== "idle" || between !== "idle") && phase === "idle";
   /** Whether it is rest that is asked for: not as a key held here is let go
-   * of, one goes on from there; nor for a recording that runs from now on,
-   * which ends where its key was pressed. */
-  const rests = toRest && on !== "release" && phase === "idle";
+   * of, one goes on from there; nor for a recording that runs from now on
+   * or while the key is held, which ends where its key was pressed. */
+  const talks = runs === "idle" && between !== "idle";
+  const rests = toRest && on !== "release" && phase === "idle" && !talks;
   /** Where it goes on: at rest, where that is asked for; with what followed
    * the box so far, whatever it leads to by now, so that nothing goes; else
    * where its key was pressed. */
