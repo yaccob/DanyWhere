@@ -976,6 +976,8 @@ mod sha;
 #[path = "workflow_taken_down_tests.rs"]
 mod workflow_taken_down;
 
+#[path = "workflow_keys_down_tests.rs"]
+mod workflow_keys_down;
 #[path = "workflow_states_tests.rs"]
 mod workflow_states;
 #[path = "workflow_waiting_tests.rs"]

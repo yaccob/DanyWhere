@@ -6,9 +6,10 @@
 //! - [`HeldKey`] keeps the keys of the profile a recording began in while
 //!   the key that holds it means nothing in the one in front
 //!   (`app_ports::held_key`);
-//! - the keyboard reports a key to whoever has it registered as it goes down,
-//!   holds back a hold shortcut's press on macOS as handy-keys does, and
-//!   reports nothing of a key taken off while it was down;
+//! - the keyboard library ([`KeysDown`]) reports a key to whoever has it
+//!   registered as it goes down, and holds back a hold shortcut's press on
+//!   macOS as handy-keys does; nothing is reported of a key taken off while it
+//!   was down;
 //! - the microphone is the recorder's: open from a start on until a stop, a
 //!   discard or any cancel, whatever the coordinator takes it to be.
 //!
@@ -25,6 +26,7 @@ use std::sync::{Arc, Mutex};
 
 use super::super::super::by_rules::control::Control;
 use super::super::today::{outcome_in, Outcome};
+use super::super::workflow_keys_down::{Down, KeyPress, KeysDown, Pressed};
 use super::super::workflow_states::app::{worked_out, App};
 use super::super::*;
 use super::{Flow, Recorded, Seen, Setup, Shown, Stands, What, HOLD_MS};
@@ -368,28 +370,6 @@ impl EffectRunner for Side {
     }
 }
 
-/// How the keyboard library takes a key that is down.
-#[derive(Clone, Debug, PartialEq, Eq)]
-enum Press {
-    /// It reports the press and the release.
-    Plain,
-    /// Held back until its hold time.
-    Back,
-    /// Held back, and past its hold time.
-    Held,
-    /// The app's in front.
-    Theirs,
-}
-
-#[derive(Clone)]
-struct Down {
-    keys: String,
-    since: u64,
-    press: Press,
-    /// For how long the library holds it back, where it does.
-    back_ms: u64,
-}
-
 /// The keyboard, the coordinator's thread and the app.
 #[derive(Clone)]
 pub(super) struct Today {
@@ -400,7 +380,7 @@ pub(super) struct Today {
     /// so what an update holds off is played without copies.
     board: PhaseBoard,
     t0: Instant,
-    down: Vec<Down>,
+    down: KeysDown,
     /// The layer whose keys applied when the coordinator was told last.
     told: String,
     /// How often the workflow was changed.
@@ -577,42 +557,19 @@ impl Today {
         self.command(command);
     }
 
-    /// Another key goes down: one held back goes to the app in front.
-    fn another_key(&mut self) {
-        let held_back = self.down.iter_mut().find(|down| down.press == Press::Back);
-        let Some(down) = held_back else { return };
-        down.press = Press::Theirs;
-        let keys = down.keys.clone();
-        self.tap_through(&keys, TapThroughPhase::Tapped);
-    }
-
     fn press(&mut self, keys: &str) {
-        self.down.retain(|down| down.keys != keys);
-        // The library looks the combination up as it goes down (handy-keys'
-        // `tap_key`): what the app registers once it hears that this press gave
-        // back one held back comes too late for it.
-        let binding = self.registered_on(keys);
-        let holds_back = |binding| self.side.app.holds_back(binding);
-        let back_ms = binding.as_ref().and_then(holds_back);
-        // A recording that shows pauses the holding back.
-        let paused = self.side.app.recording;
-        self.another_key();
-        let press = match (&binding, back_ms) {
-            (None, _) => Press::Theirs,
-            (_, Some(_)) if paused => Press::Held,
-            (_, Some(_)) => Press::Back,
-            (_, None) => Press::Plain,
-        };
-        self.down.push(Down {
-            keys: keys.to_string(),
-            since: self.side.now,
-            press: press.clone(),
-            back_ms: back_ms.unwrap_or(HOLD_MS),
-        });
-        match (press, binding) {
-            (Press::Plain, Some(binding)) => self.edge(&binding, keys, true),
-            (Press::Back, binding) => self.tap_through_of(binding, keys, TapThroughPhase::Pressed),
-            (Press::Held, binding) => {
+        let app = &self.side.app;
+        let (now, shows) = (self.side.now, app.recording);
+        let Pressed { given_back, down } = self.down.goes_down(app, keys, now, shows);
+        if let Some(back) = given_back {
+            self.tap_through(&back.combo, TapThroughPhase::Tapped);
+        }
+        match (down.press, down.binding) {
+            (KeyPress::Plain, Some(binding)) => self.edge(&binding, keys, true),
+            (KeyPress::Back, binding) => {
+                self.tap_through_of(binding, keys, TapThroughPhase::Pressed)
+            }
+            (KeyPress::Held, binding) => {
                 self.tap_through_of(binding.clone(), keys, TapThroughPhase::Pressed);
                 self.tap_through_of(binding, keys, TapThroughPhase::Held);
             }
@@ -622,22 +579,22 @@ impl Today {
 
     fn release(&mut self, keys: &str) {
         let main = |keys: &str| keys.rsplit('+').next().unwrap_or(keys).to_string();
-        let at = self.down.iter().rposition(|down| down.keys == keys);
-        let of_main = |down: &Down| main(&down.keys) == main(keys);
+        let at = self.down.iter().rposition(|down| down.combo == keys);
+        let of_main = |down: &Down| main(&down.combo) == main(keys);
         let Some(at) = at.or_else(|| self.down.iter().rposition(of_main)) else {
             return;
         };
         let down = self.down.remove(at);
         match down.press {
-            Press::Back => self.tap_through(&down.keys, TapThroughPhase::Tapped),
-            Press::Held => self.tap_through(&down.keys, TapThroughPhase::Released),
+            KeyPress::Back => self.tap_through(&down.combo, TapThroughPhase::Tapped),
+            KeyPress::Held => self.tap_through(&down.combo, TapThroughPhase::Released),
             // One no longer registered is reported to nobody.
-            Press::Plain => {
-                if let Some(binding) = self.registered_on(&down.keys) {
-                    self.edge(&binding, &down.keys, false);
+            KeyPress::Plain => {
+                if let Some(binding) = self.registered_on(&down.combo) {
+                    self.edge(&binding, &down.combo, false);
                 }
             }
-            Press::Theirs => {}
+            KeyPress::Theirs => {}
         }
     }
 
@@ -745,7 +702,7 @@ impl Flow for Today {
             board,
             // Behind the real clock, which some steps still read.
             t0: Instant::now() - Duration::from_secs(1800),
-            down: Vec::new(),
+            down: KeysDown::default(),
             told: DEFAULT_PROFILE_ID.to_string(),
             changes: 0,
             offer: None,
@@ -756,8 +713,7 @@ impl Flow for Today {
 
     fn until(&mut self, ms: u64) {
         loop {
-            let held_back = self.down.iter().find(|down| down.press == Press::Back);
-            let held = held_back.map(|down| down.since + down.back_ms);
+            let held = self.down.held_at();
             let due = self.next_deadline().map(|(at, step)| {
                 let at = at.saturating_duration_since(self.t0).as_millis() as u64;
                 (at.max(self.side.now), step)
@@ -765,11 +721,8 @@ impl Flow for Today {
             match (held, due) {
                 (Some(at), due) if at <= ms && due.as_ref().is_none_or(|due| at <= due.0) => {
                     self.side.now = self.side.now.max(at);
-                    let mut down = self.down.iter_mut();
-                    let down = down.find(|down| down.press == Press::Back).unwrap();
-                    down.press = Press::Held;
-                    let keys = down.keys.clone();
-                    self.tap_through(&keys, TapThroughPhase::Held);
+                    let down = self.down.is_held();
+                    self.tap_through(&down.combo, TapThroughPhase::Held);
                 }
                 (_, Some((at, step))) if at <= ms => {
                     self.side.now = at;
@@ -788,7 +741,7 @@ impl Flow for Today {
         match what {
             What::Press(keys) => self.press(keys),
             What::Release(keys) => self.release(keys),
-            What::ReleaseLost(keys) => self.down.retain(|down| down.keys != *keys),
+            What::ReleaseLost(keys) => self.down.retain(|down| down.combo != *keys),
             What::Command(name) => {
                 let (kept, values) = self.in_front();
                 let post_process = *name == TOGGLE_POST_PROCESS;
@@ -805,7 +758,9 @@ impl Flow for Today {
                 }
             }
             What::Escape => {
-                self.another_key();
+                if let Some(back) = self.down.gives_back() {
+                    self.tap_through(&back.combo, TapThroughPhase::Tapped);
+                }
                 // Registered while a recording shows, and never on Linux
                 // (`shortcut::cancel`).
                 let linux = self.side.app.platform == crate::append_text::KeyPlatform::Linux;
@@ -929,34 +884,5 @@ impl Flow for Today {
         let app = &mut self.side.app;
         let kept = app.kept();
         app.standing.circle_of(&kept)
-    }
-}
-
-/// What isn't registered as it goes down is the app's in front, also where the
-/// press gives back a key held back and is registered right after it.
-#[test]
-fn a_key_registered_only_after_its_press_is_the_app_s_in_front() {
-    use crate::append_text::KeyPlatform::Macos;
-    use crate::settings::KeyboardImplementation::HandyKeys;
-    let setup = super::setups::secret(Macos, HandyKeys);
-    let start = "ctrl+space".to_string();
-    for (was_registered, comes) in [
-        (true, Seen::Begins(Recorded::Text)),
-        (false, Seen::ToApp(start.clone())),
-    ] {
-        let mut flow = Today::begin(&setup).by_rules(&setup);
-        flow.happens(&What::Press("ctrl+x".to_string()));
-        assert_eq!(flow.stands().records, Some(Recorded::Secret));
-        if !was_registered {
-            let others = |one: &mut ShortcutBinding| one.current_binding != start;
-            flow.side.app.registered.retain(|_, one| others(one));
-        }
-        flow.seen();
-        flow.until(90);
-        flow.happens(&What::Press(start.clone()));
-        let seen: Vec<Seen> = flow.seen().into_iter().map(|(_, seen)| seen).collect();
-        let given_back = Seen::ToApp("ctrl+x".to_string());
-        assert_eq!(seen, [Seen::Dropped, given_back, comes]);
-        assert!(flow.registered_on(&start).is_some(), "it is by now");
     }
 }
