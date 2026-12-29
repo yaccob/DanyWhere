@@ -3611,7 +3611,8 @@
         "refused": {
           "keyStillDown": "Inte sparat: {{keys}} är redan nedtryckt i det tillståndet och kan inte tryckas ned igen där. Den måste släppas först.",
           "keyAlreadyHeld": "Inte sparat: hålltiden för {{keys}} har redan gått i det tillståndet. Där kan den bara släppas.",
-          "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps."
+          "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps.",
+          "pressUnseen": "Inte ändrat: i tillstånd {{n}} är ”{{press}}” fortfarande sparat. Det syns inte i diagrammet eftersom det hittills aldrig kunde hända. Med den nya tangenten skulle det kunna hända och leda till vila medan en tangent fortfarande är nedtryckt. Öppna tillstånd {{n}} och ta bort det där."
         }
       },
       "addHere": {

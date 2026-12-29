@@ -91,7 +91,8 @@ const camel = (kind: string) =>
 
 /** The sentence for a refusal's code (`edit.rs`, `stored.rs`), under
  * `settings.workflow.refused`: by its kind, the code's part before `:`;
- * a profile a code names after `@` by `layerName`, an exit by `named`.
+ * a profile a code names after `@` by `layerName`, an exit by `named`, and
+ * by `unseen` the press that keeps a key from changing (`unseenPress.ts`).
  * `inDefaults`: the change
  * was one of the defaults, so the sentence speaks of no profile. */
 export const refusalSentence = (
@@ -101,6 +102,7 @@ export const refusalSentence = (
   os: OSType,
   layerName: LayerName = storeLayerName(t),
   named: (ids: string[]) => string[] = () => [],
+  unseen: { press: string; n: string } | null = null,
 ): string => {
   const kind = code.split(":")[0];
   const rest = code.split(":").slice(1).join(":");
@@ -144,6 +146,8 @@ export const refusalSentence = (
     case "key-still-down":
     case "key-already-held":
     case "rest-with-key-down":
+      if (unseen && kind === "rest-with-key-down")
+        return t("settings.workflow.possible.refused.pressUnseen", unseen);
       return t(`settings.workflow.possible.refused.${camel(kind)}`, {
         keys: formatKeyCombination(rest, os, t),
       });
