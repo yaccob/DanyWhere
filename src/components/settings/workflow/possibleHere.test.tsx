@@ -333,14 +333,25 @@ test("the same with the keyboard alone in the form", async () => {
 // ---- only what can happen --------------------------------------------------------
 
 describe("what can happen to a key", () => {
-  test("where none is down it is tapped or pressed; where one is, it is held or let go of too, and named", async () => {
+  test("where none is down it is tapped or pressed, and why it isn't held or let go of is said; where one is, it is held or let go of too, and named", async () => {
     await show(made([...TAPPED, [2, "press", "f9", 4]], DICTATE));
     await openNew("Dictate");
-    // Nothing is recorded there, so it can be held to talk too.
-    expect(await optionsOf(EVENT)).toEqual(["tap", "press down", "hold"]);
+    expect(await optionsOf(EVENT)).toEqual(["tap", "press down"]);
     expect(chosen(EVENT)).toBe(NONE);
     await openNew(0);
-    expect(await optionsOf(EVENT)).toEqual(["tap", "press down", "hold"]);
+    expect(await optionsOf(EVENT)).toEqual(["tap", "press down"]);
+    // To hold a key is its hold time alone, which one that is up has none of.
+    await press(list(EVENT));
+    expect(
+      screen
+        .getAllByRole("option", { hidden: true })
+        .filter((one) => one.getAttribute("aria-disabled") === "true")
+        .map((one) => one.textContent),
+    ).toEqual([
+      "holdThe key isn't pressed here yet. To record while you hold it, choose “tap”, start the recording under “As the key is pressed” and finish it under “As the key is let go of”.",
+      "let goThe key isn't pressed here. It has to be pressed first.",
+    ]);
+    await press(list(EVENT));
     await show(made([[0, "press", "f9", 1]], [[1, "Down"]]));
     await openNew("Down");
     // Any other key can be tapped and pressed there too.
@@ -458,7 +469,7 @@ describe("what can happen to a key", () => {
       keys: "alt_left",
     });
     expect(
-      eventsForNew(keysDownAt(editing, [1]), form.keys, "idle").map(
+      eventsForNew(keysDownAt(editing, [1]), form.keys).map(
         ({ on, cannot }) => [on, cannot],
       ),
     ).toEqual([
@@ -1258,7 +1269,7 @@ test("in German, with the user's keys", async () => {
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
     "antippenDrücken und gleich wieder loslassen. Das sind zwei Kästen: drücken und loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-    "festhaltenDrücken startet die Aufnahme, Loslassen beendet sie. Das sind zwei Kästen: drücken und loslassen.",
+    "festhaltenDie Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „antippen“, starte die Aufnahme unter „Beim Drücken“ und schließ sie unter „Beim Loslassen“ ab.",
     "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);
