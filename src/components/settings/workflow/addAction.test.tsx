@@ -12,9 +12,9 @@ import {
   within,
 } from "@testing-library/react";
 import {
+  addSentKey,
   ADD_ACTION,
   actionsPart,
-  doesNow,
   fieldWithoutRemoval,
   inActions,
   LEADS,
@@ -23,7 +23,7 @@ import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { press, pressKeys, renderPage, settle } from "@/test/render";
+import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
@@ -212,69 +212,97 @@ const does = (from: number, on: string, keys: string) => {
     (exit.steps as { do: string }[]).map((step) => step.do).join(" "),
   ];
 };
-const leads = () => within(screen.getByTestId("action-leads"));
 
 // ---- the user's plan ------------------------------------------------------------
 
-test("the user's plan: letting go of the space bar in “Off” starts a recording, the space bar then ends it, and nothing is taken away for it", async () => {
+test("the user's plan: letting go of the space bar in “Off” starts a recording, and nothing else happens", async () => {
   await show(HIS);
   await openBox("release Space");
   // The whole tap, the half one clicked marked.
   expect(actionsPart().textContent).toContain("As the key is let go of");
   expect(actionsPart().textContent).toContain("No action.");
   await act1("start text recording");
-  // The state it leads to fits, so it stays, and so does every other box.
+  // The state it leads to is empty, so nothing is asked.
   expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
   expect(edits().length).toBe(1);
-  expect(screen.queryAllByTestId("action-leads").length).toBe(0);
+  expect(screen.queryByTestId("action-not-changed") === null).toBe(true);
   const others = (of: Pretended) =>
-    of.exits
-      .filter(({ from, on }) => !(from === 4 && on === "release"))
-      .map(({ from, on, keys, to, steps }) => ({ from, on, keys, to, steps }));
-  expect(others(stored)).toEqual(others(HIS));
+    of.exits.filter(({ from, on }) => !(from === 4 && on === "release"));
+  expect(others(stored).map(({ phase: _, ...exit }) => exit)).toEqual(
+    others(HIS).map(({ phase: _, ...exit }) => exit),
+  );
   // The box, the list, the action.
   expect(clicks).toBe(3);
-
-  // The recording has no key yet that ends it, so the page asks for one, with
-  // all of it proposed: the same key, the ordinary end, back to "Off", where
-  // that key was pressed.
-  await screen.findByTestId("workflow-add");
-  const form = () => within(screen.getByTestId("workflow-add"));
-  expect(form().getByText("Key: Space")).toBeTruthy();
-  const chosen = (name: string | RegExp) =>
-    form().getByRole("combobox", { name }).textContent;
-  expect(chosen("Event")).toBe("tap");
-  expect(doesNow()).toBe("finish text recording, insert");
-  expect(chosen(LEADS)).toBe("state 2 · Off");
-  expect(rawTextIn()).toEqual([]);
-  // Nothing of it is there before "Add".
-  expect(edits().length).toBe(1);
-  await click(form().getByRole("button", { name: "Add" }));
-  await settle();
-  expect(does(5, "press", "space")).toEqual([6, INSERTS]);
-  expect(does(6, "release", "space")).toEqual([2, ""]);
-  // The box, the list, the action, "Add".
-  expect(clicks).toBe(4);
-  // Each of the two is a step of its own for Undo.
-  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-  await settle();
-  expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
-  expect(stored.exits.some(({ from }) => from === 5)).toBe(false);
+  // The field stays at the box, and no other form opens by itself.
+  expect(screen.queryByTestId("workflow-add") === null).toBe(true);
+  expect(field().getByTestId("workflow-box")).toBeTruthy();
 });
 
-test("left without a key that ends it, the recording stays as it was added", async () => {
-  await show(HIS);
-  await openBox("release Space");
-  await act1("start text recording");
-  await screen.findByTestId("workflow-add");
-  await press(
-    within(screen.getByTestId("workflow-add")).getByRole("button", {
-      name: "Cancel",
-    }),
-  );
-  await settle();
-  expect(edits().length).toBe(1);
-  expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
+describe("an action that doesn't fit where the box leads", () => {
+  const said = () => within(screen.getByTestId("action-not-changed"));
+
+  test("changes nothing and says why; the button adds it with a new, empty state, in one step for Undo", async () => {
+    await show(HIS);
+    await openBox("release ⌥ Space");
+    await act1("start text recording");
+    expect(edits().length).toBe(0);
+    expect(stored.exits).toEqual(HIS.exits);
+    expect(
+      said().getByText(
+        "Not changed: The box leads to state 2 · Off, and no recording runs there. Choose another target first.",
+      ),
+    ).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+    await press(
+      said().getByRole("button", { name: "Add and Lead to a New State" }),
+    );
+    await settle();
+    expect(edits().length).toBe(1);
+    const [to, steps] = does(1, "release", "alt+space");
+    expect(steps).toBe("start_recording");
+    expect(HIS.exits.some((exit) => exit.from === to || exit.to === to)).toBe(
+      false,
+    );
+    expect(stored.exits.some(({ from }) => from === to)).toBe(false);
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
+    await settle();
+    expect(stored.exits).toEqual(HIS.exits);
+  });
+
+  test("Escape takes what is said away alone, and gives the keyboard back to the list", async () => {
+    await show(HIS);
+    await openBox("release ⌥ Space");
+    await act1("start text recording");
+    expect(screen.queryAllByTestId("action-not-changed").length).toBe(1);
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" });
+    });
+    await settle();
+    expect(screen.queryAllByTestId("action-not-changed").length).toBe(0);
+    expect(screen.queryAllByTestId("workflow-field").length).toBe(1);
+    expect(document.activeElement === adding()).toBe(true);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await show(HIS);
+    await openBox("⌥ Leertaste loslassen");
+    await pick(
+      inActions().getByRole("combobox", { name: "Aktion hinzufügen" }),
+      "Textaufnahme starten",
+    );
+    expect(
+      said().getByText(
+        "Nicht geändert: Der Kasten führt zu Zustand 2 · Off, und dort läuft keine Aufnahme. Wähle zuerst ein anderes Ziel.",
+      ),
+    ).toBeTruthy();
+    expect(
+      said().getByRole("button", {
+        name: "Hinzufügen und zu einem neuen Zustand führen",
+      }),
+    ).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
 });
 
 test("Undo takes the action back in one step", async () => {
@@ -386,7 +414,18 @@ test("a second action at the same box: beside an end the text goes on, beside a 
     "start text recording":
       "The recording ends here. What comes after it you set up in the state this key leads to.",
   });
+  // Until its key is chosen nothing of it is stored, and the line says so.
   await act1("press a key");
+  expect(edits().length).toBe(0);
+  expect(screen.getByTestId("action-lacks").textContent).toBe(
+    "Not saved yet: the key is missing.",
+  );
+  await press(
+    field().getAllByRole("button", { name: "Remove “press a key”" })[0],
+  );
+  expect(screen.queryByTestId("action-lacks") === null).toBe(true);
+  await addSentKey();
+  expect(edits().length).toBe(1);
   expect(does(3, "press", "f9")).toEqual([5, `${INSERTS} send_key`]);
 });
 
@@ -424,246 +463,6 @@ test("at “hold” too, and in a recording started ahead", async () => {
 });
 
 // ---- where it leads ---------------------------------------------------------------
-
-describe("an action whose next state doesn't fit", () => {
-  /** Let go of in "Off", the key leads back there, where nothing records. */
-  const BACK = made(
-    [
-      [0, "press", "f9", 1],
-      [1, "release", "f9", 2],
-      [2, "press", "f9", 3],
-      [3, "release", "f9", 0],
-      [2, "press", "f8", 4],
-      [4, "release", "f8", 2],
-    ],
-    [[2, "Off"]],
-  );
-
-  test("says why in a sentence, proposes a new state with its end, and changes nothing before", async () => {
-    await show(BACK);
-    await openBox("release F8");
-    await act1("start text recording");
-    expect(edits().length).toBe(0);
-    expect(stored === BACK).toBe(true);
-    expect(leads().getAllByRole("status")[0].textContent).toBe(
-      "Nothing is recorded in state 2 · Off, where this key leads now.",
-    );
-    expect(leads().getByText("End with: tap F8")).toBeTruthy();
-    expect(rawTextIn()).toEqual([]);
-    await until(
-      () =>
-        !(leads().getByRole("button", { name: "Add" }) as HTMLButtonElement)
-          .disabled,
-    );
-    await click(leads().getByRole("button", { name: "Add" }));
-    await settle();
-    expect(edits().length).toBe(1);
-    expect(does(4, "release", "f8")).toEqual([5, "start_recording"]);
-    expect(does(5, "press", "f8")).toEqual([6, INSERTS]);
-    expect(does(6, "release", "f8")).toEqual([2, ""]);
-    // The other boxes are as they were.
-    expect(does(2, "press", "f8")).toEqual([4, ""]);
-    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-    expect(stored.exits).toEqual(BACK.exits);
-  });
-
-  /** Let go of, the key leads into a state with a way out of its own. */
-  const ON = made(
-    [
-      ...BACK.exits
-        .filter(({ from }) => from !== 4)
-        .map(({ from, on, keys, to }): Way => [from, on, keys!, to]),
-      [4, "release", "f8", 5],
-      [5, "press", "f8", 6],
-      [6, "release", "f8", 2],
-    ],
-    [[2, "Off"]],
-  );
-  const goes = () =>
-    screen.queryByTestId("action-goes-along")?.textContent ?? null;
-  const able = () =>
-    until(
-      () =>
-        !(leads().getByRole("button", { name: "Add" }) as HTMLButtonElement)
-          .disabled,
-    );
-
-  test("the new recording's end leads where the box led before, so that nothing goes", async () => {
-    await show(ON);
-    await openBox("release F8");
-    await act1("start text recording");
-    expect(
-      leads().getByRole("combobox", { name: /^(Back to|After that on to)$/ })
-        .textContent,
-    ).toContain("state 5");
-    expect(goes()).toBeNull();
-    await able();
-    await click(leads().getByRole("button", { name: "Add" }));
-    await settle();
-    expect(does(4, "release", "f8")).toEqual([7, "start_recording"]);
-    expect(does(8, "release", "f8")).toEqual([5, ""]);
-    // All that was there is still there.
-    expect(does(5, "press", "f8")).toEqual([6, ""]);
-    expect(does(6, "release", "f8")).toEqual([2, ""]);
-  });
-
-  test("where something goes, it is said before one adds it, by its name and with its boxes", async () => {
-    await show(ON);
-    await openBox("release F8");
-    await act1("start text recording");
-    await pick(
-      leads().getByRole("combobox", { name: /^(Back to|After that on to)$/ }),
-      "rest (0)",
-    );
-    expect(goes()).toMatch(
-      /^This will go with it: state 5 \(tap F8\) and state 6 \(release F8\)\.$/,
-    );
-    expect(stored === ON).toBe(true);
-
-    await show(RECORDS);
-    await openBox("press F8");
-    await act1("finish text recording, insert");
-    // Its release goes on from there, to rest.
-    expect(goes()).toBeNull();
-  });
-
-  test("what a box led to stays the proposal where nothing leads on to rest yet", async () => {
-    const DEAD = made(
-      [
-        [0, "press", "alt+space", 1],
-        [1, "release", "alt+space", 2],
-        [2, "press", "space", 4],
-        [4, "release", "space", 5],
-        [5, "press", "f9", 6],
-        [6, "release", "f9", 2],
-      ],
-      [[2, "Off"]],
-    );
-    await show(DEAD);
-    await openBox("release Space");
-    await act1("start text recording");
-    expect(
-      leads().getByRole("combobox", { name: /^(Back to|After that on to)$/ })
-        .textContent,
-    ).toContain("state 5");
-    expect(goes()).toBeNull();
-    await able();
-    await click(leads().getByRole("button", { name: "Add" }));
-    await settle();
-    const now = stored.exits.map(({ id }) => id);
-    expect(DEAD.exits.every(({ id }) => now.includes(id))).toBe(true);
-    expect(does(5, "press", "f9")).toEqual([6, ""]);
-  });
-
-  test("a press gets its recording before what came once its key was up", async () => {
-    await show(HIS);
-    await openBox("press ⌥ Space");
-    await act1("start text recording");
-    expect(
-      leads().getByRole("combobox", { name: /^(Back to|After that on to)$/ })
-        .textContent,
-    ).toContain("Off");
-    // The state its key is down in stays, with its release.
-    expect(goes()).toBeNull();
-    await able();
-    await click(leads().getByRole("button", { name: "Add" }));
-    await settle();
-    expect(does(2, "press", "space")).toEqual([4, ""]);
-    expect(does(4, "release", "space")).toEqual([5, ""]);
-  });
-
-  test("a box of a state that stays is named too, where its key is never down there any more", async () => {
-    await show(
-      made(
-        [
-          ...BACK.exits
-            .filter(({ from, keys }) => from !== 4 && keys !== "f8")
-            .map(({ from, on, keys, to }): Way => [from, on, keys!, to]),
-          [2, "press", "f7", 4],
-          [2, "press", "f8", 4],
-          [4, "release", "f7", 2],
-          [4, "release", "f8", 2],
-        ],
-        [[2, "Off"]],
-      ),
-    );
-    await openBox("press F8");
-    await act1("start text recording");
-    expect(goes()).toBe("This will go with it: “release F8” in state 4.");
-  });
-
-  test("Escape closes the question alone, and it gives the keyboard back to the list", async () => {
-    await show(BACK);
-    await openBox("release F8");
-    for (const leave of [
-      () => press(leads().getByRole("button", { name: "Cancel" })),
-      () =>
-        act(async () => {
-          fireEvent.keyDown(document.activeElement ?? window, {
-            key: "Escape",
-          });
-        }),
-    ]) {
-      await act1("start text recording");
-      expect(screen.queryAllByTestId("action-leads").length).toBe(1);
-      await leave();
-      await settle();
-      expect(screen.queryAllByTestId("action-leads").length).toBe(0);
-      expect(screen.queryAllByTestId("workflow-field").length).toBe(1);
-      expect(document.activeElement === adding()).toBe(true);
-    }
-  });
-
-  test("a state that fits can be chosen, and Cancel leaves all as it is", async () => {
-    await show(
-      made(
-        [
-          ...BACK.exits.map(
-            ({ from, on, keys, to }): Way => [from, on, keys!, to],
-          ),
-          [2, "press", "f7", 5, "start_recording"],
-          [5, "release", "f7", 6],
-          [6, "press", "f7", 7, INSERTS],
-          [7, "release", "f7", 2],
-        ],
-        [[2, "Off"]],
-      ),
-    );
-    const was = stored;
-    await openBox("release F8");
-    await act1("start text recording");
-    await click(leads().getByRole("button", { name: "Cancel" }));
-    expect(screen.queryAllByTestId("action-leads").length).toBe(0);
-    expect(stored === was).toBe(true);
-    await act1("start text recording");
-    await pick(leads().getByRole("combobox", { name: LEADS }), "state 6");
-    await until(
-      () =>
-        !(leads().getByRole("button", { name: "Add" }) as HTMLButtonElement)
-          .disabled,
-    );
-    await click(leads().getByRole("button", { name: "Add" }));
-    await settle();
-    expect(does(4, "release", "f8")).toEqual([6, "start_recording"]);
-  });
-
-  test("an end that led on in the recording goes to rest where that is quiet, else to a new state", async () => {
-    await show(RECORDS);
-    await openBox("release F8");
-    await act1("finish text recording, insert");
-    expect(leads().getAllByRole("status")[0].textContent).toContain(
-      "A recording runs in state 3 · Recording, where this key leads now.",
-    );
-    await until(
-      () =>
-        !(leads().getByRole("button", { name: "Add" }) as HTMLButtonElement)
-          .disabled,
-    );
-    await click(leads().getByRole("button", { name: "Add" }));
-    await settle();
-    expect(does(4, "release", "f8")).toEqual([0, INSERTS]);
-  });
-});
 
 // ---- one rule ----------------------------------------------------------------------
 
@@ -812,53 +611,10 @@ test("where the hold time leads out of the state too, the box leads to that stat
 const START = "start text recording";
 const remove = (step: string) =>
   field().getByRole("button", { name: `Remove “${step}”` });
-const said = () => screen.queryByTestId("action-goes-along")?.textContent;
-const confirmed = async (name: string) => {
-  const button = () =>
-    leads().getByRole("button", { name }) as HTMLButtonElement;
-  await until(() => !button().disabled);
-  await click(button());
-  await settle();
-};
 const applies = () =>
   field().getByRole("combobox", { name: `When “${START}” applies` });
 const titleOf = () =>
   screen.getByTestId("workflow-field").getAttribute("aria-label");
-
-test("added and taken away again, all is as it was in the beginning: let go of, pressed and held", async () => {
-  const HELD = made(
-    [
-      [0, "press", "f9", 1],
-      [1, "time", "f9", 2],
-      [1, "release", "f9", 0],
-      [2, "release", "f9", 3],
-      [3, "press", "f8", 4],
-      [4, "release", "f8", 0],
-    ],
-    [[3, "Off"]],
-  );
-  const cases: [Pretended, string][] = [
-    [HIS, "release Space"],
-    [HIS, "press ⌥ Space"],
-    [HIS, "press Space"],
-    [HELD, "hold F9"],
-  ];
-  for (const action of [START, "start instruction recording"])
-    for (const [workflow, event] of cases) {
-      await show(workflow);
-      await openBox(event);
-      await act1(action);
-      if (screen.queryByTestId("action-leads") !== null) await confirmed("Add");
-      expect(stored.exits).not.toEqual(workflow.exits);
-      await openBox(event);
-      await click(remove(action));
-      await settle();
-      if (screen.queryByTestId("action-leads") !== null)
-        await confirmed("Remove Action");
-      expect([event, stored.exits]).toEqual([event, workflow.exits]);
-      expect(stored.names).toEqual(workflow.names);
-    }
-});
 
 /** The user's case: in "Off" the space bar starts a recording as it goes down,
  * tapped again it ends it, back to "Off". */
@@ -900,89 +656,6 @@ test("from the press to letting go and back: two clicks each way, nothing goes, 
   expect(edits().length).toBe(3);
 });
 
-test("moved while nothing ends the recording yet, the form for its end opens as it does after the action was added, both ways", async () => {
-  await show(HIS);
-  await openBox("press Space");
-  await act1(START);
-  const asked = async () => {
-    await screen.findByTestId("workflow-add");
-    const form = within(screen.getByTestId("workflow-add"));
-    expect(titleOf()).toBe("Add a key in state 5");
-    expect(form.getByText("Key: Space")).toBeTruthy();
-    expect(doesNow()).toBe("finish text recording, insert");
-    return form;
-  };
-  await asked();
-  await openBox("press Space");
-  await pick(applies(), "as the key is let go of");
-  expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
-  const form = await asked();
-  // Left without one, the action stays where it was put.
-  await press(form.getByRole("button", { name: "Cancel" }));
-  await settle();
-  expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
-  await openBox("release Space");
-  await pick(applies(), "as the key is pressed");
-  expect(does(2, "press", "space")).toEqual([4, "start_recording"]);
-  await asked();
-});
-
-test("what only a command from outside leads to then is said first too", async () => {
-  await show(
-    made([
-      [0, "press", "f9", 1, "start_recording"],
-      [1, "release", "f9", 2],
-      [0, "command", "toggle", 2, "start_recording"],
-      [2, "press", "f9", 3, INSERTS],
-      [3, "release", "f9", 0],
-    ]),
-  );
-  await openBox("press F9");
-  await click(remove(START));
-  await settle();
-  expect(said()).toBeUndefined();
-  expect(screen.getByTestId("action-leaves-picture").textContent).toMatch(
-    /^No longer in the diagram: state 2 \(tap F9\) and state 3 \(release F9\); only a command from outside still leads there\.$/,
-  );
-});
-
-test("where the recording has its boxes, it is said first which of them go; the box then leads where its end led, and Undo takes one step", async () => {
-  await show(PLAN);
-  await openBox("press Space");
-  await click(remove(START));
-  await settle();
-  expect(edits().length).toBe(0);
-  expect(leads().getAllByRole("status")[0].textContent).toBe(
-    "Without this action nothing is recorded after it.",
-  );
-  expect(leads().getByRole("combobox", { name: LEADS }).textContent).toContain(
-    "Off",
-  );
-  expect(said()).toMatch(
-    /^This will go with it: state 5 \(tap Space\) and state 6 \(release Space\)\.$/,
-  );
-  expect(rawTextIn()).toEqual([]);
-  // Cancel leaves it, and gives the keyboard back.
-  await click(leads().getByRole("button", { name: "Cancel" }));
-  expect(screen.queryAllByTestId("action-leads").length).toBe(0);
-  expect(document.activeElement === remove(START)).toBe(true);
-  expect(stored === PLAN).toBe(true);
-
-  await click(remove(START));
-  await settle();
-  await confirmed("Remove Action");
-  expect(edits().length).toBe(1);
-  expect(waysOf(stored)).toEqual([
-    "0 press alt+space 1",
-    "1 release alt+space 2",
-    "2 press space 4",
-    "4 release space 2",
-  ]);
-  expect(actionsPart().textContent).toContain("No action.");
-  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-  await settle();
-  expect(stored.exits).toEqual(PLAN.exits);
-});
 const waysOf = ({ exits }: Pretended) =>
   exits.map((exit) =>
     [
@@ -1036,59 +709,6 @@ test("what a box can't lose or can't do at another moment stands there grey, and
     expect(field().getByText(why)).toBeTruthy();
   }
   expect(edits().length).toBe(0);
-});
-
-test("in a recording, an instruction's beginning goes with the text's end that stands there, and what then has no end is said", async () => {
-  const CUT = "stop_recording recognize start_instruction";
-  await show(
-    made([
-      [0, "press", "f9", 1, "start_recording"],
-      [1, "press", "tab", 3, CUT],
-      [1, "release", "f9", 2],
-      [2, "press", "f9", 5, INSERTS],
-      [3, "release", "tab", 4],
-      [4, "release", "f9", 6],
-      [
-        6,
-        "press",
-        "f9",
-        5,
-        "stop_recording recognize post_process_with_instruction history insert",
-      ],
-      [5, "release", "f9", 0],
-    ]),
-  );
-  const was = stored;
-  await openBox("press ⇥");
-  const away = remove("start instruction recording");
-  // Nothing is refused for what comes of it (user, 2026-12-27).
-  expect(away.getAttribute("aria-disabled")).toBe("false");
-  await click(away);
-  await settle();
-  expect(said()).toContain("“finish text recording”");
-  expect(edits().length).toBe(0);
-  await confirmed("Remove Action");
-  expect(does(1, "press", "tab")[1]).toBe("");
-  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-  await settle();
-  expect(stored.exits).toEqual(was.exits);
-});
-
-test("the question and its words in German", async () => {
-  await switchTestLanguage("de");
-  await show(PLAN);
-  await openBox("Leertaste drücken");
-  await click(
-    field().getByRole("button", { name: "„Textaufnahme starten“ entfernen" }),
-  );
-  await settle();
-  expect(said()).toBe(
-    "Damit fällt weg: Zustand 5 (Leertaste antippen) und Zustand 6 (Leertaste loslassen).",
-  );
-  expect(
-    leads().getByRole("button", { name: "Aktion entfernen" }),
-  ).toBeTruthy();
-  expect(rawTextIn()).toEqual([]);
 });
 
 test("where the key leads out of two states into one, the choice changes its own box alone; at the release of both it names them first", async () => {

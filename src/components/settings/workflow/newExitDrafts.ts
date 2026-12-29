@@ -30,16 +30,9 @@ export const NEW_EXIT_DRAFTS = "workflow/add/";
 /** Which opening of the field the forms stand in. */
 export const FieldOpening = createContext(0);
 
-/** The form for a key out of a circle without a recording, the one out of
- * any other, the one for a command from outside, and those for where a box
- * leads that gets another action, or loses one, for a tap one of each half,
- * or that is to lead to a new state. */
-type Form =
-  | "state"
-  | "key"
-  | "command"
-  | "leads"
-  | `${"action" | "away"}${"" | "-press" | "-release"}`;
+/** The form for a new box out of a circle without a recording, the one out of
+ * any other, and the one for a command from outside. */
+type Form = "state" | "key" | "command";
 
 const draftsOfOpening = (opening: number) => `${NEW_EXIT_DRAFTS}${opening}/`;
 

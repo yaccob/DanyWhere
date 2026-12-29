@@ -389,12 +389,7 @@ export const WorkflowSettings: React.FC = () => {
     setPicking(false);
     setOpened(kept?.opened ?? CLOSED);
     quiet();
-    // The field at the same box goes on with its own exits.
-    setChosen(
-      stays && next.kind === "box" && openAt?.kind === "box"
-        ? { ...next, theirs: openAt.theirs }
-        : next,
-    );
+    setChosen(next);
   };
   /** Opens the field at a circle to add an exit there; `inSight`: it was
    * pressed at the circle, which stays under the pointer. From a box the
@@ -658,8 +653,6 @@ export const WorkflowSettings: React.FC = () => {
    * empty one. */
   const newBoxAt = (at: { id: number }, release: Releasing | null) =>
     openToAdd({ kind: "circle", id: at.id }, false, release);
-  /** The exits drawn in the box that the field isn't for. */
-  const theirs = openAt?.kind === "box" ? openAt.theirs : undefined;
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -711,7 +704,6 @@ export const WorkflowSettings: React.FC = () => {
         <BoxField
           {...fieldProps()}
           box={box}
-          theirs={theirs}
           notesOf={(of) =>
             inPicture!
               .view!.hints.filter((hint) => of.exits.includes(hint.exit ?? ""))

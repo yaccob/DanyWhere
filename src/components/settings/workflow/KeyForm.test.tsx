@@ -296,7 +296,7 @@ describe("a box is one entry", () => {
     await settle();
     expect([mine(), others()]).toEqual([[START], true]);
     // The state it was in says what is missing now, with the way to it.
-    expect(title()).toBe("state 4");
+    expect(title()).toBe("State 4");
     expect(button("Add the Release")).toBeTruthy();
     await press(button("Add the Release"));
     expect(doesNow()).toBe(ONLY_LEADS);
@@ -377,6 +377,21 @@ describe("a new box", () => {
       "“press F9” in state 2 · Off",
       "press down",
     ]);
+  });
+
+  test("an action without its key isn't left out: “Add” waits, and says what is missing", async () => {
+    await openNew();
+    await press(button("Choose Key"));
+    await pressKeys("F9");
+    await pick(list("Event"), "press down");
+    await pick(list("Leads to"), "a new state");
+    expect(button("Add").disabled).toBe(false);
+    await add("press a key");
+    expect(button("Add").disabled).toBe(true);
+    expect(field().getByTestId("workflow-action-lacks").textContent).toBe(
+      "Not saved yet: the key is missing.",
+    );
+    expect(edits()).toBe(0);
   });
 
   test("key and event stay as chosen where they don't go together, and why is said", async () => {

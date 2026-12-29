@@ -118,8 +118,8 @@ export const phaseThrough = (
 /** What a key does that only leads to another state. */
 export const SWITCH = "switch";
 
-/** What a key can do: its steps, and the exit of the workflow it does as,
- * whose entry of the lists it then stands for. */
+/** What a key can do: its steps, and the exit of the workflow whose entry of
+ * the lists it then stands for, only where it needs one (`like`). */
 export interface Effect {
   /** Its name in a list: what it does, so that nothing stands there twice. */
   id: string;
@@ -198,14 +198,27 @@ export const once = (effects: Effect[]): Effect[] =>
     ({ id }, at) => effects.findIndex((one) => one.id === id) === at,
   );
 
-/** What `exit` does, to do as it does. */
-export const like = (editing: WorkflowEditing, exit: EditableExit): Effect =>
-  effect(
-    stepsOf(exit),
-    editing.defaults.earlier_dictations,
-    exit.id,
-    exit.pieces,
-  );
+/** Whether only an exit that stands for an entry of the lists can do `steps`:
+ * a spoken instruction begun in a recording is cut from it as an instruction
+ * key's (`own_end.rs`), and a command from outside has no end of its own. */
+const needsEntry = (steps: readonly Step[], byCommand: boolean): boolean =>
+  steps.some((step) => step.do === "stop_recording") &&
+  (byCommand || steps.some((step) => step.do === "start_instruction"));
+
+/** What `exit` does, to do the same: its actions, and nothing that ties the two,
+ * so that each changes alone from then on; its entry only where they can't be
+ * without one (`needsEntry`). */
+export const like = (
+  editing: WorkflowEditing,
+  exit: EditableExit,
+  byCommand = false,
+): Effect => {
+  const steps = stepsOf(exit);
+  const { earlier_dictations: earlier } = editing.defaults;
+  return needsEntry(steps, byCommand)
+    ? effect(steps, earlier, exit.id, exit.pieces)
+    : effect(steps, earlier);
+};
 
 const ownEffects = (
   editing: WorkflowEditing,
@@ -215,9 +228,8 @@ const ownEffects = (
     effect(steps, editing.defaults.earlier_dictations),
   );
 
-/** How a recording in `phase` can end: the ordinary ends, each an end of its
- * own, so that changing another one later changes nothing here; then what
- * else the ends of the workflow do, each as that end. */
+/** How a recording in `phase` can end: the ordinary ends, then what else the
+ * ends of the workflow do; each is an end of its own (`like`). */
 export const endingsOf = (
   editing: WorkflowEditing,
   phase: CirclePhase,
@@ -269,7 +281,7 @@ export const effectsOfCommand = (
 ): Effect[] =>
   once([
     ...endsOf(editing, phaseOfCircle(editing, from[0] ?? 0)).map((exit) =>
-      like(editing, exit),
+      like(editing, exit, true),
     ),
     ...effectsOf(editing, from),
   ]).filter(
@@ -598,122 +610,9 @@ const fits = (exits: readonly EditableExit[]): boolean => {
   return true;
 };
 
-/** The moments of its key at which the action `step` of the box `box`, the
- * exits it stands for, can apply, the one it does among them. Moved, it stands
- * at the boxes of that moment, and what runs between the two changes: so
- * nothing else may hang on that. */
-export const momentsOf = (
-  editing: Pick<WorkflowEditing, "exits" | "keys_at">,
-  box: readonly EditableExit[],
-  step: Step,
-): AtMoment[] => {
-  const ways = box.map((exit) => wayOfKey(editing.exits, exit));
-  const all = (of: (way: (typeof ways)[number]) => EditableExit[]) => [
-    ...new Set(ways.flatMap(of)),
-  ];
-  const now = box[0].on as Moment;
-  const held = all(({ afterHold }) => afterHold);
-  /** The boxes of `on`, seen from those of `other`. */
-  const boxesOf = (on: Moment, other: Moment) =>
-    on === "release" && other === "time" ? held : all((way) => way[on]);
-  const isAt = (exit: EditableExit) =>
-    stepsOf(exit).some((one) => one.do === step.do);
-
-  const at = (on: Moment): AtMoment => {
-    const there = boxesOf(on, now);
-    const here = boxesOf(now, on).filter(isAt);
-    if (on === now) return { on, cannot: null, at: [...box], steps: new Map() };
-    if (step.do === "start_secret")
-      return { on, cannot: { because: "onlyToHold" } };
-    // What a key does in a recording it does as an instruction shortcut.
-    if (stepsOf(box[0]).some((one) => one.do === "stop_recording"))
-      return { on, cannot: { because: "noInstructionKey" } };
-    if (there.length === 0) return { on, cannot: { because: "noBoxThere" } };
-    const busy = there.find((exit) => stepsOf(exit).length > 0);
-    if (busy)
-      return {
-        on,
-        cannot: { because: "busyThere", exit: busy.id },
-      };
-    const steps = new Map([
-      ...here.map((exit): [EditableExit, Step[]] => [
-        exit,
-        stepsOf(exit).filter((one) => one.do !== step.do),
-      ]),
-      ...there.map((exit): [EditableExit, Step[]] => [exit, [step]]),
-    ]);
-    const then = withSteps(editing.exits, steps);
-    if (fits(then) || !fits(editing.exits))
-      return { on, cannot: null, at: there, steps };
-    // In a state between the two something else runs then.
-    const pressed = all(({ press }) => press).map(({ to }) => to);
-    const afterHold = held.map(({ from }) => from);
-    const between =
-      on === "time" || now === "time"
-        ? on === "press" || now === "press"
-          ? pressed
-          : afterHold
-        : [...pressed, ...afterHold];
-    const other = editing.exits.find(
-      (exit) =>
-        !steps.has(exit) &&
-        (between.includes(exit.from) || between.includes(exit.to)),
-    );
-    return { on, cannot: { because: "liesBetween", exit: other?.id } };
-  };
-  return (["press", "time", "release"] as const)
-    .filter(
-      (on) =>
-        on !== "time" ||
-        now === "time" ||
-        (all(({ time }) => time).length > 0 &&
-          (now === "press" || box.every((exit) => held.includes(exit)))),
-    )
-    .map(at);
-};
-
 /** All actions of one half of a tap at its other one: the exits they leave and
  * the ones they stand at then; or why they can't. */
 export type AllMoved =
   | { cannot: null; left: EditableExit[]; at: EditableExit[]; steps: Step[] }
   | { cannot: Cannot };
 
-/** What becomes of the actions of `half`, a tap's press or its release, once
- * all of them apply at its other half instead (user, 2026-12-27: "wann eine
- * Aktion gilt … das sollte wahrscheinlich frei definierbar sein"). Every press
- * that leads to the same release goes along, so all of them have to do the
- * same. */
-export const allAtOther = (
-  editing: Pick<WorkflowEditing, "exits">,
-  half: EditableExit,
-): AllMoved => {
-  const way = wayOfKey(editing.exits, half);
-  const [left, at] =
-    half.on === "press" ? [way.press, way.release] : [way.release, way.press];
-  const steps = stepsOf(half);
-  if (steps.some((step) => step.do === "start_secret"))
-    return { cannot: { because: "onlyToHold" } };
-  if (at.some((exit) => stepsOf(exit).length > 0))
-    return { cannot: { because: "busyHalf" } };
-  const does = (exit: EditableExit) =>
-    JSON.stringify([stepsOf(exit), exit.pieces]);
-  const other = left.find((exit) => does(exit) !== does(half));
-  if (other) return { cannot: { because: "liesBetween", exit: other.id } };
-  const then = withSteps(
-    editing.exits,
-    new Map([
-      ...left.map((exit): [EditableExit, Step[]] => [exit, []]),
-      ...at.map((exit): [EditableExit, Step[]] => [exit, steps]),
-    ]),
-  );
-  if (at.length > 0 && (fits(then) || !fits(editing.exits)))
-    return { cannot: null, left, at, steps };
-  const between = left
-    .concat(at)
-    .map((exit) => (exit.on === "press" ? exit.to : exit.from));
-  const wrong = editing.exits.find(
-    (exit) =>
-      !left.includes(exit) && !at.includes(exit) && between.includes(exit.to),
-  );
-  return { cannot: { because: "liesBetween", exit: (wrong ?? at[0])?.id } };
-};

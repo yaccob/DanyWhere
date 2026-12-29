@@ -1,65 +1,29 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { cancelOnEscape } from "@/lib/escapeLayers";
 import type { Scope } from "@/lib/profileScope";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { useSettingJump } from "../profiles/scope/settingJumpStore";
-import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import {
   insteadAt,
   offersAt,
   phaseThrough,
-  SWITCH,
   type Effect,
   type Offer,
 } from "./boxActions";
 import { actionNames, useLayerValues } from "./ActionRows";
 import { cannotWords } from "./cannotWords";
 import { phaseOfCircle, type CirclePhase } from "./circleFacts";
-import {
-  alongInWords,
-  circleName,
-  stateOption,
-  withoutEndInWords,
-} from "./circleNames";
 import { effectOptions, phaseShown } from "./effectWords";
-import { useEndless } from "./endless";
-import { bringIntoSight } from "./fieldScroll";
 import { FIELD_BUTTON, menuFor } from "./fieldStyle";
-import { FormFoot } from "./FormFoot";
-import { HeldInstead } from "./HeldInstead";
-import { ImpossibleHere } from "./ImpossibleHere";
-import { LeadsTo } from "./LeadsTo";
-import type { AddedExit } from "./NewCommandField";
-import { hasBegun, useNewExitDraft } from "./newExitDrafts";
-import { NewStateForm } from "./NewStateForm";
-import { doesThere, useForThisBox } from "./sharedEnd";
-import {
-  asksForEnd,
-  changingOf,
-  doingNow,
-  filled,
-  followsOn,
-  impossible,
-  leadingTo,
-  NEW,
-  NOTHING_CHOSEN,
-  targetsOf,
-  type Changed,
-  type StateExit,
-} from "./stateExit";
+import { leadsElsewhere, NotChanged } from "./NotChanged";
+import { doingNow } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
-import { surelyDownAt } from "./possibleHere";
-import { foresee, goesWith, useForeseen, type Went } from "./useForeseen";
-import { useRefusal } from "./useRefusal";
+import { foresee } from "./useForeseen";
 import {
-  listOf,
-  wordsOf,
   quotedList,
-  refusalSentence,
   several,
   type WorkflowEdit,
 } from "./workflowEdits";
@@ -73,7 +37,6 @@ const useOffered = (
   offers: Offer[],
   steps: readonly Step[],
   runs: CirclePhase,
-  ways: string,
   {
     editing,
     drawn,
@@ -113,7 +76,6 @@ const useOffered = (
       ? {
           value,
           label: named(offer.action),
-          description: doesThere(offer.action, ways, t),
         }
       : all;
   });
@@ -178,7 +140,7 @@ export const AddToNew: React.FC<
     keys: string;
     /** `instead`: it replaces all the key does. */
     onChoose: (does: Effect, instead: boolean) => void;
-  } & Parameters<typeof useOffered>[4]
+  } & Parameters<typeof useOffered>[3]
 > = ({ from, steps, runs, keys, onChoose, ...told }) => {
   const { t, i18n } = useTranslation();
   const { editing, os, prompts } = told;
@@ -197,7 +159,7 @@ export const AddToNew: React.FC<
     ({ action, cannot }) =>
       cannot === null || !instead.some((one) => one.action === action),
   );
-  const { options, effectOf } = useOffered(offers, steps, runs, "", told);
+  const { options, effectOf } = useOffered(offers, steps, runs, told);
   const replaces = t(`${B}.replaces`, {
     what: quotedList(
       actionNames(steps, phaseShown(runs), { prompts, os }, t),
@@ -205,7 +167,7 @@ export const AddToNew: React.FC<
       i18n.language,
     ),
   });
-  const replaced = useOffered(instead, [], runs, "", told).options.map(
+  const replaced = useOffered(instead, [], runs, told).options.map(
     ({ description, ...one }) => ({
       ...one,
       description: [replaces, description].filter(Boolean).join(" "),
@@ -233,8 +195,6 @@ export const AddToNew: React.FC<
  * box leads from now on, a new state proposed, and nothing is changed before.
  */
 export const AddAction: React.FC<{
-  /** Which half of a tap it is; null where it isn't one. */
-  half: "press" | "release" | null;
   /** Every exit the box stands for: a change goes for all. */
   exits: readonly EditableExit[];
   editing: WorkflowEditing;
@@ -242,46 +202,29 @@ export const AddAction: React.FC<{
   scope: Scope;
   os: OSType;
   prompts: { id: string; name: string }[];
-  /** The other ways to this end, in words (`otherWays`). */
-  ways: string;
   /** Gives the box these steps, where nothing else runs after them. */
   onSteps: (steps: Step[]) => void;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
-  onAdded: (exit: AddedExit) => void;
-}> = ({
-  half,
-  exits,
-  editing,
-  drawn,
-  scope,
-  os,
-  prompts,
-  ways,
-  onSteps,
-  onEdit,
-  onAdded,
-}) => {
-  const endless = useEndless();
-  const forThis = useForThisBox();
+}> = ({ exits, editing, drawn, scope, os, prompts, onSteps, onEdit }) => {
   const list = useRef<HTMLDivElement>(null);
-  const [form, setForm] = useNewExitDraft<StateExit>(
-    half ? `action-${half}` : "action",
-    NOTHING_CHOSEN,
-    (form) => hasBegun(form, NOTHING_CHOSEN),
-  );
-  const put = (part: Partial<StateExit>) =>
-    setForm((now) => ({ ...now, ...part }));
+  /** The action chosen last, where it can't be as long as the box leads where it
+   * does (`NotChanged`). */
+  const [stuck, setStuck] = useState<string | null>(null);
   const own = exits[0];
-  const from = exits.map((exit) => exit.from);
   const steps = stepsOf(own);
   const runs = phaseOfCircle(editing, own.from);
-  const offers = offersAt(editing, from, steps, {
-    keys: own.keys,
-    passesKeys: os === "macos",
-    neverPostProcesses: useLayerValues(scope).post_process_mode === "never",
-  });
+  const offers = offersAt(
+    editing,
+    exits.map((exit) => exit.from),
+    steps,
+    {
+      keys: own.keys,
+      passesKeys: os === "macos",
+      neverPostProcesses: useLayerValues(scope).post_process_mode === "never",
+    },
+  );
 
-  const { options, effectOf } = useOffered(offers, steps, runs, ways, {
+  const { options, effectOf } = useOffered(offers, steps, runs, {
     editing,
     drawn,
     scope,
@@ -290,27 +233,25 @@ export const AddAction: React.FC<{
   });
 
   const choose = async (value: string) => {
-    const effect = effectOf(value);
-    if (!effect) return;
-    setForm(NOTHING_CHOSEN);
-    if (phaseThrough(effect.steps, runs) === phaseThrough(steps, runs))
-      return onSteps(effect.steps);
-    const edit = forThis(several(doingNow({ exits, does: effect })));
+    const does = effectOf(value);
+    if (!does) return;
+    setStuck(null);
+    if (phaseThrough(does.steps, runs) === phaseThrough(steps, runs))
+      return onSteps(does.steps);
+    const changed = { exits, does };
+    const edit = several(doingNow(changed));
     // Where the program didn't say, making it then says what is wrong.
-    const then = await foresee(scope, edit);
-    if (typeof then === "string") return put({ does: value });
-    // Where it leads stays. A recording nothing ends yet asks for the key that
-    // does, at the state it goes on in once this one's is up.
-    const next = asksForEnd(
-      editing,
-      exits,
-      phaseThrough(effect.steps, runs),
-      endless(then),
-    );
-    if ((await onEdit(edit)) && next) onAdded(next);
+    if (
+      typeof (await foresee(scope, edit)) === "string" &&
+      leadsElsewhere(editing, changed)
+    )
+      return setStuck(value);
+    await onEdit(edit);
   };
+  // Once the box is another one, what was said of it is over.
+  useEffect(() => setStuck(null), [editing]);
 
-  const wanted = offers.find(({ effect }) => effect?.id === form.does)?.effect;
+  const wanted = offers.find(({ effect }) => effect?.id === stuck)?.effect;
   return (
     <>
       <div
@@ -321,22 +262,20 @@ export const AddAction: React.FC<{
           offers={offers}
           options={options}
           scope={scope}
-          selected={wanted ? form.does : null}
+          selected={wanted ? stuck : null}
           onChoose={(value) => void choose(value)}
         />
       </div>
-      {wanted && wanted.id !== SWITCH && (
-        <WhereItLeads
+      {wanted && (
+        <NotChanged
+          adds
           changed={{ exits, does: wanted }}
-          {...{ form, put, editing, drawn, scope, os }}
-          onAdd={async (edit, thenState) => {
-            if (!(await onEdit(edit))) return;
-            setForm(NOTHING_CHOSEN);
-            if (thenState)
-              onAdded({ from, on: own.on, key: own.keys ?? "", thenState });
+          {...{ editing, drawn, scope, os }}
+          onLead={async (edit) => {
+            if (await onEdit(edit)) setStuck(null);
           }}
           onCancel={() => {
-            setForm(NOTHING_CHOSEN);
+            setStuck(null);
             list.current
               ?.querySelector<HTMLElement>("[role=combobox]")
               ?.focus({ preventScroll: true });
@@ -344,204 +283,5 @@ export const AddAction: React.FC<{
         />
       )}
     </>
-  );
-};
-
-/** Asks where a box leads whose state doesn't fit what it does from now on,
- * since it gets an action (`with`) or one is taken away (`without`): first why
- * it doesn't, then the states that do, a new one among them, and what goes with
- * the change. Where a key is only to lead elsewhere (`new`) it asks for what a
- * new state needs, and says what goes. */
-export const WhereItLeads: React.FC<{
-  changed: Changed;
-  asks?: "with" | "without" | "new";
-  /** The other actions that go with the one taken away, by their names. */
-  along?: readonly string[];
-  form: StateExit;
-  put: (part: Partial<StateExit>) => void;
-  editing: WorkflowEditing;
-  drawn: Drawn;
-  scope: Scope;
-  os: OSType;
-  onAdd: (edit: WorkflowEdit, thenState: boolean) => Promise<void>;
-  onCancel: () => void;
-}> = ({
-  changed,
-  asks = "with",
-  along = [],
-  form,
-  put,
-  editing,
-  drawn,
-  scope,
-  os,
-  onAdd,
-  onCancel,
-}) => {
-  const { t, i18n } = useTranslation();
-  const takesAway = asks === "without";
-  const from = changed.exits.map((exit) => exit.from);
-  const now = filled(editing, from, form, { changed });
-  const onlyLeads = asks === "new";
-  // The state chosen is the one it leads to then, or the program says why not.
-  const to = onlyLeads ? form.to : now.to;
-  const why = onlyLeads ? null : impossible(editing, from, form, { changed });
-  const change = onlyLeads
-    ? leadingTo(form, changed)
-    : changingOf(editing, from, form, changed);
-  const forThis = useForThisBox();
-  const edit = change && forThis(change);
-  const code = useRefusal(scope, edit);
-  const foreseen = useForeseen(scope, editing, edit);
-  const went = goesWith(foreseen);
-  const inWords = (what: Went) =>
-    alongInWords(what, editing.exits, drawn, os, t);
-  /** What goes, each state with the keys it has, since its number alone says
-   * nothing to a person. */
-  const goes = new Intl.ListFormat(i18n.language, {
-    type: "conjunction",
-  }).format([
-    ...along.map((text) => t("settings.workflow.possible.quoted", { text })),
-    ...wordsOf(inWords(went), t),
-  ]);
-  const unseen = listOf(inWords(went.by_command), t, i18n.language);
-  const endless =
-    takesAway || onlyLeads
-      ? withoutEndInWords(foreseen, editing, drawn, t)
-      : [];
-  // Escape ends the question alone.
-  const cancel = useRef(onCancel);
-  cancel.current = onCancel;
-  useEffect(() => cancelOnEscape(window, () => cancel.current()), []);
-  const asked = useRef<HTMLDivElement>(null);
-  useEffect(() => bringIntoSight(asked.current), []);
-  const refused =
-    !why && code !== null
-      ? refusalSentence(code, t, scope.kind === "defaults", os)
-      : null;
-  const said = why ? [why] : [refused, goes, unseen, ...endless];
-  return (
-    <div
-      ref={asked}
-      role="group"
-      aria-label={t("settings.workflow.edit.target")}
-      data-testid="action-leads"
-      className="mt-2 space-y-2 border-s-2 border-logo-primary ps-3"
-    >
-      {!onlyLeads && (
-        <p role="status">
-          {t(
-            `${B}.${
-              takesAway
-                ? now.phase === "idle"
-                  ? "leadsWithout"
-                  : "runsOnWithout"
-                : now.phase === "idle"
-                  ? "needsNone"
-                  : "needsRecording"
-            }`,
-            {
-              circle: circleName(
-                followsOn(editing, changed.exits[0]).to,
-                drawn,
-                t,
-                "in",
-              ),
-            },
-          )}
-        </p>
-      )}
-      {!onlyLeads && (
-        <LeadsTo
-          label={t("settings.workflow.form.thenTo")}
-          ariaLabel={t("settings.workflow.form.thenTo")}
-          options={targetsOf(editing, from, form, { changed }).map((value) =>
-            value === NEW
-              ? { value, label: t("settings.workflow.edit.newCircle") }
-              : stateOption(Number(value), drawn, t),
-          )}
-          selected={to}
-          onSelect={(value) => put({ to: value })}
-        />
-      )}
-      {to === NEW && (
-        <NewStateForm form={form} put={put} />
-      )}
-      {to !== NEW && now.on === "tap" && !takesAway && !why && (
-        <p className="text-ink-2">
-          {t("settings.workflow.possible.tapped", {
-            keys: formatKeyCombination(now.keys, os, t),
-          })}
-        </p>
-      )}
-      <FormFoot
-        reason={said.some(Boolean) ? JSON.stringify(said) : null}
-        says={
-          <>
-            <ImpossibleHere
-              why={why}
-              os={os}
-              onInstead={put}
-              toBox={() => undefined}
-            />
-            {why?.kind === "needsHeld" && (
-              <HeldInstead
-                {...{ editing, drawn, os }}
-                circle={Number(to)}
-                down={now.down}
-                onInstead={(free) => put({ to: String(free) })}
-              />
-            )}
-            {refused !== null && (
-              <p
-                role="status"
-                className="text-error"
-                data-testid="workflow-refused"
-              >
-                {refused}
-              </p>
-            )}
-            {goes !== "" && !why && (
-              <p role="status" data-testid="action-goes-along">
-                {t(`${B}.goesWithIt`, { what: goes })}
-              </p>
-            )}
-            {unseen !== "" && !why && (
-              <p role="status" data-testid="action-leaves-picture">
-                {t("settings.workflow.edit.told.onlyByCommand", {
-                  what: unseen,
-                })}
-              </p>
-            )}
-            {endless.length > 0 && !why && (
-              <p role="status" data-testid="action-leaves-no-end">
-                {t(`${B}.noEndThen`, {
-                  circle: new Intl.ListFormat(i18n.language, {
-                    type: "conjunction",
-                  }).format(endless),
-                })}
-              </p>
-            )}
-          </>
-        }
-      >
-        <Button
-          size="sm"
-          disabled={!edit || why !== null || code !== null}
-          onClick={() =>
-            edit && void onAdd(edit, to === NEW && now.down.length > 0)
-          }
-        >
-          {t(
-            takesAway
-              ? `${B}.removeConfirm`
-              : `settings.workflow.edit.${onlyLeads && to !== NEW ? "change" : "addConfirm"}`,
-          )}
-        </Button>
-        <Button variant="secondary" size="sm" onClick={onCancel}>
-          {t("settings.workflow.edit.cancel")}
-        </Button>
-      </FormFoot>
-    </div>
   );
 };

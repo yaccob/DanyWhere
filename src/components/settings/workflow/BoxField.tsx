@@ -13,6 +13,7 @@ import type { CommandRow } from "./CircleCommands";
 import { canBeLedTo } from "./circleFacts";
 import { drawnName, stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
+import { placesOf } from "./entryPlaces";
 import { ExitPieces } from "./ExitPieces";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
@@ -75,9 +76,6 @@ export interface Opened {
 export const BoxField: React.FC<
   FieldProps & {
     box: DrawnBox;
-    /** The exits it isn't for, though the box may stand for one of them by now
-     * (`Chosen`). */
-    theirs?: ReadonlySet<string>;
     /** What the program says of a box alone. */
     notesOf: (box: DrawnBox) => string[];
     /** Whether nothing ends what goes on in a state of the picture. */
@@ -95,7 +93,6 @@ export const BoxField: React.FC<
   }
 > = ({
   box,
-  theirs,
   editing,
   drawn,
   scope,
@@ -117,9 +114,7 @@ export const BoxField: React.FC<
 }) => {
   const { t } = useTranslation();
   const values = useLayerValues(scope);
-  const drawnFor = editing.exits.filter((exit) => box.exits.includes(exit.id));
-  const own = drawnFor.filter(({ id }) => !theirs?.has(id));
-  const exits = own.length > 0 ? own : drawnFor;
+  const exits = editing.exits.filter((one) => box.exits.includes(one.id));
   const exit: EditableExit | undefined = exits[0];
   const ids = exits.map(({ id }) => id);
 
@@ -178,6 +173,7 @@ export const BoxField: React.FC<
     ]),
   ];
   const target = t("settings.workflow.edit.target");
+  const places = placesOf(drawn, box.k).length;
   const after = circleNumbered(drawn, box.to);
   return (
     <KeyForm
@@ -212,6 +208,11 @@ export const BoxField: React.FC<
       onCapturing={onCapturing}
       notes={
         <>
+          {places > 1 && (
+            <p className="text-ink-2" data-testid="box-same-entry">
+              {t("settings.workflow.form.sameEntry", { n: String(places) })}
+            </p>
+          )}
           {notes.map((note) => (
             <p key={note} className="text-ink-2">
               {note}
