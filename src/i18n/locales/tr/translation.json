@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "İş Akışı",
-      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Değişiklikler hemen kaydedilir, yeni bir kutu ise ancak “Ekle” ile.",
+      "description": "Tuşlarının ne yaptığı, durumlardan ve kutulardan oluşan tek bir şemada: her kutu ilerleten bir tuş ve ardından gelen. Değişiklikler hemen kaydedilir, yeni bir kutu ise ancak “Ekle” ile.",
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
       "ownWorkflow": "Bu profilin kendi iş akışı var; şema onu gösteriyor.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} adları, sözcük listelerini zaten alan son işlemenin yanında denetliyor."
       },
       "edit": {
-        "clickHint": "Değiştirmek için bir kutuya veya daireye tıkla.",
+        "clickHint": "Değiştirmek için bir kutuya veya duruma tıkla.",
         "more": "Daha fazla",
         "undo": "Geri Al",
         "startOver": "Başlangıç Şeması",
@@ -3171,7 +3171,7 @@
         "newStateName": "Ad (isteğe bağlı)",
         "whileDownAt": "tuş basılı olduğu sürece: {{circle}}",
         "pickTarget": "Şemada Seç",
-        "picking": "Çıkacağı daireye tıkla; daire 0 beklemedir.",
+        "picking": "Çıkacağı duruma tıkla; durum 0 beklemedir.",
         "add": "Kutu Ekle",
         "addFrom": "Yeni kutu: {{circle}}",
         "removeState": "Durumu Kaldır",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Şemada görünmeyen durumlardaki komutlar ({{n}})",
         "addCommand": "Komut Ekle",
         "onlySwitches": "yalnızca başka bir duruma geç",
-        "circleNameShown": "Diyagramda dairenin yanında, bu durum geçerli olduğu sürece de ekran katmanında ve DanyWhere simgesinde görünür. Ad yoksa numara görünür.",
-        "circleNameInPicture": "Diyagramda dairenin yanında görünür.",
+        "circleNameShown": "Diyagramda durumun yanında, bu durum geçerli olduğu sürece de ekran katmanında ve DanyWhere simgesinde görünür. Ad yoksa numara görünür.",
+        "circleNameInPicture": "Diyagramda durumun yanında görünür.",
         "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” diğer uygulamalara ulaşmaz.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",

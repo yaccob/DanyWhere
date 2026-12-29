@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Przepływ pracy",
-      "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Zmiany są zapisywane od razu, nowe pole dopiero przyciskiem „Dodaj”.",
+      "description": "Co robią twoje klawisze, na jednym diagramie stanów i pól: każde pole to klawisz, który przesuwa dalej, i to, co następuje. Zmiany są zapisywane od razu, nowe pole dopiero przyciskiem „Dodaj”.",
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
       "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} sprawdza nazwy obok przetwarzania końcowego, które już dostaje listy słów."
       },
       "edit": {
-        "clickHint": "Kliknij pole lub koło, aby je zmienić.",
+        "clickHint": "Kliknij pole lub stan, aby je zmienić.",
         "more": "Więcej",
         "undo": "Cofnij",
         "startOver": "Diagram początkowy",
@@ -3171,7 +3171,7 @@
         "newStateName": "Nazwa (opcjonalna)",
         "whileDownAt": "dopóki klawisz jest wciśnięty: {{circle}}",
         "pickTarget": "Wybierz na diagramie",
-        "picking": "Kliknij koło, do którego ma prowadzić; koło 0 to spoczynek.",
+        "picking": "Kliknij stan, do którego ma prowadzić; stan 0 to spoczynek.",
         "add": "Dodaj pole",
         "addFrom": "Nowe pole w {{circle}}",
         "removeState": "Usuń stan",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Polecenia w stanach, których diagram nie pokazuje ({{n}})",
         "addCommand": "Dodaj polecenie",
         "onlySwitches": "tylko przejdź do innego stanu",
-        "circleNameShown": "Widoczna przy kole na diagramie, a dopóki ten stan obowiązuje, także w nakładce i przy ikonie DanyWhere. Bez nazwy jest to numer.",
-        "circleNameInPicture": "Widoczna przy kole na diagramie.",
+        "circleNameShown": "Widoczna przy stanie na diagramie, a dopóki ten stan obowiązuje, także w nakładce i przy ikonie DanyWhere. Bez nazwy jest to numer.",
+        "circleNameInPicture": "Widoczna przy stanie na diagramie.",
         "takesFromTyping": "Dopóki ten stan obowiązuje, „{{keys}}” nie dociera do innych aplikacji.",
         "needsHeld": "W {{circle}} nagrywanie zakłada, że {{keys}} jest przytrzymany.",
         "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",

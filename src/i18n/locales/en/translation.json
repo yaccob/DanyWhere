@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "What your keys do, as one diagram: each circle a state, each box a key that moves and what follows. Changes are saved at once, a new box only with “Add”.",
+      "description": "What your keys do, as one diagram of states and boxes: each box a key that moves and what follows. Changes are saved at once, a new box only with “Add”.",
       "none": "This profile isn't there any more.",
       "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
       "ownWorkflow": "This profile has a workflow of its own; the diagram shows it.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} checks the names beside post-processing, which gets the word lists already."
       },
       "edit": {
-        "clickHint": "Click a box or a circle to change it.",
+        "clickHint": "Click a box or a state to change it.",
         "more": "More",
         "undo": "Undo",
         "startOver": "Starting Picture",
@@ -3171,7 +3171,7 @@
         "newStateName": "Name (optional)",
         "whileDownAt": "while the key is down: {{circle}}",
         "pickTarget": "Choose in the Picture",
-        "picking": "Click the circle it should lead to; circle 0 is rest.",
+        "picking": "Click the state it should lead to; state 0 is rest.",
         "add": "Add a Box",
         "addFrom": "New box in {{circle}}",
         "removeState": "Remove State",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Commands in states the picture doesn't show ({{n}})",
         "addCommand": "Add a Command",
         "onlySwitches": "only switch to another state",
-        "circleNameShown": "Stands at the circle in the diagram, and in the overlay and at DanyWhere's icon while this state applies. Without a name it is the number.",
-        "circleNameInPicture": "Stands at the circle in the diagram.",
+        "circleNameShown": "Stands at the state in the diagram, and in the overlay and at DanyWhere's icon while this state applies. Without a name it is the number.",
+        "circleNameInPicture": "Stands at the state in the diagram.",
         "takesFromTyping": "While this state applies, “{{keys}}” doesn't reach other apps.",
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
         "runsOnFree": "In {{circle}} it runs on without a held key.",

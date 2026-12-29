@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Munkafolyamat",
-      "description": "Mit csinálnak a billentyűid, egyetlen ábrán: minden kör egy állapot, minden doboz egy billentyű, amely továbbvisz, és ami utána jön. A módosítások azonnal mentődnek, új doboz csak ezzel: „Hozzáadás”.",
+      "description": "Mit csinálnak a billentyűid, állapotok és dobozok egyetlen ábráján: minden doboz egy billentyű, amely továbbvisz, és ami utána jön. A módosítások azonnal mentődnek, új doboz csak ezzel: „Hozzáadás”.",
       "none": "Ez a profil már nincs meg.",
       "follows": "Ez a profil az alapbeállítások munkafolyamatát követi; az ábra azt mutatja.",
       "ownWorkflow": "Ennek a profilnak saját munkafolyamata van; az ábra azt mutatja.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} az utófeldolgozás mellett ellenőrzi a neveket, pedig az már megkapja a szólistákat."
       },
       "edit": {
-        "clickHint": "Kattints egy dobozra vagy körre a módosításához.",
+        "clickHint": "Kattints egy dobozra vagy állapotra a módosításához.",
         "more": "Továbbiak",
         "undo": "Visszavonás",
         "startOver": "Kiindulási ábra",
@@ -3171,7 +3171,7 @@
         "newStateName": "Név (nem kötelező)",
         "whileDownAt": "amíg a billentyű le van nyomva: {{circle}}",
         "pickTarget": "Választás az ábrán",
-        "picking": "Kattints arra a körre, ahová vezetnie kell; a 0. kör a nyugalom.",
+        "picking": "Kattints arra az állapotra, ahová vezetnie kell; a 0. állapot a nyugalom.",
         "add": "Doboz hozzáadása",
         "addFrom": "Új doboz itt: {{circle}}",
         "removeState": "Állapot eltávolítása",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Parancsok az ábrán nem látható állapotokban ({{n}})",
         "addCommand": "Parancs hozzáadása",
         "onlySwitches": "csak váltás egy másik állapotba",
-        "circleNameShown": "A diagramon a kör mellett áll, és amíg ez az állapot érvényes, a felvételjelzőben és a DanyWhere ikonjánál is. Név nélkül a szám látszik.",
-        "circleNameInPicture": "A diagramon a kör mellett áll.",
+        "circleNameShown": "A diagramon az állapot mellett áll, és amíg ez az állapot érvényes, a felvételjelzőben és a DanyWhere ikonjánál is. Név nélkül a szám látszik.",
+        "circleNameInPicture": "A diagramon az állapot mellett áll.",
         "takesFromTyping": "Amíg ez az állapot érvényes, ez nem jut el más alkalmazásokhoz: „{{keys}}”.",
         "needsHeld": "Itt ({{circle}}) a felvétel azt feltételezi, hogy a(z) {{keys}} le van nyomva.",
         "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",

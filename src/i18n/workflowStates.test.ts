@@ -1,10 +1,9 @@
 // Standalone assert check. Run with:
 //   bun src/i18n/workflowStates.test.ts
 //
-// The page Workflow says "state" where it means a state, in every language,
-// and the word for the circle only where the shape in the picture is meant,
-// clicked, pointed at or described. A state's name stands in the case the
-// words before it ask for.
+// The page Workflow says "state" in every language, never the word for the
+// circle it is drawn as. A state's name stands in the case the words before it
+// ask for.
 import assert from "node:assert";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -67,22 +66,11 @@ const CIRCLE: Record<string, RegExp> = {
   "zh-TW": /圓/,
 };
 
-/** Where the shape itself is meant: described, clicked, pointed at, or as the
- * place at which something stands. */
-const THE_SHAPE = [
-  "description",
-  "edit.clickHint",
-  "edit.picking",
-  "edit.circleNameShown",
-  "edit.circleNameInPicture",
-];
-
 for (const { locale, tree } of locales) {
   const workflow = (tree.settings as Tree).workflow as Tree;
   for (const [path, text] of textsOf(workflow))
-    assert.equal(
-      CIRCLE[locale].test(text.replace(/{{\w+}}/g, "")),
-      THE_SHAPE.includes(path),
+    assert.ok(
+      !CIRCLE[locale].test(text.replace(/{{\w+}}/g, "")),
       `${locale} ${path}: ${text}`,
     );
 }

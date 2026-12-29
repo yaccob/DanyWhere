@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de treball",
-      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Els canvis es desen a l'instant; un requadre nou, només amb «Afegeix».",
+      "description": "El que fan les teves tecles, en un sol diagrama d'estats i requadres: cada requadre és una tecla que avança, i el que segueix. Els canvis es desen a l'instant; un requadre nou, només amb «Afegeix».",
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
       "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} comprova els noms al costat del postprocessament, que ja rep les llistes de paraules."
       },
       "edit": {
-        "clickHint": "Fes clic en un requadre o en un cercle per canviar-lo.",
+        "clickHint": "Fes clic en un requadre o en un estat per canviar-lo.",
         "more": "Més",
         "undo": "Desfés",
         "startOver": "Imatge inicial",
@@ -3171,7 +3171,7 @@
         "newStateName": "Nom (opcional)",
         "whileDownAt": "mentre la tecla està premuda: {{circle}}",
         "pickTarget": "Tria al diagrama",
-        "picking": "Fes clic en el cercle on ha de portar; el cercle 0 és el repòs.",
+        "picking": "Fes clic en l'estat on ha de portar; l'estat 0 és el repòs.",
         "add": "Afegeix un requadre",
         "addFrom": "Requadre nou a {{circle}}",
         "removeState": "Elimina l'estat",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Ordres en estats que el diagrama no mostra ({{n}})",
         "addCommand": "Afegeix una ordre",
         "onlySwitches": "només canvia a un altre estat",
-        "circleNameShown": "Surt al costat del cercle al diagrama i, mentre val aquest estat, a la finestra superposada i a la icona de DanyWhere. Sense nom, és el número.",
-        "circleNameInPicture": "Surt al costat del cercle al diagrama.",
+        "circleNameShown": "Surt al costat de l'estat al diagrama i, mentre val aquest estat, a la finestra superposada i a la icona de DanyWhere. Sense nom, és el número.",
+        "circleNameInPicture": "Surt al costat de l'estat al diagrama.",
         "takesFromTyping": "Mentre val aquest estat, «{{keys}}» no arriba a les altres aplicacions.",
         "needsHeld": "A {{circle}} l'enregistrament suposa que {{keys}} es manté premuda.",
         "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",

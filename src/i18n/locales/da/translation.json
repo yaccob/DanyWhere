@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Arbejdsgang",
-      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Ændringer gemmes med det samme, en ny boks først med »Tilføj«.",
+      "description": "Hvad dine taster gør, i ét diagram med tilstande og bokse: hver boks er en tast, der flytter videre, og det der følger. Ændringer gemmes med det samme, en ny boks først med »Tilføj«.",
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
       "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
@@ -3130,7 +3130,7 @@
         "check-names-beside-post-process": "{{keys}} tjekker navnene ved siden af efterbehandlingen, som allerede får ordlisterne."
       },
       "edit": {
-        "clickHint": "Klik på en boks eller en cirkel for at ændre den.",
+        "clickHint": "Klik på en boks eller en tilstand for at ændre den.",
         "more": "Mere",
         "undo": "Fortryd",
         "startOver": "Startbillede",
@@ -3171,7 +3171,7 @@
         "newStateName": "Navn (valgfrit)",
         "whileDownAt": "så længe tasten er nede: {{circle}}",
         "pickTarget": "Vælg i diagrammet",
-        "picking": "Klik på den cirkel, den skal føre til; cirkel 0 er hvile.",
+        "picking": "Klik på den tilstand, den skal føre til; tilstand 0 er hvile.",
         "add": "Tilføj en boks",
         "addFrom": "Ny boks i {{circle}}",
         "removeState": "Fjern tilstand",
@@ -3212,8 +3212,8 @@
         "commandsElsewhere": "Kommandoer i tilstande, som diagrammet ikke viser ({{n}})",
         "addCommand": "Tilføj en kommando",
         "onlySwitches": "skift kun til en anden tilstand",
-        "circleNameShown": "Står ved cirklen i diagrammet, og i overlayet og ved DanyWheres ikon, så længe denne tilstand gælder. Uden navn er det nummeret.",
-        "circleNameInPicture": "Står ved cirklen i diagrammet.",
+        "circleNameShown": "Står ved tilstanden i diagrammet, og i overlayet og ved DanyWheres ikon, så længe denne tilstand gælder. Uden navn er det nummeret.",
+        "circleNameInPicture": "Står ved tilstanden i diagrammet.",
         "takesFromTyping": "Så længe denne tilstand gælder, når “{{keys}}” ikke frem til andre apps.",
         "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
         "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
