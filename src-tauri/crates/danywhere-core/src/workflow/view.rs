@@ -52,6 +52,9 @@ pub struct WorkflowView {
     /// ends with its text here: "Insert" on the overlay and in the tray's
     /// menu does ([`super::without_end`]).
     pub without_end: Vec<super::without_end::CircleWithoutEnd>,
+    /// The boxes that don't run, each where it doesn't, with what it lacks
+    /// ([`super::runnable`]).
+    pub not_running: Vec<super::runnable::NotRunning>,
     /// The states of [`Self::diagram`] no key that comes to DanyWhere here
     /// leads back to rest from, also over others ([`super::dead_ends`]), each
     /// with where an exit can be added that does ([`super::mend`]).
@@ -437,6 +440,7 @@ pub fn view_by(
     let drawing = Drawing::of(settings, scope, platform, wayland, by_rules)?;
     let no_way_to_rest = super::mend::without_rest(settings, scope, platform, wayland, &drawing);
     let without_end = drawing.without_end();
+    let not_running = super::stored::runnable(&drawing.made.workflow);
     let Drawing {
         values,
         made,
@@ -568,6 +572,7 @@ pub fn view_by(
         unreached_states,
         unreached_transitions,
         without_end,
+        not_running: not_running.not_running().to_vec(),
         no_way_to_rest,
         left_out: left_out
             .iter()
