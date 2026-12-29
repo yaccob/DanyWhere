@@ -2994,7 +2994,8 @@
         "hold": "håll ned {{key}}",
         "tap": "tryck kort på {{key}}",
         "otherKey": "tryck på en annan tangent",
-        "busy": "Ritar diagrammet …"
+        "busy": "Ritar diagrammet …",
+        "missingEnd": "Slut saknas"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",
         "leadToFree": "Led till {{circle}}",
         "leadAndGoes": "{{lead}}; då försvinner: {{what}}",
-        "notLedYet": "Inget ändrat än: Därefter leder ingen tangent till en del av arbetsflödet."
+        "notLedYet": "Inget ändrat än: Därefter leder ingen tangent till en del av arbetsflödet.",
+        "emptyState": "tomt"
       },
       "refused": {
         "holdTime": "Hålltiden är {{min}} till {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "Efterbearbetning sker en gång, direkt efter att texten känts igen.",
         "postProcessNever": "Den här profilen efterbearbetar aldrig. Slå först på efterbearbetning för den.",
         "postProcessNeverInDefaults": "Efterbearbetning är avstängd i grundinställningarna. Slå först på den.",
-        "endStepsDiffer": "Det här slutet går även ut från andra tillstånd, och inspelningens slut utför samma åtgärder för alla. Ändra dem likadant.",
         "keyNotPressed": "Inte sparat: DanyWhere kan inte trycka på en av tangenterna efter texten. Välj en annan.",
         "keyWithoutInsert": "Inte sparat: En tangent trycks bara när texten är infogad. Lägg till ”{{insert}}” före den.",
-        "twoDeliveries": "Inte sparat: Texten går bara till ett ställe, infogad eller till urklipp. Ta bort en av dem."
+        "twoDeliveries": "Inte sparat: Texten går bara till ett ställe, infogad eller till urklipp. Ta bort en av dem.",
+        "commandActions": "Åtgärderna för det här kommandot kan inte ändras här: Ett kommando utifrån avslutar en inspelning med åtgärderna för det slut som det hör till i inställningarna."
       },
       "keyOfWorkflow": "En tangent i arbetsflödet använder redan det här kortkommandot",
       "keyOfWorkflowIn": "En tangent i arbetsflödet för ”{{profile}}” använder redan det här kortkommandot",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Inte sparat ännu: tangenten saknas.",
         "removeAndLeadToNew": "Ta bort och led till ett nytt tillstånd",
         "removeWithAndLeadToNew": "Ta bort tillsammans med {{what}} och led till ett nytt tillstånd",
-        "removeAndLeadTo": "Ta bort {{what}} och led till {{circle}}"
+        "removeAndLeadTo": "Ta bort {{what}} och led till {{circle}}",
+        "alwaysAlong": "Hör alltid till: {{what}}",
+        "othersNeedIt": "Inget ändrat: Utan ”{{action}}” kan de här åtgärderna inte köras: {{what}}.",
+        "removeAll": "Ta bort alla {{n}}"
       },
       "templates": {
         "heading": "Börja från en mall",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Radera ruta",
         "removalEndless": "Efter ”{{remove}}” avslutar ingen tangent inspelningen i {{circle}}.",
-        "boxStays": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer.",
-        "boxStaysRunning": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer, och inspelningen fortsätter.",
         "noAction": "Ingen åtgärd.",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Lägg till släppet",
         "noEndIn": "Det saknas ett slut i {{circle}}.",
         "stillMissing": "Kvar att välja: {{what}}.",
-        "choose": "Välj …",
         "notSaved": "Inte sparat än",
         "savedAtOnce": "Sparat. Ändringar gäller direkt.",
         "changeKeyBoth": "Ändra tangent (tryck ned och släpp)",
-        "sameEntry": "Samma post finns på {{n}} ställen i bilden."
+        "sameEntry": "Samma post finns på {{n}} ställen i bilden.",
+        "boxLeft": "Efter ”{{remove}}” blir ett tomt släpp av tangenten kvar i diagrammet, som inte gör något."
       },
       "undo": {
         "none": "Det finns inget att ångra.",
@@ -3673,7 +3676,17 @@
           "title": "Ändra även i de här profilerna?",
           "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
         },
-        "shared": "Andra tangenter ({{n}}) leder också till {{circle}}. Där får den nya tangenten ett eget släpp."
+        "shared": "Andra tangenter ({{n}}) leder också till {{circle}}. Där får den nya tangenten ett eget släpp.",
+        "handingOn": "Rutor bakom som släpper igenom {{keys}} ({{n}}) släpper sedan igenom den nya tangenten.",
+        "pressedAt": "Den här tangenten trycks ned på {{n}} ställen. Ändra den där den trycks ned."
+      },
+      "sharedRelease": {
+        "says": "{{n}} rutor går genom det här släppet. Det du ändrar här gäller för alla.",
+        "own": "Eget släpp bara efter {{box}}",
+        "only": "Bara efter {{box}}",
+        "all": "För alla {{n}} rutor",
+        "ask": "Inget är ändrat ännu: Vad ska ”{{change}}” gälla för?",
+        "noRest": "Efter ”{{all}}”: {{what}} Då börjar ingen diktering efter de här rutorna förrän du väljer ”{{toRest}}” i menyn i systemfältet."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Kopiera",
     "clear": "Rensa",
     "noOptionsFound": "Inga alternativ hittades",
-    "moreInformation": "Mer information"
+    "moreInformation": "Mer information",
+    "choose": "Välj …"
   },
   "errors": {
     "loadDirectory": "Fel vid laddning av mapp: {{error}}",

@@ -829,6 +829,31 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                     // A press that does nothing isn't drawn.
                     continue;
                 }
+                // Its end is missing: said there, and nothing is drawn behind it,
+                // since no exit is taken there.
+                let up = |keys: &String| !after.seen().1.contains(keys);
+                let mut missing = diagram.missing_ends.iter();
+                if missing.any(|end| end.from == at && up(&end.keys)) {
+                    let behind = next(after.clone());
+                    for events in self::events(rules, &behind) {
+                        let (on, _) = play(rules, &behind, &events);
+                        let nothing = |exit: &&Exit| {
+                            exit.on == On::Press && exit.to == exit.from && exit.steps.is_empty()
+                        };
+                        if on.refused.is_none() && !on.taken.iter().all(nothing) {
+                            say(
+                                &mut found.run_not_drawn,
+                                &mut said,
+                                format!(
+                                    "{} {what}, {}: hidden behind a missing end",
+                                    spell(&played.seen()),
+                                    spell_events(&events)
+                                ),
+                            );
+                        }
+                    }
+                    continue;
+                }
                 // A key went up where its circle waits for no release.
                 let drawn = ways[at as usize].iter().find(|transition| {
                     transition.on == WorkflowMoves::Release

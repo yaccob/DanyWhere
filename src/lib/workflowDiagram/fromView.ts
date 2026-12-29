@@ -90,6 +90,7 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
     release: (name) => t("settings.workflow.drawing.release", { key: name }),
     hold: (name) => t("settings.workflow.drawing.hold", { key: name }),
     otherKey: t("settings.workflow.drawing.otherKey"),
+    missing: t("settings.workflow.drawing.missingEnd"),
   };
 }
 
@@ -409,6 +410,67 @@ export function graphOf(
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
   const phases = phasesOf(view);
   const named = namedStates(view.diagram.states, names);
+  const missing = (view.diagram.missing_ends ?? []).map(
+    ({ from, keys }): LinedTransition => ({
+      from,
+      on: "release",
+      key: keys,
+      other: false,
+      to: null,
+      sig: "missing",
+      text: "",
+      steps: [],
+      actions: [],
+      muted: false,
+      dead: deadStates.has(from),
+      missing: true,
+    }),
+  );
+  const ways = view.diagram.transitions.map((transition, index) => {
+    const actions = withPieces(
+      stepActions(
+        transition.steps,
+        phases[transition.from],
+        view,
+        os,
+        t,
+        valueWords,
+      ),
+      piecesWords(
+        transition.exit ? own.get(transition.exit) : undefined,
+        view.pieces,
+        t,
+      ),
+      t,
+    );
+    const lines = actions.map((action) => inOneLine(action, t));
+    const before = phases[transition.from];
+    const after = transition.steps.reduce(
+      (phase, step) => PHASE_AFTER[step.action] ?? phase,
+      before,
+    );
+    const muted =
+      transition.on === "press" &&
+      transition.exit !== null &&
+      unregistered.has(transition.exit);
+    return {
+      from: transition.from,
+      on: transition.on,
+      key: transition.keys,
+      other: transition.on === "press" && transition.keys === OTHER_KEY,
+      to: transition.to,
+      sig: JSON.stringify([transition.steps, lines]),
+      text: lines.join(t("settings.workflow.steps.separator")),
+      steps: lines,
+      actions,
+      muted,
+      dead: deadTransitions.has(index),
+      exit: transition.exit,
+      ...((before === "rest") !== (after === "rest") && {
+        recording: before === "rest" ? ("begins" as const) : ("ends" as const),
+      }),
+    };
+  });
   return {
     states: view.diagram.states.map((state, index) => ({
       held: state.held,
@@ -417,52 +479,7 @@ export function graphOf(
       name: named.get(index),
       dead: deadStates.has(index),
     })),
-    trans: view.diagram.transitions.map((transition, index) => {
-      const actions = withPieces(
-        stepActions(
-          transition.steps,
-          phases[transition.from],
-          view,
-          os,
-          t,
-          valueWords,
-        ),
-        piecesWords(
-          transition.exit ? own.get(transition.exit) : undefined,
-          view.pieces,
-          t,
-        ),
-        t,
-      );
-      const lines = actions.map((action) => inOneLine(action, t));
-      const before = phases[transition.from];
-      const after = transition.steps.reduce(
-        (phase, step) => PHASE_AFTER[step.action] ?? phase,
-        before,
-      );
-      const muted =
-        transition.on === "press" &&
-        transition.exit !== null &&
-        unregistered.has(transition.exit);
-      return {
-        from: transition.from,
-        on: transition.on,
-        key: transition.keys,
-        other: transition.on === "press" && transition.keys === OTHER_KEY,
-        to: transition.to,
-        sig: JSON.stringify([transition.steps, lines]),
-        text: lines.join(t("settings.workflow.steps.separator")),
-        steps: lines,
-        actions,
-        muted,
-        dead: deadTransitions.has(index),
-        exit: transition.exit,
-        ...((before === "rest") !== (after === "rest") && {
-          recording:
-            before === "rest" ? ("begins" as const) : ("ends" as const),
-        }),
-      };
-    }),
+    trans: [...ways, ...missing],
   };
 }
 

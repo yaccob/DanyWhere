@@ -32,6 +32,7 @@ import {
   editingOf,
   foreseenBy,
   NOTHING_YET,
+  toldOf,
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
@@ -116,13 +117,13 @@ const show = async (workflow: Pretended) => {
   );
   mockCommand("editWorkflow", async (_scope, edit) => {
     const was = stored;
-    const next =
-      (edit as { back?: Pretended }).back ??
-      editedBy(stored, edit as unknown as WorkflowEdit);
+    const { back } = edit as { back?: Pretended };
+    const change = edit as unknown as WorkflowEdit;
+    const next = back ?? editedBy(stored, change);
     if (typeof next === "string") return err(next);
     stored = next;
     return ok({
-      told: { kind: "changed" as const },
+      told: back ? { kind: "changed" as const } : toldOf(was, next, change),
       undo: { back: was } as never,
     });
   });
@@ -454,24 +455,38 @@ describe("a box is one entry", () => {
     expect(ways()).toEqual(before);
   });
 
-  test("the other actions that go with one taken away are named right after it, and Undo brings all back", async () => {
-    // F9 ends the recording too, into a state that is empty yet: whatever
-    // runs after the box fits there, so nothing has to be asked.
+  /** PLAN with F9 where the recording runs, which ends it too, into a state
+   * that is empty yet: whatever runs after the box fits there. */
+  const withF9 = (does: unknown[]): Pretended => {
     const open = editedBy(PLAN, {
       op: "add_exit",
       from: { circle: 5 },
       on: "press",
       keys: "f9",
       to: { new: 0 },
-      steps: steps(ENDS),
+      steps: does,
       like: null,
     });
     if (typeof open === "string") throw new Error(open);
-    await show(open);
+    return open;
+  };
+  const said = () => screen.getByTestId("workflow-message").textContent;
+  /** What is said below the form of a change. */
+  const below = () =>
+    field().queryByTestId("workflow-message")?.textContent || null;
+  const notChanged = () => within(field().getByTestId("action-not-changed"));
+
+  test("an action others can't run without stays until the button that says so is pressed, and Undo brings all back", async () => {
+    await show(withF9(steps(ENDS)));
     const before = ways();
-    const said = () => screen.getByTestId("workflow-message").textContent;
     await openBox("press F9");
     await removes("finish text recording");
+    expect(edits()).toBe(0);
+    expect(notChanged().getByRole("status").textContent).toBe(
+      "Not changed: Without “finish text recording”, these actions can't run: “post-process”, “insert”, and “Enter”.",
+    );
+    await press(notChanged().getByRole("button", { name: "Remove All 4" }));
+    await settle();
     expect(edits()).toBe(1);
     expect(ways().filter((way) => !before.includes(way))).toEqual([
       "5 press f9 7",
@@ -481,16 +496,115 @@ describe("a box is one entry", () => {
     );
     await undo();
     expect(ways()).toEqual(before);
-    // One that goes alone names none.
+    // One that goes alone goes at once.
     await removes("post-process");
     expect(edits()).toBe(3);
     expect(said()).toBe("Saved.");
   });
 
+  test("nothing below the form says “Saved.” while something in it isn't changed or lacks its key", async () => {
+    await show(withF9(steps(ENDS)));
+    await openBox("press F9");
+    await removes("post-process");
+    expect(below()).toBe("Saved.");
+    await removes("finish text recording");
+    expect(notChanged()).toBeTruthy();
+    expect(below()).toBe(null);
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "Escape" });
+    });
+    await settle();
+    expect(field().queryByTestId("action-not-changed") === null).toBe(true);
+    // Nothing was saved by leaving it.
+    expect(below()).toBe(null);
+    await removes("Enter↑");
+    expect(edits()).toBe(2);
+    expect(below()).toBe("Saved.");
+    const kept = () => field().getByTestId("workflow-kept").textContent?.trim();
+    expect(kept()).toBe("Saved. Changes apply at once.");
+    await add("press a key");
+    expect(kept()).toBe("");
+    expect(field().getByTestId("action-lacks").textContent).toBe(
+      "Not saved yet: the key is missing.",
+    );
+    expect(below()).toBe(null);
+    // Another change is saved meanwhile; the action still isn't.
+    await removes("insert");
+    expect(field().getByTestId("action-lacks")).toBeTruthy();
+    expect(below()).toBe(null);
+  });
+
+  test("the list of keys an action can press asks to choose in the page's own words", async () => {
+    await show(withF9(steps("stop_recording recognize history insert")));
+    await openBox("press F9");
+    await add("press a key");
+    const row = within(field().getByTestId("action-lacks").closest("li")!);
+    expect(row.getByRole("combobox").textContent).toBe("Choose…");
+  });
+
+  test("a text to append stands in single marks where its action stands in quotation marks", async () => {
+    await show(
+      withF9([
+        ...steps("stop_recording recognize history insert"),
+        { do: "type_text", text: "Regards" },
+      ]),
+    );
+    await openBox("press F9");
+    await removes("finish text recording");
+    const why = notChanged().getByRole("status").textContent!;
+    expect(why).toContain("‘Regards’");
+    expect(why).not.toMatch(/“[^”]*“/);
+  });
+
+  test("an empty state goes without a question once its box leads elsewhere, and is named; one with a name is asked for", async () => {
+    await show(PLAN);
+    const before = ways();
+    await openBox("release ⌥ Space", 1);
+    await pick(list("Leads to"), "a new state");
+    await pick(list("Leads to"), /^rest/);
+    expect(field().queryByTestId("box-asked-first") === null).toBe(true);
+    expect(edits()).toBe(2);
+    expect(ways()).toEqual(before);
+    expect(below()).toMatch(
+      /^Saved\. Gone with it: state \d+ \(empty\)\. Undo brings it back\.$/,
+    );
+    cleanup();
+
+    const { id } = PLAN.exits.filter(
+      ({ on, keys }) => on === "release" && keys === "alt+space",
+    )[1];
+    const named = editedBy(PLAN, {
+      op: "several",
+      edits: [
+        { op: "set_target", exit: id, to: { new: 0 } },
+        { op: "set_circle_name", circle: { new: 0 }, name: "Mine" },
+      ],
+    });
+    if (typeof named === "string") throw new Error(named);
+    await show(named);
+    await openBox("release ⌥ Space", 1);
+    await pick(list("Leads to"), /^rest/);
+    expect(field().getByTestId("box-asked-first")).toBeTruthy();
+    expect(edits()).toBe(0);
+  });
+
+  test("once a box is deleted, the form of its state has Undo", async () => {
+    await show(PLAN);
+    const before = ways();
+    await openBox("release ⌥ Space", 1);
+    await press(button("Delete Box"));
+    await settle();
+    expect(field().getByTestId("workflow-circle")).toBeTruthy();
+    expect(ways().length).toBe(before.length - 1);
+    await press(button("Undo"));
+    await settle();
+    expect(ways()).toEqual(before);
+  });
+
   test("the page's head says when what is stored, and a key says what other apps no longer get", async () => {
     await show(PLAN);
     expect(document.body.textContent).toContain(
-      "Changes are saved at once, a new key and a new state only with “Add”.",
+      "Changes are saved at once, a new box only with “Add”.",
     );
     await openBox("press Space");
     expect(field().getByTestId("workflow-takes-letter").textContent).toBe(

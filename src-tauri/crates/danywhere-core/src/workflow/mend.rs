@@ -78,7 +78,8 @@ pub(super) fn without_rest(
         .collect()
 }
 
-fn dead_in(drawing: &Drawing) -> Vec<u32> {
+/// The states of `drawing` no key leads back to rest from.
+pub(super) fn dead_in(drawing: &Drawing) -> Vec<u32> {
     no_way_to_rest(
         &drawing.made.workflow,
         &drawing.diagram,

@@ -2994,7 +2994,8 @@
         "hold": "{{key}} festhalten",
         "tap": "{{key}} antippen",
         "otherKey": "andere Taste drücken",
-        "busy": "Das Diagramm wird gezeichnet …"
+        "busy": "Das Diagramm wird gezeichnet …",
+        "missingEnd": "Ende fehlt"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
         "leadToFree": "Zu {{circle}} führen",
         "leadAndGoes": "{{lead}}; dabei verschwindet: {{what}}",
-        "notLedYet": "Noch nicht geändert: Zu einem Teil des Workflows führt danach keine Taste mehr."
+        "notLedYet": "Noch nicht geändert: Zu einem Teil des Workflows führt danach keine Taste mehr.",
+        "emptyState": "leer"
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "Nachbearbeiten kommt einmal, direkt nachdem der Text erkannt ist.",
         "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
         "postProcessNeverInDefaults": "In den Grundeinstellungen ist die Nachbearbeitung ausgeschaltet. Schalte sie zuerst ein.",
-        "endStepsDiffer": "Dieses Ende geht auch von anderen Zuständen aus, und das Ende der Aufnahme führt für alle dieselben Aktionen aus. Ändere sie gleich.",
         "keyNotPressed": "Nicht gespeichert: Eine der Tasten, die nach dem Text kommen, kann DanyWhere nicht drücken. Wähl eine andere.",
         "keyWithoutInsert": "Nicht gespeichert: Eine Taste wird nur gedrückt, wenn der Text eingefügt ist. Füg davor „{{insert}}“ hinzu.",
-        "twoDeliveries": "Nicht gespeichert: Der Text geht nur an einen Ort, eingefügt oder in die Zwischenablage. Nimm eines davon weg."
+        "twoDeliveries": "Nicht gespeichert: Der Text geht nur an einen Ort, eingefügt oder in die Zwischenablage. Nimm eines davon weg.",
+        "commandActions": "Die Aktionen dieses Befehls lassen sich hier nicht ändern: Ein Befehl von außen beendet eine Aufnahme mit den Aktionen des Endes, zu dem er in den Einstellungen gehört."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",
       "keyOfWorkflowIn": "Eine Taste des Workflows von „{{profile}}“ verwendet diese Tastenkombination schon",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
         "removeAndLeadToNew": "Entfernen und zu einem neuen Zustand führen",
         "removeWithAndLeadToNew": "Mit {{what}} entfernen und zu einem neuen Zustand führen",
-        "removeAndLeadTo": "{{what}} entfernen und zu {{circle}} führen"
+        "removeAndLeadTo": "{{what}} entfernen und zu {{circle}} führen",
+        "alwaysAlong": "Dazu gehört immer: {{what}}",
+        "othersNeedIt": "Nicht geändert: Ohne „{{action}}“ können diese Aktionen nicht laufen: {{what}}.",
+        "removeAll": "Alle {{n}} entfernen"
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Kasten löschen",
         "removalEndless": "Nach „{{remove}}“ beendet keine Taste mehr die Aufnahme in {{circle}}.",
-        "boxStays": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr.",
-        "boxStaysRunning": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr, und die Aufnahme läuft weiter.",
         "noAction": "Keine Aktion.",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Loslassen dazu anlegen",
         "noEndIn": "In {{circle}} fehlt ein Ende.",
         "stillMissing": "Noch zu wählen: {{what}}.",
-        "choose": "Wählen …",
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
         "changeKeyBoth": "Taste ändern (Drücken und Loslassen)",
-        "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild."
+        "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild.",
+        "boxLeft": "Nach „{{remove}}“ bleibt im Diagramm ein leeres Loslassen, das nichts tut."
       },
       "undo": {
         "none": "Es gibt nichts rückgängig zu machen.",
@@ -3673,7 +3676,17 @@
           "title": "Auch in diesen Profilen ändern?",
           "ask": "Diese Profile haben einen eigenen Workflow, bekommen die neue Taste aber auch:"
         },
-        "shared": "In {{circle}} führen noch andere Tasten ({{n}}). Für die neue Taste kommt dort ein eigenes Loslassen dazu."
+        "shared": "In {{circle}} führen noch andere Tasten ({{n}}). Für die neue Taste kommt dort ein eigenes Loslassen dazu.",
+        "handingOn": "Kästen dahinter, die {{keys}} durchlassen ({{n}}), lassen dann die neue Taste durch.",
+        "pressedAt": "Diese Taste wird an {{n}} Stellen gedrückt. Ändere sie am Drücken."
+      },
+      "sharedRelease": {
+        "says": "Durch dieses Loslassen führen {{n}} Kästen. Was du hier änderst, gilt für alle.",
+        "own": "Eigenes Loslassen nur nach {{box}}",
+        "only": "Nur nach {{box}}",
+        "all": "Für alle {{n}} Kästen",
+        "ask": "Noch nicht geändert: Wofür soll „{{change}}“ gelten?",
+        "noRest": "Nach „{{all}}“: {{what}} Dann beginnt nach diesen Kästen kein Diktat mehr, bis du im Tray-Menü „{{toRest}}“ wählst."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Kopieren",
     "clear": "Leeren",
     "noOptionsFound": "Keine Optionen gefunden",
-    "moreInformation": "Weitere Informationen"
+    "moreInformation": "Weitere Informationen",
+    "choose": "Wählen …"
   },
   "errors": {
     "loadDirectory": "Fehler beim Laden des Verzeichnisses: {{error}}",

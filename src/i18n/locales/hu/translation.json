@@ -2994,7 +2994,8 @@
         "hold": "{{key}} nyomva tartása",
         "tap": "{{key}} rövid lenyomása",
         "otherKey": "másik billentyű lenyomása",
-        "busy": "Az ábra rajzolása …"
+        "busy": "Az ábra rajzolása …",
+        "missingEnd": "Hiányzó befejezés"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",
         "leadToFree": "Vezessen ide: {{circle}}",
         "leadAndGoes": "{{lead}}; ezzel eltűnik: {{what}}",
-        "notLedYet": "Még nem változott semmi: utána egyetlen billentyű sem vezet a munkafolyamat egy részéhez."
+        "notLedYet": "Még nem változott semmi: utána egyetlen billentyű sem vezet a munkafolyamat egy részéhez.",
+        "emptyState": "üres"
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "Az utófeldolgozás egyszer jön, közvetlenül a szöveg felismerése után.",
         "postProcessNever": "Ez a profil soha nem végez utófeldolgozást. Először kapcsold be számára az utófeldolgozást.",
         "postProcessNeverInDefaults": "Az utófeldolgozás ki van kapcsolva az alapbeállításokban. Először kapcsold be.",
-        "endStepsDiffer": "Ez a befejezés más állapotokból is indul, és a felvétel vége mindegyiknél ugyanazokat a műveleteket hajtja végre. Módosítsd őket egyformán.",
         "keyNotPressed": "Nincs mentve: A DanyWhere nem tudja lenyomni a szöveg után következő egyik billentyűt. Válassz másikat.",
         "keyWithoutInsert": "Nincs mentve: Egy billentyűt csak akkor nyom le, ha a szöveg már be van szúrva. Add hozzá elé ezt: „{{insert}}”.",
-        "twoDeliveries": "Nincs mentve: A szöveg csak egy helyre kerül, beszúrva vagy a vágólapra. Vedd el az egyiket."
+        "twoDeliveries": "Nincs mentve: A szöveg csak egy helyre kerül, beszúrva vagy a vágólapra. Vedd el az egyiket.",
+        "commandActions": "Ennek a parancsnak a műveletei itt nem módosíthatók: egy külső parancs annak a befejezésnek a műveleteivel fejezi be a felvételt, amelyhez a beállításokban tartozik."
       },
       "keyOfWorkflow": "A munkafolyamat egyik billentyűje már használja ezt a billentyűparancsot",
       "keyOfWorkflowIn": "A(z) „{{profile}}” munkafolyamatának egyik billentyűje már használja ezt a billentyűparancsot",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
         "removeAndLeadToNew": "Eltávolítás, és vezessen új állapotba",
         "removeWithAndLeadToNew": "Eltávolítás ezekkel együtt: {{what}}, és vezessen új állapotba",
-        "removeAndLeadTo": "{{what}} eltávolítása, és vezessen ide: {{circle}}"
+        "removeAndLeadTo": "{{what}} eltávolítása, és vezessen ide: {{circle}}",
+        "alwaysAlong": "Mindig hozzátartozik: {{what}}",
+        "othersNeedIt": "Nem változott semmi. „{{action}}” nélkül ezek a műveletek nem futhatnak: {{what}}.",
+        "removeAll": "Az összes eltávolítása ({{n}})"
       },
       "templates": {
         "heading": "Kezdés sablonból",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Doboz törlése",
         "removalEndless": "A(z) „{{remove}}” után egyetlen billentyű sem fejezi be a felvételt itt: {{circle}}.",
-        "boxStays": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit.",
-        "boxStaysRunning": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit, és a felvétel folytatódik.",
         "noAction": "Nincs művelet.",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Felengedés hozzáadása",
         "noEndIn": "Hiányzik a befejezés itt: {{circle}}.",
         "stillMissing": "Még ki kell választani: {{what}}.",
-        "choose": "Választás…",
         "notSaved": "Még nincs mentve",
         "savedAtOnce": "Mentve. A módosítások azonnal érvényesek.",
         "changeKeyBoth": "Billentyű módosítása (lenyomás és felengedés)",
-        "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán."
+        "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán.",
+        "boxLeft": "A(z) „{{remove}}” után az ábrán marad a billentyű egy üres felengedése, amely nem csinál semmit."
       },
       "undo": {
         "none": "Nincs mit visszavonni.",
@@ -3673,7 +3676,17 @@
           "title": "Ezekben a profilokban is módosítod?",
           "ask": "Ezeknek a profiloknak saját munkafolyamatuk van, de az új billentyűt ezek is megkapják:"
         },
-        "shared": "Más billentyűk ({{n}}) is ide vezetnek: {{circle}}. Ott az új billentyű saját felengedést kap."
+        "shared": "Más billentyűk ({{n}}) is ide vezetnek: {{circle}}. Ott az új billentyű saját felengedést kap.",
+        "handingOn": "A mögötte lévő dobozok, amelyek átengedik ezt: {{keys}} ({{n}}), ezután az új billentyűt engedik át.",
+        "pressedAt": "Ezt a billentyűt {{n}} helyen nyomják le. Ott módosítsa, ahol lenyomják."
+      },
+      "sharedRelease": {
+        "says": "Ezen a felengedésen {{n}} doboz vezet át. Amit itt módosít, mindegyikre érvényes.",
+        "own": "Saját felengedés csak ez után: {{box}}",
+        "only": "Csak ez után: {{box}}",
+        "all": "Mind a(z) {{n}} dobozra",
+        "ask": "Még semmi sem változott: mire vonatkozzon a következő: „{{change}}”?",
+        "noRest": "Ez után: „{{all}}”: {{what}} Ekkor e dobozok után nem indul diktálás, amíg a tálcamenüben ezt nem választja: „{{toRest}}”."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Másolás",
     "clear": "Kiürítés",
     "noOptionsFound": "Nincs találat",
-    "moreInformation": "További információ"
+    "moreInformation": "További információ",
+    "choose": "Választás…"
   },
   "errors": {
     "loadDirectory": "Hiba a mappa betöltésekor: {{error}}",

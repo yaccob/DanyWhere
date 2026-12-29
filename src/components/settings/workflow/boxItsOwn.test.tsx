@@ -108,11 +108,16 @@ const choose = async (list: string | RegExp, option: string) => {
   );
   await drawnAnew();
 };
-const leadTo = async (circle: number) =>
-  choose(
+/** For all of the boxes, where several lead to a release. */
+const leadTo = async (circle: number) => {
+  await choose(
     /eads to$/,
     circleName(circle, await drawnOf(stored, "macos"), t, "to"),
   );
+  const all = screen.queryByRole("button", { name: /^For All/ });
+  if (all) await press(all);
+  await settle();
+};
 const out = (from: number, on: string, keys = START): EditableExit =>
   stored.exits.find(
     (exit) => exit.from === from && exit.on === on && exit.keys === keys,
@@ -188,6 +193,8 @@ describe("a field is for what it was opened with", () => {
     for (const at of ["release", "press"] as const) {
       // That release ends nothing, and no key can follow there.
       if (at === "release" && name.includes("an action more")) continue;
+      // Several boxes lead to it: its key is changed where it is pressed.
+      if (at === "release" && name.includes("another key")) continue;
       test(`opened at the ${at}: ${name}`, async () => {
         const { end, release, area } = await begin();
         const own = [end.id, release.id];

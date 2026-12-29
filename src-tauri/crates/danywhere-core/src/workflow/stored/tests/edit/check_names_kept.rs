@@ -91,13 +91,36 @@ fn steps_with(exit: &crate::workflow::Exit, check: bool) -> Vec<Step> {
     steps
 }
 
-/// The exits of layer `id` that end without post-processing, by id.
+/// Gives every box of the end `exit` of layer `id` is, a command's too, the
+/// steps `steps` says, in one change: they stay one end.
+fn change_end(
+    memory: &MemoryFile,
+    id: &str,
+    exit: &crate::workflow::Exit,
+    steps: impl Fn(&crate::workflow::Exit) -> Vec<Step>,
+) -> Done {
+    let (made, _) = what_runs(&read(memory), id);
+    let groups = crate::workflow::edit::of_end::end_groups(&made.workflow, &made);
+    let its = groups.get(&exit.id).expect("an end");
+    let exits = made.workflow.exits.iter();
+    let edits = exits
+        .filter(|other| groups.get(&other.id) == Some(its))
+        .map(|other| Edit::SetSteps {
+            exit: other.id.clone(),
+            steps: steps(other),
+        })
+        .collect();
+    change(memory, id, &Edit::Several { edits })
+}
+
+/// The exits of a key of layer `id` that end without post-processing, by id.
 fn plain_ends(memory: &MemoryFile, id: &str) -> Vec<crate::workflow::Exit> {
     running(memory, id)
         .exits
         .into_iter()
         .filter(|exit| {
-            !post_processes(exit)
+            exit.on != On::Command
+                && !post_processes(exit)
                 && exit.steps.iter().any(|step| step.action == Action::Insert)
                 && exit
                     .steps
@@ -113,14 +136,7 @@ fn take_away_everywhere(memory: &MemoryFile, id: &str) {
         let Some(exit) = running(memory, id).exits.into_iter().find(checks) else {
             return;
         };
-        change(
-            memory,
-            id,
-            &Edit::SetStepsOfEnd {
-                exit: exit.id.clone(),
-                steps: steps_with(&exit, false),
-            },
-        );
+        change_end(memory, id, &exit, |exit| steps_with(exit, false));
     }
     panic!("the check comes back each time it is taken away");
 }
@@ -199,7 +215,9 @@ fn a_check_added_and_undone_leaves_none() {
         // And the other way: taken away and undone.
         let memory = file_before(changed, true, None);
         let before = running(&memory, DEFAULT_PROFILE_ID);
-        let exit = before.exits.iter().find(|exit| checks(exit)).unwrap();
+        let mut exits = before.exits.iter();
+        let exit = exits.find(|exit| exit.on != On::Command && checks(exit));
+        let exit = exit.unwrap();
         let done = change(
             &memory,
             DEFAULT_PROFILE_ID,
@@ -404,9 +422,8 @@ fn a_post_processing_taken_away_never_comes_back_in_a_profile_with_a_switch_of_i
             .exits
             .into_iter()
             .find(|exit| {
-                exit.steps
-                    .iter()
-                    .any(|step| step.action == Action::PostProcess)
+                let mut steps = exit.steps.iter();
+                exit.on != On::Command && steps.any(|step| step.action == Action::PostProcess)
             })
             .expect("an end that post-processes");
         let mut steps = exit.steps.clone();
@@ -516,7 +533,9 @@ fn the_setup_s_switch_puts_the_check_into_a_changed_workflow_that_has_none() {
     assert_eq!(checking_ends(&now), ends_without_post_processing(&now));
     assert_eq!(now.hold_ms, 700);
     // One end without it stays so when the setup saves a name again.
-    let exit = now.exits.iter().find(|exit| checks(exit)).unwrap();
+    let mut exits = now.exits.iter();
+    let exit = exits.find(|exit| exit.on != On::Command && checks(exit));
+    let exit = exit.unwrap();
     change(
         &memory,
         DEFAULT_PROFILE_ID,

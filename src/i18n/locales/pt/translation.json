@@ -2994,7 +2994,8 @@
         "hold": "manter {{key}} pressionado",
         "tap": "tocar em {{key}}",
         "otherKey": "pressionar outra tecla",
-        "busy": "A desenhar o diagrama …"
+        "busy": "A desenhar o diagrama …",
+        "missingEnd": "Falta o fim"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
         "leadToFree": "Levar {{circle}}",
         "leadAndGoes": "{{lead}}; com isso desaparece: {{what}}",
-        "notLedYet": "Nada foi alterado ainda: depois, nenhuma tecla levará a uma parte do fluxo de trabalho."
+        "notLedYet": "Nada foi alterado ainda: depois, nenhuma tecla levará a uma parte do fluxo de trabalho.",
+        "emptyState": "vazio"
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "O pós-processamento acontece uma vez, logo após o texto ser reconhecido.",
         "postProcessNever": "Este perfil nunca faz pós-processamento. Ative primeiro o pós-processamento para ele.",
         "postProcessNeverInDefaults": "O pós-processamento está desativado nas configurações básicas. Ative-o primeiro.",
-        "endStepsDiffer": "Este fim também sai de outros estados, e o fim da gravação executa as mesmas ações para todos. Altere-as da mesma forma.",
         "keyNotPressed": "Não salvo: o DanyWhere não consegue pressionar uma das teclas depois do texto. Escolha outra.",
         "keyWithoutInsert": "Não salvo: uma tecla só é pressionada depois que o texto é inserido. Adicione “{{insert}}” antes dela.",
-        "twoDeliveries": "Não salvo: o texto vai para um só lugar, inserido ou na área de transferência. Retire um dos dois."
+        "twoDeliveries": "Não salvo: o texto vai para um só lugar, inserido ou na área de transferência. Retire um dos dois.",
+        "commandActions": "As ações deste comando não podem ser alteradas aqui: um comando externo termina uma gravação com as ações do fim a que pertence nas configurações."
       },
       "keyOfWorkflow": "Uma tecla do fluxo de trabalho já usa este atalho",
       "keyOfWorkflowIn": "Uma tecla do fluxo de trabalho de “{{profile}}” já usa este atalho",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Ainda não foi salvo: falta a tecla.",
         "removeAndLeadToNew": "Remover e levar a um novo estado",
         "removeWithAndLeadToNew": "Remover junto com {{what}} e levar a um novo estado",
-        "removeAndLeadTo": "Remover {{what}} e levar {{circle}}"
+        "removeAndLeadTo": "Remover {{what}} e levar {{circle}}",
+        "alwaysAlong": "Sempre faz parte: {{what}}",
+        "othersNeedIt": "Nada foi alterado: sem “{{action}}”, estas ações não podem ser executadas: {{what}}.",
+        "removeAll": "Remover todas ({{n}})"
       },
       "templates": {
         "heading": "Começar com um modelo",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Excluir caixa",
         "removalEndless": "Depois de “{{remove}}”, nenhuma tecla termina a gravação {{circle}}.",
-        "boxStays": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada.",
-        "boxStaysRunning": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada, e a gravação continua.",
         "noAction": "Nenhuma ação.",
         "cannot": {
           "alreadyDown": "{{keys}} já está pressionada aqui.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Adicionar o momento de soltar",
         "noEndIn": "Falta um fim {{circle}}.",
         "stillMissing": "Ainda falta escolher: {{what}}.",
-        "choose": "Escolher…",
         "notSaved": "Ainda não salvo",
         "savedAtOnce": "Salvo. As alterações valem na hora.",
         "changeKeyBoth": "Alterar tecla (pressionar e soltar)",
-        "sameEntry": "A mesma entrada está em {{n}} lugares do diagrama."
+        "sameEntry": "A mesma entrada está em {{n}} lugares do diagrama.",
+        "boxLeft": "Depois de “{{remove}}”, fica no diagrama uma caixa vazia ao soltar a tecla, que não faz nada."
       },
       "undo": {
         "none": "Não há nada para desfazer.",
@@ -3673,7 +3676,17 @@
           "title": "Alterar também nestes perfis?",
           "ask": "Estes perfis têm um fluxo de trabalho próprio, mas também recebem a nova tecla:"
         },
-        "shared": "Outras teclas ({{n}}) também levam {{circle}}. Lá a nova tecla recebe o seu próprio “soltar”."
+        "shared": "Outras teclas ({{n}}) também levam {{circle}}. Lá a nova tecla recebe o seu próprio “soltar”.",
+        "handingOn": "As caixas seguintes que deixam {{keys}} passar ({{n}}) passam a deixar passar a nova tecla.",
+        "pressedAt": "Esta tecla é pressionada em {{n}} lugares. Altere-a onde é pressionada."
+      },
+      "sharedRelease": {
+        "says": "{{n}} caixas passam por esta liberação. O que você altera aqui vale para todas.",
+        "own": "Liberação própria só depois de {{box}}",
+        "only": "Só depois de {{box}}",
+        "all": "Para todas as {{n}} caixas",
+        "ask": "Nada foi alterado ainda: para que “{{change}}” deve valer?",
+        "noRest": "Depois de “{{all}}”: {{what}} Então nenhum ditado começa depois dessas caixas até você escolher “{{toRest}}” no menu da bandeja."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Copiar",
     "clear": "Limpar",
     "noOptionsFound": "Nenhuma opção encontrada",
-    "moreInformation": "Mais informações"
+    "moreInformation": "Mais informações",
+    "choose": "Escolher…"
   },
   "errors": {
     "loadDirectory": "Erro ao carregar diretório: {{error}}",

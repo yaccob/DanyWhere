@@ -2994,7 +2994,8 @@
         "hold": "{{key}} tuşunu basılı tut",
         "tap": "{{key}} tuşuna dokun",
         "otherKey": "başka bir tuşa bas",
-        "busy": "Şema çiziliyor …"
+        "busy": "Şema çiziliyor …",
+        "missingEnd": "Bitiş eksik"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
         "leadToFree": "{{circle}} götür",
         "leadAndGoes": "{{lead}}; bununla birlikte kaybolur: {{what}}",
-        "notLedYet": "Henüz değişiklik yapılmadı: Bundan sonra iş akışının bir bölümüne hiçbir tuş götürmez."
+        "notLedYet": "Henüz değişiklik yapılmadı: Bundan sonra iş akışının bir bölümüne hiçbir tuş götürmez.",
+        "emptyState": "boş"
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "Son işleme bir kez, metin tanındıktan hemen sonra yapılır.",
         "postProcessNever": "Bu profil hiçbir zaman son işleme yapmaz. Önce onun için son işlemeyi açın.",
         "postProcessNeverInDefaults": "Son işleme temel ayarlarda kapalı. Önce onu açın.",
-        "endStepsDiffer": "Bu bitiş başka durumlardan da çıkar ve kaydın sonu hepsi için aynı eylemleri uygular. Hepsini aynı şekilde değiştirin.",
         "keyNotPressed": "Kaydedilmedi: DanyWhere metinden sonraki tuşlardan birine basamıyor. Başka bir tuş seç.",
         "keyWithoutInsert": "Kaydedilmedi: Bir tuşa ancak metin eklendikten sonra basılır. Ondan önce “{{insert}}” ekle.",
-        "twoDeliveries": "Kaydedilmedi: Metin yalnızca tek bir yere gider, eklenir ya da panoya konur. İkisinden birini kaldır."
+        "twoDeliveries": "Kaydedilmedi: Metin yalnızca tek bir yere gider, eklenir ya da panoya konur. İkisinden birini kaldır.",
+        "commandActions": "Bu komutun eylemleri burada değiştirilemez: Dışarıdan gelen bir komut, kaydı ayarlarda ait olduğu bitişin eylemleriyle sonlandırır."
       },
       "keyOfWorkflow": "İş akışının bir tuşu bu kısayolu zaten kullanıyor",
       "keyOfWorkflowIn": "“{{profile}}” iş akışının bir tuşu bu kısayolu zaten kullanıyor",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
         "removeAndLeadToNew": "Kaldır ve Yeni Bir Duruma Götür",
         "removeWithAndLeadToNew": "{{what}} ile Birlikte Kaldır ve Yeni Bir Duruma Götür",
-        "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} Götür"
+        "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} Götür",
+        "alwaysAlong": "Buna her zaman dahildir: {{what}}",
+        "othersNeedIt": "Değişiklik yapılmadı. “{{action}}” olmadan bu eylemler çalışamaz: {{what}}.",
+        "removeAll": "Tümünü kaldır ({{n}})"
       },
       "templates": {
         "heading": "Bir şablonla başla",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Kutuyu Sil",
         "removalEndless": "\"{{remove}}\" sonrasında kaydı hiçbir tuş bitirmez: {{circle}}.",
-        "boxStays": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz.",
-        "boxStaysRunning": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz ve kayıt sürer.",
         "noAction": "Eylem yok.",
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Bırakmayı Ekle",
         "noEndIn": "Bitiş eksik: {{circle}}.",
         "stillMissing": "Henüz seçilecekler: {{what}}.",
-        "choose": "Seç…",
         "notSaved": "Henüz kaydedilmedi",
         "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
         "changeKeyBoth": "Tuşu Değiştir (Basma ve Bırakma)",
-        "sameEntry": "Aynı kayıt şemada {{n}} yerde duruyor."
+        "sameEntry": "Aynı kayıt şemada {{n}} yerde duruyor.",
+        "boxLeft": "\"{{remove}}\" sonrasında diyagramda tuşun boş bir bırakılışı kalır; hiçbir şey yapmaz."
       },
       "undo": {
         "none": "Geri alınacak bir şey yok.",
@@ -3673,7 +3676,17 @@
           "title": "Bu profillerde de değiştirilsin mi?",
           "ask": "Bu profillerin kendi iş akışı var, ama yeni tuşu onlar da alır:"
         },
-        "shared": "Başka tuşlar ({{n}}) da {{circle}} götürür. Orada yeni tuş için ayrı bir bırakma eklenir."
+        "shared": "Başka tuşlar ({{n}}) da {{circle}} götürür. Orada yeni tuş için ayrı bir bırakma eklenir.",
+        "handingOn": "Arkasındaki, {{keys}} tuşunu geçiren kutular ({{n}}) bundan sonra yeni tuşu geçirir.",
+        "pressedAt": "Bu tuşa {{n}} yerde basılıyor. Basıldığı yerde değiştirin."
+      },
+      "sharedRelease": {
+        "says": "Bu bırakmadan {{n}} kutu geçiyor. Burada değiştirdiğiniz hepsi için geçerlidir.",
+        "own": "Yalnızca şundan sonra kendi bırakması: {{box}}",
+        "only": "Yalnızca şundan sonra: {{box}}",
+        "all": "{{n}} Kutunun Tümü İçin",
+        "ask": "Henüz bir şey değişmedi: “{{change}}” ne için geçerli olsun?",
+        "noRest": "“{{all}}” sonrasında: {{what}} O zaman tepsi menüsünde “{{toRest}}” seçilene kadar bu kutulardan sonra dikte başlamaz."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Kopyala",
     "clear": "Temizle",
     "noOptionsFound": "Seçenek bulunamadı",
-    "moreInformation": "Daha fazla bilgi"
+    "moreInformation": "Daha fazla bilgi",
+    "choose": "Seç…"
   },
   "errors": {
     "loadDirectory": "Dizin yüklenirken hata oluştu: {{error}}",

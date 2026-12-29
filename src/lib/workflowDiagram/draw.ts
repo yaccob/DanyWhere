@@ -108,6 +108,10 @@ export interface DrawTransition {
   exit?: string | null;
   /** It begins a recording where none runs, or ends the one that runs. */
   recording?: "begins" | "ends";
+  /** No way out but the place of one that isn't there: a release that would
+   * have to end a recording nothing ends. Drawn as an empty, dashed place,
+   * with nothing behind it. */
+  missing?: true;
 }
 
 export interface Graph {
@@ -139,6 +143,8 @@ export interface DrawWords {
   /** The label of the cap that stands for any other key; `otherKey`
    * where not given. */
   otherKeyCap?: string;
+  /** What the place of a missing end says above its event. */
+  missing?: string;
   /** A line below the picture, outside the graph; none where empty. */
   footer?: string;
 }
@@ -154,6 +160,8 @@ export interface Palette {
   corner: string;
   mutedFill: string;
   mutedInk: string;
+  /** The edge, the line and the words of the place of a missing end. */
+  missing: string;
   /** A key's cap up, down, and held past its hold time, with its ink:
    * the three fills must stay apart in brightness (`levelContrast`). */
   capUp: string;
@@ -178,6 +186,7 @@ export const LIGHT: Palette = {
   corner: "#3b4456",
   mutedFill: "#F1F2F4",
   mutedInk: "#6b7280",
+  missing: "#B91C1C",
   capUp: "#FBFBFB",
   capUpInk: "#1E3A44",
   capDown: "#8AA4AE",
@@ -198,6 +207,7 @@ export const DARK: Palette = {
   corner: "#b8bfcc",
   mutedFill: "#24262b",
   mutedInk: "#9095a0",
+  missing: "#F87171",
   capUp: "#e6e8ec",
   capUpInk: "#16181d",
   capDown: "#7D8797",
@@ -663,6 +673,7 @@ function withLines(all: readonly string[]): string[] {
  * is done with below it, else its text on one line, else none. */
 function lowerLines(b: DrawTransition): LowerLine[] {
   const plain = (text: string) => ({ text, indent: 0 });
+  if (b.missing) return [plain((b as Box).event!)];
   if (b.actions?.length)
     return b.actions.flatMap((action) => [
       plain(BULLET + action.does),
@@ -671,6 +682,10 @@ function lowerLines(b: DrawTransition): LowerLine[] {
   if (b.steps?.length) return b.steps.map((s) => plain(BULLET + s));
   return b.text ? [plain(b.text)] : [];
 }
+
+/** The line a box begins with: its event, or that an end is missing. */
+const headOf = (b: Box, words?: DrawWords): string =>
+  (b.missing && words?.missing) || b.event!;
 
 /** The longest line of a circle's name, in characters: a longer name goes on
  * below. */
@@ -786,9 +801,9 @@ function elkGraph(
   boxes.forEach((b, k) => {
     b.k = k;
     const lines = lowerLines(b);
-    let head = fits(widths, b.event!, true),
+    let head = fits(widths, headOf(b, words), true),
       headH = LINE + 8;
-    if (look === "caps") {
+    if (look === "caps" && !b.missing) {
       const st = stateOf.get(b.from)!;
       const moves =
         b.on === "time" || b.other
@@ -809,11 +824,11 @@ function elkGraph(
     const h = headH + (lines.length ? lines.length * LINE + 6 : 0);
     b.bw = w;
     b.bh = h;
-    const ball = b.to === null;
+    const ball = b.to === null && !b.missing;
     const ports = [
       { id: `b${k}i`, layoutOptions: { "elk.port.side": "WEST" } },
     ];
-    if (!ball)
+    if (b.to !== null)
       ports.push({ id: `b${k}o`, layoutOptions: { "elk.port.side": "EAST" } });
     nodes.push({
       id: `b${k}`,
@@ -1062,6 +1077,20 @@ export interface DrawnCircle {
   at: DrawnAt;
 }
 
+/** The place of a missing end: no box, nothing is stored for it. */
+export interface DrawnMissing {
+  /** The circle it is missing at, by its number in the picture. */
+  from: number;
+  /** The key that would go up, as the workflow names it. */
+  key: string;
+  /** Its two lines. */
+  text: string;
+  /** Its index, as `data-place` names it in a picture drawn with `ids`, and
+   * as its line has it. */
+  k: number;
+  at: DrawnAt;
+}
+
 /** A line as a page that lets the others recede reads it. */
 export interface DrawnLine {
   k: number;
@@ -1082,6 +1111,8 @@ export interface Drawn {
   circles: number[];
   /** Every box, by the circle it leaves, in the picture's numbers. */
   boxes: DrawnBox[];
+  /** The places of missing ends, which are none of the boxes. */
+  missing: DrawnMissing[];
   /** Every circle, by its number. */
   states: DrawnCircle[];
   /** The lines, each by the box it leads to (`into`) or away from. */
@@ -1265,18 +1296,25 @@ function render(
       d.push(`L${f1(b[0])},${f1(b[1])}`);
     }
     LN.path = d.join(" ");
-    const dead = !!boxes.get(Number(LN.id.slice(1, -1)))?.dead;
+    const box = boxes.get(Number(LN.id.slice(1, -1)));
+    const [stroke, dash, head] = box?.dead
+      ? [palette.mutedInk, DASHED, "g"]
+      : box?.missing
+        ? [palette.missing, DASHED, "m"]
+        : [palette.line, "", "a"];
     parts.push(
-      `<path d="${LN.path}" fill="none" stroke="${dead ? palette.mutedInk : palette.line}" stroke-width="1.2"${dead ? DASHED : ""} marker-end="url(#${dead ? "g" : "a"})"/>`,
+      `<path d="${LN.path}" fill="none" stroke="${stroke}" stroke-width="1.2"${dash} marker-end="url(#${head})"/>`,
     );
   });
   for (const [nid, n] of nodes) {
     const x = n.x! + ox,
       y = n.y! + oy;
-    if (ids)
+    if (ids) {
+      const place = boxes.get(Number(nid.slice(1)))?.missing ? "place" : "box";
       parts.push(
-        `<g data-${nid.startsWith("s") ? "state" : "box"}="${nid.slice(1)}">`,
+        `<g data-${nid.startsWith("s") ? "state" : place}="${nid.slice(1)}">`,
       );
+    }
     if (nid.startsWith("s")) {
       const r = n.width! / 2;
       const dead = deadStates.has(Number(nid.slice(1)));
@@ -1312,12 +1350,16 @@ function render(
       const w = b.bw!,
         h = b.bh!;
       const grey = isGrey(b);
-      const fill = grey ? palette.mutedFill : palette.boxFill;
-      const ink = grey ? palette.mutedInk : palette.ink;
-      const dash = grey ? DASHED : "";
-      const stroke = grey ? palette.mutedInk : palette.boxStroke;
+      // An empty place is no box: no fill, no line under its first words.
+      const empty = !!b.missing;
+      const fill = empty ? "none" : grey ? palette.mutedFill : palette.boxFill;
+      const own = empty ? palette.missing : palette.ink;
+      const ink = grey ? palette.mutedInk : own;
+      const dash = grey || empty ? DASHED : "";
+      const edge = empty ? palette.missing : palette.boxStroke;
+      const stroke = grey ? palette.mutedInk : edge;
       parts.push(
-        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${dash}/>`,
+        `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${empty ? ` rx="6"` : ""}${dash}/>`,
       );
       if (b.caps)
         parts.push(
@@ -1336,14 +1378,15 @@ function render(
         );
       else
         parts.push(
-          T(x + PAD, y + LINE + 1, b.event!, FS, "bold", "start", ink),
+          T(x + PAD, y + LINE + 1, headOf(b, words), FS, "bold", "start", ink),
         );
       const lines = lowerLines(b);
       if (lines.length) {
         const hl = y + (b.caps ? CAP_ROW : LINE + 8);
-        parts.push(
-          `<line x1="${f1(x)}" y1="${f1(hl)}" x2="${f1(x + w)}" y2="${f1(hl)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
-        );
+        if (!empty)
+          parts.push(
+            `<line x1="${f1(x)}" y1="${f1(hl)}" x2="${f1(x + w)}" y2="${f1(hl)}" stroke="${stroke}" stroke-width="1"${dash}/>`,
+          );
         lines.forEach((line, i) =>
           parts.push(
             T(
@@ -1358,7 +1401,7 @@ function render(
           ),
         );
       }
-      if (b.to === null) {
+      if (b.to === null && !empty) {
         const cy = y + h / 2;
         parts.push(
           `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${b.dead ? palette.mutedInk : palette.line}" stroke-width="1.2"/>`,
@@ -1386,7 +1429,7 @@ function render(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${f1(W, 0)}" height="${f1(H, 0)}" viewBox="0 0 ${f1(W, 0)} ${f1(H, 0)}" ` +
     `font-family="${FONT}">\n` +
-    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead) ? arrow("g", palette.mutedInk) : ""}</defs>\n` +
+    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead) ? arrow("g", palette.mutedInk) : ""}${[...boxes.values()].some((b) => b.missing && !b.dead) ? arrow("m", palette.missing) : ""}</defs>\n` +
     `<rect width="100%" height="100%" fill="${palette.background}"/>\n` +
     head.concat(parts).join("\n") +
     "\n</svg>\n";
@@ -1516,7 +1559,17 @@ async function drawLaidOut(
     })),
     heads: { line: palette.line, dead: palette.mutedInk },
     circles: merged.states.map((s) => numbered(s.id)).sort((a, b) => a - b),
+    missing: boxes
+      .filter((b) => b.missing)
+      .map((b) => ({
+        from: numbered(b.from),
+        key: b.key,
+        text: `${headOf(b, input.words)}: ${b.event!}`,
+        k: b.k!,
+        at: place(`b${b.k}`, b.bw, b.bh),
+      })),
     boxes: boxes
+      .filter((b) => !b.missing)
       .map((b) => ({
         from: numbered(b.from),
         event: b.event!,

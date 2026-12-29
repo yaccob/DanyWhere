@@ -706,21 +706,31 @@ impl<'w> Ways<'w> {
         asked.holds_a_secret_in.contains(&circle) && row.is_some_and(|row| row.to != Leads::Same)
     }
 
-    /// `state`, come to by `exit`, once its steps moved a key asked for
-    /// themselves: one handed on to the app in front is the workflow's no
-    /// more.
+    /// `state`, come to by `exit`, once its steps moved a key themselves: one
+    /// handed on to the app in front is the workflow's no more, whichever keys
+    /// are asked for. Where a press hands on a key that isn't down, another one
+    /// holds the secret recording in the state both lead to: whoever holds that
+    /// one back hands it on itself before the next goes down (`key_reports`), so
+    /// it is up as well.
     fn handed_on(&self, exit: &Exit, mut state: WalkState) -> WalkState {
         if self.asked.is_empty() {
             return state;
         }
         for step in &exit.steps {
             let named = step.key.as_deref().and_then(Keys::of);
-            let mut asked = self.asked.iter();
-            let asked = named.and_then(|named| asked.find(|asked| named.same_key(&asked.keys)));
-            let Some(asked) = asked else {
+            let Some(named) = named else {
                 continue;
             };
-            let found = self.found(&state, &asked.keys);
+            let found = self.found(&state, &named);
+            if found.is_none() && exit.on == On::Press && step.action == Action::PassKey {
+                let own = exit.keys.as_deref().and_then(Keys::of);
+                let is_own = |name: &str| {
+                    own.as_ref()
+                        .is_some_and(|own| self.keys(name).same_key(own))
+                };
+                state.held.retain(|(name, _)| is_own(name));
+                continue;
+            }
             let name = found.map(|(name, _)| name.to_string());
             if let (Some(name), Some(now)) = (name, rules().moves_its_key(&step.action)) {
                 state.held = state.held_with(&name, now);

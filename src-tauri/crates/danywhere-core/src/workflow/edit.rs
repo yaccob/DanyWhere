@@ -32,6 +32,8 @@
 //!   the pieces ([`Edit::SetDefaultPieces`]); the other 44 defaults are the
 //!   layer's values, which the page changes as every page does;
 //! - the name of a circle ([`Edit::SetCircleName`]);
+//! - a state of its own for some of the boxes that lead to one, and any other
+//!   change at that one alone ([`Edit::OwnState`], [`own_state`]);
 //! - what an exit does ([`Edit::SetStepsOfEnd`], [`Edit::SetPiecesOfEnd`]),
 //!   of that one alone: it gets an end of its own where the others of its end
 //!   do something else ([`of_end`]).
@@ -172,6 +174,14 @@ pub enum Edit {
         circle: Target,
         name: Option<String>,
     },
+    /// The exits `ways`, which lead to one state as others do, get a state of
+    /// their own that does the same, and `edit` is made at that one: the exits
+    /// of the shared state it names are the copies there ([`own_state`]).
+    OwnState {
+        ways: Vec<String>,
+        #[serde(default)]
+        edit: Option<Box<Edit>>,
+    },
     /// Several changes, checked as one.
     Several { edits: Vec<Edit> },
     /// The whole workflow (undo: the one before a change), with the
@@ -292,9 +302,22 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     if let Edit::RenameInstead { undo, from, to } = edit {
         return renamed_instead(workflow, undo, (from, to), context);
     }
+    if let Edit::OwnState { ways, edit } = edit {
+        return own_state::apply(workflow, ways, edit.as_deref(), context);
+    }
     let edit = &key_of_box::by_its_presses(workflow, edit)?;
     let shown = drawn::beside_circles(workflow);
-    let mut edited = match Older::of(workflow, edit) {
+    // A box's key is changed where it stands: completed anew, a state that waits
+    // for a release would be made for each key. One on any other key has no
+    // release yet.
+    let on_a_key = |exits: &[String]| {
+        key_of_box::key_of(workflow, exits).is_some_and(|keys| keys != super::model::OTHER_KEY)
+    };
+    let older = match edit {
+        Edit::ChangeKey { exits, .. } if on_a_key(exits) => None,
+        _ => Older::of(workflow, edit),
+    };
+    let mut edited = match older {
         None => applied(workflow, edit, context, &shown)?,
         Some(older) => {
             let taken = [older.numbers(), shown].concat();
@@ -347,8 +370,6 @@ fn applied(
     let mut news = News {
         made: HashMap::new(),
         taken,
-        apart: BTreeSet::new(),
-        gone: Vec::new(),
     };
     change(&mut changed, edit, &mut news)?;
     if !puts_back(edit) {
@@ -361,9 +382,14 @@ fn applied(
     if !matches!(edit, Edit::Replace { .. }) {
         before_prune.extend(workflow.circle_numbers());
     }
-    let mut pruned_exits = news.gone;
-    pruned_exits.extend(prune(&mut changed));
-    let over = taken_away::never_again(workflow, &mut changed, edit, &context.checks);
+    // Another key for a box takes nothing away, not even what can't come.
+    let (mut pruned_exits, over) = match edit {
+        Edit::ChangeKey { .. } => (Vec::new(), Vec::new()),
+        _ => (
+            prune(&mut changed),
+            taken_away::never_again(workflow, &mut changed, edit, &context.checks),
+        ),
+    };
     pruned_exits.extend(over);
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
@@ -389,7 +415,8 @@ fn applied(
     let never = context.checks.never_post_processes;
     if let Err(code) = carried_out(&changed, context.lists, never) {
         if carried_out(workflow, context.lists, never).is_ok() {
-            return Err(Refused::new(code));
+            let of_command = of_end::refused_for_a_command(workflow, &changed, &code);
+            return Err(Refused::new(of_command.unwrap_or(code)));
         }
     }
     let told = if changed == *workflow {
@@ -855,27 +882,16 @@ fn alike_within_ends(
 struct News<'a> {
     made: HashMap<u32, u32>,
     taken: &'a [u32],
-    /// The states a key changed at one box made beside another's.
-    apart: BTreeSet<u32>,
-    /// The exits that can't come once it changed.
-    gone: Vec<String>,
 }
 
 impl News<'_> {
-    /// The number of a further state beside those of `workflow`.
-    fn another(&mut self, workflow: &Workflow) -> u32 {
-        let number = self.free(workflow);
-        self.apart.insert(number);
-        number
-    }
-
     /// The next free number.
     fn free(&self, workflow: &Workflow) -> u32 {
         workflow
             .free_circles()
             .find(|nr| {
                 let made = self.made.values().any(|new| new == nr);
-                !made && !self.taken.contains(nr) && !self.apart.contains(nr)
+                !made && !self.taken.contains(nr)
             })
             .unwrap_or(REST)
     }
@@ -920,9 +936,14 @@ fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), R
                 }
             }
         }
-        Edit::ChangeKey { exits, keys } => key_of_box::change(workflow, exits, keys, news)?,
-        // Carried out as a whole ([`renamed_instead`]), never as a part.
-        Edit::RenameInstead { .. } => return Err(Refused::new("unreadable:part")),
+        Edit::ChangeKey { exits, keys } => {
+            key_of_box::change(workflow, exits, keys)?;
+        }
+        // Carried out as a whole ([`renamed_instead`], [`own_state::apply`]),
+        // never as a part.
+        Edit::RenameInstead { .. } | Edit::OwnState { .. } => {
+            return Err(Refused::new("unreadable:part"));
+        }
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
         Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
         Edit::SetTarget { exit, to } => {
@@ -1189,6 +1210,7 @@ pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
 pub(super) mod key_of_box;
 pub mod of_end;
 pub(crate) mod own_end;
+mod own_state;
 pub(super) mod taken_away;
 
 #[cfg(test)]

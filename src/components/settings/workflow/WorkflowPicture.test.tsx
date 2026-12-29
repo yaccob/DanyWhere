@@ -18,6 +18,7 @@ const drawn = (height: number): Drawn => ({
   boxes: [],
   states: [],
   lines: [],
+  missing: [],
   problems: [],
   heads: { line: "", dead: "" },
 });

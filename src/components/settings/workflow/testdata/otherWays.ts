@@ -33,6 +33,48 @@ export interface Meant {
   renamed?: { from: string; to: string };
 }
 
+/** Whether `exit` waits for its key to go up or for its hold time. */
+export const isWaiting = ({ on }: EditableExit) =>
+  on === "release" || on === "time";
+
+/** Of each release and hold time the presses that can have its key down there, on
+ * every way from rest: each way is walked with the press of every key that is
+ * down. */
+export const pressesBefore = ({
+  exits,
+}: Pretended): Map<string, Set<string>> => {
+  const found = new Map(
+    exits.filter(isWaiting).map(({ id }) => [id, new Set<string>()]),
+  );
+  interface At {
+    place: Place;
+    by: Record<string, string>;
+  }
+  const open: At[] = [{ place: { circle: 0, down: [] }, by: {} }];
+  const seen = new Set<string>();
+  for (const { place, by } of open)
+    for (const exit of exits.filter(({ from }) => from === place.circle)) {
+      // A press that does nothing is one the state ignores.
+      if (exit.to === exit.from && stepsOf(exit).length === 0) continue;
+      const next = stepTo(exit, place);
+      if (!next) continue;
+      const main = mainKeyOf(exit.keys ?? "");
+      if (isWaiting(exit)) found.get(exit.id)!.add(by[main]);
+      const now = exit.on === "press" ? { ...by, [main]: exit.id } : by;
+      const down = next.circle === 0 ? [] : next.down;
+      const left = down.map(({ keys }) => mainKeyOf(keys)).sort();
+      const at: At = {
+        place: { ...next, down },
+        by: Object.fromEntries(left.map((key) => [key, now[key]])),
+      };
+      const name = nameOf(at.place) + JSON.stringify(at.by);
+      if (seen.has(name)) continue;
+      seen.add(name);
+      open.push(at);
+    }
+  return found;
+};
+
 const said = (exit: EditableExit) =>
   `${exit.on} ${exit.keys} out of ${exit.from} to ${exit.to}` +
   ` [${stepsOf(exit)

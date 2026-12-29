@@ -10,6 +10,10 @@
 //!   nothing, isn't drawn;
 //! - a key down for which its circle has no release goes up all the same,
 //!   back to the same circle without it, and does nothing;
+//! - but where a recording runs on that way and nothing the drawing has ends
+//!   it or leads on, there is nothing to follow: the state is drawn once, with
+//!   a place for each release that is missing ([`WorkflowMissingEnd`]), and
+//!   nothing behind it (user, 2026-12-29);
 //! - a key still down in a circle without a recording is followed where that
 //!   circle, or one further on, waits for it;
 //! - a key handed on to the app in front (a step, or the exit for any other
@@ -62,6 +66,22 @@ pub struct WorkflowDiagram {
     /// Every way out of a state, in the order the states were found and
     /// their circles' exits are listed.
     pub transitions: Vec<WorkflowTransition>,
+    /// Where an end is missing: no way of the drawing, and nothing is stored
+    /// for it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missing_ends: Vec<WorkflowMissingEnd>,
+}
+
+/// The place of a release that isn't there, of a key down in a state whose
+/// recording nothing ends or leads on from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct WorkflowMissingEnd {
+    /// The index of the state it is missing in.
+    pub from: u32,
+    /// The key that is down there, as the workflow names it.
+    pub keys: String,
+    /// The main key of `keys`: the key that would go up.
+    pub main_key: String,
 }
 
 /// A circle with the keys down in it.
@@ -373,6 +393,8 @@ type Signature = Vec<(usize, Option<usize>)>;
 struct Runs {
     runs: Vec<Place>,
     ways: Vec<Vec<Way>>,
+    /// The circles without a recording.
+    idle: HashSet<u32>,
     /// There are more runs than [`MOST_RUNS`]: some ways are left out.
     cut: bool,
 }
@@ -448,7 +470,41 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
         }
         ways.push(out);
     }
-    Runs { runs, ways, cut }
+    Runs {
+        runs,
+        ways,
+        idle: follows.idle,
+        cut,
+    }
+}
+
+/// The runs in which a recording goes on that nothing drawn ends or leads on
+/// from: every key down there only goes up without an exit, and so in each run
+/// that comes of it.
+fn without_a_way_on(
+    Runs {
+        runs, ways, idle, ..
+    }: &Runs,
+) -> HashSet<usize> {
+    let mut leads_on: HashSet<usize> = HashSet::new();
+    let mut into: Vec<Vec<usize>> = vec![Vec::new(); runs.len()];
+    for (at, out) in ways.iter().enumerate() {
+        for (label, to) in out {
+            match (&label.exit, to) {
+                (None, Some(to)) => into[*to].push(at),
+                _ => {
+                    leads_on.insert(at);
+                }
+            }
+        }
+    }
+    let mut open: Vec<usize> = leads_on.iter().copied().collect();
+    while let Some(at) = open.pop() {
+        let before = into[at].iter().copied();
+        open.extend(before.filter(|from| leads_on.insert(*from)));
+    }
+    let stands = |at: &usize| !leads_on.contains(at) && !idle.contains(&runs[*at].state);
+    (0..runs.len()).filter(stands).collect()
 }
 
 /// `workflow` unfolded by the keys down, from rest.
@@ -459,7 +515,9 @@ pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
 }
 
 /// The drawing the runs of a workflow make.
-fn drawn_from(Runs { runs, ways, .. }: Runs) -> WorkflowDiagram {
+fn drawn_from(all: Runs) -> WorkflowDiagram {
+    let without = without_a_way_on(&all);
+    let Runs { runs, ways, .. } = all;
     // The states: runs that show the same and go on alike, found by splitting
     // those that show the same until each goes on alike.
     let mut labels: HashMap<Label, usize> = HashMap::new();
@@ -512,6 +570,7 @@ fn drawn_from(Runs { runs, ways, .. }: Runs) -> WorkflowDiagram {
     let mut number: HashMap<usize, u32> = HashMap::new();
     let mut shown_from: Vec<usize> = Vec::new();
     let mut transitions = Vec::new();
+    let mut missing_ends = Vec::new();
     let mut todo = VecDeque::from([0]);
     number.insert(state[&0], 0);
     shown_from.push(0);
@@ -526,6 +585,14 @@ fn drawn_from(Runs { runs, ways, .. }: Runs) -> WorkflowDiagram {
         for (label, to) in out {
             let target = to.map(|to| state[&to]);
             if !done.insert((labels[label], target)) {
+                continue;
+            }
+            if without.contains(&at) {
+                missing_ends.push(WorkflowMissingEnd {
+                    from,
+                    keys: label.keys.clone(),
+                    main_key: main_key(&label.keys),
+                });
                 continue;
             }
             let to = to.map(|to| {
@@ -565,6 +632,7 @@ fn drawn_from(Runs { runs, ways, .. }: Runs) -> WorkflowDiagram {
             })
             .collect(),
         transitions,
+        missing_ends,
     }
 }
 
@@ -600,7 +668,9 @@ pub fn unreached(
     if !diagram.transitions.iter().any(unheard) {
         return Unreached::default();
     }
-    let Runs { runs, ways, cut } = runs_of(workflow, Some(heard));
+    let Runs {
+        runs, ways, cut, ..
+    } = runs_of(workflow, Some(heard));
     // Not followed to the end, nothing is said but that a key isn't heard.
     let whole = !cut;
     type Seen = (u32, Vec<String>);
