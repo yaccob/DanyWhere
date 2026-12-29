@@ -24,6 +24,9 @@ use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE, TOGGLE_
 #[path = "told_tests.rs"]
 pub(super) mod told;
 
+#[path = "sent_tests.rs"]
+mod sent;
+
 impl Desk {
     /// The same desk, still at rest, where the run by the rules decides.
     pub(super) fn by_rules(mut self) -> Self {

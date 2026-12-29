@@ -20,11 +20,13 @@ use danywhere_core::live_preview::testing::RecordingPreview;
 use danywhere_core::live_preview::PreviewEngine;
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::recognition::testing::RecordingRuns;
-use danywhere_core::settings::{AppSettings, OverlayStyle};
+use danywhere_core::settings::{
+    AppSettings, KeyboardImplementation, OverlayStyle, PostProcessMode,
+};
 use danywhere_core::speech_engine::SpeechEngine;
 use danywhere_core::speech_server::{PreviewThroughServer, ServerLink, ServerRecognition};
 use danywhere_core::transcription_coordinator::{
-    Cancelling, DictationPhase, EffectRunner, RecordingPhase, TranscriptionCoordinator,
+    Cancelling, DecidedBy, DictationPhase, EffectRunner, RecordingPhase, TranscriptionCoordinator,
 };
 use danywhere_core::workflow::{make, Kept};
 
@@ -47,6 +49,9 @@ pub(crate) const GRACE: Duration = Duration::from_millis(50);
 /// The hold shortcut, alone on its combination.
 pub(crate) const HOLD_KEY: &str = "hold_key:hold_alone";
 const HOLD_COMBINATION: &str = "ctrl+alt+space";
+/// The user's key that goes on to the instruction, and one that ends.
+const INSTRUCTION_KEY: &str = "tab";
+const END_KEY: &str = "return";
 
 /// The `k`-th frame of a recording (from 1): every sample the same value,
 /// another one per frame, so that a server's samples tell the frames
@@ -79,8 +84,9 @@ pub(crate) fn manager_previewed_in(
     own: RecordingPreview,
 ) -> Previewed {
     let data = tempfile::tempdir().unwrap();
+    let runs = RecordingRuns::default();
     let recognition = Arc::new(ServerRecognition::new(
-        Arc::new(RecordingRuns::default()),
+        Arc::new(runs.clone()),
         Arc::clone(&link),
     ));
     let preview: Arc<dyn PreviewEngine> =
@@ -90,6 +96,7 @@ pub(crate) fn manager_previewed_in(
         _data: data,
         manager,
         events: fakes.events,
+        runs,
     }
 }
 
@@ -98,6 +105,8 @@ pub(crate) struct Previewed {
     _data: tempfile::TempDir,
     pub manager: TranscriptionManager,
     pub events: Arc<RecordingSink>,
+    /// The runs that write its texts, each with the samples it got.
+    pub runs: RecordingRuns,
 }
 
 impl Previewed {
@@ -236,6 +245,13 @@ pub(crate) struct Did {
     pub let_go_at: Option<Instant>,
     /// Frames the recorder handed out, once it stopped.
     pub frames: u32,
+    /// Frames of the text section, once an instruction key cut it off.
+    pub cut: Option<u32>,
+    /// Frames handed out once the live preview had ended for the cut: a few
+    /// may come between the two, as in the app.
+    pub preview_ended: Option<u32>,
+    /// Cancelled by a person.
+    pub cancelled: u32,
 }
 
 /// The coordinator's runner, as the app's for a hold shortcut alone.
@@ -247,20 +263,47 @@ pub(crate) struct Keys {
     pressed: Arc<Mutex<Instant>>,
     /// The workflow the hold shortcut makes, which the app always hands over.
     kept: Arc<Kept>,
+    /// The recording is transcribed at its end, as the flow does.
+    transcribes: bool,
+    /// Whether the profile in front takes the instruction key.
+    cuts: bool,
+    /// The text section, being transcribed since the cut.
+    text: Option<JoinHandle<()>>,
+}
+
+fn key(id: &str, shortcut: &str) -> EndKey {
+    EndKey {
+        id: id.to_string(),
+        shortcut: shortcut.to_string(),
+        ..EndKey::default()
+    }
 }
 
 /// The workflow of a hold shortcut alone.
 fn hold_alone() -> Arc<Kept> {
-    let settings = danywhere_core::settings::get_default_settings();
+    made_of(vec![key("hold_alone", HOLD_COMBINATION)], |_| {})
+}
+
+/// The workflow of a hold shortcut alone with the user's instruction and end
+/// keys, whose edges come as Tauri's shortcuts tell them on every system:
+/// nothing is held back from the app in front.
+fn hold_with_the_user_s_keys() -> Arc<Kept> {
+    made_of(vec![key("hold_alone", HOLD_COMBINATION)], |values| {
+        values.post_process_mode = PostProcessMode::WithInstructionKey;
+        values.end_keys = vec![key("space", "space"), key(END_KEY, END_KEY)];
+        values.instruction_keys = vec![key(INSTRUCTION_KEY, INSTRUCTION_KEY)];
+    })
+}
+
+fn made_of(hold_keys: Vec<EndKey>, more: impl FnOnce(&mut ProfileValues)) -> Arc<Kept> {
+    let mut settings = danywhere_core::settings::get_default_settings();
+    settings.keyboard_implementation = KeyboardImplementation::Tauri;
     let mut values = ProfileValues::from_settings(&settings);
     values.start_keys = Vec::new();
     values.end_keys = Vec::new();
     values.instruction_keys = Vec::new();
-    values.hold_keys = vec![EndKey {
-        id: "hold_alone".to_string(),
-        shortcut: HOLD_COMBINATION.to_string(),
-        ..EndKey::default()
-    }];
+    values.hold_keys = hold_keys;
+    more(&mut values);
     let hold_ms = HOLD_TIME.as_millis() as u64;
     let platform = danywhere_core::settings::system_platform();
     let kept = make(&values, hold_ms, platform, settings.keyboard_implementation);
@@ -275,6 +318,38 @@ impl Keys {
             self.did.lock().unwrap().frames = frames;
         }
     }
+
+    /// The text section's run, if one is at work, is over.
+    fn text_section_ends(&mut self) {
+        if let Some(text) = self.text.take() {
+            text.join().expect("the text section");
+        }
+    }
+
+    /// The recording as a whole, or its instruction after its text.
+    fn transcribe(&mut self) {
+        let (frames, cut) = {
+            let did = self.did.lock().unwrap();
+            (did.frames, did.cut)
+        };
+        self.text_section_ends();
+        let text = match cut {
+            Some(cut) => {
+                let instruction = samples(cut + 1..=frames);
+                self.manager.transcribe_batch(instruction, &previewed())
+            }
+            None => {
+                let whole = samples(1..=frames);
+                self.manager.transcribe_recording(whole, &previewed())
+            }
+        };
+        text.expect("the recording's text");
+    }
+}
+
+/// The recorder's `frames`, one after the other.
+fn samples(frames: std::ops::RangeInclusive<u32>) -> Vec<f32> {
+    frames.flat_map(frame).collect()
 }
 
 impl EffectRunner for Keys {
@@ -289,13 +364,41 @@ impl EffectRunner for Keys {
         // The flow ends the stream once the recorder stopped; the test
         // counts what its preview got before.
         self.end_recording();
+        if self.transcribes {
+            self.transcribe();
+        }
         self.did.lock().unwrap().stopped += 1;
+    }
+    fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
+        // `dictation_flow::instruction::begin`: the text section is
+        // transcribed at once, beside the recording that goes on.
+        let Some(recorder) = self.recorder.as_ref().filter(|_| self.cuts) else {
+            return false;
+        };
+        let fed = Arc::clone(&recorder.fed);
+        // The microphone has recorded by now, however late a busy machine runs
+        // the recorder's thread.
+        while fed.load(Ordering::Acquire) == 0 {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let frames = fed.load(Ordering::Acquire);
+        self.did.lock().unwrap().cut = Some(frames);
+        let (manager, did) = (self.manager.clone(), Arc::clone(&self.did));
+        self.text = Some(std::thread::spawn(move || {
+            let section = samples(1..=frames);
+            manager
+                .transcribe_text_section(section, &previewed())
+                .expect("the text section");
+            did.lock().unwrap().preview_ended = Some(fed.load(Ordering::Acquire));
+        }));
+        true
     }
     fn discard(&mut self, _binding_id: &str) {
         // `app_ports::cancel::clean_up`: the recorder first, then the
         // stream.
         self.end_recording();
         self.manager.cancel_stream();
+        self.text_section_ends();
         self.did.lock().unwrap().discarded += 1;
     }
     fn hold_back_server_audio(&mut self, held_back: bool) {
@@ -310,6 +413,8 @@ impl EffectRunner for Keys {
     fn cancel(&mut self, _cancelling: &Cancelling) {
         self.end_recording();
         self.manager.cancel_stream();
+        self.text_section_ends();
+        self.did.lock().unwrap().cancelled += 1;
     }
     fn roles(&mut self, binding_id: &str) -> danywhere_core::start_keys::Roles {
         danywhere_core::start_keys::Roles {
@@ -331,15 +436,45 @@ pub(crate) struct Coordinated {
 
 impl Coordinated {
     pub(crate) fn over(manager: &TranscriptionManager) -> Self {
+        Self::over_keys(DecidedBy::chosen(), manager, hold_alone(), None)
+    }
+
+    /// [`Self::over`] with the user's instruction and end keys, `who`
+    /// deciding; the recording is transcribed as the app's flow does it.
+    /// `cuts`: whether the profile in front takes the instruction key.
+    pub(crate) fn over_the_user_s_keys(
+        who: DecidedBy,
+        manager: &TranscriptionManager,
+        cuts: bool,
+    ) -> Self {
+        manager
+            .load_model(&previewed().selected_model)
+            .expect("the dictation's model");
+        let kept = who.while_it_decides(hold_with_the_user_s_keys);
+        Self::over_keys(who, manager, kept, Some(cuts))
+    }
+
+    /// `cuts`: whether an instruction key cuts, where the recording is
+    /// transcribed at its end.
+    fn over_keys(
+        who: DecidedBy,
+        manager: &TranscriptionManager,
+        kept: Arc<Kept>,
+        cuts: Option<bool>,
+    ) -> Self {
         let did = Arc::new(Mutex::new(Did::default()));
         let pressed = Arc::new(Mutex::new(Instant::now()));
-        let coordinator = TranscriptionCoordinator::with_runner(Keys {
+        let runner = Keys {
             manager: manager.clone(),
             recorder: None,
             did: Arc::clone(&did),
             pressed: Arc::clone(&pressed),
-            kept: hold_alone(),
-        });
+            kept,
+            transcribes: cuts.is_some(),
+            cuts: cuts.unwrap_or_default(),
+            text: None,
+        };
+        let coordinator = TranscriptionCoordinator::decided_by(who, runner);
         Self {
             coordinator,
             did,
@@ -372,6 +507,27 @@ impl Coordinated {
         }
         self.coordinator
             .send_input(HOLD_KEY, HOLD_COMBINATION, false, HOLD_TIME, at);
+    }
+
+    /// The instruction key goes down or up at `pressed + at`.
+    pub(crate) fn instruction_key(&self, pressed: Instant, at: Duration, is_down: bool) {
+        let at = pressed + at;
+        std::thread::sleep(at.saturating_duration_since(Instant::now()));
+        self.coordinator.send_instruction_key(
+            INSTRUCTION_KEY,
+            INSTRUCTION_KEY,
+            is_down,
+            HOLD_TIME,
+            at,
+        );
+    }
+
+    /// The end shortcut goes down at `pressed + at`.
+    pub(crate) fn end_key(&self, pressed: Instant, at: Duration) {
+        let at = pressed + at;
+        std::thread::sleep(at.saturating_duration_since(Instant::now()));
+        self.coordinator
+            .send_end_key(END_KEY, END_KEY, true, HOLD_TIME, at);
     }
 
     /// The hold shortcut, down since `pressed`, stays down until the hold
@@ -412,3 +568,134 @@ impl Coordinated {
         }
     }
 }
+
+/// A hold shortcut goes down, an instruction key cuts, and something ends or
+/// drops the recording: each in ms after the press.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Way {
+    pub name: &'static str,
+    /// When the instruction key goes down.
+    cut_at: u64,
+    /// When the hold shortcut goes up.
+    up_at: u64,
+    /// Escape, where it comes.
+    escape_at: Option<u64>,
+    /// Whether the profile in front takes the instruction key; where not,
+    /// the recording is the hold shortcut's alone still.
+    cuts: bool,
+    /// The hold shortcut let go of drops it: a tap, the instruction key up
+    /// already.
+    drops: bool,
+}
+
+/// The instruction key around the hold time of 300 ms.
+pub(crate) const WAYS: [Way; 7] = [
+    Way {
+        drops: true,
+        ..Way::cut("cut and let go of before the hold time", 100, 290)
+    },
+    Way {
+        drops: true,
+        ..Way::cut("cut right before the hold time", 280, 299)
+    },
+    Way::cut("cut before the hold time, let go of after it", 290, 420),
+    Way::cut("cut right after the hold time", 310, 420),
+    Way {
+        escape_at: Some(110),
+        ..Way::cut("cancelled right after the cut", 100, 600)
+    },
+    Way {
+        escape_at: Some(250),
+        ..Way::cut("cancelled before the hold time", 100, 600)
+    },
+    Way {
+        cuts: false,
+        drops: true,
+        ..Way::cut("the profile in front cuts nothing", 100, 290)
+    },
+];
+
+impl Way {
+    const fn cut(name: &'static str, cut_at: u64, up_at: u64) -> Self {
+        Self {
+            name,
+            cut_at,
+            up_at,
+            escape_at: None,
+            cuts: true,
+            drops: false,
+        }
+    }
+
+    /// Plays it with `who` deciding, to the recording's end: with the end
+    /// shortcut where nothing else ends or drops it. What was done, once the
+    /// texts are written.
+    pub(crate) fn play(&self, who: DecidedBy, manager: &TranscriptionManager) -> Did {
+        let keys = Coordinated::over_the_user_s_keys(who, manager, self.cuts);
+        let ms = Duration::from_millis;
+        let pressed = keys.press();
+        keys.instruction_key(pressed, ms(self.cut_at), true);
+        if let Some(at) = self.escape_at {
+            let at = pressed + ms(at);
+            std::thread::sleep(at.saturating_duration_since(Instant::now()));
+            keys.coordinator.cancel();
+        } else {
+            keys.instruction_key(pressed, ms(self.cut_at + 5), false);
+        }
+        keys.release(pressed, ms(self.up_at));
+        if self.escape_at.is_none() && !self.drops {
+            keys.end_key(pressed, ms(800));
+        }
+        let over = |did: &Did| did.stopped + did.discarded + did.cancelled == 1;
+        keys.until(self.name, over);
+        let did = std::mem::take(&mut *keys.did.lock().unwrap());
+        did
+    }
+
+    /// Nothing that `did` recorded is missing in its texts, whose runs got
+    /// `runs` samples each, nor went a recording dropped uncut anywhere. The
+    /// preview, of which `at_the_server` frames came to one, got no more than
+    /// until it ended for the cut, and an instruction dropped went nowhere.
+    pub(crate) fn holds(&self, did: &Did, runs: &[usize], at_the_server: usize) {
+        let said = format!("{}: runs {runs:?}, preview {at_the_server}", self.name);
+        let samples = |frames: u32| frames as usize * FRAME;
+        let Some(cut) = did.cut else {
+            assert!(!self.cuts && did.discarded == 1, "dropped: {said}");
+            assert!(did.let_go_at.is_none(), "nothing was let go: {said}");
+            assert_eq!((runs, at_the_server), (&[][..], 0), "{said}");
+            return;
+        };
+        assert!(self.cuts && cut > 0, "cut: {said}");
+        let ended = did.preview_ended.expect("the text section's run is over");
+        assert!(at_the_server <= ended as usize, "no instruction: {said}");
+        if self.escape_at.is_some() || self.drops {
+            let dropped = (did.discarded, did.cancelled);
+            let by_a_key = u32::from(self.drops);
+            assert_eq!(dropped, (by_a_key, 1 - by_a_key), "{said}");
+            // The text went out at the cut, before anybody dropped it.
+            assert!(runs.iter().all(|run| *run == samples(cut)), "{said}");
+            assert!(runs.len() <= 1, "no instruction: {said}");
+        } else {
+            assert_eq!(did.stopped, 1, "{said}");
+            let mut whole = vec![samples(cut), samples(did.frames - cut)];
+            // A busy machine may end it with nothing after the cut.
+            whole.retain(|run| *run > 0);
+            assert_eq!(runs, whole, "the text and the instruction: {said}");
+        }
+    }
+
+    /// A line of the table of what came where, in ms of audio.
+    pub(crate) fn line(&self, did: &Did, runs: &[usize], at_the_server: usize) -> String {
+        let ms = |samples: usize| samples / 16;
+        let runs: Vec<usize> = runs.iter().map(|run| ms(*run)).collect();
+        format!(
+            "| {} | {} ms | {} ms | {runs:?} ms |",
+            self.name,
+            ms(did.frames as usize * FRAME),
+            ms(at_the_server * FRAME),
+        )
+    }
+}
+
+pub(crate) const TABLE: &str =
+    "| way | recorded | preview at the server | the texts' runs |\n|---|---|---|---|";

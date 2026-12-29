@@ -854,3 +854,34 @@ fn a_piece_sent_whole_after_its_wait_tells_its_limit_again() {
         assert_eq!(told[0], told[1], "{ahead:?}: {told:?}");
     }
 }
+
+/// The model and the preview on this computer: cut to its instruction around
+/// the hold time, by either of the two that decide, the text and the
+/// instruction are written whole, each from its own audio.
+#[test]
+fn a_cut_around_the_hold_time_loses_nothing_on_this_computer() {
+    use crate::transcription::press_testing::{previewed, FRAME, TABLE, WAYS};
+    use danywhere_core::transcription_coordinator::DecidedBy;
+    for who in [DecidedBy::Coordinator, DecidedBy::Rules] {
+        eprintln!("This computer, decided by {who:?}\n{TABLE}");
+        for way in WAYS {
+            let preview = RecordingPreview::default();
+            let (test, _fakes) = setup_previewed(
+                previewed(),
+                None,
+                Journal::default(),
+                &[],
+                Some(Arc::new(preview.clone())),
+            );
+            let did = way.play(who, &test.manager);
+            std::thread::sleep(Duration::from_millis(200));
+            let runs: Vec<usize> = test.runs.runs().iter().map(|run| run.0).collect();
+            eprintln!("{}", way.line(&did, &runs, 0));
+            // No server is there; what the preview here heard stays here.
+            way.holds(&did, &runs, 0);
+            let heard = preview.samples() / FRAME;
+            let most = did.preview_ended.unwrap_or(did.frames) as usize;
+            assert!(heard <= most, "{}: {heard} of {most}", way.name);
+        }
+    }
+}

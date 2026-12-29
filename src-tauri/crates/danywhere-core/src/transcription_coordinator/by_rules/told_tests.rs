@@ -196,7 +196,7 @@ impl Desk {
         desk
     }
 
-    fn words(&self) -> Vec<(u64, Word)> {
+    pub(super) fn words(&self) -> Vec<(u64, Word)> {
         self.shared.app().told.words.clone()
     }
 }
@@ -459,7 +459,10 @@ impl EffectRunner for Shared {
     fn start_instruction(&mut self, _binding_id: &str, hotkey: &str) -> bool {
         self.begins("start_instruction", hotkey)
     }
-    fn begin_instruction(&mut self, _: &str, _: &str, _: Instant) -> bool {
+    fn begin_instruction(&mut self, _: &str, id: &str, _: Instant) -> bool {
+        if !self.app().cuts(id) {
+            return false;
+        }
         self.did("start_instruction".into());
         true
     }
