@@ -1083,7 +1083,7 @@ test("the key chosen, the form stays: the picture is asked only where one asks i
   await key("Enter");
   expect(form().getByText("Key: Enter")).toBeTruthy();
   expect(
-    screen.queryAllByText(/^Click the circle it should lead to/).length,
+    screen.queryAllByText(/^Click the state it should lead to/).length,
   ).toBe(0);
 });
 

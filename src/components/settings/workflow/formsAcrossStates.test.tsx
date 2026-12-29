@@ -277,23 +277,25 @@ describe("recordings over several states", () => {
     expect(doesNow("press")).toBe(chosen);
   });
 
-  test("where a box leads, chosen at one that is there, counts at once, or is asked and gone with the field: nothing of it waits", async () => {
+  test("where a box leads, chosen at one that is there, counts at once or not at all: nothing of it waits, and Undo takes it back", async () => {
     await show(PLAN);
     const was = ways();
-    // State 5 and what follows it would go with this one.
+    // Nothing else leads to state 5, so that is asked first; left, it is over.
     await openBox("release Space");
     await pick(list(LEADS), /^a new state$/);
-    const asked = () => screen.queryByTestId("box-asked-first") !== null;
-    expect([asked(), ways()]).toEqual([true, was]);
+    expect(field().getByTestId("box-asked-first")).toBeTruthy();
+    expect(ways()).toEqual(was);
     await openState(2);
     expect(screen.queryByTestId("workflow-begun") === null).toBe(true);
     await openBox("release Space");
-    expect([asked(), ways()]).toEqual([false, was]);
-
-    await openBox("release ⌥ Space", 1);
+    expect(list(LEADS).textContent).toBe("state 5");
+    expect(field().queryByTestId("box-asked-first") === null).toBe(true);
+    expect(ways()).toEqual(was);
+    // State 2 has another way in, so nothing goes with this one.
+    await openBox("release Space", 1);
     await pick(list(LEADS), /^a new state$/);
     const now = ways();
-    expect(news(was)).toEqual(["3 release alt+space 7"]);
+    expect(news(was)).toEqual(["6 release space 7"]);
     expect(field().queryAllByRole("button", { name: "Cancel" }).length).toBe(0);
     await openState(2);
     expect(screen.queryByTestId("workflow-begun") === null).toBe(true);
