@@ -11,6 +11,13 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import {
+  ADD_ACTION,
+  actionsPart,
+  doesNow,
+  inActions,
+  LEADS,
+} from "@/test/keyForm";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -161,8 +168,8 @@ const openState = (name: string) =>
       .find((one) => one.textContent?.includes(name))!
       .querySelector("circle")!,
   );
-const ADD = "Add an action";
-const adding = () => field().getByRole("combobox", { name: ADD });
+const ADD = ADD_ACTION;
+const adding = () => inActions().getByRole("combobox", { name: ADD });
 const labelOf = (option: Element) =>
   document.getElementById(`${option.id}-label`)!.textContent!;
 const saysOf = (option: Element) => {
@@ -206,10 +213,9 @@ const leads = () => within(screen.getByTestId("action-leads"));
 test("the user's plan: letting go of the space bar in “Off” starts a recording, the space bar then ends it, and nothing is taken away for it", async () => {
   await show(HIS);
   await openBox("release Space");
-  const said = field().getByTestId("box-steps").textContent;
-  expect(said).toContain(
-    "This exit has no action yet; it only leads on. Give it one with “+ Add an action”.",
-  );
+  // The whole tap, the half one clicked marked.
+  expect(actionsPart().textContent).toContain("As the key is let go of");
+  expect(actionsPart().textContent).toContain("No action.");
   await act1("start text recording");
   // The state it leads to fits, so it stays, and so does every other box.
   expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
@@ -229,11 +235,11 @@ test("the user's plan: letting go of the space bar in “Off” starts a recordi
   await screen.findByTestId("workflow-add");
   const form = () => within(screen.getByTestId("workflow-add"));
   expect(form().getByText("Key: Space")).toBeTruthy();
-  const chosen = (name: string) =>
+  const chosen = (name: string | RegExp) =>
     form().getByRole("combobox", { name }).textContent;
-  expect(chosen("Event of the new exit")).toBe("tap");
-  expect(chosen("Does")).toBe("finish text recording, insert");
-  expect(chosen("Where the new exit leads")).toBe("state 2 · Off");
+  expect(chosen("Event")).toBe("tap");
+  expect(doesNow()).toBe("finish text recording, insert");
+  expect(chosen(LEADS)).toBe("state 2 · Off");
   expect(rawTextIn()).toEqual([]);
   // Nothing of it is there before "Add".
   expect(edits().length).toBe(1);
@@ -706,7 +712,7 @@ test("in German, with no raw text", async () => {
   await switchTestLanguage("de");
   await show(HIS);
   await openBox("Leertaste loslassen");
-  await press(field().getByRole("combobox", { name: "Aktion hinzufügen" }));
+  await press(inActions().getByRole("combobox", { name: "Aktion hinzufügen" }));
   expect(rawTextIn()).toEqual([]);
   expect(
     screen
@@ -720,25 +726,23 @@ test("in German, with no raw text", async () => {
 // ---- where a box leads once its key is up ------------------------------------------
 
 /** What the field and the list say of where the open box leads. */
-const lands = () =>
-  field().queryByTestId("workflow-lands")?.textContent ?? null;
+const lands = () => {
+  const list = field().getByRole("combobox", { name: LEADS });
+  return `${list.getAttribute("aria-label")}: ${list.textContent}`;
+};
 const listed = (event: string) =>
   [...screen.getByTestId("workflow-list").querySelectorAll("tbody tr")]
     .map((row) => [...row.querySelectorAll("td")].map((td) => td.textContent))
     .filter(([key]) => key === event)
     .map((cells) => cells[2]);
 
-test("a box added as a tap names the state one lands in first, in its field, the list and the sentence above the diagram", async () => {
+test("a box added as a tap names the state one lands in, in its field alone, in the list and the sentence above the diagram", async () => {
   await show(HIS);
   await openBox("press ⌥ Space");
-  expect(lands()).toBe("Leads to state 2 · Off");
-  // What the list there changes is the state in between.
-  expect(
-    field().getByRole("combobox", { name: "While the key is down" })
-      .textContent,
-  ).toBe("state 1");
-  expect(field().queryByRole("combobox", { name: "Leads to" }) === null).toBe(
-    true,
+  expect(lands()).toBe("Then it leads to: state 2 · Off");
+  // The state in between is no word of its field.
+  expect(screen.getByTestId("workflow-field").textContent).not.toContain(
+    "state 1",
   );
   expect(listed("press ⌥ Space")[0]).toBe(
     "state 2 · Off, while the key is down: state 1",
@@ -760,16 +764,13 @@ test("so does one whose key does something as it goes up; a key let go of leads 
     ]),
   );
   await openBox("press F9");
-  expect(lands()).toBe("Leads back to rest");
-  expect(
-    field().getByRole("combobox", { name: "While the key is down" })
-      .textContent,
-  ).toBe("state 1");
+  expect(lands()).toBe("Then it leads to: rest (0)");
   expect(listed("press F9")).toEqual([
     "back to rest, while the key is down: state 1",
   ]);
+  // From its other half it is the same.
   await openBox("release F9");
-  expect(lands()).toBe(null);
+  expect(lands()).toBe("Then it leads to: rest (0)");
   expect(listed("release F9")).toEqual(["back to rest"]);
 });
 
@@ -786,13 +787,10 @@ test("where the hold time leads out of the state too, the box leads to that stat
     ]),
   );
   await openBox("press F9");
-  expect(lands()).toBe(null);
-  expect(field().getByRole("combobox", { name: "Leads to" }).textContent).toBe(
-    "state 1",
-  );
+  expect(lands()).toBe("Leads to: state 1");
   expect(listed("press F9")).toEqual(["state 1"]);
   await openBox("hold F9");
-  expect(lands()).toBe("Leads to state 3");
+  expect(lands()).toBe("Leads to: state 2");
   expect(listed("hold F9")).toEqual([
     "state 3, while the key is down: state 2",
   ]);
@@ -875,12 +873,14 @@ test("from the press to letting go and back: two clicks each way, nothing goes, 
   // The box, the list, the moment.
   expect(clicks).toBe(3);
   expect(stored.exits.length).toBe(PLAN.exits.length);
-  expect(titleOf()).toBe("“release Space” in state 4");
+  expect(titleOf()).toBe("“tap Space” in state 2 · Off");
+  expect(actionsPart().dataset.half).toBe("release");
   expect(applies().textContent).toBe("as the key is let go of");
   await pick(applies(), "as the key is pressed");
   expect(stored.exits).toEqual(PLAN.exits);
   expect(stored.names).toEqual(PLAN.names);
-  expect(titleOf()).toBe("“press Space” in state 2 · Off");
+  expect(titleOf()).toBe("“tap Space” in state 2 · Off");
+  expect(actionsPart().dataset.half).toBe("press");
   expect(rawTextIn()).toEqual([]);
   // Each is one step of its own for Undo.
   await press(screen.getByRole("button", { name: "Undo" }));
@@ -896,11 +896,9 @@ test("moved while nothing ends the recording yet, the form for its end opens as 
   const asked = async () => {
     await screen.findByTestId("workflow-add");
     const form = within(screen.getByTestId("workflow-add"));
-    expect(titleOf()).toBe("Add an exit from state 5");
+    expect(titleOf()).toBe("Add a key in state 5");
     expect(form.getByText("Key: Space")).toBeTruthy();
-    expect(form.getByRole("combobox", { name: "Does" }).textContent).toBe(
-      "finish text recording, insert",
-    );
+    expect(doesNow()).toBe("finish text recording, insert");
     return form;
   };
   await asked();
@@ -969,9 +967,7 @@ test("where the recording has its boxes, it is said first which of them go; the 
     "2 press space 4",
     "4 release space 2",
   ]);
-  expect(field().getByTestId("box-steps").textContent).toContain(
-    "This exit has no action yet",
-  );
+  expect(actionsPart().textContent).toContain("No action.");
   await press(screen.getByRole("button", { name: "Undo" }));
   await settle();
   expect(stored.exits).toEqual(PLAN.exits);
@@ -1024,7 +1020,7 @@ test("what a box can't lose or can't do at another moment stands there grey, and
   for (const [step, why] of [
     [
       "finish text recording",
-      "It belongs to this box and goes only with it (“Remove Exit”).",
+      "It belongs to this box and goes only with it (“Remove Key”).",
     ],
     ["insert", "“press a key” needs it. Remove that first."],
   ]) {

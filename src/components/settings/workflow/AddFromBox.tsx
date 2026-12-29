@@ -5,6 +5,7 @@ import type { Drawn, DrawnBox, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { onlyWaits } from "./circleFacts";
 import { drawnName } from "./circleNames";
+import { oneTapOf } from "./landing";
 import { circleNumbered } from "./pictureWalk";
 
 /** The circle a person at `box` goes on from: the one it leads to. A box that
@@ -15,6 +16,14 @@ export const goesOnFrom = (
   drawn: Drawn,
   box: DrawnBox,
 ): DrawnCircle | undefined => {
+  // Beside a tap one is where its key is up.
+  const tap = oneTapOf(drawn, box);
+  if (tap) {
+    const { to, first } = tap;
+    const ends =
+      !to || onlyWaits(drawn.boxes, to, (one) => one.actions.length > 0);
+    return circleNumbered(drawn, ends ? first.from : to);
+  }
   const ends =
     !box.to || onlyWaits(drawn.boxes, box.to, (one) => one.actions.length > 0);
   return circleNumbered(
@@ -44,7 +53,7 @@ export const AddFromBox: React.FC<{
     >
       <Plus className="size-3.5 shrink-0" aria-hidden="true" />
       {t("settings.workflow.edit.addFrom", {
-        circle: drawnName(circle.number, drawn, t, "from"),
+        circle: drawnName(circle.number, drawn, t, "in"),
       })}
     </Button>
   );

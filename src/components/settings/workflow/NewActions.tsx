@@ -1,0 +1,192 @@
+import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { WorkflowEditing } from "@/bindings";
+import type { Drawn } from "@/lib/workflowDiagram/draw";
+import {
+  ActionRows,
+  openedMoved,
+  useLayerValues,
+  type ActionsAround,
+} from "./ActionRows";
+import { AddToNew } from "./AddAction";
+import { AllAtOther } from "./AllAtOther";
+import { effectsOf, removing, type Effect, type Cannot } from "./boxActions";
+import { cannotWords } from "./cannotWords";
+import type { CirclePhase } from "./circleFacts";
+import { ActionsPart } from "./KeyForm";
+import type { Filled, StateExit } from "./stateExit";
+import { moved, type Step } from "./stepsOfExit";
+
+const B = "settings.workflow.box";
+
+/**
+ * DanyWhere: the actions of a new key in its form, of a tap those of each half,
+ * as at one that is there (`BoxSteps`); nothing is stored, a change only is
+ * what the form then says (`own` and `late` in `stateExit.ts`).
+ */
+export const NewActions: React.FC<
+  ActionsAround & {
+    now: Filled;
+    put: (part: Partial<StateExit>) => void;
+    /** The states the key moves in, and what runs there. */
+    from: readonly number[];
+    runs: CirclePhase;
+    editing: WorkflowEditing;
+    drawn: Drawn;
+    onCapturing: (capturing: boolean) => void;
+  }
+> = ({ now, put, from, runs, editing, drawn, onCapturing, ...around }) => {
+  const { does, late, between } = now;
+  /** Other actions are another key: where it leads is proposed anew. */
+  const first = (part: Partial<StateExit>) =>
+    put({ to: "", backDoes: "", ...part });
+  const setFirst = (steps: Step[]) => first({ does: "", own: steps });
+  const choose = (chosen: Effect) =>
+    effectsOf(editing, from).some(({ id }) => id === chosen.id)
+      ? first({ does: chosen.id, own: null })
+      : setFirst(chosen.steps);
+  const setLate = (steps: Step[]) => first({ late: steps });
+  const common = { ...around, keys: now.keys, editing, drawn, onCapturing };
+  if (now.on !== "tap")
+    return (
+      <Half
+        {...common}
+        half={null}
+        from={from}
+        runs={runs}
+        steps={does.steps}
+        onSteps={setFirst}
+        onChoose={choose}
+      />
+    );
+  return (
+    <div className="space-y-2">
+      <Half
+        {...common}
+        half="press"
+        from={from}
+        runs={runs}
+        steps={does.steps}
+        onSteps={setFirst}
+        onChoose={choose}
+        otherDoes={late.steps.length > 0}
+        onOther={() => first({ does: "", own: [], late: does.steps })}
+      />
+      <Half
+        {...common}
+        half="release"
+        from={NO_STATE}
+        runs={between}
+        steps={late.steps}
+        onSteps={setLate}
+        onChoose={(chosen) => setLate(chosen.steps)}
+        otherDoes={does.steps.length > 0}
+        onOther={() => first({ does: "", own: late.steps, late: null })}
+      />
+    </div>
+  );
+};
+
+/** The state a new key is down in has no number yet. */
+const NO_STATE: readonly number[] = [];
+
+const Half: React.FC<
+  ActionsAround & {
+    half: "press" | "release" | null;
+    from: readonly number[];
+    runs: CirclePhase;
+    keys: string;
+    steps: Step[];
+    editing: WorkflowEditing;
+    drawn: Drawn;
+    onSteps: (steps: Step[]) => void;
+    onChoose: (does: Effect) => void;
+    /** Whether the other half does something, and all actions go there. */
+    otherDoes?: boolean;
+    onOther?: () => void;
+    onCapturing: (capturing: boolean) => void;
+  }
+> = ({
+  half,
+  from,
+  runs,
+  keys,
+  steps,
+  editing,
+  drawn,
+  onSteps,
+  onChoose,
+  otherDoes = false,
+  onOther,
+  onCapturing,
+  ...around
+}) => {
+  const { t } = useTranslation();
+  const { scope, os, prompts } = around;
+  const [opened, setOpened] = useState<number[]>([]);
+  const values = useLayerValues(scope);
+  const { why } = cannotWords({ runs, editing, drawn, scope, os, t });
+  const without = steps.map((_, at) => removing(steps, at, runs));
+  const busy: Cannot = { because: "busyHalf" };
+  return (
+    <ActionsPart half={half}>
+      {steps.length === 0 && (
+        <p className="text-ink-2">
+          {half
+            ? t("settings.workflow.form.noAction")
+            : t(`${B}.noSteps`, { add: t(`${B}.addStep`) })}
+        </p>
+      )}
+      <ActionRows
+        {...around}
+        steps={steps}
+        phase={runs === "secret" ? "ahead" : runs === "idle" ? "rest" : runs}
+        cannotGo={(at) => without[at].cannot}
+        why={why}
+        onMove={(at, by) => {
+          setOpened(opened.map(openedMoved(at, by)));
+          onSteps(moved(steps, at, by));
+        }}
+        onRemove={(at) => {
+          const { steps: next } = without[at];
+          if (!next) return;
+          setOpened(
+            next.length < steps.length - 1
+              ? []
+              : opened.flatMap((o) => (o === at ? [] : o > at ? o - 1 : o)),
+          );
+          onSteps(next);
+        }}
+        onChange={async (at, step) => {
+          onSteps(steps.map((one, i) => (i === at ? step : one)));
+          return true;
+        }}
+        opened={opened}
+        onOpened={setOpened}
+        captureId={(at, now) => `workflow-step:new:${half ?? ""}${at}:${now}`}
+        onCapturing={onCapturing}
+      />
+      {half && onOther && steps.length > 0 && (
+        <AllAtOther
+          half={half}
+          why={otherDoes ? why(busy) : null}
+          onMove={() => {
+            setOpened([]);
+            onOther();
+          }}
+        />
+      )}
+      <div className="mt-1 flex">
+        <AddToNew
+          {...{ from, steps, runs, keys, editing, drawn, scope, os, prompts }}
+          neverPostProcesses={values.post_process_mode === "never"}
+          onChoose={(does) => {
+            const place = does.steps.findIndex((step, i) => step !== steps[i]);
+            setOpened(opened.map((o) => (o >= place ? o + 1 : o)));
+            onChoose(does);
+          }}
+        />
+      </div>
+    </ActionsPart>
+  );
+};

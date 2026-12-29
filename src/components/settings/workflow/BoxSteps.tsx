@@ -1,131 +1,116 @@
 /**
- * DanyWhere: the steps of a box in the field at it (W11), as the picture
- * draws them: the same words, one action per bullet with what it is done with
- * below it, in the same order (user, 2026-12-23 and 2026-12-27). Beside each
- * line is what one can do with it: move it, take it away, or why it can't go;
- * for one that begins a recording at which moment of the key it applies
- * (`ActionMoment`). A click on the line opens what the step holds of its own
- * (`StepDetails`). Where boxes after it need the recording an action begins,
- * the page asks first where the box leads without it, and says what goes
- * (`WhereItLeads`). The steps that stand in no box (recognizing, History)
- * are listed under "More" (`only="unseen"`). A dictation's end reads every
- * exit of the same end alike, so each change goes for the whole end
- * (`set_steps_of_end`). What the box could do beside is `AddAction`'s.
+ * DanyWhere: the actions of a key that is there, in its form (`KeyForm`), of a
+ * tap those of one half: `ActionRows` with what a change of them is, stored at
+ * once. For one that begins a recording it is asked at which moment of the key
+ * it applies (`ActionMoment`), and all actions of a tap's half can apply at the
+ * other one (`AllAtOther`). Where boxes after it need the recording an action
+ * begins, the page asks first where the box leads without it, and says what
+ * goes (`WhereItLeads`). A dictation's end reads every exit of the same end
+ * alike, so each change goes for the whole end (`set_steps_of_end`). What the
+ * box could do beside is `AddAction`'s.
  */
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  commands,
-  type EditableExit,
-  type ParameterView,
-  type WorkflowEditing,
-} from "@/bindings";
-import {
-  scopeValues,
-  type LayeredSettings,
-  type Scope,
-} from "@/lib/profileScope";
-import type { OSType } from "@/lib/utils/keyboard";
-import {
-  BULLET,
-  type DrawAction,
-  type Drawn,
-} from "@/lib/workflowDiagram/draw";
-import {
-  actionsOfSteps,
-  inOneLine,
-  type ValueWords,
-} from "@/lib/workflowDiagram/fromView";
-import { useSettingsStore } from "@/stores/settingsStore";
+import { commands, type EditableExit, type WorkflowEditing } from "@/bindings";
+import type { DrawAction, Drawn } from "@/lib/workflowDiagram/draw";
 import { ActionMoment } from "./ActionMoment";
-import { AddAction, WhereItLeads } from "./AddAction";
-import { effect, starts, withoutAction } from "./boxActions";
-import { cannotWords } from "./cannotWords";
-import { CheckNamesLines, useCheckNamesWords } from "./checkNamesLines";
-import { phaseOfCircle } from "./circleFacts";
-import { FIELD_BUTTON } from "./fieldStyle";
-import { hasBegun, useNewExitDraft } from "./newExitDrafts";
-import { stepsOfBox } from "./sharedEnd";
-import { NOTHING_CHOSEN, type StateExit } from "./stateExit";
-import { StepDetails } from "./StepDetails";
 import {
-  asDrawn,
-  CHECK_NAMES,
-  moved,
-  moves,
-  ownOf,
-  phaseOf,
-  stepsOf,
-  type Step,
-} from "./stepsOfExit";
+  ActionRows,
+  openedMoved,
+  useLayerValues,
+  type ActionsAround,
+} from "./ActionRows";
+import { AddAction, WhereItLeads } from "./AddAction";
+import { losingTheirEnd } from "./afterEdit";
+import { AllAtOther } from "./AllAtOther";
+import {
+  allAtOther,
+  effect,
+  phaseThrough,
+  removing,
+  starts,
+} from "./boxActions";
+import { cannotWords } from "./cannotWords";
+import { phaseOfCircle } from "./circleFacts";
+import { circleName } from "./circleNames";
+import { ActionsPart } from "./KeyForm";
+import { hasBegun, useNewExitDraft } from "./newExitDrafts";
+import { movingAll, stepsOfBox } from "./sharedEnd";
+import {
+  asksForEnd,
+  changingOf,
+  filled,
+  followsOn,
+  goesWith,
+  NEW,
+  NOTHING_CHOSEN,
+  type StateExit,
+} from "./stateExit";
+import { moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
 import type { AddedExit } from "./NewCommandField";
-import type { Values } from "./WorkflowDefaults";
 import type { WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
 
-interface Props {
-  exit: EditableExit;
-  /** Every exit the box stands for, `exit` first: a change goes for all. */
+interface Props extends ActionsAround {
+  /** Every exit the box stands for: a change goes for all. */
   exits: readonly EditableExit[];
-  /** The steps with a line in the picture, or those without one. */
-  only: "seen" | "unseen";
+  /** Which half of a tap it is; null where it isn't one. */
+  half: "press" | "release" | null;
+  /** Whether it is the box that was clicked. */
+  marked: boolean;
   /** The box's actions, as the picture draws them. */
   drawn: readonly DrawAction[];
   /** The other ways to this end, in words (`otherWays`). */
   ways: string;
+  /** What is to be said of this half alone. */
+  note?: string | null;
   editing: WorkflowEditing;
   /** The picture the box stands in. */
   picture: Drawn;
-  parameters: ParameterView[];
-  prompts: { id: string; name: string }[];
-  valueWords?: ValueWords;
-  scope: Scope;
-  os: OSType;
   /** The steps opened, by their place among the exit's steps. */
   opened: readonly number[];
   onOpened: (opened: number[]) => void;
-  onEdit: (edit: WorkflowEdit) => Promise<boolean>;
+  onEdit: (edit: WorkflowEdit, saved?: string) => Promise<boolean>;
   onAdded: (added: AddedExit) => void;
-  onCapturing?: (capturing: boolean) => void;
+  onCapturing: (capturing: boolean) => void;
 }
 
-export const BoxSteps: React.FC<Props> = ({
-  exit,
+/** What the rows of a box's actions need, those of the picture and the
+ * others alike. */
+const useBoxRows = ({
   exits,
-  only,
-  drawn,
-  ways,
   editing,
   picture,
-  parameters,
-  prompts,
-  valueWords,
-  scope,
-  os,
-  opened,
   onOpened,
   onEdit,
-  onAdded,
-  onCapturing = () => {},
-}) => {
+  onCapturing,
+  opened,
+  ...around
+}: Pick<
+  Props,
+  | "exits"
+  | "editing"
+  | "picture"
+  | "opened"
+  | "onOpened"
+  | "onEdit"
+  | "onCapturing"
+  | keyof ActionsAround
+>) => {
   const { t } = useTranslation();
-  const settings = useSettingsStore((s) => s.settings);
-  const values: Values =
-    (settings && scopeValues(settings as unknown as LayeredSettings, scope)) ??
-    {};
+  const [exit] = exits;
   const steps = stepsOf(exit);
-  const recognizing = steps.find((step) => step.do === "recognize");
-  const ownModel = recognizing && ownOf(recognizing).selected_model;
-  const checkNames = useCheckNamesWords(
-    scope,
-    typeof ownModel === "string" ? ownModel : null,
-    typeof values.selected_model === "string" ? values.selected_model : "",
-  );
-  const actionName = (action: string) =>
-    t(`${B}.actions.${action}`, { defaultValue: action });
-
-  const setSteps = (next: Step[]) => onEdit(stepsOfBox(exits, next));
+  const runs = phaseOfCircle(editing, exit.from);
+  const { why } = cannotWords({
+    runs,
+    editing,
+    drawn: picture,
+    scope: around.scope,
+    os: around.os,
+    t,
+  });
+  const without = steps.map((_, at) => removing(steps, at, runs));
   /** Changes the order or the number of the steps; one opened stays open
    * where it goes. */
   const rearrange = (next: Step[], where: (at: number) => number | null) => {
@@ -136,231 +121,139 @@ export const BoxSteps: React.FC<Props> = ({
       );
     });
   };
+  const rows = {
+    ...around,
+    steps,
+    phase: phaseOf(exit),
+    cannotGo: (at: number) => without[at].cannot,
+    why,
+    onMove: (at: number, by: 1 | -1) =>
+      rearrange(moved(steps, at, by), openedMoved(at, by)),
+    onChange: (at: number, next: Step) =>
+      onEdit(
+        stepsOfBox(
+          exits,
+          steps.map((one, i) => (i === at ? next : one)),
+        ),
+      ),
+    opened,
+    onOpened,
+    captureId: (at: number, now: number) =>
+      `workflow-step:${exit.id}:${at}:${now}`,
+    onCapturing,
+  };
+  /** The steps without the action at `at`, one opened staying open. */
+  const goWithout = (at: number) => {
+    const { steps: next } = without[at];
+    if (!next) return;
+    // An instruction's beginning goes with the end before it.
+    const alone = next.length === steps.length - 1;
+    rearrange(next, (o) => (o === at || !alone ? null : o > at ? o - 1 : o));
+  };
+  return { steps, runs, why, without, rearrange, goWithout, rows };
+};
 
-  const runs = phaseOfCircle(editing, exit.from);
-  const { why } = cannotWords({ runs, editing, drawn: picture, scope, os, t });
-  const without = steps.map((_, at) => withoutAction(steps, at, runs));
-  const removable = (at: number) => without[at].cannot === null;
-  /** The action whose × was pressed though it can't go: why stands there. */
-  const [stays, setStays] = useState<Step | null>(null);
+/** The steps of a box that stand in no box (recognizing, History), which are
+ * listed under "More". */
+export const UnseenSteps: React.FC<Parameters<typeof useBoxRows>[0]> = (
+  props,
+) => {
+  const { rows, goWithout } = useBoxRows(props);
+  return <ActionRows {...rows} only="unseen" onRemove={goWithout} />;
+};
+
+export const BoxSteps: React.FC<Props> = ({
+  half,
+  marked,
+  drawn,
+  ways,
+  note = null,
+  onAdded,
+  ...props
+}) => {
+  const { t } = useTranslation();
+  const { exits, editing, picture, scope, os, prompts, onEdit, onCapturing } =
+    props;
+  const { steps, runs, why, without, rearrange, goWithout, rows } =
+    useBoxRows(props);
+  const [exit] = exits;
+  const values = useLayerValues(scope);
   /** The question where the box leads without the action at `does`. */
   const [form, setForm] = useNewExitDraft<StateExit>(
-    "away",
+    half ? `away-${half}` : "away",
     NOTHING_CHOSEN,
     (form) => hasBegun(form, NOTHING_CHOSEN),
   );
-  const list = useRef<HTMLOListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const remove = async (at: number) => {
     const { steps: next } = without[at];
-    setStays(next ? null : steps[at]);
     if (!next) return;
     setForm(NOTHING_CHOSEN);
-    const code = starts(steps[at])
-      ? await commands
-          .checkWorkflowEdit(scope, stepsOfBox(exits, next) as never)
-          // Making it then says what is wrong.
-          .catch(() => null)
-      : null;
-    if (code !== null) return setForm({ ...NOTHING_CHOSEN, does: String(at) });
-    rearrange(next, (o) => (o === at ? null : o > at ? o - 1 : o));
+    const edit = stepsOfBox(exits, next);
+    // Something else runs then, or a recording has no end any more: that is
+    // said first.
+    const code =
+      phaseThrough(next, runs) !== phaseThrough(steps, runs)
+        ? await commands
+            .checkWorkflowEdit(scope, edit as never)
+            // Making it then says what is wrong.
+            .catch(() => null)
+        : null;
+    // Where nothing goes with it there is nothing to ask: it leads on where
+    // the page would propose, and the page says so.
+    const changed = { exits, does: effect(next, false) };
+    const from = exits.map((one) => one.from);
+    const proposed =
+      code === null ? null : changingOf(editing, from, NOTHING_CHOSEN, changed);
+    const went = proposed && goesWith(editing, proposed);
+    const { to } = filled(editing, from, NOTHING_CHOSEN, { changed });
+    if (
+      proposed &&
+      to !== NEW &&
+      went?.circles.length === 0 &&
+      went.exits.length === 0 &&
+      losingTheirEnd(editing.exits, proposed).length === 0
+    )
+      void onEdit(
+        proposed,
+        t(`${B}.leadsNow`, {
+          circle: circleName(Number(to), picture, t, "to"),
+        }),
+      );
+    else if (code !== null) setForm({ ...NOTHING_CHOSEN, does: String(at) });
+    else if (losingTheirEnd(editing.exits, edit).length > 0)
+      setForm({
+        ...NOTHING_CHOSEN,
+        does: String(at),
+        to: String(followsOn(editing, exit).to),
+      });
+    else goWithout(at);
   };
 
-  const actions = actionsOfSteps(
-    steps.map(asDrawn),
-    phaseOf(exit),
-    { prompts },
-    os,
-    t,
-    valueWords,
-  );
-  const separator = t("settings.workflow.steps.separator");
-  const seen = new Set<string>();
-  /** The box's actions that stand for a step below. */
-  const taken = new Set<DrawAction>();
-  const rows = steps.flatMap((step, at) => {
-    const own = actions[at];
-    const line = own && inOneLine(own, t);
-    const again = line !== null && seen.has(line);
-    if (line !== null) seen.add(line);
-    // Two steps that say the same stand in the picture once; what can be
-    // taken away has its line here all the same.
-    const inPicture = (line !== null && !again) || removable(at);
-    if (inPicture !== (only === "seen")) return [];
-    // The box may say more of it: which pieces go along.
-    const there = drawn.find(
-      (one) =>
-        !taken.has(one) &&
-        one.does === own?.does &&
-        own.with.every((word, i) => one.with[i] === word),
+  const all = half && steps.length > 0 ? allAtOther(editing, exit) : null;
+  const moveAll = async () => {
+    if (!all || all.cannot) return;
+    const { at } = all;
+    // As after an action added: a recording nothing ends yet asks for that.
+    const next = asksForEnd(
+      editing,
+      at,
+      phaseThrough(all.steps, phaseOfCircle(editing, at[0].from)),
     );
-    if (there) taken.add(there);
-    const name = own?.does ?? actionName(step.do);
-    return [{ step, at, name, more: (there ?? own)?.with ?? [] }];
-  });
-  // What the box says beside its steps: what becomes of its pieces.
-  const beside = drawn.filter((one) => !taken.has(one));
-
-  const row = (
-    { step, at, name, more }: (typeof rows)[number],
-    index: number,
-  ) => {
-    const isOpen = opened.includes(at);
-    const { steps: next, cannot } = without[at];
-    return (
-      <li
-        key={`${at} ${step.do}`}
-        aria-label={
-          only === "seen"
-            ? t(`${B}.stepLabel`, { n: index + 1, step: name })
-            : name
-        }
-      >
-        <div className="flex items-start gap-1">
-          <button
-            type="button"
-            aria-expanded={isOpen}
-            className="min-w-0 flex-1 rounded px-1 py-0.5 text-start cursor-pointer hover:bg-wash focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
-            onClick={() =>
-              onOpened(
-                isOpen ? opened.filter((o) => o !== at) : [...opened, at],
-              )
-            }
-          >
-            <span
-              className={`block ps-3 -indent-3 ${removable(at) ? "" : "text-ink-2"}`}
-            >
-              {BULLET}
-              {name}
-            </span>
-            {!isOpen && more.length > 0 && (
-              <span className="block ps-3 text-ink-2">
-                {more.join(separator)}
-              </span>
-            )}
-          </button>
-          {moves(steps, at, -1) && (
-            <button
-              type="button"
-              className={FIELD_BUTTON}
-              aria-label={t(`${B}.up`, { step: name })}
-              title={t(`${B}.up`, { step: name })}
-              onClick={() =>
-                rearrange(moved(steps, at, -1), (o) =>
-                  o === at ? at - 1 : o === at - 1 ? at : o,
-                )
-              }
-            >
-              ↑
-            </button>
-          )}
-          {moves(steps, at, 1) && (
-            <button
-              type="button"
-              className={FIELD_BUTTON}
-              aria-label={t(`${B}.down`, { step: name })}
-              title={t(`${B}.down`, { step: name })}
-              onClick={() =>
-                rearrange(moved(steps, at, 1), (o) =>
-                  o === at ? at + 1 : o === at + 1 ? at : o,
-                )
-              }
-            >
-              ↓
-            </button>
-          )}
-          {(only === "seen" || removable(at)) && (
-            <button
-              type="button"
-              data-removes={at}
-              aria-disabled={!removable(at)}
-              className={`${FIELD_BUTTON} aria-disabled:opacity-50`}
-              aria-label={t(`${B}.removeStep`, { step: name })}
-              title={t(`${B}.removeStep`, { step: name })}
-              onClick={() => void remove(at)}
-            >
-              ×
-            </button>
-          )}
-        </div>
-        {stays === step && cannot && (
-          <p role="status" className="ps-4 pb-1 text-ink-2">
-            {why(cannot, (action) => {
-              // As the line it stands in calls it.
-              const other = steps.findIndex((one) => one.do === action);
-              return actions[other]?.does;
-            })}
-          </p>
-        )}
-        {starts(step) && (
-          <ActionMoment
-            step={step}
-            name={name}
-            exits={exits}
-            editing={editing}
-            why={why}
-            onEdit={onEdit}
-            onMoved={onAdded}
-          />
-        )}
-        {form.does === String(at) && next && (
-          <WhereItLeads
-            changed={{ exits, does: effect(next, false) }}
-            takesAway
-            form={form}
-            put={(part) => setForm((now) => ({ ...now, ...part }))}
-            editing={editing}
-            drawn={picture}
-            scope={scope}
-            os={os}
-            prompts={prompts}
-            onCapturing={onCapturing}
-            onAdd={async (edit, thenState) => {
-              if (!(await onEdit(edit))) return;
-              setForm(NOTHING_CHOSEN);
-              if (thenState)
-                onAdded({
-                  from: exits.map(({ from }) => from),
-                  on: exit.on,
-                  key: exit.keys ?? "",
-                  thenState,
-                });
-            }}
-            onCancel={() => {
-              setForm(NOTHING_CHOSEN);
-              list.current
-                ?.querySelector<HTMLElement>(`[data-removes="${at}"]`)
-                ?.focus({ preventScroll: true });
-            }}
-          />
-        )}
-        {step.do === CHECK_NAMES && checkNames && (
-          <CheckNamesLines words={checkNames} />
-        )}
-        {isOpen && (
-          <StepDetails
-            step={step}
-            name={actionName(step.do)}
-            captureId={(now) => `workflow-step:${exit.id}:${at}:${now}`}
-            fixed={!removable(at)}
-            parameters={parameters}
-            values={values}
-            os={os}
-            onChange={(next) =>
-              setSteps(steps.map((one, i) => (i === at ? next : one)))
-            }
-            onCapturing={onCapturing}
-          />
-        )}
-      </li>
+    if (!(await onEdit(movingAll(all, editing)))) return;
+    props.onOpened([]);
+    onAdded(
+      next ?? {
+        from: at.map(({ from }) => from),
+        on: at[0].on,
+        key: at[0].keys ?? "",
+      },
     );
   };
 
-  if (only === "unseen")
-    return rows.length ? (
-      <ol data-testid="box-steps-unseen">{rows.map(row)}</ol>
-    ) : null;
   return (
-    <section aria-label={t(`${B}.stepsTitle`)} data-testid="box-steps">
+    <ActionsPart half={half} marked={marked}>
+      {note && <p className="mb-1 text-ink-2">{note}</p>}
       {ways && (
         <p className="mb-1" data-testid="shared-end">
           {t(`${B}.sharedEnd`, { ways })}
@@ -368,19 +261,77 @@ export const BoxSteps: React.FC<Props> = ({
       )}
       {steps.length === 0 && drawn.length === 0 && (
         <p className="text-ink-2">
-          {t(`${B}.noSteps`, { add: t(`${B}.addStep`) })}
+          {half
+            ? t("settings.workflow.form.noAction")
+            : t(`${B}.noSteps`, { add: t(`${B}.addStep`) })}
         </p>
       )}
-      <ol ref={list}>
-        {rows.map(row)}
-        {beside.map((one) => (
-          <li key={one.does} className="py-0.5 ps-4 pe-1 -indent-3 text-ink-2">
-            {BULLET}
-            {inOneLine(one, t)}
-          </li>
-        ))}
-      </ol>
+      <div ref={list}>
+        <ActionRows
+          {...rows}
+          drawn={drawn}
+          onRemove={(at) => void remove(at)}
+          below={(step, at, name) => {
+            const next = without[at].steps;
+            return (
+              <>
+                {starts(step) && (
+                  <ActionMoment
+                    step={step}
+                    name={name}
+                    exits={exits}
+                    editing={editing}
+                    why={why}
+                    onEdit={onEdit}
+                    onMoved={onAdded}
+                  />
+                )}
+                {form.does === String(at) && next && (
+                  <WhereItLeads
+                    changed={{ exits, does: effect(next, false) }}
+                    asks="without"
+                    form={form}
+                    put={(part) => setForm((now) => ({ ...now, ...part }))}
+                    editing={editing}
+                    drawn={picture}
+                    scope={scope}
+                    os={os}
+                    prompts={prompts}
+                    onCapturing={onCapturing}
+                    onAdd={async (edit, thenState) => {
+                      if (!(await onEdit(edit))) return;
+                      setForm(NOTHING_CHOSEN);
+                      if (thenState)
+                        onAdded({
+                          from: exits.map(({ from }) => from),
+                          on: exit.on,
+                          key: exit.keys ?? "",
+                          thenState,
+                        });
+                    }}
+                    onCancel={() => {
+                      setForm(NOTHING_CHOSEN);
+                      list.current
+                        ?.querySelector<HTMLElement>(`[data-removes="${at}"]`)
+                        ?.focus({ preventScroll: true });
+                    }}
+                  />
+                )}
+              </>
+            );
+          }}
+        />
+      </div>
+      {/* One that begins a recording has its moment beside it already. */}
+      {half && all && !steps.every(starts) && (
+        <AllAtOther
+          half={half}
+          why={all.cannot && why(all.cannot)}
+          onMove={() => void moveAll()}
+        />
+      )}
       <AddAction
+        half={half}
         exits={exits}
         editing={editing}
         drawn={picture}
@@ -397,6 +348,6 @@ export const BoxSteps: React.FC<Props> = ({
         onAdded={onAdded}
         onCapturing={onCapturing}
       />
-    </section>
+    </ActionsPart>
   );
 };

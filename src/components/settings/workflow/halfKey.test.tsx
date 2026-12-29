@@ -11,6 +11,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { chooseDoes } from "@/test/keyForm";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -142,7 +143,7 @@ const choose = async (list: string, option: string) => {
       )!,
   );
 };
-const EVENT = "Event of the new exit";
+const EVENT = "Event";
 const undoButton = () =>
   screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
 const escape = () =>
@@ -156,12 +157,12 @@ const pressAdded = async () => {
   await choose(EVENT, "press down");
   await press(button("Choose Key"));
   await pressKeys("F9");
-  await choose("Does", "start text recording");
+  await chooseDoes("start text recording");
   await press(button("Add"));
 };
 /** And the second one is open, for its letting go. */
 const secondWindow = async () => {
-  await until(() => title()?.startsWith("Add an exit from state") ?? false);
+  await until(() => title()?.startsWith("Add a key in state") ?? false);
   await settled();
 };
 
@@ -200,7 +201,7 @@ describe("the second window left without adding", () => {
     await until(() => stored.exits.length === 2);
     await settled();
     expect(stored).toEqual(BEFORE);
-    expect(title()).toContain("press F7");
+    expect(title()).toContain("tap F7");
     expect(undoButton().disabled).toBe(true);
   });
 
@@ -245,7 +246,7 @@ describe("the second window left without adding", () => {
     await until(
       () =>
         title() !== second &&
-        (title()?.startsWith("Add an exit from state") ?? false),
+        (title()?.startsWith("Add a key in state") ?? false),
     );
     await settled();
     expect(stored.exits.length).toBe(4);
@@ -263,7 +264,7 @@ describe("the second window left without adding", () => {
     instead = () => err("key-not-taken");
     await press(button("Add"));
     await settled();
-    expect(title()).toContain("Add an exit from state");
+    expect(title()).toContain("Add a key in state");
     expect(stored.exits.length).toBe(3);
     await press(button("Cancel"));
     await until(() => stored.exits.length === 2);
@@ -278,7 +279,7 @@ describe("the second window filled in", () => {
     await pressAdded();
     await secondWindow();
     await press(button("Add"));
-    await until(() => title()?.includes("release F9") ?? false);
+    await until(() => title()?.includes("tap F9") ?? false);
     await settled();
     await escape();
     await settled();
@@ -295,7 +296,7 @@ describe("the second window filled in", () => {
     await pressAdded();
     await secondWindow();
     await press(button("Add"));
-    await until(() => title()?.includes("release F9") ?? false);
+    await until(() => title()?.includes("tap F9") ?? false);
     await settled();
     const both = stored;
     await openRest();
@@ -338,17 +339,13 @@ describe("why “Add” can't be pressed", () => {
     expect(isGrey()).toBe(true);
     expect(foot()).toContain("F7 already has a box for that in this state.");
     mockCommand("checkWorkflowEdit", async () => "key-not-taken");
-    await press(
-      form().getAllByRole("button", { name: "Choose Another Key" })[0],
-    );
+    await press(form().getByRole("button", { name: /^Change Key: / }));
     await pressKeys("F8");
     await settle();
     expect(isGrey()).toBe(true);
     expect(foot()).toContain("can't register that key on this computer");
     mockCommand("checkWorkflowEdit", async () => null);
-    await press(
-      form().getAllByRole("button", { name: "Choose Another Key" })[0],
-    );
+    await press(form().getByRole("button", { name: /^Change Key: / }));
     await pressKeys("F9");
     await settle();
     expect([isGrey(), foot()]).toEqual([false, "AddCancel"]);

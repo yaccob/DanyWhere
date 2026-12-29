@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Potek dela",
-      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Vsaka sprememba se shrani takoj.",
+      "description": "Kaj počnejo tvoje tipke, v enem diagramu: vsak krog je stanje, vsak okvir tipka, ki premakne naprej, in kar sledi. Spremembe se shranijo takoj, nova tipka šele z »Dodaj«.",
       "none": "Tega profila ni več.",
       "follows": "Ta profil sledi poteku dela osnovnih nastavitev; diagram prikazuje tistega.",
       "ownWorkflow": "Ta profil ima svoj potek dela; diagram prikazuje tega.",
@@ -2986,6 +2986,7 @@
         "press": "pritisni {{key}}",
         "release": "spusti {{key}}",
         "hold": "pridrži {{key}}",
+        "tap": "na kratko pritisni {{key}}",
         "otherKey": "pritisni drugo tipko",
         "busy": "Rišem diagram …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Iz novega stanja nazaj v mirovanje: s tipko {{keys}}",
         "backDoes": "Na poti nazaj izvede",
         "event": "Dogodek",
-        "newEvent": "Dogodek novega izhoda",
         "events": {
           "press": "pritisk",
           "release": "spustitev",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Novo stanje",
         "newStateWhy": "Vsako stanje potrebuje pot nazaj v mirovanje. Druge izhode dodaš potem v diagramu, pri krogu novega stanja.",
         "newStateName": "Ime novega stanja",
-        "whileDown": "Dokler je tipka pritisnjena",
         "whileDownAt": "dokler je tipka pritisnjena: {{circle}}",
         "pickTarget": "Izberi na sliki",
         "picking": "Klikni krog, kamor naj vodi; krog 0 je mirovanje.",
-        "remove": "Odstrani izhod",
-        "add": "Dodaj izhod",
-        "addFrom": "Dodaj izhod iz {{circle}}",
+        "add": "Dodaj tipko",
+        "addFrom": "Dodaj tipko v {{circle}}",
         "addConfirm": "Dodaj",
         "from": "Iz",
         "does": "Izvede",
@@ -3214,7 +3212,7 @@
         "circleName": "Ime",
         "circleNameShown": "Stoji ob krogu v diagramu, dokler to stanje velja, pa je tudi v prekrivnem prikazu in ob ikoni DanyWhere. Brez imena je tam številka.",
         "circleNameInPicture": "Stoji ob krogu v diagramu.",
-        "takesFromTyping": "Dokler to stanje velja, ne moreš natipkati »{{keys}}«.",
+        "takesFromTyping": "Dokler to stanje velja, »{{keys}}« ne pride do drugih aplikacij.",
         "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
         "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
         "leadToFree": "Vodi v {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Premakni „{{step}}“ navzgor",
         "down": "Premakni „{{step}}“ navzdol",
         "addStep": "Dodaj dejanje",
-        "needsRecording": "Po tem dejanju teče snemanje, v stanju, v katero ta okvir vodi zdaj, pa ne. Izberite zanj drugo.",
-        "needsNone": "Po tem dejanju se nič več ne snema, v stanju, v katero ta okvir vodi zdaj, pa se. Izberite zanj drugo.",
+        "needsRecording": "V {{circle}}, kamor zdaj vodi ta tipka, se nič ne snema. Snemanje namesto tega teče tukaj:",
+        "needsNone": "V {{circle}}, kamor zdaj vodi ta tipka, teče snemanje. Namesto tega vodi sem:",
         "goesWithIt": "S tem izgine: {{what}}.",
         "cannot": {
           "startsHere": "Ta okvir snemanje šele začne. Kaj bo z njim, določijo okviri za njim.",
@@ -3393,7 +3391,8 @@
           "neededBy": "Potrebuje ga „{{action}}“. Najprej to odstranite.",
           "noBoxThere": "Tipka tu za to še nima okvira.",
           "busyThere": "Tisti okvir že nekaj naredi: „{{exit}}“.",
-          "liesBetween": "Vmes je „{{exit}}“ in ne bi več ustrezalo. Najprej to odstranite."
+          "liesBetween": "Vmes je „{{exit}}“ in ne bi več ustrezalo. Najprej to odstranite.",
+          "busyHalf": "Tam se že nekaj zgodi. Najprej odstrani to."
         },
         "text": "Besedilo",
         "keyOf": "Tipka: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "po držanju tipke",
           "release": "ob spustitvi tipke"
         },
-        "leadsWithout": "Brez tega dejanja okviri za njim nimajo več posnetka. Izberite, kam ta okvir potem vodi.",
-        "removeConfirm": "Odstrani dejanje"
+        "leadsWithout": "Brez tega dejanja se potem nič ne snema. Tipka takrat vodi sem:",
+        "removeConfirm": "Odstrani dejanje",
+        "runsOnWithout": "Brez tega dejanja snemanje teče naprej. Tipka takrat vodi sem:",
+        "noEndThen": "Potem nobena tipka ne konča snemanja v {{circle}}. Diagram tam na to opozori.",
+        "endsElsewhere": "Potem si v {{circle}}, ne v {{start}}: tam {{keys}} ne začne snemanja.",
+        "leadsNow": "Shranjeno. Tipka zdaj vodi v {{circle}}."
       },
       "templates": {
         "heading": "Začni s predlogo",
@@ -3592,9 +3595,6 @@
           "release": "Tipka se spet dvigne."
         },
         "whichKey": "Tipka",
-        "stillDown": "{{keys}} je v tem stanju že pritisnjena in je ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
-        "stillDownInstead": "Spustitev",
-        "stillDownTaken": "{{keys}} je v tem stanju že pritisnjena in je ni mogoče pritisniti še enkrat. Tudi »spustitev« tu že ima okvir.",
         "openBox": "Odpri ta okvir",
         "taken": "{{keys}} ima v tem stanju za to že okvir. Izberi drugo tipko ali spremeni tisti okvir.",
         "restPress": "Mirovanje se začne šele, ko je {{keys}} spuščena. »kratek pritisk« spustitev že vključuje.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Pokaži na krog in pojavi se »+«: tam doda izhod, torej tipko in to, kar naredi."
+      },
+      "keys": {
+        "title": "Tipke v tem stanju",
+        "none": "Tipke še ni.",
+        "on": {
+          "press": "ob pritisku",
+          "time": "po času držanja",
+          "release": "ob spustu"
+        },
+        "after": "nato: {{circle}}",
+        "afterRest": "nato: mirovanje",
+        "afterHere": "nato: spet tukaj",
+        "whileDown": "kaj deluje, dokler je pritisnjena",
+        "onlyTo": "samo preklopi v {{circle}}",
+        "onlyToRest": "samo preklopi v mirovanje",
+        "notDrawn": "Shranjeno, a na diagramu ni vidno."
+      },
+      "form": {
+        "removeKey": "Odstrani tipko",
+        "removeBox": "Odstrani okvir",
+        "thenTo": "Nato vodi v",
+        "noAction": "Brez dejanja.",
+        "allAtRelease": "Vsa dejanja šele ob spustitvi",
+        "allAtPress": "Vsa dejanja že ob pritisku",
+        "sharedRelease": "Spustitev je isti okvir za {{ways}}. Kar v njem spremeniš, velja tudi tam.",
+        "cannot": {
+          "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
+          "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
+          "holdOver": "Čas držanja je tukaj že potekel.",
+          "notTapped": "Samo tam, kjer spustitev sledi neposredno temu enemu pritisku in vmes ni ničesar drugega."
+        }
       }
     }
   },

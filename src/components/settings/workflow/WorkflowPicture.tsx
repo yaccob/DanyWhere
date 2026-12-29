@@ -12,14 +12,14 @@ import { useOsType } from "@/hooks/useOsType";
 import { formatWindowKeys } from "@/lib/utils/keyboard";
 import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
-import { circleWithName } from "./addPlace";
+import { circleWithName, plusPlace } from "./addPlace";
 import { atOf, circleOf, type Chosen } from "./followPicture";
 import { AddExitMark } from "./AddExitMark";
 import { OneOf } from "./OneOf";
 import { AsideHeads } from "./AsideHeads";
-import { roomsOf, type AddedBranch } from "./addedBranch";
+import type { AddedBranch } from "./addedBranch";
 import { PictureMarks } from "./PictureMarks";
-import { partsOf } from "./leadsOn";
+import { leadsOutOf, partsOf } from "./leadsOn";
 import {
   asideAt,
   meantNow,
@@ -31,6 +31,7 @@ import {
 } from "./belongingLines";
 import { setRestAside } from "./restAside";
 import { usePointedPart } from "./usePointedPart";
+import { warningPlaces } from "./withoutEnd";
 import {
   EDGE,
   hides,
@@ -357,7 +358,10 @@ export const WorkflowPicture: React.FC<Props> = ({
   const open = field != null && chosen !== null;
   /** What puts the field in its place, as of the last drawing. */
   const placing = useRef<{
-    place: (stays: Stays, bring?: boolean, makeRoom?: boolean) => void;
+    place: (
+      stays: Stays,
+      how?: { bring?: boolean; makeRoom?: boolean; anew?: boolean },
+    ) => void;
     bringIn: () => void;
   }>({ place: () => {}, bringIn: () => {} });
   /** Keeps the box one works at in its place as what stands above the frame
@@ -506,12 +510,12 @@ export const WorkflowPicture: React.FC<Props> = ({
   };
   /** Shows the picture at `scale` with the chosen box or circle in the
    * middle, as far as its edges and the open field allow, which needs room
-   * beside it; false where nothing is chosen. */
+   * beside it and what leads out of it; false where nothing is chosen. */
   const keep = (scale: number): boolean => {
     const at = atOf(drawn, chosen);
     if (!at) return false;
     around({ x: at.x + at.width / 2, y: at.y + at.height / 2 }, scale);
-    placing.current.place("least", false, true);
+    placing.current.place("least", { makeRoom: true, anew: true });
     return true;
   };
   /** The corner for the picture at `scale`, moved from `x`, `y` as little as
@@ -738,6 +742,28 @@ export const WorkflowPicture: React.FC<Props> = ({
     onScroll();
   };
 
+  /** The warning triangle and the "+" at the chosen circle, in the frame: the
+   * field covers neither. */
+  const marksOfChosen = (): Rect[] => {
+    const circle = circleOf(drawn, chosen);
+    if (!circle) return [];
+    const marks = warningPlaces(drawn, warned);
+    const warning = marks.get(circle.id);
+    const { scale, x, y } = now.current;
+    const around: Rect[] = warning ? [inFrame(warning)] : [];
+    if (takes === "all" && onAdd) {
+      const plus = plusPlace(drawn, circle, scale, [...marks.values()]);
+      const size = 2 * plus.r;
+      around.push({
+        x: x + plus.x - plus.r,
+        y: y + plus.y - plus.r,
+        width: size,
+        height: size,
+      });
+    }
+    return around;
+  };
+
   /** The field's box, and the field's and the frame's size: that of its part
    * in sight, unless that's too low for a field. */
   const sizes = () => {
@@ -771,9 +797,14 @@ export const WorkflowPicture: React.FC<Props> = ({
   };
 
   /** Puts the field at its box, where it has room; `bring`: a box out of
-   * sight comes in, `makeRoom`: one without room for the field gets some, else
-   * nothing moves for it. */
-  const place = (stays: Stays, bring = false, makeRoom = false) => {
+   * sight comes in, `makeRoom`: one without room for the field gets some;
+   * `anew`: what leads out of the box, or was added with it, is in sight with
+   * it, as far as there is room beside the field. Else nothing moves for
+   * it. */
+  const place = (
+    stays: Stays,
+    { bring = false, makeRoom = false, anew = false } = {},
+  ) => {
     const asked = sizes();
     if (!asked) return;
     const { top: from, ...sized } = asked;
@@ -827,12 +858,16 @@ export const WorkflowPicture: React.FC<Props> = ({
       stays,
       bring,
       makeRoom,
-      branch:
-        bring && added?.drawn === drawn
-          ? roomsOf(added)
-              .map(inFrame)
-              .map((r) => ({ ...r, y: r.y - from }))
-          : [],
+      belongs:
+        anew && !narrow
+          ? [
+              ...marksOfChosen(),
+              ...(added?.drawn === drawn
+                ? added.parts.slice(1).map(({ at }) => at)
+                : leadsOutOf(drawn, chosen)
+              ).map(inFrame),
+            ].map((r) => ({ ...r, y: r.y - from }))
+          : undefined,
       spot: narrow ? spots.current.line : spots.current.field,
       parts: () =>
         partsOf(drawn, chosen, narrow).map((part) => {
@@ -954,7 +989,8 @@ export const WorkflowPicture: React.FC<Props> = ({
         pixels: window.devicePixelRatio,
         frame: { width: el.clientWidth, height: el.clientHeight },
       };
-      placing.current.place("least");
+      if (told) placing.current.place("least", { makeRoom: true, anew: true });
+      else placing.current.place("least");
     };
     const follow = () => adapt(false);
     following.current = follow;
@@ -1016,7 +1052,7 @@ export const WorkflowPicture: React.FC<Props> = ({
     }
     if (narrow) spots.current.line = undefined;
     placing.current.bringIn();
-    placing.current.place("whole", bring && anew);
+    placing.current.place("whole", { bring: bring && anew, anew });
   }, [open, at, drawn, opened, narrow, bring]);
 
   // The part the keyboard stands on is in sight as it moves on, as the

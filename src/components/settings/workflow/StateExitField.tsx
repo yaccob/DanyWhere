@@ -1,25 +1,20 @@
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
+import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
-import { Dropdown } from "../../ui/Dropdown";
-import { AddKeyButton } from "../end-keys/AddKeyButton";
-import { effectsOf } from "./boxActions";
 import { phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
-import { EarlierDictations } from "./EarlierDictations";
-import { effectOptions } from "./effectWords";
-import { menuFor } from "./fieldStyle";
 import type { Chosen } from "./followPicture";
-import { FormRow } from "./FormRow";
 import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
+import { KeyForm } from "./KeyForm";
+import { NewActions } from "./NewActions";
 import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
-import { eventsHere, keysDownAt, keysFor } from "./possibleHere";
+import { eventsForNew, keysDownAt, keysFor } from "./possibleHere";
 import {
   addingOf,
   chosenOf,
@@ -34,14 +29,11 @@ import {
 } from "./stateExit";
 import { useRefusal } from "./useRefusal";
 import { refusalSentence } from "./workflowEdits";
-import { TakesFromTyping } from "./TakesFromTyping";
-
-const P = "settings.workflow.possible";
 
 /**
- * DanyWhere: in the field at a state, a new way out of it on a key: what
- * happens to the key, which is what can happen to it there, what it does and
- * where it leads (`stateExit.ts`). A key that is up is tapped, which makes
+ * DanyWhere: in the field at a state a new key, in the form every key has
+ * (`KeyForm`): what happens to it, what it does and where it leads
+ * (`stateExit.ts`). A key that is up is tapped, which makes
  * its press and its release at once, or pressed down, for one that does
  * something else while it is held. A new state no key is down in comes with
  * its way out; a recording started there says in the same form how it ends.
@@ -51,6 +43,7 @@ export const StateExitField: React.FC<
   NewExitProps & {
     /** The page asks for a way back to rest here, so it is proposed. */
     toRest: boolean;
+    valueWords?: ValueWords;
     /** Closes the field without an exit added; `onClose`: once one was. */
     onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */
@@ -72,6 +65,7 @@ export const StateExitField: React.FC<
   onAdded,
   onOpen,
   toRest,
+  valueWords,
 }) => {
   const { t } = useTranslation();
   const prompts = useSettingsStore(
@@ -94,7 +88,7 @@ export const StateExitField: React.FC<
         ? (to) => {
             setForm((now) => ({
               ...now,
-              does: effectInto(editing, from, now, to, { toRest }),
+              ...effectInto(editing, from, now, to, { toRest }),
               to: String(to),
             }));
             onPicking(false);
@@ -130,8 +124,6 @@ export const StateExitField: React.FC<
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
   const choosesKey = on === "tap" || on === "press";
-  const keyed = (which: string) => formatKeyCombination(which, os, t);
-  const told = { editing, drawn, os, t, prompts };
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = (close: () => void) => {
     setForm(NOTHING_CHOSEN);
@@ -154,101 +146,15 @@ export const StateExitField: React.FC<
     return box && (() => onOpen({ kind: "box", k: box.k }));
   };
 
-  const events = eventsHere(downHere).map((value) => ({
-    value,
-    label: t(`${P}.events.${value}`),
-    description: t(`${P}.eventIs.${value}`),
-  }));
-  const effects = effectOptions(
-    effectsOf(editing, from),
-    phaseOfCircle(editing, from[0] ?? 0),
-    false,
-    told,
+  const runs = phaseOfCircle(editing, from[0] ?? 0);
+  const target = t(
+    `settings.workflow.${on === "tap" ? "form.thenTo" : "edit.target"}`,
   );
-  return (
-    <div className="space-y-2" data-testid="workflow-add">
-      <FormRow label={t("settings.workflow.edit.event")}>
-        <Dropdown
-          ariaLabel={t("settings.workflow.edit.newEvent")}
-          compact
-          options={events}
-          menuClassName={menuFor(events)}
-          selectedValue={on}
-          onSelect={(value) =>
-            put({
-              on: value as StateExit["on"],
-              // A key that is up stays chosen for the other way to press it.
-              keys:
-                choosesKey && (value === "tap" || value === "press")
-                  ? keys
-                  : "",
-              does: choosesKey ? form.does : "",
-              earlier: "",
-            })
-          }
-        />
-      </FormRow>
-      {choosesKey ? (
-        <FormRow
-          grouped
-          label={
-            keys
-              ? t("settings.workflow.edit.key", { keys: keyed(keys) })
-              : // That none is chosen stands with "Add", which waits for it.
-                t(`${P}.whichKey`)
-          }
-        >
-          <AddKeyButton
-            // Rest takes no letter alone where it could never be typed again
-            // (`key_combo::registration`); any other state does.
-            captureId={(at) =>
-              `${atRest ? "workflow" : "workflow_state"}:new:${at}`
-            }
-            label={t(
-              keys
-                ? "settings.workflow.edit.chooseOtherKey"
-                : "settings.workflow.edit.chooseKey",
-            )}
-            pressKeys={t("settings.workflow.edit.pressKeys")}
-            onAdd={(captured) => put({ keys: captured })}
-            onCapturingChange={onCapturing}
-          />
-        </FormRow>
-      ) : keysFor(on, downHere).length === 1 ? (
-        <p>{t("settings.workflow.edit.key", { keys: keyed(keys) })}</p>
-      ) : (
-        <FormRow label={t(`${P}.whichKey`)}>
-          <Dropdown
-            ariaLabel={t(`${P}.whichKey`)}
-            compact
-            options={keysFor(on, downHere).map((key) => ({
-              value: key.keys,
-              label: keyed(key.keys),
-            }))}
-            selectedValue={keys}
-            onSelect={(value) => put({ keys: value })}
-          />
-        </FormRow>
-      )}
-      {!atRest && choosesKey && !why && <TakesFromTyping keys={keys} os={os} />}
-      <FormRow label={t("settings.workflow.edit.does")}>
-        <Dropdown
-          ariaLabel={t("settings.workflow.edit.does")}
-          compact
-          options={effects}
-          menuClassName={menuFor(effects)}
-          selectedValue={now.does.id}
-          onSelect={(value) =>
-            put({ does: value, earlier: "", to: "", backDoes: "" })
-          }
-        />
-      </FormRow>
-      <EarlierDictations
-        of={now.does}
-        onChange={(earlier) => put({ earlier })}
-      />
+  const leads = (
+    <>
       <LeadsTo
-        ariaLabel={t("settings.workflow.edit.newTarget")}
+        label={target}
+        ariaLabel={target}
         options={targetsOf(editing, from, form, { toRest }).map((value) =>
           value === NEW
             ? { value, label: t("settings.workflow.edit.newCircle") }
@@ -258,9 +164,6 @@ export const StateExitField: React.FC<
         onSelect={(value) => put({ to: value })}
         onPick={() => onPicking(true)}
       />
-      {!isNew && on === "tap" && keys !== "" && !why && (
-        <p className="text-ink-2">{t(`${P}.tapped`, { keys: keyed(keys) })}</p>
-      )}
       {isNew && !(why && "keys" in why) && (
         <NewStateForm
           now={now}
@@ -273,6 +176,10 @@ export const StateExitField: React.FC<
           onCapturing={onCapturing}
         />
       )}
+    </>
+  );
+  const foot = (
+    <>
       {/* In sight however long the form is and wherever one scrolled it, and
           with the buttons why one of them can't be pressed. A low window has
           no room for both beside the form: there the buttons stay, and the
@@ -322,7 +229,53 @@ export const StateExitField: React.FC<
           </Button>
         </div>
       </div>
-    </div>
+    </>
+  );
+  return (
+    <KeyForm
+      testId="workflow-add"
+      keys={keys}
+      among={choosesKey ? [] : keysFor(on, downHere).map((key) => key.keys)}
+      // Rest takes no letter alone where it could never be typed again
+      // (`key_combo::registration`); any other state does.
+      captureId={(at) => `${atRest ? "workflow" : "workflow_state"}:new:${at}`}
+      onKey={(captured) =>
+        put({
+          keys: captured,
+          // What can happen to it is another matter than to the one before.
+          on:
+            on === "press" || downHere.some((key) => key.keys === captured)
+              ? on
+              : "",
+        })
+      }
+      events={eventsForNew(downHere, keys)}
+      on={on}
+      onEvent={(value) =>
+        put({
+          on: value,
+          // A key that is up stays chosen for the other way to press it.
+          keys:
+            choosesKey && (value === "tap" || value === "press") ? keys : "",
+          ...(!choosesKey && { does: "", own: null }),
+          late: null,
+        })
+      }
+      taken={!atRest && choosesKey && !why}
+      os={os}
+      onCapturing={onCapturing}
+      actions={
+        <NewActions
+          {...{ now, put, from, runs, editing, drawn, scope, os, prompts }}
+          parameters={editing.parameters}
+          valueWords={valueWords}
+          earlier={editing.defaults.earlier_dictations}
+          onCapturing={onCapturing}
+        />
+      }
+      leads={leads}
+      foot={foot}
+    />
   );
 };
 

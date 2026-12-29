@@ -282,3 +282,87 @@ test("a box added comes in sight, though its picture comes before the form that 
   );
   expect(lies()[0] >= 0 && lies()[1] <= 800).toBe(true);
 });
+
+test("what leads out of a state clicked at the edge comes in sight, uncovered, and stays so as the diagram is made larger", async () => {
+  withSizes({
+    '[data-testid="workflow-picture"]': {
+      clientWidth: 800,
+      offsetWidth: 800,
+      width: 800,
+      clientHeight: 440,
+      offsetHeight: 440,
+      height: 440,
+    },
+    ".absolute:has(> [data-testid='the-field'])": {
+      offsetWidth: 300,
+      offsetHeight: 260,
+    },
+  });
+  const circle = (id: number, x: number, y: number) => ({
+    id,
+    number: id,
+    circles: [id],
+    held: [],
+    at: { x, y, width: 44, height: 44 },
+  });
+  const box = (k: number, x: number, y: number) =>
+    ({
+      k,
+      from: 1,
+      to: null,
+      on: "press",
+      key: `f${k + 1}`,
+      actions: [],
+      exits: [`e${k}`],
+      at: { x, y, width: 100, height: 24 },
+    }) as unknown as DrawnBox;
+  const page: Drawn = {
+    ...drawn(400),
+    states: [circle(0, 20, 100), circle(1, 700, 100)],
+    boxes: [box(0, 850, 90), box(1, 850, 130)],
+  };
+  render(
+    <WorkflowPicture
+      of="a"
+      label="A"
+      takes="all"
+      field={<p data-testid="the-field" />}
+      drawn={page}
+      chosen={{ kind: "circle", id: 1 }}
+    />,
+  );
+  const el = frame();
+  const hidden = () => {
+    const { style } = el.firstElementChild as HTMLElement;
+    const by = parseFloat(style.width) / WIDTH;
+    const corner = [
+      parseFloat(style.paddingLeft || "0") - el.scrollLeft,
+      parseFloat(style.paddingTop || "0") - el.scrollTop,
+    ];
+    const card = screen.getByTestId("the-field").parentElement!.style;
+    const [left, top] = [parseFloat(card.left) - 1, parseFloat(card.top) - 1];
+    const high = Math.min(260, parseFloat(card.maxHeight));
+    return [page.states[1], ...page.boxes].filter(({ at }) => {
+      const x = corner[0] + at.x * by;
+      const y = corner[1] + at.y * by;
+      const [width, height] = [at.width * by, at.height * by];
+      const isIn =
+        x >= 0 &&
+        y >= 0 &&
+        x + width <= el.clientWidth &&
+        y + height <= el.clientHeight;
+      const isUnder =
+        x < left + 300 &&
+        left < x + width &&
+        y < top + high &&
+        top < y + height;
+      return !isIn || isUnder;
+    }).length;
+  };
+  expect(hidden()).toBe(0);
+  const larger = screen.getByRole("button", { name: "Larger" });
+  for (let i = 0; i < 4; i++) {
+    await act(async () => larger.click());
+    expect([i, hidden()]).toEqual([i, 0]);
+  }
+});

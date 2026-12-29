@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Quy trình",
-      "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Mọi thay đổi được lưu ngay.",
+      "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Thay đổi được lưu ngay, phím mới chỉ được lưu khi nhấn “Thêm”.",
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
       "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",
@@ -2986,6 +2986,7 @@
         "press": "nhấn {{key}}",
         "release": "nhả {{key}}",
         "hold": "giữ {{key}}",
+        "tap": "nhấn nhanh {{key}}",
         "otherKey": "nhấn phím khác",
         "busy": "Đang vẽ sơ đồ …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Từ trạng thái mới quay về nghỉ: bằng {{keys}}",
         "backDoes": "Trên đường quay về, nó làm",
         "event": "Sự kiện",
-        "newEvent": "Sự kiện của lối ra mới",
         "events": {
           "press": "nhấn",
           "release": "nhả",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Trạng thái mới",
         "newStateWhy": "Mỗi trạng thái cần một đường quay về nghỉ. Sau đó bạn thêm các lối ra khác trong sơ đồ, tại vòng tròn của trạng thái mới.",
         "newStateName": "Tên của trạng thái mới",
-        "whileDown": "Khi phím đang được nhấn",
         "whileDownAt": "khi phím đang được nhấn: {{circle}}",
         "pickTarget": "Chọn trong sơ đồ",
         "picking": "Nhấp vào vòng tròn mà nó sẽ dẫn đến; vòng tròn 0 là nghỉ.",
-        "remove": "Xóa lối ra",
-        "add": "Thêm lối ra",
-        "addFrom": "Thêm lối ra từ {{circle}}",
+        "add": "Thêm phím",
+        "addFrom": "Thêm phím trong {{circle}}",
         "addConfirm": "Thêm",
         "from": "Từ",
         "does": "Làm",
@@ -3214,7 +3212,7 @@
         "circleName": "Tên",
         "circleNameShown": "Hiện cạnh vòng tròn trong sơ đồ, và trong lớp phủ cùng biểu tượng DanyWhere khi trạng thái này có hiệu lực. Không có tên thì hiện số.",
         "circleNameInPicture": "Hiện cạnh vòng tròn trong sơ đồ.",
-        "takesFromTyping": "Khi trạng thái này có hiệu lực, bạn không thể gõ “{{keys}}”.",
+        "takesFromTyping": "Khi trạng thái này có hiệu lực, “{{keys}}” không đến được các ứng dụng khác.",
         "needsHeld": "Ở {{circle}}, bản ghi âm giả định rằng {{keys}} đang được giữ.",
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
         "leadToFree": "Dẫn đến {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Chuyển “{{step}}” lên",
         "down": "Chuyển “{{step}}” xuống",
         "addStep": "Thêm một hành động",
-        "needsRecording": "Sau hành động này có bản ghi âm đang chạy, nhưng ở trạng thái mà ô này đang dẫn đến thì không. Hãy chọn một trạng thái khác cho nó.",
-        "needsNone": "Sau hành động này không còn ghi âm gì nữa, nhưng ở trạng thái mà ô này đang dẫn đến thì có. Hãy chọn một trạng thái khác cho nó.",
+        "needsRecording": "Trong {{circle}}, nơi phím này đang dẫn đến, không có gì được ghi. Thay vào đó, bản ghi chạy ở đây:",
+        "needsNone": "Trong {{circle}}, nơi phím này đang dẫn đến, có một bản ghi đang chạy. Thay vào đó, phím dẫn đến đây:",
         "goesWithIt": "Những thứ này sẽ mất theo: {{what}}.",
         "cannot": {
           "startsHere": "Ô này chỉ bắt đầu ghi âm. Bản ghi sẽ ra sao là do các ô sau nó quyết định.",
@@ -3393,7 +3391,8 @@
           "neededBy": "“{{action}}” cần nó. Hãy xóa cái đó trước.",
           "noBoxThere": "Phím này chưa có ô cho việc đó ở đây.",
           "busyThere": "Ô đó đã làm một việc: “{{exit}}”.",
-          "liesBetween": "Ở giữa có “{{exit}}” và nó sẽ không còn phù hợp. Hãy xóa cái đó trước."
+          "liesBetween": "Ở giữa có “{{exit}}” và nó sẽ không còn phù hợp. Hãy xóa cái đó trước.",
+          "busyHalf": "Ở đó đã có việc diễn ra. Hãy xóa việc đó trước."
         },
         "text": "Văn bản",
         "keyOf": "Phím: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "sau khi giữ phím",
           "release": "khi nhả phím"
         },
-        "leadsWithout": "Không có hành động này, các ô sau nó không còn bản ghi âm. Hãy chọn nơi ô này dẫn đến khi đó.",
-        "removeConfirm": "Xóa hành động"
+        "leadsWithout": "Không có hành động này thì sau đó không có gì được ghi. Khi ấy phím dẫn đến đây:",
+        "removeConfirm": "Xóa hành động",
+        "runsOnWithout": "Không có hành động này thì bản ghi vẫn tiếp tục. Khi ấy phím dẫn đến đây:",
+        "noEndThen": "Sau đó không phím nào kết thúc bản ghi trong {{circle}}. Sơ đồ cảnh báo điều đó tại đó.",
+        "endsElsewhere": "Sau đó bạn ở trong {{circle}}, không phải trong {{start}}: ở đó {{keys}} không bắt đầu bản ghi nào.",
+        "leadsNow": "Đã lưu. Phím này giờ dẫn đến {{circle}}."
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",
@@ -3592,9 +3595,6 @@
           "release": "Phím bật lên trở lại."
         },
         "whichKey": "Phím",
-        "stillDown": "{{keys}} đang được nhấn sẵn trong trạng thái này nên không thể nhấn thêm lần nữa. Trước tiên phải nhả phím ra.",
-        "stillDownInstead": "Chọn “nhả”",
-        "stillDownTaken": "{{keys}} đang được nhấn sẵn trong trạng thái này nên không thể nhấn thêm lần nữa. Ở đây “nhả” cũng đã có một ô.",
         "openBox": "Mở ô đó",
         "taken": "{{keys}} đã có một ô cho việc đó trong trạng thái này. Hãy chọn phím khác hoặc thay đổi ô đó.",
         "restPress": "Trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Với “nhấn nhanh”, việc nhả phím đã được tính vào.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một lối ra ở đó, tức là một phím và việc phím đó làm."
+      },
+      "keys": {
+        "title": "Các phím ở trạng thái này",
+        "none": "Chưa có phím nào.",
+        "on": {
+          "press": "khi nhấn",
+          "time": "sau thời gian giữ",
+          "release": "khi nhả"
+        },
+        "after": "sau đó: {{circle}}",
+        "afterRest": "sau đó: nghỉ",
+        "afterHere": "sau đó: lại ở đây",
+        "whileDown": "những gì hoạt động khi phím đang được nhấn",
+        "onlyTo": "chỉ chuyển sang {{circle}}",
+        "onlyToRest": "chỉ chuyển sang nghỉ",
+        "notDrawn": "Đã lưu, nhưng không hiển thị trong sơ đồ."
+      },
+      "form": {
+        "removeKey": "Xóa phím",
+        "removeBox": "Xóa ô",
+        "thenTo": "Sau đó dẫn đến",
+        "noAction": "Không có hành động.",
+        "allAtRelease": "Mọi hành động chỉ khi nhả phím",
+        "allAtPress": "Mọi hành động ngay khi nhấn phím",
+        "sharedRelease": "Việc nhả phím là cùng một ô cho {{ways}}. Những gì bạn đổi trong đó cũng áp dụng ở kia.",
+        "cannot": {
+          "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
+          "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",
+          "holdOver": "Thời gian giữ ở đây đã hết.",
+          "notTapped": "Chỉ khi việc nhả phím đến ngay sau đúng lần nhấn đó, không có gì khác ở giữa."
+        }
       }
     }
   },

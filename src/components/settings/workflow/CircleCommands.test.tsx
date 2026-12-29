@@ -314,12 +314,11 @@ describe("the row in a circle's field", () => {
     await drawnThere();
     await clickCircle("0");
     expect(screen.queryAllByTestId("workflow-add")).toHaveLength(1);
-    await press(
-      screen.getByRole("combobox", { name: "Event of the new exit" }),
-    );
+    await press(screen.getByRole("combobox", { name: "Event" }));
     expect(
       screen
         .getAllByRole("option")
+        .filter((one) => one.getAttribute("aria-disabled") !== "true")
         .map((one) => document.getElementById(`${one.id}-label`)!.textContent),
     ).toEqual(["tap", "press down"]);
   });
@@ -378,7 +377,7 @@ describe("the row in a circle's field", () => {
     await press(row().getByRole("button", { name: "Add a Command" }));
     const target = (form: string) =>
       within(screen.getByTestId(form)).getByRole("combobox", {
-        name: "Where the new exit leads",
+        name: /leads( to)?$/i,
         hidden: true,
       }).textContent;
     expect(target("workflow-add")).toContain("a new state");
@@ -606,7 +605,7 @@ describe("where no key is heard", () => {
     expect(screen.getByTestId("workflow-box")).toBeTruthy();
     expect(note()).toContain("On Wayland the desktop hands out the shortcuts");
     const before = saved.exits.length;
-    await press(screen.getByRole("button", { name: "Remove Exit" }));
+    await press(screen.getByRole("button", { name: /^Remove (Key|Box)$/ }));
     expect(saved.exits.length).toBeLessThan(before);
 
     await clickCircle("0");

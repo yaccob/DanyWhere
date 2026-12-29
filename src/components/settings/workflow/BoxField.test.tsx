@@ -101,6 +101,8 @@ const Field = ({
 }) => {
   const [opened, setOpened] = useState<Opened>({
     steps: [],
+    other: [],
+    alone: null,
     more: false,
     commands: [],
   });
@@ -125,7 +127,7 @@ const Field = ({
   };
   return (
     <BoxField
-      notes={[]}
+      notesOf={() => []}
       box={box}
       editing={{
         editable: true,
@@ -208,19 +210,17 @@ describe("the steps of a box", () => {
     ]);
     // Recognizing and History stand in no box, and so under "More".
     expect(visibleText(field())).not.toContain("recognize");
+    // What can't go has its × grey: the key pressed last needs the text in the
+    // app.
     expect(
-      within(stepItems()[0])
-        .getAllByRole("button", { name: /Remove/ })
-        .map((button) => button.getAttribute("aria-disabled")),
-    ).toEqual(["true"]);
-    expect(
-      within(stepItems()[1]).getAllByRole("button", { name: "Remove “insert”" })
-        .length,
-    ).toBe(1);
+      stepItems().map((item) =>
+        within(item)
+          .getByRole("button", { name: /^Remove/ })
+          .getAttribute("aria-disabled"),
+      ),
+    ).toEqual(["false", "true", "false"]);
     await openStep("finish text recording");
-    expect(visibleText(stepItems()[0])).toContain(
-      "finish: Microphone off. (always part of it)",
-    );
+    expect(visibleText(stepItems()[0])).toContain("finish: Microphone off.");
     expect(rawTextIn(field())).toEqual([]);
   });
 
@@ -926,7 +926,6 @@ describe("the hold time at a box that waits for it", () => {
 
   test("only a box at the hold time has it", async () => {
     await show({ ...HOLD, on: "press" });
-    await openMore();
     expect(within(field()).queryAllByLabelText("Hold time (ms)").length).toBe(
       0,
     );

@@ -1,0 +1,169 @@
+import React, { useId } from "react";
+import { useTranslation } from "react-i18next";
+import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { Dropdown } from "../../ui/Dropdown";
+import { AddKeyButton } from "../end-keys/AddKeyButton";
+import { FieldSection } from "./FieldSection";
+import { menuFor } from "./fieldStyle";
+import { FormRow } from "./FormRow";
+import type { EventHere, FormEvent } from "./possibleHere";
+import { TakesFromTyping } from "./TakesFromTyping";
+
+const P = "settings.workflow.possible";
+
+/** The names of a tap's two halves, as its form and a screen reader say them. */
+export const halfTitle = (
+  on: "press" | "release",
+  t: (key: string) => string,
+): string => {
+  const moment = t(`settings.workflow.box.moments.${on}`);
+  return moment.charAt(0).toLocaleUpperCase() + moment.slice(1);
+};
+
+/**
+ * DanyWhere: the one form of a key in a state, for one that is there
+ * (`BoxField`), whose changes are stored at once, and for a new one
+ * (`StateExitField`), which is there only with "Add" (user, 2026-12-28): its
+ * key, what happens to it, all of it, what can't be grey with why, its
+ * actions, of a tap apart as it goes down and as it goes up, and where it
+ * leads. `actions` are `ActionsPart`s, `foot` what one does with the key.
+ */
+export const KeyForm: React.FC<{
+  testId: string;
+  /** The key; empty while none is chosen. */
+  keys: string;
+  /** Keys that can be meant without pressing one: those down there. */
+  among?: readonly string[];
+  captureId?: (now: number) => string;
+  onKey: (keys: string) => void;
+  events: readonly EventHere[];
+  on: FormEvent;
+  onEvent: (on: FormEvent) => void;
+  /** Whether the key is taken from the app in front while the state applies. */
+  taken: boolean;
+  os: OSType;
+  onCapturing: (capturing: boolean) => void;
+  /** What is to be said of this key alone, and its hold time. */
+  notes?: React.ReactNode;
+  actions: React.ReactNode;
+  leads: React.ReactNode;
+  foot: React.ReactNode;
+}> = ({
+  testId,
+  keys,
+  among = [],
+  captureId,
+  onKey,
+  events,
+  on,
+  onEvent,
+  taken,
+  os,
+  onCapturing,
+  notes,
+  actions,
+  leads,
+  foot,
+}) => {
+  const { t } = useTranslation();
+  const named = (which: string) => formatKeyCombination(which, os, t);
+  const options = events.map(({ on: value, cannot }) => ({
+    value,
+    label: t(`${P}.events.${value}`),
+    description: cannot
+      ? t(`settings.workflow.form.cannot.${cannot}`, { keys: named(keys) })
+      : t(`${P}.eventIs.${value}`),
+    disabled: cannot !== null,
+  }));
+  return (
+    <div className="space-y-2" data-testid={testId}>
+      <FormRow
+        grouped
+        label={
+          keys && among.length < 2
+            ? t("settings.workflow.edit.key", { keys: named(keys) })
+            : // That none is chosen stands with "Add", which waits for it.
+              t(`${P}.whichKey`)
+        }
+      >
+        {among.length > 1 && (
+          <Dropdown
+            ariaLabel={t(`${P}.whichKey`)}
+            compact
+            options={among.map((value) => ({ value, label: named(value) }))}
+            selectedValue={keys}
+            onSelect={onKey}
+          />
+        )}
+        {captureId && (
+          <AddKeyButton
+            captureId={captureId}
+            label={t(
+              keys
+                ? "settings.workflow.edit.changeKey"
+                : "settings.workflow.edit.chooseKey",
+            )}
+            name={
+              keys
+                ? t("settings.workflow.box.ownValue", {
+                    name: t("settings.workflow.edit.changeKey"),
+                    value: named(keys),
+                  })
+                : undefined
+            }
+            pressKeys={t("settings.workflow.edit.pressKeys")}
+            onAdd={onKey}
+            onCapturingChange={onCapturing}
+          />
+        )}
+      </FormRow>
+      <FormRow label={t("settings.workflow.edit.event")}>
+        <Dropdown
+          ariaLabel={t("settings.workflow.edit.event")}
+          compact
+          options={options}
+          menuClassName={menuFor(options)}
+          selectedValue={on}
+          onSelect={(value) => value !== on && onEvent(value as FormEvent)}
+        />
+      </FormRow>
+      {taken && <TakesFromTyping keys={keys} os={os} />}
+      {notes}
+      <FieldSection>{actions}</FieldSection>
+      <FieldSection>{leads}</FieldSection>
+      {foot}
+    </div>
+  );
+};
+
+/** The actions of a key, of a tap those of one half, whose name then stands
+ * above them; `marked`: that half is the box one clicked. */
+export const ActionsPart: React.FC<{
+  half: "press" | "release" | null;
+  marked?: boolean;
+  children: React.ReactNode;
+}> = ({ half, marked = false, children }) => {
+  const { t } = useTranslation();
+  const id = useId();
+  return (
+    <section
+      aria-labelledby={half ? id : undefined}
+      aria-label={half ? undefined : t("settings.workflow.box.stepsTitle")}
+      aria-current={marked || undefined}
+      data-testid="box-steps"
+      data-half={half ?? undefined}
+      className={
+        half
+          ? `-mx-2 rounded px-2 py-1 ${marked ? "bg-logo-primary/15" : ""}`
+          : undefined
+      }
+    >
+      {half && (
+        <p id={id} className="font-semibold">
+          {halfTitle(half, t)}
+        </p>
+      )}
+      {children}
+    </section>
+  );
+};

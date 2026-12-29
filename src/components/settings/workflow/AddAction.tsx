@@ -7,10 +7,22 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
-import { offersAt, phaseThrough, SWITCH, type Offer } from "./boxActions";
+import {
+  offersAt,
+  phaseThrough,
+  SWITCH,
+  type Effect,
+  type Offer,
+} from "./boxActions";
+import { losingTheirEnd } from "./afterEdit";
 import { cannotWords } from "./cannotWords";
-import { phaseOfCircle } from "./circleFacts";
-import { alongInWords, stateOption } from "./circleNames";
+import { phaseOfCircle, type CirclePhase } from "./circleFacts";
+import {
+  alongInWords,
+  circleName,
+  goneInWords,
+  stateOption,
+} from "./circleNames";
 import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
 import { HeldInstead } from "./HeldInstead";
@@ -22,9 +34,11 @@ import { NewStateForm } from "./NewStateForm";
 import { doesThere } from "./sharedEnd";
 import {
   asksForEnd,
+  beginsElsewhere,
   changingOf,
   doingNow,
   filled,
+  followsOn,
   goesWith,
   impossible,
   NEW,
@@ -35,6 +49,7 @@ import {
   type StateExit,
 } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
+import { surelyDownAt } from "./possibleHere";
 import { useRefusal } from "./useRefusal";
 import {
   listOf,
@@ -45,66 +60,31 @@ import {
 
 const B = "settings.workflow.box";
 
-/**
- * DanyWhere: "+ Add an action" at every box, whatever it does already and
- * also where it only leads on (user, 2026-12-28): all there is, what can't
- * be there grey with why (`boxActions.ts`). An action after which something
- * else runs, as after a start, needs a state that fits: where the program
- * takes the one the box leads to, it stays; else it is asked here where the
- * box leads from now on, a new state proposed, and nothing is changed before.
- */
-export const AddAction: React.FC<{
-  /** Every exit the box stands for: a change goes for all. */
-  exits: readonly EditableExit[];
-  editing: WorkflowEditing;
-  drawn: Drawn;
-  scope: Scope;
-  os: OSType;
-  prompts: { id: string; name: string }[];
-  /** The other ways to this end, in words (`otherWays`). */
-  ways: string;
-  neverPostProcesses: boolean;
-  /** Gives the box these steps, where nothing else runs after them. */
-  onSteps: (steps: Step[]) => void;
-  onEdit: (edit: WorkflowEdit) => Promise<boolean>;
-  onAdded: (exit: AddedExit) => void;
-  onCapturing: (capturing: boolean) => void;
-}> = ({
-  exits,
-  editing,
-  drawn,
-  scope,
-  os,
-  prompts,
-  ways,
-  neverPostProcesses,
-  onSteps,
-  onEdit,
-  onAdded,
-  onCapturing,
-}) => {
+/** `offers` as a list shows them: first what can be, by what the key then does,
+ * then what can't, grey with why. An action beside others is called by its
+ * name. */
+const useOffered = (
+  offers: Offer[],
+  steps: readonly Step[],
+  runs: CirclePhase,
+  ways: string,
+  {
+    editing,
+    drawn,
+    scope,
+    os,
+    prompts,
+  }: {
+    editing: WorkflowEditing;
+    drawn: Drawn;
+    scope: Scope;
+    os: OSType;
+    prompts: { id: string; name: string }[];
+  },
+) => {
   const { t } = useTranslation();
-  const list = useRef<HTMLDivElement>(null);
-  const [form, setForm] = useNewExitDraft<StateExit>(
-    "action",
-    NOTHING_CHOSEN,
-    (form) => hasBegun(form, NOTHING_CHOSEN),
-  );
-  const put = (part: Partial<StateExit>) =>
-    setForm((now) => ({ ...now, ...part }));
-  const own = exits[0];
-  const from = exits.map((exit) => exit.from);
-  const steps = stepsOf(own);
-  const runs = phaseOfCircle(editing, own.from);
-  const offers = offersAt(editing, from, steps, {
-    keys: own.keys,
-    passesKeys: os === "macos",
-    neverPostProcesses,
-  });
-
   const { named, why } = cannotWords({ runs, editing, drawn, scope, os, t });
-  // A whole effect says all the box then does; an action beside others is
-  // called by its name.
+  // A whole effect says all the box then does.
   const whole = effectOptions(
     offers.flatMap(({ effect }) => (effect ? [effect] : [])),
     runs,
@@ -131,9 +111,131 @@ export const AddAction: React.FC<{
         }
       : all;
   });
+  const effectOf = (value: string) =>
+    offers.find((offer) => valueOf(offer) === value)?.effect ?? null;
+  return { options, effectOf };
+};
+
+/** The list "+ Add an action", the same for a key that is there and for a new
+ * one. */
+const ActionList: React.FC<{
+  options: ReturnType<typeof useOffered>["options"];
+  selected?: string | null;
+  onChoose: (value: string) => void;
+}> = ({ options, selected = null, onChoose }) => {
+  const { t } = useTranslation();
+  return (
+    <Dropdown
+      ariaLabel={t(`${B}.addStep`)}
+      compact
+      placeholder={`+ ${t(`${B}.addStep`)}`}
+      options={options}
+      menuClassName={menuFor(options)}
+      selectedValue={selected}
+      onSelect={onChoose}
+    />
+  );
+};
+
+/** "+ Add an action" at a key that isn't there yet, where `runs` runs: nothing
+ * is stored, so what is chosen is what the key then does. */
+export const AddToNew: React.FC<
+  {
+    from: readonly number[];
+    steps: Step[];
+    runs: CirclePhase;
+    keys: string;
+    neverPostProcesses: boolean;
+    onChoose: (does: Effect) => void;
+  } & Parameters<typeof useOffered>[4]
+> = ({ from, steps, runs, keys, neverPostProcesses, onChoose, ...told }) => {
+  const offers = offersAt(told.editing, from, steps, {
+    keys: keys || null,
+    passesKeys: told.os === "macos",
+    neverPostProcesses,
+    runs,
+  });
+  const { options, effectOf } = useOffered(offers, steps, runs, "", told);
+  return (
+    <ActionList
+      options={options}
+      onChoose={(value) => {
+        const does = effectOf(value);
+        if (does) onChoose(does);
+      }}
+    />
+  );
+};
+
+/**
+ * DanyWhere: "+ Add an action" at every box, whatever it does already and
+ * also where it only leads on (user, 2026-12-28): all there is, what can't
+ * be there grey with why (`boxActions.ts`). An action after which something
+ * else runs, as after a start, needs a state that fits: where the program
+ * takes the one the box leads to, it stays; else it is asked here where the
+ * box leads from now on, a new state proposed, and nothing is changed before.
+ */
+export const AddAction: React.FC<{
+  /** Which half of a tap it is; null where it isn't one. */
+  half: "press" | "release" | null;
+  /** Every exit the box stands for: a change goes for all. */
+  exits: readonly EditableExit[];
+  editing: WorkflowEditing;
+  drawn: Drawn;
+  scope: Scope;
+  os: OSType;
+  prompts: { id: string; name: string }[];
+  /** The other ways to this end, in words (`otherWays`). */
+  ways: string;
+  neverPostProcesses: boolean;
+  /** Gives the box these steps, where nothing else runs after them. */
+  onSteps: (steps: Step[]) => void;
+  onEdit: (edit: WorkflowEdit) => Promise<boolean>;
+  onAdded: (exit: AddedExit) => void;
+  onCapturing: (capturing: boolean) => void;
+}> = ({
+  half,
+  exits,
+  editing,
+  drawn,
+  scope,
+  os,
+  prompts,
+  ways,
+  neverPostProcesses,
+  onSteps,
+  onEdit,
+  onAdded,
+  onCapturing,
+}) => {
+  const list = useRef<HTMLDivElement>(null);
+  const [form, setForm] = useNewExitDraft<StateExit>(
+    half ? `action-${half}` : "action",
+    NOTHING_CHOSEN,
+    (form) => hasBegun(form, NOTHING_CHOSEN),
+  );
+  const put = (part: Partial<StateExit>) =>
+    setForm((now) => ({ ...now, ...part }));
+  const own = exits[0];
+  const from = exits.map((exit) => exit.from);
+  const steps = stepsOf(own);
+  const runs = phaseOfCircle(editing, own.from);
+  const offers = offersAt(editing, from, steps, {
+    keys: own.keys,
+    passesKeys: os === "macos",
+    neverPostProcesses,
+  });
+
+  const { options, effectOf } = useOffered(offers, steps, runs, ways, {
+    editing,
+    drawn,
+    scope,
+    os,
+    prompts,
+  });
 
   const choose = async (value: string) => {
-    const effect = offers.find((offer) => valueOf(offer) === value)?.effect;
+    const effect = effectOf(value);
     if (!effect) return;
     setForm(NOTHING_CHOSEN);
     if (phaseThrough(effect.steps, runs) === phaseThrough(steps, runs))
@@ -157,14 +259,10 @@ export const AddAction: React.FC<{
         ref={list}
         className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"
       >
-        <Dropdown
-          ariaLabel={t(`${B}.addStep`)}
-          compact
-          placeholder={`+ ${t(`${B}.addStep`)}`}
+        <ActionList
           options={options}
-          menuClassName={menuFor(options)}
-          selectedValue={wanted ? form.does : null}
-          onSelect={(value) => void choose(value)}
+          selected={wanted ? form.does : null}
+          onChoose={(value) => void choose(value)}
         />
       </div>
       {wanted && wanted.id !== SWITCH && (
@@ -190,12 +288,12 @@ export const AddAction: React.FC<{
 };
 
 /** Asks where a box leads whose state doesn't fit what it does from now on,
- * since it gets an action or one is taken away (`takesAway`): first why it
- * doesn't, then the states that do, a new one among them, and what goes with
- * the change. */
+ * since it gets an action (`with`) or one is taken away (`without`): first why
+ * it doesn't, then the states that do, a new one among them, and what goes with
+ * the change. The same asks for what a new state needs (`new`). */
 export const WhereItLeads: React.FC<{
   changed: Changed;
-  takesAway?: boolean;
+  asks?: "with" | "without" | "new";
   form: StateExit;
   put: (part: Partial<StateExit>) => void;
   editing: WorkflowEditing;
@@ -208,7 +306,7 @@ export const WhereItLeads: React.FC<{
   onCapturing: (capturing: boolean) => void;
 }> = ({
   changed,
-  takesAway = false,
+  asks = "with",
   form,
   put,
   editing,
@@ -221,6 +319,7 @@ export const WhereItLeads: React.FC<{
   onCapturing,
 }) => {
   const { t, i18n } = useTranslation();
+  const takesAway = asks === "without";
   const from = changed.exits.map((exit) => exit.from);
   const now = filled(editing, from, form, { changed });
   const why = impossible(editing, from, form, { changed });
@@ -235,8 +334,25 @@ export const WhereItLeads: React.FC<{
           i18n.language,
         )
       : "";
-  const goes = inWords(went);
+  /** What goes, each state with the keys it has, since its number alone says
+   * nothing to a person. */
+  const goes = went
+    ? new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
+        goneInWords(went, editing.exits, drawn, os, t),
+      )
+    : "";
   const unseen = inWords(edit && went && unseenWith(editing, edit, went));
+  const endless = (edit && takesAway ? losingTheirEnd(editing.exits, edit) : [])
+    // What goes needs no end.
+    .filter((circle) => !went?.circles.includes(circle));
+  // A state a key is down in leads on to another one of them.
+  const quiet = endless.filter(
+    (circle) => surelyDownAt(editing, [circle]).length === 0,
+  );
+  const begins =
+    now.to === NEW && now.phase !== "idle" && now.down.length === 0
+      ? beginsElsewhere(editing, changed.exits[0], Number(now.back.to))
+      : null;
   // Escape ends the question alone. While a field in it records a key it is
   // that one's; the field around listens again right after that, so this waits
   // to be the one in front.
@@ -260,32 +376,55 @@ export const WhereItLeads: React.FC<{
       data-testid="action-leads"
       className="mt-2 space-y-2 border-s-2 border-logo-primary ps-3"
     >
-      <p role="status">
-        {t(
-          `${B}.${
-            takesAway
-              ? "leadsWithout"
-              : now.phase === "idle"
-                ? "needsNone"
-                : "needsRecording"
-          }`,
-        )}
-      </p>
-      <LeadsTo
-        ariaLabel={t("settings.workflow.edit.target")}
-        options={targetsOf(editing, from, form, { changed }).map((value) =>
-          value === NEW
-            ? { value, label: t("settings.workflow.edit.newCircle") }
-            : stateOption(Number(value), drawn, t),
-        )}
-        selected={now.to}
-        onSelect={(value) => put({ to: value })}
-      />
+      {asks !== "new" && (
+        <p role="status">
+          {t(
+            `${B}.${
+              takesAway
+                ? now.phase === "idle"
+                  ? "leadsWithout"
+                  : "runsOnWithout"
+                : now.phase === "idle"
+                  ? "needsNone"
+                  : "needsRecording"
+            }`,
+            {
+              circle: circleName(
+                followsOn(editing, changed.exits[0]).to,
+                drawn,
+                t,
+                "in",
+              ),
+            },
+          )}
+        </p>
+      )}
+      {asks !== "new" && (
+        <LeadsTo
+          ariaLabel={t("settings.workflow.edit.target")}
+          options={targetsOf(editing, from, form, { changed }).map((value) =>
+            value === NEW
+              ? { value, label: t("settings.workflow.edit.newCircle") }
+              : stateOption(Number(value), drawn, t),
+          )}
+          selected={now.to}
+          onSelect={(value) => put({ to: value })}
+        />
+      )}
       {now.to === NEW && (
         <NewStateForm
           {...{ now, form, put, editing, drawn, os, prompts }}
           onCapturing={capturing}
         />
+      )}
+      {begins !== null && (
+        <p role="status" className="text-ink-2" data-testid="action-ends-there">
+          {t(`${B}.endsElsewhere`, {
+            circle: circleName(Number(now.back.to), drawn, t, "in"),
+            start: circleName(begins, drawn, t, "in"),
+            keys: formatKeyCombination(now.keys, os, t),
+          })}
+        </p>
       )}
       {now.to !== NEW && now.on === "tap" && !takesAway && !why && (
         <p className="text-ink-2">
@@ -321,6 +460,19 @@ export const WhereItLeads: React.FC<{
       {unseen !== "" && !why && (
         <p role="status" data-testid="action-leaves-picture">
           {t("settings.workflow.edit.told.onlyByCommand", { what: unseen })}
+        </p>
+      )}
+      {endless.length > 0 && !why && (
+        <p role="status" data-testid="action-leaves-no-end">
+          {t(`${B}.noEndThen`, {
+            circle: new Intl.ListFormat(i18n.language, {
+              type: "conjunction",
+            }).format(
+              (quiet.length > 0 ? quiet : endless).map((circle) =>
+                circleName(circle, drawn, t, "in"),
+              ),
+            ),
+          })}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

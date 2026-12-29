@@ -12,6 +12,7 @@ import {
   within,
 } from "@testing-library/react";
 import { useState } from "react";
+import { ADD_ACTION, inActions } from "@/test/keyForm";
 import { SettingsScopeProvider } from "@/components/settings/profiles/scope/SettingsScope";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { useScopedDrafts } from "@/stores/scopedDraftStore";
@@ -183,7 +184,7 @@ const title = () =>
 const button = (name: string) => field().getByRole("button", { name });
 /** Gives the box whose field is open the action `label`. */
 const act1 = async (label: string) => {
-  await press(field().getByRole("combobox", { name: "Add an action" }));
+  await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
   await press(
     screen
       .getAllByRole("option")
@@ -227,7 +228,7 @@ describe("a form that waits for “Add”", () => {
     await show();
     await openBox("release Space");
     await act1("start text recording");
-    await until(() => title()?.startsWith("Add an exit") ?? false);
+    await until(() => title()?.startsWith("Add a key") ?? false);
   };
 
   test("doesn't say of itself that the action before it is saved: that stands above the diagram", async () => {
@@ -245,7 +246,7 @@ describe("a form that waits for “Add”", () => {
   test("added at once after it, the second says so in the field of its own box", async () => {
     await askedForEnd();
     await press(button("Add"));
-    await until(() => title() !== null && !title()!.startsWith("Add an exit"));
+    await until(() => title() !== null && !title()!.startsWith("Add a key"));
     expect(field().getByTestId("workflow-box")).toBeTruthy();
     expect([inField(), above()]).toEqual(["Saved.", null]);
   });

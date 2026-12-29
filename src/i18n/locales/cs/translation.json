@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Pracovní postup",
-      "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Každá změna se uloží hned.",
+      "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Změny se ukládají hned, nová klávesa až tlačítkem „Přidat“.",
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
       "ownWorkflow": "Tento profil má vlastní pracovní postup; diagram ukazuje ten.",
@@ -2986,6 +2986,7 @@
         "press": "stisknout {{key}}",
         "release": "pustit {{key}}",
         "hold": "podržet {{key}}",
+        "tap": "klepnout na {{key}}",
         "otherKey": "stisknout jinou klávesu",
         "busy": "Kreslím diagram …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Z nového stavu zpět do klidu: klávesou {{keys}}",
         "backDoes": "Na cestě zpět provede",
         "event": "Událost",
-        "newEvent": "Událost nového výstupu",
         "events": {
           "press": "stisknutí",
           "release": "puštění",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Nový stav",
         "newStateWhy": "Každý stav potřebuje cestu zpět do klidu. Další výstupy přidáš potom v diagramu, u kruhu nového stavu.",
         "newStateName": "Název nového stavu",
-        "whileDown": "Dokud je klávesa stisknutá",
         "whileDownAt": "dokud je klávesa stisknutá: {{circle}}",
         "pickTarget": "Vybrat v diagramu",
         "picking": "Klikni na kruh, do kterého má vést; kruh 0 je klid.",
-        "remove": "Odebrat výstup",
-        "add": "Přidat výstup",
-        "addFrom": "Přidat výstup {{circle}}",
+        "add": "Přidat klávesu",
+        "addFrom": "Přidat klávesu {{circle}}",
         "addConfirm": "Přidat",
         "from": "Odkud",
         "does": "Provede",
@@ -3214,7 +3212,7 @@
         "circleName": "Název",
         "circleNameShown": "Stojí u kruhu v diagramu, a dokud tento stav platí, také v překryvu a u ikony DanyWhere. Bez názvu je to číslo.",
         "circleNameInPicture": "Stojí u kruhu v diagramu.",
-        "takesFromTyping": "Dokud tento stav platí, nemůžeš napsat „{{keys}}“.",
+        "takesFromTyping": "Dokud tento stav platí, „{{keys}}“ se do ostatních aplikací nedostane.",
         "needsHeld": "Nahrávání {{circle}} předpokládá, že je {{keys}} podržena.",
         "runsOnFree": "Bez podržené klávesy běží dál {{circle}}.",
         "leadToFree": "Vést do {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Posunout „{{step}}“ nahoru",
         "down": "Posunout „{{step}}“ dolů",
         "addStep": "Přidat akci",
-        "needsRecording": "Po této akci běží nahrávání, ale ve stavu, do kterého toto pole teď vede, neběží. Vyberte pro něj jiný.",
-        "needsNone": "Po této akci se už nic nenahrává, ale ve stavu, do kterého toto pole teď vede, ano. Vyberte pro něj jiný.",
+        "needsRecording": "V {{circle}}, kam tato klávesa teď vede, se nic nenahrává. Nahrávání místo toho běží tady:",
+        "needsNone": "V {{circle}}, kam tato klávesa teď vede, běží nahrávání. Místo toho vede sem:",
         "goesWithIt": "Tím zmizí: {{what}}.",
         "cannot": {
           "startsHere": "Toto pole nahrávání teprve spouští. Co se s ním stane, určují pole za ním.",
@@ -3393,7 +3391,8 @@
           "neededBy": "Potřebuje ji „{{action}}“. Nejdřív to odeberte.",
           "noBoxThere": "Klávesa tu pro to ještě nemá pole.",
           "busyThere": "To pole už něco dělá: „{{exit}}“.",
-          "liesBetween": "Mezi nimi je „{{exit}}“ a už by se nehodilo. Nejdřív to odeberte."
+          "liesBetween": "Mezi nimi je „{{exit}}“ a už by se nehodilo. Nejdřív to odeberte.",
+          "busyHalf": "Tam už se něco děje. Nejdřív to odeber."
         },
         "text": "Text",
         "keyOf": "Klávesa: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "po podržení klávesy",
           "release": "při puštění klávesy"
         },
-        "leadsWithout": "Bez této akce už pole za ní nemají nahrávání. Vyberte, kam pak toto pole povede.",
-        "removeConfirm": "Odebrat akci"
+        "leadsWithout": "Bez této akce se potom nic nenahrává. Klávesa pak vede sem:",
+        "removeConfirm": "Odebrat akci",
+        "runsOnWithout": "Bez této akce nahrávání běží dál. Klávesa pak vede sem:",
+        "noEndThen": "Potom žádná klávesa neukončí nahrávání v {{circle}}. Diagram na to tam upozorní.",
+        "endsElsewhere": "Potom jsi v {{circle}}, ne v {{start}}: tam {{keys}} žádné nahrávání nespustí.",
+        "leadsNow": "Uloženo. Klávesa teď vede do {{circle}}."
       },
       "templates": {
         "heading": "Začít ze šablony",
@@ -3592,9 +3595,6 @@
           "release": "Klávesa jde zase nahoru."
         },
         "whichKey": "Klávesa",
-        "stillDown": "{{keys}} už je v tomto stavu stisknutá a nejde stisknout znovu. Nejdřív se musí pustit.",
-        "stillDownInstead": "Použít „puštění“",
-        "stillDownTaken": "{{keys}} už je v tomto stavu stisknutá a nejde stisknout znovu. Také „puštění“ tu už má své pole.",
         "openBox": "Otevřít to pole",
         "taken": "{{keys}} už pro to v tomto stavu pole má. Vyber jinou klávesu, nebo změň tamto pole.",
         "restPress": "Klid začíná, až když se {{keys}} pustí. U „klepnutí“ k němu puštění patří.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Ukaž na kruh a objeví se „+“: přidá tam výstup, tedy klávesu a to, co dělá."
+      },
+      "keys": {
+        "title": "Klávesy v tomto stavu",
+        "none": "Zatím žádná klávesa.",
+        "on": {
+          "press": "při stisknutí",
+          "time": "po době držení",
+          "release": "při puštění"
+        },
+        "after": "potom: {{circle}}",
+        "afterRest": "potom: klid",
+        "afterHere": "potom: znovu tady",
+        "whileDown": "co funguje, dokud je stisknutá",
+        "onlyTo": "jen přejde do {{circle}}",
+        "onlyToRest": "jen se vrátí do klidu",
+        "notDrawn": "Uloženo, ale v diagramu není vidět."
+      },
+      "form": {
+        "removeKey": "Odebrat klávesu",
+        "removeBox": "Odebrat pole",
+        "thenTo": "Potom vede do",
+        "noAction": "Žádná akce.",
+        "allAtRelease": "Všechny akce až při puštění",
+        "allAtPress": "Všechny akce už při stisknutí",
+        "sharedRelease": "Puštění je stejné pole pro {{ways}}. Co v něm změníš, platí i tam.",
+        "cannot": {
+          "alreadyDown": "{{keys}} už je tady stisknutá.",
+          "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
+          "holdOver": "Doba podržení tady už uplynula.",
+          "notTapped": "Jen tam, kde puštění následuje přímo po tomto jednom stisknutí a nic jiného mezi nimi není."
+        }
       }
     }
   },

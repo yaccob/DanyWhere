@@ -387,12 +387,15 @@ export const useDrawnWorkflow = (
         ? { at: addedAt, came: [] }
         : fresh || !stand
           ? atRest(drawn)
-          : standThere(stand, {
-              before: before.drawn,
-              after: drawn,
-              followed: follow,
-              undone: change?.undoes && arrived ? marks : null,
-            }),
+          : // What a field is open at is what is spoken of, after Undo too.
+            change?.undoes && arrived && next
+            ? { at: next, came: [] }
+            : standThere(stand, {
+                before: before.drawn,
+                after: drawn,
+                followed: follow,
+                undone: change?.undoes && arrived ? marks : null,
+              }),
     );
   }, []);
 

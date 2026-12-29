@@ -501,7 +501,7 @@ const beginExit = async () => {
   await press(
     within(list).getByRole("button", {
       name: i18n.t("settings.workflow.edit.addFrom", {
-        circle: `${i18n.t("settings.workflow.edit.restFrom")} (0)`,
+        circle: `${i18n.t("settings.workflow.edit.restIn")} (0)`,
       }),
     }),
   );

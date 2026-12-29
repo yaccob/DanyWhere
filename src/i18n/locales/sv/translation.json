@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Arbetsflöde",
-      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Varje ändring sparas direkt.",
+      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Ändringar sparas direkt, en ny tangent först med ”Lägg till”.",
       "none": "Den här profilen finns inte längre.",
       "follows": "Den här profilen följer grundinställningarnas arbetsflöde; diagrammet visar deras.",
       "ownWorkflow": "Den här profilen har ett eget arbetsflöde; diagrammet visar det.",
@@ -2986,6 +2986,7 @@
         "press": "tryck på {{key}}",
         "release": "släpp {{key}}",
         "hold": "håll ned {{key}}",
+        "tap": "tryck kort på {{key}}",
         "otherKey": "tryck på en annan tangent",
         "busy": "Ritar diagrammet …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Från det nya tillståndet tillbaka till vila: med {{keys}}",
         "backDoes": "På vägen tillbaka gör den",
         "event": "Händelse",
-        "newEvent": "Den nya utgångens händelse",
         "events": {
           "press": "tryck",
           "release": "släpp",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Det nya tillståndet",
         "newStateWhy": "Varje tillstånd behöver en väg tillbaka till vila. Fler utgångar lägger du sedan till i diagrammet, vid det nya tillståndets cirkel.",
         "newStateName": "Namn på det nya tillståndet",
-        "whileDown": "Så länge tangenten är nedtryckt",
         "whileDownAt": "så länge tangenten är nedtryckt: {{circle}}",
         "pickTarget": "Välj i bilden",
         "picking": "Klicka på cirkeln den ska leda till; cirkel 0 är vila.",
-        "remove": "Ta bort utgång",
-        "add": "Lägg till en utgång",
-        "addFrom": "Lägg till en utgång från {{circle}}",
+        "add": "Lägg till en tangent",
+        "addFrom": "Lägg till en tangent i {{circle}}",
         "addConfirm": "Lägg till",
         "from": "Från",
         "does": "Gör",
@@ -3214,7 +3212,7 @@
         "circleName": "Namn",
         "circleNameShown": "Står vid cirkeln i diagrammet, och i överlägget och vid DanyWheres ikon så länge tillståndet gäller. Utan namn är det numret.",
         "circleNameInPicture": "Står vid cirkeln i diagrammet.",
-        "takesFromTyping": "Så länge detta tillstånd gäller kan du inte skriva ”{{keys}}”.",
+        "takesFromTyping": "Så länge detta tillstånd gäller når ”{{keys}}” inte andra appar.",
         "needsHeld": "I {{circle}} förutsätter inspelningen att {{keys}} hålls nere.",
         "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",
         "leadToFree": "Led till {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Flytta ”{{step}}” uppåt",
         "down": "Flytta ”{{step}}” nedåt",
         "addStep": "Lägg till en åtgärd",
-        "needsRecording": "Efter den här åtgärden pågår en inspelning, men inte i tillståndet som rutan leder till nu. Välj ett annat för den.",
-        "needsNone": "Efter den här åtgärden spelas inget in längre, men det görs i tillståndet som rutan leder till nu. Välj ett annat för den.",
+        "needsRecording": "I {{circle}}, dit den här tangenten leder nu, spelas inget in. Inspelningen körs i stället här:",
+        "needsNone": "I {{circle}}, dit den här tangenten leder nu, pågår en inspelning. I stället leder den hit:",
         "goesWithIt": "Med det försvinner: {{what}}.",
         "cannot": {
           "startsHere": "Den här rutan startar bara inspelningen. Vad som händer med den bestämmer rutorna efter den.",
@@ -3393,7 +3391,8 @@
           "neededBy": "”{{action}}” behöver den. Ta bort det först.",
           "noBoxThere": "Tangenten har ingen ruta för det här än.",
           "busyThere": "Den rutan gör redan något: ”{{exit}}”.",
-          "liesBetween": "”{{exit}}” ligger emellan och skulle inte passa längre. Ta bort det först."
+          "liesBetween": "”{{exit}}” ligger emellan och skulle inte passa längre. Ta bort det först.",
+          "busyHalf": "Där händer redan något. Ta bort det först."
         },
         "text": "Text",
         "keyOf": "Tangent: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "när tangenten har hållits ned",
           "release": "när tangenten släpps"
         },
-        "leadsWithout": "Utan den här åtgärden har rutorna efter den ingen inspelning längre. Välj vart den här rutan leder då.",
-        "removeConfirm": "Ta bort åtgärd"
+        "leadsWithout": "Utan den här åtgärden spelas inget in efteråt. Tangenten leder då hit:",
+        "removeConfirm": "Ta bort åtgärd",
+        "runsOnWithout": "Utan den här åtgärden fortsätter inspelningen. Tangenten leder då hit:",
+        "noEndThen": "Sedan avslutar ingen tangent inspelningen i {{circle}}. Diagrammet varnar för det där.",
+        "endsElsewhere": "Sedan är du i {{circle}}, inte i {{start}}: där startar {{keys}} ingen inspelning.",
+        "leadsNow": "Sparat. Tangenten leder nu till {{circle}}."
       },
       "templates": {
         "heading": "Börja från en mall",
@@ -3592,9 +3595,6 @@
           "release": "Tangenten går upp igen."
         },
         "whichKey": "Tangent",
-        "stillDown": "{{keys}} är redan nedtryckt i det här tillståndet och kan inte tryckas ned igen. Den måste släppas först.",
-        "stillDownInstead": "Välj ”släpp”",
-        "stillDownTaken": "{{keys}} är redan nedtryckt i det här tillståndet och kan inte tryckas ned igen. ”släpp” har också redan en ruta här.",
         "openBox": "Öppna den rutan",
         "taken": "{{keys}} har redan en ruta för det i det här tillståndet. Välj en annan tangent eller ändra den rutan.",
         "restPress": "Vila börjar först när {{keys}} har släppts. Med ”tryck kort” ingår det att släppa.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en utgång där, alltså en tangent och vad den gör."
+      },
+      "keys": {
+        "title": "Tangenter i det här tillståndet",
+        "none": "Ingen tangent än.",
+        "on": {
+          "press": "vid nedtryckning",
+          "time": "efter hålltiden",
+          "release": "när den släpps"
+        },
+        "after": "därefter: {{circle}}",
+        "afterRest": "därefter: vila",
+        "afterHere": "därefter: här igen",
+        "whileDown": "vad som fungerar så länge den är nedtryckt",
+        "onlyTo": "växlar bara till {{circle}}",
+        "onlyToRest": "växlar bara till vila",
+        "notDrawn": "Sparat, men syns inte i diagrammet."
+      },
+      "form": {
+        "removeKey": "Ta bort tangent",
+        "removeBox": "Ta bort ruta",
+        "thenTo": "Sedan leder den till",
+        "noAction": "Ingen åtgärd.",
+        "allAtRelease": "Alla åtgärder först när tangenten släpps",
+        "allAtPress": "Alla åtgärder redan när tangenten trycks ned",
+        "sharedRelease": "Att släppa är samma ruta för {{ways}}. Det du ändrar i den gäller även där.",
+        "cannot": {
+          "alreadyDown": "{{keys}} är redan nedtryckt här.",
+          "isUp": "Tangenten är uppe här. Den måste tryckas ned först.",
+          "holdOver": "Hålltiden har redan gått ut här.",
+          "notTapped": "Bara där tangenten släpps direkt efter just den nedtryckningen, utan något annat emellan."
+        }
       }
     }
   },

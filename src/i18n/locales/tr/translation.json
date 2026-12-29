@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "İş Akışı",
-      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Her değişiklik hemen kaydedilir.",
+      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Değişiklikler hemen kaydedilir, yeni bir tuş ise ancak “Ekle” ile.",
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
       "ownWorkflow": "Bu profilin kendi iş akışı var; şema onu gösteriyor.",
@@ -2986,6 +2986,7 @@
         "press": "{{key}} tuşuna bas",
         "release": "{{key}} tuşunu bırak",
         "hold": "{{key}} tuşunu basılı tut",
+        "tap": "{{key}} tuşuna dokun",
         "otherKey": "başka bir tuşa bas",
         "busy": "Şema çiziliyor …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Yeni durumdan beklemeye dönüş: {{keys}} ile",
         "backDoes": "Dönüş yolunda şunu yapar",
         "event": "Olay",
-        "newEvent": "Yeni çıkışın olayı",
         "events": {
           "press": "basma",
           "release": "bırakma",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Yeni durum",
         "newStateWhy": "Her durumun beklemeye dönen bir yola ihtiyacı vardır. Diğer çıkışları sonra şemada, yeni durumun dairesinde eklersiniz.",
         "newStateName": "Yeni durumun adı",
-        "whileDown": "Tuş basılı olduğu sürece",
         "whileDownAt": "tuş basılı olduğu sürece: {{circle}}",
         "pickTarget": "Şemada Seç",
         "picking": "Çıkacağı daireye tıkla; daire 0 beklemedir.",
-        "remove": "Çıkışı Kaldır",
-        "add": "Çıkış Ekle",
-        "addFrom": "Çıkış Ekle: {{circle}}",
+        "add": "Tuş Ekle",
+        "addFrom": "Tuş Ekle: {{circle}}",
         "addConfirm": "Ekle",
         "from": "Nereden",
         "does": "Yapar",
@@ -3214,7 +3212,7 @@
         "circleName": "Ad",
         "circleNameShown": "Diyagramda dairenin yanında, bu durum geçerli olduğu sürece de ekran katmanında ve DanyWhere simgesinde görünür. Ad yoksa numara görünür.",
         "circleNameInPicture": "Diyagramda dairenin yanında görünür.",
-        "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” yazamazsın.",
+        "takesFromTyping": "Bu durum geçerli olduğu sürece “{{keys}}” diğer uygulamalara ulaşmaz.",
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
         "leadToFree": "{{circle}} götür"
@@ -3372,8 +3370,8 @@
         "up": "“{{step}}” adımını yukarı taşı",
         "down": "“{{step}}” adımını aşağı taşı",
         "addStep": "Eylem ekle",
-        "needsRecording": "Bu eylemden sonra bir kayıt sürer, ama bu kutunun şimdi götürdüğü durumda sürmez. Onun için başka bir durum seçin.",
-        "needsNone": "Bu eylemden sonra artık hiçbir şey kaydedilmez, ama bu kutunun şimdi götürdüğü durumda kaydedilir. Onun için başka bir durum seçin.",
+        "needsRecording": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, kayıt yapılmıyor. Kayıt bunun yerine burada sürer:",
+        "needsNone": "Bu tuşun şimdi çıktığı yerde, {{circle}} içinde, bir kayıt sürüyor. Tuş bunun yerine buraya çıkar:",
         "goesWithIt": "Bununla birlikte silinecek: {{what}}.",
         "cannot": {
           "startsHere": "Bu kutu kaydı yalnızca başlatır. Kayda ne olacağını sonraki kutular belirler.",
@@ -3393,7 +3391,8 @@
           "neededBy": "“{{action}}” buna ihtiyaç duyar. Önce onu kaldırın.",
           "noBoxThere": "Tuşun burada bunun için henüz bir kutusu yok.",
           "busyThere": "O kutu zaten bir şey yapıyor: “{{exit}}”.",
-          "liesBetween": "Arada “{{exit}}” var ve artık uymaz. Önce onu kaldırın."
+          "liesBetween": "Arada “{{exit}}” var ve artık uymaz. Önce onu kaldırın.",
+          "busyHalf": "Orada zaten bir şey oluyor. Önce onu kaldır."
         },
         "text": "Metin",
         "keyOf": "Tuş: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "tuş basılı tutulduktan sonra",
           "release": "tuş bırakılınca"
         },
-        "leadsWithout": "Bu eylem olmadan sonraki kutuların kaydı kalmaz. Bu kutunun o zaman nereye götüreceğini seçin.",
-        "removeConfirm": "Eylemi Kaldır"
+        "leadsWithout": "Bu eylem olmadan sonrasında hiçbir şey kaydedilmez. Tuş o zaman buraya çıkar:",
+        "removeConfirm": "Eylemi Kaldır",
+        "runsOnWithout": "Bu eylem olmadan kayıt sürer. Tuş o zaman buraya çıkar:",
+        "noEndThen": "Bundan sonra {{circle}} içinde kaydı hiçbir tuş bitirmez. Şema orada bu konuda uyarır.",
+        "endsElsewhere": "Ardından {{start}} içinde değil, {{circle}} içindesin: orada {{keys}} kayıt başlatmaz.",
+        "leadsNow": "Kaydedildi. Tuşun şimdi çıktığı yer: {{circle}}."
       },
       "templates": {
         "heading": "Bir şablonla başla",
@@ -3592,9 +3595,6 @@
           "release": "Tuş yeniden yukarı kalkar."
         },
         "whichKey": "Tuş",
-        "stillDown": "{{keys}} bu durumda zaten basılı; bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
-        "stillDownInstead": "“bırakma” seç",
-        "stillDownTaken": "{{keys}} bu durumda zaten basılı; bu tuşa yeniden basılamaz. Burada “bırakma” için de zaten bir kutu var.",
         "openBox": "O Kutuyu Aç",
         "taken": "{{keys}} için bu durumda zaten böyle bir kutu var. Başka bir tuş seç ya da o kutuyu değiştir.",
         "restPress": "Bekleme ancak {{keys}} bırakılınca başlar. “dokunma” bırakmayı da içerir.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir çıkış, yani bir tuş ve yaptığı işi ekler."
+      },
+      "keys": {
+        "title": "Bu durumdaki tuşlar",
+        "none": "Henüz tuş yok.",
+        "on": {
+          "press": "basınca",
+          "time": "basılı tutma süresinden sonra",
+          "release": "bırakınca"
+        },
+        "after": "sonra: {{circle}}",
+        "afterRest": "sonra: bekleme",
+        "afterHere": "sonra: yine burada",
+        "whileDown": "tuş basılıyken çalışanlar",
+        "onlyTo": "yalnızca {{circle}} geçer",
+        "onlyToRest": "yalnızca beklemeye geçer",
+        "notDrawn": "Kaydedildi, ama diyagramda görünmüyor."
+      },
+      "form": {
+        "removeKey": "Tuşu Kaldır",
+        "removeBox": "Kutuyu Kaldır",
+        "thenTo": "Ardından çıktığı yer",
+        "noAction": "Eylem yok.",
+        "allAtRelease": "Tüm Eylemler Ancak Bırakınca",
+        "allAtPress": "Tüm Eylemler Basar Basmaz",
+        "sharedRelease": "Bırakma, {{ways}} için de aynı kutudur. İçinde değiştirdiklerin orada da geçerli olur.",
+        "cannot": {
+          "alreadyDown": "{{keys}} burada zaten basılı.",
+          "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
+          "holdOver": "Basılı tutma süresi burada zaten doldu.",
+          "notTapped": "Yalnızca bırakmanın o tek basıştan hemen sonra geldiği ve arada başka bir şey olmadığı yerde."
+        }
       }
     }
   },

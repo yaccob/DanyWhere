@@ -2,14 +2,16 @@
  * DanyWhere: where the field of a clicked box or circle goes on the page
  * "Workflow": inside the part of the diagram one sees, where it covers
  * nothing of what leads on from its box, else as little of the drawing as it
- * can, and near its box. It lies over the box itself only where no side of
+ * can, and near its box. As it opens, what belongs to its box (`belongs`: what
+ * leads out of it, or what was just added with it) is in sight beside it, as
+ * much as there is room for, the box first. It lies over the box itself only where no side of
  * it has room for a field one can work with (`LEAST`: a wide box in the
  * middle of a low frame, or a diagram made large), and then over as little
  * of it as it can, never over all of it (`SHOWN`). There it stays: as the
  * diagram moves or is drawn again it keeps its place at the box as long as
- * it fits there. The diagram never moves for it, so the box one clicked
- * stays under the pointer; only a box out of sight, opened from the list, is
- * brought in (`bring`). A field higher than its place scrolls in itself.
+ * it fits there. The diagram moves only where that can't be had otherwise,
+ * and as little as it must; without anything that belongs to it only a box out
+ * of sight, opened from the list, is brought in (`bring`). A field higher than its place scrolls in itself.
  * Pure numbers, all in the frame's pixels.
  */
 
@@ -61,7 +63,14 @@ const OVER = "over";
  * side, how far from it, and how far along it from its start; over it, how
  * far down and along from its corner, and the most height it has there. */
 export type Spot =
-  | { side: Side; gap: number; along: number }
+  | {
+      side: Side;
+      gap: number;
+      along: number;
+      /** The most height it has there, where more would cover what belongs
+       * to its box. */
+      high?: number;
+    }
   | { side: typeof OVER; gap: number; along: number; high: number };
 
 /** How much room its place needs for the field to stay there: for all of it
@@ -95,10 +104,10 @@ export interface Asked {
    * of it has room for the field: the diagram got another size, and its
    * chosen box stays to be seen beside the field. */
   makeRoom?: boolean;
-  /** What was just added with the box, which then comes in sight with it and
-   * isn't covered: the whole room first, then less and less of it, of which
-   * the first one goes that has room beside the field. */
-  branch?: Rect[];
+  /** What is to be seen with the box, the nearest first: the diagram moves as
+   * little as shows them all beside the field, or else as many as there is
+   * room for, the last ones left out first. */
+  belongs?: Rect[];
   /** What the picture shows, asked only where a new place is looked for. */
   parts?: () => Part[];
   /** Where it lay before. */
@@ -210,7 +219,7 @@ const at = (
     Math.min(TINY, all),
     spot.side === OVER
       ? Math.min(spot.high, all)
-      : roomAt(spot.side, box, frame),
+      : Math.min(spot.high ?? Infinity, roomAt(spot.side, box, frame)),
   );
   const height = Math.min(field.height, maxHeight);
   const left =
@@ -294,13 +303,14 @@ interface Found {
 
 /** The best place for a field of this size, where one is; `over`: the box
  * itself may be covered, though not hidden, which costs as much as covering
- * what leads on. */
+ * what leads on; `clear`: what mustn't be covered at all. */
 const search = (
   box: Rect,
   field: Size,
   frame: Size,
   parts: Part[],
   over = false,
+  clear: Rect[] = [],
 ): Found | null => {
   const near: Rect = {
     x: box.x - GAP,
@@ -327,6 +337,7 @@ const search = (
     for (const x of xs) {
       const rect = { x, y, ...field };
       if (over ? hides(rect, box, frame) : overlap(rect, near) > 0.01) continue;
+      if (clear.some((one) => overlap(rect, one) > 0)) continue;
       const away =
         Math.max(near.x - x - field.width, x - near.x - near.width, 0) +
         Math.max(near.y - y - field.height, y - near.y - near.height, 0) +
@@ -399,61 +410,97 @@ const moveInSight = (
   return alone;
 };
 
-/** The least move that shows the most of `branch` with the whole field beside
- * it, and where the field lies then; null where not even the box has that. */
-const besideBranch = (
-  branch: Rect[],
-  field: Size,
-  height: number,
-  frame: Size,
+/** The room `rects` take together. */
+const roomOf = (rects: Rect[]): Rect => {
+  const x = Math.min(...rects.map((one) => one.x));
+  const y = Math.min(...rects.map((one) => one.y));
+  return {
+    x,
+    y,
+    width: Math.max(...rects.map((one) => one.x + one.width)) - x,
+    height: Math.max(...rects.map((one) => one.y + one.height)) - y,
+  };
+};
+
+/** The least move that shows the box with the most of what belongs to it and
+ * the field beside them, none where the field finds a place as they lie; and
+ * where the field lies then. As much as can be seen goes before the field's
+ * height, which scrolls in itself. Null where not even the box has that. */
+const besideAll = (
+  { box, field, frame, belongs = [], spot }: Asked,
+  whole: number,
+  parts: () => Part[],
 ): { dx: number; dy: number; rect: Rect } | null => {
-  for (const room of branch) {
-    const found = SIDES.flatMap((side) => {
-      const move = moveFor(side, room, field, height, frame);
-      return move ? [{ side, ...move }] : [];
-    });
-    if (!found.length) continue;
-    const { side, dx, dy } = found.reduce((a, b) =>
-      Math.abs(b.dx) + Math.abs(b.dy) < Math.abs(a.dx) + Math.abs(a.dy) ? b : a,
-    );
-    const x = room.x + dx;
-    const y = room.y + dy;
-    return {
-      dx,
-      dy,
-      rect: {
-        x:
-          side === "right"
-            ? x + room.width + GAP
-            : side === "left"
-              ? x - GAP - field.width
-              : clamp(x, EDGE, frame.width - EDGE - field.width),
-        y:
-          side === "below"
-            ? y + room.height + GAP
-            : side === "above"
-              ? y - GAP - height
-              : clamp(y, EDGE, frame.height - EDGE - height),
-        width: field.width,
-        height,
-      },
-    };
+  let all: Part[] | null = null;
+  for (let n = belongs.length; n >= 0; n--) {
+    const shown = [box, ...belongs.slice(0, n)];
+    const room = roomOf(shown);
+    const isSeen =
+      room.x >= 0 &&
+      room.y >= 0 &&
+      room.x + room.width <= frame.width &&
+      room.y + room.height <= frame.height;
+    const least = Math.min(whole, LEAST);
+    const left = frame.height - room.height - GAP - 2 * EDGE;
+    const heights = new Set([whole, Math.min(whole, left), least]);
+    for (const height of heights) {
+      if (height < least) continue;
+      const size = { width: field.width, height };
+      if (isSeen) {
+        if (spot && spot.side !== OVER) {
+          const { left, top, maxHeight } = at(spot, box, field, frame);
+          const rect = { x: left, y: top, ...size };
+          if (
+            maxHeight >= height &&
+            !shown.some((one) => overlap(rect, one) > 0)
+          )
+            return { dx: 0, dy: 0, rect };
+        }
+        all ??= parts();
+        const found = search(box, size, frame, all, false, shown);
+        if (found) return { dx: 0, dy: 0, rect: found.rect };
+      }
+      const moves = SIDES.flatMap((side) => {
+        const move = moveFor(side, room, size, height, frame);
+        return move ? [{ side, ...move }] : [];
+      });
+      if (!moves.length) continue;
+      const { side, dx, dy } = moves.reduce((a, b) =>
+        Math.abs(b.dx) + Math.abs(b.dy) < Math.abs(a.dx) + Math.abs(a.dy)
+          ? b
+          : a,
+      );
+      const x = room.x + dx;
+      const y = room.y + dy;
+      return {
+        dx,
+        dy,
+        rect: {
+          x:
+            side === "right"
+              ? x + room.width + GAP
+              : side === "left"
+                ? x - GAP - field.width
+                : clamp(x, EDGE, frame.width - EDGE - field.width),
+          y:
+            side === "below"
+              ? y + room.height + GAP
+              : side === "above"
+                ? y - GAP - height
+                : clamp(y, EDGE, frame.height - EDGE - height),
+          ...size,
+        },
+      };
+    }
   }
   return null;
 };
 
 /** Places a field at its box in the frame. */
-export const placeField = ({
-  box,
-  field,
-  frame,
-  stays,
-  bring = false,
-  makeRoom = false,
-  branch = [],
-  parts = () => [],
-  spot,
-}: Asked): Placed => {
+export const placeField = (asked: Asked): Placed => {
+  const { box, field, frame, stays, belongs, spot } = asked;
+  const { bring = false, makeRoom = false } = asked;
+  const parts = asked.parts ?? (() => []);
   const whole = Math.min(field.height, frame.height - 2 * EDGE);
   const has = (side: Side, height: number) =>
     besideFits(side, box, field, frame) && roomAt(side, box, frame) >= height;
@@ -461,11 +508,14 @@ export const placeField = ({
   const ample = Math.min(whole + TINY, LEAST + 2 * GAP);
   const lacks = makeRoom && !SIDES.some((side) => has(side, ample));
 
-  const beyond = bring ? besideBranch(branch, field, whole, frame) : null;
+  const beyond = belongs ? besideAll(asked, whole, parts) : null;
   if (beyond) {
     const { dx, dy, rect } = beyond;
     const there = { ...box, x: box.x + dx, y: box.y + dy };
-    const spot = spotOf(rect, there);
+    const spot = {
+      ...spotOf(rect, there),
+      ...(rect.height < whole && { high: rect.height }),
+    };
     return {
       spot,
       ...at(spot, there, field, frame),

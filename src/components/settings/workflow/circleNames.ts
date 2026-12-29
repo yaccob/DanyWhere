@@ -2,6 +2,7 @@ import type { EditableExit } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { boxEvent } from "./wayWords";
 import { commandAsTyped, type Along } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
@@ -153,4 +154,41 @@ export const alongInWords = (
       )
       .map((exit) => exitName(exit, drawn, os, t)),
   };
+};
+
+/** The circles and exits `went` names, for the question before they go: each
+ * state with its keys, a tap once, and the boxes of the states that stay. */
+export const goneInWords = (
+  went: { circles: number[]; exits: string[] },
+  exits: EditableExit[],
+  drawn: Drawn,
+  os: OSType,
+  t: T,
+): string[] => {
+  const { states, exits: boxes } = alongInWords(went, exits, drawn, os, t);
+  const gone = drawn.states.filter(
+    ({ circles }) =>
+      circles.length > 0 && circles.every((one) => went.circles.includes(one)),
+  );
+  const named = states.flatMap(({ name }, i) => {
+    const { number } = gone[i];
+    const own = drawn.boxes.filter(({ from }) => from === number);
+    // One that is only there while a key is down goes with that key's tap.
+    if (
+      own.length === 1 &&
+      own[0].on === "release" &&
+      gone.some(({ number: from }) =>
+        drawn.boxes.some((box) => box.from === from && box.to === number),
+      )
+    )
+      return [];
+    const keys = [...new Set(own.map((box) => boxEvent(drawn, box, os, t)))];
+    return [keys.length > 0 ? `${name} (${keys.join(", ")})` : name];
+  });
+  return [
+    ...named,
+    ...[...new Set(boxes)].map((text) =>
+      t("settings.workflow.possible.quoted", { text }),
+    ),
+  ];
 };

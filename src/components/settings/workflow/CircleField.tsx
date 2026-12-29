@@ -5,17 +5,19 @@ import { CircleCommands, type CommandRow } from "./CircleCommands";
 import { CircleNameField } from "./CircleNameField";
 import { FieldSection } from "./FieldSection";
 import type { Chosen } from "./followPicture";
+import { KeysOfState } from "./KeysOfState";
 import type { NewExitProps } from "./NewCommandField";
 import { ReadyToFill } from "./ReadyToFill";
 import { StateExitField } from "./StateExitField";
+import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { WarningSign } from "./WarningSign";
 
 const NOTHING = () => {};
 
 /**
  * DanyWhere: what the field at a circle holds: that no key ends a recording
- * there with its text, where none does, and then one `FieldSection` each: its
- * name (rest has none of its own; opened to add an exit the field holds no
+ * there with its text, where none does, and then one `FieldSection` each: the
+ * keys it has (`KeysOfState`; not while one is being added), its name (rest has none of its own; opened to add an exit the field holds no
  * renaming), a new exit from it on a key
  * (`StateExitField`), and last the commands from outside (`CircleCommands`).
  */
@@ -34,6 +36,8 @@ export const CircleField: React.FC<
     onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */
     onOpen: (part: Chosen) => void;
+    prompts: { id: string; name: string }[];
+    valueWords?: ValueWords;
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
   }
@@ -44,6 +48,8 @@ export const CircleField: React.FC<
   adding,
   onCancel,
   onOpen,
+  prompts,
+  valueWords,
   commandsOpen,
   onCommandsOpen,
   ...props
@@ -69,6 +75,18 @@ export const CircleField: React.FC<
         </p>
       )}
       {stuck && <BackToRest />}
+      {!adding && (
+        <KeysOfState
+          circle={circle}
+          drawn={props.drawn}
+          editing={editing}
+          os={props.os}
+          prompts={prompts}
+          valueWords={valueWords}
+          onOpen={onOpen}
+          onEdit={props.onEdit}
+        />
+      )}
       {circle.number !== 0 && !adding && (
         <FieldSection>
           <CircleNameField
@@ -86,6 +104,7 @@ export const CircleField: React.FC<
             {...props}
             {...pickingFor("key")}
             toRest={toRest}
+            valueWords={valueWords}
             onCancel={onCancel}
             onOpen={onOpen}
           />

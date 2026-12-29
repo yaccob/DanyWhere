@@ -104,7 +104,7 @@ export const WorkflowList: React.FC<{
                     data-opens={`circle ${drawn.states.find((state) => state.number === box.from)?.id}`}
                     className="block underline text-logo-primary"
                     aria-label={t("settings.workflow.edit.addFrom", {
-                      circle: drawnName(box.from, drawn, t, "from"),
+                      circle: drawnName(box.from, drawn, t, "in"),
                     })}
                     onClick={(event) => {
                       const circle = drawn.states.find(

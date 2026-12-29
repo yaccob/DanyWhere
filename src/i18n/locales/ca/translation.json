@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de treball",
-      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Cada canvi es desa a l'instant.",
+      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Els canvis es desen a l'instant; una tecla nova, només amb «Afegeix».",
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
       "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
@@ -2986,6 +2986,7 @@
         "press": "prem {{key}}",
         "release": "deixa anar {{key}}",
         "hold": "mantén premut {{key}}",
+        "tap": "toca {{key}}",
         "otherKey": "prem una altra tecla",
         "busy": "Dibuixant el diagrama …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "De l'estat nou de tornada al repòs: amb {{keys}}",
         "backDoes": "En tornar, fa",
         "event": "Esdeveniment",
-        "newEvent": "Esdeveniment de la nova sortida",
         "events": {
           "press": "premut",
           "release": "deixar anar",
@@ -3170,13 +3170,11 @@
         "newStatePart": "L'estat nou",
         "newStateWhy": "Cada estat necessita un camí de tornada al repòs. Les altres sortides les afegeixes després al diagrama, al cercle de l'estat nou.",
         "newStateName": "Nom de l'estat nou",
-        "whileDown": "Mentre la tecla està premuda",
         "whileDownAt": "mentre la tecla està premuda: {{circle}}",
         "pickTarget": "Tria al diagrama",
         "picking": "Fes clic en el cercle on ha de portar; el cercle 0 és el repòs.",
-        "remove": "Elimina la sortida",
-        "add": "Afegeix una sortida",
-        "addFrom": "Afegeix una sortida des de {{circle}}",
+        "add": "Afegeix una tecla",
+        "addFrom": "Afegeix una tecla a {{circle}}",
         "addConfirm": "Afegeix",
         "from": "Des de",
         "does": "Fa",
@@ -3214,7 +3212,7 @@
         "circleName": "Nom",
         "circleNameShown": "Surt al costat del cercle al diagrama i, mentre val aquest estat, a la finestra superposada i a la icona de DanyWhere. Sense nom, és el número.",
         "circleNameInPicture": "Surt al costat del cercle al diagrama.",
-        "takesFromTyping": "Mentre val aquest estat, no pots escriure «{{keys}}».",
+        "takesFromTyping": "Mentre val aquest estat, «{{keys}}» no arriba a les altres aplicacions.",
         "needsHeld": "A {{circle}} l'enregistrament suposa que {{keys}} es manté premuda.",
         "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
         "leadToFree": "Porta {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Mou «{{step}}» amunt",
         "down": "Mou «{{step}}» avall",
         "addStep": "Afegeix una acció",
-        "needsRecording": "Després d'aquesta acció hi ha una gravació en marxa, però no en l'estat on porta ara aquest requadre. Trieu-ne un altre.",
-        "needsNone": "Després d'aquesta acció ja no es grava res, però sí en l'estat on porta ara aquest requadre. Trieu-ne un altre.",
+        "needsRecording": "A {{circle}}, on porta ara aquesta tecla, no es grava res. La gravació corre aquí:",
+        "needsNone": "A {{circle}}, on porta ara aquesta tecla, hi ha una gravació en curs. En lloc d'això porta aquí:",
         "goesWithIt": "Amb això desapareixerà: {{what}}.",
         "cannot": {
           "startsHere": "Aquest requadre només comença la gravació. Què se'n fa ho decideixen els requadres següents.",
@@ -3393,7 +3391,8 @@
           "neededBy": "«{{action}}» la necessita. Primer traieu això.",
           "noBoxThere": "La tecla encara no té cap requadre per a això aquí.",
           "busyThere": "Aquell requadre ja fa alguna cosa: «{{exit}}».",
-          "liesBetween": "Entremig hi ha «{{exit}}» i ja no encaixaria. Primer traieu això."
+          "liesBetween": "Entremig hi ha «{{exit}}» i ja no encaixaria. Primer traieu això.",
+          "busyHalf": "Allà ja passa alguna cosa. Primer elimina-la."
         },
         "text": "Text",
         "keyOf": "Tecla: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "després de mantenir la tecla",
           "release": "en deixar anar la tecla"
         },
-        "leadsWithout": "Sense aquesta acció, els requadres següents ja no tenen gravació. Trieu on porta llavors aquest requadre.",
-        "removeConfirm": "Elimina l'acció"
+        "leadsWithout": "Sense aquesta acció, després no es grava res. Llavors la tecla porta aquí:",
+        "removeConfirm": "Elimina l'acció",
+        "runsOnWithout": "Sense aquesta acció la gravació continua. Llavors la tecla porta aquí:",
+        "noEndThen": "Després cap tecla acaba la gravació en {{circle}}. El diagrama n'avisa allà.",
+        "endsElsewhere": "Després ets a {{circle}}, no a {{start}}: allà {{keys}} no comença cap gravació.",
+        "leadsNow": "Desat. Ara la tecla porta a {{circle}}."
       },
       "templates": {
         "heading": "Començar amb una plantilla",
@@ -3592,9 +3595,6 @@
           "release": "La tecla torna a pujar."
         },
         "whichKey": "Tecla",
-        "stillDown": "{{keys}} ja està premuda en aquest estat i no es pot tornar a prémer. Primer cal deixar-la anar.",
-        "stillDownInstead": "Tria «deixar anar»",
-        "stillDownTaken": "{{keys}} ja està premuda en aquest estat i no es pot tornar a prémer. Aquí «deixar anar» també té ja un requadre.",
         "openBox": "Obre el requadre",
         "taken": "{{keys}} ja té un requadre per a això en aquest estat. Tria una altra tecla o canvia aquell requadre.",
         "restPress": "El repòs no comença fins que es deixa anar {{keys}}. Amb «tocar», deixar-la anar ja hi va inclòs.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Assenyala un cercle i apareix un «+»: hi afegeix una sortida, és a dir, una tecla i el que fa."
+      },
+      "keys": {
+        "title": "Tecles en aquest estat",
+        "none": "Encara no hi ha cap tecla.",
+        "on": {
+          "press": "en prémer",
+          "time": "després del temps de manteniment",
+          "release": "en deixar anar"
+        },
+        "after": "després: {{circle}}",
+        "afterRest": "després: repòs",
+        "afterHere": "després: aquí de nou",
+        "whileDown": "què funciona mentre està premuda",
+        "onlyTo": "només canvia {{circle}}",
+        "onlyToRest": "només torna al repòs",
+        "notDrawn": "Desat, però no es veu al diagrama."
+      },
+      "form": {
+        "removeKey": "Elimina la tecla",
+        "removeBox": "Elimina el requadre",
+        "thenTo": "Després porta a",
+        "noAction": "Cap acció.",
+        "allAtRelease": "Totes les accions només en deixar anar",
+        "allAtPress": "Totes les accions ja en prémer",
+        "sharedRelease": "Deixar anar és el mateix requadre per a {{ways}}. El que hi canviïs també val allà.",
+        "cannot": {
+          "alreadyDown": "{{keys}} aquí ja està premuda.",
+          "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
+          "holdOver": "Aquí el temps de manteniment ja ha passat.",
+          "notTapped": "Només on deixar anar segueix directament aquesta única pulsació, sense res més entremig."
+        }
       }
     }
   },

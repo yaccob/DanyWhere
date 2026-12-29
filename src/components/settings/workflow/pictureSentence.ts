@@ -13,8 +13,9 @@ import {
 } from "@/lib/utils/keyboard";
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
-import { landingOf, landsIn } from "./landing";
+import { keyWayOf, landingOf, landsIn } from "./landing";
 import { boxesFrom } from "./pictureWalk";
+import { wayDoes } from "./wayWords";
 
 const phases = new WeakMap<WorkflowView, Map<number, Phase>>();
 
@@ -100,7 +101,14 @@ export const doingThere = (
   const state = stateAt(drawn, view, at);
   return (state ? boxesFrom(drawn, state.number) : [])
     .map((box) => {
-      const { event, does, leads } = boxWords(box, drawn, os, t);
+      const { event, does: atOnce, leads } = boxWords(box, drawn, os, t);
+      // What only the release of its key does is said with it.
+      const moments = wayDoes(keyWayOf(drawn, box), t);
+      const does = moments.some((moment) => moment.box !== box)
+        ? moments
+            .map(({ when, what }) => `${when}: ${what}`)
+            .join(t("settings.workflow.steps.separator"))
+        : atOnce;
       return upper(
         t("settings.workflow.stand.doing", {
           event,

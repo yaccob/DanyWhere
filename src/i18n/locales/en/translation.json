@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "What your keys do, as one diagram: each circle a state, each box a key that moves and what follows. Every change is saved at once.",
+      "description": "What your keys do, as one diagram: each circle a state, each box a key that moves and what follows. Changes are saved at once, a new key only with “Add”.",
       "none": "This profile isn't there any more.",
       "follows": "This profile follows the workflow of the defaults; the diagram shows theirs.",
       "ownWorkflow": "This profile has a workflow of its own; the diagram shows it.",
@@ -2986,6 +2986,7 @@
         "press": "press {{key}}",
         "release": "release {{key}}",
         "hold": "hold {{key}}",
+        "tap": "tap {{key}}",
         "otherKey": "press another key",
         "busy": "Drawing the diagram …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "From the new state back to rest: with {{keys}}",
         "backDoes": "On the way back it does",
         "event": "Event",
-        "newEvent": "Event of the new exit",
         "events": {
           "press": "press",
           "release": "release",
@@ -3170,13 +3170,11 @@
         "newStatePart": "The new state",
         "newStateWhy": "Every state needs a way back to rest. You add further exits afterwards in the diagram, at the circle of the new state.",
         "newStateName": "Name of the new state",
-        "whileDown": "While the key is down",
         "whileDownAt": "while the key is down: {{circle}}",
         "pickTarget": "Choose in the Picture",
         "picking": "Click the circle it should lead to; circle 0 is rest.",
-        "remove": "Remove Exit",
-        "add": "Add an Exit",
-        "addFrom": "Add an exit from {{circle}}",
+        "add": "Add a Key",
+        "addFrom": "Add a key in {{circle}}",
         "addConfirm": "Add",
         "from": "From",
         "does": "Does",
@@ -3214,7 +3212,7 @@
         "circleName": "Name",
         "circleNameShown": "Stands at the circle in the diagram, and in the overlay and at DanyWhere's icon while this state applies. Without a name it is the number.",
         "circleNameInPicture": "Stands at the circle in the diagram.",
-        "takesFromTyping": "While this state applies, you can't type “{{keys}}”.",
+        "takesFromTyping": "While this state applies, “{{keys}}” doesn't reach other apps.",
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
         "runsOnFree": "In {{circle}} it runs on without a held key.",
         "leadToFree": "Lead to {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Move “{{step}}” up",
         "down": "Move “{{step}}” down",
         "addStep": "Add an action",
-        "needsRecording": "After this action a recording runs, but not in the state this box leads to now. Choose another one for it.",
-        "needsNone": "After this action nothing is recorded any more, but in the state this box leads to now something is. Choose another one for it.",
+        "needsRecording": "Nothing is recorded in {{circle}}, where this key leads now. This is where the recording runs instead:",
+        "needsNone": "A recording runs in {{circle}}, where this key leads now. This is where it leads instead:",
         "goesWithIt": "This will go with it: {{what}}.",
         "cannot": {
           "startsHere": "This box only starts the recording. What becomes of it is up to the boxes after it.",
@@ -3393,7 +3391,8 @@
           "neededBy": "“{{action}}” needs it. Remove that first.",
           "noBoxThere": "The key has no box for that here yet.",
           "busyThere": "That box does something already: “{{exit}}”.",
-          "liesBetween": "“{{exit}}” lies in between and wouldn't fit any more. Remove that first."
+          "liesBetween": "“{{exit}}” lies in between and wouldn't fit any more. Remove that first.",
+          "busyHalf": "Something already happens there. Remove that first."
         },
         "text": "Text",
         "keyOf": "Key: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "once the key was held",
           "release": "as the key is let go of"
         },
-        "leadsWithout": "Without this action the boxes after it have no recording any more. Choose where this box leads then.",
-        "removeConfirm": "Remove Action"
+        "leadsWithout": "Without this action nothing is recorded after it. The key then leads here:",
+        "removeConfirm": "Remove Action",
+        "runsOnWithout": "Without this action the recording runs on. The key then leads here:",
+        "noEndThen": "No key ends the recording in {{circle}} then. The diagram warns of it there.",
+        "endsElsewhere": "After that you are in {{circle}}, not in {{start}}: there {{keys}} starts no recording.",
+        "leadsNow": "Saved. The key leads to {{circle}} now."
       },
       "templates": {
         "heading": "Start From a Template",
@@ -3592,9 +3595,6 @@
           "release": "The key goes up again."
         },
         "whichKey": "Key",
-        "stillDown": "{{keys}} is already down in this state and can't be pressed again. It has to be let go of first.",
-        "stillDownInstead": "Take “let go”",
-        "stillDownTaken": "{{keys}} is already down in this state and can't be pressed again. “let go” already has a box here too.",
         "openBox": "Open That Box",
         "taken": "{{keys}} already has a box for that in this state. Take another key or change that box.",
         "restPress": "Rest begins only once {{keys}} is up again. With “tap”, letting go is part of it.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."
+      },
+      "keys": {
+        "title": "Keys in This State",
+        "none": "No key yet.",
+        "on": {
+          "press": "on press",
+          "time": "after the hold time",
+          "release": "on release"
+        },
+        "after": "then {{circle}}",
+        "afterRest": "then rest",
+        "afterHere": "then here again",
+        "whileDown": "what works while it is down",
+        "onlyTo": "only switches to {{circle}}",
+        "onlyToRest": "only switches to rest",
+        "notDrawn": "Saved, but not shown in the diagram."
+      },
+      "form": {
+        "removeKey": "Remove Key",
+        "removeBox": "Remove Box",
+        "thenTo": "Then it leads to",
+        "noAction": "No action.",
+        "allAtRelease": "All Actions Only as It Is Let Go Of",
+        "allAtPress": "All Actions Already as It Is Pressed",
+        "sharedRelease": "Letting go is the same box for {{ways}}. What you change in it applies there too.",
+        "cannot": {
+          "alreadyDown": "{{keys}} is already down here.",
+          "isUp": "The key is up here. It has to be pressed first.",
+          "holdOver": "The hold time is already over here.",
+          "notTapped": "Only where letting go follows that one press directly, with nothing else in between."
+        }
       }
     }
   },

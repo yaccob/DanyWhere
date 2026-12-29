@@ -1,5 +1,8 @@
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnAt, DrawnCircle } from "@/lib/workflowDiagram/draw";
+import { circleWithName } from "./addPlace";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
+import { keyWayOf } from "./landing";
+import { circleNumbered } from "./pictureWalk";
 import type { Part } from "./placeField";
 
 /** How far the ball of a way back to rest reaches out of its box. */
@@ -57,5 +60,42 @@ export const partsOf = (
         };
       });
     }),
+  ];
+};
+
+/**
+ * DanyWhere: what leads straight out of the chosen box or circle and so is
+ * seen with it, the nearest first. Of a circle its boxes, then the release of
+ * each key that is tapped there; of a box the circle it leads to, then, where
+ * its key is let go of there, that release and where one is after it.
+ */
+export const leadsOutOf = (drawn: Drawn, chosen: Chosen | null): DrawnAt[] => {
+  const box = boxOf(drawn, chosen);
+  const circle = circleOf(drawn, chosen);
+  const seen = (one: DrawnCircle | undefined) =>
+    one ? [circleWithName(one)] : [];
+  if (box) {
+    const { release, to } = keyWayOf(drawn, box);
+    return [
+      ...(box.to === null ? [] : seen(circleNumbered(drawn, box.to))),
+      ...(release
+        ? [release.at, ...(to === null ? [] : seen(circleNumbered(drawn, to)))]
+        : []),
+    ];
+  }
+  if (!circle) return [];
+  const middle = ({ x, y, width, height }: DrawnAt) => [
+    x + width / 2,
+    y + height / 2,
+  ];
+  const [x, y] = middle(circle.at);
+  const far = (at: DrawnAt) => Math.hypot(middle(at)[0] - x, middle(at)[1] - y);
+  const nearest = (all: DrawnAt[]) => all.sort((a, b) => far(a) - far(b));
+  const ways = drawn.boxes
+    .filter((one) => one.from === circle.number)
+    .map((one) => keyWayOf(drawn, one));
+  return [
+    ...nearest(ways.map(({ first }) => first.at)),
+    ...nearest(ways.flatMap(({ release }) => (release ? [release.at] : []))),
   ];
 };
