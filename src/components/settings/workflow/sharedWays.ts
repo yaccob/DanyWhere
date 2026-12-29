@@ -72,9 +72,20 @@ export const waysInto = (
   };
 };
 
+/** What leads to the box of `exit`, one that lets go of its key; null for any
+ * other. */
+export const waysToRelease = (
+  drawn: Drawn,
+  editing: WorkflowEditing,
+  exit: EditableExit | undefined,
+  cameFrom: readonly string[] = [],
+): Leading | null =>
+  exit?.on === "release" ? waysInto(drawn, editing, exit, cameFrom) : null;
+
 /** Whether a change of the release goes for several boxes, which is asked
  * first. */
-export const isShared = ({ ways }: Leading): boolean => ways.length > 1;
+export const isShared = (leading: Leading | null): boolean =>
+  leading !== null && leading.ways.length > 1;
 
 /** How many boxes and commands from outside lead there: "6 boxes and 2 commands
  * from outside". */

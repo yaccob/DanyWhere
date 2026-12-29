@@ -267,6 +267,33 @@ test("Delete Box asks for which box, and says what comes of all", async () => {
   expect(intoOwn()).toEqual(["10", "9"]);
 });
 
+for (const name of ["Backspace", "Delete"])
+  test(`${name} in the picture asks there too`, async () => {
+    await show(SHARED);
+    // The mouse takes the mark there, Escape leaves the form.
+    await openBox("release ↩");
+    const key = async (name: string) => {
+      await act(async () => {
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+          key: name,
+        });
+      });
+      await settle();
+    };
+    await key("Escape");
+    await act(async () => screen.getByTestId("workflow-picture").focus());
+    const before = ways();
+    await key(name);
+    expect(sent).toEqual([]);
+    expect(ways()).toEqual(before);
+    expect(title()).toMatch(/release ↩/);
+    expect(says("shared-release")).toStartWith("2 boxes lead through");
+    await press(buttons(/^Delete Box$/)[0]);
+    await settle();
+    expect(sent).toEqual([]);
+    expect(buttons(FOR_ALL)).toHaveLength(1);
+  });
+
 test("of many boxes six have their button at once", async () => {
   const states = [2, 3, 4, 5, 6, 7, 8];
   await show(
