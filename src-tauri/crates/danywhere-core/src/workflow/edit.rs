@@ -770,9 +770,7 @@ fn delivery_code(why: &crate::end_run::Refused) -> &'static str {
         Why::UnknownKey(_) => "key-not-pressed",
         Why::KeyWithoutInsert => "key-without-insert",
         Why::TwoDeliveries => "two-deliveries",
-        Why::UnknownStep(_) | Why::TextWithoutDelivery | Why::PressedKeyPlace => {
-            "steps-not-carried-out"
-        }
+        Why::UnknownStep(_) | Why::TextWithoutDelivery => "steps-not-carried-out",
     }
 }
 
