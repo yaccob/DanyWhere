@@ -12,6 +12,7 @@ use crate::workflow::edit::LIKE;
 use crate::workflow::kept::Kept;
 use crate::workflow::model::PiecesOverride;
 use crate::workflow::templates::Template;
+use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::walk::Walk;
 use crate::workflow::Exit;
 use std::collections::{BTreeMap, BTreeSet};
@@ -678,6 +679,52 @@ fn where_a_box_leads_its_key_and_its_going_leave_the_others_as_they_are() {
     let tally = go_through(other_changes);
     assert!(tally.made > 0);
     tally.moves_none_beside();
+}
+
+/// Two changes at random, one upon the other, at any boxes: the second leaves
+/// every other entry as the first left it, and every ordinary dictation comes to
+/// rest as before, and another begins there.
+#[test]
+fn a_second_change_leaves_the_others_as_the_first_left_them() {
+    const PAIRS: usize = 120;
+    let mut numbers = Numbers(0x5eed_2026_1229);
+    for (name, settings, id) in all_settings() {
+        let mut tally = Tally::default();
+        let mut pick = |its: &(Workflow, BTreeMap<String, AsTold>)| {
+            let (workflow, told) = its;
+            let mut drawn = workflow.exits.clone();
+            drawn.retain(|one| told.contains_key(&one.id));
+            let exit = drawn[numbers.below(drawn.len())].clone();
+            let mut all = changes_of_steps(&exit);
+            all.extend(other_changes(workflow, &exit));
+            let (what, edit) = all[numbers.below(all.len())].clone();
+            (exit.id, what, edit)
+        };
+        let its = boxes(&settings, &id);
+        let mut tries = 0;
+        while tally.made < PAIRS && tries < 40 * PAIRS {
+            tries += 1;
+            let (at, what, edit) = pick(&its);
+            let mut next = settings.clone();
+            if edit_layer(&mut next, &id, &edit, platform()).is_err() {
+                continue;
+            }
+            settle(&mut next, platform(), None);
+            if note(&next, &id).lossless {
+                continue;
+            }
+            let first = format!("{name}, {what} at {at}");
+            let its = boxes(&next, &id);
+            let (at, what, edit) = pick(&its);
+            let came = made_at(&next, &id, &its, &at, &edit);
+            let row = format!("{first}, then {what} at {at}");
+            tally.note(&row, &what, came.map_err(|why| format!("{row}: {why}")));
+        }
+        println!("{name}: {} pairs made of {tries}, {:?}", tally.made, tally.refused);
+        assert!(tally.made * 2 > PAIRS, "{name}: {} pairs", tally.made);
+        assert!(tally.wrong.is_empty(), "{:#?}", tally.wrong);
+        tally.moves_none_beside();
+    }
 }
 
 /// A command from outside ends a recording by an entry of the lists it shares
