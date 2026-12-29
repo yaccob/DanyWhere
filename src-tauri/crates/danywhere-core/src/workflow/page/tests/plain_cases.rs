@@ -9,6 +9,7 @@ use crate::workflow::view::{view, WorkflowView};
 const KEY: &str = "ctrl+alt+f7";
 const OTHER: &str = "ctrl+alt+f8";
 const ELSEWHERE: &str = "ctrl+alt+f9";
+const NEW: &str = "ctrl+alt+f10";
 const STARTS: [&str; 1] = ["start_recording"];
 const ENDS: [&str; 4] = ["stop_recording", "recognize", "history", "insert"];
 
@@ -276,6 +277,46 @@ fn a_shared_release_deleted_stops_what_leads_to_it_and_nothing_else_changes() {
         for way in &ways[1..] {
             assert!(!stopped.iter().any(|id| id == way), "{name}: {way}");
         }
+    });
+}
+
+/// Two keys start into one state, and one of them ends there as well: another
+/// key for the other start is that box's alone. The releases stay as drawn, so
+/// the new key's is missing, and the way waits for it to be drawn.
+#[test]
+fn another_key_for_a_box_changes_that_box_alone() {
+    each(|mut page, platform, name| {
+        // Linux takes no end on a key that starts nothing any more.
+        if platform == KeyPlatform::Linux {
+            return;
+        }
+        page.made(json!({ "op": "several", "edits": [
+            adds(circle(0), "press", KEY, new(0), &STARTS),
+            adds(new(0), "release", KEY, circle(0), &ENDS),
+            adds(circle(0), "press", OTHER, new(0), &STARTS),
+            adds(new(0), "release", OTHER, circle(0), &ENDS),
+        ]}));
+        assert_eq!(not_running(&page, platform), [], "{name}: drawn whole");
+        let press = found(&page, 0, "press", OTHER);
+        let was = boxes(&page);
+
+        page.made(json!({ "op": "change_key", "exits": [press.id], "keys": NEW }));
+        let of_it = found(&page, 0, "press", NEW);
+        assert_eq!((&of_it.id, of_it.to), (&press.id, press.to), "{name}");
+        let mut others = was.clone();
+        others.retain(|exit| exit.id != press.id);
+        let mut now = boxes(&page);
+        now.retain(|exit| exit.id != press.id);
+        assert_eq!(now, others, "{name}: nothing goes along");
+        let told = not_running(&page, platform);
+        let told = told.iter().find(|(id, _)| *id == press.id);
+        let lacks = json!([{ "kind": "release", "keys": [NEW], "state": press.to }]);
+        assert_eq!(told.map(|(_, lacks)| lacks), Some(&lacks), "{name}");
+        let kept = found(&page, 0, "press", KEY).id;
+        assert!(
+            !boxes_not_running(&page, platform).contains(&kept),
+            "{name}"
+        );
     });
 }
 
