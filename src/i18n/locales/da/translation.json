@@ -3677,6 +3677,14 @@
         "shared": "Andre taster ({{n}}) fører også til {{circle}}. Dér får den nye tast sit eget slip.",
         "handingOn": "Felter bagefter, der lader {{keys}} gå igennem ({{n}}), lader derefter den nye tast gå igennem.",
         "pressedAt": "Denne tast trykkes {{n}} steder. Skift den dér, hvor den trykkes."
+      },
+      "sharedRelease": {
+        "says": "{{n}} bokse fører gennem dette slip. Det, du ændrer her, gælder for dem alle.",
+        "own": "Eget slip kun efter {{box}}",
+        "only": "Kun efter {{box}}",
+        "all": "For alle {{n}} bokse",
+        "ask": "Intet er ændret endnu: Hvad skal »{{change}}« gælde for?",
+        "noRest": "Efter »{{all}}«: {{what}} Så begynder der ingen diktering efter disse bokse, før du vælger »{{toRest}}« i bakkemenuen."
       }
     }
   },

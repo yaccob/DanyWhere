@@ -146,6 +146,7 @@ const Field = ({
       os={os}
       endless={() => false}
       onAddRelease={() => {}}
+      onOwnRelease={() => {}}
       onRemoved={() => {}}
       onUndo={null}
       onEdit={async (edit) => {
@@ -194,7 +195,11 @@ const openStep = async (name: string) => {
   return step(name);
 };
 const openMore = () =>
-  press(within(field()).getByRole("button", { name: /^(Name|recognize|Pieces at this key)/ }));
+  press(
+    within(field()).getByRole("button", {
+      name: /^(Name|recognize|Pieces at this key)/,
+    }),
+  );
 const stepsOf = (edit: WorkflowEdit) =>
   edit.op === "set_steps_of_end"
     ? (edit.steps as { do: string }[]).map((s) => s.do)
