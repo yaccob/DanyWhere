@@ -127,9 +127,7 @@ export const refusalSentence = (
     case "key-in-state": {
       const [box] = named([rest]);
       return box
-        ? t("settings.workflow.onlyThisKey.there", {
-            box: t("settings.workflow.possible.quoted", { text: box }),
-          })
+        ? t("settings.workflow.onlyThisKey.there", { box })
         : r("breaks.keyTwice");
     }
     case "end-not-on-linux":

@@ -1640,7 +1640,8 @@ describe("the picture stays where it is", () => {
     const said = `Saved. ⌃ Space stays on ${had - 1} other boxes.`;
     expect(message()).toBe(said);
     // What is read aloud is that sentence; the button stands beside it.
-    expect(inField().getByRole("status").textContent).toBe(said);
+    const status = inField().getByTestId("workflow-message");
+    expect([status.role, status.textContent]).toEqual(["status", said]);
     expect(rawTextIn()).toEqual([]);
 
     let before = drawing();
@@ -1709,7 +1710,7 @@ describe("the picture stays where it is", () => {
     await click(end);
     await onCtrlE();
     expect(message()).toMatch(
-      /^Not saved: in this state, “press ⇥.*” already has that key\.$/,
+      /^Not saved: in this state, “press ⇥[^“”]*” in state \d+ already has that key\.$/,
     );
     expect(thereToo() === null).toBe(true);
     expect(rawTextIn()).toEqual([]);
