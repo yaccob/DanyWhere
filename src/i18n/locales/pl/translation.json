@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Przepływ pracy",
-      "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Każda zmiana jest zapisywana od razu.",
+      "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Zmiany są zapisywane od razu, nowy klawisz dopiero przyciskiem „Dodaj”.",
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
       "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
@@ -2986,6 +2986,7 @@
         "press": "naciśnij {{key}}",
         "release": "puść {{key}}",
         "hold": "przytrzymaj {{key}}",
+        "tap": "stuknij {{key}}",
         "otherKey": "naciśnij inny klawisz",
         "busy": "Rysowanie diagramu …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Z nowego stanu z powrotem do spoczynku: klawiszem {{keys}}",
         "backDoes": "W drodze powrotnej robi",
         "event": "Zdarzenie",
-        "newEvent": "Zdarzenie nowego wyjścia",
         "events": {
           "press": "naciśnięcie",
           "release": "puszczenie",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Nowy stan",
         "newStateWhy": "Każdy stan potrzebuje drogi powrotnej do spoczynku. Następne wyjścia dodasz potem na diagramie, przy kole nowego stanu.",
         "newStateName": "Nazwa nowego stanu",
-        "whileDown": "Dopóki klawisz jest wciśnięty",
         "whileDownAt": "dopóki klawisz jest wciśnięty: {{circle}}",
         "pickTarget": "Wybierz na diagramie",
         "picking": "Kliknij koło, do którego ma prowadzić; koło 0 to spoczynek.",
-        "remove": "Usuń wyjście",
-        "add": "Dodaj wyjście",
-        "addFrom": "Dodaj wyjście ze {{circle}}",
+        "add": "Dodaj klawisz",
+        "addFrom": "Dodaj klawisz w {{circle}}",
         "addConfirm": "Dodaj",
         "from": "Ze",
         "does": "Robi",
@@ -3214,7 +3212,7 @@
         "circleName": "Nazwa",
         "circleNameShown": "Widoczna przy kole na diagramie, a dopóki ten stan obowiązuje, także w nakładce i przy ikonie DanyWhere. Bez nazwy jest to numer.",
         "circleNameInPicture": "Widoczna przy kole na diagramie.",
-        "takesFromTyping": "Dopóki ten stan obowiązuje, nie możesz wpisać „{{keys}}”.",
+        "takesFromTyping": "Dopóki ten stan obowiązuje, „{{keys}}” nie dociera do innych aplikacji.",
         "needsHeld": "W {{circle}} nagrywanie zakłada, że {{keys}} jest przytrzymany.",
         "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
         "leadToFree": "Prowadź do {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Przesuń „{{step}}” w górę",
         "down": "Przesuń „{{step}}” w dół",
         "addStep": "Dodaj akcję",
-        "needsRecording": "Po tej akcji trwa nagrywanie, ale w stanie, do którego to pole teraz prowadzi, nie trwa. Wybierz dla niego inny.",
-        "needsNone": "Po tej akcji nic już nie jest nagrywane, ale w stanie, do którego to pole teraz prowadzi, tak. Wybierz dla niego inny.",
+        "needsRecording": "W {{circle}}, dokąd teraz prowadzi ten klawisz, nic się nie nagrywa. Nagranie trwa zamiast tego tutaj:",
+        "needsNone": "W {{circle}}, dokąd teraz prowadzi ten klawisz, trwa nagranie. Zamiast tego prowadzi tutaj:",
         "goesWithIt": "Razem z tym zniknie: {{what}}.",
         "cannot": {
           "startsHere": "To pole tylko rozpoczyna nagrywanie. Co się z nim stanie, określają pola po nim.",
@@ -3393,7 +3391,8 @@
           "neededBy": "Potrzebuje tego „{{action}}”. Najpierw to usuń.",
           "noBoxThere": "Klawisz nie ma tu jeszcze pola do tego.",
           "busyThere": "Tamto pole już coś robi: „{{exit}}”.",
-          "liesBetween": "Pomiędzy jest „{{exit}}” i już by nie pasowało. Najpierw to usuń."
+          "liesBetween": "Pomiędzy jest „{{exit}}” i już by nie pasowało. Najpierw to usuń.",
+          "busyHalf": "Tam już coś się dzieje. Najpierw to usuń."
         },
         "text": "Tekst",
         "keyOf": "Klawisz: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "po przytrzymaniu klawisza",
           "release": "przy puszczeniu klawisza"
         },
-        "leadsWithout": "Bez tej akcji pola po niej nie mają już nagrania. Wybierz, dokąd to pole ma wtedy prowadzić.",
-        "removeConfirm": "Usuń akcję"
+        "leadsWithout": "Bez tej akcji nic się potem nie nagrywa. Klawisz prowadzi wtedy tutaj:",
+        "removeConfirm": "Usuń akcję",
+        "runsOnWithout": "Bez tej akcji nagrywanie trwa dalej. Klawisz prowadzi wtedy tutaj:",
+        "noEndThen": "Potem żaden klawisz nie kończy nagrania w {{circle}}. Diagram ostrzega tam o tym.",
+        "endsElsewhere": "Potem jesteś w {{circle}}, a nie w {{start}}: tam {{keys}} nie zaczyna nagrania.",
+        "leadsNow": "Zapisano. Klawisz prowadzi teraz do {{circle}}."
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3592,9 +3595,6 @@
           "release": "Klawisz wraca do góry."
         },
         "whichKey": "Klawisz",
-        "stillDown": "{{keys}} jest już w tym stanie wciśnięty i nie da się go nacisnąć jeszcze raz. Najpierw trzeba go puścić.",
-        "stillDownInstead": "Puszczenie",
-        "stillDownTaken": "{{keys}} jest już w tym stanie wciśnięty i nie da się go nacisnąć jeszcze raz. „puszczenie” też ma tu już swoje pole.",
         "openBox": "Otwórz to pole",
         "taken": "{{keys}} ma już w tym stanie pole do tego. Wybierz inny klawisz albo zmień tamto pole.",
         "restPress": "Spoczynek zaczyna się dopiero po puszczeniu {{keys}}. „stuknięcie” obejmuje już puszczenie.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Wskaż koło, a pojawi się „+”: dodaje tam wyjście, czyli klawisz i to, co robi."
+      },
+      "keys": {
+        "title": "Klawisze w tym stanie",
+        "none": "Nie ma jeszcze klawisza.",
+        "on": {
+          "press": "przy naciśnięciu",
+          "time": "po czasie przytrzymania",
+          "release": "przy puszczeniu"
+        },
+        "after": "potem: {{circle}}",
+        "afterRest": "potem: spoczynek",
+        "afterHere": "potem: znowu tutaj",
+        "whileDown": "co działa, dopóki jest wciśnięty",
+        "onlyTo": "tylko przechodzi do {{circle}}",
+        "onlyToRest": "tylko wraca do spoczynku",
+        "notDrawn": "Zapisane, ale niewidoczne na diagramie."
+      },
+      "form": {
+        "removeKey": "Usuń klawisz",
+        "removeBox": "Usuń pole",
+        "thenTo": "Potem prowadzi do",
+        "noAction": "Brak akcji.",
+        "allAtRelease": "Wszystkie akcje dopiero przy puszczeniu",
+        "allAtPress": "Wszystkie akcje już przy naciśnięciu",
+        "sharedRelease": "Puszczenie to to samo pole dla {{ways}}. To, co w nim zmienisz, obowiązuje też tam.",
+        "cannot": {
+          "alreadyDown": "{{keys}} jest tu już wciśnięty.",
+          "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
+          "holdOver": "Czas przytrzymania już tu minął.",
+          "notTapped": "Tylko tam, gdzie puszczenie następuje bezpośrednio po tym jednym naciśnięciu i nic innego nie ma pomiędzy."
+        }
       }
     }
   },

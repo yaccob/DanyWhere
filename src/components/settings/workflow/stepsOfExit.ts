@@ -27,6 +27,10 @@ export { CHECK_NAMES };
 export const stepsOf = (exit: EditableExit): Step[] =>
   Array.isArray(exit.steps) ? (exit.steps as unknown as Step[]) : [];
 
+/** Whether `step` stands in no box: it always goes with another one. */
+export const standsInNoBox = (step: Step): boolean =>
+  step.do === "recognize" || step.do === "history";
+
 /** The values in which a step differs from the workflow's defaults. */
 export const ownOf = (step: Step): Record<string, unknown> =>
   step.values && typeof step.values === "object"

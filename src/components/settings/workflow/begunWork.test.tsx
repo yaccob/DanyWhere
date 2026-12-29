@@ -12,6 +12,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { chooseDoes, LEADS } from "@/test/keyForm";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { useUnsavedInputNote } from "@/hooks/useUnsavedInputNote";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -166,12 +167,12 @@ const removeWayIn = async () => {
       .startsWith("press Ctrl+F9"),
   )!;
   await clickOn(box.querySelector("rect")!);
-  await press(button("Remove Exit"));
+  await press(field().getByRole("button", { name: /^Remove (Key|Box)$/ }));
 };
 
 const field = () => within(screen.getByTestId("workflow-field"));
 const button = (name: string) => field().getByRole("button", { name });
-const choose = async (name: string, option: string) => {
+const choose = async (name: string | RegExp, option: string) => {
   await press(field().getByRole("combobox", { name }));
   await press(
     screen
@@ -216,9 +217,9 @@ describe("begun on the page Workflow and not added", () => {
   test("a choice alone counts, and chosen back it doesn't", async () => {
     await show(WITHOUT_STATE);
     await clickCircle(rest());
-    await choose("Does", "start text recording");
+    await chooseDoes("start text recording");
     expect(told()).toEqual(HELD);
-    await choose("Does", "only switch");
+    await chooseDoes("only switch");
     // What it leads to is what the page proposes again.
     expect(told()).toEqual(NOTHING);
   });
@@ -226,7 +227,7 @@ describe("begun on the page Workflow and not added", () => {
   test("what the page proposes anyway, chosen by hand, doesn't count", async () => {
     await show(WITHOUT_STATE);
     await clickCircle(rest());
-    await choose("Where the new exit leads", "a new state");
+    await choose(LEADS, "a new state");
     expect(told()).toEqual(NOTHING);
     await chooseKey();
     expect(told()).toEqual(HELD);

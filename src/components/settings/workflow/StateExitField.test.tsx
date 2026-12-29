@@ -13,6 +13,13 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import {
+  ADD_ACTION,
+  chooseDoes,
+  doesNow,
+  inActions,
+  LEADS,
+} from "@/test/keyForm";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { saveBeforeQuit } from "@/lib/fieldSaves";
@@ -110,7 +117,7 @@ const clickBox = (starts: string, circle?: string) => {
 };
 const field = () => within(screen.getByTestId("workflow-field"));
 const button = (name: string) => field().getByRole("button", { name });
-const choose = async (name: string, option: string | RegExp) => {
+const choose = async (name: string | RegExp, option: string | RegExp) => {
   await press(field().getByRole("combobox", { name }));
   await press(
     screen
@@ -122,7 +129,7 @@ const choose = async (name: string, option: string | RegExp) => {
       )!,
   );
 };
-const optionsOf = async (name: string) => {
+const optionsOf = async (name: string | RegExp) => {
   const box = field().getByRole("combobox", { name });
   await press(box);
   const options = screen.getAllByRole("option").map((one) => one.textContent);
@@ -166,7 +173,7 @@ describe("a state on the page", () => {
     const n = at("a dictation on a letter, back in the state");
     await show(n);
     await clickRest();
-    await choose("Where the new exit leads", "a new state");
+    await choose(LEADS, "a new state");
     const part = within(newState()!);
     expect(
       part.getByText(
@@ -185,11 +192,8 @@ describe("a state on the page", () => {
     ).toBe(1);
     // The way there isn't in it.
     expect(part.queryByText("Key: Ctrl+F9") === null).toBe(true);
-    expect(
-      part.queryByRole("combobox", { name: "Where the new exit leads" }) ===
-        null,
-    ).toBe(true);
-    await choose("Where the new exit leads", /Letters/);
+    expect(part.queryByRole("combobox", { name: LEADS }) === null).toBe(true);
+    await choose(LEADS, /Letters/);
     expect(newState() === null).toBe(true);
     expect(field().queryAllByLabelText(NEW_NAME).length).toBe(0);
     expect(field().queryAllByText(/^Leave with/).length).toBe(0);
@@ -197,7 +201,7 @@ describe("a state on the page", () => {
     // A recording started into a new state has its end there too.
     await clickCircle("Letters");
     await key("KeyT");
-    await choose("Does", "start text recording");
+    await chooseDoes("start text recording");
     expect(within(newState()!).getByText("End with: tap T")).toBeTruthy();
   });
 
@@ -212,9 +216,9 @@ describe("a state on the page", () => {
     await pressKeys("ControlLeft", "F8");
     const back = "Leave with: tap Ctrl+F8";
     expect(within(newState()!).getByText(back)).toBeTruthy();
-    await choose("Where the new exit leads", /Letters/);
+    await choose(LEADS, /Letters/);
     expect(newState() === null).toBe(true);
-    await choose("Where the new exit leads", "a new state");
+    await choose(LEADS, "a new state");
     const part = within(newState()!);
     expect((part.getByLabelText(NEW_NAME) as HTMLInputElement).value).toBe(
       "English",
@@ -236,7 +240,7 @@ describe("a state on the page", () => {
         /^Zustand \d+ · Letters$/,
         "einem neuen Zustand",
       ],
-      heading: /^Ausgang von Zustand \d+ · Letters hinzufügen$/,
+      heading: /^Taste in Zustand \d+ · Letters hinzufügen$/,
     },
     pl: {
       to: [
@@ -245,17 +249,19 @@ describe("a state on the page", () => {
         /^stanu \d+ · Letters$/,
         "nowego stanu",
       ],
-      heading: /^Dodaj wyjście ze stanu \d+ · Letters$/,
+      heading: /^Dodaj klawisz w stanie \d+ · Letters$/,
     },
     cs: {
       to: ["Vede do", "klidu (0)", /^stavu \d+ · Letters$/, "nového stavu"],
-      heading: /^Přidat výstup ze stavu \d+ · Letters$/,
+      heading: /^Přidat klávesu ve stavu \d+ · Letters$/,
     },
   } as const;
   for (const [language, { to, heading }] of Object.entries(CASES))
     test(`in ${language} each value has the case the words before it ask for`, async () => {
       const words = i18n.getFixedT(language);
-      const target = words("settings.workflow.edit.newTarget");
+      const target = new RegExp(
+        `^(${words("settings.workflow.edit.target")}|${words("settings.workflow.form.thenTo")})$`,
+      );
       const [label, rest, state, another] = to;
       await show(at("a dictation on a letter, back in the state"));
       await switchTestLanguage(language);
@@ -269,7 +275,7 @@ describe("a state on the page", () => {
       await choose(target, another);
       await clickCircle("Letters");
       expect(await optionsOf(target)).toContain(rest);
-      // The state one is in, after "from".
+      // The state one is in, after "in".
       const plus = document.querySelector("[data-add-exit]")!;
       expect(plus.getAttribute("aria-label")).toMatch(heading);
       expect(rawTextIn()).toEqual([]);
@@ -385,17 +391,17 @@ describe("a state on the page", () => {
         !textOf(one).includes("Letters"),
     )!;
     await clickOn(recording.querySelector("circle")!);
-    expect(selected("Does")).toMatch(/^start (text|instruction) recording/);
+    expect(doesNow()).toMatch(/^start (text|instruction) recording/);
     await press(button("Choose in the Picture"));
     await clickRest();
-    expect(selected("Does")).toContain("only switch");
+    expect(doesNow()).toContain("only switch");
   });
 
   test("its way in is taken away with the box at rest, and Undo brings it back", async () => {
     const n = at("the way in taken away");
     await show(n);
     await clickBox("press Ctrl+F8");
-    await press(button("Remove Exit"));
+    await press(button("Remove Key"));
     expect(edits()).toEqual([change(n)]);
     await drawn(() => circleNamed("Letters") === undefined);
     await press(screen.getByRole("button", { name: "Undo" }));
@@ -405,7 +411,7 @@ describe("a state on the page", () => {
   test("a box that starts offers no step that delivers a text: each is grey, with why", async () => {
     await show(at("an instruction, back in the state"));
     const offered = async () => {
-      await press(field().getByRole("combobox", { name: "Add an action" }));
+      await press(inActions().getByRole("combobox", { name: ADD_ACTION }));
       return screen
         .getAllByRole("option")
         .filter((one) => one.getAttribute("aria-disabled") !== "true").length;

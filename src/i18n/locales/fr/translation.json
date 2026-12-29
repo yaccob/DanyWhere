@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de travail",
-      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Chaque modification est enregistrée aussitôt.",
+      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle touche seulement avec « Ajouter ».",
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
@@ -2986,6 +2986,7 @@
         "press": "appuyer sur {{key}}",
         "release": "relâcher {{key}}",
         "hold": "maintenir {{key}}",
+        "tap": "appuyer brièvement sur {{key}}",
         "otherKey": "appuyer sur une autre touche",
         "busy": "Dessin du schéma …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Du nouvel état vers le repos : avec {{keys}}",
         "backDoes": "Au retour, il fait",
         "event": "Événement",
-        "newEvent": "Événement de la nouvelle sortie",
         "events": {
           "press": "appui",
           "release": "relâchement",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Le nouvel état",
         "newStateWhy": "Chaque état a besoin d'un chemin de retour au repos. Vous ajoutez ensuite les autres sorties dans le schéma, au cercle du nouvel état.",
         "newStateName": "Nom du nouvel état",
-        "whileDown": "Tant que la touche est enfoncée",
         "whileDownAt": "tant que la touche est enfoncée : {{circle}}",
         "pickTarget": "Choisir dans le schéma",
         "picking": "Cliquez sur le cercle où elle doit mener ; le cercle 0 est le repos.",
-        "remove": "Supprimer la sortie",
-        "add": "Ajouter une sortie",
-        "addFrom": "Ajouter une sortie depuis {{circle}}",
+        "add": "Ajouter une touche",
+        "addFrom": "Ajouter une touche dans {{circle}}",
         "addConfirm": "Ajouter",
         "from": "Depuis",
         "does": "Fait",
@@ -3214,7 +3212,7 @@
         "circleName": "Nom",
         "circleNameShown": "Affiché près du cercle dans le diagramme, ainsi que dans l'overlay et à l'icône de DanyWhere tant que cet état s'applique. Sans nom, c'est le numéro.",
         "circleNameInPicture": "Affiché près du cercle dans le diagramme.",
-        "takesFromTyping": "Tant que cet état s'applique, vous ne pouvez pas taper « {{keys}} ».",
+        "takesFromTyping": "Tant que cet état s'applique, « {{keys}} » n'arrive pas aux autres applications.",
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
         "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
         "leadToFree": "Mener à {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Monter « {{step}} »",
         "down": "Descendre « {{step}} »",
         "addStep": "Ajouter une action",
-        "needsRecording": "Après cette action, un enregistrement est en cours, mais pas dans l'état auquel cette boîte mène maintenant. Choisissez-en un autre.",
-        "needsNone": "Après cette action, plus rien n'est enregistré, mais dans l'état auquel cette boîte mène maintenant, si. Choisissez-en un autre.",
+        "needsRecording": "Dans {{circle}}, où mène cette touche pour l'instant, rien n'est enregistré. L'enregistrement se déroule à la place ici :",
+        "needsNone": "Dans {{circle}}, où mène cette touche pour l'instant, un enregistrement est en cours. Elle mène à la place ici :",
         "goesWithIt": "Disparaîtra avec cela : {{what}}.",
         "cannot": {
           "startsHere": "Cette boîte ne fait que lancer l'enregistrement. Ce qu'il devient dépend des boîtes suivantes.",
@@ -3393,7 +3391,8 @@
           "neededBy": "« {{action}} » en a besoin. Supprimez d'abord cela.",
           "noBoxThere": "La touche n'a pas encore de boîte pour cela ici.",
           "busyThere": "Cette boîte fait déjà quelque chose : « {{exit}} ».",
-          "liesBetween": "« {{exit}} » se trouve entre les deux et n'irait plus. Supprimez d'abord cela."
+          "liesBetween": "« {{exit}} » se trouve entre les deux et n'irait plus. Supprimez d'abord cela.",
+          "busyHalf": "Il s'y passe déjà quelque chose. Supprimez d'abord cela."
         },
         "text": "Texte",
         "keyOf": "Touche : {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "après le maintien de la touche",
           "release": "au relâchement de la touche"
         },
-        "leadsWithout": "Sans cette action, les boîtes suivantes n'ont plus d'enregistrement. Choisissez où mène alors cette boîte.",
-        "removeConfirm": "Supprimer l'action"
+        "leadsWithout": "Sans cette action, rien n'est enregistré ensuite. La touche mène alors ici :",
+        "removeConfirm": "Supprimer l'action",
+        "runsOnWithout": "Sans cette action, l'enregistrement continue. La touche mène alors ici :",
+        "noEndThen": "Ensuite, aucune touche ne termine l'enregistrement dans {{circle}}. Le schéma le signale à cet endroit.",
+        "endsElsewhere": "Ensuite, vous êtes dans {{circle}}, et non dans {{start}} : {{keys}} n'y lance aucun enregistrement.",
+        "leadsNow": "Enregistré. La touche mène maintenant à {{circle}}."
       },
       "templates": {
         "heading": "Partir d'un modèle",
@@ -3592,9 +3595,6 @@
           "release": "La touche remonte."
         },
         "whichKey": "Touche",
-        "stillDown": "{{keys}} est déjà enfoncée dans cet état : impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
-        "stillDownInstead": "Relâchement",
-        "stillDownTaken": "{{keys}} est déjà enfoncée dans cet état : impossible d'appuyer dessus une nouvelle fois. Le « relâchement » a lui aussi déjà une boîte ici.",
         "openBox": "Ouvrir cette boîte",
         "taken": "{{keys}} a déjà une boîte pour cela dans cet état. Choisissez une autre touche ou modifiez cette boîte.",
         "restPress": "Le repos ne commence qu'une fois {{keys}} relâchée. Avec « appui bref », le relâchement est compris.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."
+      },
+      "keys": {
+        "title": "Touches dans cet état",
+        "none": "Pas encore de touche.",
+        "on": {
+          "press": "à l'appui",
+          "time": "après la durée de maintien",
+          "release": "au relâchement"
+        },
+        "after": "ensuite : {{circle}}",
+        "afterRest": "ensuite : repos",
+        "afterHere": "ensuite : de nouveau ici",
+        "whileDown": "ce qui fonctionne tant qu'elle est enfoncée",
+        "onlyTo": "mène seulement à {{circle}}",
+        "onlyToRest": "revient seulement au repos",
+        "notDrawn": "Enregistré, mais invisible dans le diagramme."
+      },
+      "form": {
+        "removeKey": "Supprimer la touche",
+        "removeBox": "Supprimer la boîte",
+        "thenTo": "Ensuite, elle mène à",
+        "noAction": "Aucune action.",
+        "allAtRelease": "Toutes les actions seulement au relâchement",
+        "allAtPress": "Toutes les actions dès l'appui",
+        "sharedRelease": "Le relâchement est la même boîte pour {{ways}}. Ce que vous y modifiez vaut aussi là-bas.",
+        "cannot": {
+          "alreadyDown": "{{keys}} est déjà enfoncée ici.",
+          "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
+          "holdOver": "Le temps de maintien est déjà écoulé ici.",
+          "notTapped": "Seulement là où le relâchement suit directement cet unique appui, sans rien d'autre entre les deux."
+        }
       }
     }
   },

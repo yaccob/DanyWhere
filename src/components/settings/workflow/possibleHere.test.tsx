@@ -12,6 +12,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { allDoes, chooseDoes, doesNow, LEADS } from "@/test/keyForm";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -158,16 +159,19 @@ const openAt = async (name: string | number) => {
 };
 const form = () => within(screen.getByTestId("workflow-add"));
 const field = () => within(screen.getByTestId("workflow-field"));
-const list = (name: string) => form().getByRole("combobox", { name });
-const optionsOf = async (name: string) => {
+const list = (name: string | RegExp) => form().getByRole("combobox", { name });
+const optionsOf = async (name: string | RegExp) => {
+  if (name === DOES) return allDoes();
   await press(list(name));
   const options = screen
     .getAllByRole("option")
+    .filter((one) => one.getAttribute("aria-disabled") !== "true")
     .map((one) => document.getElementById(`${one.id}-label`)!.textContent);
   await press(list(name));
   return options;
 };
-const choose = async (name: string, option: string) => {
+const choose = async (name: string | RegExp, option: string) => {
+  if (name === DOES) return chooseDoes(option, click);
   await click(list(name));
   await click(
     screen
@@ -178,13 +182,16 @@ const choose = async (name: string, option: string) => {
       )!,
   );
 };
-const EVENT = "Event of the new exit";
-const TARGET = "Where the new exit leads";
-const chosen = (name: string) => list(name).textContent;
+const EVENT = "Event";
+const TARGET = LEADS;
+/** What the key does: its actions together (`keyForm.ts`). */
+const DOES = "Does";
+const chosen = (name: string | RegExp) =>
+  name === DOES ? doesNow() : list(name).textContent;
 const key = async (...codes: string[]) => {
   await click(
     form().queryByRole("button", { name: "Choose Key" }) ??
-      form().getAllByRole("button", { name: "Choose Another Key" })[0],
+      form().getByRole("button", { name: /^Change Key: / }),
   );
   await pressKeys(...codes);
 };
@@ -229,7 +236,7 @@ test("the user's example: ⌥ Space tapped, and only then the space bar dictates
   const first = clicks;
   await openAt("Dictate");
   await key("Space");
-  await choose("Does", "start text recording");
+  await choose(DOES, "start text recording");
   // It ends as it began, with the ordinary end, and comes back here.
   expect(form().getByText("End with: tap Space")).toBeTruthy();
   expect(chosen("Then")).toBe("insert");
@@ -303,7 +310,8 @@ describe("what can happen to a key", () => {
     expect(chosen(EVENT)).toBe("let go");
     expect(form().getByText("Key: F9")).toBeTruthy();
     expect(
-      form().queryAllByRole("button", { name: /Choose .*Key/ }).length,
+      form().queryAllByRole("button", { name: /^(Choose|Change) .*Key/ })
+        .length,
     ).toBe(1);
   });
 
@@ -351,13 +359,13 @@ describe("what can happen to a key", () => {
     );
     await openAt(0);
     await key("F9");
-    await choose("Does", "start instruction recording");
+    await choose(DOES, "start instruction recording");
     await settle();
     expect(form().getByTestId("workflow-refused").textContent).toContain(
       "Post-processing is off in the defaults.",
     );
     expect(addButton().disabled).toBe(true);
-    await choose("Does", "start text recording");
+    await choose(DOES, "start text recording");
     await settle();
     expect(form().queryByTestId("workflow-refused") === null).toBe(true);
     expect(addButton().disabled).toBe(false);
@@ -365,8 +373,11 @@ describe("what can happen to a key", () => {
 
   test("a modifier that is down can't be pressed on its other side either, which is one key", async () => {
     await show(made([[0, "press", "alt_right", 1]], [[1, "Down"]]));
-    const form = { ...NOTHING_CHOSEN, on: "tap", keys: "alt_left" } as const;
-    expect(impossible(editingOf(stored), [1], form)?.kind).toBe("stillDown");
+    const form = { ...NOTHING_CHOSEN, keys: "alt_left" };
+    expect(filled(editingOf(stored), [1], form)).toMatchObject({
+      on: "release",
+      keys: "alt_right",
+    });
   });
 
   test("of several keys that are down exactly those are offered", async () => {
@@ -401,39 +412,53 @@ describe("what can happen to a key", () => {
     expect(await optionsOf(EVENT)).toEqual(["tap", "press down", "let go"]);
   });
 
-  test("a key that is down can't be pressed: said at once, with what can be instead", async () => {
+  test("a key that is down can only be held or let go of: “tap” and “press down” are grey, with why", async () => {
     await show(made(PRESSED, [[1, "Down"]]));
     await openAt("Down");
     for (const event of ["tap", "press down"]) {
+      // Another key can be pressed there.
+      await key("F9");
       await choose(EVENT, event);
-      await key("Space");
-      expect(says()).toEqual([
-        "Alt+Space is already down in this state and can't be pressed again. It has to be let go of first.",
-      ]);
-      expect(form().getByRole("status").textContent).toContain(says()[0]!);
-      expect(addButton().disabled).toBe(true);
-      await click(form().getByRole("button", { name: "Take “let go”" }));
+      await key("AltLeft", "Space");
       expect(chosen(EVENT)).toBe("let go");
       expect(says()).toEqual([]);
       expect(addButton().disabled).toBe(false);
+      await press(list(EVENT));
+      const all = screen
+        .getAllByRole("option")
+        .map((one) => [
+          document.getElementById(`${one.id}-label`)!.textContent,
+          one.getAttribute("aria-disabled") === "true",
+          document.getElementById(`${one.id}-description`)!.textContent,
+        ]);
+      const down = "Alt+Space is already down here.";
+      expect(all).toEqual([
+        ["tap", true, down],
+        ["press down", true, down],
+        ["hold", false, "The key stays down until the hold time is over."],
+        ["let go", false, "The key goes up again."],
+      ]);
+      await press(list(EVENT));
     }
+    await key("F9");
+    expect(chosen(EVENT)).toBe("tap");
   });
 
-  test("where its release has a box too, nothing is proposed that can't be: the sentence says so and leads to that box", async () => {
+  test("where its release has a box, the hold time is what is left; that taken too, the sentence says so and leads to the box", async () => {
     await show(made([...TAPPED], [...DICTATE, [1, "Down"]]));
     await openAt("Down");
     await key("AltLeft", "Space");
+    expect(chosen(EVENT)).toBe("hold");
+    expect(says()).toEqual([]);
+    await choose(EVENT, "let go");
     expect(says()).toEqual([
-      "Alt+Space is already down in this state and can't be pressed again. “let go” already has a box here too.",
+      "Alt+Space already has a box for that in this state. Take another key or change that box.",
     ]);
-    expect(
-      form().queryByRole("button", { name: "Take “let go”" }) === null,
-    ).toBe(true);
     await click(form().getByRole("button", { name: "Open That Box" }));
     expect(screen.queryByTestId("workflow-add") === null).toBe(true);
     expect(
       screen.getByTestId("workflow-field").getAttribute("aria-label"),
-    ).toContain("release Alt+Space");
+    ).toContain("tap Alt+Space");
     expect(edits()).toEqual([]);
   });
 
@@ -448,7 +473,7 @@ describe("what can happen to a key", () => {
     await click(form().getByRole("button", { name: "Open That Box" }));
     expect(
       screen.getByTestId("workflow-field").getAttribute("aria-label"),
-    ).toContain("press Alt+Space");
+    ).toContain("tap Alt+Space");
   });
 
   test("rest has one name in every field: its name and its number", async () => {
@@ -494,7 +519,7 @@ describe("pressed down", () => {
     await until(
       () =>
         screen.queryByTestId("workflow-field")?.getAttribute("aria-label") ===
-        "Add an exit from state 1",
+        "Add a key in state 1",
     );
     expect(chosen(EVENT)).toBe("let go");
     // That the press is saved is no word on this form (`messagePlace.test.tsx`).
@@ -508,7 +533,7 @@ describe("pressed down", () => {
     await openAt(0);
     await choose(EVENT, "press down");
     await key("F9");
-    await choose("Does", "start text recording");
+    await choose(DOES, "start text recording");
     await add();
     await until(
       () =>
@@ -516,7 +541,7 @@ describe("pressed down", () => {
           .queryByTestId("workflow-field")
           ?.textContent?.includes("let go") ?? false,
     );
-    expect([chosen(EVENT), chosen("Does"), chosen(TARGET)]).toEqual([
+    expect([chosen(EVENT), chosen(DOES), chosen(TARGET)]).toEqual([
       "let go",
       "finish text recording, insert",
       "rest (0)",
@@ -570,17 +595,17 @@ test("every action what is recorded allows can stand at every event", async () =
   await show(made([[0, "press", "f9", 1]], [[1, "Down"]]));
   await openAt("Down");
   const idle = [
-    "only switch to another state",
     "start text recording",
     "start instruction recording",
+    "only switch to another state",
   ];
   for (const event of await optionsOf(EVENT)) {
     await choose(EVENT, event!);
-    expect(await optionsOf("Does")).toEqual(idle);
+    expect(await optionsOf(DOES)).toEqual(idle);
   }
   // The recording begins as the key goes up.
   await choose(EVENT, "let go");
-  await choose("Does", "start text recording");
+  await choose(DOES, "start text recording");
   await add();
   expect(ways()[1]).toEqual([1, "release", "f9", 2, STARTS]);
 
@@ -596,13 +621,13 @@ test("every action what is recorded allows can stand at every event", async () =
   await openAt("Recording");
   for (const event of await optionsOf(EVENT)) {
     await choose(EVENT, event!);
-    expect(await optionsOf("Does")).toEqual([
+    expect(await optionsOf(DOES)).toEqual([
       "finish text recording, insert",
       "finish text recording, post-process, insert",
-      "only switch to another state",
       "finish text recording, to the clipboard",
       "finish text recording, only into History",
       "discard text recording",
+      "only switch to another state",
     ]);
   }
 });
@@ -633,7 +658,7 @@ describe("the end of a recording begun in the form", () => {
     await show(workflow);
     await openAt("Dictate");
     await key("Space");
-    await choose("Does", "start text recording");
+    await choose(DOES, "start text recording");
   };
 
   test("needs none in the workflow; the ordinary one is proposed, also where there is only another", async () => {
@@ -697,7 +722,7 @@ describe("the end of a recording begun in the form", () => {
     await show(made(TAPPED, DICTATE));
     await openAt("Dictate");
     await key("Space");
-    await choose("Does", "start instruction recording");
+    await choose(DOES, "start instruction recording");
     expect(await optionsOf("Then")).toEqual(["post-process, insert"]);
     await add();
     expect(
@@ -738,7 +763,7 @@ test("what a key does stands there once and in words, never as a command", async
   expect(own[0].like === null).toBe(false);
   await show(command);
   await openAt("Recording");
-  const does = await optionsOf("Does");
+  const does = await optionsOf(DOES);
   expect(does).toEqual([...new Set(does)]);
   expect(does.join()).not.toContain("--");
 });
@@ -792,17 +817,17 @@ for (const [name, workflow] of Object.entries(WORKFLOWS))
 test("one rule says where an exit leads: into a new state, and to rest where it ends a recording", async () => {
   await show(WORKFLOWS.held);
   await openAt(3);
-  expect([chosen("Does"), chosen(TARGET)]).toEqual([
+  expect([chosen(DOES), chosen(TARGET)]).toEqual([
     "finish text recording, insert",
     "rest (0)",
   ]);
-  await choose("Does", "only switch to another state");
+  await choose(DOES, "only switch to another state");
   expect(chosen(TARGET)).toBe("a new state");
   await show(made(TAPPED, DICTATE));
   for (const state of [0, "Dictate"]) {
     await openAt(state);
-    for (const does of await optionsOf("Does")) {
-      await choose("Does", does!);
+    for (const does of await optionsOf(DOES)) {
+      await choose(DOES, does!);
       expect(chosen(TARGET)).toBe("a new state");
     }
   }
@@ -976,12 +1001,12 @@ test("a click on a circle opens the state with its name; its “+” opens the f
   expect(field().getByLabelText("Name of the new state")).toBeTruthy();
   await click(
     picture().parentElement!.querySelector<HTMLElement>(
-      '[aria-label="Add an exit from state 2 · Dictate"]',
+      '[aria-label="Add a key in state 2 · Dictate"]',
     )!,
   );
   expect(field().queryAllByLabelText("Name of this state").length).toBe(0);
   expect(screen.getByTestId("workflow-field").getAttribute("aria-label")).toBe(
-    "Add an exit from state 2 · Dictate",
+    "Add a key in state 2 · Dictate",
   );
 });
 
@@ -1044,20 +1069,33 @@ test("changing a box: only the events its key can have there are offered", async
       fireEvent.pointerDown(box.querySelector("rect")!, at);
       fireEvent.pointerUp(box.querySelector("rect")!, at);
     });
-    await press(field().getByRole("button", { name: "More" }));
     await press(field().getByRole("combobox", { name: "Event" }));
-    return screen.getAllByRole("option").map((one) => one.textContent);
+    return screen
+      .getAllByRole("option")
+      .map((one) => [
+        document.getElementById(`${one.id}-label`)!.textContent,
+        one.getAttribute("aria-disabled") !== "true",
+      ]);
   };
-  expect(await openBox("press F9")).toEqual(["press"]);
+  // The two are a tap; each half can be seen alone.
+  expect(await openBox("press F9")).toEqual([
+    ["tap", true],
+    ["press down", true],
+    ["hold", false],
+    ["let go", true],
+  ]);
   await show(
     made([
       [0, "press", "f9", 1],
       [1, "release", "f9", 0],
     ]),
   );
+  // Let go of, the key was down, so it could be held.
   expect(await openBox("release F9")).toEqual([
-    "hold for the hold time",
-    "release",
+    ["tap", true],
+    ["press down", true],
+    ["hold", true],
+    ["let go", true],
   ]);
 });
 
@@ -1118,12 +1156,13 @@ test("in German, with the user's keys", async () => {
   await switchTestLanguage("de");
   await show(made(TAPPED, [[2, "Diktieren"]]));
   await openAt("Diktieren");
-  await press(list("Ereignis des neuen Ausgangs"));
-  expect(
-    screen
-      .getAllByRole("option")
-      .map((one) => document.getElementById(`${one.id}-label`)!.textContent),
-  ).toEqual(["antippen", "niederdrücken"]);
+  await press(list("Ereignis"));
+  expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
+    "antippenDrücken und gleich wieder loslassen.",
+    "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
+    "festhaltenDie Taste ist hier oben. Sie muss zuerst gedrückt werden.",
+    "loslassenDie Taste ist hier oben. Sie muss zuerst gedrückt werden.",
+  ]);
   expect(rawTextIn()).toEqual([]);
 });
 
@@ -1142,7 +1181,7 @@ test("a state that takes a key for held is named, with the one that doesn't a pr
   );
   await openAt("Dictate");
   await key("Space");
-  await choose("Does", "start text recording");
+  await choose(DOES, "start text recording");
   const held = await optionsOf(TARGET);
   await choose(TARGET, held[0]!);
   const says = within(form().getByTestId("workflow-needs-held"));

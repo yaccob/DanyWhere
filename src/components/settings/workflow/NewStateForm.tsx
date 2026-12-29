@@ -103,10 +103,12 @@ export const NewStateForm: React.FC<{
               />
             </FormRow>
           )}
-          <EarlierDictations
-            of={back.does}
-            onChange={(backEarlier) => put({ backEarlier })}
-          />
+          {typeof back.does?.earlier === "boolean" && (
+            <EarlierDictations
+              checked={back.does.earlier}
+              onChange={(along) => put({ backEarlier: along ? "on" : "off" })}
+            />
+          )}
           <FormRow label={t(`${P}.backTo`)}>
             <Dropdown
               ariaLabel={t(`${P}.backTo`)}

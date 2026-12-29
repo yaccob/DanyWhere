@@ -738,8 +738,8 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   expect((await tabs(20)).slice(-7)).toEqual([
     "Leads to",
     "Choose in the Picture",
-    `Add an exit from state ${HOLDS}`,
-    "Remove Exit",
+    `Add a key in state ${HOLDS}`,
+    "Remove Box",
     "More",
     // The closed list below the picture is one stop; after it the page ends.
     "As a List",
@@ -857,9 +857,9 @@ test("a box taken away by keyboard in the field a click opened leaves one at its
   await show();
   await click(boxes()[1]);
   await key("Tab");
-  await act(async () => inFieldNamed("Remove Exit").focus());
+  await act(async () => inFieldNamed("Remove Key").focus());
   const before = picture();
-  await press(inFieldNamed("Remove Exit"));
+  await press(inFieldNamed("Remove Key"));
   await drawnAgain(before);
   expect(edits().length).toBe(1);
   expect(inPicture()).toBe(true);

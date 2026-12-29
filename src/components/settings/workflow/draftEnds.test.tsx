@@ -13,6 +13,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { actionsPart, inActions, LEADS } from "@/test/keyForm";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { anyDraftHeld } from "@/lib/heldDrafts";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -237,7 +238,7 @@ const isOpen = () => screen.queryByTestId("workflow-field") !== null;
 const field = () => within(screen.getByTestId("workflow-field"));
 const button = (name: string) => field().getByRole("button", { name });
 const undo = () => press(screen.getByRole("button", { name: "Undo" }));
-const choose = async (name: string, option: string) => {
+const choose = async (name: string | RegExp, option: string) => {
   await press(field().getByRole("combobox", { name }));
   await press(
     screen
@@ -257,7 +258,7 @@ const isEmpty = () => {
 };
 const removeState = async () => {
   await clickBox("press Ctrl+F9");
-  await press(button("Remove Exit"));
+  await press(field().getByRole("button", { name: /^Remove (Key|Box)$/ }));
 };
 const addState = async (key: string) => {
   await clickRest();
@@ -458,16 +459,16 @@ describe("a new exit begun and not added", () => {
   test("what is chosen in it is the same state and the same end where the numbers are others", async () => {
     await show(BOTH);
     await clickRest();
-    const chosen = (name: string) =>
+    const chosen = (name: string | RegExp) =>
       field().getByRole("combobox", { name }).textContent;
-    await choose("Where the new exit leads", "Letters");
+    await choose(LEADS, "Letters");
     await becomes(numberedAnew(BOTH, second(STATE)));
-    expect(chosen("Where the new exit leads")).toContain("Letters");
+    expect(chosen(LEADS)).toContain("Letters");
     // One that is gone is what the page proposes.
     await becomes(PLAIN);
-    expect(chosen("Where the new exit leads")).toContain("a new state");
+    expect(chosen(LEADS)).toContain("a new state");
     await becomes(BOTH);
-    expect(chosen("Where the new exit leads")).toContain("a new state");
+    expect(chosen(LEADS)).toContain("a new state");
   });
 });
 
@@ -502,14 +503,14 @@ describe("what is chosen in the picture", () => {
       mockCommand("getWorkflowView", async () => {
         throw new Error("no answer");
       });
-      await choose("Leads to", "Letters");
+      await choose(LEADS, "Letters");
       await until(() => screen.queryByTestId("workflow-picture") === null);
       mockCommand("getWorkflowView", async () => ok(now.view));
       await becomes(next);
       if (next === FEWER)
         expect(
           screen.getByTestId("workflow-field").getAttribute("aria-label"),
-        ).toContain("press Ctrl+F9");
+        ).toMatch(/(press|tap) Ctrl\+F9/);
       else expect(isOpen()).toBe(false);
     }
   });
@@ -573,7 +574,7 @@ test("a step opened in a box stays the one opened when a step before it is taken
     /post-process/.test(one.textContent ?? ""),
   )!;
   await clickOn(end.querySelector("rect")!);
-  const steps = () => within(screen.getByTestId("box-steps"));
+  const steps = () => inActions();
   const opened = () =>
     steps()
       .getAllByRole("button", { expanded: true })
@@ -583,9 +584,7 @@ test("a step opened in a box stays the one opened when a step before it is taken
   expect(before.length).toBe(1);
   await press(steps().getByRole("button", { name: /^Remove.*post-process/ }));
   const postProcesses = () =>
-    (screen.getByTestId("box-steps").textContent ?? "").includes(
-      "post-process",
-    );
+    (actionsPart().textContent ?? "").includes("post-process");
   await until(() => !postProcesses());
   expect(opened()).toEqual(before);
   await undo();
@@ -622,10 +621,9 @@ describe("numbers no circle had before", () => {
     await show(BOTH);
     await clickRest();
     await chooseF12();
-    await choose("Where the new exit leads", "Second");
+    await choose(LEADS, "Second");
     const leads = () =>
-      field().getByRole("combobox", { name: "Where the new exit leads" })
-        .textContent;
+      field().getByRole("combobox", { name: LEADS }).textContent;
     expect(leads()).toContain("Second");
     for (const state of [NEW_NUMBERS, BOTH, NEW_NUMBERS]) {
       await becomes(state);
@@ -712,7 +710,7 @@ describe("whatever one does in whatever order", () => {
           await chooseF12();
           begun = true;
         } else if (way === "leads") {
-          await choose("Where the new exit leads", "Second");
+          await choose(LEADS, "Second");
           leads = true;
         } else if (way === "undo") {
           await undo();
@@ -730,8 +728,7 @@ describe("whatever one does in whatever order", () => {
         if (at === null) begun = leads = false;
         const form = at !== null && at !== "box";
         const target = () =>
-          field().getByRole("combobox", { name: "Where the new exit leads" })
-            .textContent ?? "";
+          field().getByRole("combobox", { name: LEADS }).textContent ?? "";
         expect({
           did: did.slice(-6),
           open: isOpen(),

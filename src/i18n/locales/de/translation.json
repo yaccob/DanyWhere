@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Jede Änderung wird sofort gespeichert.",
+      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Änderungen werden sofort gespeichert, eine neue Taste erst mit „Hinzufügen“.",
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
       "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
@@ -2986,6 +2986,7 @@
         "press": "{{key}} drücken",
         "release": "{{key}} loslassen",
         "hold": "{{key}} festhalten",
+        "tap": "{{key}} antippen",
         "otherKey": "andere Taste drücken",
         "busy": "Das Diagramm wird gezeichnet …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Vom neuen Zustand zurück in die Ruhe: mit {{keys}}",
         "backDoes": "Auf dem Rückweg geschieht",
         "event": "Ereignis",
-        "newEvent": "Ereignis des neuen Ausgangs",
         "events": {
           "press": "drücken",
           "release": "loslassen",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Der neue Zustand",
         "newStateWhy": "Jeder Zustand braucht einen Weg zurück in die Ruhe. Weitere Ausgänge fügst du danach im Diagramm hinzu, am Kreis des neuen Zustands.",
         "newStateName": "Name des neuen Zustands",
-        "whileDown": "Solange die Taste unten ist",
         "whileDownAt": "solange die Taste unten ist: {{circle}}",
         "pickTarget": "Im Diagramm wählen",
         "picking": "Klick auf den Kreis, zu dem es führen soll; Kreis 0 ist die Ruhe.",
-        "remove": "Ausgang entfernen",
-        "add": "Ausgang hinzufügen",
-        "addFrom": "Ausgang von {{circle}} hinzufügen",
+        "add": "Taste hinzufügen",
+        "addFrom": "Taste in {{circle}} hinzufügen",
         "addConfirm": "Hinzufügen",
         "from": "Von",
         "does": "Bewirkt",
@@ -3214,7 +3212,7 @@
         "circleName": "Name",
         "circleNameShown": "Steht im Diagramm am Kreis, und im Overlay und am Symbol von DanyWhere, solange dieser Zustand gilt. Ohne Namen steht dort die Nummer.",
         "circleNameInPicture": "Steht im Diagramm am Kreis.",
-        "takesFromTyping": "Solange dieser Zustand gilt, kannst du „{{keys}}“ nicht tippen.",
+        "takesFromTyping": "Solange dieser Zustand gilt, kommt „{{keys}}“ in anderen Programmen nicht an.",
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
         "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
         "leadToFree": "Zu {{circle}} führen"
@@ -3372,8 +3370,8 @@
         "up": "„{{step}}“ nach oben",
         "down": "„{{step}}“ nach unten",
         "addStep": "Aktion hinzufügen",
-        "needsRecording": "Nach dieser Aktion läuft eine Aufnahme, in dem Zustand, zu dem dieser Kasten jetzt führt, aber keine. Wähle dafür einen anderen.",
-        "needsNone": "Nach dieser Aktion wird nichts mehr aufgenommen, in dem Zustand, zu dem dieser Kasten jetzt führt, aber schon. Wähle dafür einen anderen.",
+        "needsRecording": "In {{circle}}, wohin diese Taste jetzt führt, läuft keine Aufnahme. Stattdessen läuft sie hier:",
+        "needsNone": "In {{circle}}, wohin diese Taste jetzt führt, läuft eine Aufnahme. Stattdessen führt sie hierhin:",
         "goesWithIt": "Damit fällt weg: {{what}}.",
         "cannot": {
           "startsHere": "Dieser Kasten startet die Aufnahme erst. Was aus ihr wird, bestimmen die Kästen danach.",
@@ -3393,7 +3391,8 @@
           "neededBy": "„{{action}}“ braucht diese Aktion. Entferne das zuerst.",
           "noBoxThere": "Dafür hat die Taste hier noch keinen Kasten.",
           "busyThere": "Dieser Kasten tut schon etwas: „{{exit}}“.",
-          "liesBetween": "Dazwischen liegt „{{exit}}“, das passt dann nicht mehr. Entferne das zuerst."
+          "liesBetween": "Dazwischen liegt „{{exit}}“, das passt dann nicht mehr. Entferne das zuerst.",
+          "busyHalf": "Dort geschieht schon etwas. Entferne das zuerst."
         },
         "text": "Text",
         "keyOf": "Taste: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "nach dem Festhalten",
           "release": "beim Loslassen"
         },
-        "leadsWithout": "Ohne diese Aktion fehlt den Kästen danach die Aufnahme. Wähle, wohin dieser Kasten dann führt.",
-        "removeConfirm": "Aktion entfernen"
+        "leadsWithout": "Ohne diese Aktion wird danach nichts aufgenommen. Die Taste führt dann hierhin:",
+        "removeConfirm": "Aktion entfernen",
+        "runsOnWithout": "Ohne diese Aktion läuft die Aufnahme weiter. Die Taste führt dann hierhin:",
+        "noEndThen": "Danach beendet keine Taste die Aufnahme in {{circle}}. Das Diagramm warnt dort davor.",
+        "endsElsewhere": "Danach bist du in {{circle}}, nicht in {{start}}: Dort startet {{keys}} keine Aufnahme.",
+        "leadsNow": "Gespeichert. Die Taste führt jetzt zu {{circle}}."
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",
@@ -3592,9 +3595,6 @@
           "release": "Die Taste geht wieder nach oben."
         },
         "whichKey": "Taste",
-        "stillDown": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
-        "stillDownInstead": "„loslassen“ nehmen",
-        "stillDownTaken": "{{keys}} ist in diesem Zustand schon unten und lässt sich nicht noch einmal drücken. „loslassen“ hat hier auch schon einen Kasten.",
         "openBox": "Diesen Kasten öffnen",
         "taken": "{{keys}} hat in diesem Zustand dafür schon einen Kasten. Nimm eine andere Taste oder ändere diesen Kasten.",
         "restPress": "Die Ruhe beginnt erst, wenn {{keys}} wieder oben ist. Bei „antippen“ gehört das Loslassen dazu.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Zeig auf einen Kreis, und ein „+“ erscheint: Es fügt dort einen Ausgang hinzu, also eine Taste und was sie bewirkt."
+      },
+      "keys": {
+        "title": "Tasten in diesem Zustand",
+        "none": "Noch keine Taste.",
+        "on": {
+          "press": "beim Drücken",
+          "time": "nach der Haltezeit",
+          "release": "beim Loslassen"
+        },
+        "after": "danach {{circle}}",
+        "afterRest": "danach Ruhe",
+        "afterHere": "danach wieder hier",
+        "whileDown": "was geht, solange sie unten ist",
+        "onlyTo": "wechselt nur nach {{circle}}",
+        "onlyToRest": "wechselt nur in die Ruhe",
+        "notDrawn": "Gespeichert, aber im Diagramm nicht zu sehen."
+      },
+      "form": {
+        "removeKey": "Taste entfernen",
+        "removeBox": "Kasten entfernen",
+        "thenTo": "Danach führt sie zu",
+        "noAction": "Keine Aktion.",
+        "allAtRelease": "Alle Aktionen erst beim Loslassen",
+        "allAtPress": "Alle Aktionen schon beim Drücken",
+        "sharedRelease": "Das Loslassen ist derselbe Kasten für {{ways}}. Was du darin änderst, gilt auch dort.",
+        "cannot": {
+          "alreadyDown": "{{keys}} ist hier schon unten.",
+          "isUp": "Die Taste ist hier oben. Sie muss zuerst gedrückt werden.",
+          "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
+          "notTapped": "Nur wo das Loslassen direkt auf dieses eine Drücken folgt und nichts anderes dazwischenliegt."
+        }
       }
     }
   },

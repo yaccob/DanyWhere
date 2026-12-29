@@ -35,19 +35,3 @@ export const addedBranch = (
   }
   return { drawn, parts };
 };
-
-/** The room the branch takes as a whole, then what is left of it part by
- * part from its far end, down to the box alone. */
-export const roomsOf = ({ parts }: AddedBranch): DrawnAt[] =>
-  parts.map((_, i) => roomOf(parts.slice(0, parts.length - i)));
-
-const roomOf = (parts: AddedBranch["parts"]): DrawnAt => {
-  const left = Math.min(...parts.map(({ at }) => at.x));
-  const top = Math.min(...parts.map(({ at }) => at.y));
-  return {
-    x: left,
-    y: top,
-    width: Math.max(...parts.map(({ at }) => at.x + at.width)) - left,
-    height: Math.max(...parts.map(({ at }) => at.y + at.height)) - top,
-  };
-};

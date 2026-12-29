@@ -13,6 +13,7 @@ import { combinationNamer } from "@/lib/keyLock";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
+import type { AllMoved } from "./boxActions";
 import { circleName } from "./circleNames";
 import { POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
 import { commandAsTyped, type WorkflowEdit } from "./workflowEdits";
@@ -126,3 +127,44 @@ export const stepsOfBox = (
       )
       .map(({ id }) => ({ op: "set_steps_of_end", exit: id, steps })),
   );
+
+/** The change that gives the actions of one half of a tap to its other one
+ * (`allAtOther`). A half whose end other boxes share leaves it by an exit of
+ * its own, so that those keep theirs. */
+export const movingAll = (
+  { left, at, steps }: Extract<AllMoved, { cannot: null }>,
+  editing: Pick<WorkflowEditing, "exits">,
+): WorkflowEdit => {
+  const shared = left.filter(
+    ({ end }) =>
+      end !== null &&
+      editing.exits.some((exit) => exit.end === end && !left.includes(exit)),
+  );
+  const own = left.filter((exit) => !shared.includes(exit));
+  return several([
+    ...shared.flatMap((of): WorkflowEdit[] => [
+      {
+        op: "add_exit",
+        from: { circle: of.from },
+        on: of.on,
+        keys: of.keys,
+        ms: of.ms,
+        to: { circle: of.to },
+        steps: [],
+        like: null,
+      },
+      { op: "remove_exit", exit: of.id },
+    ]),
+    ...(own.length ? [stepsOfBox(own, [])] : []),
+    stepsOfBox(at, steps),
+    ...(left[0].pieces
+      ? at.map(
+          ({ id }): WorkflowEdit => ({
+            op: "set_pieces_of_end",
+            exit: id,
+            pieces: left[0].pieces,
+          }),
+        )
+      : []),
+  ]);
+};

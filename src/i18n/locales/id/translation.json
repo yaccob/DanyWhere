@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Alur Kerja",
-      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Setiap perubahan disimpan seketika.",
+      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Perubahan disimpan seketika, tombol baru hanya dengan “Tambah”.",
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
       "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
@@ -2986,6 +2986,7 @@
         "press": "tekan {{key}}",
         "release": "lepas {{key}}",
         "hold": "tahan {{key}}",
+        "tap": "ketuk {{key}}",
         "otherKey": "tekan tombol lain",
         "busy": "Menggambar diagram …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Dari keadaan baru kembali ke diam: dengan {{keys}}",
         "backDoes": "Dalam perjalanan kembali ia melakukan",
         "event": "Peristiwa",
-        "newEvent": "Peristiwa jalur keluar baru",
         "events": {
           "press": "tekan",
           "release": "lepas",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Keadaan baru",
         "newStateWhy": "Setiap keadaan memerlukan jalan kembali ke diam. Jalur keluar lain kamu tambahkan setelah itu di diagram, pada lingkaran keadaan baru.",
         "newStateName": "Nama keadaan baru",
-        "whileDown": "Selama tombol ditekan",
         "whileDownAt": "selama tombol ditekan: {{circle}}",
         "pickTarget": "Pilih di Gambar",
         "picking": "Klik lingkaran tujuannya; lingkaran 0 adalah diam.",
-        "remove": "Hapus Jalur Keluar",
-        "add": "Tambah Jalur Keluar",
-        "addFrom": "Tambah Jalur Keluar dari {{circle}}",
+        "add": "Tambah Tombol",
+        "addFrom": "Tambah Tombol di {{circle}}",
         "addConfirm": "Tambah",
         "from": "Dari",
         "does": "Melakukan",
@@ -3214,7 +3212,7 @@
         "circleName": "Nama",
         "circleNameShown": "Tampil di samping lingkaran pada diagram, serta di overlay dan pada ikon DanyWhere selama keadaan ini berlaku. Tanpa nama, yang tampil adalah nomornya.",
         "circleNameInPicture": "Tampil di samping lingkaran pada diagram.",
-        "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak bisa diketik.",
+        "takesFromTyping": "Selama keadaan ini berlaku, “{{keys}}” tidak sampai ke aplikasi lain.",
         "needsHeld": "Di {{circle}} rekaman mengandaikan {{keys}} ditahan.",
         "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
         "leadToFree": "Arahkan ke {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Pindahkan “{{step}}” ke atas",
         "down": "Pindahkan “{{step}}” ke bawah",
         "addStep": "Tambah tindakan",
-        "needsRecording": "Setelah tindakan ini rekaman berjalan, tetapi tidak di keadaan yang kini dituju kotak ini. Pilih keadaan lain untuknya.",
-        "needsNone": "Setelah tindakan ini tidak ada lagi yang direkam, tetapi di keadaan yang kini dituju kotak ini ada. Pilih keadaan lain untuknya.",
+        "needsRecording": "Di {{circle}}, tujuan tombol ini sekarang, tidak ada yang direkam. Rekaman berjalan di sini sebagai gantinya:",
+        "needsNone": "Di {{circle}}, tujuan tombol ini sekarang, rekaman sedang berjalan. Sebagai gantinya tombol ini menuju ke sini:",
         "goesWithIt": "Ini akan ikut hilang: {{what}}.",
         "cannot": {
           "startsHere": "Kotak ini baru memulai rekaman. Apa jadinya rekaman itu ditentukan kotak-kotak sesudahnya.",
@@ -3393,7 +3391,8 @@
           "neededBy": "“{{action}}” membutuhkannya. Hapus itu dulu.",
           "noBoxThere": "Tombol ini belum punya kotak untuk itu di sini.",
           "busyThere": "Kotak itu sudah melakukan sesuatu: “{{exit}}”.",
-          "liesBetween": "Di antaranya ada “{{exit}}” dan itu tidak akan cocok lagi. Hapus itu dulu."
+          "liesBetween": "Di antaranya ada “{{exit}}” dan itu tidak akan cocok lagi. Hapus itu dulu.",
+          "busyHalf": "Di sana sudah terjadi sesuatu. Hapus itu dulu."
         },
         "text": "Teks",
         "keyOf": "Tombol: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "setelah tombol ditahan",
           "release": "saat tombol dilepas"
         },
-        "leadsWithout": "Tanpa tindakan ini kotak-kotak sesudahnya tidak lagi punya rekaman. Pilih ke mana kotak ini menuju nanti.",
-        "removeConfirm": "Hapus Tindakan"
+        "leadsWithout": "Tanpa tindakan ini tidak ada yang direkam sesudahnya. Tombol lalu menuju ke sini:",
+        "removeConfirm": "Hapus Tindakan",
+        "runsOnWithout": "Tanpa tindakan ini rekaman terus berjalan. Tombol lalu menuju ke sini:",
+        "noEndThen": "Setelah itu tidak ada tombol yang mengakhiri rekaman di {{circle}}. Diagram memperingatkannya di sana.",
+        "endsElsewhere": "Setelah itu kamu berada di {{circle}}, bukan di {{start}}: di sana {{keys}} tidak memulai rekaman.",
+        "leadsNow": "Tersimpan. Tombol ini sekarang menuju {{circle}}."
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3592,9 +3595,6 @@
           "release": "Tombol naik kembali."
         },
         "whichKey": "Tombol",
-        "stillDown": "{{keys}} sudah ditekan dalam keadaan ini dan tidak bisa ditekan lagi. Tombol itu harus dilepas dulu.",
-        "stillDownInstead": "Pilih “lepas”",
-        "stillDownTaken": "{{keys}} sudah ditekan dalam keadaan ini dan tidak bisa ditekan lagi. Di sini “lepas” juga sudah punya kotak.",
         "openBox": "Buka Kotak Itu",
         "taken": "{{keys}} sudah punya kotak untuk itu dalam keadaan ini. Pilih tombol lain atau ubah kotak itu.",
         "restPress": "Diam baru dimulai setelah {{keys}} dilepas. Pada “ketuk”, melepas sudah termasuk.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan jalur keluar di sana, yaitu sebuah tombol dan apa yang dilakukannya."
+      },
+      "keys": {
+        "title": "Tombol dalam Keadaan Ini",
+        "none": "Belum ada tombol.",
+        "on": {
+          "press": "saat ditekan",
+          "time": "setelah waktu tahan",
+          "release": "saat dilepas"
+        },
+        "after": "setelah itu: {{circle}}",
+        "afterRest": "setelah itu: diam",
+        "afterHere": "setelah itu: di sini lagi",
+        "whileDown": "yang berfungsi selama tombol ditekan",
+        "onlyTo": "hanya beralih ke {{circle}}",
+        "onlyToRest": "hanya beralih ke diam",
+        "notDrawn": "Tersimpan, tetapi tidak terlihat di diagram."
+      },
+      "form": {
+        "removeKey": "Hapus Tombol",
+        "removeBox": "Hapus Kotak",
+        "thenTo": "Setelah itu menuju",
+        "noAction": "Tidak ada tindakan.",
+        "allAtRelease": "Semua Tindakan Hanya saat Dilepas",
+        "allAtPress": "Semua Tindakan Sudah saat Ditekan",
+        "sharedRelease": "Pelepasan adalah kotak yang sama untuk {{ways}}. Yang kamu ubah di dalamnya juga berlaku di sana.",
+        "cannot": {
+          "alreadyDown": "{{keys}} sudah ditekan di sini.",
+          "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
+          "holdOver": "Waktu tahan sudah lewat di sini.",
+          "notTapped": "Hanya jika pelepasan langsung mengikuti satu tekanan itu, tanpa apa pun di antaranya."
+        }
       }
     }
   },

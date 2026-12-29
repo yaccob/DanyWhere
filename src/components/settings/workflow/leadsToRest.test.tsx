@@ -48,12 +48,14 @@ test("beside such an end one goes on from the state it leaves", () => {
     from: one.from,
     to: one.to || null,
     on: one.on,
+    key: one.keys,
     exits: [one.id],
     actions: one.steps,
   })) as unknown as DrawnBox[];
   const states = [0, 1, 2].map((number) => ({ id: number, number }));
   const drawn = { states, boxes } as unknown as Drawn;
   const from = boxes.map((box) => goesOnFrom(drawn, box)?.number);
-  // From the start one goes on, from the end and its release one doesn't.
-  expect(from).toEqual([1, 1, 2]);
+  // From the start one goes on, from the end one doesn't, whichever half of the
+  // tap one stands at: nobody goes on in the state its key is down in.
+  expect(from).toEqual([1, 1, 1]);
 });

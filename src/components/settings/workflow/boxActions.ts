@@ -17,7 +17,13 @@ import { STEP as CHECK_NAMES } from "@/lib/checkNames";
 import { mainKeyOf } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import { endsOf, phaseOfCircle, type CirclePhase } from "./circleFacts";
-import { added, POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
+import {
+  added,
+  POST_PROCESS,
+  standsInNoBox,
+  stepsOf,
+  type Step,
+} from "./stepsOfExit";
 
 // ---- by the rules file ---------------------------------------------------------
 
@@ -227,8 +233,8 @@ export const endingsOf = (
 export const effectsOf = (
   editing: WorkflowEditing,
   from: readonly number[],
+  phase: CirclePhase = phaseOfCircle(editing, from[0] ?? 0),
 ): Effect[] => {
-  const phase = phaseOfCircle(editing, from[0] ?? 0);
   const others = editing.exits
     .filter(
       (exit) =>
@@ -296,6 +302,7 @@ export type Cannot = {
     | "neededBy"
     | "noBoxThere"
     | "busyThere"
+    | "busyHalf"
     | "liesBetween";
   action?: string;
   /** The box it is about, by an exit of it. */
@@ -346,14 +353,18 @@ export const offersAt = (
     keys = null,
     passesKeys = false,
     neverPostProcesses = false,
+    runs,
   }: {
     keys?: string | null;
     /** Whether a key can go on to the app in front here (`passes_keys`). */
     passesKeys?: boolean;
     neverPostProcesses?: boolean;
+    /** What runs there, where `from` names no state yet: that a key being
+     * added is down in. */
+    runs?: CirclePhase;
   } = {},
 ): Offer[] => {
-  const phase = phaseOfCircle(editing, from[0] ?? 0);
+  const phase = runs ?? phaseOfCircle(editing, from[0] ?? 0);
   const has = (action: string) =>
     steps.some((step) =>
       action === POST_PROCESS
@@ -380,7 +391,7 @@ export const offersAt = (
       ? "start_instruction"
       : one.steps[steps.length].do;
   if (steps.length === 0) {
-    for (const one of effectsOf(editing, from))
+    for (const one of effectsOf(editing, from, phase))
       if (one.id !== SWITCH) offer(leading(one), one);
   } else if (ends) {
     const spoken = now === "idle" && spokenAt(steps, phase);
@@ -511,6 +522,21 @@ export const withoutAction = (
   };
 };
 
+/** `withoutAction` as the form of a key has it: with the action the box is
+ * there for the others go too, and its key only leads on, which every key may;
+ * nothing is refused for what comes of it (user, 2026-12-27), that is said
+ * instead. The steps that stand in no box go with theirs. */
+export const removing = (
+  steps: readonly Step[],
+  at: number,
+  phase: CirclePhase,
+): ReturnType<typeof withoutAction> => {
+  const alone = withoutAction(steps, at, phase);
+  return alone.cannot?.because === "wholeBox" && !standsInNoBox(steps[at])
+    ? { steps: [], cannot: null }
+    : alone;
+};
+
 /** A moment of a key: it goes down, its hold time is over, it goes up. */
 export type Moment = "press" | "time" | "release";
 
@@ -551,6 +577,17 @@ const wayOfKey = (
     afterHold,
   };
 };
+
+/** `exits` with the steps of `steps` in the place of theirs. */
+const withSteps = (
+  exits: readonly EditableExit[],
+  steps: ReadonlyMap<EditableExit, Step[]>,
+) =>
+  exits.map((exit) =>
+    steps.has(exit)
+      ? { ...exit, steps: steps.get(exit) as unknown as typeof exit.steps }
+      : exit,
+  );
 
 /** Whether everything in `exits` finds the recording it needs, and every
  * state is reached with the same one. */
@@ -611,11 +648,7 @@ export const momentsOf = (
       ]),
       ...there.map((exit): [EditableExit, Step[]] => [exit, [step]]),
     ]);
-    const then = editing.exits.map((exit) =>
-      steps.has(exit)
-        ? { ...exit, steps: steps.get(exit) as unknown as typeof exit.steps }
-        : exit,
-    );
+    const then = withSteps(editing.exits, steps);
     if (fits(then) || !fits(editing.exits))
       return { on, cannot: null, at: there, steps };
     // In a state between the two something else runs then.
@@ -643,4 +676,50 @@ export const momentsOf = (
           (now === "press" || box.every((exit) => held.includes(exit)))),
     )
     .map(at);
+};
+
+/** All actions of one half of a tap at its other one: the exits they leave and
+ * the ones they stand at then; or why they can't. */
+export type AllMoved =
+  | { cannot: null; left: EditableExit[]; at: EditableExit[]; steps: Step[] }
+  | { cannot: Cannot };
+
+/** What becomes of the actions of `half`, a tap's press or its release, once
+ * all of them apply at its other half instead (user, 2026-12-27: "wann eine
+ * Aktion gilt … das sollte wahrscheinlich frei definierbar sein"). Every press
+ * that leads to the same release goes along, so all of them have to do the
+ * same. */
+export const allAtOther = (
+  editing: Pick<WorkflowEditing, "exits">,
+  half: EditableExit,
+): AllMoved => {
+  const way = wayOfKey(editing, half);
+  const [left, at] =
+    half.on === "press" ? [way.press, way.release] : [way.release, way.press];
+  const steps = stepsOf(half);
+  if (steps.some((step) => step.do === "start_secret"))
+    return { cannot: { because: "onlyToHold" } };
+  if (at.some((exit) => stepsOf(exit).length > 0))
+    return { cannot: { because: "busyHalf" } };
+  const does = (exit: EditableExit) =>
+    JSON.stringify([stepsOf(exit), exit.pieces]);
+  const other = left.find((exit) => does(exit) !== does(half));
+  if (other) return { cannot: { because: "liesBetween", exit: other.id } };
+  const then = withSteps(
+    editing.exits,
+    new Map([
+      ...left.map((exit): [EditableExit, Step[]] => [exit, []]),
+      ...at.map((exit): [EditableExit, Step[]] => [exit, steps]),
+    ]),
+  );
+  if (at.length > 0 && (fits(then) || !fits(editing.exits)))
+    return { cannot: null, left, at, steps };
+  const between = left
+    .concat(at)
+    .map((exit) => (exit.on === "press" ? exit.to : exit.from));
+  const wrong = editing.exits.find(
+    (exit) =>
+      !left.includes(exit) && !at.includes(exit) && between.includes(exit.to),
+  );
+  return { cannot: { because: "liesBetween", exit: (wrong ?? at[0])?.id } };
 };

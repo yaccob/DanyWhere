@@ -1,35 +1,39 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { WorkflowEditing } from "@/bindings";
-import {
-  scopeValues,
-  type LayeredSettings,
-  type Scope,
-} from "@/lib/profileScope";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
+import type { Scope } from "@/lib/profileScope";
+import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
-import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
-import { Dropdown } from "../../ui/Dropdown";
+import { useLayerValues } from "./ActionRows";
+import { WhereItLeads } from "./AddAction";
 import { AddFromBox } from "./AddFromBox";
-import { AddKeyButton } from "../end-keys/AddKeyButton";
-import { BoxSteps } from "./BoxSteps";
+import { effect } from "./boxActions";
+import { BoxSteps, UnseenSteps } from "./BoxSteps";
 import type { CommandRow } from "./CircleCommands";
 import { canBeLedTo } from "./circleFacts";
-import { stateOption } from "./circleNames";
+import { drawnName, stateOption } from "./circleNames";
 import { EntryName } from "./EntryName";
 import { ExitPieces } from "./ExitPieces";
-import { HoldTime } from "./HoldTime";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
-import { landingOf } from "./landing";
+import { HoldTime } from "./HoldTime";
+import { KeyForm } from "./KeyForm";
+import { oneTapOf } from "./landing";
 import { LeadsTo } from "./LeadsTo";
 import type { AddedExit } from "./NewCommandField";
-import { downAfter, eventsOf, keysDownAt, surelyDownAt } from "./possibleHere";
+import { hasBegun, useNewExitDraft } from "./newExitDrafts";
+import {
+  downAfter,
+  eventsForBox,
+  keysDownAt,
+  surelyDownAt,
+  type FormEvent,
+} from "./possibleHere";
 import { otherWays, savedThere } from "./sharedEnd";
-import { leadsSentence } from "./pictureSentence";
-import { TakesFromTyping } from "./TakesFromTyping";
+import { NEW, NOTHING_CHOSEN, type StateExit } from "./stateExit";
+import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
 /** What the field of a box or a circle takes from the page. */
@@ -51,28 +55,39 @@ export interface FieldProps {
   onClose: () => void;
 }
 
-/** What of a field is opened: at a box the steps, by their place, and the
- * part one needs less often, at a circle the rows of its commands. */
+/** What of a field is opened: at a box its steps, by their place, those of a
+ * tap's other half, which half of a tap alone and the part one needs less
+ * often, at a circle the rows of its commands. */
 export interface Opened {
   steps: number[];
+  other: number[];
+  alone: "press" | "release" | null;
   more: boolean;
   commands: CommandRow[];
 }
 
+/** A box of the picture with the exits it stands for. */
+interface Part {
+  box: DrawnBox;
+  exits: EditableExit[];
+}
+
 /**
- * DanyWhere: what the field at a box changes, for every exit the box stands
- * for: its key first, what is to be said of it alone, the hold time where it
- * waits for one, then its steps, where it leads, the way to a new exit there
- * (`AddFromBox`) and its removal; below "More" its event, the name of the
- * shortcut it ends as, the steps that stand in no box and what becomes of the
- * pieces at it. It only calls the core's operations (`edit_workflow`), which
- * check and store each change.
+ * DanyWhere: the field at a box: its key in the form every key has
+ * (`KeyForm`), each change of it stored at once. A box that is a half of a tap
+ * (`landing.ts`) shows the whole tap, the half one clicked marked, and never
+ * the state in between, which nobody is in for longer than the key is down;
+ * "press down" or "let go" shows that half alone, with everything it has of its
+ * own. Below come the way to a new key where this one leads (`AddFromBox`), its
+ * removal, and below "More" the name of the shortcut it ends as, the steps that
+ * stand in no box and what becomes of the pieces at it. It only calls the
+ * core's operations (`edit_workflow`), which check and store each change.
  */
 export const BoxField: React.FC<
   FieldProps & {
     box: DrawnBox;
-    /** What the program says of this box alone. */
-    notes: string[];
+    /** What the program says of a box alone. */
+    notesOf: (box: DrawnBox) => string[];
     prompts: { id: string; name: string }[];
     valueWords?: ValueWords;
     opened: Opened;
@@ -95,7 +110,7 @@ export const BoxField: React.FC<
   onTarget,
   onCapturing,
   onClose,
-  notes,
+  notesOf,
   prompts,
   valueWords,
   opened,
@@ -104,13 +119,33 @@ export const BoxField: React.FC<
   onAdded,
 }) => {
   const { t, i18n } = useTranslation();
-  const settings = useSettingsStore((s) => s.settings);
-  const exits = editing.exits.filter((exit) => box.exits.includes(exit.id));
-  const first = exits[0];
+  const values = useLayerValues(scope);
+  const partOf = (of: DrawnBox): Part => ({
+    box: of,
+    exits: editing.exits.filter((exit) => of.exits.includes(exit.id)),
+  });
+  const tap = oneTapOf(drawn, box);
+  const parts = !tap
+    ? [partOf(box)]
+    : [tap.first, tap.release]
+        .filter(({ on }) => !opened.alone || on === opened.alone)
+        .map(partOf);
+  const whole = parts.length === 2;
+  // Where one is in the end says the last of them.
+  const { exits } = parts[parts.length - 1];
+  const last: EditableExit | undefined = exits[0];
+  const first: EditableExit | undefined = parts[0].exits[0];
 
   // The circle it couldn't lead to, to name one that will do.
   const [turnedDown, setTurnedDown] = useState<number | null>(null);
+  /** What a new state it is to lead to still needs. */
+  const [leading, setLeading] = useNewExitDraft<StateExit>(
+    "leads",
+    NOTHING_CHOSEN,
+    (form) => hasBegun(form, NOTHING_CHOSEN),
+  );
   const lead = async (circle: number) => {
+    setLeading(NOTHING_CHOSEN);
     const done = await onEdit(
       several(
         exits.map((exit) => ({
@@ -129,7 +164,7 @@ export const BoxField: React.FC<
     return () => onTarget(null);
   });
 
-  if (!first)
+  if (!first || !last)
     return (
       <div className="space-y-2" data-testid="workflow-box">
         <p className="text-ink-2">{t("settings.workflow.edit.notAnExit")}</p>
@@ -137,171 +172,267 @@ export const BoxField: React.FC<
       </div>
     );
 
-  const key = formatKeyCombination(first.keys ?? "", os, t);
   // Its key changes wherever it is one; at rest a letter alone could never
   // be typed again.
   const atRest = editing.exits.some(
     (exit) => exit.from === 0 && exit.keys === first.keys,
   );
-  const ways = otherWays(exits, editing, drawn, os, t, i18n.language);
+  // What can happen instead is that of the box one clicked.
+  const [own] = whole ? partOf(box).exits : exits;
+  const on: FormEvent = whole ? "tap" : (own.on as FormEvent);
+  const changeEvent = (to: FormEvent) => {
+    const close = { ...opened, steps: [], other: [] };
+    if (to === "tap") return onOpened({ ...close, alone: null });
+    if (tap && (to === "press" || to === "release"))
+      return onOpened({ ...close, alone: to });
+    const changed = whole ? partOf(box).exits : exits;
+    void onEdit(
+      several(
+        changed.map((exit) => ({
+          op: "set_event",
+          exit: exit.id,
+          on: to,
+          keys: exit.keys,
+        })),
+      ),
+    ).then((done) => {
+      if (done) onOpened({ ...close, alone: null });
+    });
+  };
+
   /** A change of the steps or pieces goes for the other ways too. */
-  const onEditEnd = (edit: WorkflowEdit) =>
-    onEdit(edit, savedThere(edit, first, ways, os, t, i18n.language));
-  // Where one is once the key is up is said first; the state in between is
-  // what the list changes.
-  const landing = landingOf(drawn, box);
+  const waysOf = (of: EditableExit[]) =>
+    otherWays(of, editing, drawn, os, t, i18n.language);
+  const onEditEnd =
+    (of: EditableExit[]) => (edit: WorkflowEdit, saved?: string) =>
+      onEdit(
+        edit,
+        savedThere(edit, of[0], waysOf(of), os, t, i18n.language) ?? saved,
+      );
+  /** The other presses that lead to the release of this tap: what it does and
+   * where it leads is theirs too. */
+  const pressedElsewhere = tap
+    ? drawn.boxes.filter(
+        (one) =>
+          one.on === "press" && one !== tap.first && one.to === tap.first.to,
+      )
+    : [];
+  const sharedRelease =
+    whole && pressedElsewhere.length > 0
+      ? t("settings.workflow.form.sharedRelease", {
+          ways: new Intl.ListFormat(i18n.language, {
+            type: "conjunction",
+          }).format(
+            pressedElsewhere.map((one) =>
+              t("settings.workflow.edit.commandIn", {
+                command: one.event,
+                circle: drawnName(one.from, drawn, t, "in"),
+              }),
+            ),
+          ),
+        })
+      : null;
+
+  const stepsAround = {
+    editing,
+    picture: drawn,
+    parameters: editing.parameters,
+    prompts,
+    valueWords,
+    scope,
+    os,
+    earlier: editing.defaults.earlier_dictations,
+    onCapturing,
+  };
+  const partProps = (part: Part) => {
+    // The clicked half's steps are the ones the page follows.
+    const which = whole && part.box !== box ? "other" : "steps";
+    return {
+      ...stepsAround,
+      exits: part.exits,
+      opened: opened[which],
+      onOpened: (next: number[]) => onOpened({ ...opened, [which]: next }),
+      onEdit: onEditEnd(part.exits),
+    };
+  };
+  const seldom = parts.filter(
+    ({ exits: [exit] }) =>
+      exit.entry || exit.end !== null || stepsOf(exit).some(standsInNoBox),
+  );
+  const notes = [
+    ...new Set(
+      parts.flatMap(({ box: of }) => [
+        ...(of.muted ? [t("settings.workflow.greyBox")] : []),
+        ...notesOf(of),
+      ]),
+    ),
+  ];
   const target = t(
-    `settings.workflow.edit.${landing.whileDown === undefined ? "target" : "whileDown"}`,
+    `settings.workflow.${whole ? "form.thenTo" : "edit.target"}`,
   );
-  const steps = (only: "seen" | "unseen") => (
-    <BoxSteps
-      exit={first}
-      exits={exits}
-      only={only}
-      drawn={box.actions}
-      ways={ways}
-      editing={editing}
-      picture={drawn}
-      parameters={editing.parameters}
-      prompts={prompts}
-      valueWords={valueWords}
-      scope={scope}
-      os={os}
-      opened={opened.steps}
-      onOpened={(next) => onOpened({ ...opened, steps: next })}
-      onEdit={onEditEnd}
-      onCapturing={onCapturing}
-      onAdded={onAdded}
-    />
-  );
+  const asksNew = last.on === "release" && leading.to === NEW;
   return (
-    <div className="space-y-2" data-testid="workflow-box">
-      {first.keys && (
-        <AddKeyButton
-          captureId={(now) =>
-            `${atRest ? "workflow" : "workflow_state"}:${first.id}:${now}`
-          }
-          label={key}
-          name={t("settings.workflow.box.ownValue", {
-            name: t("settings.workflow.edit.changeKey"),
-            value: key,
-          })}
-          pressKeys={t("settings.workflow.edit.pressKeys")}
-          onAdd={async (keys) => {
-            await onEdit({ op: "rename_key", from: first.keys!, to: keys });
-          }}
-          onCapturingChange={onCapturing}
-        />
-      )}
-      {first.on === "press" && first.from !== 0 && first.keys && (
-        <TakesFromTyping keys={first.keys} os={os} />
-      )}
-      {[...(box.muted ? [t("settings.workflow.greyBox")] : []), ...notes].map(
-        (note) => (
-          <p key={note} className="text-ink-2">
-            {note}
-          </p>
-        ),
-      )}
-      {first.on === "time" && (
-        <HoldTime editing={editing} exits={exits} onEdit={onEdit} />
-      )}
-      {steps("seen")}
-      {landing.whileDown !== undefined && (
-        <p data-testid="workflow-lands">
-          {leadsSentence(landing.to, drawn, t)}
-        </p>
-      )}
-      <LeadsTo
-        label={target}
-        ariaLabel={target}
-        options={canBeLedTo(editing, first.to).map((circle) =>
-          stateOption(circle, drawn, t),
-        )}
-        selected={String(first.to)}
-        onSelect={(value) => void lead(Number(value))}
-        onPick={() => onPicking(true)}
-      />
-      {turnedDown !== null && first.on === "press" && first.keys && (
-        <HeldInstead
-          editing={editing}
-          drawn={drawn}
-          os={os}
-          circle={turnedDown}
-          down={downAfter(
-            surelyDownAt(editing, [first.from]),
-            first.on,
-            first.keys,
+    <KeyForm
+      testId="workflow-box"
+      keys={first.keys ?? ""}
+      captureId={
+        first.keys
+          ? (now) =>
+              `${atRest ? "workflow" : "workflow_state"}:${first.id}:${now}`
+          : undefined
+      }
+      onKey={(keys) =>
+        void onEdit({ op: "rename_key", from: first.keys!, to: keys })
+      }
+      events={eventsForBox(keysDownAt(editing, [own.from]), own, tap !== null)}
+      on={on}
+      onEvent={changeEvent}
+      taken={first.on === "press" && first.from !== 0 && !!first.keys}
+      os={os}
+      onCapturing={onCapturing}
+      notes={
+        <>
+          {notes.map((note) => (
+            <p key={note} className="text-ink-2">
+              {note}
+            </p>
+          ))}
+          {last.on === "time" && (
+            <HoldTime editing={editing} exits={exits} onEdit={onEdit} />
           )}
-          onInstead={(free) => void lead(free)}
-        />
-      )}
-      <AddFromBox drawn={drawn} box={box} onAdd={onAdd} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() =>
-            void onEdit(removal(exits.map((exit) => exit.id))).then((done) => {
-              if (done) onClose();
-            })
-          }
-        >
-          {t("settings.workflow.edit.remove")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-expanded={opened.more}
-          onClick={() => onOpened({ ...opened, more: !opened.more })}
-        >
-          {t("settings.workflow.edit.more")}
-        </Button>
-      </div>
-      {opened.more && (
-        <FieldSection testId="workflow-more">
-          <div className="flex flex-wrap items-center gap-2">
-            <span>{t("settings.workflow.edit.event")}</span>
-            <Dropdown
-              ariaLabel={t("settings.workflow.edit.event")}
-              compact
-              options={eventsOf(keysDownAt(editing, [first.from]), first).map(
-                (on) => ({
-                  value: on,
-                  label: t(`settings.workflow.edit.events.${on}`),
-                }),
-              )}
-              selectedValue={first.on}
-              onSelect={(on) =>
-                void onEdit(
-                  several(
-                    exits.map((exit) => ({
-                      op: "set_event",
-                      exit: exit.id,
-                      on,
-                      keys: exit.keys,
-                    })),
-                  ),
-                )
-              }
+        </>
+      }
+      actions={
+        <div className="space-y-2">
+          {parts.map((part) => (
+            <BoxSteps
+              key={part.box.on}
+              {...partProps(part)}
+              half={whole ? (part.box.on as "press" | "release") : null}
+              marked={whole && part.box === box}
+              drawn={part.box.actions}
+              ways={waysOf(part.exits)}
+              note={part.box.on === "release" ? sharedRelease : null}
+              onAdded={onAdded}
             />
-          </div>
-          {first.entry && (
-            <EntryName
-              entry={first.entry}
-              scope={scope}
-              values={
-                (settings &&
-                  scopeValues(settings as unknown as LayeredSettings, scope)) ??
-                {}
-              }
+          ))}
+        </div>
+      }
+      leads={
+        <>
+          <LeadsTo
+            label={target}
+            ariaLabel={target}
+            options={[
+              ...canBeLedTo(editing, last.to).map((circle) =>
+                stateOption(circle, drawn, t),
+              ),
+              ...(last.on === "release"
+                ? [{ value: NEW, label: t("settings.workflow.edit.newCircle") }]
+                : []),
+            ]}
+            selected={asksNew ? NEW : String(last.to)}
+            onSelect={(value) => {
+              if (value === NEW) setLeading({ ...NOTHING_CHOSEN, to: NEW });
+              else if (Number(value) === last.to) setLeading(NOTHING_CHOSEN);
+              else void lead(Number(value));
+            }}
+            onPick={() => onPicking(true)}
+          />
+          {asksNew && (
+            <WhereItLeads
+              changed={{
+                exits,
+                does: effect(stepsOf(last), stepsAround.earlier),
+              }}
+              asks="new"
+              form={leading}
+              put={(part) => setLeading((now) => ({ ...now, ...part }))}
+              {...{ editing, drawn, scope, os, prompts, onCapturing }}
+              onAdd={async (edit, thenState) => {
+                if (!(await onEdit(edit))) return;
+                setLeading(NOTHING_CHOSEN);
+                if (thenState)
+                  onAdded({
+                    from: exits.map(({ from }) => from),
+                    on: last.on,
+                    key: last.keys ?? "",
+                    thenState,
+                  });
+              }}
+              onCancel={() => setLeading(NOTHING_CHOSEN)}
+            />
+          )}
+          {turnedDown !== null && last.on === "press" && last.keys && (
+            <HeldInstead
+              editing={editing}
+              drawn={drawn}
               os={os}
+              circle={turnedDown}
+              down={downAfter(
+                surelyDownAt(editing, [last.from]),
+                last.on,
+                last.keys,
+              )}
+              onInstead={(free) => void lead(free)}
             />
           )}
-          {steps("unseen")}
-          {first.end !== null && <ExitPieces exit={first} onEdit={onEditEnd} />}
-        </FieldSection>
-      )}
-    </div>
+          <AddFromBox drawn={drawn} box={box} onAdd={onAdd} />
+        </>
+      }
+      foot={
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void onEdit(
+                  // With its press goes the release nothing else leads to.
+                  removal(parts[0].exits.map((exit) => exit.id)),
+                ).then((done) => {
+                  if (done) onClose();
+                })
+              }
+            >
+              {t(`settings.workflow.form.${whole ? "removeKey" : "removeBox"}`)}
+            </Button>
+            {seldom.length > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-expanded={opened.more}
+                onClick={() => onOpened({ ...opened, more: !opened.more })}
+              >
+                {t("settings.workflow.edit.more")}
+              </Button>
+            )}
+          </div>
+          {opened.more && seldom.length > 0 && (
+            <FieldSection testId="workflow-more">
+              {seldom.map((part) => {
+                const [exit] = part.exits;
+                return (
+                  <React.Fragment key={part.box.on}>
+                    {exit.entry && (
+                      <EntryName
+                        entry={exit.entry}
+                        scope={scope}
+                        values={values}
+                        os={os}
+                      />
+                    )}
+                    <UnseenSteps {...partProps(part)} />
+                    {exit.end !== null && (
+                      <ExitPieces exit={exit} onEdit={onEditEnd(part.exits)} />
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </FieldSection>
+          )}
+        </>
+      }
+    />
   );
 };

@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "工作流程",
-      "description": "你的按鍵會做什麼，用一張圖表示：每個圓是一種狀態，每個方框是一個推動狀態的按鍵及其後續。每項更改都會立即儲存。",
+      "description": "你的按鍵會做什麼，用一張圖表示：每個圓是一種狀態，每個方框是一個推動狀態的按鍵及其後續。更改會立即儲存，新按鍵只有按「新增」才會儲存。",
       "none": "此設定檔已不存在。",
       "follows": "此設定檔沿用基本設定的工作流程；圖中顯示的是基本設定的工作流程。",
       "ownWorkflow": "此設定檔有自己的工作流程；圖中顯示的就是它。",
@@ -2986,6 +2986,7 @@
         "press": "按下 {{key}}",
         "release": "放開 {{key}}",
         "hold": "按住 {{key}}",
+        "tap": "輕按 {{key}}",
         "otherKey": "按下另一個鍵",
         "busy": "正在繪製圖表 …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "從新狀態回到閒置：用 {{keys}}",
         "backDoes": "返回途中會執行",
         "event": "事件",
-        "newEvent": "新出口的事件",
         "events": {
           "press": "按下",
           "release": "放開",
@@ -3170,13 +3170,11 @@
         "newStatePart": "新狀態",
         "newStateWhy": "每個狀態都需要一條回到閒置的路徑。之後可在圖表中新狀態的圓上新增其他出口。",
         "newStateName": "新狀態的名稱",
-        "whileDown": "按住按鍵期間",
         "whileDownAt": "按住按鍵期間：{{circle}}",
         "pickTarget": "在圖表中選擇",
         "picking": "點一下它要通向的圓；圓 0 是閒置。",
-        "remove": "移除出口",
-        "add": "新增出口",
-        "addFrom": "新增從{{circle}} 出發的出口",
+        "add": "新增按鍵",
+        "addFrom": "在{{circle}} 中新增按鍵",
         "addConfirm": "新增",
         "from": "從",
         "does": "執行",
@@ -3214,7 +3212,7 @@
         "circleName": "名稱",
         "circleNameShown": "顯示在圖中的圓旁；此狀態生效期間，也顯示在懸浮窗和 DanyWhere 圖示處。沒有名稱時顯示編號。",
         "circleNameInPicture": "顯示在圖中的圓旁。",
-        "takesFromTyping": "此狀態生效期間，你無法輸入「{{keys}}」。",
+        "takesFromTyping": "此狀態生效期間，「{{keys}}」不會傳到其他應用程式。",
         "needsHeld": "在{{circle}}中，錄音以按住 {{keys}} 為前提。",
         "runsOnFree": "在{{circle}}中，不必按住按鍵，錄音也會繼續。",
         "leadToFree": "通往{{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "上移「{{step}}」",
         "down": "下移「{{step}}」",
         "addStep": "新增動作",
-        "needsRecording": "執行這個動作後會在錄音，但這個方框現在通向的狀態並不錄音。請為它另選一個狀態。",
-        "needsNone": "執行這個動作後不再錄音，但這個方框現在通向的狀態仍在錄音。請為它另選一個狀態。",
+        "needsRecording": "此按鍵現在通向的{{circle}}中不進行錄音。錄音改在這裡進行：",
+        "needsNone": "此按鍵現在通向的{{circle}}中正在錄音。它改為通向這裡：",
         "goesWithIt": "隨之消失的有：{{what}}。",
         "cannot": {
           "startsHere": "這個方框只是開始錄音。之後如何處理錄音，由後面的方框決定。",
@@ -3393,7 +3391,8 @@
           "neededBy": "「{{action}}」需要它。請先移除那個動作。",
           "noBoxThere": "這個按鍵在這裡還沒有對應的方框。",
           "busyThere": "那個方框已有動作：「{{exit}}」。",
-          "liesBetween": "中間有「{{exit}}」，屆時將不再適用。請先移除它。"
+          "liesBetween": "中間有「{{exit}}」，屆時將不再適用。請先移除它。",
+          "busyHalf": "那裡已經有動作。請先移除它。"
         },
         "text": "文字",
         "keyOf": "按鍵：{{key}}",
@@ -3456,8 +3455,12 @@
           "time": "按住按鍵後",
           "release": "放開按鍵時"
         },
-        "leadsWithout": "沒有這個動作，後面的方框就沒有錄音了。請選擇這個方框屆時通向哪裡。",
-        "removeConfirm": "移除動作"
+        "leadsWithout": "沒有此動作，之後不會錄音。此按鍵隨後通向這裡：",
+        "removeConfirm": "移除動作",
+        "runsOnWithout": "沒有此動作，錄音會繼續。此按鍵隨後通向這裡：",
+        "noEndThen": "之後在{{circle}}中沒有按鍵結束錄音。圖中會在那裡發出警告。",
+        "endsElsewhere": "之後你位於{{circle}}，而不是{{start}}：在那裡 {{keys}} 不會開始錄音。",
+        "leadsNow": "已儲存。此按鍵現在通向{{circle}}。"
       },
       "templates": {
         "heading": "從範本開始",
@@ -3592,9 +3595,6 @@
           "release": "按鍵重新彈起。"
         },
         "whichKey": "按鍵",
-        "stillDown": "{{keys}} 在此狀態中已經按下，無法再按一次。必須先放開它。",
-        "stillDownInstead": "改用「放開」",
-        "stillDownTaken": "{{keys}} 在此狀態中已經按下，無法再按一次。這裡的「放開」也已經有方框了。",
         "openBox": "開啟該方框",
         "taken": "{{keys}} 在此狀態中已有對應的方框。請選擇其他按鍵，或變更那個方框。",
         "restPress": "放開 {{keys}} 之後才會進入閒置。「輕按」已包含放開。",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "指向一個圓，就會出現「+」：它會在那裡新增一個出口，也就是一個按鍵及其作用。"
+      },
+      "keys": {
+        "title": "此狀態中的按鍵",
+        "none": "還沒有按鍵。",
+        "on": {
+          "press": "按下時",
+          "time": "達到按住時間後",
+          "release": "放開時"
+        },
+        "after": "之後：{{circle}}",
+        "afterRest": "之後：閒置",
+        "afterHere": "之後：仍在這裡",
+        "whileDown": "按住期間可用的操作",
+        "onlyTo": "僅切換到{{circle}}",
+        "onlyToRest": "僅切換到閒置",
+        "notDrawn": "已儲存，但圖中看不到。"
+      },
+      "form": {
+        "removeKey": "移除按鍵",
+        "removeBox": "移除方框",
+        "thenTo": "之後通向",
+        "noAction": "無動作。",
+        "allAtRelease": "所有動作都只在放開時執行",
+        "allAtPress": "所有動作在按下時就執行",
+        "sharedRelease": "放開是 {{ways}} 共用的方框。在這裡的更改也適用於那裡。",
+        "cannot": {
+          "alreadyDown": "{{keys}} 在這裡已經按下。",
+          "isUp": "按鍵在這裡沒有按下。必須先按下它。",
+          "holdOver": "按住時間在這裡已經結束。",
+          "notTapped": "只有放開緊接著這一次按下、中間沒有其他內容時才可以。"
+        }
       }
     }
   },

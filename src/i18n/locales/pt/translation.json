@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Fluxo de trabalho",
-      "description": "O que suas teclas fazem, em um só diagrama: cada círculo é um estado, cada caixa uma tecla que se move, e o que vem em seguida. Cada alteração é salva na hora.",
+      "description": "O que suas teclas fazem, em um só diagrama: cada círculo é um estado, cada caixa uma tecla que se move, e o que vem em seguida. As alterações são salvas na hora; uma nova tecla, só com “Adicionar”.",
       "none": "Este perfil já não existe.",
       "follows": "Este perfil segue o fluxo de trabalho das configurações básicas; o diagrama mostra o delas.",
       "ownWorkflow": "Este perfil tem um fluxo de trabalho próprio; o diagrama mostra esse.",
@@ -2986,6 +2986,7 @@
         "press": "pressionar {{key}}",
         "release": "soltar {{key}}",
         "hold": "manter {{key}} pressionado",
+        "tap": "tocar em {{key}}",
         "otherKey": "pressionar outra tecla",
         "busy": "A desenhar o diagrama …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Do novo estado de volta ao repouso: com {{keys}}",
         "backDoes": "Na volta, faz",
         "event": "Evento",
-        "newEvent": "Evento da nova saída",
         "events": {
           "press": "pressionar",
           "release": "soltar",
@@ -3170,13 +3170,11 @@
         "newStatePart": "O novo estado",
         "newStateWhy": "Todo estado precisa de um caminho de volta ao repouso. As outras saídas você adiciona depois no diagrama, no círculo do novo estado.",
         "newStateName": "Nome do novo estado",
-        "whileDown": "Enquanto a tecla está pressionada",
         "whileDownAt": "enquanto a tecla está pressionada: {{circle}}",
         "pickTarget": "Escolher no diagrama",
         "picking": "Clique no círculo para onde ela deve levar; o círculo 0 é o repouso.",
-        "remove": "Remover saída",
-        "add": "Adicionar uma saída",
-        "addFrom": "Adicionar uma saída {{circle}}",
+        "add": "Adicionar uma tecla",
+        "addFrom": "Adicionar uma tecla {{circle}}",
         "addConfirm": "Adicionar",
         "from": "De onde",
         "does": "Faz",
@@ -3214,7 +3212,7 @@
         "circleName": "Nome",
         "circleNameShown": "Aparece junto ao círculo no diagrama e, enquanto este estado vale, na sobreposição e no ícone do DanyWhere. Sem nome, é o número.",
         "circleNameInPicture": "Aparece junto ao círculo no diagrama.",
-        "takesFromTyping": "Enquanto este estado vale, você não pode digitar “{{keys}}”.",
+        "takesFromTyping": "Enquanto este estado vale, “{{keys}}” não chega a outros aplicativos.",
         "needsHeld": "A gravação {{circle}} pressupõe que {{keys}} esteja pressionada.",
         "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
         "leadToFree": "Levar {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Mover “{{step}}” para cima",
         "down": "Mover “{{step}}” para baixo",
         "addStep": "Adicionar uma ação",
-        "needsRecording": "Depois desta ação há uma gravação em andamento, mas não no estado a que esta caixa leva agora. Escolha outro para ela.",
-        "needsNone": "Depois desta ação nada mais é gravado, mas no estado a que esta caixa leva agora, sim. Escolha outro para ela.",
+        "needsRecording": "Em {{circle}}, aonde esta tecla leva agora, nada é gravado. Em vez disso, a gravação corre aqui:",
+        "needsNone": "Em {{circle}}, aonde esta tecla leva agora, há uma gravação em andamento. Em vez disso, ela leva aqui:",
         "goesWithIt": "Com isso desaparecerá: {{what}}.",
         "cannot": {
           "startsHere": "Esta caixa só inicia a gravação. O que acontece com ela é decidido pelas caixas seguintes.",
@@ -3393,7 +3391,8 @@
           "neededBy": "“{{action}}” precisa dela. Remova isso primeiro.",
           "noBoxThere": "A tecla ainda não tem uma caixa para isso aqui.",
           "busyThere": "Essa caixa já faz algo: “{{exit}}”.",
-          "liesBetween": "No meio está “{{exit}}”, que não serviria mais. Remova isso primeiro."
+          "liesBetween": "No meio está “{{exit}}”, que não serviria mais. Remova isso primeiro.",
+          "busyHalf": "Lá já acontece algo. Remova isso primeiro."
         },
         "text": "Texto",
         "keyOf": "Tecla: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "depois de segurar a tecla",
           "release": "ao soltar a tecla"
         },
-        "leadsWithout": "Sem esta ação, as caixas seguintes não têm mais gravação. Escolha para onde esta caixa leva então.",
-        "removeConfirm": "Remover ação"
+        "leadsWithout": "Sem esta ação, nada é gravado depois. A tecla leva então aqui:",
+        "removeConfirm": "Remover ação",
+        "runsOnWithout": "Sem esta ação a gravação continua. A tecla leva então aqui:",
+        "noEndThen": "Depois nenhuma tecla termina a gravação em {{circle}}. O diagrama avisa disso ali.",
+        "endsElsewhere": "Depois você está em {{circle}}, não em {{start}}: lá {{keys}} não inicia nenhuma gravação.",
+        "leadsNow": "Salvo. A tecla agora leva a {{circle}}."
       },
       "templates": {
         "heading": "Começar com um modelo",
@@ -3592,9 +3595,6 @@
           "release": "A tecla volta a subir."
         },
         "whichKey": "Tecla",
-        "stillDown": "{{keys}} já está pressionada neste estado e não pode ser pressionada de novo. Primeiro é preciso soltá-la.",
-        "stillDownInstead": "Usar “soltar”",
-        "stillDownTaken": "{{keys}} já está pressionada neste estado e não pode ser pressionada de novo. Aqui “soltar” também já tem uma caixa.",
         "openBox": "Abrir essa caixa",
         "taken": "{{keys}} já tem uma caixa para isso neste estado. Escolha outra tecla ou altere essa caixa.",
         "restPress": "O repouso só começa quando {{keys}} é solta. Com “tocar”, soltar já faz parte.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Aponte para um círculo e aparece um “+”: ele adiciona ali uma saída, ou seja, uma tecla e o que ela faz."
+      },
+      "keys": {
+        "title": "Teclas neste estado",
+        "none": "Ainda não há nenhuma tecla.",
+        "on": {
+          "press": "ao pressionar",
+          "time": "após o tempo de segurar",
+          "release": "ao soltar"
+        },
+        "after": "depois: {{circle}}",
+        "afterRest": "depois: repouso",
+        "afterHere": "depois: aqui de novo",
+        "whileDown": "o que funciona enquanto está pressionada",
+        "onlyTo": "apenas muda {{circle}}",
+        "onlyToRest": "apenas volta ao repouso",
+        "notDrawn": "Salvo, mas não aparece no diagrama."
+      },
+      "form": {
+        "removeKey": "Remover tecla",
+        "removeBox": "Remover caixa",
+        "thenTo": "Depois leva a",
+        "noAction": "Nenhuma ação.",
+        "allAtRelease": "Todas as ações só ao soltar",
+        "allAtPress": "Todas as ações já ao pressionar",
+        "sharedRelease": "Soltar é a mesma caixa para {{ways}}. O que você mudar nela vale lá também.",
+        "cannot": {
+          "alreadyDown": "{{keys}} já está pressionada aqui.",
+          "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
+          "holdOver": "Aqui o tempo de segurar já passou.",
+          "notTapped": "Só onde soltar vem logo depois desse único toque, sem nada no meio."
+        }
       }
     }
   },

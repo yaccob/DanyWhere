@@ -11,6 +11,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { LEADS } from "@/test/keyForm";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { drawView } from "@/lib/workflowDiagram/drawView";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
@@ -166,7 +167,7 @@ const openOwn = async (shown: Shown) => {
 /** Where the form of a new exit proposes to lead. */
 const proposed = () =>
   within(screen.getByTestId("workflow-add")).getByRole("combobox", {
-    name: "Where the new exit leads",
+    name: LEADS,
   }).textContent;
 
 test("where the page asks for an exit that leads to rest, the form proposes rest, except where a key stays down or is let go of", async () => {
@@ -185,8 +186,7 @@ test("where the page asks for an exit that leads to rest, the form proposes rest
   await show(tapped());
   await press(line());
   const form = within(screen.getByTestId("workflow-add"));
-  const event = () =>
-    form.getByRole("combobox", { name: "Event of the new exit" });
+  const event = () => form.getByRole("combobox", { name: "Event" });
   const choose = async (name: string) => {
     await press(event());
     await press(

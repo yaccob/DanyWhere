@@ -55,6 +55,8 @@ import { commandsOf, CommandRows } from "./CommandRows";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { endDrafts, FieldOpening, useFormWaits } from "./newExitDrafts";
 import { OneOf } from "./OneOf";
+import { oneTapOf } from "./landing";
+import { boxEvent } from "./wayWords";
 import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
@@ -87,7 +89,13 @@ const pageOfScope = (scopeKey: string): string =>
 const standsBehindButton = (of: { tab?: DefaultsTab; field?: string }) =>
   of.tab !== undefined || of.field === "post_process_mode";
 
-const CLOSED: Opened = { steps: [], more: false, commands: [] };
+const CLOSED: Opened = {
+  steps: [],
+  other: [],
+  alone: null,
+  more: false,
+  commands: [],
+};
 
 /**
  * DanyWhere: the page "Workflow", for the defaults and each profile: what
@@ -412,6 +420,7 @@ export const WorkflowSettings: React.FC = () => {
       setOpened((was) => ({
         ...was,
         steps: was.steps.flatMap((at) => now[at] ?? []),
+        other: [],
       }));
   }, [inPicture]);
   const openingNow = useRef(opening);
@@ -559,6 +568,7 @@ export const WorkflowSettings: React.FC = () => {
     exitAdded(exit.thenState === true && !exit.whole);
     if (!isStill()) return leaveHalf();
     setClicked(false);
+    setOpened(CLOSED);
     // With a key down its release is what comes next; the field at a
     // new box takes the focus as any other does.
     setAdding(exit.thenState === true);
@@ -570,12 +580,17 @@ export const WorkflowSettings: React.FC = () => {
       title={
         box
           ? t("settings.workflow.edit.boxIn", {
-              event: box.event,
-              circle: drawnName(box.from, drawn!, t, "in"),
+              event: boxEvent(drawn!, box, os, t),
+              circle: drawnName(
+                oneTapOf(drawn!, box)?.first.from ?? box.from,
+                drawn!,
+                t,
+                "in",
+              ),
             })
           : adding
             ? t("settings.workflow.edit.addFrom", {
-                circle: drawnName(circle!.number, drawn!, t, "from"),
+                circle: drawnName(circle!.number, drawn!, t, "in"),
               })
             : drawnTitle(circle!.number, drawn!, t)
       }
@@ -603,9 +618,11 @@ export const WorkflowSettings: React.FC = () => {
         <BoxField
           {...fieldProps()}
           box={box}
-          notes={inPicture!
-            .view!.hints.filter((hint) => box.exits.includes(hint.exit ?? ""))
-            .map((hint) => hintSentence(hint, os, t, isDefaults))}
+          notesOf={(of) =>
+            inPicture!
+              .view!.hints.filter((hint) => of.exits.includes(hint.exit ?? ""))
+              .map((hint) => hintSentence(hint, os, t, isDefaults))
+          }
           prompts={inPicture!.view!.prompts}
           valueWords={valueWords}
           opened={opened}
@@ -617,6 +634,8 @@ export const WorkflowSettings: React.FC = () => {
         <CircleField
           {...fieldProps()}
           circle={circle!}
+          prompts={inPicture!.view!.prompts}
+          valueWords={valueWords}
           warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
           toRest={restAsked}
           stuck={stuck}
@@ -801,7 +820,7 @@ export const WorkflowSettings: React.FC = () => {
                   {field}
                 </FieldOpening.Provider>
               }
-              opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}
+              opened={`${openings} ${opened.steps.join(",")} ${opened.other.join(",")} ${opened.alone} ${opened.more} ${opened.commands.join(",")}`}
               narrow={picking}
               bring={!clicked}
               added={addedNow}

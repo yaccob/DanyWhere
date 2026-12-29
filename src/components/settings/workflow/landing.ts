@@ -1,12 +1,20 @@
 /**
- * DanyWhere: where a box leads as a person at the keyboard has it. One that
- * presses or holds a key leads to a state in which that key is down, and
- * letting go of it leads on from there by a box of its own (`releaseOf`). The
- * one place that says where a box leads: its field, the list, the sentence of
+ * DanyWhere: what a key does as a person at the keyboard has it. Stored are
+ * boxes, one for each time a key moves; pressed, it leads to a state in which
+ * it is down, and letting go of it leads on from there by a box of its own.
+ * Which two of them are a tap, what happens as the key goes down and as it
+ * goes up, and where one is then, is said here alone (`keyWayOf`, `tapsOf`):
+ * the picture, the field at a state and at a box, the list, the sentence of
  * where the keyboard stands and "Find" all take it from here.
  */
-import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
+import type {
+  DrawAction,
+  Drawn,
+  DrawnBox,
+  Moves,
+} from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
+import { mainKeyOf } from "@/lib/keyPress";
 import { drawnName } from "./circleNames";
 
 /** A box of the picture or an exit of the workflow. */
@@ -18,18 +26,22 @@ interface Way {
 }
 
 /** Of `ways` the one that lets go of the key of `way` where that leads;
- * undefined for one that lets go of its key itself. `keyOf`: the key that
- * moves, null for none. */
+ * undefined for one that lets go of its key itself. `keysOf`: the keys it
+ * moves, null for none; the main one tells, since the modifiers pressed with
+ * it may be up by then. */
 export const releaseOf = <W extends Way>(
   ways: readonly W[],
   way: W,
-  keyOf: (way: W) => string | null,
+  keysOf: (way: W) => string | null,
 ): W | undefined => {
-  const key = keyOf(way);
-  if (way.on === "release" || !way.to || key === null) return undefined;
-  return ways.find(
-    (one) => one.from === way.to && one.on === "release" && keyOf(one) === key,
-  );
+  const keys = keysOf(way);
+  if (way.on === "release" || !way.to || keys === null) return undefined;
+  const main = mainKeyOf(keys);
+  return ways.find((one) => {
+    if (one.from !== way.to || one.on !== "release") return false;
+    const other = keysOf(one);
+    return other !== null && mainKeyOf(other) === main;
+  });
 };
 
 /** The numbers of the picture's circles; null for rest. */
@@ -39,20 +51,79 @@ export interface Landing {
   whileDown?: number;
 }
 
-/** Where `box` leads: to where letting go of its key does, if that is the one
- * way out of the state in between. Where that state has another, as after the
- * hold time, a tap isn't all there is, and it is the state the box leads to. */
-export const landingOf = (drawn: Drawn, box: DrawnBox): Landing => {
+/** A box with what surely follows it: the release of its key, where nothing
+ * else can happen in the state in between. */
+export interface KeyWay extends Landing {
+  /** The box it begins with. */
+  first: DrawnBox;
+  release?: DrawnBox;
+  /** The two are a tap, a press and its release; a key held past its hold
+   * time has a release too, but isn't tapped. */
+  tap: boolean;
+  /** Each of its boxes in the order they come, with what it does: nothing,
+   * where one only leads on. */
+  does: { on: Moves; box: DrawnBox; actions: DrawAction[] }[];
+}
+
+/** What happens from `box` on. Where the state it leads to has another way
+ * out, as after the hold time, the release is no part of it: a tap isn't all
+ * there is, and one is in that state. */
+export const keyWayOf = (drawn: Drawn, box: DrawnBox): KeyWay => {
   const up = releaseOf(drawn.boxes, box, ({ key }) => key);
-  const alone =
-    up && drawn.boxes.filter(({ from }) => from === box.to).length === 1;
-  return alone && box.to !== null
-    ? { to: up.to, whileDown: box.to }
-    : { to: box.to };
+  const release =
+    up && drawn.boxes.filter(({ from }) => from === box.to).length === 1
+      ? up
+      : undefined;
+  return {
+    first: box,
+    release,
+    tap: release !== undefined && box.on === "press",
+    does: [box, ...(release ? [release] : [])].map((half) => ({
+      on: half.on,
+      box: half,
+      actions: half.actions,
+    })),
+    to: (release ?? box).to,
+    ...(release && box.to !== null && { whileDown: box.to }),
+  };
 };
 
-/** `landing` in words: where one is in the end as `say` has it, then the
- * state that holds only while the key is down. */
+/** The taps `box` is a half of: one at most for a press, for a release one
+ * for every press that leads to it, none where the two aren't a tap. */
+export const tapsOf = (drawn: Drawn, box: DrawnBox): KeyWay[] =>
+  (box.on === "release"
+    ? drawn.boxes.filter(({ on, to }) => on === "press" && to === box.from)
+    : [box]
+  )
+    .map((press) => keyWayOf(drawn, press))
+    .filter(
+      ({ tap, first, release }) => tap && (first === box || release === box),
+    );
+
+/** The tap `box` is a half of as its field shows it, whole: none where several
+ * presses lead to the one release that was clicked, since none of them is
+ * meant, or where its release is no exit that can be changed. */
+export const oneTapOf = (
+  drawn: Drawn,
+  box: DrawnBox,
+): (KeyWay & { release: DrawnBox }) | null => {
+  const [tap, more] = tapsOf(drawn, box);
+  if (!tap?.release || more) return null;
+  const { first, release } = tap;
+  return first.exits.length > 0 && release.exits.length > 0
+    ? { ...tap, release }
+    : null;
+};
+
+/** Where `box` leads: to where letting go of its key does, if that is the one
+ * way out of the state in between. */
+export const landingOf = (drawn: Drawn, box: DrawnBox): Landing => {
+  const { to, whileDown } = keyWayOf(drawn, box);
+  return whileDown === undefined ? { to } : { to, whileDown };
+};
+
+/** `landing` in words: where one is in the end as `say` has it, then, in
+ * brackets, the state that holds only while the key is down. */
 export const landsIn = (
   { to, whileDown }: Landing,
   drawn: Drawn,
@@ -61,9 +132,6 @@ export const landsIn = (
 ): string =>
   whileDown === undefined
     ? say(to)
-    : [
-        say(to),
-        t("settings.workflow.edit.whileDownAt", {
-          circle: drawnName(whileDown, drawn, t),
-        }),
-      ].join(t("settings.workflow.steps.separator"));
+    : `${say(to)} (${t("settings.workflow.edit.whileDownAt", {
+        circle: drawnName(whileDown, drawn, t),
+      })})`;

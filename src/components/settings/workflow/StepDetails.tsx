@@ -29,6 +29,7 @@ import {
   useRowText,
   type Values,
 } from "./WorkflowDefaults";
+import { EarlierDictations } from "./EarlierDictations";
 import { PREVIEW_FIELD, PreviewModelDownload } from "./PreviewModelDownload";
 import { ownOf, POST_PROCESS, type Step } from "./stepsOfExit";
 
@@ -56,6 +57,8 @@ interface Props {
   parameters: ParameterView[];
   /** The values of the layer the workflow is of. */
   values: Values;
+  /** Whether earlier dictations go along where the step doesn't say. */
+  earlier: boolean;
   os: OSType;
   /** Makes the change; true where it went in. */
   onChange: (step: Step) => Promise<boolean>;
@@ -69,6 +72,7 @@ export const StepDetails: React.FC<Props> = ({
   fixed,
   parameters,
   values,
+  earlier,
   os,
   onChange,
   onCapturing,
@@ -193,6 +197,23 @@ export const StepDetails: React.FC<Props> = ({
             }}
           />
         </div>
+      )}
+      {WITH_PROMPT.has(step.do) && (
+        <EarlierDictations
+          checked={
+            typeof step.earlier_dictations === "boolean"
+              ? step.earlier_dictations
+              : earlier
+          }
+          onChange={(along) => {
+            const { earlier_dictations: _old, ...rest } = step;
+            void onChange(
+              (along === earlier
+                ? rest
+                : { ...rest, earlier_dictations: along }) as Step,
+            );
+          }}
+        />
       )}
       {Object.entries(own).map(([field, value]) => {
         const row = rowOf(field);

@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Arbejdsgang",
-      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Hver ændring gemmes med det samme.",
+      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Ændringer gemmes med det samme, en ny tast først med “Tilføj”.",
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
       "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
@@ -2986,6 +2986,7 @@
         "press": "tryk på {{key}}",
         "release": "slip {{key}}",
         "hold": "hold {{key}} nede",
+        "tap": "tryk kort på {{key}}",
         "otherKey": "tryk på en anden tast",
         "busy": "Tegner diagrammet …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Fra den nye tilstand tilbage til hvile: med {{keys}}",
         "backDoes": "På vej tilbage gør den",
         "event": "Hændelse",
-        "newEvent": "Den nye udgangs hændelse",
         "events": {
           "press": "tryk",
           "release": "slip",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Den nye tilstand",
         "newStateWhy": "Hver tilstand har brug for en vej tilbage til hvile. Flere udgange tilføjer du bagefter i diagrammet, ved den nye tilstands cirkel.",
         "newStateName": "Navn på den nye tilstand",
-        "whileDown": "Så længe tasten er nede",
         "whileDownAt": "så længe tasten er nede: {{circle}}",
         "pickTarget": "Vælg i diagrammet",
         "picking": "Klik på den cirkel, den skal føre til; cirkel 0 er hvile.",
-        "remove": "Fjern udgang",
-        "add": "Tilføj en udgang",
-        "addFrom": "Tilføj en udgang fra {{circle}}",
+        "add": "Tilføj en tast",
+        "addFrom": "Tilføj en tast i {{circle}}",
         "addConfirm": "Tilføj",
         "from": "Fra",
         "does": "Gør",
@@ -3214,7 +3212,7 @@
         "circleName": "Navn",
         "circleNameShown": "Står ved cirklen i diagrammet, og i overlayet og ved DanyWheres ikon, så længe denne tilstand gælder. Uden navn er det nummeret.",
         "circleNameInPicture": "Står ved cirklen i diagrammet.",
-        "takesFromTyping": "Så længe denne tilstand gælder, kan du ikke skrive “{{keys}}”.",
+        "takesFromTyping": "Så længe denne tilstand gælder, når “{{keys}}” ikke frem til andre apps.",
         "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
         "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
         "leadToFree": "Før til {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Flyt »{{step}}« op",
         "down": "Flyt »{{step}}« ned",
         "addStep": "Tilføj en handling",
-        "needsRecording": "Efter denne handling kører en optagelse, men ikke i den tilstand, boksen fører til nu. Vælg en anden til den.",
-        "needsNone": "Efter denne handling optages intet mere, men det gør der i den tilstand, boksen fører til nu. Vælg en anden til den.",
+        "needsRecording": "I {{circle}}, som denne tast fører til nu, optages intet. I stedet kører optagelsen her:",
+        "needsNone": "I {{circle}}, som denne tast fører til nu, kører en optagelse. I stedet fører den hertil:",
         "goesWithIt": "Dermed forsvinder: {{what}}.",
         "cannot": {
           "startsHere": "Denne boks starter kun optagelsen. Hvad der sker med den, bestemmer boksene efter den.",
@@ -3393,7 +3391,8 @@
           "neededBy": "»{{action}}« har brug for den. Fjern det først.",
           "noBoxThere": "Tasten har endnu ingen boks til det her.",
           "busyThere": "Den boks gør allerede noget: »{{exit}}«.",
-          "liesBetween": "»{{exit}}« ligger imellem og ville ikke passe mere. Fjern det først."
+          "liesBetween": "»{{exit}}« ligger imellem og ville ikke passe mere. Fjern det først.",
+          "busyHalf": "Der sker allerede noget dér. Fjern det først."
         },
         "text": "Tekst",
         "keyOf": "Tast: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "når tasten har været holdt",
           "release": "når tasten slippes"
         },
-        "leadsWithout": "Uden denne handling har boksene efter den ingen optagelse mere. Vælg, hvor denne boks så fører hen.",
-        "removeConfirm": "Fjern handling"
+        "leadsWithout": "Uden denne handling optages intet bagefter. Tasten fører så hertil:",
+        "removeConfirm": "Fjern handling",
+        "runsOnWithout": "Uden denne handling kører optagelsen videre. Tasten fører så hertil:",
+        "noEndThen": "Derefter afslutter ingen tast optagelsen i {{circle}}. Diagrammet advarer om det dér.",
+        "endsElsewhere": "Derefter er du i {{circle}}, ikke i {{start}}: Dér starter {{keys}} ingen optagelse.",
+        "leadsNow": "Gemt. Tasten fører nu til {{circle}}."
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3592,9 +3595,6 @@
           "release": "Tasten går op igen."
         },
         "whichKey": "Tast",
-        "stillDown": "{{keys}} er allerede nede i denne tilstand og kan ikke trykkes ned igen. Den skal slippes først.",
-        "stillDownInstead": "Vælg »slip«",
-        "stillDownTaken": "{{keys}} er allerede nede i denne tilstand og kan ikke trykkes ned igen. »slip« har også allerede en boks her.",
         "openBox": "Åbn den boks",
         "taken": "{{keys}} har allerede en boks til det i denne tilstand. Vælg en anden tast, eller ændr den boks.",
         "restPress": "Hvile begynder først, når {{keys}} er sluppet. Ved »tryk kort« hører det med at slippe.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en udgang der, altså en tast og hvad den gør."
+      },
+      "keys": {
+        "title": "Taster i denne tilstand",
+        "none": "Ingen tast endnu.",
+        "on": {
+          "press": "når den trykkes",
+          "time": "efter holdetiden",
+          "release": "når den slippes"
+        },
+        "after": "derefter: {{circle}}",
+        "afterRest": "derefter: hvile",
+        "afterHere": "derefter: her igen",
+        "whileDown": "hvad der virker, så længe den er nede",
+        "onlyTo": "skifter kun til {{circle}}",
+        "onlyToRest": "skifter kun til hvile",
+        "notDrawn": "Gemt, men kan ikke ses i diagrammet."
+      },
+      "form": {
+        "removeKey": "Fjern tast",
+        "removeBox": "Fjern boks",
+        "thenTo": "Derefter fører den til",
+        "noAction": "Ingen handling.",
+        "allAtRelease": "Alle handlinger først når tasten slippes",
+        "allAtPress": "Alle handlinger allerede når tasten trykkes ned",
+        "sharedRelease": "At slippe er den samme boks for {{ways}}. Det, du ændrer i den, gælder også dér.",
+        "cannot": {
+          "alreadyDown": "{{keys}} er allerede nede her.",
+          "isUp": "Tasten er oppe her. Den skal trykkes ned først.",
+          "holdOver": "Holdetiden er allerede gået her.",
+          "notTapped": "Kun hvor tasten slippes lige efter dette ene tryk, uden noget andet imellem."
+        }
       }
     }
   },

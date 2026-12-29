@@ -120,16 +120,60 @@ export const downAfter = (
   return others;
 };
 
-/** The events the exit `of` can have with its key as it is, the one it has
- * among them. */
-export const eventsOf = (
+/** Why something can't happen to a key in a state, as
+ * `settings.workflow.form.cannot` says it. */
+export type EventCannot = "alreadyDown" | "isUp" | "holdOver" | "notTapped";
+
+/** One thing that can happen to a key, or why it can't. */
+export interface EventHere {
+  on: FormEvent;
+  cannot: EventCannot | null;
+}
+
+const inOrder = (cannot: Record<FormEvent, EventCannot | null>): EventHere[] =>
+  (["tap", "press", "time", "release"] as const).map((on) => ({
+    on,
+    cannot: cannot[on],
+  }));
+
+/** What can happen to a new key where `down` are down, all of it: `keys` is
+ * the one chosen, empty for none. Without one that is down it is another key's
+ * hold time or release that the form then means. */
+export const eventsForNew = (
+  down: readonly KeyDownAt[],
+  keys: string,
+): EventHere[] => {
+  const pressed = keys && stillDown(down, keys) ? "alreadyDown" : null;
+  return inOrder({
+    tap: pressed,
+    press: pressed,
+    time: keysFor("time", down).length
+      ? null
+      : down.length
+        ? "holdOver"
+        : "isUp",
+    release: down.length ? null : "isUp",
+  });
+};
+
+/** What can happen instead at the box of the exit `of` with its key as it is,
+ * what does among it; `tapped`: the box is a half of a tap, whose other half
+ * is a box too. */
+export const eventsForBox = (
   down: readonly KeyDownAt[],
   of: { on: string; keys: string | null },
-): string[] => {
+  tapped: boolean,
+): EventHere[] => {
   const keys = of.keys ?? "";
-  const can = (on: string) =>
-    on === "press"
-      ? !stillDown(down, keys)
-      : keysFor(on, down).some((key) => sameKey(key, keys));
-  return ["press", "time", "release"].filter((on) => on === of.on || can(on));
+  const key = down.find((one) => sameKey(one, keys));
+  return inOrder({
+    tap: tapped ? null : "notTapped",
+    press:
+      of.on === "press" || tapped || !stillDown(down, keys)
+        ? null
+        : "alreadyDown",
+    time:
+      of.on === "time" || (key && !key.held) ? null : key ? "holdOver" : "isUp",
+    release: of.on === "release" || tapped || key ? null : "isUp",
+  });
 };

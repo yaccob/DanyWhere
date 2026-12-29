@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { combinationNamer } from "@/lib/keyLock";
 import type { OSType } from "@/lib/utils/keyboard";
 import { Button } from "../../ui/Button";
-import { letGo, NEW, type Impossible, type StateExit } from "./stateExit";
+import { NEW, type Impossible, type StateExit } from "./stateExit";
 
 const P = "settings.workflow.possible";
 
@@ -28,13 +28,11 @@ export const ImpossibleHere: React.FC<{
       )
     : named(why.keys);
   const instead: Partial<StateExit> | null =
-    why.kind === "stillDown"
-      ? letGo(why.keys)
-      : why.kind === "restPress"
-        ? { on: "tap" }
-        : why.kind === "restKeys"
-          ? { to: NEW }
-          : null;
+    why.kind === "restPress"
+      ? { on: "tap" }
+      : why.kind === "restKeys"
+        ? { to: NEW }
+        : null;
   const open = "by" in why ? toBox(why.by) : undefined;
   return (
     <div role="status" className="space-y-1" data-testid="workflow-impossible">

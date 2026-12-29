@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Elke wijziging wordt meteen opgeslagen.",
+      "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Wijzigingen worden meteen opgeslagen, een nieuwe toets pas met “Toevoegen”.",
       "none": "Dit profiel bestaat niet meer.",
       "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
       "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",
@@ -2986,6 +2986,7 @@
         "press": "{{key}} indrukken",
         "release": "{{key}} loslaten",
         "hold": "{{key}} ingedrukt houden",
+        "tap": "{{key}} aantikken",
         "otherKey": "een andere toets indrukken",
         "busy": "Diagram tekenen …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Van de nieuwe toestand terug naar rust: met {{keys}}",
         "backDoes": "Op de terugweg doet het",
         "event": "Gebeurtenis",
-        "newEvent": "Gebeurtenis van de nieuwe uitgang",
         "events": {
           "press": "indrukken",
           "release": "loslaten",
@@ -3170,13 +3170,11 @@
         "newStatePart": "De nieuwe toestand",
         "newStateWhy": "Elke toestand heeft een weg terug naar rust nodig. Andere uitgangen voeg je daarna toe in het diagram, bij de cirkel van de nieuwe toestand.",
         "newStateName": "Naam van de nieuwe toestand",
-        "whileDown": "Zolang de toets ingedrukt is",
         "whileDownAt": "zolang de toets ingedrukt is: {{circle}}",
         "pickTarget": "Kiezen in het diagram",
         "picking": "Klik op de cirkel waar het heen moet leiden; cirkel 0 is rust.",
-        "remove": "Uitgang verwijderen",
-        "add": "Een uitgang toevoegen",
-        "addFrom": "Een uitgang toevoegen vanuit {{circle}}",
+        "add": "Een toets toevoegen",
+        "addFrom": "Een toets toevoegen in {{circle}}",
         "addConfirm": "Toevoegen",
         "from": "Van",
         "does": "Doet",
@@ -3214,7 +3212,7 @@
         "circleName": "Naam",
         "circleNameShown": "Staat in het diagram bij de cirkel, en in de overlay en bij het pictogram van DanyWhere zolang deze toestand geldt. Zonder naam is het het nummer.",
         "circleNameInPicture": "Staat in het diagram bij de cirkel.",
-        "takesFromTyping": "Zolang deze toestand geldt, kun je “{{keys}}” niet typen.",
+        "takesFromTyping": "Zolang deze toestand geldt, komt “{{keys}}” niet aan in andere apps.",
         "needsHeld": "In {{circle}} gaat de opname ervan uit dat {{keys}} ingedrukt blijft.",
         "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
         "leadToFree": "Naar {{circle}} leiden"
@@ -3372,8 +3370,8 @@
         "up": "“{{step}}” omhoog",
         "down": "“{{step}}” omlaag",
         "addStep": "Een actie toevoegen",
-        "needsRecording": "Na deze actie loopt er een opname, maar niet in de toestand waar dit vak nu naartoe leidt. Kies er een andere voor.",
-        "needsNone": "Na deze actie wordt er niets meer opgenomen, maar in de toestand waar dit vak nu naartoe leidt wel. Kies er een andere voor.",
+        "needsRecording": "In {{circle}}, waar deze toets nu heen leidt, wordt niets opgenomen. De opname loopt in plaats daarvan hier:",
+        "needsNone": "In {{circle}}, waar deze toets nu heen leidt, loopt een opname. In plaats daarvan leidt hij hierheen:",
         "goesWithIt": "Hiermee verdwijnt: {{what}}.",
         "cannot": {
           "startsHere": "Dit vak start de opname alleen. Wat ermee gebeurt, bepalen de vakken erna.",
@@ -3393,7 +3391,8 @@
           "neededBy": "‘{{action}}’ heeft het nodig. Verwijder dat eerst.",
           "noBoxThere": "De toets heeft hier daarvoor nog geen vak.",
           "busyThere": "Dat vak doet al iets: ‘{{exit}}’.",
-          "liesBetween": "‘{{exit}}’ ligt ertussen en zou niet meer passen. Verwijder dat eerst."
+          "liesBetween": "‘{{exit}}’ ligt ertussen en zou niet meer passen. Verwijder dat eerst.",
+          "busyHalf": "Daar gebeurt al iets. Verwijder dat eerst."
         },
         "text": "Tekst",
         "keyOf": "Toets: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "na het ingedrukt houden van de toets",
           "release": "bij het loslaten van de toets"
         },
-        "leadsWithout": "Zonder deze actie hebben de vakken erna geen opname meer. Kies waar dit vak dan naartoe leidt.",
-        "removeConfirm": "Actie verwijderen"
+        "leadsWithout": "Zonder deze actie wordt er daarna niets opgenomen. De toets leidt dan hierheen:",
+        "removeConfirm": "Actie verwijderen",
+        "runsOnWithout": "Zonder deze actie loopt de opname door. De toets leidt dan hierheen:",
+        "noEndThen": "Daarna beëindigt geen toets de opname in {{circle}}. Het diagram waarschuwt daar.",
+        "endsElsewhere": "Daarna ben je in {{circle}}, niet in {{start}}: daar start {{keys}} geen opname.",
+        "leadsNow": "Opgeslagen. De toets leidt nu naar {{circle}}."
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
@@ -3592,9 +3595,6 @@
           "release": "De toets komt weer omhoog."
         },
         "whichKey": "Toets",
-        "stillDown": "{{keys}} is in deze toestand al ingedrukt en kan niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
-        "stillDownInstead": "„loslaten” kiezen",
-        "stillDownTaken": "{{keys}} is in deze toestand al ingedrukt en kan niet nog een keer worden ingedrukt. Ook „loslaten” heeft hier al een vak.",
         "openBox": "Dat vak openen",
         "taken": "{{keys}} heeft daarvoor in deze toestand al een vak. Kies een andere toets of wijzig dat vak.",
         "restPress": "De rust begint pas als {{keys}} is losgelaten. Bij „tikken” hoort het loslaten erbij.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een uitgang toe, dus een toets en wat die doet."
+      },
+      "keys": {
+        "title": "Toetsen in deze toestand",
+        "none": "Nog geen toets.",
+        "on": {
+          "press": "bij indrukken",
+          "time": "na de houdtijd",
+          "release": "bij loslaten"
+        },
+        "after": "daarna {{circle}}",
+        "afterRest": "daarna rust",
+        "afterHere": "daarna weer hier",
+        "whileDown": "wat werkt zolang hij ingedrukt is",
+        "onlyTo": "wisselt alleen naar {{circle}}",
+        "onlyToRest": "wisselt alleen naar rust",
+        "notDrawn": "Opgeslagen, maar niet te zien in het diagram."
+      },
+      "form": {
+        "removeKey": "Toets verwijderen",
+        "removeBox": "Vak verwijderen",
+        "thenTo": "Daarna leidt hij naar",
+        "noAction": "Geen actie.",
+        "allAtRelease": "Alle acties pas bij het loslaten",
+        "allAtPress": "Alle acties al bij het indrukken",
+        "sharedRelease": "Het loslaten is hetzelfde vak voor {{ways}}. Wat je erin wijzigt, geldt daar ook.",
+        "cannot": {
+          "alreadyDown": "{{keys}} is hier al ingedrukt.",
+          "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",
+          "holdOver": "De ingedrukthoudtijd is hier al voorbij.",
+          "notTapped": "Alleen waar het loslaten direct op die ene keer indrukken volgt, met niets anders ertussen."
+        }
       }
     }
   },

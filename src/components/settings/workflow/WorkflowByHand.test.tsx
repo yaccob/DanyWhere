@@ -24,6 +24,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { ADD_ACTION } from "@/test/keyForm";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import i18n from "@/i18n";
@@ -491,7 +492,13 @@ const byMouse: Way = {
   },
   async remove(k) {
     await click(mark({ kind: "box", k }));
-    if (!isNoExit()) await press(named("button", "Remove Exit"));
+    if (isNoExit()) return;
+    // Of a tap the release alone, as Backspace takes it away.
+    const half = screen
+      .queryAllByTestId("box-steps")
+      .find((part) => part.hasAttribute("aria-current"));
+    if (half?.dataset.half === "release") await this.choose("Event", /^let go/);
+    await press(named("button", /^Remove (Key|Box)$/));
   },
   async undo() {
     await press(screen.getByRole("button", { name: "Undo" }));
@@ -675,7 +682,7 @@ test("named: a state that leaves the picture with the box before it is told by i
   expect(rawTextIn()).toEqual([]);
 });
 
-const EVENT = "Event of the new exit";
+const EVENT = "Event";
 /** Adds a key's tap, or its press alone, at the circle `from`: the key, and
  * what else the form is told. */
 const addAt = async (
@@ -729,7 +736,7 @@ bothWays(
     // The space bar dictates there alone, and comes back.
     // With the end the form proposes, which the workflow had none like.
     await addAt(way, { from: state(), codes: ["Space"] }, () =>
-      way.choose("Does", STARTING),
+      way.choose(ADD_ACTION, STARTING),
     );
     expect(rows().length).toBe(rest + 8);
     // Its key is changed at one of its boxes, for all four.
@@ -756,7 +763,7 @@ bothWays("large: its boxes changed, taken away and added", async (way) => {
     way.remove(theRow({ from: 0, event: "press ⇧ Space" }).k),
   );
   await addAt(way, { from: 0, codes: ["ControlLeft", "KeyG"] }, async () => {
-    await way.choose("Does", STARTING);
+    await way.choose(ADD_ACTION, STARTING);
     await way.choose("Then", /^post-process/);
   });
   await undoAll(way, 5);

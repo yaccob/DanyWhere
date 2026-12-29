@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flusso di lavoro",
-      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Ogni modifica viene salvata subito.",
+      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Le modifiche vengono salvate subito, un nuovo tasto solo con «Aggiungi».",
       "none": "Questo profilo non esiste più.",
       "follows": "Questo profilo segue il flusso di lavoro delle impostazioni di base; il diagramma mostra quello.",
       "ownWorkflow": "Questo profilo ha un proprio flusso di lavoro; il diagramma mostra quello.",
@@ -2986,6 +2986,7 @@
         "press": "premi {{key}}",
         "release": "rilascia {{key}}",
         "hold": "tieni premuto {{key}}",
+        "tap": "tocca {{key}}",
         "otherKey": "premi un altro tasto",
         "busy": "Disegno del diagramma …"
       },
@@ -3150,7 +3151,6 @@
         "backKey": "Dal nuovo stato di nuovo a riposo: con {{keys}}",
         "backDoes": "Sulla via del ritorno fa",
         "event": "Evento",
-        "newEvent": "Evento della nuova uscita",
         "events": {
           "press": "pressione",
           "release": "rilascio",
@@ -3170,13 +3170,11 @@
         "newStatePart": "Il nuovo stato",
         "newStateWhy": "Ogni stato ha bisogno di un percorso che riporti a riposo. Le altre uscite le aggiungi dopo nel diagramma, al cerchio del nuovo stato.",
         "newStateName": "Nome del nuovo stato",
-        "whileDown": "Finché il tasto è premuto",
         "whileDownAt": "finché il tasto è premuto: {{circle}}",
         "pickTarget": "Scegli nel diagramma",
         "picking": "Clicca il cerchio a cui deve portare; il cerchio 0 è il riposo.",
-        "remove": "Rimuovi uscita",
-        "add": "Aggiungi un'uscita",
-        "addFrom": "Aggiungi un'uscita {{circle}}",
+        "add": "Aggiungi un tasto",
+        "addFrom": "Aggiungi un tasto {{circle}}",
         "addConfirm": "Aggiungi",
         "from": "Da dove",
         "does": "Fa",
@@ -3214,7 +3212,7 @@
         "circleName": "Nome",
         "circleNameShown": "Compare accanto al cerchio nel diagramma e, finché vale questo stato, nell'overlay e all'icona di DanyWhere. Senza nome è il numero.",
         "circleNameInPicture": "Compare accanto al cerchio nel diagramma.",
-        "takesFromTyping": "Finché vale questo stato, non puoi digitare «{{keys}}».",
+        "takesFromTyping": "Finché vale questo stato, «{{keys}}» non arriva alle altre app.",
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
         "leadToFree": "Porta {{circle}}"
@@ -3372,8 +3370,8 @@
         "up": "Sposta «{{step}}» in alto",
         "down": "Sposta «{{step}}» in basso",
         "addStep": "Aggiungi un'azione",
-        "needsRecording": "Dopo questa azione è in corso una registrazione, ma non nello stato a cui porta ora questo riquadro. Scegline un altro.",
-        "needsNone": "Dopo questa azione non si registra più nulla, ma nello stato a cui porta ora questo riquadro sì. Scegline un altro.",
+        "needsRecording": "In {{circle}}, dove porta ora questo tasto, non si registra nulla. La registrazione prosegue invece qui:",
+        "needsNone": "In {{circle}}, dove porta ora questo tasto, è in corso una registrazione. Porta invece qui:",
         "goesWithIt": "Con questo sparirà: {{what}}.",
         "cannot": {
           "startsHere": "Questo riquadro avvia soltanto la registrazione. Che cosa ne sarà lo decidono i riquadri successivi.",
@@ -3393,7 +3391,8 @@
           "neededBy": "Serve a «{{action}}». Rimuovi prima quello.",
           "noBoxThere": "Qui il tasto non ha ancora un riquadro per questo.",
           "busyThere": "Quel riquadro fa già qualcosa: «{{exit}}».",
-          "liesBetween": "In mezzo c'è «{{exit}}» e non andrebbe più bene. Rimuovi prima quello."
+          "liesBetween": "In mezzo c'è «{{exit}}» e non andrebbe più bene. Rimuovi prima quello.",
+          "busyHalf": "Lì succede già qualcosa. Rimuovilo prima."
         },
         "text": "Testo",
         "keyOf": "Tasto: {{key}}",
@@ -3456,8 +3455,12 @@
           "time": "dopo aver tenuto premuto il tasto",
           "release": "al rilascio del tasto"
         },
-        "leadsWithout": "Senza questa azione i riquadri successivi non hanno più una registrazione. Scegli dove porta allora questo riquadro.",
-        "removeConfirm": "Rimuovi azione"
+        "leadsWithout": "Senza questa azione poi non si registra nulla. Il tasto porta allora qui:",
+        "removeConfirm": "Rimuovi azione",
+        "runsOnWithout": "Senza questa azione la registrazione continua. Il tasto porta allora qui:",
+        "noEndThen": "Dopo, nessun tasto termina la registrazione in {{circle}}. Il diagramma lo segnala lì.",
+        "endsElsewhere": "Dopo sei in {{circle}}, non in {{start}}: lì {{keys}} non avvia alcuna registrazione.",
+        "leadsNow": "Salvato. Il tasto ora porta a {{circle}}."
       },
       "templates": {
         "heading": "Inizia da un modello",
@@ -3592,9 +3595,6 @@
           "release": "Il tasto torna su."
         },
         "whichKey": "Tasto",
-        "stillDown": "{{keys}} è già premuto in questo stato e non si può premere di nuovo. Prima va rilasciato.",
-        "stillDownInstead": "Usa «rilasciare»",
-        "stillDownTaken": "{{keys}} è già premuto in questo stato e non si può premere di nuovo. Qui anche «rilasciare» ha già un riquadro.",
         "openBox": "Apri quel riquadro",
         "taken": "{{keys}} ha già un riquadro per questo in questo stato. Scegli un altro tasto o modifica quel riquadro.",
         "restPress": "Il riposo inizia solo quando {{keys}} è stato rilasciato. Con «toccare» il rilascio è compreso.",
@@ -3627,6 +3627,37 @@
       },
       "addHere": {
         "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un'uscita, cioè un tasto e ciò che fa."
+      },
+      "keys": {
+        "title": "Tasti in questo stato",
+        "none": "Ancora nessun tasto.",
+        "on": {
+          "press": "alla pressione",
+          "time": "dopo il tempo di pressione",
+          "release": "al rilascio"
+        },
+        "after": "poi: {{circle}}",
+        "afterRest": "poi: riposo",
+        "afterHere": "poi: di nuovo qui",
+        "whileDown": "cosa funziona finché è premuto",
+        "onlyTo": "passa solo {{circle}}",
+        "onlyToRest": "torna solo a riposo",
+        "notDrawn": "Salvato, ma non visibile nel diagramma."
+      },
+      "form": {
+        "removeKey": "Rimuovi tasto",
+        "removeBox": "Rimuovi riquadro",
+        "thenTo": "Poi porta a",
+        "noAction": "Nessuna azione.",
+        "allAtRelease": "Tutte le azioni solo al rilascio",
+        "allAtPress": "Tutte le azioni già alla pressione",
+        "sharedRelease": "Il rilascio è lo stesso riquadro per {{ways}}. Quello che vi cambi vale anche lì.",
+        "cannot": {
+          "alreadyDown": "{{keys}} è già premuto qui.",
+          "isUp": "Il tasto qui non è premuto. Prima va premuto.",
+          "holdOver": "Qui il tempo di pressione è già trascorso.",
+          "notTapped": "Solo dove il rilascio segue direttamente quell'unica pressione, senza altro in mezzo."
+        }
       }
     }
   },

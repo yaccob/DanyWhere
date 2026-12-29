@@ -48,7 +48,7 @@ export const AddExitMark: React.FC<{
       {[...circles].map((circle) => {
         const { x, y, r } = plusPlace(drawn, circle, scale, marks);
         const label = t("settings.workflow.edit.addFrom", {
-          circle: drawnName(circle.number, drawn, t, "from"),
+          circle: drawnName(circle.number, drawn, t, "in"),
         });
         const reach = r + AROUND_PLUS;
         return (

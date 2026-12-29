@@ -126,7 +126,7 @@ Das sind die Werkseinstellungen einer neuen Installation. Hast du DanyWhere scho
 
 Die Tasten änderst du auf der Seite **Workflow**, unter **Grundeinstellungen › Workflow** oder am eigenen Platz eines Profils. [Workflow](../workflow/) zeigt das Diagramm und sein Feld ganz; hier der kurze Weg.
 
-Um eine Taste zu ändern, klick auf ihren Kasten, dann oben im Feld auf die Taste, und drück die neue Tastenkombination. Um eine Taste hinzuzufügen, klick auf den Kreis des Zustands, den sie verlassen soll, etwa den einer laufenden Aufnahme: Wähl die Taste und das Ereignis, unter **Führt zu** den Zustand, zu dem sie gehen soll, und unter **Bewirkt**, welche Schritte eines vorhandenen Ausgangs sie übernimmt. Danach öffnet sich das Feld am neuen Kasten, und du änderst dort seine Schritte. Die neue Taste und der gewählte Ausgang teilen sich diese Schritte von da an: Was du an einem der beiden Kästen änderst, gilt auch für die andere Taste. **Ausgang entfernen** nimmt einen Kasten weg. Eine Aufnahme ohne Weg zum Ende lässt die Seite nicht zu.
+Um eine Taste zu ändern, klick auf ihren Kasten, dann im Feld auf **Taste ändern**, und drück die neue Tastenkombination. Um eine Taste hinzuzufügen, klick auf den Kreis des Zustands, den sie verlassen soll, etwa den einer laufenden Aufnahme: Wähl die Taste und was mit ihr geschieht, mit **Aktion hinzufügen**, was sie bewirkt, und wohin sie führt; **Hinzufügen** speichert sie. Danach öffnet sich das Feld am neuen Kasten, mit demselben Formular. Wählst du ein Ende, das es im Workflow schon gibt, teilen sich beide Tasten von da an seine Aktionen: Was du an der einen änderst, gilt auch für die andere. **Taste entfernen** nimmt eine Taste weg. Ein Zustand, dessen Aufnahme keine Taste mehr beendet, bekommt ein Warndreieck.
 
 Das **Abbrechen-Tastenkürzel**, ab Werk <kbd>Esc</kbd>, steht in der Ecke des Diagramms: Es bricht eine laufende Aufnahme ab, und nichts wird eingefügt oder behalten. Du änderst es unter **Grundeinstellungen › Allgemein**. Linux hat keines.
 
@@ -140,16 +140,16 @@ In einem Chat willst du deine Nachricht meist sagen und abschicken, ohne zur Mau
 
 1. Öffne **Grundeinstellungen › Workflow** und klick auf den Kreis einer angetippten Aufnahme, den, zu dem der Kasten **loslassen** deiner Starttaste führt.
 
-2. Klick im Feld, das sich öffnet, auf **Taste wählen** und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Dann klick im Diagramm auf den Kreis **0**, die Ruhe. Unter **Bewirkt** wählst du `--toggle-post-process` in diesem Zustand, das Ende eines Befehls von außen, das keine deiner Tasten benutzt; dann **Hinzufügen**.
+2. Klick im Feld, das sich öffnet, auf **Taste wählen** und drück die Tastenkombination, mit der du abschicken willst, etwa <kbd>Strg+Eingabe</kbd> unter Windows oder <kbd>⌘↩</kbd> auf dem Mac. Im Formular stehen schon die Aktionen eines gewöhnlichen Endes: die Aufnahme abschließen und den Text einfügen. Wähl mit **Aktion hinzufügen** **Taste drücken**; das drückt <kbd>↩</kbd> (Enter). Soll der Text vorher nachbearbeitet werden, füg auch **nachbearbeiten** hinzu. Dann **Hinzufügen**.
 
-3. Das Feld öffnet sich am neuen Kasten. Klick auf **Einen Schritt hinzufügen** und wähl **Taste drücken**; der Schritt drückt <kbd>↩</kbd> (Enter). Davor bearbeitet der Kasten den Text nach; soll er so hinausgehen, wie du ihn gesagt hast, entfern den Schritt **nachbearbeiten**.
+3. Das Feld öffnet sich am neuen Kasten, mit demselben Formular: Ändere dort, was du willst; es wird sofort gespeichert.
 
 4. Probier es aus: Diktier in einem Chat deine Nachricht und beende mit der neuen Tastenkombination. Der Text erscheint und wird abgeschickt.
 
 </Steps>
 
 :::caution[Zwei Tasten können sich ein Ende teilen]
-Wähl unter **Bewirkt** hier nicht das Ende deiner Starttaste, etwa <kbd>⌃ Leertaste</kbd>. Beide Tasten hätten dann dieselben Schritte, und auch <kbd>⌃ Leertaste</kbd> würde deine Nachrichten abschicken. Dasselbe gilt für eine zweite Taste am Ende des Befehls: Sie tut, was die erste tut. Und startet ein Skript oder eine Tastenkombination deines Desktops DanyWhere mit `--toggle-post-process`, endet eine Aufnahme damit so wie mit deiner neuen Taste.
+Diese Aktionen gehören nur dieser Taste. Was du an ihnen änderst, ändert nichts am Ende deiner Starttaste, etwa <kbd>⌃ Leertaste</kbd>, oder eines Befehls von außen, und umgekehrt.
 :::
 
 ## Rezept: mit der Taste nachbearbeiten, die beendet
@@ -158,9 +158,9 @@ Willst du ein Diktat oft von deinen Prompts glätten lassen, ohne etwas dazu zu 
 
 <Steps>
 
-1. Füg wie im Rezept oben einen Ausgang aus dem Kreis einer angetippten Aufnahme hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac. Wähl unter **Bewirkt** auch hier `--toggle-post-process` in diesem Zustand, damit deine anderen Tasten bleiben, wie sie sind.
+1. Füg wie im Rezept oben dem Zustand einer angetippten Aufnahme eine Taste hinzu, mit einer Tastenkombination, die noch frei ist, etwa <kbd>⌘⌥↩</kbd> auf dem Mac, und gib ihr mit **Aktion hinzufügen** **nachbearbeiten**.
 
-2. Den Schritt **nachbearbeiten** hat der neue Kasten schon. Soll diese Taste etwas Eigenes tun, etwa ins Englische übersetzen, klick auf den Schritt und wähl einen anderen **Prompt**.
+2. Soll diese Taste etwas Eigenes tun, etwa ins Englische übersetzen, klick auf die Aktion **nachbearbeiten** und wähl einen anderen **Prompt**.
 
 3. Probier es aus: Diktier und beende mit der neuen Tastenkombination. Der Text wird mit den Prompts des Profils nachbearbeitet, wie nach einer Anweisungstaste, aber ohne eine Anweisung zu sprechen.
 
