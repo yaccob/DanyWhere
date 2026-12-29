@@ -846,7 +846,7 @@ pub fn holds_own(settings: &AppSettings, id: &str) -> bool {
 
 /// Whether profile `profile`'s lists or mode are its own: then its
 /// workflow is.
-fn lists_own(profile: &Profile) -> bool {
+pub(crate) fn lists_own(profile: &Profile) -> bool {
     profile.own.contains("post_process_mode")
         || LISTS.iter().any(|list| {
             profile
@@ -859,7 +859,7 @@ fn lists_own(profile: &Profile) -> bool {
 /// Whether profile `profile`'s switch of the names' check is another than
 /// the defaults', `defaults`: then its workflow is its own too, since the
 /// check is a step of it.
-fn switch_own(profile: &Profile, defaults: bool) -> bool {
+pub(crate) fn switch_own(profile: &Profile, defaults: bool) -> bool {
     profile.own.contains(check_names::CHECK_SWITCH)
         && profile.values.word_list_llm_check != defaults
 }
@@ -1729,10 +1729,8 @@ fn canonical(workflow: &Workflow) -> (Vec<CanonicalExit>, Vec<(usize, &str)>) {
 /// the lists that made `made` as the workflow was: each entry with the
 /// combination its exits have now ([`new_keys::NewKeys`]), and each end or
 /// instruction shortcut whose exits are all gone removed, the lists
-/// together ([`set_lists`]); `None` where that doesn't make `workflow`, and
-/// where the defaults' keys would meet a profile's own shortcut in a way its
-/// list can't settle (`profile_layers::meets_own`): the profile then keeps
-/// all it has.
+/// together ([`set_lists`]); `None` where that doesn't make `workflow`. How
+/// far the defaults' go from there, the layers say (`own_keys::as_followed`).
 fn written_back(
     settings: &AppSettings,
     id: &str,
@@ -1788,9 +1786,6 @@ fn written_back(
         }
     }
     set_lists(&mut next, id, &changes).ok()?;
-    if id == DEFAULT_PROFILE_ID && crate::profile_layers::meets_own(settings, &next) {
-        return None;
-    }
     let making = Making::of(&next, platform);
     let values = layer_values(&next, id).ok()?;
     let (hold_ms, library) = (making.hold_ms, making.library);

@@ -33,7 +33,7 @@ use crate::workflow::from_lists::{Made, Origin};
 use crate::workflow::model::{Action, Exit, On, Stored, Workflow};
 
 /// The switch's name among a layer's values.
-pub(super) const CHECK_SWITCH: &str = "word_list_llm_check";
+pub(crate) const CHECK_SWITCH: &str = "word_list_llm_check";
 
 /// Whether `exit` could check the names: it ends a recording it recognizes
 /// without post-processing it.

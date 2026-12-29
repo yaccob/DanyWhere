@@ -60,6 +60,8 @@ pub fn set_profile_values(
         let index = index_of(s, id)?;
         let defaults = defaults_fields(s);
         let mut fields = to_fields(&s.profiles[index].values);
+        let followed = own_keys::as_followed(&s.profiles[index], &fields, &defaults);
+        let defaults = followed.unwrap_or(defaults);
         let olds: Vec<Option<Value>> = changes
             .iter()
             .map(|(field, _)| fields.get(*field).cloned())

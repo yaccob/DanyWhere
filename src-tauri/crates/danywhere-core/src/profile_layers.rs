@@ -26,8 +26,9 @@
 //! ([`OwnEntries`]). A list is either an array of objects told apart by a
 //! property (`word_lists` by `id`) or a map told apart by its keys (the
 //! model and effort per provider). In the four lists of shortcuts a
-//! profile's own entry wins over one of the defaults' on its keys
-//! (`own_keys`).
+//! profile's own entry wins over one of the defaults' on its keys, and one
+//! of the defaults' keeps its keys in a profile where new ones would meet an
+//! own entry otherwise (`own_keys`).
 //!
 //! **In use (P2).** `active_profile_id == DEFAULT_PROFILE_ID` means the
 //! defaults are in use; no profile has that id. The flat fields of
@@ -565,9 +566,10 @@ fn recompute(json: impl JsonConversion, profile: &mut Profile, defaults: &Fields
         .own_entries
         .retain(|_, held| !held.is_empty() || !held.gone.is_empty());
     let mut changed = (profile.own.clone(), profile.own_entries.clone()) != before;
+    let followed = own_keys::as_followed(profile, &fields, defaults);
     let effective = effective_fields(
         LIST_FIELDS,
-        defaults,
+        followed.as_ref().unwrap_or(defaults),
         &fields,
         &profile.own,
         &profile.own_entries,
@@ -839,6 +841,7 @@ fn commit<T>(
 ) -> Result<T, String> {
     let mut next = settings.clone();
     let out = change(&mut next)?;
+    own_keys::take_new(settings, &mut next)?;
     propagate(&mut next);
     crate::end_keys::check_layers(settings, &next)?;
     crate::start_keys::check_layers(settings, &next)?;
@@ -1240,7 +1243,6 @@ mod reset;
 pub mod taken_back;
 mod together;
 pub use in_file::HeldOwn;
-pub(crate) use own_keys::meets_own;
 pub use reset::{reset_or_name, reset_profile, reset_values, ResetRefused, ResetValue};
 pub use together::{set_default_values, set_profile_values};
 

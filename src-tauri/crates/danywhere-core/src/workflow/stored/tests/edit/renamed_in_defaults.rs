@@ -151,11 +151,9 @@ fn a_key_renamed_in_the_defaults_leaves_a_changed_workflow_with_an_end_of_its_ow
 
 /// Renamed and named as before again, beside a profile whose own end is on
 /// that key: every profile has the key it had at first. The way back meets
-/// that end, and so stays in the defaults' workflow alone
-/// (`profile_layers::meets_own`): a profile with a workflow of its own keeps
-/// the other key.
+/// that end, which is the profile's version of the one the defaults have
+/// there again (`profile_layers::own_keys`).
 #[test]
-#[ignore = "red on macOS and Windows: the way back meets a profile's own end"]
 fn a_key_renamed_in_the_defaults_and_back_is_the_old_one_in_every_profile() {
     everywhere(|case| {
         let memory = settings_file(true);
