@@ -8,6 +8,7 @@ use specta::Type;
 use super::{check_field, commit, index_of, WORKFLOW_FIELD};
 use crate::profiles::Profile;
 use crate::settings::AppSettings;
+use crate::workflow::stored::LISTS;
 
 /// A refused reset, of which nothing was made.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -109,7 +110,8 @@ pub fn reset_or_name(
 /// one stands in the way or there are several reasons, the first one that
 /// is refused for `reason` once those before it are coupled, so that the
 /// value and the reason always belong together. None where the values aren't
-/// what `reason` is about.
+/// what `reason` is about: an own shortcut of another list may only have kept
+/// one of the defaults' away till now (`own_keys::as_followed`).
 fn to_blame(
     settings: &AppSettings,
     id: &str,
@@ -121,7 +123,15 @@ fn to_blame(
     let own = own_values(profile);
     // One made from the lists goes along, which the window doesn't list.
     let unlisted = asked(WORKFLOW_FIELD) && !own.iter().any(|value| value.field == WORKFLOW_FIELD);
-    let values: Vec<&ResetValue> = own.iter().filter(|value| asked(&value.field)).collect();
+    let of_instructions = format!("conflict:{}", crate::instruction_keys::BINDING_PREFIX);
+    let about = |field: &str| {
+        !reason.starts_with(&of_instructions)
+            || !LISTS.contains(&field)
+            || ["end_keys", "instruction_keys"].contains(&field)
+    };
+    let asked_for = own.iter().filter(|value| asked(&value.field));
+    let (values, along): (Vec<&ResetValue>, Vec<&ResetValue>) =
+        asked_for.partition(|value| about(&value.field));
     let refused = |coupled: &mut dyn Iterator<Item = &&ResetValue>| {
         commit(&mut settings.clone(), |s| {
             let index = index_of(s, id)?;
@@ -129,9 +139,8 @@ fn to_blame(
             if unlisted {
                 couple_field(profile, WORKFLOW_FIELD);
             }
-            for value in coupled {
-                value.couple(profile);
-            }
+            along.iter().for_each(|value| value.couple(profile));
+            coupled.for_each(|value| value.couple(profile));
             Ok(())
         })
         .err()

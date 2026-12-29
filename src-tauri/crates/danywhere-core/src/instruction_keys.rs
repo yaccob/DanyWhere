@@ -1039,10 +1039,15 @@ mod tests {
         before.profiles.push(work);
         // The defaults get an end on F15, which the profile follows.
         let mut after = before.clone();
-        if let Some(defaults) = after.default_values.as_mut() {
-            defaults.end_keys.push(key("f15end", "f15", "", false));
-        }
-        crate::profile_layers::propagate(&mut after);
+        let mut ends = before.end_keys.clone();
+        ends.push(key("f15end", "f15", "", false));
+        let changes = [("end_keys", serde_json::json!(ends))];
+        assert_eq!(
+            crate::profile_layers::set_default_values(&mut before.clone(), &changes),
+            Err("conflict:instruction_key:f15".to_string())
+        );
+        after.default_values.as_mut().unwrap().end_keys = ends.clone();
+        after.profiles.last_mut().unwrap().values.end_keys = ends;
         assert_eq!(
             check_layers(&before, &after),
             Err("conflict:instruction_key:f15".to_string())

@@ -708,7 +708,9 @@ fn random_rows_of_renamed_keys_go_back_step_by_step() {
 
 /// The new name of an end is an instruction shortcut already, one of the
 /// profile's own, or one that doesn't count under "Never": the workflow has
-/// it, the lists refuse it. On Linux an end and an instruction shortcut need
+/// it, the lists of the same layer refuse it. Where a profile has it as its
+/// own the defaults' lists take the name, and the profile keeps the earlier
+/// one. On Linux an end and an instruction shortcut need
 /// a key that does something at rest too, so there only a profile's own is
 /// left of it, beside its own hold shortcut.
 #[test]
@@ -720,7 +722,7 @@ fn lists_that_can_t_name_a_renamed_key_stay_as_they_were() {
     ];
     let linux = platform() == KeyPlatform::Linux;
     let mut rows = Rows::one_in(1);
-    let mut tried = 0;
+    let (mut tried, mut refused) = (0, 0);
     for ([renamed, theirs], holds, id, mode) in [
         (in_recordings, PROFILE, DEFAULT_PROFILE_ID, "always"),
         (
@@ -743,13 +745,15 @@ fn lists_that_can_t_name_a_renamed_key_stay_as_they_were() {
         let mut row = vec![rename(id, "f6", "f10")];
         // The profile's lists would follow the defaults' second new name.
         if (holds, id) != (PROFILE, DEFAULT_PROFILE_ID) {
+            refused += 1;
             row.push(rename(id, "f10", "f1"));
         }
         rows.there_and_back(&memory, &row, &what);
         tried += 1;
     }
     assert_eq!(tried, if linux { 2 } else { 5 });
-    assert_eq!(rows.behind, tried, "the second name can be said again");
+    assert_eq!(refused, if linux { 0 } else { 2 });
+    assert_eq!(rows.behind, refused, "the second name can be said again");
     rows.done();
 }
 

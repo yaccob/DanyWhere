@@ -21,7 +21,7 @@ use specta::Type;
 
 use super::{
     assemble, commit, defaults_fields, entries, field_names, find, from_fields, had_off, list_key,
-    propagate, to_fields, validate, EntryKey, Fields, OwnEntries, Scope, LIST_FIELDS,
+    own_keys, propagate, to_fields, validate, EntryKey, Fields, OwnEntries, Scope, LIST_FIELDS,
 };
 use crate::append_text::KeyPlatform;
 use crate::back_in_place::{in_order, place, with_earlier};
@@ -556,6 +556,10 @@ pub fn take_back(
             }
             for order in taken.orders.iter().filter(|order| order.scope == scope) {
                 sort_as_before(&mut fields, order);
+            }
+            let mut workflows = taken.workflows.iter();
+            if let Some(its) = workflows.find(|workflow| workflow.scope == scope) {
+                own_keys::put_keys_back(profile, &mut fields, &its.beside);
             }
             profile.values = from_fields(fields)?;
         }

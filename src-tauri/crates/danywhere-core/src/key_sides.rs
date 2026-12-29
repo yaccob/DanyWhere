@@ -164,13 +164,17 @@ type Name = (&'static str, String);
 /// neither goes for the other, and the defaults' keeps its side where it has
 /// a press in the profile that it would else lose to an own one of its list.
 /// Which of them has a press they share is settled by
-/// `profile_layers::own_keys`.
+/// `profile_layers::own_keys`. One of the defaults' that keeps its earlier
+/// keys in the profile (`own_keys::as_followed`) has no press there to lose,
+/// and the own one that keeps it away keeps the side that tells them apart.
 #[derive(Default)]
 struct Layered {
     /// The profile's own.
     own: BTreeSet<Name>,
     /// The defaults' combinations that keep their side, in every layer.
     kept: BTreeSet<String>,
+    /// The profile's own combinations that keep theirs.
+    own_kept: BTreeSet<String>,
 }
 
 fn named(values: &ProfileValues) -> Vec<(Name, String)> {
@@ -209,7 +213,8 @@ impl Layered {
                 let mut there = named(&profile.values);
                 there.retain(|((list, _), _)| *list == name.0);
                 let at = there.iter().position(|(other, _)| other == name);
-                let Some(at) = at.filter(|_| !own.contains(name)) else {
+                let follows = |at: &usize| there[*at].1 == *keys && !own.contains(name);
+                let Some(at) = at.filter(follows) else {
                     return false;
                 };
                 let own_meets = |there: &[(Name, String)], keys: &str| {
@@ -225,13 +230,32 @@ impl Layered {
         Self {
             own: BTreeSet::new(),
             kept: kept.map(|(_, keys)| keys).collect(),
+            own_kept: BTreeSet::new(),
         }
     }
 
-    fn of(&self, profile: &Profile) -> Self {
+    fn of(&self, settings: &AppSettings, profile: &Profile, platform: KeyPlatform) -> Self {
+        let own = Self::own_of(profile);
+        let there = named(&profile.values);
+        let kept_away = |(name, theirs): &(Name, String)| {
+            let mut here = there.iter().filter(|(other, _)| other == name);
+            !own.contains(name) && here.any(|(_, keys)| !identical_press(keys, theirs))
+        };
+        let mut theirs = settings.default_values.as_ref().map_or(Vec::new(), named);
+        theirs.retain(kept_away);
+        let keeps = |(name, keys): &&(Name, String)| {
+            let target = without_sides(keys, platform).filter(|_| own.contains(name));
+            let meets = |target: String| {
+                let mut theirs = theirs.iter();
+                theirs.any(|(_, theirs)| same_press(theirs, &target))
+            };
+            target.is_some_and(meets)
+        };
+        let own_kept = there.iter().filter(keeps);
         Self {
-            own: Self::own_of(profile),
+            own_kept: own_kept.map(|(_, keys)| keys.clone()).collect(),
             kept: self.kept.clone(),
+            own,
         }
     }
 }
@@ -256,7 +280,7 @@ pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
     let of_profiles: Vec<Layered> = settings
         .profiles
         .iter()
-        .map(|p| of_defaults.of(p))
+        .map(|p| of_defaults.of(settings, p, platform))
         .collect();
     let in_use = settings
         .profiles
@@ -509,7 +533,8 @@ fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String], layered: &La
             };
             let stays = match &slot {
                 Slot::Binding(id) => fixed.contains(id),
-                _ => !own && layered.kept.contains(&original),
+                _ if own => layered.own_kept.contains(&original),
+                _ => layered.kept.contains(&original),
             };
             let target = if stays {
                 original.clone()
