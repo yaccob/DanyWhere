@@ -6,7 +6,7 @@ use crate::append_text::KeyPlatform;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::workflow::checks::{self, check, CheckContext};
-use crate::workflow::complete::{as_it_runs, whole};
+use crate::workflow::complete::{as_it_runs, is_marked, whole};
 use crate::workflow::edit::{self, noted_origins};
 use crate::workflow::from_lists::{from_lists, Made, Origin};
 use crate::workflow::model::{Defaults, Stored, Workflow};
@@ -83,9 +83,15 @@ pub fn runs(
 }
 
 /// Which boxes of `workflow`, one [`runs`] gives, run: the one place that works
-/// it out, for the run, the keys registered and the picture.
+/// it out, for the run, the keys registered and the picture. An older one that
+/// couldn't be made complete runs as it always did: every end of such a file
+/// leaves its key down at rest.
 pub fn runnable(workflow: &Workflow) -> Runnable {
-    Runnable::of(&as_it_runs(workflow))
+    let whole = as_it_runs(workflow);
+    match is_marked(&whole) {
+        true => Runnable::of(&whole),
+        false => Runnable::default(),
+    }
 }
 
 /// `made` without the boxes that run nowhere, and where the others do.
