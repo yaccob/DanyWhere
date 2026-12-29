@@ -24,7 +24,13 @@ import factoryLinux from "../../../../../src-tauri/crates/danywhere-core/src/wor
 import factoryMacos from "../../../../../src-tauri/crates/danywhere-core/src/workflow/factory-macos.json";
 import factoryWindows from "../../../../../src-tauri/crates/danywhere-core/src/workflow/factory-windows.json";
 import type { WorkflowEdit } from "../workflowEdits";
-import { editedBy, editingOf, viewOf, type Pretended } from "./pretendCore";
+import {
+  editedBy,
+  editingOf,
+  NOTHING_YET,
+  viewOf,
+  type Pretended,
+} from "./pretendCore";
 
 /** A workflow as the program stores it. */
 export interface Stored {
@@ -150,3 +156,35 @@ export const drawnOf = (workflow: Pretended, os: OSType): Promise<Drawn> => {
     NOWHERE,
   );
 };
+
+/** Two keys lead to one state, which each leaves as it goes up: it is drawn
+ * once for each, and its box on F7 stands at both. */
+export const TWO_STARTS: Pretended = (() => {
+  const box = (
+    from: number,
+    on: "press" | "release",
+    keys: string,
+    to: number,
+  ) =>
+    ({
+      op: "add_exit",
+      from: { circle: from },
+      on,
+      keys,
+      to: { circle: to },
+      steps: [],
+      like: null,
+    }) as const;
+  const result = editedBy(NOTHING_YET, {
+    op: "several",
+    edits: [
+      box(0, "press", "f5", 1),
+      box(0, "press", "f6", 1),
+      box(1, "release", "f5", 0),
+      box(1, "release", "f6", 0),
+      box(1, "press", "f7", 0),
+    ],
+  });
+  if (typeof result === "string") throw new Error(result);
+  return result;
+})();

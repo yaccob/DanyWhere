@@ -26,7 +26,7 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { placesOf } from "./entryPlaces";
-import { drawnOf, FACTORY } from "./testdata/factoryWorkflows";
+import { drawnOf, FACTORY, TWO_STARTS } from "./testdata/factoryWorkflows";
 import {
   editedBy,
   editingOf,
@@ -737,7 +737,7 @@ describe("a box is one entry", () => {
 });
 
 test("an entry that stands at several places in the picture says so in its field", async () => {
-  const drawn = await drawnOf(FACTORY.macos, "macos");
+  const drawn = await drawnOf(TWO_STARTS, "macos");
   const several = drawn.boxes.find(
     ({ k, on }) => on === "press" && placesOf(drawn, k).length > 1,
   )!;
@@ -745,7 +745,7 @@ test("an entry that stands at several places in the picture says so in its field
     ({ k, exits }) => exits.length > 0 && placesOf(drawn, k).length === 1,
   )!;
   const n = placesOf(drawn, several.k).length;
-  await show(FACTORY.macos);
+  await show(TWO_STARTS);
   const open = (k: number) =>
     point(picture().querySelector(`svg [data-box="${k}"] rect`)!);
   await open(once.k);

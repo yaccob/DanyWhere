@@ -228,7 +228,7 @@ fn the_user_s_keys_unfold_into_states_the_drawing_can_number() {
 // run with them, and a modifier goes up alone only as an event of its own,
 // which the run is asked about like any other.
 
-use std::collections::{BTreeSet, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::super::diagram::WorkflowStep;
 use super::super::evaluator::{Down, Evaluator, Happening, Place};

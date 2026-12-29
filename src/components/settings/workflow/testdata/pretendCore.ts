@@ -439,13 +439,13 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     left_out: [],
     cancel_keys: "escape",
     keys_unheard: null,
-    without_end: drawn.flatMap(({ circle }, state) =>
+    without_end: states.flatMap(({ circle }, state) =>
       phaseOfCircle(editing, circle) === "idle" ||
       endsFrom(editing.exits, circle)
         ? []
         : [{ state, commands: [] }],
     ),
-    no_way_to_rest: withoutRest(drawn, transitions),
+    no_way_to_rest: withoutRest(states, transitions),
   } as unknown as WorkflowView;
 };
 
