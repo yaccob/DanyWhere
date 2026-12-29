@@ -629,8 +629,32 @@ describe("nothing goes unsaid, and what one chose stays", () => {
     );
     await press(within(asks).getByRole("button", { name: "Change" }));
     await settle();
+    // Where it leads is all that changes.
     expect(edits()).toBe(1);
+    expect(callsOf("editWorkflow").slice(-1)[0][1] as unknown).toEqual({
+      op: "set_target",
+      exit: PLAN.exits[1].id,
+      to: { circle: 0 },
+    });
     await undo();
+    expect(ways()).toEqual(PLAN_WAYS);
+  });
+
+  test("a state the key can't lead to is never swapped for another: the program is asked, and says why", async () => {
+    await show(PLAN);
+    // A recording runs once the space bar is up, and none does at rest.
+    await openBox("release Space");
+    await press(button("Choose in the Picture"));
+    await openState("0");
+    expect(callsOf("editWorkflow").slice(-1)[0][1] as unknown).toEqual({
+      op: "set_target",
+      exit: PLAN.exits[5].id,
+      to: { circle: 0 },
+    });
+    expect(screen.queryByTestId("action-leads") === null).toBe(true);
+    expect(
+      (await screen.findByTestId("workflow-message")).textContent,
+    ).toStartWith("Not saved: ");
     expect(ways()).toEqual(PLAN_WAYS);
   });
 
@@ -692,4 +716,34 @@ test("a release several presses lead to says whose it is too", async () => {
   await openBox("release F8");
   expect(event()).toBe("let go");
   expect(screen.getAllByTestId("box-steps").length).toBe(1);
+});
+
+// Seen in the app (2026-12-29): the new state was drawn as the empty one there
+// already, so its form went to that one, where the key isn't down.
+test("a new state beside one no key leads out of either is a state of its own, and its key is let go of there", async () => {
+  await show(
+    made([
+      [0, "press", "space", 1],
+      [1, "release", "space", 2],
+    ]),
+  );
+  await openState("0");
+  await press(button("Choose Key"));
+  await pressKeys("F9");
+  await pick(list("Event"), "press down");
+  await pick(list(LEADS), "a new state");
+  await press(button("Add"));
+  await settle();
+  expect(ways()).toEqual([
+    "0 press space 1",
+    "0 press f9 3",
+    "1 release space 2",
+  ]);
+  // Its release is the next thing to add, at that state.
+  expect(title()).toBe("Add a key in state 3");
+  expect(event()).toBe("let go");
+  await pick(list(LEADS), "rest (0)");
+  await press(button("Add"));
+  await settle();
+  expect(ways().slice(-1)).toEqual(["3 release f9 0"]);
 });

@@ -41,6 +41,7 @@ import {
   followsOn,
   goesWith,
   impossible,
+  leadingTo,
   NEW,
   NOTHING_CHOSEN,
   targetsOf,
@@ -326,8 +327,13 @@ export const WhereItLeads: React.FC<{
   const takesAway = asks === "without";
   const from = changed.exits.map((exit) => exit.from);
   const now = filled(editing, from, form, { changed });
-  const why = impossible(editing, from, form, { changed });
-  const edit = changingOf(editing, from, form, changed);
+  const onlyLeads = asks === "new";
+  // The state chosen is the one it leads to then, or the program says why not.
+  const to = onlyLeads ? form.to : now.to;
+  const why = onlyLeads ? null : impossible(editing, from, form, { changed });
+  const edit = onlyLeads
+    ? leadingTo(editing, form, changed)
+    : changingOf(editing, from, form, changed);
   const code = useRefusal(scope, edit);
   const went = edit && goesWith(editing, edit);
   const inWords = (what: { circles: number[]; exits: string[] } | null) =>
@@ -355,7 +361,7 @@ export const WhereItLeads: React.FC<{
     (circle) => surelyDownAt(editing, [circle]).length === 0,
   );
   const begins =
-    now.to === NEW && now.phase !== "idle" && now.down.length === 0
+    to === NEW && now.phase !== "idle" && now.down.length === 0
       ? beginsElsewhere(editing, changed.exits[0], Number(now.back.to))
       : null;
   // Escape ends the question alone. While a field in it records a key it is
@@ -381,7 +387,7 @@ export const WhereItLeads: React.FC<{
       data-testid="action-leads"
       className="mt-2 space-y-2 border-s-2 border-logo-primary ps-3"
     >
-      {asks !== "new" && (
+      {!onlyLeads && (
         <p role="status">
           {t(
             `${B}.${
@@ -404,7 +410,7 @@ export const WhereItLeads: React.FC<{
           )}
         </p>
       )}
-      {asks !== "new" && (
+      {!onlyLeads && (
         <LeadsTo
           label={t("settings.workflow.form.thenTo")}
           ariaLabel={t("settings.workflow.form.thenTo")}
@@ -413,11 +419,11 @@ export const WhereItLeads: React.FC<{
               ? { value, label: t("settings.workflow.edit.newCircle") }
               : stateOption(Number(value), drawn, t),
           )}
-          selected={now.to}
+          selected={to}
           onSelect={(value) => put({ to: value })}
         />
       )}
-      {now.to === NEW && (
+      {to === NEW && (
         <NewStateForm
           {...{ now, form, put, editing, drawn, os, prompts }}
           onCapturing={capturing}
@@ -432,7 +438,7 @@ export const WhereItLeads: React.FC<{
           })}
         </p>
       )}
-      {now.to !== NEW && now.on === "tap" && !takesAway && !why && (
+      {to !== NEW && now.on === "tap" && !takesAway && !why && (
         <p className="text-ink-2">
           {t("settings.workflow.possible.tapped", {
             keys: formatKeyCombination(now.keys, os, t),
@@ -448,7 +454,7 @@ export const WhereItLeads: React.FC<{
       {why?.kind === "needsHeld" && (
         <HeldInstead
           {...{ editing, drawn, os }}
-          circle={Number(now.to)}
+          circle={Number(to)}
           down={now.down}
           onInstead={(free) => put({ to: String(free) })}
         />
@@ -486,13 +492,13 @@ export const WhereItLeads: React.FC<{
           size="sm"
           disabled={!edit || why !== null || code !== null}
           onClick={() =>
-            edit && void onAdd(edit, now.to === NEW && now.down.length > 0)
+            edit && void onAdd(edit, to === NEW && now.down.length > 0)
           }
         >
           {t(
             takesAway
               ? `${B}.removeConfirm`
-              : `settings.workflow.edit.${asks === "new" && now.to !== NEW ? "change" : "addConfirm"}`,
+              : `settings.workflow.edit.${onlyLeads && to !== NEW ? "change" : "addConfirm"}`,
           )}
         </Button>
         <Button variant="secondary" size="sm" onClick={onCancel}>
