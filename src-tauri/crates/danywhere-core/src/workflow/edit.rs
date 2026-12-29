@@ -16,9 +16,7 @@
 //!   and its rule for the pieces ([`Edit::SetPieces`]);
 //! - its target ([`Edit::SetTarget`]);
 //! - an exit added ([`Edit::AddExit`]), also into a new circle
-//!   ([`Target::New`]), which is stored only together with a way back to
-//!   rest ([`Edit::Several`]; alone it is a dead end, refused but
-//!   where a key is down in it, which is let go of next), and one
+//!   ([`Target::New`]), which may have no way back to rest yet, and one
 //!   removed ([`Edit::RemoveExit`]), never refused, in any order, the last
 //!   way out of a circle too ([`taken_away`]): a circle that loses its last
 //!   way in goes with every exit that only it reached, and so does what can
@@ -318,7 +316,6 @@ fn applied(
     }
     let mut pruned_exits = prune(&mut changed);
     let over = taken_away::never_again(workflow, &mut changed, edit, &context.checks);
-    let along = !over.is_empty();
     pruned_exits.extend(over);
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
@@ -330,7 +327,7 @@ fn applied(
     if let Some(impossible) = super::impossible::brought(workflow, &changed, edit) {
         return Err(Refused::new(impossible));
     }
-    taken_away::refused_by_the_checks(workflow, &changed, edit, along, &context.checks)?;
+    taken_away::refused_by_the_checks(workflow, &changed, &context.checks)?;
     if let Err(unnamed) = nameable(&changed, context.lists) {
         if nameable(workflow, context.lists).is_ok() {
             return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
