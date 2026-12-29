@@ -755,5 +755,44 @@ pub fn unreached(
     }
 }
 
+/// A run behind the drawing, for the tests: the state that shows it, how many
+/// keys are down in it, and its own ways.
+#[cfg(test)]
+pub(super) struct RunBehind {
+    pub state: u32,
+    pub down: usize,
+    pub ways: Vec<WayBehind>,
+}
+
+/// A way out of a [`RunBehind`]: the exit it takes, none for a key that goes up
+/// without one, and the run it leads to, none for rest.
+#[cfg(test)]
+pub(super) struct WayBehind {
+    pub on: WorkflowMoves,
+    pub exit: Option<String>,
+    pub to: Option<usize>,
+}
+
+/// The runs the drawing of `workflow` is made of, rest first.
+#[cfg(test)]
+pub(super) fn runs_behind(workflow: &Workflow) -> Vec<RunBehind> {
+    let all = runs_of(workflow, None);
+    let states = drawn_from(&all).1;
+    let runs = all.runs.iter().zip(all.ways).zip(states);
+    runs.map(|((run, ways), state)| RunBehind {
+        state: state.expect("a state for each run"),
+        down: run.down.len(),
+        ways: ways
+            .into_iter()
+            .map(|(label, to)| WayBehind {
+                on: label.on,
+                exit: label.exit,
+                to,
+            })
+            .collect(),
+    })
+    .collect()
+}
+
 #[cfg(test)]
 mod tests;
