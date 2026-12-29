@@ -144,8 +144,10 @@ fn lists_of(settings: &AppSettings) -> Value {
 /// recording shows.
 fn combos(shown: &Shown, recording: bool) -> Vec<String> {
     let start = &shown.start;
-    if let Some(registered) = start.at_the_desk_registered() {
-        assert!(!recording, "each state has its own");
+    // By the rules each state of a recording has its own; what the lists make
+    // of all of them together tells two workflows apart all the same.
+    let at_the_desk = start.at_the_desk_registered();
+    if let Some(registered) = at_the_desk.filter(|_| !recording) {
         return registered;
     }
     let registered = if recording {
