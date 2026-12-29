@@ -577,14 +577,23 @@ impl Arrivals {
     }
 
     /// Every box that doesn't run, once for each place of the picture: that
-    /// shows every way drawn, those that don't run too.
+    /// shows every way drawn, those that don't run too, and a state as one with
+    /// a key down and up whose release it has no box for. A box that runs with
+    /// one of them runs there; what the other lacks says the way into it.
     fn not_running(&self, boxes: &Boxes, good: &[bool]) -> Vec<NotRunning> {
         let drawn = self.reached(|_, _| true);
         let mut happens: HashSet<usize> = HashSet::new();
-        for &at in &drawn {
-            happens.extend(self.ways[at].exits.iter().map(|(exit, _)| *exit));
-        }
+        // Those said already, and those that run there.
         let mut known: HashSet<(usize, u32, Vec<String>)> = HashSet::new();
+        for &at in &drawn {
+            let place = (self.all[at].state, boxes.drawn_down(&self.all[at]));
+            for (exit, leads) in &self.ways[at].exits {
+                happens.insert(*exit);
+                if runs(leads, good) {
+                    known.insert((*exit, place.0, place.1.clone()));
+                }
+            }
+        }
         let mut found = Vec::new();
         for &at in &drawn {
             let state = self.all[at].state;
@@ -602,7 +611,7 @@ impl Arrivals {
             for (exit, leads) in &self.ways[at].exits {
                 match leads {
                     Leads::Lacks(lacks) => say(*exit, vec![lacks.clone()]),
-                    Leads::To(to) if !good[*to] => say(*exit, self.lacking(*to, good)),
+                    Leads::To(to) if !good[*to] => say(*exit, self.lacking(boxes, (at, *exit), *to, good)),
                     _ => {}
                 }
             }
@@ -615,35 +624,51 @@ impl Arrivals {
         found
     }
 
-    /// What the arrival `at`, which isn't good, lacks: what the nearest ones
-    /// from there on do.
-    fn lacking(&self, at: usize, good: &[bool]) -> Vec<Lacks> {
-        let nothing_ends = |at: usize| {
+    /// What the arrival `at`, which isn't good and which `by`, an exit out of
+    /// another, leads to, lacks: what the nearest ones from there on do.
+    fn lacking(&self, boxes: &Boxes, by: (usize, usize), at: usize, good: &[bool]) -> Vec<Lacks> {
+        // An arrival leaves out a key nothing waits for; which one is down
+        // where nothing leads on says the way there.
+        let down_after = |from: usize, held: &Held, exit: usize| {
+            let mut held = held.clone();
+            held.retain(|key, _| boxes.has_release(self.all[from].state, *key));
+            let moved = boxes.down.moved(&held, &boxes.exits[exit]);
+            moved.unwrap_or_default()
+        };
+        let nothing_ends = |at: usize, down: Option<&Held>| {
             let Arrival {
                 state, recording, ..
             } = self.all[at];
+            let down = down.into_iter().flat_map(|held| held.values());
+            let keys: Vec<String> = down.map(|pressed| pressed.name.clone()).collect();
             match recording {
-                Recording::None => Lacks::WayToRest { state },
+                Recording::None if keys.is_empty() => Lacks::WayToRest { state },
+                Recording::None => Lacks::Release { keys, state },
                 _ => Lacks::EndOfRecording { state },
             }
         };
         let mut known = HashSet::from([at]);
-        let mut level = VecDeque::from([at]);
+        let first = down_after(by.0, &self.all[by.0].held, by.1);
+        let mut level = VecDeque::from([(at, first)]);
         while !level.is_empty() {
             let mut found: Vec<Lacks> = Vec::new();
             let mut next = VecDeque::new();
-            for from in level {
+            for (from, held) in level {
                 let ways = &self.ways[from];
                 let leads_on = |(_, leads): &&(usize, Leads)| *leads != Leads::To(from);
                 let exits: Vec<_> = ways.exits.iter().filter(leads_on).collect();
                 if exits.is_empty() {
-                    found.push(nothing_ends(from));
+                    // One that leads back into its state goes on for ever.
+                    let down = ways.exits.is_empty().then_some(&held);
+                    found.push(nothing_ends(from, down));
                 }
                 let one_runs = exits.iter().any(|(_, leads)| runs(leads, good));
-                for (_, leads) in exits {
+                for (exit, leads) in exits {
                     match leads {
                         Leads::Lacks(lacks) if !one_runs => found.push(lacks.clone()),
-                        Leads::To(to) if known.insert(*to) && !good[*to] => next.push_back(*to),
+                        Leads::To(to) if known.insert(*to) && !good[*to] => {
+                            next.push_back((*to, down_after(from, &held, *exit)));
+                        }
                         _ => {}
                     }
                 }
@@ -668,7 +693,7 @@ impl Arrivals {
             }
             level = next;
         }
-        vec![nothing_ends(at)]
+        vec![nothing_ends(at, None)]
     }
 }
 
