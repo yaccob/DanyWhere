@@ -1368,15 +1368,7 @@ fn the_page_refuses_what_the_app_can_t_carry_out() {
             like: like.map(|exit| exit.id.clone()),
         };
         let cases = [
-            ("end-steps-differ", end(&post_processed, Some(finish))),
             ("breaks:recording-left-running", end(&[], None)),
-            (
-                "breaks:no-way-to-rest",
-                together(vec![
-                    adds(HOME, On::Press, SWITCH, Target::New(1), None),
-                    adds(Target::New(1), On::Release, SWITCH, Target::New(2), None),
-                ]),
-            ),
             (
                 "breaks:key-twice",
                 adds(HOME, On::Press, FIRST, drawn.text(), Some(drawn.begin())),
@@ -1385,6 +1377,15 @@ fn the_page_refuses_what_the_app_can_t_carry_out() {
         for (code, edit) in cases {
             let refused = changed(&first, &edit, on.0).expect_err(code);
             assert!(refused.code.starts_with(code), "{code}: {refused}");
+        }
+        // An end that does something else than the one it was drawn like, and
+        // a state without a way out of it, go in.
+        let without_a_way = together(vec![
+            adds(HOME, On::Press, SWITCH, Target::New(1), None),
+            adds(Target::New(1), On::Release, SWITCH, Target::New(2), None),
+        ]);
+        for edit in [end(&post_processed, Some(finish)), without_a_way] {
+            changed(&first, &edit, on.0).expect("it goes in");
         }
     }
 }
@@ -1476,6 +1477,41 @@ fn a_recording_cancelled_leaves_every_key_as_at_rest() {
         }
     });
     none_wrong("a recording cancelled", looks.steps, &looks.wrong);
+}
+
+/// A recording begun by two boxes added alone, into a state nothing leads out
+/// of: it runs on, and Escape ends it.
+#[test]
+fn escape_ends_a_recording_in_a_state_without_an_end() {
+    for on in machines() {
+        let what = machine_name(on);
+        let first = first_keys(on, false);
+        let steps = Drawn::of(&first, on.0).begin().steps.clone();
+        let adds = |from: Target, event: On, to: Target, steps: &[Step]| Edit::AddExit {
+            from,
+            on: event,
+            keys: Some(SWITCH.to_string()),
+            ms: None,
+            to,
+            steps: steps.to_vec(),
+            like: None,
+        };
+        let edit = together(vec![
+            adds(HOME, On::Press, Target::New(1), &steps),
+            adds(Target::New(1), On::Release, Target::New(2), &[]),
+        ]);
+        let (settings, _) = changed(&first, &edit, on.0).expect("it goes in");
+        let mut keyboard = Keyboard::new(&settings, on.0, on.1);
+        keyboard.press(SWITCH);
+        keyboard.release(SWITCH);
+        assert!(keyboard.phase().0, "{what}: it records");
+        keyboard.cancel();
+        assert_eq!(keyboard.phase(), (false, false), "{what}");
+        keyboard.did.clear();
+        keyboard.press(FIRST);
+        keyboard.release(FIRST);
+        assert_eq!(keyboard.did, [STARTS], "{what}");
+    }
 }
 
 /// A hold key pressed while another one's hold time still runs: the first

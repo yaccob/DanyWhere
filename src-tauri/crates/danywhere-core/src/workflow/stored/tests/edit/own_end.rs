@@ -243,3 +243,41 @@ fn an_end_of_its_own_that_can_t_be_carried_out_is_refused() {
         assert!(refused.starts_with(code), "{ending:?}: {refused}");
     }
 }
+
+/// "Insert" in the overlay ends no box; what happens to its text is what the
+/// box of the end shortcut says, also once a change gave every such box an end
+/// of its own.
+#[test]
+fn insert_does_as_the_box_that_got_an_end_of_its_own() {
+    let memory = fresh();
+    let insert = || {
+        let settings = crate::settings::load(&memory);
+        let snapshot = ended(&settings, Some(FOLLOWS), &EndChoice::InsertOnly);
+        actions(snapshot.carried.as_ref().expect("its steps"))
+    };
+    make(&memory, &json!({ "op": "set_hold_ms", "ms": 700 })).unwrap();
+    let before = insert();
+    assert!(before.contains(&"post_process".to_string()), "{before:?}");
+    let settings = crate::settings::load(&memory);
+    let first = layer(&settings, DEFAULT_PROFILE_ID).end_keys[0].id.clone();
+    let first = Origin::Ends(EndChoice::Key(first));
+    let boxes = |settings: &AppSettings| -> Vec<Exit> {
+        let (made, _) = what_runs(settings, DEFAULT_PROFILE_ID);
+        let exits = made.workflow.exits.iter();
+        exits
+            .filter(|exit| exit.on != On::Command && made.origins.get(&exit.id) == Some(&first))
+            .cloned()
+            .collect()
+    };
+    let changed = boxes(&settings);
+    assert!(!changed.is_empty());
+    for exit in changed {
+        let mut steps = serde_json::to_value(&exit.steps).unwrap();
+        let text = json!({ "do": "type_text", "text": "!" });
+        steps.as_array_mut().unwrap().push(text);
+        let change = json!({ "op": "set_steps_of_end", "exit": exit.id, "steps": steps });
+        make(&memory, &change).unwrap();
+    }
+    assert!(boxes(&crate::settings::load(&memory)).is_empty());
+    assert_eq!(insert(), before);
+}
