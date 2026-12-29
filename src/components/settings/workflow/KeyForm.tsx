@@ -159,7 +159,7 @@ export const ActionsPart: React.FC<{
       data-half={half ?? undefined}
       className={
         half
-          ? `-mx-2 rounded px-2 py-1 ${marked ? "bg-logo-primary/15" : ""}`
+          ? `-mx-2 rounded px-2 py-1 ${marked ? "bg-[var(--form-under)] [--form-under:color-mix(in_srgb,var(--color-logo-primary)_15%,var(--color-background))]" : ""}`
           : undefined
       }
     >

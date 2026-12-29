@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -6,6 +6,7 @@ import { Button } from "../../ui/Button";
 import { phaseOfCircle } from "./circleFacts";
 import { circleName, stateOption } from "./circleNames";
 import type { Chosen } from "./followPicture";
+import { FormFoot } from "./FormFoot";
 import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
 import { KeyForm } from "./KeyForm";
@@ -141,11 +142,6 @@ export const StateExitField: React.FC<
     why === null && code !== null
       ? refusalSentence(code, t, scope.kind === "defaults", os)
       : null;
-  const reasons = useRef<HTMLDivElement>(null);
-  const reason = why ? JSON.stringify(why) : refused;
-  useEffect(() => {
-    if (reason !== null) bringAbove(reasons.current);
-  }, [reason]);
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
   const choosesKey = on === "tap" || on === "press";
@@ -214,16 +210,10 @@ export const StateExitField: React.FC<
     </>
   );
   const foot = (
-    <>
-      {/* In sight however long the form is and wherever one scrolled it, and
-          with the buttons why one of them can't be pressed. A low window has
-          no room for both beside the form: there the buttons stay, and the
-          reason is brought above them as it comes. */}
-      <div
-        data-form-foot=""
-        className="sticky bottom-0 z-10 -mb-2 space-y-1 bg-background pt-1 pb-2 low:contents"
-      >
-        <div ref={reasons} className="space-y-1">
+    <FormFoot
+      reason={why ? JSON.stringify(why) : refused}
+      says={
+        <>
           {!keys && (
             <p className="text-ink-2">{t("settings.workflow.edit.noKeyYet")}</p>
           )}
@@ -247,31 +237,27 @@ export const StateExitField: React.FC<
               {refused}
             </p>
           )}
-        </div>
-        <div
-          data-form-foot=""
-          className="flex flex-wrap gap-2 low:sticky low:bottom-0 low:z-10 low:-mb-2 low:bg-background low:pt-1 low:pb-2"
-        >
-          <Button
-            size="sm"
-            disabled={!edit || why !== null || refused !== null}
-            onClick={() => void add()}
-          >
-            {t("settings.workflow.edit.addConfirm")}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              over();
-              onCancel();
-            }}
-          >
-            {t("settings.workflow.edit.cancel")}
-          </Button>
-        </div>
-      </div>
-    </>
+        </>
+      }
+    >
+      <Button
+        size="sm"
+        disabled={!edit || why !== null || refused !== null}
+        onClick={() => void add()}
+      >
+        {t("settings.workflow.edit.addConfirm")}
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => {
+          over();
+          onCancel();
+        }}
+      >
+        {t("settings.workflow.edit.cancel")}
+      </Button>
+    </FormFoot>
   );
   return (
     <KeyForm
@@ -327,18 +313,6 @@ export const StateExitField: React.FC<
       foot={foot}
     />
   );
-};
-
-/** Scrolls the field so far that `reasons` stand above the buttons, from
- * their first line on where they are higher than that. */
-const bringAbove = (reasons: HTMLElement | null) => {
-  const body = reasons?.closest("[data-field-body]");
-  const buttons = reasons?.nextElementSibling;
-  if (!reasons || !body || !buttons) return;
-  const at = reasons.getBoundingClientRect();
-  const low = at.bottom - buttons.getBoundingClientRect().top;
-  const high = at.top - body.getBoundingClientRect().top;
-  if (low > 0 || high < 0) body.scrollTop += Math.min(Math.max(low, 0), high);
 };
 
 /** The refusals of a way on which a key stays down for good. */
