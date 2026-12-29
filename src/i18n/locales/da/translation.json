@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Arbejdsgang",
-      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Ændringer gemmes med det samme, en ny tast først med “Tilføj”.",
+      "description": "Hvad dine taster gør, i ét diagram: hver cirkel er en tilstand, hver boks en tast, der flytter videre, og det der følger. Ændringer gemmes med det samme, en ny tast og en ny tilstand først med »Tilføj«.",
       "none": "Denne profil findes ikke mere.",
       "follows": "Denne profil følger grundindstillingernes arbejdsgang; diagrammet viser deres.",
       "ownWorkflow": "Denne profil har sin egen arbejdsgang; diagrammet viser den.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "Efterbehandling sker én gang, lige efter at teksten er genkendt.",
         "postProcessNever": "Denne profil efterbehandler aldrig. Slå først efterbehandling til for den.",
         "postProcessNeverInDefaults": "Efterbehandling er slået fra i grundindstillingerne. Slå den først til.",
-        "deliveryNotCarriedOut": "Med disse handlinger kan teksten ikke nå frem: en tast kræver indsat tekst, og teksten går kun ét sted hen.",
+        "deliveryNotCarriedOut": "Ikke gemt: En af tasterne kan ikke trykkes efter teksten. »{{typeText}}« skriver et bogstav.",
         "endStepsDiffer": "Denne afslutning går også ud fra andre tilstande, og optagelsens afslutning udfører de samme handlinger for dem alle. Ændr dem ens."
       },
       "keyOfWorkflow": "En tast i arbejdsgangen bruger allerede denne genvej",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Virker kun efter slutningen af en optagelse."
         },
         "text": "Tekst",
-        "keyOf": "Tast: {{key}}",
-        "changeStepKey": "Skift tasten",
         "prompt": "Prompt",
         "promptMissing": "Prompt mangler",
         "sharedEnd": "Det er også afslutningen for {{ways}}: de samme handlinger, den samme prompt. Det, du ændrer i dem, gælder også dér.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Derefter afslutter ingen tast optagelsen i {{circle}}. Diagrammet advarer om det dér.",
         "endsElsewhere": "Derefter er du i {{circle}}, ikke i {{start}}. I {{circle}} starter {{keys}} ingen optagelse.",
         "leadsNow": "Gemt. Tasten fører nu til {{circle}}.",
-        "leadsNowTo": "Den fører nu til {{circle}}."
+        "leadsNowTo": "Den fører nu til {{circle}}.",
+        "keyProposed": "{{key}} er kun et forslag.",
+        "keyOnlyThese": "Kun disse taster kan trykkes her. »{{typeText}}« skriver et bogstav."
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3612,7 +3612,8 @@
           "tap": "Tryk på tasten, og slip den med det samme.",
           "press": "Kun selve trykket, når der skal ske noget forskelligt, når du holder tasten, og når du slipper den.",
           "time": "Tasten bliver nede, til holdetiden er gået; så sker det, du vælger her.",
-          "release": "Tasten går op igen."
+          "release": "Tasten går op igen.",
+          "hold": "Et tryk starter optagelsen, og når du slipper, slutter den."
         },
         "whichKey": "Tast",
         "openBox": "Åbn den boks",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "Ikke gemt: {{keys}} er allerede nede i den tilstand og kan ikke trykkes ned igen dér. Den skal slippes først.",
           "keyAlreadyHeld": "Ikke gemt: Holdetiden for {{keys}} er allerede gået i den tilstand. Dér kan den kun slippes.",
           "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes."
-        }
+        },
+        "onTo": "Derefter videre til"
       },
       "addHere": {
         "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en tast der og hvad den gør."
@@ -3669,7 +3671,7 @@
         "removeBox": "Fjern boks",
         "removeEffect": "Fjern handlinger ved slip",
         "removalEndless": "Efter »{{remove}}« afslutter ingen tast optagelsen i {{circle}}.",
-        "changesAlso": "{{keys}} ændres også her: {{circles}}.",
+        "changesAlso": "»{{change}}«: {{keys}} ændres også her: {{circles}}.",
         "boxStays": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget.",
         "boxStaysRunning": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget, og optagelsen fortsætter.",
         "doAtRelease": "Gør noget, når tasten slippes …",
@@ -3683,10 +3685,16 @@
           "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
           "holdFromUp": "Tasten er ikke trykket ned her endnu. Vil du optage, mens du holder den, så vælg “{{tap}}”, start optagelsen under “{{press}}”, og afslut den under “{{release}}”.",
           "holdOver": "Holdetiden er allerede gået her.",
-          "notTapped": "At trykke kort er at trykke tasten ned og slippe den med det samme. Her kan der ske noget andet imellem, eller det at slippe har ingen boks endnu."
+          "notTapped": "At trykke kort er at trykke tasten ned og slippe den med det samme. Her kan der ske noget andet imellem, eller det at slippe har ingen boks endnu.",
+          "holdRecording": "Her kører allerede en optagelse, så at holde tasten nede starter ingen.",
+          "isHeld": "Her starter trykket optagelsen, og slippet afslutter den. Det er at holde nede."
         },
         "recordsThere": "Der kører en optagelse i {{circle}}, men ikke efter disse handlinger. Derfor fører tasten ikke dertil.",
-        "recordsNoneThere": "Der optages intet i {{circle}}, men det gør der efter disse handlinger. Derfor fører tasten ikke dertil."
+        "recordsNoneThere": "Der optages intet i {{circle}}, men det gør der efter disse handlinger. Derfor fører tasten ikke dertil.",
+        "downAlready": "{{keys}} er allerede nede her, så hændelsen er nu »{{event}}«.",
+        "partOf": "Hører til {{box}}.",
+        "savedBefore": "Gemt: {{box}}. Vælg nu, hvad der kommer bagefter.",
+        "goesWithRemoval": "»{{remove}}« fjerner også: {{what}}."
       }
     }
   },

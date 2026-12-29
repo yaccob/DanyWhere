@@ -137,7 +137,7 @@ for (const [from, key, gone] of [
     const field = within(screen.getByTestId("workflow-field"));
     const said = field
       .getByTestId("removal-goes-along")
-      .textContent!.replace(/^This will go with it: (.*)\.$/, "$1");
+      .textContent!.replace(/^“Remove Key” also removes: (.*)\.$/, "$1");
     await press(field.getByRole("button", { name: "Remove Key" }));
     await settle();
     const told = screen.getByTestId("workflow-message").textContent!;

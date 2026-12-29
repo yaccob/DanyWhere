@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flujo de trabajo",
-      "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Los cambios se guardan al instante; una tecla nueva, solo con «Añadir».",
+      "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Los cambios se guardan al instante; una tecla nueva y un estado nuevo, solo con «Añadir».",
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
       "ownWorkflow": "Este perfil tiene un flujo de trabajo propio; el diagrama lo muestra.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "El posprocesamiento ocurre una vez, justo después de reconocer el texto.",
         "postProcessNever": "Este perfil nunca posprocesa. Activa primero el posprocesamiento para él.",
         "postProcessNeverInDefaults": "El posprocesamiento está desactivado en la configuración básica. Actívalo primero.",
-        "deliveryNotCarriedOut": "Con estas acciones el texto no puede llegar: una tecla necesita el texto insertado, y el texto va a un solo lugar.",
+        "deliveryNotCarriedOut": "No guardado: una de las teclas no se puede pulsar después del texto. «{{typeText}}» escribe una letra.",
         "endStepsDiffer": "Este final también sale de otros estados, y el final de la grabación hace las mismas acciones para todos. Cámbialas igual."
       },
       "keyOfWorkflow": "Una tecla del flujo de trabajo ya usa este atajo",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Solo funciona después del final de una grabación."
         },
         "text": "Texto",
-        "keyOf": "Tecla: {{key}}",
-        "changeStepKey": "Cambiar la tecla",
         "prompt": "Prompt",
         "promptMissing": "Falta el prompt",
         "sharedEnd": "Este también es el final para {{ways}}: las mismas acciones, el mismo prompt. Lo que cambies en ellas vale también allí.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Después ninguna tecla termina la grabación en {{circle}}. El diagrama avisa de ello allí.",
         "endsElsewhere": "Después estás en {{circle}}, no en {{start}}. En {{circle}}, {{keys}} no inicia ninguna grabación.",
         "leadsNow": "Guardado. La tecla lleva ahora a {{circle}}.",
-        "leadsNowTo": "Ahora lleva a {{circle}}."
+        "leadsNowTo": "Ahora lleva a {{circle}}.",
+        "keyProposed": "{{key}} es solo una sugerencia.",
+        "keyOnlyThese": "Aquí solo se pueden pulsar estas teclas. «{{typeText}}» escribe una letra."
       },
       "templates": {
         "heading": "Empezar con una plantilla",
@@ -3612,7 +3612,8 @@
           "tap": "Pulsar la tecla y soltarla enseguida.",
           "press": "Solo el momento de pulsar, cuando mantener la tecla pulsada y soltarla deben hacer cosas distintas.",
           "time": "La tecla sigue pulsada hasta que acaba el tiempo de pulsación; entonces ocurre lo que elijas aquí.",
-          "release": "La tecla vuelve a subir."
+          "release": "La tecla vuelve a subir.",
+          "hold": "Pulsar inicia la grabación, soltar la termina."
         },
         "whichKey": "Tecla",
         "openBox": "Abrir ese recuadro",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "No guardado: {{keys}} ya está pulsada en ese estado y ahí no se puede volver a pulsar. Primero hay que soltarla.",
           "keyAlreadyHeld": "No guardado: el tiempo de pulsación de {{keys}} ya se ha cumplido en ese estado. Ahí solo se puede soltar.",
           "restWithKeyDown": "No guardado: el reposo no empieza hasta que se suelta {{keys}}. Lleva primero la salida a un estado en el que se suelte."
-        }
+        },
+        "onTo": "Después sigue a"
       },
       "addHere": {
         "hint": "Apunta a un estado y aparece un «+»: añade ahí una tecla y lo que hace."
@@ -3669,7 +3671,7 @@
         "removeBox": "Quitar recuadro",
         "removeEffect": "Quitar las acciones al soltar",
         "removalEndless": "Después de «{{remove}}», ninguna tecla termina la grabación en {{circle}}.",
-        "changesAlso": "{{keys}} cambia también aquí: {{circles}}.",
+        "changesAlso": "«{{change}}»: {{keys}} cambia también aquí: {{circles}}.",
         "boxStays": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada.",
         "boxStaysRunning": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada y la grabación continúa.",
         "doAtRelease": "Hacer algo al soltar…",
@@ -3683,10 +3685,16 @@
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",
           "holdFromUp": "La tecla todavía no está pulsada aquí. Para grabar mientras la mantienes pulsada, elige «{{tap}}», inicia la grabación en «{{press}}» y termínala en «{{release}}».",
           "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
-          "notTapped": "Tocar es pulsar la tecla y soltarla enseguida. Aquí puede ocurrir algo más en medio, o soltar aún no tiene recuadro."
+          "notTapped": "Tocar es pulsar la tecla y soltarla enseguida. Aquí puede ocurrir algo más en medio, o soltar aún no tiene recuadro.",
+          "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
+          "isHeld": "Aquí pulsar inicia la grabación y soltar la termina. Eso es mantener pulsado."
         },
         "recordsThere": "En {{circle}} hay una grabación en curso, pero no después de estas acciones. Por eso la tecla no lleva allí.",
-        "recordsNoneThere": "En {{circle}} no se graba nada, pero después de estas acciones sí. Por eso la tecla no lleva allí."
+        "recordsNoneThere": "En {{circle}} no se graba nada, pero después de estas acciones sí. Por eso la tecla no lleva allí.",
+        "downAlready": "{{keys}} ya está pulsada aquí; por eso el evento es ahora «{{event}}».",
+        "partOf": "Pertenece a {{box}}.",
+        "savedBefore": "Guardado: {{box}}. Ahora di qué viene después.",
+        "goesWithRemoval": "«{{remove}}» también elimina: {{what}}."
       }
     }
   },

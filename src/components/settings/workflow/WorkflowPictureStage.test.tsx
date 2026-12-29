@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { sidebarIn, WINDOW_SIZES } from "@/lib/windowSize";
+import { useWorkflowPage } from "@/stores/workflowPageStore";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import { withSizes } from "@/test/layout";
 import type { Chosen } from "./followPicture";
@@ -77,6 +78,8 @@ const open = (
   first = 1,
   chosen: Chosen | null = null,
 ) => {
+  // Another window, which knows of no place in it.
+  useWorkflowPage.setState({ places: {} });
   const at = { ...size, stage: first, told: first };
   const wide = () => Math.round(at.width / at.stage);
   Object.defineProperties(window, {
@@ -123,6 +126,7 @@ const open = (
       rerender(page());
     });
   return {
+    page,
     unmount,
     layout,
     tell,
@@ -429,4 +433,23 @@ test("the sidebar's widths are those of Sidebar.tsx", async () => {
   ).text();
   expect(source).toContain("shrink-0 w-52 min-[900px]:w-60");
   expect(source).toContain('open ? "" : "narrow:hidden"');
+});
+
+describe("the page left for another one", () => {
+  test("the diagram is again where it was, at the size it had", async () => {
+    const { page, unmount } = open({ width: 1437, height: 900 }, drawn(2400));
+    await key("+");
+    await key("+");
+    await scroll(40, 300);
+    const seen = { scale: scale(), ...corner() };
+    unmount();
+    const back = render(page());
+    const again = { scale: scale(), ...corner() };
+    for (const part of ["scale", "x", "y"] as const)
+      expect(Math.abs(again[part] - seen[part])).toBeLessThan(2);
+    back.unmount();
+    // Another layer's begins as it always did.
+    render(page("b"));
+    expect(corner().y).toBe(0);
+  });
 });

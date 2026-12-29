@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useOsType } from "@/hooks/useOsType";
+import { keepPlace, useWorkflowPage } from "@/stores/workflowPageStore";
 import { formatWindowKeys } from "@/lib/utils/keyboard";
 import { sidebarIn } from "@/lib/windowSize";
 import type { Drawn, DrawnAt } from "@/lib/workflowDiagram/draw";
@@ -158,6 +159,8 @@ interface Props {
   changed?: ReadonlySet<number>;
   /** The circles the page warns of. */
   warned?: ReadonlySet<number>;
+  /** Why, by their ids. */
+  why?: ReadonlyMap<number, string>;
   /** The part of the picture the keyboard is at in the list below: its ways
    * stay while the rest recedes, unless the pointer is on another. */
   focused?: Meant | null;
@@ -285,6 +288,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   chosen = null,
   changed = NONE,
   warned = NONE,
+  why,
   focused = null,
   stand = null,
   found = 0,
@@ -343,6 +347,8 @@ export const WorkflowPicture: React.FC<Props> = ({
    * larger than its frame. Null once the person chose its size. */
   const fittedAt = useRef<number | null>(1);
   const stageNow = useRef(stage);
+  /** It began where the person was before another page. */
+  const cameBack = useRef(false);
   const settled = useRef<Settled | null>(null);
   /** The views the larger sizes of the window left, by its size then, until
    * the person changes something. */
@@ -559,11 +565,22 @@ export const WorkflowPicture: React.FC<Props> = ({
     if (keep(now.current.scale)) fitted.current = true;
   };
   /** A workflow's picture as it is first shown: fitted, in a larger window
-   * as large as one that was fitted before the window grew. */
+   * as large as one that was fitted before the window grew; where the person
+   * was at it before another page took its place, there again. */
   const start = () => {
     fit();
     fittedAt.current = 1;
     const larger = stageNow.current;
+    const seen = useWorkflowPage.getState().places[of];
+    cameBack.current = seen?.stage === larger;
+    if (seen && cameBack.current) {
+      if (!seen.fitted) {
+        fitted.current = false;
+        fittedAt.current = null;
+      }
+      around(seen.middle, seen.fitted ? now.current.scale : seen.scale);
+      return;
+    }
     if (larger <= 1) return;
     const scale = fitScale(larger);
     const high = (frame.current?.clientHeight ?? 0) * larger;
@@ -618,6 +635,22 @@ export const WorkflowPicture: React.FC<Props> = ({
     }
     around(point, scale);
   };
+  const leaving = useRef(() => {});
+  leaving.current = () => {
+    const lay = settled.current;
+    if (lay)
+      keepPlace(of, {
+        middle: middleOf(lay.frame),
+        scale: now.current.scale,
+        fitted: fitted.current,
+        stage: lay.stage,
+      });
+  };
+  // As of the drawing before the one that shows another layer's.
+  useLayoutEffect(() => {
+    const leave = leaving.current;
+    return () => leave();
+  }, [of]);
   const sizing = useRef({ start, refit, restage, keep, hold });
   sizing.current = { start, refit, restage, keep, hold };
 
@@ -1067,7 +1100,8 @@ export const WorkflowPicture: React.FC<Props> = ({
       if (told) sizing.current.restage(was);
       else if (outer !== outerWidth) {
         way.current.clear();
-        if (outerWidth === null && fitted.current) sizing.current.start();
+        if (outerWidth === null && (fitted.current || cameBack.current))
+          sizing.current.start();
         else if (fitted.current) sizing.current.refit();
       }
       outerWidth = outer;
@@ -1597,6 +1631,7 @@ export const WorkflowPicture: React.FC<Props> = ({
                 scale={scale}
                 takes={takes}
                 chosen={chosen}
+                why={why}
                 warned={warned}
                 stand={framed}
               />

@@ -103,8 +103,6 @@ export const ActionRows: React.FC<
     onOpened: (opened: number[]) => void;
     /** The one only just chosen, by its place. */
     chosen?: number | null;
-    captureId: (at: number, now: number) => string;
-    onCapturing: (capturing: boolean) => void;
     /** What stands below an action beside that. */
     below?: (step: Step, at: number, name: string) => React.ReactNode;
   }
@@ -121,8 +119,6 @@ export const ActionRows: React.FC<
   opened,
   onOpened,
   chosen = null,
-  captureId,
-  onCapturing,
   below,
   parameters,
   prompts,
@@ -273,14 +269,12 @@ export const ActionRows: React.FC<
               <StepDetails
                 step={step}
                 name={actionName(step.do)}
-                captureId={(now) => captureId(at, now)}
                 fixed={!goes}
                 parameters={parameters}
                 values={values}
                 earlier={earlier}
                 os={os}
                 onChange={(next) => onChange(at, next)}
-                onCapturing={onCapturing}
                 chosen={chosen === at}
               />
             )}

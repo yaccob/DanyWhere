@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "İş Akışı",
-      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Değişiklikler hemen kaydedilir, yeni bir tuş ise ancak “Ekle” ile.",
+      "description": "Tuşlarının ne yaptığı, tek bir şemada: her daire bir durum, her kutu ilerleten bir tuş ve ardından gelen. Değişiklikler hemen kaydedilir, yeni bir tuş ve yeni bir durum ise ancak “Ekle” ile.",
       "none": "Bu profil artık yok.",
       "follows": "Bu profil temel ayarların iş akışını izliyor; şema onunkini gösteriyor.",
       "ownWorkflow": "Bu profilin kendi iş akışı var; şema onu gösteriyor.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "Son işleme bir kez, metin tanındıktan hemen sonra yapılır.",
         "postProcessNever": "Bu profil hiçbir zaman son işleme yapmaz. Önce onun için son işlemeyi açın.",
         "postProcessNeverInDefaults": "Son işleme temel ayarlarda kapalı. Önce onu açın.",
-        "deliveryNotCarriedOut": "Bu eylemlerle metin ulaşamaz: bir tuş eklenmiş metin gerektirir ve metin yalnızca tek bir yere gider.",
+        "deliveryNotCarriedOut": "Kaydedilmedi: Tuşlardan birine metinden sonra basılamaz. Bir harfi “{{typeText}}” yazar.",
         "endStepsDiffer": "Bu bitiş başka durumlardan da çıkar ve kaydın sonu hepsi için aynı eylemleri uygular. Hepsini aynı şekilde değiştirin."
       },
       "keyOfWorkflow": "İş akışının bir tuşu bu kısayolu zaten kullanıyor",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Yalnızca bir kaydın bitiminden sonra olur."
         },
         "text": "Metin",
-        "keyOf": "Tuş: {{key}}",
-        "changeStepKey": "Tuşu değiştir",
         "prompt": "Prompt",
         "promptMissing": "Prompt eksik",
         "sharedEnd": "Bu, şunların da sonu: {{ways}}. Aynı eylemler, aynı prompt; bunlarda değiştirdiğiniz her şey orada da geçerli olur.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Bundan sonra {{circle}} içinde kaydı hiçbir tuş bitirmez. Şema orada bu konuda uyarır.",
         "endsElsewhere": "Ardından {{start}} içinde değil, {{circle}} içindesin. {{circle}} içinde {{keys}} kayıt başlatmaz.",
         "leadsNow": "Kaydedildi. Tuşun şimdi çıktığı yer: {{circle}}.",
-        "leadsNowTo": "Şimdi çıktığı yer: {{circle}}."
+        "leadsNowTo": "Şimdi çıktığı yer: {{circle}}.",
+        "keyProposed": "{{key}} yalnızca bir öneri.",
+        "keyOnlyThese": "Burada yalnızca bu tuşlara basılabilir. Bir harfi “{{typeText}}” yazar."
       },
       "templates": {
         "heading": "Bir şablonla başla",
@@ -3612,7 +3612,8 @@
           "tap": "Tuşa basıp hemen bırakmak.",
           "press": "Yalnızca basma anı; tuşu basılı tutmak ile bırakmak farklı şeyler yapacaksa.",
           "time": "Tuş, basılı tutma süresi bitene kadar basılı kalır; sonra burada seçtiğin olur.",
-          "release": "Tuş yeniden yukarı kalkar."
+          "release": "Tuş yeniden yukarı kalkar.",
+          "hold": "Basmak kaydı başlatır, bırakmak bitirir."
         },
         "whichKey": "Tuş",
         "openBox": "O Kutuyu Aç",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "Kaydedilmedi: {{keys}} o durumda zaten basılı; orada bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
           "keyAlreadyHeld": "Kaydedilmedi: {{keys}} için basılı tutma süresi o durumda çoktan doldu. Orada yalnızca bırakılabilir.",
           "restWithKeyDown": "Kaydedilmedi: bekleme ancak {{keys}} bırakılınca başlar. Çıkışı önce tuşun bırakıldığı bir duruma götür."
-        }
+        },
+        "onTo": "Sonra devam edilen yer"
       },
       "addHere": {
         "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir tuş ve yaptığı işi ekler."
@@ -3669,7 +3671,7 @@
         "removeBox": "Kutuyu Kaldır",
         "removeEffect": "Bırakınca Yapılan Eylemleri Kaldır",
         "removalEndless": "\"{{remove}}\" sonrasında kaydı hiçbir tuş bitirmez: {{circle}}.",
-        "changesAlso": "{{keys}} burada da değişir: {{circles}}.",
+        "changesAlso": "“{{change}}”: {{keys}} burada da değişir: {{circles}}.",
         "boxStays": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz.",
         "boxStaysRunning": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz ve kayıt sürer.",
         "doAtRelease": "Bırakınca Bir Şey Yap…",
@@ -3683,10 +3685,16 @@
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
           "holdFromUp": "Tuş burada henüz basılı değil. Basılı tutarken kaydetmek için “{{tap}}” seç, kaydı “{{press}}” altında başlat ve “{{release}}” altında bitir.",
           "holdOver": "Basılı tutma süresi burada zaten doldu.",
-          "notTapped": "Dokunma, tuşa basıp hemen bırakmaktır. Burada arada başka bir şey olabilir ya da bırakmanın henüz kutusu yok."
+          "notTapped": "Dokunma, tuşa basıp hemen bırakmaktır. Burada arada başka bir şey olabilir ya da bırakmanın henüz kutusu yok.",
+          "holdRecording": "Burada zaten bir kayıt sürüyor, bu yüzden basılı tutmak kayıt başlatmaz.",
+          "isHeld": "Burada basmak kaydı başlatır, bırakmak bitirir. Buna basılı tutma denir."
         },
         "recordsThere": "{{circle}} içinde bir kayıt sürüyor, bu eylemlerden sonra ise sürmüyor. Bu yüzden tuş oraya çıkmaz.",
-        "recordsNoneThere": "{{circle}} içinde kayıt yapılmıyor, bu eylemlerden sonra ise yapılıyor. Bu yüzden tuş oraya çıkmaz."
+        "recordsNoneThere": "{{circle}} içinde kayıt yapılmıyor, bu eylemlerden sonra ise yapılıyor. Bu yüzden tuş oraya çıkmaz.",
+        "downAlready": "{{keys}} burada zaten basılı, bu yüzden olay artık “{{event}}”.",
+        "partOf": "Ait olduğu yer: {{box}}.",
+        "savedBefore": "Kaydedildi: {{box}}. Şimdi ardından ne geleceğini belirle.",
+        "goesWithRemoval": "“{{remove}}” şunu da kaldırır: {{what}}."
       }
     }
   },

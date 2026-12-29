@@ -8,6 +8,9 @@ import { circleAt } from "./pictureWalk";
 import { OneOf } from "./OneOf";
 import { WarningSign } from "./WarningSign";
 
+/** Up to how many states the line names. */
+const NAMED_AT_MOST = 4;
+
 /**
  * DanyWhere: what stands above the diagram while no key leads back to rest
  * from a state of it (`dead`, by their number): one line, which goes to where
@@ -29,10 +32,26 @@ export const DeadEndLine: React.FC<{
   quiet: boolean;
   onGo: (at: Chosen) => void;
 }> = ({ drawn, dead, goals, at, now, quiet, onGo }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (dead.length === 0) return null;
   const stands = circleAt(drawn, at)?.number ?? 0;
-  const next = goals.find(({ number }) => number > stands) ?? goals[0];
+  // A state that holds only while a key is down leads on to the one after it
+  // as the key goes up: counted too, a tap was two, and the number jumped by
+  // more than one had taken away.
+  const passed = ({ number, held }: DrawnCircle) =>
+    held.length > 0 &&
+    drawn.boxes.some(
+      ({ from, to, on }) =>
+        on === "release" &&
+        from === number &&
+        to !== number &&
+        dead.some((one) => one.number === to),
+    );
+  const quietOnes = dead.filter((circle) => !passed(circle));
+  const named = quietOnes.length > 0 ? quietOnes : dead;
+  const spoken = goals.filter((circle) => named.includes(circle));
+  const ways = spoken.length > 0 ? spoken : goals;
+  const next = ways.find(({ number }) => number > stands) ?? ways[0];
   const inside =
     now && dead.find(({ circles }) => circles.includes(now.circle));
   return (
@@ -44,12 +63,18 @@ export const DeadEndLine: React.FC<{
           className="cursor-pointer rounded text-start underline decoration-dotted underline-offset-2 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
           onClick={() => onGo({ kind: "circle", id: next.id })}
         >
-          {dead.length === 1
+          {named.length <= NAMED_AT_MOST
             ? t("settings.workflow.deadEnd.from", {
-                state: drawnName(dead[0].number, drawn, t, "from"),
+                state: new Intl.ListFormat(i18n.language, {
+                  type: "conjunction",
+                }).format(
+                  named.map(({ number }) =>
+                    drawnName(number, drawn, t, "from"),
+                  ),
+                ),
               })
             : t("settings.workflow.deadEnd.fromSeveral", {
-                count: dead.length,
+                count: named.length,
               })}
         </button>
       </p>

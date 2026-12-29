@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Wijzigingen worden meteen opgeslagen, een nieuwe toets pas met “Toevoegen”.",
+      "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Wijzigingen worden meteen opgeslagen, een nieuwe toets en een nieuwe toestand pas met „Toevoegen”.",
       "none": "Dit profiel bestaat niet meer.",
       "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
       "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "Nabewerking komt één keer, direct nadat de tekst is herkend.",
         "postProcessNever": "Dit profiel bewerkt nooit na. Zet nabewerking er eerst voor aan.",
         "postProcessNeverInDefaults": "Naverwerking staat uit in de basisinstellingen. Zet die eerst aan.",
-        "deliveryNotCarriedOut": "Met deze acties kan de tekst niet aankomen: een toets heeft de ingevoegde tekst nodig, en de tekst gaat naar één plek.",
+        "deliveryNotCarriedOut": "Niet opgeslagen: een van de toetsen kan na de tekst niet worden ingedrukt. „{{typeText}}” schrijft een letter.",
         "endStepsDiffer": "Dit einde vertrekt ook vanuit andere toestanden, en het einde van de opname voert voor allemaal dezelfde acties uit. Wijzig ze gelijk."
       },
       "keyOfWorkflow": "Een toets van de workflow gebruikt deze sneltoets al",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Kan alleen na het einde van een opname."
         },
         "text": "Tekst",
-        "keyOf": "Toets: {{key}}",
-        "changeStepKey": "De toets wijzigen",
         "prompt": "Prompt",
         "promptMissing": "Prompt ontbreekt",
         "sharedEnd": "Dit is ook het einde van {{ways}}: dezelfde acties, dezelfde prompt. Wat je eraan verandert, geldt ook daar.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Daarna beëindigt geen toets de opname in {{circle}}. Het diagram waarschuwt daar.",
         "endsElsewhere": "Daarna ben je in {{circle}}, niet in {{start}}. In {{circle}} start {{keys}} geen opname.",
         "leadsNow": "Opgeslagen. De toets leidt nu naar {{circle}}.",
-        "leadsNowTo": "Hij leidt nu naar {{circle}}."
+        "leadsNowTo": "Hij leidt nu naar {{circle}}.",
+        "keyProposed": "{{key}} is maar een voorstel.",
+        "keyOnlyThese": "Alleen deze toetsen kunnen hier worden ingedrukt. „{{typeText}}” schrijft een letter."
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
@@ -3612,7 +3612,8 @@
           "tap": "De toets indrukken en meteen weer loslaten.",
           "press": "Alleen het indrukken, als er bij ingedrukt houden en bij loslaten iets verschillends moet gebeuren.",
           "time": "De toets blijft ingedrukt tot de houdtijd voorbij is; dan gebeurt wat je hier kiest.",
-          "release": "De toets komt weer omhoog."
+          "release": "De toets komt weer omhoog.",
+          "hold": "Indrukken start de opname, loslaten beëindigt haar."
         },
         "whichKey": "Toets",
         "openBox": "Dat vak openen",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "Niet opgeslagen: {{keys}} is in die toestand al ingedrukt en kan daar niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
           "keyAlreadyHeld": "Niet opgeslagen: de houdtijd van {{keys}} is in die toestand al voorbij. Daar kan de toets alleen nog worden losgelaten.",
           "restWithKeyDown": "Niet opgeslagen: de rust begint pas als {{keys}} is losgelaten. Leid de uitgang eerst naar een toestand waarin de toets wordt losgelaten."
-        }
+        },
+        "onTo": "Daarna verder naar"
       },
       "addHere": {
         "hint": "Wijs een toestand aan en er verschijnt een „+”: die voegt daar een toets toe en wat die doet."
@@ -3669,7 +3671,7 @@
         "removeBox": "Vak verwijderen",
         "removeEffect": "Acties bij het loslaten verwijderen",
         "removalEndless": "Na ‘{{remove}}’ beëindigt geen toets de opname in {{circle}}.",
-        "changesAlso": "{{keys}} verandert hier ook: {{circles}}.",
+        "changesAlso": "„{{change}}”: {{keys}} verandert hier ook: {{circles}}.",
         "boxStays": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer.",
         "boxStaysRunning": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer en de opname loopt door.",
         "doAtRelease": "Iets doen bij het loslaten…",
@@ -3683,10 +3685,16 @@
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",
           "holdFromUp": "De toets is hier nog niet ingedrukt. Wil je opnemen terwijl je hem ingedrukt houdt, kies dan “{{tap}}”, start de opname onder “{{press}}” en beëindig die onder “{{release}}”.",
           "holdOver": "De ingedrukthoudtijd is hier al voorbij.",
-          "notTapped": "Tikken is de toets indrukken en meteen loslaten. Hier kan er tussendoor iets anders gebeuren, of het loslaten heeft nog geen vak."
+          "notTapped": "Tikken is de toets indrukken en meteen loslaten. Hier kan er tussendoor iets anders gebeuren, of het loslaten heeft nog geen vak.",
+          "holdRecording": "Hier loopt al een opname, dus ingedrukt houden start er geen.",
+          "isHeld": "Hier start indrukken de opname en beëindigt loslaten haar. Dat is ingedrukt houden."
         },
         "recordsThere": "In {{circle}} loopt een opname, maar na deze acties niet. Daarom leidt de toets daar niet heen.",
-        "recordsNoneThere": "In {{circle}} wordt niets opgenomen, maar na deze acties wel. Daarom leidt de toets daar niet heen."
+        "recordsNoneThere": "In {{circle}} wordt niets opgenomen, maar na deze acties wel. Daarom leidt de toets daar niet heen.",
+        "downAlready": "{{keys}} is hier al ingedrukt, daarom is de gebeurtenis nu „{{event}}”.",
+        "partOf": "Hoort bij {{box}}.",
+        "savedBefore": "Opgeslagen: {{box}}. Bepaal nu wat daarna komt.",
+        "goesWithRemoval": "„{{remove}}” verwijdert ook: {{what}}."
       }
     }
   },

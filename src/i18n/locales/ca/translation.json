@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de treball",
-      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Els canvis es desen a l'instant; una tecla nova, només amb «Afegeix».",
+      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Els canvis es desen a l'instant; una tecla nova i un estat nou, només amb «Afegeix».",
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
       "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "El postprocessament es fa una vegada, just després de reconèixer el text.",
         "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
         "postProcessNeverInDefaults": "El postprocessament està desactivat a la configuració bàsica. Activeu-lo primer.",
-        "deliveryNotCarriedOut": "Amb aquestes accions el text no pot arribar: una tecla necessita el text inserit, i el text va a un sol lloc.",
+        "deliveryNotCarriedOut": "No s'ha desat: una de les tecles no es pot prémer després del text. «{{typeText}}» escriu una lletra.",
         "endStepsDiffer": "Aquest final també surt d'altres estats, i el final de la gravació fa les mateixes accions per a tots. Canvia-les igual."
       },
       "keyOfWorkflow": "Una tecla del flux de treball ja fa servir aquesta drecera",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Només funciona després del final d'una gravació."
         },
         "text": "Text",
-        "keyOf": "Tecla: {{key}}",
-        "changeStepKey": "Canvia la tecla",
         "prompt": "Indicació",
         "promptMissing": "Falta la indicació",
         "sharedEnd": "Aquest també és el final per a {{ways}}: les mateixes accions, la mateixa indicació. El que s'hi canviï també val allà.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Després cap tecla acaba la gravació en {{circle}}. El diagrama n'avisa allà.",
         "endsElsewhere": "Després ets a {{circle}}, no a {{start}}. A {{circle}}, {{keys}} no comença cap gravació.",
         "leadsNow": "Desat. Ara la tecla porta a {{circle}}.",
-        "leadsNowTo": "Ara porta a {{circle}}."
+        "leadsNowTo": "Ara porta a {{circle}}.",
+        "keyProposed": "{{key}} és només un suggeriment.",
+        "keyOnlyThese": "Aquí només es poden prémer aquestes tecles. «{{typeText}}» escriu una lletra."
       },
       "templates": {
         "heading": "Començar amb una plantilla",
@@ -3612,7 +3612,8 @@
           "tap": "Prémer la tecla i deixar-la anar de seguida.",
           "press": "Només el moment de prémer, quan mantenir la tecla premuda i deixar-la anar han de fer coses diferents.",
           "time": "La tecla es queda premuda fins que s'acaba el temps de manteniment; llavors passa el que trieu aquí.",
-          "release": "La tecla torna a pujar."
+          "release": "La tecla torna a pujar.",
+          "hold": "Prémer inicia la gravació, deixar anar l'acaba."
         },
         "whichKey": "Tecla",
         "openBox": "Obre el requadre",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
           "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
           "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar."
-        }
+        },
+        "onTo": "Després continua cap a"
       },
       "addHere": {
         "hint": "Assenyala un estat i apareix un «+»: hi afegeix una tecla i el que fa."
@@ -3669,7 +3671,7 @@
         "removeBox": "Elimina el requadre",
         "removeEffect": "Elimina les accions en deixar anar",
         "removalEndless": "Després de «{{remove}}», cap tecla acaba la gravació en {{circle}}.",
-        "changesAlso": "{{keys}} canvia també aquí: {{circles}}.",
+        "changesAlso": "«{{change}}»: {{keys}} canvia també aquí: {{circles}}.",
         "boxStays": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res.",
         "boxStaysRunning": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res, i la gravació continua.",
         "doAtRelease": "Fes alguna cosa en deixar anar…",
@@ -3683,10 +3685,16 @@
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
           "holdFromUp": "La tecla encara no està premuda aquí. Per gravar mentre la manteniu premuda, trieu «{{tap}}», comenceu la gravació a «{{press}}» i acabeu-la a «{{release}}».",
           "holdOver": "Aquí el temps de manteniment ja ha passat.",
-          "notTapped": "Tocar vol dir prémer la tecla i deixar-la anar de seguida. Aquí hi pot passar una altra cosa entremig, o deixar anar encara no té requadre."
+          "notTapped": "Tocar vol dir prémer la tecla i deixar-la anar de seguida. Aquí hi pot passar una altra cosa entremig, o deixar anar encara no té requadre.",
+          "holdRecording": "Aquí ja hi ha una gravació en marxa; mantenir premut no n'inicia cap.",
+          "isHeld": "Aquí prémer inicia la gravació i deixar anar l'acaba. Això és mantenir premut."
         },
         "recordsThere": "A {{circle}} hi ha una gravació en curs, però no després d'aquestes accions. Per això la tecla no hi porta.",
-        "recordsNoneThere": "A {{circle}} no es grava res, però després d'aquestes accions sí. Per això la tecla no hi porta."
+        "recordsNoneThere": "A {{circle}} no es grava res, però després d'aquestes accions sí. Per això la tecla no hi porta.",
+        "downAlready": "{{keys}} aquí ja està premuda; per això l'esdeveniment ara és «{{event}}».",
+        "partOf": "Pertany a {{box}}.",
+        "savedBefore": "Desat: {{box}}. Ara digues què ve després.",
+        "goesWithRemoval": "«{{remove}}» també elimina: {{what}}."
       }
     }
   },

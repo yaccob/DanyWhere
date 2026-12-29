@@ -21,10 +21,9 @@ import type {
   WorkflowView,
 } from "@/bindings";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
-import { withoutEndIn } from "../afterEdit";
+import { endsFrom, withoutEndIn } from "./afterEdit";
 import { phaseThrough, stands } from "../boxActions";
 import { onlyWaits, phaseOfCircle, type CirclePhase } from "../circleFacts";
-import { hasAnEnd } from "../stateExit";
 import { asDrawn, stepsOf } from "../stepsOfExit";
 import type { WorkflowEdit, WorkflowTarget } from "../workflowEdits";
 
@@ -293,7 +292,8 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     cancel_keys: "escape",
     keys_unheard: null,
     without_end: drawn.flatMap(({ circle }, state) =>
-      phaseOfCircle(editing, circle) === "idle" || hasAnEnd(editing, circle)
+      phaseOfCircle(editing, circle) === "idle" ||
+      endsFrom(editing.exits, circle)
         ? []
         : [{ state, commands: [] }],
     ),

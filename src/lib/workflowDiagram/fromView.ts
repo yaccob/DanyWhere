@@ -435,6 +435,11 @@ export function graphOf(
         t,
       );
       const lines = actions.map((action) => inOneLine(action, t));
+      const before = phases[transition.from];
+      const after = transition.steps.reduce(
+        (phase, step) => PHASE_AFTER[step.action] ?? phase,
+        before,
+      );
       const muted =
         transition.on === "press" &&
         transition.exit !== null &&
@@ -452,6 +457,10 @@ export function graphOf(
         muted,
         dead: deadTransitions.has(index),
         exit: transition.exit,
+        ...((before === "rest") !== (after === "rest") && {
+          recording:
+            before === "rest" ? ("begins" as const) : ("ends" as const),
+        }),
       };
     }),
   };

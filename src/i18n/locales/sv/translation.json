@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Arbetsflöde",
-      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Ändringar sparas direkt, en ny tangent först med ”Lägg till”.",
+      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Ändringar sparas direkt, en ny tangent och ett nytt tillstånd först med ”Lägg till”.",
       "none": "Den här profilen finns inte längre.",
       "follows": "Den här profilen följer grundinställningarnas arbetsflöde; diagrammet visar deras.",
       "ownWorkflow": "Den här profilen har ett eget arbetsflöde; diagrammet visar det.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "Efterbearbetning sker en gång, direkt efter att texten känts igen.",
         "postProcessNever": "Den här profilen efterbearbetar aldrig. Slå först på efterbearbetning för den.",
         "postProcessNeverInDefaults": "Efterbearbetning är avstängd i grundinställningarna. Slå först på den.",
-        "deliveryNotCarriedOut": "Med de här åtgärderna kan texten inte komma fram: en tangent kräver infogad text, och texten går bara till ett ställe.",
+        "deliveryNotCarriedOut": "Inte sparat: en av tangenterna kan inte tryckas efter texten. ”{{typeText}}” skriver en bokstav.",
         "endStepsDiffer": "Det här slutet går även ut från andra tillstånd, och inspelningens slut utför samma åtgärder för alla. Ändra dem likadant."
       },
       "keyOfWorkflow": "En tangent i arbetsflödet använder redan det här kortkommandot",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Går bara efter slutet på en inspelning."
         },
         "text": "Text",
-        "keyOf": "Tangent: {{key}}",
-        "changeStepKey": "Ändra tangenten",
         "prompt": "Prompt",
         "promptMissing": "Prompt saknas",
         "sharedEnd": "Det här är också slutet för {{ways}}: samma åtgärder, samma prompt. Det du ändrar i dem gäller också där.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Sedan avslutar ingen tangent inspelningen i {{circle}}. Diagrammet varnar för det där.",
         "endsElsewhere": "Sedan är du i {{circle}}, inte i {{start}}. I {{circle}} startar {{keys}} ingen inspelning.",
         "leadsNow": "Sparat. Tangenten leder nu till {{circle}}.",
-        "leadsNowTo": "Den leder nu till {{circle}}."
+        "leadsNowTo": "Den leder nu till {{circle}}.",
+        "keyProposed": "{{key}} är bara ett förslag.",
+        "keyOnlyThese": "Bara de här tangenterna kan tryckas här. ”{{typeText}}” skriver en bokstav."
       },
       "templates": {
         "heading": "Börja från en mall",
@@ -3612,7 +3612,8 @@
           "tap": "Tryck på tangenten och släpp den direkt.",
           "press": "Bara själva nedtryckningen, när olika saker ska hända när du håller ned tangenten och när du släpper den.",
           "time": "Tangenten är nere tills hålltiden har gått; sedan händer det du väljer här.",
-          "release": "Tangenten går upp igen."
+          "release": "Tangenten går upp igen.",
+          "hold": "Ett tryck startar inspelningen, och när du släpper slutar den."
         },
         "whichKey": "Tangent",
         "openBox": "Öppna den rutan",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "Inte sparat: {{keys}} är redan nedtryckt i det tillståndet och kan inte tryckas ned igen där. Den måste släppas först.",
           "keyAlreadyHeld": "Inte sparat: hålltiden för {{keys}} har redan gått i det tillståndet. Där kan den bara släppas.",
           "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps."
-        }
+        },
+        "onTo": "Sedan vidare till"
       },
       "addHere": {
         "hint": "Peka på ett tillstånd så visas ett ”+”: det lägger till en tangent där och vad den gör."
@@ -3669,7 +3671,7 @@
         "removeBox": "Ta bort ruta",
         "removeEffect": "Ta bort åtgärder vid släpp",
         "removalEndless": "Efter ”{{remove}}” avslutar ingen tangent inspelningen i {{circle}}.",
-        "changesAlso": "{{keys}} ändras även här: {{circles}}.",
+        "changesAlso": "”{{change}}”: {{keys}} ändras även här: {{circles}}.",
         "boxStays": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer.",
         "boxStaysRunning": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer, och inspelningen fortsätter.",
         "doAtRelease": "Gör något när tangenten släpps …",
@@ -3683,10 +3685,16 @@
           "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
           "holdFromUp": "Tangenten är inte nedtryckt här än. Vill du spela in medan du håller den, välj ”{{tap}}”, starta inspelningen under ”{{press}}” och avsluta den under ”{{release}}”.",
           "holdOver": "Hålltiden har redan gått ut här.",
-          "notTapped": "Att trycka kort är att trycka ned tangenten och släppa den direkt. Här kan något annat hända däremellan, eller så har släppet ingen ruta ännu."
+          "notTapped": "Att trycka kort är att trycka ned tangenten och släppa den direkt. Här kan något annat hända däremellan, eller så har släppet ingen ruta ännu.",
+          "holdRecording": "Här pågår redan en inspelning, så att hålla ned tangenten startar ingen.",
+          "isHeld": "Här startar trycket inspelningen, och släppet avslutar den. Det är att hålla ned."
         },
         "recordsThere": "En inspelning pågår i {{circle}}, men inte efter de här åtgärderna. Därför leder tangenten inte dit.",
-        "recordsNoneThere": "Inget spelas in i {{circle}}, men efter de här åtgärderna pågår en inspelning. Därför leder tangenten inte dit."
+        "recordsNoneThere": "Inget spelas in i {{circle}}, men efter de här åtgärderna pågår en inspelning. Därför leder tangenten inte dit.",
+        "downAlready": "{{keys}} är redan nedtryckt här, så händelsen är nu ”{{event}}”.",
+        "partOf": "Hör till {{box}}.",
+        "savedBefore": "Sparat: {{box}}. Välj nu vad som kommer sedan.",
+        "goesWithRemoval": "”{{remove}}” tar också bort: {{what}}."
       }
     }
   },

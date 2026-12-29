@@ -106,6 +106,8 @@ export interface DrawTransition {
   dead?: boolean;
   /** The workflow's exit it takes, for a page that changes it. */
   exit?: string | null;
+  /** It begins a recording where none runs, or ends the one that runs. */
+  recording?: "begins" | "ends";
 }
 
 export interface Graph {
@@ -1033,6 +1035,7 @@ export interface DrawnBox {
    * whether it stands for any other key. */
   names: string;
   other: boolean;
+  recording?: "begins" | "ends";
   /** Where its frame lies, without the ball of a way back to rest. */
   at: DrawnAt;
 }
@@ -1523,6 +1526,7 @@ async function drawLaidOut(
         key: b.key,
         names: b.names!,
         other: b.other,
+        ...(b.recording ? { recording: b.recording } : {}),
         at: place(`b${b.k}`, b.bw, b.bh),
       }))
       .sort((a, b) => a.from - b.from),

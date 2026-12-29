@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Änderungen werden sofort gespeichert, eine neue Taste erst mit „Hinzufügen“.",
+      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Änderungen werden sofort gespeichert, eine neue Taste und ein neuer Zustand erst mit „Hinzufügen“.",
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
       "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
@@ -3262,7 +3262,7 @@
         "postProcessPlace": "Nachbearbeiten kommt einmal, direkt nachdem der Text erkannt ist.",
         "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
         "postProcessNeverInDefaults": "In den Grundeinstellungen ist die Nachbearbeitung ausgeschaltet. Schalte sie zuerst ein.",
-        "deliveryNotCarriedOut": "Mit diesen Aktionen kann der Text nicht ankommen: Eine Taste braucht den eingefügten Text, und der Text geht nur an einen Ort.",
+        "deliveryNotCarriedOut": "Nicht gespeichert: Eine der Tasten lässt sich nach dem Text nicht drücken. Einen Buchstaben schreibt „{{typeText}}“.",
         "endStepsDiffer": "Dieses Ende geht auch von anderen Zuständen aus, und das Ende der Aufnahme führt für alle dieselben Aktionen aus. Ändere sie gleich."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",
@@ -3414,8 +3414,6 @@
           "afterEnd": "Geht nur nach dem Ende einer Aufnahme."
         },
         "text": "Text",
-        "keyOf": "Taste: {{key}}",
-        "changeStepKey": "Taste ändern",
         "prompt": "Prompt",
         "promptMissing": "Prompt fehlt",
         "sharedEnd": "Das ist auch das Ende von {{ways}}: dieselben Aktionen, derselbe Prompt. Was du daran änderst, gilt auch dort.",
@@ -3480,7 +3478,9 @@
         "noEndThen": "Danach beendet keine Taste die Aufnahme in {{circle}}. Das Diagramm warnt dort davor.",
         "endsElsewhere": "Danach bist du in {{circle}}, nicht in {{start}}. In {{circle}} startet {{keys}} keine Aufnahme.",
         "leadsNow": "Gespeichert. Die Taste führt jetzt zu {{circle}}.",
-        "leadsNowTo": "Sie führt jetzt zu {{circle}}."
+        "leadsNowTo": "Sie führt jetzt zu {{circle}}.",
+        "keyProposed": "{{key}} ist nur ein Vorschlag.",
+        "keyOnlyThese": "Nur diese Tasten lassen sich hier drücken. Einen Buchstaben schreibt „{{typeText}}“."
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",
@@ -3612,7 +3612,8 @@
           "tap": "Drücken und gleich wieder loslassen.",
           "press": "Nur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
           "time": "Die Taste bleibt unten, bis die Haltezeit abgelaufen ist; dann geschieht, was du hier wählst.",
-          "release": "Die Taste geht wieder nach oben."
+          "release": "Die Taste geht wieder nach oben.",
+          "hold": "Drücken startet die Aufnahme, Loslassen beendet sie."
         },
         "whichKey": "Taste",
         "openBox": "Diesen Kasten öffnen",
@@ -3643,7 +3644,8 @@
           "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
           "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
           "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird."
-        }
+        },
+        "onTo": "Danach weiter zu"
       },
       "addHere": {
         "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort eine Taste hinzu und was sie bewirkt."
@@ -3669,7 +3671,7 @@
         "removeBox": "Kasten entfernen",
         "removeEffect": "Aktionen beim Loslassen entfernen",
         "removalEndless": "Nach „{{remove}}“ beendet keine Taste mehr die Aufnahme in {{circle}}.",
-        "changesAlso": "{{keys}} ändert sich damit auch hier: {{circles}}.",
+        "changesAlso": "„{{change}}“ ändert {{keys}} auch in {{circles}}.",
         "boxStays": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr.",
         "boxStaysRunning": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr, und die Aufnahme läuft weiter.",
         "doAtRelease": "Beim Loslassen etwas tun …",
@@ -3683,10 +3685,16 @@
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
           "holdFromUp": "Die Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „{{tap}}“, starte die Aufnahme unter „{{press}}“ und schließ sie unter „{{release}}“ ab.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
-          "notTapped": "Antippen heißt drücken und gleich wieder loslassen. Hier kann dazwischen noch etwas anderes geschehen, oder das Loslassen hat noch keinen Kasten."
+          "notTapped": "Antippen heißt drücken und gleich wieder loslassen. Hier kann dazwischen noch etwas anderes geschehen, oder das Loslassen hat noch keinen Kasten.",
+          "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
+          "isHeld": "Das Drücken startet hier die Aufnahme, und das Loslassen beendet sie. Das ist Festhalten."
         },
         "recordsThere": "In {{circle}} läuft eine Aufnahme, nach diesen Aktionen aber keine. Deshalb führt die Taste nicht dorthin.",
-        "recordsNoneThere": "In {{circle}} läuft keine Aufnahme, nach diesen Aktionen aber schon. Deshalb führt die Taste nicht dorthin."
+        "recordsNoneThere": "In {{circle}} läuft keine Aufnahme, nach diesen Aktionen aber schon. Deshalb führt die Taste nicht dorthin.",
+        "downAlready": "{{keys}} ist hier schon unten, deshalb steht das Ereignis jetzt auf „{{event}}“.",
+        "partOf": "Gehört zu {{box}}.",
+        "savedBefore": "Gespeichert: {{box}}. Jetzt legst du fest, was danach kommt.",
+        "goesWithRemoval": "„{{remove}}“ nimmt auch weg: {{what}}."
       }
     }
   },

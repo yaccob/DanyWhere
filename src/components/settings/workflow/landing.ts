@@ -90,6 +90,9 @@ export interface KeyWay extends Landing {
   /** The two are a tap, a press and its release; a key held past its hold
    * time has a release too, but isn't tapped. */
   tap: boolean;
+  /** Such a key is held to talk: its press begins a recording and its release
+   * ends it, so nobody calls it tapped. */
+  talks: boolean;
   /** Each of its boxes in the order they come, with what it does: nothing,
    * where one only leads on. */
   does: { on: Moves; box: DrawnBox; actions: DrawAction[] }[];
@@ -108,6 +111,10 @@ export const keyWayOf = (drawn: Drawn, box: DrawnBox): KeyWay => {
     first: box,
     release,
     tap: release !== undefined && box.on === "press",
+    talks:
+      box.on === "press" &&
+      box.recording === "begins" &&
+      release?.recording === "ends",
     does: [box, ...(release ? [release] : [])].map((half) => ({
       on: half.on,
       box: half,
