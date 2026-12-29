@@ -259,19 +259,24 @@ describe("“press a key”", () => {
     );
   };
   const which = () => list("press a key: Key");
+  /** The action called `name`, which opens what one can set for it. */
+  const actionButton = (name: RegExp) =>
+    inActions("press")
+      .getAllByRole("button", { expanded: false })
+      .find((one) => name.test(one.textContent ?? ""))!;
 
-  test("offers only keys the program can press, says that the one there is a proposal, and what writes a letter", async () => {
+  test("begins without a key and says so; it offers only keys the program can press, and says what writes a letter", async () => {
     await withKey();
-    expect(says("sent-key-hint")).toBe(
-      "↩ is only a suggestion. Only these keys can be pressed here. “append a text” writes a letter.",
-    );
+    expect(says("action-lacks")).toBe("Not saved yet: the key is missing.");
+    expect(ways()).toContain(`5 press space 6 ${ENDS}`);
     expectSame(document.activeElement, which());
     expect(
       field().queryAllByRole("button", { name: /^Change Key$/ }),
     ).toHaveLength(0);
     await pick(which(), /⇧/);
     expect(ways()).toContain(`5 press space 6 ${ENDS} send_key=Shift+Enter`);
-    // Chosen, it is no proposal any more.
+    expect(screen.queryAllByTestId("action-lacks")).toHaveLength(0);
+    await press(actionButton(/⇧/));
     expect(says("sent-key-hint")).toBe(
       "Only these keys can be pressed here. “append a text” writes a letter.",
     );
@@ -286,7 +291,7 @@ describe("“press a key”", () => {
       inActions("press").getByRole("combobox", { name: ADD_ACTION }),
       /^press a key$/,
     );
-    expect(says("sent-key-hint")).toContain("↩ is only a suggestion.");
+    expect(says("action-lacks")).toBe("Not saved yet: the key is missing.");
     await pick(which(), /⇥|Tab/i);
     expect((button("Add") as HTMLButtonElement).disabled).toBe(false);
     await press(button("Add"));
