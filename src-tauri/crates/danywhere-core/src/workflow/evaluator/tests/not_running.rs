@@ -64,11 +64,12 @@ fn a_hold_time_a_release_and_a_command_into_a_dead_end_lead_nowhere() {
     assert_eq!(commanded.press("f7").taken, ["f7 ends"]);
 }
 
-/// With F8 still down the end by F7 would leave it down at rest.
+/// With F8 still down the end by F7 would leave it down at rest, or wait there
+/// for ever.
 #[test]
 fn a_box_runs_on_the_way_it_comes_to_rest_and_not_on_the_other() {
-    let f8_up = exit("f8 up", 2, On::Release, Some("f8"), 2, Vec::new());
-    let mut run = run(&[f8_up]);
+    let f8_up = |state| exit(if state == 2 { "f8 up" } else { "f8 up later" }, state, On::Release, Some("f8"), state, Vec::new());
+    let mut run = run(&[f8_up(2), f8_up(3)]);
     run.press("f8");
     assert!(run.press("f7").to_app, "while F8 is down");
     run.release("f7");

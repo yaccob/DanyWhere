@@ -117,8 +117,8 @@ fn an_end_into_rest_with_its_key_down_doesnt_run_nor_does_its_start() {
 #[test]
 fn of_two_ways_into_one_state_only_the_one_that_comes_to_rest_runs() {
     let boxes = [&DICTATION[..], &[(1, On::Press, "f7", 2, END)]].concat();
-    let way = Lacks::WayToRest { state: 2 };
-    assert_eq!(not_running(&boxes), [lacks("1 press f7", &[], way)]);
+    let missing = lacks("1 press f7", &[], release("f7", 2));
+    assert_eq!(not_running(&boxes), [missing]);
     assert!(runs_at(&boxes, "1 press f6", &[]));
     assert!(runs_at(&boxes, "2 release f6", &[("f6", false)]));
 }
@@ -172,6 +172,29 @@ fn a_way_to_rest_that_leaves_the_recording_running_doesnt_run() {
         lacks("2 release f6", &["f6"], end()),
     ];
     assert_eq!(not_running(&boxes), expected);
+}
+
+// What there is still to draw: the release of the key that is down, whether
+// the state has no box at all or one for the key the end had before.
+#[test]
+fn a_state_nothing_leads_on_from_lacks_the_release_of_the_key_down() {
+    let missing = || release("f6", 2);
+    let none = [&DICTATION[..2]].concat();
+    let start = lacks("0 press f5", &[], missing());
+    let end = lacks("1 press f6", &[], missing());
+    assert_eq!(not_running(&none), [start.clone(), end.clone()]);
+    let another = [&none[..], &[(2, On::Release, "f7", 0, NOTHING)]].concat();
+    let never = lacks("2 release f7", &[], Lacks::NeverHappens);
+    assert_eq!(not_running(&another), [start, end, never]);
+}
+
+// It has a way on, so no key is what it waits for.
+#[test]
+fn a_state_that_only_leads_back_into_itself_lacks_a_way_to_rest() {
+    let back = [(2, On::Command, "toggle", 2, NOTHING)];
+    let boxes = [&DICTATION[..2], &back].concat();
+    let way = Lacks::WayToRest { state: 2 };
+    assert_eq!(not_running(&boxes)[1], lacks("1 press f6", &[], way));
 }
 
 // One box is wrong by itself, wherever it leads; its neighbours go on.
