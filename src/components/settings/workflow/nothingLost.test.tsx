@@ -13,7 +13,7 @@ import {
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { ADD_ACTION, clearActions, doesNow } from "@/test/keyForm";
+import { ADD_ACTION, clearActions, doesNow, ONLY_LEADS } from "@/test/keyForm";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
@@ -132,15 +132,26 @@ const canBe = async (list: HTMLElement) => {
 };
 const events = () => field().getByRole("combobox", { name: "Event" });
 const actions = () => field().getAllByRole("combobox", { name: ADD_ACTION })[0];
-/** The form for a new key in the recording, its own key up. */
-const newKeyInRecording = async (settings = {}) => {
-  await show(TAPPED, settings);
+/** The form of a new box in the state `number`, which is empty. */
+const newBox = async (number: number) => {
   await point(
     screen
       .getByTestId("workflow-picture")
-      .querySelector('svg [data-state="2"] circle')!,
+      .querySelector(`svg [data-state="${number}"] circle`)!,
   );
+  await press(field().getByRole("button", { name: "Add a Box" }));
   screen.getByTestId("workflow-add");
+};
+const ENDS = "finish text recording, insert";
+/** The same in the recording, its own key up, and it ends that. */
+const newKeyInRecording = async (settings = {}) => {
+  await show(TAPPED, settings);
+  await newBox(2);
+  // Nothing is proposed: one says that it ends the recording.
+  expect(doesNow()).toBe(ONLY_LEADS);
+  await press(actions());
+  await press(canBeChosen().find((one) => labelOf(one) === ENDS)!);
+  expect(doesNow()).toBe(ENDS);
 };
 const NEVER = { default_values: { post_process_mode: "never" } };
 const OFF = "Post-processing is off in the defaults. Switch it on first.";
@@ -163,35 +174,15 @@ const isGreyForIt = async () => {
   ).toBe(true);
 };
 
-describe("at the box of a tapped key", () => {
-  test("a key for while it is down, its hold time among them, is one click away", async () => {
-    await show(TAPPED);
-    await openBox(0);
-    await press(field().getByRole("button", { name: "while the key is down" }));
-    await settle();
-    expect(await canBe(events())).toContain("hold");
-  });
-
-  test("so it is where its press is shown alone", async () => {
-    await show(TAPPED);
-    await openBox(0);
-    await press(events());
-    await press(canBeChosen().find((one) => labelOf(one) === "press down")!);
-    await settle();
-    await press(
-      field().getByRole("button", { name: /^while the key is down/ }),
-    );
-    await settle();
-    expect(await canBe(events())).toContain("hold");
-  });
+test("a new box where a tapped key is down offers what happens once it was held", async () => {
+  await show(TAPPED);
+  await newBox(1);
+  expect(await canBe(events())).toContain("hold");
 });
 
 describe("a new key in a recording", () => {
-  const PROPOSED = "finish text recording, insert";
-
   test("can discard it instead of ending it, chosen in the list at once, which says what goes", async () => {
     await newKeyInRecording();
-    expect(doesNow()).toBe(PROPOSED);
     await press(actions());
     const discard = canBeChosen().find((one) =>
       labelOf(one).startsWith("discard"),

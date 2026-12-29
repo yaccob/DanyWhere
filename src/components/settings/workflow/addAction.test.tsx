@@ -17,7 +17,6 @@ import {
   actionsPart,
   fieldWithoutRemoval,
   inActions,
-  LEADS,
 } from "@/test/keyForm";
 import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
@@ -203,6 +202,8 @@ const pick = async (box: Element, option: string) => {
   await settle();
 };
 const act1 = (option: string) => pick(adding(), option);
+const titleOf = () =>
+  screen.getByTestId("workflow-field").getAttribute("aria-label");
 const does = (from: number, on: string, keys: string) => {
   const exit = stored.exits.find(
     (one) => one.from === from && one.on === on && one.keys === keys,
@@ -218,9 +219,10 @@ const does = (from: number, on: string, keys: string) => {
 test("the user's plan: letting go of the space bar in “Off” starts a recording, and nothing else happens", async () => {
   await show(HIS);
   await openBox("release Space");
-  // The whole tap, the half one clicked marked.
-  expect(actionsPart().textContent).toContain("As the key is let go of");
-  expect(actionsPart().textContent).toContain("No action.");
+  expect(titleOf()).toBe("“release Space” in state 4");
+  expect(actionsPart().textContent).toContain(
+    "This key does nothing here yet; it only leads on.",
+  );
   await act1("start text recording");
   // The state it leads to is empty, so nothing is asked.
   expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
@@ -537,11 +539,11 @@ test("in German, with no raw text", async () => {
   ).toBe(true);
 });
 
-// ---- where a box leads once its key is up ------------------------------------------
+// ---- where a box leads, and its key once it is up ------------------------------------------
 
 /** What the field and the list say of where the open box leads. */
 const lands = () => {
-  const list = field().getByRole("combobox", { name: LEADS });
+  const list = field().getByRole("combobox", { name: "Leads to" });
   return `${list.getAttribute("aria-label")}: ${list.textContent}`;
 };
 const listed = (event: string) =>
@@ -550,12 +552,12 @@ const listed = (event: string) =>
     .filter(([key]) => key === event)
     .map((cells) => cells[2]);
 
-test("a box added as a tap names the state one lands in, in its field alone, in the list and the sentence above the diagram", async () => {
+test("the press of a tap names in its field where it leads itself; the list and the sentence above the diagram also where one lands", async () => {
   await show(HIS);
   await openBox("press ⌥ Space");
-  expect(lands()).toBe("Then it leads to: state 2 · Off");
-  // The state in between is no word of its field, but for what goes with it.
-  expect(fieldWithoutRemoval()).not.toContain("state 1");
+  expect(lands()).toBe("Leads to: state 1");
+  // Where the release leads is no word of its field, but for what goes with it.
+  expect(fieldWithoutRemoval()).not.toContain("state 2");
   expect(listed("press ⌥ Space")[0]).toBe(
     "state 2 · Off (while the key is down: state 1)",
   );
@@ -568,7 +570,7 @@ test("a box added as a tap names the state one lands in, in its field alone, in 
   expect(rawTextIn()).toEqual([]);
 });
 
-test("so does one whose key does something as it goes up; a key let go of leads where it leads", async () => {
+test("so it is where the key does something as it goes up, whose box has its own target", async () => {
   await show(
     made([
       [0, "press", "f9", 1, "start_recording"],
@@ -576,13 +578,12 @@ test("so does one whose key does something as it goes up; a key let go of leads 
     ]),
   );
   await openBox("press F9");
-  expect(lands()).toBe("Then it leads to: rest (0)");
+  expect(lands()).toBe("Leads to: state 1");
   expect(listed("press F9")).toEqual([
     "back to rest (while the key is down: state 1)",
   ]);
-  // From its other half it is the same.
   await openBox("release F9");
-  expect(lands()).toBe("Then it leads to: rest (0)");
+  expect(lands()).toBe("Leads to: rest (0)");
   expect(listed("release F9")).toEqual(["back to rest"]);
 });
 
@@ -608,171 +609,23 @@ test("where the hold time leads out of the state too, the box leads to that stat
   ]);
 });
 
-// ---- an action that goes, or applies at another moment ----------------------------
+// ---- an action that can't go -------------------------------------------------------
 
-const START = "start text recording";
-const remove = (step: string) =>
-  field().getByRole("button", { name: `Remove “${step}”` });
-const applies = () =>
-  field().getByRole("combobox", { name: `When “${START}” applies` });
-const titleOf = () =>
-  screen.getByTestId("workflow-field").getAttribute("aria-label");
-
-/** The user's case: in "Off" the space bar starts a recording as it goes down,
- * tapped again it ends it, back to "Off". */
-const PLAN = made(
-  [
-    [0, "press", "alt+space", 1],
-    [1, "release", "alt+space", 2],
-    [2, "press", "space", 4, "start_recording"],
-    [4, "release", "space", 5],
-    [5, "press", "space", 6, INSERTS],
-    [6, "release", "space", 2],
-  ],
-  [[2, "Off"]],
-);
-
-test("from the press to letting go and back: two clicks each way, nothing goes, and the box it stands at opens", async () => {
-  await show(PLAN);
-  await openBox("press Space");
-  expect(applies().textContent).toBe("as the key is pressed");
-  await pick(applies(), "as the key is let go of");
-  expect(does(2, "press", "space")).toEqual([4, ""]);
-  expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
-  // The box, the list, the moment.
-  expect(clicks).toBe(3);
-  expect(stored.exits.length).toBe(PLAN.exits.length);
-  expect(titleOf()).toBe("“release Space” in state 4");
-  expect(actionsPart().dataset.half).toBe("release");
-  expect(applies().textContent).toBe("as the key is let go of");
-  await pick(applies(), "as the key is pressed");
-  expect(stored.exits).toEqual(PLAN.exits);
-  expect(stored.names).toEqual(PLAN.names);
-  expect(titleOf()).toBe("“press Space” in state 2 · Off");
-  expect(actionsPart().dataset.half).toBe("press");
-  expect(rawTextIn()).toEqual([]);
-  // Each is one step of its own for Undo.
-  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
-  await settle();
-  expect(does(4, "release", "space")).toEqual([5, "start_recording"]);
-  expect(edits().length).toBe(3);
-});
-
-const waysOf = ({ exits }: Pretended) =>
-  exits.map((exit) =>
-    [
-      exit.from,
-      exit.on,
-      exit.keys,
-      exit.to,
-      ...(exit.steps as { do: string }[]).map((step) => step.do),
-    ].join(" "),
-  );
-
-test("what a box can't lose or can't do at another moment stands there grey, and says why", async () => {
+test("an action another one needs can't go: its × is grey and says why", async () => {
   await show(
     made([
       [0, "press", "f9", 1, "start_recording"],
-      [1, "time", "f9", 2],
-      [1, "release", "f9", 3],
-      [2, "release", "f9", 0, `${INSERTS} send_key`],
-      [3, "press", "f8", 4, INSERTS],
-      [4, "release", "f8", 0],
+      [1, "release", "f9", 0, `${INSERTS} send_key`],
     ]),
   );
-  await openBox("press F9");
-  await press(applies());
-  const greys = screen
-    .getAllByRole("option")
-    .filter((one) => one.getAttribute("aria-disabled") === "true")
-    .map((one) => [labelOf(one), saysOf(one)]);
-  expect(greys).toEqual([
-    [
-      "once the key was held",
-      "“release F9” lies in between and wouldn't fit any more. Remove that first.",
-    ],
-    [
-      "as the key is let go of",
-      expect.stringMatching(
-        /^That box does something already: “release F9: finish text recording, insert/,
-      ),
-    ],
-  ]);
-  await press(applies());
-
-  await point(boxes("release F9")[0].querySelector("rect")!);
-  if (!field().queryByRole("button", { name: "Remove “insert”" }))
-    await point(boxes("release F9")[1].querySelector("rect")!);
-  for (const [step, why] of [
-    ["insert", "“press a key” needs it. Remove that first."],
-  ]) {
-    expect(remove(step).getAttribute("aria-disabled")).toBe("true");
-    await press(remove(step));
-    expect(field().getByText(why)).toBeTruthy();
-  }
+  await openBox("release F9");
+  const remove = field().getByRole("button", { name: "Remove “insert”" });
+  expect(remove.getAttribute("aria-disabled")).toBe("true");
+  await press(remove);
+  expect(
+    field().getByText("“press a key” needs it. Remove that first."),
+  ).toBeTruthy();
   expect(edits().length).toBe(0);
-});
-
-test("where the key leads out of two states into one, the choice changes its own box alone; at the release of both it names them first", async () => {
-  const TWO = () =>
-    made(
-      [
-        ...PLAN.exits.map(
-          ({ from, on, keys, to, steps: does }): Way => [
-            from,
-            on,
-            keys!,
-            to,
-            (does as { do: string }[]).map((step) => step.do).join(" "),
-          ],
-        ),
-        [0, "press", "space", 4, "start_recording"],
-      ],
-      [[2, "Off"]],
-    );
-  await show(TWO());
-  const choices = async () => {
-    await press(applies());
-    const all = screen
-      .getAllByRole("option")
-      .map((one) => [labelOf(one), saysOf(one)]);
-    await press(applies());
-    return all;
-  };
-  await openBox("press Space");
-  const [here, other] = titleOf()!.includes("Off") ? [2, 0] : [0, 2];
-  expect(await choices()).toEqual([
-    ["as the key is pressed", null],
-    ["as the key is let go of", null],
-  ]);
-  await pick(applies(), "as the key is let go of");
-  const [own, now] = does(here, "press", "space");
-  expect(now).toBe("");
-  expect(own).not.toBe(4);
-  expect(does(Number(own), "release", "space")).toEqual([5, "start_recording"]);
-  expect(does(other, "press", "space")).toEqual([4, "start_recording"]);
-  expect(does(4, "release", "space")).toEqual([5, ""]);
-  // The release itself, clicked, is that of both.
-  const both = TWO();
-  await show({
-    ...both,
-    exits: both.exits.map((exit) =>
-      exit.to === 4
-        ? { ...exit, steps: [] }
-        : exit.from === 4
-          ? { ...exit, steps: [{ do: "start_recording" }] }
-          : exit,
-    ),
-  });
-  await openBox("release Space");
-  const [[, back]] = await choices();
-  expect(back).toMatch(/^Changes along with it: /);
-  expect(back).toContain("“press Space” in rest (0)");
-  expect(back).toContain("“press Space” in state 2 · Off");
-  // One box each way needs no word.
-  await show(PLAN);
-  await openBox("press Space");
-  expect((await choices()).map(([, says]) => says)).toEqual([null, null]);
 });
 
 test("a key nothing waits for goes up all the same: what it leads to when pressed again goes along", () => {
