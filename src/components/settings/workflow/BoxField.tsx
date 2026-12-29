@@ -203,8 +203,13 @@ export const BoxField: React.FC<
     onOpened: (steps: number[]) => onOpened({ ...opened, steps }),
     onEdit,
   };
-  const seldom =
-    !!exit.entry || exit.end !== null || stepsOf(exit).some(standsInNoBox);
+  const seldom = [
+    ...(exit.entry ? [t("settings.endKeys.name")] : []),
+    ...stepsOf(exit)
+      .filter(standsInNoBox)
+      .map((step) => t(`settings.workflow.box.actions.${step.do}`)),
+    ...(exit.end !== null ? [t("settings.workflow.box.piecesTitle")] : []),
+  ];
   const notes = [
     ...new Set([
       ...(box.muted ? [t("settings.workflow.greyBox")] : []),
@@ -329,17 +334,17 @@ export const BoxField: React.FC<
       }
       foot={
         <>
-          {seldom && (
+          {seldom.length > 0 && (
             <Button
               variant="secondary"
               size="sm"
               aria-expanded={opened.more}
               onClick={() => onOpened({ ...opened, more: !opened.more })}
             >
-              {t("settings.workflow.edit.more")}
+              {seldom.join(t("settings.workflow.steps.separator"))}
             </Button>
           )}
-          {opened.more && seldom && (
+          {opened.more && seldom.length > 0 && (
             <FieldSection testId="workflow-more">
               {exit.entry && (
                 <EntryName
@@ -353,18 +358,15 @@ export const BoxField: React.FC<
               {exit.end !== null && <ExitPieces exit={exit} onEdit={onEdit} />}
             </FieldSection>
           )}
-          {/* Last, and not kept in sight: it would cover where the key leads. */}
-          <div className="flex flex-wrap items-center gap-2">
-            <RemoveBox
+          <RemoveBox
               {...{ scope, editing, drawn, os }}
               exits={ids}
-              runs={exit.phase !== "idle"}
               onRemove={() =>
                 void onEdit(removal(ids)).then((done) => {
                   if (done) onRemoved();
                 })
               }
-            />
+            >
             <Button
               variant="secondary"
               size="sm"
@@ -373,7 +375,7 @@ export const BoxField: React.FC<
             >
               {t("settings.workflow.edit.undo")}
             </Button>
-          </div>
+          </RemoveBox>
         </>
       }
     />

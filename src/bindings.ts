@@ -10863,7 +10863,12 @@ states: WorkflowState[];
  * Every way out of a state, in the order the states were found and
  * their circles' exits are listed.
  */
-transitions: WorkflowTransition[] }
+transitions: WorkflowTransition[];
+/**
+ * Where an end is missing: no way of the drawing, and nothing is stored
+ * for it.
+ */
+missing_ends?: WorkflowMissingEnd[] }
 /**
  * What a change did, for the window: what to tell, and the change that
  * undoes it (handed back as it is, `Edit::Replace`).
@@ -10932,6 +10937,10 @@ told: Told;
  */
 stays: string[]; 
 /**
+ * The states those boxes lead to then, without anything they do.
+ */
+stays_to?: StateForeseen[]; 
+/**
  * The states in which a recording would run that no key ends with its
  * text any more, though one does now, or that aren't there yet.
  */
@@ -10993,6 +11002,23 @@ export type WorkflowLeftOut =
  * A reason this version can't say better.
  */
 { kind: "other"; reason: string }
+/**
+ * The place of a release that isn't there, of a key down in a state whose
+ * recording nothing ends or leads on from.
+ */
+export type WorkflowMissingEnd = {
+/**
+ * The index of the state it is missing in.
+ */
+from: number;
+/**
+ * The key that is down there, as the workflow names it.
+ */
+keys: string;
+/**
+ * The main key of `keys`: the key that would go up.
+ */
+main_key: string }
 /**
  * What moves a transition.
  */

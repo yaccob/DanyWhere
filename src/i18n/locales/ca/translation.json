@@ -2994,7 +2994,8 @@
         "hold": "mantén premut {{key}}",
         "tap": "toca {{key}}",
         "otherKey": "prem una altra tecla",
-        "busy": "Dibuixant el diagrama …"
+        "busy": "Dibuixant el diagrama …",
+        "missingEnd": "Falta el final"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Encara no s'ha desat: falta la tecla.",
         "removeAndLeadToNew": "Elimina i porta a un estat nou",
         "removeWithAndLeadToNew": "Elimina juntament amb {{what}} i porta a un estat nou",
-        "removeAndLeadTo": "Elimina {{what}} i porta {{circle}}"
+        "removeAndLeadTo": "Elimina {{what}} i porta {{circle}}",
+        "alwaysAlong": "Sempre en forma part: {{what}}"
       },
       "templates": {
         "heading": "Començar amb una plantilla",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Suprimeix el requadre",
         "removalEndless": "Després de «{{remove}}», cap tecla acaba la gravació en {{circle}}.",
-        "boxStays": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res.",
-        "boxStaysRunning": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res, i la gravació continua.",
         "noAction": "Cap acció.",
         "cannot": {
           "alreadyDown": "{{keys}} aquí ja està premuda.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Encara no s'ha desat",
         "savedAtOnce": "Desat. Els canvis s'apliquen de seguida.",
         "changeKeyBoth": "Canvia la tecla (prémer i deixar anar)",
-        "sameEntry": "Llocs del diagrama amb aquesta mateixa entrada: {{n}}."
+        "sameEntry": "Llocs del diagrama amb aquesta mateixa entrada: {{n}}.",
+        "boxLeft": "Després de «{{remove}}» queda al diagrama un requadre buit quan es deixa anar la tecla, que no fa res."
       },
       "undo": {
         "none": "No hi ha res a desfer.",

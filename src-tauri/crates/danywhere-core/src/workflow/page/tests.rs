@@ -469,6 +469,7 @@ mod beside;
 mod defaults;
 mod editor_review;
 mod foreseen;
+mod missing_end;
 mod no_library;
 mod numbers;
 mod previous;

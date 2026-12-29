@@ -85,6 +85,7 @@ const drawnWith = (at: Rect): Drawn => ({
   ],
   states: [{ id: 0, number: 0, circles: [0], held: [], at }] as Drawn["states"],
   lines: [],
+  missing: [],
   problems: [],
   heads: { line: "", dead: "" },
 });

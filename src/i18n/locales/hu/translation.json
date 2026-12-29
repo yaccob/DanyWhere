@@ -2994,7 +2994,8 @@
         "hold": "{{key}} nyomva tartása",
         "tap": "{{key}} rövid lenyomása",
         "otherKey": "másik billentyű lenyomása",
-        "busy": "Az ábra rajzolása …"
+        "busy": "Az ábra rajzolása …",
+        "missingEnd": "Hiányzó befejezés"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
         "removeAndLeadToNew": "Eltávolítás, és vezessen új állapotba",
         "removeWithAndLeadToNew": "Eltávolítás ezekkel együtt: {{what}}, és vezessen új állapotba",
-        "removeAndLeadTo": "{{what}} eltávolítása, és vezessen ide: {{circle}}"
+        "removeAndLeadTo": "{{what}} eltávolítása, és vezessen ide: {{circle}}",
+        "alwaysAlong": "Mindig hozzátartozik: {{what}}"
       },
       "templates": {
         "heading": "Kezdés sablonból",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Doboz törlése",
         "removalEndless": "A(z) „{{remove}}” után egyetlen billentyű sem fejezi be a felvételt itt: {{circle}}.",
-        "boxStays": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit.",
-        "boxStaysRunning": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit, és a felvétel folytatódik.",
         "noAction": "Nincs művelet.",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Még nincs mentve",
         "savedAtOnce": "Mentve. A módosítások azonnal érvényesek.",
         "changeKeyBoth": "Billentyű módosítása (lenyomás és felengedés)",
-        "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán."
+        "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán.",
+        "boxLeft": "A(z) „{{remove}}” után az ábrán marad a billentyű egy üres felengedése, amely nem csinál semmit."
       },
       "undo": {
         "none": "Nincs mit visszavonni.",

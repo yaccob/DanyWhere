@@ -41,7 +41,13 @@ export const NewActions: React.FC<
       ? put({ does: chosen.id, own: null })
       : setFirst(chosen.steps);
   const setLate = (steps: Step[]) => put({ late: steps });
-  const common = { ...around, keys: now.keys, editing, drawn };
+  const common = {
+    ...around,
+    keys: now.keys,
+    leadsOn: !!now.keys && !!now.to,
+    editing,
+    drawn,
+  };
   if (!isBothHalves(now.on))
     return (
       <Half
@@ -93,6 +99,9 @@ const Half: React.FC<
     runs: CirclePhase;
     keys: string;
     steps: Step[];
+    /** The key and where it leads are chosen: without an action that is all it
+     * does. */
+    leadsOn: boolean;
     editing: WorkflowEditing;
     drawn: Drawn;
     onSteps: (steps: Step[]) => void;
@@ -104,6 +113,7 @@ const Half: React.FC<
   runs,
   keys,
   steps,
+  leadsOn,
   editing,
   drawn,
   onSteps,
@@ -118,8 +128,8 @@ const Half: React.FC<
   const without = steps.map((_, at) => removing(steps, at, runs));
   return (
     <ActionsPart half={half}>
-      {steps.length === 0 && (
-        <p className="text-ink-2">
+      {steps.length === 0 && leadsOn && (
+        <p className="text-ink-2" data-testid="only-leads-on">
           {half
             ? t("settings.workflow.form.noAction")
             : t(`${B}.noSteps`, { add: t(`${B}.addStep`) })}

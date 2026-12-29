@@ -73,6 +73,7 @@ const DRAWN: Drawn = {
   circles: [],
   boxes: [],
   states: [],
+  missing: [],
   problems: [],
   heads: { line: "", dead: "" },
   lines: [],
@@ -193,7 +194,7 @@ const openStep = async (name: string) => {
   return step(name);
 };
 const openMore = () =>
-  press(within(field()).getByRole("button", { name: "More" }));
+  press(within(field()).getByRole("button", { name: /^(Name|recognize|Pieces at this key)/ }));
 const stepsOf = (edit: WorkflowEdit) =>
   edit.op === "set_steps_of_end"
     ? (edit.steps as { do: string }[]).map((s) => s.do)
@@ -207,8 +208,12 @@ describe("the steps of a box", () => {
       "Action 2: insert",
       "Action 3: enter",
     ]);
-    // Recognizing and History stand in no box, and so under "More".
-    expect(visibleText(field())).not.toContain("recognize");
+    // Recognizing and History stand in no box: one line says that they go
+    // with the end, and what they hold lies folded away.
+    expect(screen.getByTestId("action-always-along").textContent).toBe(
+      "Always part of it: recognize, into History",
+    );
+    expect(screen.queryByTestId("box-steps-unseen") === null).toBe(true);
     // What can't go has its × grey: the key pressed last needs the text in the
     // app.
     expect(
@@ -223,7 +228,7 @@ describe("the steps of a box", () => {
     expect(rawTextIn(field())).toEqual([]);
   });
 
-  test("the steps that stand in no box are under “More”, with all they hold", async () => {
+  test("the steps that stand in no box are folded away by their names, with all they hold", async () => {
     await show();
     await openMore();
     const unseen = screen.getByTestId("box-steps-unseen");

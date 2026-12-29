@@ -2994,7 +2994,8 @@
         "hold": "manter {{key}} pressionado",
         "tap": "tocar em {{key}}",
         "otherKey": "pressionar outra tecla",
-        "busy": "A desenhar o diagrama …"
+        "busy": "A desenhar o diagrama …",
+        "missingEnd": "Falta o fim"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Ainda não foi salvo: falta a tecla.",
         "removeAndLeadToNew": "Remover e levar a um novo estado",
         "removeWithAndLeadToNew": "Remover junto com {{what}} e levar a um novo estado",
-        "removeAndLeadTo": "Remover {{what}} e levar {{circle}}"
+        "removeAndLeadTo": "Remover {{what}} e levar {{circle}}",
+        "alwaysAlong": "Sempre faz parte: {{what}}"
       },
       "templates": {
         "heading": "Começar com um modelo",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Excluir caixa",
         "removalEndless": "Depois de “{{remove}}”, nenhuma tecla termina a gravação {{circle}}.",
-        "boxStays": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada.",
-        "boxStaysRunning": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada, e a gravação continua.",
         "noAction": "Nenhuma ação.",
         "cannot": {
           "alreadyDown": "{{keys}} já está pressionada aqui.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Ainda não salvo",
         "savedAtOnce": "Salvo. As alterações valem na hora.",
         "changeKeyBoth": "Alterar tecla (pressionar e soltar)",
-        "sameEntry": "A mesma entrada está em {{n}} lugares do diagrama."
+        "sameEntry": "A mesma entrada está em {{n}} lugares do diagrama.",
+        "boxLeft": "Depois de “{{remove}}”, fica no diagrama uma caixa vazia ao soltar a tecla, que não faz nada."
       },
       "undo": {
         "none": "Não há nada para desfazer.",
