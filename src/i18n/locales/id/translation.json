@@ -3611,7 +3611,8 @@
         "refused": {
           "keyStillDown": "Tidak disimpan: {{keys}} sudah ditekan dalam keadaan itu dan tidak bisa ditekan lagi di sana. Tombol itu harus dilepas dulu.",
           "keyAlreadyHeld": "Tidak disimpan: waktu tahan {{keys}} sudah habis dalam keadaan itu. Di sana tombol itu hanya bisa dilepas.",
-          "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas."
+          "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas.",
+          "pressUnseen": "Tidak diubah: di keadaan {{n}} masih tersimpan “{{press}}”. Itu tidak ada di diagram karena sampai sekarang tidak pernah bisa terjadi. Dengan tombol baru itu bisa terjadi dan akan mengarah ke diam saat sebuah tombol masih ditekan. Buka keadaan {{n}} dan hapus di sana."
         }
       },
       "addHere": {

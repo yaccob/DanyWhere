@@ -3611,7 +3611,8 @@
         "refused": {
           "keyStillDown": "Ikke gemt: {{keys}} er allerede nede i den tilstand og kan ikke trykkes ned igen dér. Den skal slippes først.",
           "keyAlreadyHeld": "Ikke gemt: Holdetiden for {{keys}} er allerede gået i den tilstand. Dér kan den kun slippes.",
-          "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes."
+          "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes.",
+          "pressUnseen": "Ikke ændret: I tilstand {{n}} er »{{press}}« stadig gemt. Det står ikke i diagrammet, fordi det hidtil aldrig kunne ske. Med den nye tast kunne det ske og ville føre til hvile, mens en tast stadig er nede. Åbn tilstand {{n}}, og fjern det dér."
         }
       },
       "addHere": {

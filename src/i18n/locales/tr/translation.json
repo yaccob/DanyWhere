@@ -3611,7 +3611,8 @@
         "refused": {
           "keyStillDown": "Kaydedilmedi: {{keys}} o durumda zaten basılı; orada bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
           "keyAlreadyHeld": "Kaydedilmedi: {{keys}} için basılı tutma süresi o durumda çoktan doldu. Orada yalnızca bırakılabilir.",
-          "restWithKeyDown": "Kaydedilmedi: bekleme ancak {{keys}} bırakılınca başlar. Çıkışı önce tuşun bırakıldığı bir duruma götür."
+          "restWithKeyDown": "Kaydedilmedi: bekleme ancak {{keys}} bırakılınca başlar. Çıkışı önce tuşun bırakıldığı bir duruma götür.",
+          "pressUnseen": "Değiştirilmedi: {{n}}. durumda “{{press}}” hâlâ kayıtlı. Şimdiye kadar hiç gerçekleşemediği için diyagramda yok. Yeni tuşla gerçekleşebilir ve bir tuş hâlâ basılıyken beklemeye götürürdü. {{n}}. durumu aç ve onu orada kaldır."
         }
       },
       "addHere": {

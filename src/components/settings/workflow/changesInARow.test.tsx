@@ -536,6 +536,58 @@ test("a box that leaves its key down can't lead to rest, neither from the list n
   expect(ways()).toContain("6 release space 0");
 });
 
+/** F8 held records; in the state it leads to pressing F8 is stored too, which
+ * can't happen while F8 is down there. */
+const WITH_UNSEEN = ((): Pretended => {
+  const plan = made([
+    [0, "press", "f8", 1, "start_recording"],
+    [1, "release", "f8", 2, "stop_recording recognize history insert"],
+    [2, "press", "f7", 3],
+    [3, "release", "f7", 0],
+  ]);
+  const unseen = {
+    ...plan.exits[0],
+    id: "unseen",
+    from: 1,
+    to: 0,
+    steps: [{ do: "discard_recording" }],
+  };
+  return { ...plan, complete: true, exits: [...plan.exits, unseen] };
+})();
+
+test("a key that can't change for a press stored where it is down names that press and its state, and changes once it is removed there", async () => {
+  await show(WITH_UNSEEN);
+  for (const box of ["press F8", "release F8"]) {
+    await openBox(box);
+    await changeKeyTo("F9");
+    expect(ways()).toEqual(waysOf(WITH_UNSEEN));
+    expect(document.body.textContent).toContain(
+      "Not changed: “press F8” is still saved in state 1. The diagram doesn't show it because it could never happen until now. With the new key it could, and it would lead to rest while a key is still down. Open state 1 and remove it there.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  }
+  await openState(1);
+  await press(button("Remove “press F8”"));
+  await settle();
+  await openBox("press F8");
+  await changeKeyTo("F9");
+  expect(ways()).toEqual(
+    waysOf(WITH_UNSEEN)
+      .filter((way) => !way.startsWith("1 press"))
+      .map((way) => way.replace("f8", "f9")),
+  );
+});
+
+test("without such a press the key that would be down at rest is named", async () => {
+  await show({ ...PLAN, complete: true });
+  mockCommand("editWorkflow", async () => err("rest-with-key-down:f9"));
+  await openBox("press ⌥ Space");
+  await changeKeyTo("F9");
+  expect(document.body.textContent).toContain(
+    "Not saved: rest begins only once F9 is let go of.",
+  );
+});
+
 test("the last action of an end taken away leaves that box itself, with its own rule for the pieces", async () => {
   const plan = made([
     [0, "press", "space", 1, "start_recording"],

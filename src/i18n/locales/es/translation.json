@@ -3611,7 +3611,8 @@
         "refused": {
           "keyStillDown": "No guardado: {{keys}} ya está pulsada en ese estado y ahí no se puede volver a pulsar. Primero hay que soltarla.",
           "keyAlreadyHeld": "No guardado: el tiempo de pulsación de {{keys}} ya se ha cumplido en ese estado. Ahí solo se puede soltar.",
-          "restWithKeyDown": "No guardado: el reposo no empieza hasta que se suelta {{keys}}. Lleva primero la salida a un estado en el que se suelte."
+          "restWithKeyDown": "No guardado: el reposo no empieza hasta que se suelta {{keys}}. Lleva primero la salida a un estado en el que se suelte.",
+          "pressUnseen": "No cambiado: en el estado {{n}} sigue guardado «{{press}}». No está en el diagrama porque hasta ahora nunca podía ocurrir. Con la tecla nueva podría ocurrir y llevaría al reposo mientras todavía hay una tecla pulsada. Abre el estado {{n}} y elimínalo allí."
         }
       },
       "addHere": {

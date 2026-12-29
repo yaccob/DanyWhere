@@ -3611,7 +3611,8 @@
         "refused": {
           "keyStillDown": "Ni shranjeno: {{keys}} je v tistem stanju že pritisnjena in je tam ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
           "keyAlreadyHeld": "Ni shranjeno: čas držanja tipke {{keys}} je v tistem stanju že minil. Tam jo je mogoče samo še spustiti.",
-          "restWithKeyDown": "Ni shranjeno: mirovanje se začne šele, ko je {{keys}} spuščena. Izhod najprej spelji v stanje, v katerem se spusti."
+          "restWithKeyDown": "Ni shranjeno: mirovanje se začne šele, ko je {{keys}} spuščena. Izhod najprej spelji v stanje, v katerem se spusti.",
+          "pressUnseen": "Ni spremenjeno: v stanju {{n}} je še shranjeno »{{press}}«. Na diagramu tega ni, ker se doslej ni moglo nikoli zgoditi. Z novo tipko bi se lahko zgodilo in bi vodilo v mirovanje, medtem ko je tipka še pritisnjena. Odpri stanje {{n}} in to tam odstrani."
         }
       },
       "addHere": {
