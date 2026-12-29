@@ -604,7 +604,11 @@ fn changed(
     if went.iter().any(|id| ids.contains(&id.as_str())) {
         *tally.box_went.entry(kind.clone()).or_default() += 1;
     }
-    let too_far = went_too_far(&before, &after, &gone.iter().collect::<Vec<_>>());
+    // Asked of the workflow that runs: there no end leads to rest with its key
+    // down, as it does in what is drawn.
+    let of_it = |exit: &&Exit| went.contains(&exit.id);
+    let goes: Vec<&Exit> = shown_of.exits.iter().filter(of_it).collect();
+    let too_far = went_too_far(&shown_of, &next.workflow(), &goes);
     found.extend(too_far);
     expected.exits.retain(|exit| !went.contains(&exit.id));
     expected
