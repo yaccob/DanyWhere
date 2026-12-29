@@ -12,7 +12,7 @@ use super::keys::{normalized, Keys};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 
 /// The combination a key that is down was pressed as.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) struct Pressed {
     pub normalized: String,
     pub name: String,
@@ -83,7 +83,8 @@ impl Down {
         down
     }
 
-    fn key(&self, name: &str) -> Option<usize> {
+    /// The place of the key `name` in [`Self::keys`].
+    pub fn key(&self, name: &str) -> Option<usize> {
         let read = Keys::of(name)?;
         self.keys.iter().position(|known| known.same_key(&read))
     }
@@ -91,7 +92,13 @@ impl Down {
     /// The keys surely down once `exit` was taken; `None` where nothing leads
     /// to its circle or it can't happen there.
     pub fn after(&self, exit: &Exit) -> Option<Held> {
-        let mut held = self.in_circle.get(&exit.from)?.clone();
+        self.moved(self.in_circle.get(&exit.from)?, exit)
+    }
+
+    /// The keys down once `exit` was taken where `held` are; `None` where one
+    /// of them would be pressed.
+    pub fn moved(&self, held: &Held, exit: &Exit) -> Option<Held> {
+        let mut held = held.clone();
         let name = named(exit).unwrap_or_default();
         if let Some(key) = self.key(name) {
             let pressed = Pressed {
