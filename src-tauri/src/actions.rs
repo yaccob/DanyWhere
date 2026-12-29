@@ -1347,7 +1347,7 @@ fn take_dictation_snapshot(
 pub fn stop_transcription(
     app: &AppHandle,
     binding_id: &str,
-    _shortcut_str: &str,
+    shortcut_str: &str,
     end: &danywhere_core::end_keys::EndChoice,
 ) {
     // Handy's `TranscribeAction::stop`, left indented as it was so merges
@@ -1423,6 +1423,9 @@ pub fn stop_transcription(
         // ordinary dictation (`dictation_flow::instruction::at_the_end`).
         let (snapshot, instruction) =
             danywhere_core::dictation_flow::instruction::at_the_end(snapshot, instruction);
+        // DanyWhere: the key that ended it, for an end that presses it once
+        // the text is in (`workflow::PRESSED_KEY`).
+        let snapshot = snapshot.ended_by(shortcut_str);
 
         // DanyWhere: the rest of the dictation goes through its ports
         // (`dictation_flow`): what shows and sounds now that the recording

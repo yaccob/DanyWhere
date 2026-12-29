@@ -40,6 +40,10 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use std::sync::LazyLock;
+
+use crate::key_combo::key_codes::{can_be_pressed, one_side};
+use crate::key_combo::Hotkey;
 use crate::settings::{AutoSubmitKey, PasteMethod};
 
 /// Whether `a` and `b` are the same text, at compile time.
@@ -138,9 +142,59 @@ pub enum AppendKey {
     /// only a stored value can hold it.
     CmdEnter,
     CtrlEnter,
+    /// The key that ended the recording, where it is none of the others: the
+    /// workflow's step says that it follows the text. No field, no file and
+    /// no window ever holds it.
+    #[serde(skip)]
+    Pressed(PressedKey),
 }
 
+/// A key a person pressed ([`AppendKey::Pressed`]). It may be a letter they
+/// typed, so it is never written out: `Debug` doesn't say which one.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct PressedKey(Hotkey);
+
+impl PressedKey {
+    pub fn combination(self) -> Hotkey {
+        self.0
+    }
+}
+
+impl std::fmt::Debug for PressedKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the key pressed")
+    }
+}
+
+/// What a name between braces of a pressed key begins with: new with each
+/// start of the app, so that no text a person typed, stored or got with a
+/// profile reads as one.
+static PRESSED_MARK: LazyLock<String> = LazyLock::new(|| {
+    use std::hash::{BuildHasher, RandomState};
+    format!("pressed-{:016x}:", RandomState::new().hash_one(0_u8))
+});
+
 impl AppendKey {
+    /// The press of `combination`, as the system reported it; none where
+    /// DanyWhere can't press it ([`can_be_pressed`]).
+    pub fn pressed(combination: &str) -> Option<Self> {
+        let read: Hotkey = combination.parse().ok()?;
+        let as_pressed = Hotkey {
+            modifiers: one_side(read.modifiers),
+            ..read
+        };
+        let named = [
+            Self::Enter,
+            Self::Tab,
+            Self::ShiftEnter,
+            Self::CmdEnter,
+            Self::CtrlEnter,
+        ]
+        .into_iter()
+        .find(|key| crate::own_keys::combination_of(*key) == as_pressed);
+        named.or_else(|| can_be_pressed(&read).then_some(Self::Pressed(PressedKey(as_pressed))))
+    }
+
     /// The key press as `platform` writes it in the stored value, without
     /// the braces.
     pub fn name(self, platform: KeyPlatform) -> String {
@@ -150,6 +204,10 @@ impl AppendKey {
             Self::ShiftEnter => "Shift+Enter".to_string(),
             Self::CmdEnter => format!("{}+Enter", platform.meta_name()),
             Self::CtrlEnter => "Ctrl+Enter".to_string(),
+            Self::Pressed(key) => {
+                let combination = key.combination().to_handy_string_for(true);
+                format!("{}{combination}", *PRESSED_MARK)
+            }
         }
     }
 }
@@ -402,6 +460,9 @@ fn name_parts(name: &str) -> (Option<String>, String) {
 /// The key press named between braces, by any system's names. Case and
 /// spaces don't count; `Control` is Ctrl everywhere.
 fn key_of(name: &str) -> Option<AppendKey> {
+    if let Some(combination) = name.strip_prefix(PRESSED_MARK.as_str()) {
+        return AppendKey::pressed(combination);
+    }
     let (modifier, base) = name_parts(name);
     let enter = matches!(base.as_str(), "enter" | "return");
     match modifier.as_deref() {
@@ -607,6 +668,35 @@ mod tests {
             KeyPlatform::current(),
             KeyPlatform::named(std::env::consts::OS)
         );
+    }
+
+    /// Every key DanyWhere can press reads out of the value as it was pressed.
+    #[test]
+    fn a_pressed_key_comes_out_of_the_value_as_it_went_in() {
+        use crate::key_combo::key_codes::KEYS_WITH_CODES;
+        for key in KEYS_WITH_CODES {
+            for modifiers in ["", "shift+", "ctrl+alt_right+", "cmd_right+", "fn+"] {
+                let combination = format!("{modifiers}{key}");
+                let Some(pressed) = AppendKey::pressed(&combination) else {
+                    assert_eq!(modifiers, "fn+", "{combination}");
+                    continue;
+                };
+                for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+                    let value = compose("a{b}", &[pressed], platform);
+                    let read = for_value(&value);
+                    assert_eq!(read.text, "a{b}", "{combination}");
+                    assert!(read.keys == [pressed], "{combination} on {platform:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn no_written_text_reads_as_a_pressed_key() {
+        for value in ["{m}", "{pressed}", "{pressed:m}", "{pressed-0:m}", "{f5}"] {
+            assert_eq!(for_value(value).keys, [], "{value}");
+            assert_eq!(for_value(value).text, value, "{value}");
+        }
     }
 
     fn text(text: &str) -> AppendPart {

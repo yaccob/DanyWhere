@@ -3019,6 +3019,7 @@
         "paragraph": "paràgraf",
         "newLine": "línia nova",
         "typeText": "«{{text}}»",
+        "pressedKey": "la tecla premuda",
         "unknown": "acció desconeguda {{name}}",
         "textAlong": "amb peces de text",
         "textNotAlong": "sense peces de text",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Cal una tecla d'instrucció, i aquí no n'hi ha cap.",
           "passOnlyHeldBack": "Això només és possible on es descarta una gravació començada per endavant, i només al Mac.",
           "standsAlready": "Ja és en aquest requadre.",
+          "commandHasNoKey": "Una ordre externa no té tecla.",
+          "keyCannotBeSent": "Les tecles modificadores com ⌘ o Ctrl, els botons del ratolí i Fn no es poden enviar.",
           "takeAwayFirst": "No va amb «{{action}}». Primer traieu això.",
           "addFirst": "Primer cal «{{action}}».",
           "wholeBox": "Forma part d'aquest requadre i només desapareix amb ell («{{remove}}»).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Desat, també val per a {{ways}}.",
         "nowPostProcess": "Allà també, el text va ara a un model de llenguatge.",
         "nowSendKey": "Allà també es prem ara {{keys}}.",
+        "sentTwice": "Si la gravació s'acaba amb {{keys}}, aquesta tecla arriba dues vegades, perquè l'envien dues accions.",
         "piecesTitle": "Peces en aquesta tecla",
         "piecesAsDefaults": "Com els valors per defecte del flux de treball.",
         "asWorkflow": "com els valors per defecte del flux de treball",
@@ -3447,6 +3451,7 @@
           "clipboard": "al porta-retalls",
           "type_text": "afegeix un text",
           "send_key": "prem una tecla",
+          "pressed_key": "envia després la tecla premuda",
           "check_names": "comprova els noms"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Tot el text al porta-retalls.",
           "type_text": "Afegeix un text fix després del dictat.",
           "send_key": "Una pulsació de tecla a l'aplicació de davant.",
+          "pressed_key": "La tecla que ha acabat la gravació va una vegada a l'aplicació de davant, després del text.",
           "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada."
         },
         "applies": "S'aplica",

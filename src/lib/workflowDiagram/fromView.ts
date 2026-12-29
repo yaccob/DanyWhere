@@ -93,8 +93,12 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
   };
 }
 
+/** The key of a step that presses the very key that ended the recording. */
+export const PRESSED_KEY = "pressed";
+
 /** A key a step sends ("Enter", "Shift+Enter") as the box names it. */
 function sentKey(key: string, os: OSType, t: T): string {
+  if (key === PRESSED_KEY) return t("settings.workflow.steps.pressedKey");
   const parts = key.split("+").map((part) => part.trim());
   const main = parts.pop() ?? "";
   if (!parts.length) return main;

@@ -288,3 +288,21 @@ export const mainKeyOf = (keys: string): string => {
   const pressed = kinds.map((sides) => (sides ? 1 : 0)).join("");
   return read.key ?? `modifiers ${pressed}${read.modifiers & FN ? "1" : "0"}`;
 };
+
+/** The keys macOS reports with Fn, whether or not a finger is on that
+ * (`key_codes::comes_with_fn` in the core). */
+const WITH_FN = new Set([
+  ...["left", "right", "up", "down", "home", "end", "pageup", "pagedown"],
+  ...["forwarddelete", "insert", "dictation"],
+  ...Array.from({ length: 20 }, (_, n) => `f${n + 1}`),
+]);
+
+/** Whether DanyWhere can press `keys` in the app in front, the window's copy
+ * of `key_codes::can_be_pressed`: a key of the keyboard, not modifiers alone, a
+ * mouse button or a key held with Fn. Both are held to
+ * `src-tauri/crates/danywhere-core/src/key_combo/sent_keys_cases.json`. */
+export const canBePressed = (keys: string): boolean => {
+  const read = parse(keys);
+  if (!read?.key || read.key.startsWith("mouse")) return false;
+  return (read.modifiers & FN) === 0 || WITH_FN.has(read.key);
+};

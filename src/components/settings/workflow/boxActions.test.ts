@@ -38,7 +38,11 @@ const stepsIn = (does: string) =>
     .split(" ")
     .filter(Boolean)
     .map((step) =>
-      step === "pass_key" ? { do: step, key: "f8" } : { do: step },
+      step === "pressed_key"
+        ? { do: "send_key", key: "pressed" }
+        : step === "pass_key"
+          ? { do: step, key: "f8" }
+          : { do: step },
     );
 
 /** The workflow whose boxes `ways` names, each as "0 press f9 1: steps". */

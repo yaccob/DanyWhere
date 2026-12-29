@@ -3019,6 +3019,7 @@
         "paragraph": "段落",
         "newLine": "换行",
         "typeText": "“{{text}}”",
+        "pressedKey": "按下的键",
         "unknown": "未知操作 {{name}}",
         "textAlong": "带文本片段",
         "textNotAlong": "不带文本片段",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "需要一个指令键，而这里没有可用的。",
           "passOnlyHeldBack": "这只能在舍弃提前开始的录音时进行，而且仅限 Mac。",
           "standsAlready": "已在这个方框中。",
+          "commandHasNoKey": "外部命令没有按键。",
+          "keyCannotBeSent": "无法发送 ⌘ 或 Ctrl 等修饰键、鼠标按钮和 Fn。",
           "takeAwayFirst": "不能与“{{action}}”同时使用。请先移除它。",
           "addFirst": "需要先有“{{action}}”。",
           "wholeBox": "它属于这个方框，只会随方框一起消失（“{{remove}}”）。",
@@ -3426,6 +3429,7 @@
         "savedShared": "已保存，也适用于 {{ways}}。",
         "nowPostProcess": "那边的文字现在也会发送给语言模型。",
         "nowSendKey": "那边现在也会按下 {{keys}}。",
+        "sentTwice": "如果录音以 {{keys}} 结束，该键会到达两次，因为有两个操作发送它。",
         "piecesTitle": "此按键的片段",
         "piecesAsDefaults": "与工作流的默认值相同。",
         "asWorkflow": "与工作流的默认值相同",
@@ -3447,6 +3451,7 @@
           "clipboard": "到剪贴板",
           "type_text": "追加文本",
           "send_key": "按下一个键",
+          "pressed_key": "随后发送按下的键",
           "check_names": "检查名称"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "全部文本进入剪贴板。",
           "type_text": "在听写之后附加固定文本。",
           "send_key": "向最前面的应用发送一次按键。",
+          "pressed_key": "结束录音的那个键会在文本之后向最前面的应用发送一次。",
           "check_names": "当某个词与词表中的条目相似时，整段文本会发送给语言模型，由它判断是否指的是该条目。"
         },
         "applies": "生效时机",

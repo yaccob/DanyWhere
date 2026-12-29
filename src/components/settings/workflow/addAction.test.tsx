@@ -23,11 +23,13 @@ import type { EditableExit } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { effectsOf, offersAt, stands, SWITCH } from "./boxActions";
+import { sentTwice } from "./sharedEnd";
 import { several, type WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 import {
@@ -341,6 +343,7 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
     "to the clipboard": none,
     "append a text": none,
     "press a key": "Only works after the end of a recording.",
+    [PRESSED]: none,
   });
 });
 
@@ -379,6 +382,7 @@ test("a second action at the same box: beside an end the text goes on, beside a 
     "post-process",
     "append a text",
     "press a key",
+    "send the pressed key after it",
   ]);
   expect(end.cannot).toMatchObject({
     insert: "Already in this box.",
@@ -388,6 +392,162 @@ test("a second action at the same box: beside an end the text goes on, beside a 
   });
   await act1("press a key");
   expect(does(3, "press", "f9")).toEqual([5, `${INSERTS} send_key`]);
+});
+
+const PRESSED = "send the pressed key after it";
+const pressedAt = (workflow: Pretended, from: number, keys: string) =>
+  workflow.exits.find((exit) => exit.from === from && exit.keys === keys)
+    ?.steps;
+
+test("the key that ends the recording follows the text, once, and stays after it", async () => {
+  await show(RECORDS);
+  await openBox("press F8");
+  expect((await offered()).cannot[PRESSED]).toBe(
+    "Needs “finish text recording” first.",
+  );
+  await point(boxes("press F9")[1].querySelector("rect")!);
+  await act1(PRESSED);
+  expect(pressedAt(stored, 3, "f9")).toEqual([
+    ...steps(INSERTS),
+    { do: "send_key", key: "pressed" },
+  ] as never);
+  const { can, cannot } = await offered();
+  expect(cannot[PRESSED]).toBe("Already in this box.");
+  expect(can).toContain("press a key");
+  // The picture and the list call it by what it is, and it can't be moved
+  // before the text.
+  expect(boxes("press F9")[1].textContent).toContain("the pressed key");
+  expect(field().getByText(/the pressed key/)).toBeTruthy();
+  expect(
+    field().queryByRole("button", { name: "Move “the pressed key” up" }) ===
+      null,
+  ).toBe(true);
+  expect(rawTextIn()).toEqual([]);
+  // The text it follows can't go before it does.
+  await press(remove("insert"));
+  expect(
+    field().getByText("“the pressed key” needs it. Remove that first."),
+  ).toBeTruthy();
+  await press(remove("the pressed key"));
+  expect(pressedAt(stored, 3, "f9")).toEqual(steps(INSERTS) as never);
+});
+
+test("why the key that ended it can't follow, where it can't", () => {
+  const editing = editingOf(RECORDS);
+  const why = (keys: string, byCommand = false) =>
+    offersAt(editing, [3], steps(INSERTS), { keys, byCommand }).find(
+      ({ action }) => action === "pressed_key",
+    )?.cannot?.because ?? null;
+  for (const keys of [
+    "m",
+    "left",
+    "ctrl+shift+return",
+    "other",
+    "f9",
+    "fn+left",
+    "fn+f5",
+  ])
+    expect([keys, why(keys)]).toEqual([keys, null]);
+  for (const keys of ["ctrl+shift", "option_right", "mousex1", "fn+m"])
+    expect([keys, why(keys)]).toEqual([keys, "keyCannotBeSent"]);
+  expect(why("toggle", true)).toBe("commandHasNoKey");
+});
+
+const RETURN = formatKeyCombination("return", "macos");
+const TWICE = (key: string) =>
+  `If ${key} ends the recording, this key arrives twice, since two actions send it.`;
+/** What the box in the picture says of a key that arrives twice. */
+const twice = () =>
+  field()
+    .queryAllByTestId("sent-twice")
+    .map((one) => one.textContent);
+/** A recording two keys end, out of the state F8 leads to, with these steps. */
+const endedBy = (ends: string[], ...sent: string[]) => {
+  const ways: Way[] = [
+    [0, "press", "f8", 1],
+    [1, "release", "f8", 2],
+    [2, "press", "f8", 3, "start_recording"],
+    [3, "release", "f8", 4],
+    ...ends.flatMap((keys, i): Way[] => [
+      [4, "press", keys, 5 + i, INSERTS],
+      [5 + i, "release", keys, 2],
+    ]),
+  ];
+  const workflow = made(ways);
+  const own = workflow.exits.find((exit) => exit.keys === ends[0])!;
+  const next = editedBy(workflow, {
+    op: "set_steps_of_end",
+    exit: own.id,
+    steps: [
+      ...steps(INSERTS),
+      ...sent.map((key) => ({ do: "send_key", key })),
+    ] as never,
+  });
+  if (typeof next === "string") throw new Error(next);
+  return next;
+};
+
+test("a key that two actions send says so at its box, and nothing is forbidden", async () => {
+  await show(endedBy(["return", "f9"], "Enter"));
+  await openBox(`press ${RETURN}`);
+  expect(twice()).toEqual([]);
+  await act1(PRESSED);
+  expect(pressedAt(stored, 4, "return")).toEqual([
+    ...steps(INSERTS),
+    { do: "send_key", key: "Enter" },
+    { do: "send_key", key: "pressed" },
+  ] as never);
+  expect(twice()).toEqual([TWICE(RETURN)]);
+  expect(rawTextIn()).toEqual([]);
+  await press(remove("the pressed key"));
+  expect(twice()).toEqual([]);
+});
+
+test("which keys arrive twice: the one of the box or of another way to its end, by the press and not by how it is written", () => {
+  const of = (workflow: Pretended, keys: string) => {
+    const editing = editingOf(workflow);
+    return sentTwice(
+      editing.exits.filter((exit) => exit.keys === keys && exit.on === "press"),
+      editing,
+    );
+  };
+  const both = (ends: string[], ...sent: string[]) =>
+    of(endedBy(ends, ...sent, "pressed"), ends[0]);
+  expect(both(["return"], "Enter")).toEqual(["Enter"]);
+  expect(both(["ctrl_right+return"], "Ctrl+Enter")).toEqual(["Ctrl+Enter"]);
+  expect(both(["super+return"], "Win+Enter")).toEqual(["Win+Enter"]);
+  expect(both(["return"], "Enter", "Enter")).toEqual(["Enter"]);
+  expect(both(["return"], "Tab")).toEqual([]);
+  expect(both(["shift+return"], "Enter")).toEqual([]);
+  expect(of(endedBy(["return"], "Enter"), "return")).toEqual([]);
+  // Any other key may be each of them, but not one with a box of its own.
+  expect(both(["other"], "Enter", "Tab")).toEqual(["Enter", "Tab"]);
+  expect(both(["other", "return"], "Enter", "Tab")).toEqual(["Tab"]);
+  // The other way to the same end does the same steps.
+  const shared = endedBy(["f9", "return"], "Enter", "pressed");
+  expect(of(shared, "f9")).toEqual([]);
+  const one = {
+    ...shared,
+    exits: shared.exits.map((exit) =>
+      exit.end === null ? exit : { ...exit, end: "one" },
+    ),
+  };
+  expect(of(one, "f9")).toEqual(["Enter"]);
+  // A command from outside is no key.
+  const outside = one.exits.map((exit) =>
+    exit.keys === "return" && exit.on === "press"
+      ? { ...exit, on: "command", keys: "toggle" }
+      : exit,
+  );
+  expect(
+    sentTwice(
+      [outside.find(({ keys, on }) => keys === "f9" && on === "press")!],
+      {
+        ...editingOf(one),
+        exits: outside,
+      },
+    ),
+  ).toEqual([]);
 });
 
 test("at “hold” too, and in a recording started ahead", async () => {
@@ -693,6 +853,7 @@ test("a box there is can do all a new one could at its place, and nothing is lef
         "clipboard",
         "type_text",
         "send_key",
+        "pressed_key",
       ])
         expect([action, all.has(action)]).toEqual([action, true]);
     }

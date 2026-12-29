@@ -220,8 +220,13 @@ pub(super) fn deliver_by_steps<P: Deliver + Session>(
         Some(turn) => turn.take(run),
         None => run(),
     };
+    // History doesn't say which key a person pressed (`Part::recorded`).
     let record_append = if let Some(part) = plan.one_part() {
-        value_of(part, stored)
+        if crate::append_text::for_value(stored) == part.append() {
+            stored.to_string()
+        } else {
+            part.recorded(KeyPlatform::current())
+        }
     } else if matches!(ran.stopped, Some((_, Stop::TextElsewhere))) {
         // Elsewhere the texts after it went with the text, no key.
         plan.after_text()
@@ -234,7 +239,7 @@ pub(super) fn deliver_by_steps<P: Deliver + Session>(
             .enumerate()
             .skip_while(|(_, part)| part.text.is_none())
             .filter(|(index, _)| ran.parts.contains(index))
-            .map(|(_, part)| part.value(KeyPlatform::current()))
+            .map(|(_, part)| part.recorded(KeyPlatform::current()))
             .collect()
     };
     let (delivered, app_to_restart) = adapter.delivered.unwrap_or_else(|| {

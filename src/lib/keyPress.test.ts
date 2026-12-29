@@ -4,10 +4,12 @@
 // DanyWhere: the window's copy of whether two combinations are the same
 // press (`key_sides::same_press`) and exactly the same combination
 // (`key_sides::identical_press`), against the cases the core's test reads
-// too.
+// too; and which keys DanyWhere can press itself (`key_codes::can_be_pressed`),
+// against that rule's table.
 import assert from "node:assert/strict";
 import table from "../../src-tauri/crates/danywhere-core/src/key_sides_cases.json";
-import { identicalPress, mainKeyOf, samePress } from "./keyPress";
+import sent from "../../src-tauri/crates/danywhere-core/src/key_combo/sent_keys_cases.json";
+import { canBePressed, identicalPress, mainKeyOf, samePress } from "./keyPress";
 
 assert.ok(table.cases.length > 50, `too few cases: ${table.cases.length}`);
 let wrong = 0;
@@ -39,7 +41,19 @@ for (const { a, b, one } of table.one_key) {
   wrong += 1;
   console.error(`one key, ${a} and ${b}: expected ${one}`);
 }
+const pressed = [
+  ...sent.keys.flatMap(({ key, alone, with_fn }) => [
+    { keys: key, sent: alone },
+    { keys: `fn+${key}`, sent: with_fn },
+  ]),
+  ...sent.combinations,
+];
+for (const { keys, sent } of pressed) {
+  if (canBePressed(keys) === sent) continue;
+  wrong += 1;
+  console.error(`canBePressed ${JSON.stringify(keys)}: expected ${sent}`);
+}
 
-assert.equal(wrong, 0, `${wrong} checks of ${table.cases.length} cases differ`);
+assert.equal(wrong, 0, `${wrong} checks differ`);
 
-console.log(`keyPress: ${table.cases.length} cases OK`);
+console.log(`keyPress: ${table.cases.length + pressed.length} cases OK`);

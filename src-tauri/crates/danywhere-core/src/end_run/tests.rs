@@ -440,3 +440,87 @@ fn probe_the_delivery_that_waited_first_takes_the_turn_first() {
         "of 60 times, the delivery that began to wait later took the turn first"
     );
 }
+
+// ---- The key that ended the recording ---------------------------------------
+
+fn pressed() -> Step {
+    key(crate::workflow::PRESSED_KEY)
+}
+
+#[test]
+fn the_key_that_ended_it_follows_the_text_and_what_stands_before_it() {
+    for combination in ["m", "left", "ctrl+f7", "return", "shift+return"] {
+        let pressed_key = AppendKey::pressed(combination).expect("a key");
+        let steps = [insert(), text(" "), pressed()];
+        let plan = plan_after(&steps, Some(pressed_key)).expect("a plan");
+        let part = plan.one_part().expect("one part");
+        assert_eq!(part.typed, " ", "{combination}");
+        assert_eq!(part.keys, [pressed_key], "{combination}");
+        // The platform reads the very key out of the value it gets.
+        let read = crate::append_text::for_value(&part.value(MAC));
+        assert_eq!(read, part.append(), "{combination}");
+    }
+}
+
+#[test]
+fn without_a_key_that_ended_it_the_text_goes_in_and_no_key_follows() {
+    for no_key in ["", "toggle", "end-key", "other", "ctrl+shift", "mousex1"] {
+        let steps = [insert(), pressed()];
+        let plan = plan_after(&steps, AppendKey::pressed(no_key)).expect("a plan");
+        assert_eq!(plan.one_part().expect("one part").keys, [], "{no_key}");
+    }
+}
+
+#[test]
+fn it_is_pressed_once_and_only_where_the_text_is_in() {
+    let clipboard = || Step::of(Action::Clipboard);
+    let m = AppendKey::pressed("m");
+    for (steps, refused) in [
+        (vec![pressed(), insert()], Refused::PressedKeyPlace),
+        (
+            vec![insert(), pressed(), pressed()],
+            Refused::PressedKeyPlace,
+        ),
+        (vec![clipboard(), pressed()], Refused::KeyWithoutInsert),
+        (vec![pressed()], Refused::KeyWithoutInsert),
+    ] {
+        assert_eq!(plan_after(&steps, m), Err(refused), "{steps:?}");
+    }
+}
+
+#[test]
+fn it_isn_t_pressed_where_the_text_didn_t_go_in() {
+    let steps = [insert(), text("!"), key("Tab"), text("?"), pressed()];
+    let plan = plan_after(&steps, AppendKey::pressed("m")).expect("a plan");
+    for recorder in [
+        Recorder {
+            text_fails: true,
+            ..Recorder::default()
+        },
+        Recorder {
+            elsewhere: true,
+            ..Recorder::default()
+        },
+        Recorder {
+            cancel_after: Some(1),
+            ..Recorder::default()
+        },
+    ] {
+        let mut recorder = recorder;
+        run(&plan, &mut recorder);
+        assert_eq!(recorder.calls.len(), 1, "the text alone was tried");
+    }
+}
+
+#[test]
+fn history_and_the_log_don_t_say_which_key_was_typed() {
+    let steps = [insert(), text("!"), pressed()];
+    let plan = plan_after(&steps, AppendKey::pressed("ctrl+q")).expect("a plan");
+    let part = plan.one_part().expect("one part");
+    assert_eq!(part.recorded(MAC), "!");
+    let said = format!("{plan:?}").to_lowercase();
+    assert!(!said.contains("ctrl") && !said.contains("q"), "{said}");
+    // An Enter is said as the one of "Then a key press" always was.
+    let plan = plan_after(&steps, AppendKey::pressed("return")).expect("a plan");
+    assert_eq!(plan.one_part().expect("one part").recorded(MAC), "!{Enter}");
+}

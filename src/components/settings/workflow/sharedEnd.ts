@@ -10,12 +10,20 @@ import { several } from "./workflowEdits";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { ownRunIn } from "@/lib/bidi";
 import { combinationNamer } from "@/lib/keyLock";
+import { samePress } from "@/lib/keyPress";
 import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
-import type { AllMoved } from "./boxActions";
+import type { AllMoved, Effect } from "./boxActions";
 import { circleName } from "./circleNames";
-import { POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
+import {
+  actionOf,
+  POST_PROCESS,
+  SEND_PRESSED,
+  sendsPressed,
+  stepsOf,
+  type Step,
+} from "./stepsOfExit";
 import {
   commandAsTyped,
   type WorkflowEdit,
@@ -31,6 +39,7 @@ const NAMED = 3;
 const FAR: Record<string, { before: string; after: string }> = {
   [POST_PROCESS]: { before: "sharedPostProcess", after: "nowPostProcess" },
   send_key: { before: "sharedSendKey", after: "nowSendKey" },
+  [SEND_PRESSED]: { before: "sharedSendKey", after: "nowSendKey" },
 };
 
 /** The other ways to the end of `exits`, those of one box, in words: their
@@ -84,6 +93,79 @@ export const otherWays = (
   return new Intl.ListFormat(language, { type: "conjunction" }).format(shown);
 };
 
+/** A key at a state: one way to end a recording. */
+type Way = Pick<EditableExit, "from" | "keys">;
+
+/** The keys that arrive twice where one of `ends` ends the recording: a step
+ * of `steps` presses them, and another the key that ended it. */
+const arrivingTwice = (
+  steps: readonly Step[],
+  ends: readonly Way[],
+  editing: WorkflowEditing,
+): string[] => {
+  if (!steps.some(sendsPressed)) return [];
+  const boxAt = (from: number, key: string) =>
+    editing.exits.some(
+      (exit) =>
+        exit.from === from &&
+        exit.on === "press" &&
+        samePress(exit.keys ?? "", key),
+    );
+  return steps
+    .filter((step) => step.do === "send_key" && !sendsPressed(step))
+    .map((step) => String(step.key ?? ""))
+    .filter((key, at, all) => all.findIndex((k) => samePress(k, key)) === at)
+    .filter((key) =>
+      ends.some(({ from, keys }) =>
+        keys === OTHER_KEY ? !boxAt(from, key) : samePress(keys ?? "", key),
+      ),
+    );
+};
+
+/** The keys that reach the end `end`. */
+const keysTo = (end: string | null, { exits }: WorkflowEditing): Way[] =>
+  end === null
+    ? []
+    : exits.filter((exit) => exit.on !== "command" && exit.end === end);
+
+/** The keys that arrive twice at `exits`, one box's. The same steps run at
+ * every way to its end, so it may be another box's key. */
+export const sentTwice = (
+  exits: readonly EditableExit[],
+  editing: WorkflowEditing,
+): string[] => {
+  const [own] = exits;
+  return arrivingTwice(
+    stepsOf(own),
+    [
+      ...exits.filter(({ on }) => on !== "command"),
+      ...keysTo(own.end, editing),
+    ],
+    editing,
+  );
+};
+
+/** The same of a new key `keys` out of `from` that does `does`, which may be
+ * an end there is. */
+export const sentTwiceByNew = (
+  { steps, like }: Pick<Effect, "steps" | "like">,
+  from: readonly number[],
+  keys: string,
+  editing: WorkflowEditing,
+): string[] => {
+  const end = editing.exits.find(({ id }) => id === like)?.end ?? null;
+  // The state a new key is down in has no number yet.
+  const at = from.length > 0 ? from : [-1];
+  return arrivingTwice(
+    steps,
+    [
+      ...(keys ? at.map((from) => ({ from, keys })) : []),
+      ...keysTo(end, editing),
+    ],
+    editing,
+  );
+};
+
 /** What adding the step `action` does at the other `ways`. */
 export const doesThere = (
   action: string,
@@ -108,12 +190,15 @@ export const savedThere = (
   const [own] = parts;
   const steps = own.op === "set_steps_of_end" ? (own.steps as Step[]) : [];
   const of = (action: string, all: Step[]) =>
-    all.filter((step) => step.do === action);
+    all.filter((step) => actionOf(step) === action);
   const now = Object.keys(FAR).flatMap((action) => {
     const after = of(action, steps);
     if (after.length <= of(action, stepsOf(exit)).length) return [];
     const key = String(after[after.length - 1].key ?? "");
-    const keys = combinationNamer(os, t, language)(key);
+    const keys =
+      action === SEND_PRESSED
+        ? t("settings.workflow.steps.pressedKey")
+        : combinationNamer(os, t, language)(key);
     return [t(`${B}.${FAR[action].after}`, { keys })];
   });
   return [t(`${B}.savedShared`, { ways }), ...now].join(" ");

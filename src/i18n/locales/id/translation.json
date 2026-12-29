@@ -3019,6 +3019,7 @@
         "paragraph": "paragraf",
         "newLine": "baris baru",
         "typeText": "“{{text}}”",
+        "pressedKey": "tombol yang ditekan",
         "unknown": "tindakan tidak dikenal {{name}}",
         "textAlong": "dengan potongan teks",
         "textNotAlong": "tanpa potongan teks",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Perlu tombol instruksi, dan tidak ada yang berlaku di sini.",
           "passOnlyHeldBack": "Itu hanya bisa saat rekaman yang dimulai lebih dulu dibuang, dan hanya di Mac.",
           "standsAlready": "Sudah ada di kotak ini.",
+          "commandHasNoKey": "Perintah dari luar tidak punya tombol.",
+          "keyCannotBeSent": "Tombol pengubah seperti ⌘ atau Ctrl, tombol tetikus, dan Fn tidak bisa dikirim.",
           "takeAwayFirst": "Tidak bisa bersama “{{action}}”. Hapus itu dulu.",
           "addFirst": "Perlu “{{action}}” dulu.",
           "wholeBox": "Ini bagian dari kotak ini dan hanya hilang bersamanya (“{{remove}}”).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Tersimpan, berlaku juga untuk {{ways}}.",
         "nowPostProcess": "Di sana pun teks sekarang dikirim ke model bahasa.",
         "nowSendKey": "Di sana pun {{keys}} sekarang ditekan.",
+        "sentTwice": "Jika rekaman berakhir dengan {{keys}}, tombol ini sampai dua kali, karena dua tindakan mengirimnya.",
         "piecesTitle": "Potongan di tombol ini",
         "piecesAsDefaults": "Seperti nilai bawaan alur kerja.",
         "asWorkflow": "seperti nilai bawaan alur kerja",
@@ -3447,6 +3451,7 @@
           "clipboard": "ke papan klip",
           "type_text": "tambahkan teks",
           "send_key": "tekan tombol",
+          "pressed_key": "kirim tombol yang ditekan sesudahnya",
           "check_names": "periksa nama"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Seluruh teks ke papan klip.",
           "type_text": "Menambahkan teks tetap setelah dikte.",
           "send_key": "Satu penekanan tombol ke aplikasi di depan.",
+          "pressed_key": "Tombol yang mengakhiri rekaman dikirim sekali ke aplikasi di depan, setelah teks.",
           "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud."
         },
         "applies": "Berlaku",

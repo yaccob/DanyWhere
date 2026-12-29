@@ -672,6 +672,20 @@ impl Evaluator {
         exit.filter(|exit| is_its(exit) && !self.hands_on.contains(&exit.id))
     }
 
+    /// `keys`, pressed at `place`, without the modifiers still down there from
+    /// an earlier combination (`which_exit`): the key a person meant.
+    pub fn as_meant(&self, place: &Place, keys: &str) -> String {
+        let Ok(mut hotkey) = keys.trim().parse::<crate::key_combo::Hotkey>() else {
+            return keys.to_string();
+        };
+        let reported = self.read(keys).map_or(0, |keys| keys.modifiers());
+        let mut place = place.clone();
+        place.modifiers &= reported;
+        let before = self.modifiers_from_before(&place, false);
+        hotkey.modifiers.remove(super::keys::of_kinds(before));
+        hotkey.to_string()
+    }
+
     /// Where the release of `keys`, one of those down, leads from `place`.
     pub fn let_go(&self, place: &Place, keys: &str) -> Place {
         let mut answer = Answer::nothing_at(place);

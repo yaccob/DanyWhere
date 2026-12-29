@@ -263,6 +263,9 @@ enum Effect {
     Stop {
         /// The binding whose recording is stopped.
         binding_id: String,
+        /// The key that ended it: its box's; where the end presses that very
+        /// key (`workflow::PRESSED_KEY`) and its box is the one for any other
+        /// key, the one that was pressed. Never logged.
         hotkey_string: String,
         /// DanyWhere: how the recording ends (`end_keys`): the hold
         /// shortcut's values when it was released, else the end shortcut
@@ -1378,7 +1381,9 @@ impl CoordinatorState {
 pub trait EffectRunner: Send + 'static {
     /// Start recording for `binding_id`; whether it began.
     fn start(&mut self, binding_id: &str, hotkey: &str) -> bool;
-    /// Stop the recording of `binding_id`, ending it with `end`.
+    /// Stop the recording of `binding_id`, ending it with `end`; `hotkey` is
+    /// the key that did, as far as the workflow names one. It may be one a
+    /// person typed, so it goes into no log.
     fn stop(&mut self, binding_id: &str, hotkey: &str, end: &EndChoice);
     /// Drop the recording of `binding_id`, as a cancel would, without a
     /// transcription (a hold shortcut alone released before the threshold).

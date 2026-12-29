@@ -120,6 +120,8 @@ fn step(name: &str) -> Step {
     let value = match name {
         "type_text" => serde_json::json!({ "do": name, "text": " " }),
         "send_key" => serde_json::json!({ "do": name, "key": "Enter" }),
+        // The page's name for a `send_key` of the key that ended the recording.
+        "pressed_key" => serde_json::json!({ "do": "send_key", "key": "pressed" }),
         "pass_key" => serde_json::json!({ "do": name, "key": "f8" }),
         _ => serde_json::json!({ "do": name }),
     };

@@ -30,6 +30,7 @@ import { CheckNamesLines, useCheckNamesWords } from "./checkNamesLines";
 import { FIELD_BUTTON } from "./fieldStyle";
 import { StepDetails } from "./StepDetails";
 import {
+  actionOf,
   asDrawn,
   CHECK_NAMES,
   moves,
@@ -175,8 +176,8 @@ export const ActionRows: React.FC<
     );
     if (there) taken.add(there);
     const name = hasNoText(step)
-      ? actionName(step.do)
-      : (own?.does ?? actionName(step.do));
+      ? actionName(actionOf(step))
+      : (own?.does ?? actionName(actionOf(step)));
     return [{ step, at, name, more: (there ?? own)?.with ?? [] }];
   });
   // What the box says beside its steps: what becomes of its pieces.
@@ -260,7 +261,9 @@ export const ActionRows: React.FC<
               <p role="status" className="ps-4 pb-1 text-ink-2">
                 {why(cannot, (action) => {
                   // As the line it stands in calls it.
-                  const other = steps.findIndex((one) => one.do === action);
+                  const other = steps.findIndex(
+                    (one) => actionOf(one) === action,
+                  );
                   return actions[other]?.does;
                 })}
               </p>
@@ -272,7 +275,7 @@ export const ActionRows: React.FC<
             {isOpen && (
               <StepDetails
                 step={step}
-                name={actionName(step.do)}
+                name={actionName(actionOf(step))}
                 captureId={(now) => captureId(at, now)}
                 fixed={!goes}
                 parameters={parameters}

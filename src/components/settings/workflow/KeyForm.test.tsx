@@ -470,6 +470,88 @@ describe("several actions", () => {
   });
 });
 
+describe("the key that ends the recording, sent after the text, at a new key", () => {
+  const SENDS = "send the pressed key after it";
+  const adds = (option: string, half: "press" | "release" = "press") =>
+    pick(inActions(half).getByRole("combobox", { name: ADD_ACTION }), option);
+  const newKey = async (keys: string) => {
+    await show(PLAN);
+    await openState("5");
+    await press(button("Choose Key"));
+    await pressKeys(keys);
+  };
+  const sent = (keys: string) =>
+    stored.exits
+      .filter((exit) => exit.from === 5 && exit.keys === keys)
+      .flatMap(({ steps }) => (steps as { key?: string }[]).slice(-1));
+  const twice = () => screen.queryAllByTestId("sent-twice").length;
+
+  test("is chosen as every other action, stays after the text, and is stored with “Add”", async () => {
+    await newKey("F9");
+    await adds(SENDS);
+    expect(doesNow("press")).toBe(
+      "finish text recording, insert, the pressed key",
+    );
+    expect(
+      field().queryByRole("button", { name: "Move “the pressed key” up" }) ===
+        null,
+    ).toBe(true);
+    // The text it follows can't go before it does.
+    await press(button("Remove “insert”"));
+    expect(actionsPart("press").textContent).toContain(
+      "“the pressed key” needs it. Remove that first.",
+    );
+    expect(rawTextIn()).toEqual([]);
+    expect(edits()).toBe(0);
+    await press(button("Add"));
+    await settle();
+    expect(sent("f9")).toEqual([{ do: "send_key", key: "pressed" }] as never);
+  });
+
+  test("goes along to the release of its key", async () => {
+    await newKey("F9");
+    await adds(SENDS);
+    await press(button("All Actions Only as It Is Let Go Of"));
+    expect(doesNow("release")).toBe(
+      "finish text recording, insert, the pressed key",
+    );
+    await press(button("Add"));
+    await settle();
+    expect(ways()).toContain(
+      "7 release f9 2 stop_recording recognize history insert send_key",
+    );
+  });
+
+  test("a key chosen after it that can't be sent says so in its place", async () => {
+    const says = () => screen.queryByTestId("key-not-sent")?.textContent;
+    await newKey("F9");
+    await adds(SENDS);
+    expect(says()).toBeUndefined();
+    await press(button(/^Change Key/));
+    await pressKeys("ControlLeft", "ShiftLeft");
+    expect(says()).toBe(
+      "Modifier keys such as ⌘ or Ctrl, mouse buttons and Fn can't be sent.",
+    );
+  });
+
+  test("a key that arrives twice is named before it is there, and nothing is forbidden", async () => {
+    await newKey("Enter");
+    await adds("press a key");
+    expect(twice()).toBe(0);
+    await adds(SENDS);
+    expect(screen.getByTestId("sent-twice").textContent).toMatch(
+      /arrives twice, since two actions send it\.$/,
+    );
+    await press(button("All Actions Only as It Is Let Go Of"));
+    expect(twice()).toBe(1);
+    expect(button("Add").disabled).toBe(false);
+    await newKey("F9");
+    await adds("press a key");
+    await adds(SENDS);
+    expect(twice()).toBe(0);
+  });
+});
+
 describe("an action taken away", () => {
   test("nothing is refused because a recording then has no end: that is said first, with its state, and Undo brings all back", async () => {
     await show(PLAN);

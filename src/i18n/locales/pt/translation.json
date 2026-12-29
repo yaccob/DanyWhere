@@ -3019,6 +3019,7 @@
         "paragraph": "parágrafo",
         "newLine": "nova linha",
         "typeText": "“{{text}}”",
+        "pressedKey": "a tecla pressionada",
         "unknown": "ação desconhecida {{name}}",
         "textAlong": "com peças de texto",
         "textNotAlong": "sem peças de texto",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Precisa de uma tecla de instrução, e aqui nenhuma vale.",
           "passOnlyHeldBack": "Isso só funciona onde uma gravação iniciada antecipadamente é descartada, e só no Mac.",
           "standsAlready": "Já está nesta caixa.",
+          "commandHasNoKey": "Um comando externo não tem tecla.",
+          "keyCannotBeSent": "Teclas modificadoras como ⌘ ou Ctrl, botões do mouse e Fn não podem ser enviados.",
           "takeAwayFirst": "Não combina com “{{action}}”. Remova isso primeiro.",
           "addFirst": "Precisa primeiro de “{{action}}”.",
           "wholeBox": "Faz parte desta caixa e só desaparece com ela (“{{remove}}”).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Salvo, vale também para {{ways}}.",
         "nowPostProcess": "Lá também, o texto agora vai para um modelo de linguagem.",
         "nowSendKey": "Lá também, {{keys}} agora é pressionado.",
+        "sentTwice": "Se a gravação terminar com {{keys}}, esta tecla chega duas vezes, porque duas ações a enviam.",
         "piecesTitle": "Peças nesta tecla",
         "piecesAsDefaults": "Como os valores padrão do fluxo de trabalho.",
         "asWorkflow": "como os valores padrão do fluxo de trabalho",
@@ -3447,6 +3451,7 @@
           "clipboard": "para a área de transferência",
           "type_text": "acrescentar um texto",
           "send_key": "pressionar uma tecla",
+          "pressed_key": "enviar depois a tecla pressionada",
           "check_names": "verificar nomes"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "O texto inteiro para a área de transferência.",
           "type_text": "Acrescenta um texto fixo depois do ditado.",
           "send_key": "Uma pressão de tecla para o aplicativo da frente.",
+          "pressed_key": "A tecla que terminou a gravação vai uma vez para o aplicativo da frente, depois do texto.",
           "check_names": "Quando uma palavra se parece com uma entrada das listas de palavras, todo o texto vai para um modelo de linguagem que decide se a entrada era a pretendida."
         },
         "applies": "Vale",

@@ -3019,6 +3019,7 @@
         "paragraph": "paragraf",
         "newLine": "yeni satır",
         "typeText": "“{{text}}”",
+        "pressedKey": "basılan tuş",
         "unknown": "bilinmeyen eylem {{name}}",
         "textAlong": "metin parçalarıyla",
         "textNotAlong": "metin parçaları olmadan",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Bir talimat tuşu gerekir, burada ise hiçbiri geçerli değil.",
           "passOnlyHeldBack": "Bu yalnızca önceden başlatılmış bir kaydın atıldığı yerde ve yalnızca Mac'te olur.",
           "standsAlready": "Zaten bu kutuda.",
+          "commandHasNoKey": "Dışarıdan gelen bir komutun tuşu yoktur.",
+          "keyCannotBeSent": "⌘ veya Ctrl gibi değiştirici tuşlar, fare düğmeleri ve Fn gönderilemez.",
           "takeAwayFirst": "“{{action}}” ile birlikte olmaz. Önce onu kaldırın.",
           "addFirst": "Önce “{{action}}” gerekir.",
           "wholeBox": "Bu kutuya aittir ve yalnızca onunla birlikte silinir (“{{remove}}”).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Kaydedildi, şunlar için de geçerli: {{ways}}.",
         "nowPostProcess": "Artık orada da metin bir dil modeline gidiyor.",
         "nowSendKey": "Artık orada da şu tuşa basılıyor: {{keys}}.",
+        "sentTwice": "Kaydı {{keys}} bitirirse bu tuş iki kez ulaşır, çünkü onu iki eylem gönderir.",
         "piecesTitle": "Bu tuştaki parçalar",
         "piecesAsDefaults": "İş akışının varsayılanları gibi.",
         "asWorkflow": "iş akışının varsayılanları gibi",
@@ -3447,6 +3451,7 @@
           "clipboard": "panoya",
           "type_text": "bir metin ekle",
           "send_key": "bir tuşa bas",
+          "pressed_key": "basılan tuşu ardından gönder",
           "check_names": "adları denetle"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Metnin tamamı panoya.",
           "type_text": "Dikteden sonra sabit bir metin ekler.",
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
+          "pressed_key": "Kaydı bitiren tuş, metinden sonra bir kez öndeki uygulamaya gider.",
           "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
         },
         "applies": "Geçerli olduğu an",

@@ -3019,6 +3019,7 @@
         "paragraph": "akapit",
         "newLine": "nowy wiersz",
         "typeText": "„{{text}}”",
+        "pressedKey": "naciśnięty klawisz",
         "unknown": "nieznana akcja {{name}}",
         "textAlong": "z kawałkami tekstu",
         "textNotAlong": "bez kawałków tekstu",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Wymaga klawisza instrukcji, a tu żaden nie obowiązuje.",
           "passOnlyHeldBack": "To działa tylko tam, gdzie odrzucane jest nagranie rozpoczęte z wyprzedzeniem, i tylko na Macu.",
           "standsAlready": "Jest już w tym polu.",
+          "commandHasNoKey": "Polecenie z zewnątrz nie ma klawisza.",
+          "keyCannotBeSent": "Modyfikatorów takich jak ⌘ czy Ctrl, przycisków myszy i Fn nie da się wysłać.",
           "takeAwayFirst": "Nie łączy się z „{{action}}”. Najpierw to usuń.",
           "addFirst": "Najpierw potrzebuje „{{action}}”.",
           "wholeBox": "Należy do tego pola i znika tylko razem z nim („{{remove}}”).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Zapisano, obowiązuje też dla {{ways}}.",
         "nowPostProcess": "Tam też tekst trafia teraz do modelu językowego.",
         "nowSendKey": "Tam też jest teraz naciskany {{keys}}.",
+        "sentTwice": "Jeśli nagrywanie kończy {{keys}}, ten klawisz dociera dwa razy, bo wysyłają go dwie akcje.",
         "piecesTitle": "Kawałki przy tym klawiszu",
         "piecesAsDefaults": "Jak wartości domyślne przepływu pracy.",
         "asWorkflow": "jak wartości domyślne przepływu pracy",
@@ -3447,6 +3451,7 @@
           "clipboard": "do schowka",
           "type_text": "dołącz tekst",
           "send_key": "naciśnij klawisz",
+          "pressed_key": "wyślij potem naciśnięty klawisz",
           "check_names": "sprawdź nazwy"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Cały tekst do schowka.",
           "type_text": "Dodaje stały tekst po dyktowaniu.",
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
+          "pressed_key": "Klawisz, który zakończył nagranie, trafia raz do aplikacji na wierzchu, po tekście.",
           "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
         },
         "applies": "Działa",

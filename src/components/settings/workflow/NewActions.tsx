@@ -5,13 +5,21 @@ import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { ActionRows, openedMoved, type ActionsAround } from "./ActionRows";
 import { AddToNew } from "./AddAction";
 import { AllAtOther } from "./AllAtOther";
-import { effectsOf, removing, type Effect, type Cannot } from "./boxActions";
+import {
+  canBeSent,
+  effectsOf,
+  removing,
+  type Effect,
+  type Cannot,
+} from "./boxActions";
 import { cannotWords } from "./cannotWords";
 import type { CirclePhase } from "./circleFacts";
 import { phaseShown } from "./effectWords";
 import { ActionsPart } from "./KeyForm";
+import { SentTwice } from "./SentTwice";
+import { sentTwiceByNew } from "./sharedEnd";
 import type { Filled, StateExit } from "./stateExit";
-import { moved, POST_PROCESS, type Step } from "./stepsOfExit";
+import { moved, POST_PROCESS, sendsPressed, type Step } from "./stepsOfExit";
 
 const B = "settings.workflow.box";
 
@@ -47,7 +55,7 @@ export const NewActions: React.FC<
         half={null}
         from={from}
         runs={runs}
-        steps={does.steps}
+        does={does}
         onSteps={setFirst}
         onChoose={choose}
       />
@@ -59,7 +67,7 @@ export const NewActions: React.FC<
         half="press"
         from={from}
         runs={runs}
-        steps={does.steps}
+        does={does}
         onSteps={setFirst}
         onChoose={choose}
         otherDoes={late.steps.length > 0}
@@ -70,7 +78,7 @@ export const NewActions: React.FC<
         half="release"
         from={NO_STATE}
         runs={between}
-        steps={late.steps}
+        does={late}
         onSteps={setLate}
         onChoose={(chosen) => setLate(chosen.steps)}
         otherDoes={does.steps.length > 0}
@@ -94,7 +102,8 @@ const Half: React.FC<
     from: readonly number[];
     runs: CirclePhase;
     keys: string;
-    steps: Step[];
+    /** What it does, as `like` says perhaps as an end there is. */
+    does: Effect;
     editing: WorkflowEditing;
     drawn: Drawn;
     onSteps: (steps: Step[]) => void;
@@ -109,7 +118,7 @@ const Half: React.FC<
   from,
   runs,
   keys,
-  steps,
+  does,
   editing,
   drawn,
   onSteps,
@@ -121,6 +130,7 @@ const Half: React.FC<
 }) => {
   const { t } = useTranslation();
   const { scope, os, prompts } = around;
+  const { steps } = does;
   const [opened, setOpened] = useState(() => postProcessAt(steps));
   const [chosen, setChosen] = useState<number | null>(null);
   const { why } = cannotWords({ runs, editing, drawn, scope, os, t });
@@ -165,6 +175,13 @@ const Half: React.FC<
         captureId={(at, now) => `workflow-step:new:${half ?? ""}${at}:${now}`}
         onCapturing={onCapturing}
       />
+      {/* The key can be chosen after its action. */}
+      {keys && steps.some(sendsPressed) && !canBeSent(keys) && (
+        <p className="mt-1 text-ink-2" data-testid="key-not-sent">
+          {why({ because: "keyCannotBeSent" })}
+        </p>
+      )}
+      <SentTwice keys={sentTwiceByNew(does, from, keys, editing)} os={os} />
       {half && onOther && steps.length > 0 && (
         <AllAtOther
           half={half}
@@ -178,21 +195,23 @@ const Half: React.FC<
       <div className="mt-1 flex">
         <AddToNew
           {...{ from, steps, runs, keys, editing, drawn, scope, os, prompts }}
-          onChoose={(does, instead) => {
-            const place = does.steps.findIndex((step, i) => step !== steps[i]);
+          onChoose={(picked, instead) => {
+            const place = picked.steps.findIndex(
+              (step, i) => step !== steps[i],
+            );
             const stay = instead
               ? []
               : opened.map((o) => (o >= place ? o + 1 : o));
-            const text = does.steps[place]?.do === "type_text" ? place : null;
+            const text = picked.steps[place]?.do === "type_text" ? place : null;
             setChosen(text);
             setOpened([
               ...new Set([
                 ...stay,
-                ...postProcessAt(does.steps),
+                ...postProcessAt(picked.steps),
                 ...(text === null ? [] : [text]),
               ]),
             ]);
-            onChoose(does);
+            onChoose(picked);
           }}
         />
       </div>

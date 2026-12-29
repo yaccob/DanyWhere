@@ -3019,6 +3019,7 @@
         "paragraph": "afsnit",
         "newLine": "ny linje",
         "typeText": "»{{text}}«",
+        "pressedKey": "den trykkede tast",
         "unknown": "ukendt handling {{name}}",
         "textAlong": "med tekstbrikker",
         "textNotAlong": "uden tekstbrikker",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Kræver en instruktionstast, og her gælder ingen.",
           "passOnlyHeldBack": "Det går kun, hvor en optagelse, der er startet på forhånd, kasseres, og kun på Mac.",
           "standsAlready": "Står allerede i denne boks.",
+          "commandHasNoKey": "En kommando udefra har ingen tast.",
+          "keyCannotBeSent": "Ændringstaster som ⌘ eller Ctrl, museknapper og Fn kan ikke sendes.",
           "takeAwayFirst": "Går ikke sammen med »{{action}}«. Fjern det først.",
           "addFirst": "Kræver først »{{action}}«.",
           "wholeBox": "Hører til denne boks og forsvinder kun med den (»{{remove}}«).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Gemt, gælder også for {{ways}}.",
         "nowPostProcess": "Også dér går teksten nu til en sprogmodel.",
         "nowSendKey": "Også dér trykkes der nu på {{keys}}.",
+        "sentTwice": "Slutter optagelsen med {{keys}}, kommer denne tast frem to gange, fordi to handlinger sender den.",
         "piecesTitle": "Brikker ved denne tast",
         "piecesAsDefaults": "Som arbejdsgangens standardværdier.",
         "asWorkflow": "som arbejdsgangens standardværdier",
@@ -3447,6 +3451,7 @@
           "clipboard": "til udklipsholderen",
           "type_text": "føj en tekst til",
           "send_key": "tryk på en tast",
+          "pressed_key": "send den trykkede tast bagefter",
           "check_names": "tjek navne"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Hele teksten på udklipsholderen.",
           "type_text": "Tilføjer en fast tekst efter diktatet.",
           "send_key": "Et tastetryk til appen forrest.",
+          "pressed_key": "Tasten, der afsluttede optagelsen, går én gang til appen forrest, efter teksten.",
           "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
         },
         "applies": "Gælder",

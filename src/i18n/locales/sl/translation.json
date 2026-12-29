@@ -3019,6 +3019,7 @@
         "paragraph": "odstavek",
         "newLine": "nova vrstica",
         "typeText": "„{{text}}“",
+        "pressedKey": "pritisnjena tipka",
         "unknown": "neznano dejanje {{name}}",
         "textAlong": "s koščki besedila",
         "textNotAlong": "brez koščkov besedila",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Potrebuje tipko za navodilo, tu pa ne velja nobena.",
           "passOnlyHeldBack": "To gre samo tam, kjer se zavrže vnaprej začeto snemanje, in samo na Macu.",
           "standsAlready": "Je že v tem okviru.",
+          "commandHasNoKey": "Zunanji ukaz nima tipke.",
+          "keyCannotBeSent": "Modifikatorjev, kot sta ⌘ ali Ctrl, gumbov miške in Fn ni mogoče poslati.",
           "takeAwayFirst": "Ne gre skupaj z „{{action}}“. Najprej to odstranite.",
           "addFirst": "Najprej potrebuje „{{action}}“.",
           "wholeBox": "Spada k temu okviru in izgine samo z njim („{{remove}}“).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Shranjeno, velja tudi za {{ways}}.",
         "nowPostProcess": "Tudi tam gre besedilo zdaj jezikovnemu modelu.",
         "nowSendKey": "Tudi tam se zdaj pritisne {{keys}}.",
+        "sentTwice": "Če se snemanje konča s {{keys}}, ta tipka prispe dvakrat, ker jo pošljeta dve dejanji.",
         "piecesTitle": "Koščki pri tej tipki",
         "piecesAsDefaults": "Kot privzete vrednosti poteka dela.",
         "asWorkflow": "kot privzete vrednosti poteka dela",
@@ -3447,6 +3451,7 @@
           "clipboard": "v odložišče",
           "type_text": "dodaj besedilo",
           "send_key": "pritisni tipko",
+          "pressed_key": "nato pošlji pritisnjeno tipko",
           "check_names": "preveri imena"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Vse besedilo v odložišče.",
           "type_text": "Za narekom doda stalno besedilo.",
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
+          "pressed_key": "Tipka, ki je končala snemanje, gre enkrat v aplikacijo v ospredju, za besedilom.",
           "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
         },
         "applies": "Velja",

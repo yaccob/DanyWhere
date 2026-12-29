@@ -3019,6 +3019,7 @@
         "paragraph": "paragrafo",
         "newLine": "a capo",
         "typeText": "«{{text}}»",
+        "pressedKey": "il tasto premuto",
         "unknown": "azione sconosciuta {{name}}",
         "textAlong": "con pezzi di testo",
         "textNotAlong": "senza pezzi di testo",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Serve un tasto di istruzione, e qui non ne vale nessuno.",
           "passOnlyHeldBack": "È possibile solo dove si scarta una registrazione avviata in anticipo, e solo sul Mac.",
           "standsAlready": "È già in questo riquadro.",
+          "commandHasNoKey": "Un comando esterno non ha un tasto.",
+          "keyCannotBeSent": "I tasti modificatori come ⌘ o Ctrl, i pulsanti del mouse e Fn non si possono inviare.",
           "takeAwayFirst": "Non va insieme a «{{action}}». Rimuovi prima quello.",
           "addFirst": "Prima serve «{{action}}».",
           "wholeBox": "Fa parte di questo riquadro e sparisce solo con esso («{{remove}}»).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Salvato, vale anche per {{ways}}.",
         "nowPostProcess": "Anche lì il testo va ora a un modello linguistico.",
         "nowSendKey": "Anche lì viene ora premuto {{keys}}.",
+        "sentTwice": "Se la registrazione finisce con {{keys}}, questo tasto arriva due volte, perché lo inviano due azioni.",
         "piecesTitle": "Pezzi per questo tasto",
         "piecesAsDefaults": "Come i valori predefiniti del flusso di lavoro.",
         "asWorkflow": "come i valori predefiniti del flusso di lavoro",
@@ -3447,6 +3451,7 @@
           "clipboard": "negli appunti",
           "type_text": "aggiungi un testo",
           "send_key": "premi un tasto",
+          "pressed_key": "invia poi il tasto premuto",
           "check_names": "controlla i nomi"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Tutto il testo negli appunti.",
           "type_text": "Aggiunge un testo fisso dopo la dettatura.",
           "send_key": "Una pressione di tasto verso l'app in primo piano.",
+          "pressed_key": "Il tasto che ha terminato la registrazione va una volta all'app in primo piano, dopo il testo.",
           "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce."
         },
         "applies": "Vale",

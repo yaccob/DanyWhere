@@ -3019,6 +3019,7 @@
         "paragraph": "bekezdés",
         "newLine": "új sor",
         "typeText": "„{{text}}”",
+        "pressedKey": "a lenyomott billentyű",
         "unknown": "ismeretlen művelet: {{name}}",
         "textAlong": "szövegdarabokkal",
         "textNotAlong": "szövegdarabok nélkül",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Utasításbillentyű kell hozzá, és itt egy sem érvényes.",
           "passOnlyHeldBack": "Ez csak ott lehetséges, ahol egy előre elindított felvételt vet el, és csak Macen.",
           "standsAlready": "Már ebben a dobozban van.",
+          "commandHasNoKey": "A külső parancsnak nincs billentyűje.",
+          "keyCannotBeSent": "A módosítóbillentyűk (például ⌘ vagy Ctrl), az egérgombok és az Fn nem küldhetők el.",
           "takeAwayFirst": "Nem fér össze ezzel: „{{action}}”. Előbb azt távolítsa el.",
           "addFirst": "Előbb ez kell: „{{action}}”.",
           "wholeBox": "Ehhez a dobozhoz tartozik, és csak vele együtt tűnik el („{{remove}}”).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Mentve, ezekre is érvényes: {{ways}}.",
         "nowPostProcess": "A szöveg most már ott is egy nyelvi modellhez kerül.",
         "nowSendKey": "Most már ott is lenyomódik: {{keys}}.",
+        "sentTwice": "Ha a felvétel ezzel ér véget: {{keys}}, ez a billentyű kétszer érkezik meg, mert két művelet is elküldi.",
         "piecesTitle": "Darabok ennél a billentyűnél",
         "piecesAsDefaults": "Mint a munkafolyamat alapértelmezései.",
         "asWorkflow": "mint a munkafolyamat alapértelmezései",
@@ -3447,6 +3451,7 @@
           "clipboard": "a vágólapra",
           "type_text": "szöveg hozzáfűzése",
           "send_key": "billentyű lenyomása",
+          "pressed_key": "a lenyomott billentyű utánaküldése",
           "check_names": "nevek ellenőrzése"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "A teljes szöveg a vágólapra.",
           "type_text": "Rögzített szöveget fűz a diktálás után.",
           "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak.",
+          "pressed_key": "A felvételt lezáró billentyű egyszer, a szöveg után jut el az előtérben lévő alkalmazáshoz.",
           "check_names": "Ha egy szó hasonlít a szólisták egy bejegyzésére, a teljes szöveg egy nyelvi modellhez kerül, amely eldönti, hogy azt a bejegyzést jelentette-e."
         },
         "applies": "Érvényes",

@@ -63,7 +63,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use super::happening::happening;
 use super::keys::{readable, same_key};
 use super::model::{
-    Action, After, Exit, On, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
+    Action, After, Exit, On, Step, Workflow, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS,
 };
 use super::walk::Walk;
 use crate::append_text::KeyPlatform;
@@ -149,6 +149,9 @@ pub enum Need {
     /// The text inserted in the exit, before or after the key, and never
     /// on the clipboard (send a key): a key goes only where a text goes in.
     Inserted,
+    /// An exit of a key DanyWhere can press (press the key that ended the
+    /// recording): not one of modifiers alone or of a mouse button.
+    PressableKey,
     /// The step once in an exit only.
     Once,
     /// Insert and clipboard exclude each other.
@@ -563,6 +566,19 @@ struct Done {
     instruction_from_rest: bool,
 }
 
+/// Whether the key of `exit` can go on to the app in front once the text is
+/// in: which one "any other key" was shows only then. A command from outside
+/// has none and presses none; it may share its end with a key's box, whose
+/// steps it then takes as they are.
+fn has_a_key_to_press(exit: &Exit) -> bool {
+    let keys = exit.keys.as_deref().unwrap_or_default().trim();
+    exit.on == On::Command
+        || keys == OTHER_KEY
+        || keys
+            .parse()
+            .is_ok_and(|keys| crate::key_combo::key_codes::can_be_pressed(&keys))
+}
+
 /// The phase after `exit`'s steps from `phase`, with what they lack.
 fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Problem>) {
     let mut now = phase;
@@ -720,6 +736,17 @@ fn simulate(exit: &Exit, phase: Phase, context: &CheckContext) -> (Phase, Vec<Pr
             Action::SendKey => {
                 if !inserts || clipboard {
                     lacks(Need::Inserted);
+                } else if step.presses_the_pressed_key() {
+                    if !done.inserted {
+                        lacks(Need::Inserted);
+                    } else if exit.steps[..index]
+                        .iter()
+                        .any(Step::presses_the_pressed_key)
+                    {
+                        lacks(Need::Once);
+                    } else if !has_a_key_to_press(exit) {
+                        lacks(Need::PressableKey);
+                    }
                 }
                 if step.key.as_deref().is_none_or(|key| key.trim().is_empty()) {
                     lacks(Need::Parameter("key"));

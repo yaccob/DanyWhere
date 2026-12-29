@@ -473,8 +473,9 @@ impl EffectRunner for Shared {
         self.did("reveal_recording".into());
         true
     }
-    fn stop(&mut self, _binding_id: &str, _hotkey: &str, end: &EndChoice) {
+    fn stop(&mut self, _binding_id: &str, hotkey: &str, end: &EndChoice) {
         self.app().lets_go();
+        self.app().ended_with.push(hotkey.to_string());
         self.did(format!("stop_recording as {end:?}"));
     }
     fn discard(&mut self, _binding_id: &str) {

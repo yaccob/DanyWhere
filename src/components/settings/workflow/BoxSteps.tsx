@@ -6,8 +6,9 @@
  * other one (`AllAtOther`). Where boxes after it need the recording an action
  * begins, the page asks first where the box leads without it, and says what
  * goes (`WhereItLeads`). A dictation's end reads every exit of the same end
- * alike, so each change goes for the whole end (`set_steps_of_end`). What the
- * box could do beside is `AddAction`'s.
+ * alike, so each change goes for the whole end (`set_steps_of_end`). Below the
+ * list stands which key arrives twice (`SentTwice`). What the box could do
+ * beside is `AddAction`'s.
  */
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,7 +35,8 @@ import { phaseOfCircle } from "./circleFacts";
 import { circleName } from "./circleNames";
 import { ActionsPart } from "./KeyForm";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
-import { movingAll, stepsOfBox } from "./sharedEnd";
+import { SentTwice } from "./SentTwice";
+import { movingAll, sentTwice, stepsOfBox } from "./sharedEnd";
 import {
   asksForEnd,
   changingOf,
@@ -393,6 +395,7 @@ export const BoxSteps: React.FC<Props> = ({
           }}
         />
       </div>
+      <SentTwice keys={sentTwice(exits, editing)} os={os} />
       {begun && (
         <ActionRows
           {...rows}

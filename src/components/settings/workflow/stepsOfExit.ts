@@ -11,7 +11,7 @@
  */
 import type { EditableExit, WorkflowStep } from "@/bindings";
 import { STEP as CHECK_NAMES, withCheckNames } from "@/lib/checkNames";
-import type { Phase } from "@/lib/workflowDiagram/fromView";
+import { PRESSED_KEY, type Phase } from "@/lib/workflowDiagram/fromView";
 
 /** A step as the file writes it. */
 export type Step = Record<string, unknown> & { do: string };
@@ -23,6 +23,21 @@ const delivers = (step: Step | undefined) =>
 /** Removed and added, but only right after the recognition. */
 export const POST_PROCESS = "post_process";
 export { CHECK_NAMES };
+/** On the page an action of its own: the key that ended the recording goes to
+ * the app in front once the text is in. The file knows it as `send_key` of
+ * that very key. */
+export const SEND_PRESSED = "pressed_key";
+export const sendsPressed = (step: Step | undefined) =>
+  step?.do === "send_key" && step.key === PRESSED_KEY;
+/** The action a step is on the page. */
+export const actionOf = (step: Step): string =>
+  sendsPressed(step) ? SEND_PRESSED : step.do;
+/** Whether no pressed key stands before the text is in. */
+export const pressedAfterText = (steps: readonly Step[]): boolean => {
+  const at = steps.findIndex(sendsPressed);
+  const inserted = steps.findIndex((step) => step.do === "insert");
+  return at < 0 || (inserted >= 0 && inserted < at);
+};
 
 export const stepsOf = (exit: EditableExit): Step[] =>
   Array.isArray(exit.steps) ? (exit.steps as unknown as Step[]) : [];
@@ -39,7 +54,9 @@ export const ownOf = (step: Step): Record<string, unknown> =>
 
 /** Whether the step at `at` may change places with the one `by` on. */
 export const moves = (steps: Step[], at: number, by: number) =>
-  delivers(steps[at]) && delivers(steps[at + by]);
+  delivers(steps[at]) &&
+  delivers(steps[at + by]) &&
+  pressedAfterText(moved(steps, at, by));
 
 export const moved = (steps: Step[], at: number, by: number): Step[] => {
   const next = [...steps];
@@ -58,7 +75,9 @@ const newStep = (action: string, keys: string | null): Step =>
       { do: action, text: keys && LETTER.test(keys) ? keys : "" }
     : action === "send_key"
       ? { do: action, key: "Enter" }
-      : { do: action };
+      : action === SEND_PRESSED
+        ? { do: "send_key", key: PRESSED_KEY }
+        : { do: action };
 
 /** Whether `step` appends a text that isn't typed yet: it is kept in the form
  * and never stored so. */

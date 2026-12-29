@@ -3019,6 +3019,7 @@
         "paragraph": "paragraphe",
         "newLine": "nouvelle ligne",
         "typeText": "« {{text}} »",
+        "pressedKey": "la touche pressée",
         "unknown": "action inconnue {{name}}",
         "textAlong": "avec les morceaux de texte",
         "textNotAlong": "sans les morceaux de texte",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Il faut une touche d'instruction, et aucune ne vaut ici.",
           "passOnlyHeldBack": "Cela n'est possible que là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
           "standsAlready": "Déjà dans cette boîte.",
+          "commandHasNoKey": "Une commande extérieure n'a pas de touche.",
+          "keyCannotBeSent": "Les touches de modification comme ⌘ ou Ctrl, les boutons de souris et Fn ne peuvent pas être envoyés.",
           "takeAwayFirst": "Ne va pas avec « {{action}} ». Supprimez d'abord cela.",
           "addFirst": "Il faut d'abord « {{action}} ».",
           "wholeBox": "Elle fait partie de cette boîte et ne disparaît qu'avec elle (« {{remove}} »).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Enregistré, vaut aussi pour {{ways}}.",
         "nowPostProcess": "Là aussi, le texte va maintenant à un modèle de langage.",
         "nowSendKey": "Là aussi, {{keys}} est maintenant pressé.",
+        "sentTwice": "Si l'enregistrement se termine avec {{keys}}, cette touche arrive deux fois, car deux actions l'envoient.",
         "piecesTitle": "Morceaux à cette touche",
         "piecesAsDefaults": "Comme les valeurs par défaut du workflow.",
         "asWorkflow": "comme les valeurs par défaut du workflow",
@@ -3447,6 +3451,7 @@
           "clipboard": "dans le presse-papiers",
           "type_text": "ajouter un texte",
           "send_key": "appuyer sur une touche",
+          "pressed_key": "envoyer ensuite la touche pressée",
           "check_names": "vérifier les noms"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Tout le texte dans le presse-papiers.",
           "type_text": "Un texte fixe, ajouté après la dictée.",
           "send_key": "Un appui de touche vers l'application au premier plan.",
+          "pressed_key": "La touche qui a terminé l'enregistrement va une fois à l'application au premier plan, après le texte.",
           "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
         },
         "applies": "S'applique",

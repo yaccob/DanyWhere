@@ -1708,7 +1708,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         snapshot.carried.as_deref()
     };
     let plan = match carried {
-        Some(steps) => crate::end_run::plan(steps),
+        Some(steps) => crate::end_run::plan_after(steps, snapshot.pressed),
         None => by_steps::plan_of(&end),
     };
     // DanyWhere: with its end shortcut's "Append" text.

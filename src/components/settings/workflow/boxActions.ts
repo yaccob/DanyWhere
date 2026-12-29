@@ -14,12 +14,18 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
+import { canBePressed } from "@/lib/keyPress";
+import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import { wayOfKey } from "./landing";
 import { endsOf, phaseOfCircle, type CirclePhase } from "./circleFacts";
 import {
+  actionOf,
   added,
   POST_PROCESS,
+  pressedAfterText,
+  SEND_PRESSED,
+  sendsPressed,
   standsInNoBox,
   stepsOf,
   type Step,
@@ -72,6 +78,9 @@ const recordingOf = (phase: CirclePhase) => (phase === "idle" ? "none" : phase);
 
 /** Whether a box can do `steps`, one after the other, where `phase` runs. */
 export const stands = (steps: readonly Step[], phase: CirclePhase): boolean => {
+  // The key pressed follows the text, once.
+  if (!pressedAfterText(steps) || steps.filter(sendsPressed).length > 1)
+    return false;
   let hand: InHand = {
     recording: recordingOf(phase),
     work: "nothing",
@@ -304,7 +313,9 @@ export type Cannot = {
     | "noBoxThere"
     | "busyThere"
     | "busyHalf"
-    | "liesBetween";
+    | "liesBetween"
+    | "commandHasNoKey"
+    | "keyCannotBeSent";
   action?: string;
   /** The box it is about, by an exit of it. */
   exit?: string;
@@ -332,6 +343,7 @@ const ACTIONS = [
   "clipboard",
   "type_text",
   "send_key",
+  SEND_PRESSED,
 ];
 /** Those that need a recognized text. */
 const OF_THE_TEXT = [
@@ -341,7 +353,13 @@ const OF_THE_TEXT = [
   "clipboard",
   "type_text",
   "send_key",
+  SEND_PRESSED,
 ];
+
+/** Whether the key `keys` can go on to the app in front once the text is in:
+ * any other key says only then which it is. */
+export const canBeSent = (keys: string): boolean =>
+  keys === OTHER_KEY || canBePressed(keys);
 
 /** What a box out of the states `from` that does `steps`, on the key `keys`,
  * can do beside: first what it can, each with everything it then does, then
@@ -352,11 +370,14 @@ export const offersAt = (
   steps: Step[],
   {
     keys = null,
+    byCommand = false,
     passesKeys = false,
     neverPostProcesses = false,
     runs,
   }: {
     keys?: string | null;
+    /** The box is a command's from outside: no key ends anything there. */
+    byCommand?: boolean;
     /** Whether a key can go on to the app in front here (`passes_keys`). */
     passesKeys?: boolean;
     neverPostProcesses?: boolean;
@@ -370,8 +391,14 @@ export const offersAt = (
     steps.some((step) =>
       action === POST_PROCESS
         ? step.do.startsWith(POST_PROCESS)
-        : step.do === action,
+        : actionOf(step) === action,
     );
+  const noKey = (): Cannot | null =>
+    byCommand
+      ? { because: "commandHasNoKey" }
+      : keys !== null && !canBeSent(keys)
+        ? { because: "keyCannotBeSent" }
+        : null;
   const starts =
     !has("stop_recording") &&
     ["start_recording", "start_instruction", "start_secret"].some(has);
@@ -383,6 +410,9 @@ export const offersAt = (
   const possible: { action: string; effect: Effect }[] = [];
   const offer = (action: string, one: Effect) => {
     if (neverPostProcesses && postProcess(one.steps) && !has(POST_PROCESS))
+      return;
+    // As an end there is would, for a key that can't go on.
+    if (one.steps.some(sendsPressed) && noKey()?.because === "keyCannotBeSent")
       return;
     if (stands(one.steps, phase)) possible.push({ action, effect: one });
   };
@@ -396,7 +426,8 @@ export const offersAt = (
       if (one.id !== SWITCH) offer(leading(one), one);
   } else if (ends) {
     const spoken = now === "idle" && spokenAt(steps, phase);
-    for (const action of [CHECK_NAMES, POST_PROCESS, ...ACTIONS.slice(9)])
+    for (const action of [CHECK_NAMES, POST_PROCESS, ...ACTIONS.slice(9)]) {
+      if (action === SEND_PRESSED && noKey()) continue;
       offer(
         action,
         effect(
@@ -408,6 +439,7 @@ export const offersAt = (
           editing.defaults.earlier_dictations,
         ),
       );
+    }
   } else if (drops) {
     // Only the key of a recording started ahead is held back until then.
     if (phase === "secret" && keys !== null && passesKeys)
@@ -429,6 +461,8 @@ export const offersAt = (
   const cannot = (action: string): Cannot => {
     const starting = action.startsWith("start_");
     if (action === "pass_key") return { because: "passOnlyHeldBack" };
+    const none = action === SEND_PRESSED ? noKey() : null;
+    if (none) return none;
     if (starts) return { because: "startsHere" };
     if (cuts) return { because: "goesOnSpoken" };
     if (drops)
@@ -472,7 +506,7 @@ export const offersAt = (
           !steps.includes(step) &&
           (action === POST_PROCESS
             ? step.do.startsWith(POST_PROCESS)
-            : step.do === action),
+            : actionOf(step) === action),
       ),
     );
   return [
@@ -542,7 +576,7 @@ export const withoutAction = (
   return {
     steps: null,
     cannot: needs
-      ? { because: "neededBy", action: needs.do }
+      ? { because: "neededBy", action: actionOf(needs) }
       : { because: "wholeBox" },
   };
 };

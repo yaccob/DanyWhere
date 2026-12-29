@@ -3019,6 +3019,7 @@
         "paragraph": "stycke",
         "newLine": "ny rad",
         "typeText": "”{{text}}”",
+        "pressedKey": "den nedtryckta tangenten",
         "unknown": "okänd åtgärd {{name}}",
         "textAlong": "med textbitar",
         "textNotAlong": "utan textbitar",
@@ -3403,6 +3404,8 @@
           "noInstructionKey": "Kräver en instruktionstangent, och här gäller ingen.",
           "passOnlyHeldBack": "Det går bara där en inspelning som startats i förväg kastas, och bara på Mac.",
           "standsAlready": "Finns redan i den här rutan.",
+          "commandHasNoKey": "Ett kommando utifrån har ingen tangent.",
+          "keyCannotBeSent": "Modifieringstangenter som ⌘ eller Ctrl, musknappar och Fn kan inte skickas.",
           "takeAwayFirst": "Går inte ihop med ”{{action}}”. Ta bort det först.",
           "addFirst": "Kräver först ”{{action}}”.",
           "wholeBox": "Hör till den här rutan och försvinner bara med den (”{{remove}}”).",
@@ -3426,6 +3429,7 @@
         "savedShared": "Sparat, gäller också för {{ways}}.",
         "nowPostProcess": "Också där går texten nu till en språkmodell.",
         "nowSendKey": "Också där trycks nu {{keys}}.",
+        "sentTwice": "Slutar inspelningen med {{keys}} kommer den här tangenten fram två gånger, eftersom två åtgärder skickar den.",
         "piecesTitle": "Bitar vid den här tangenten",
         "piecesAsDefaults": "Som arbetsflödets standardvärden.",
         "asWorkflow": "som arbetsflödets standardvärden",
@@ -3447,6 +3451,7 @@
           "clipboard": "till urklipp",
           "type_text": "lägg till en text",
           "send_key": "tryck på en tangent",
+          "pressed_key": "skicka den nedtryckta tangenten efteråt",
           "check_names": "kontrollera namn"
         },
         "does": {
@@ -3465,6 +3470,7 @@
           "clipboard": "Hela texten till urklipp.",
           "type_text": "Lägger till en fast text efter dikteringen.",
           "send_key": "Ett tangenttryck till appen längst fram.",
+          "pressed_key": "Tangenten som avslutade inspelningen går en gång till appen längst fram, efter texten.",
           "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd."
         },
         "applies": "Gäller",
