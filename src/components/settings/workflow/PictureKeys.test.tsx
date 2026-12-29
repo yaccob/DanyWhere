@@ -895,7 +895,7 @@ test("Undo pressed by keyboard keeps the keyboard until nothing is left to take 
     await drawnAgain(before);
   }
   expect(edits().length).toBe(2);
-  const undo = () => screen.getByRole("button", { name: "Undo" });
+  const undo = () => screen.getAllByRole("button", { name: "Undo" })[0];
   for (const left of [1, 0]) {
     const before = picture();
     await act(async () => undo().focus());
@@ -1103,7 +1103,7 @@ for (const [os, seed] of ORDERS)
       } else if (did === "undo")
         await key("z", os === "macos" ? { metaKey: true } : { ctrlKey: true });
       else if (did === "undo button")
-        await click(screen.getByRole("button", { name: "Undo" }), os);
+        await click(screen.getAllByRole("button", { name: "Undo" })[0], os);
       else if (did === "box") await click(any(boxes()), os);
       else if (did === "circle") await click(mark("state"), os);
       else if (did === "nothing") await click(frame(), os);

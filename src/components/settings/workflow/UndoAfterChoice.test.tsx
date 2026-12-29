@@ -174,7 +174,7 @@ const show = async (scope: Scope, mode: PostProcessMode) => {
   return { store };
 };
 
-const undoButton = () => screen.getByRole("button", { name: "Undo" });
+const undoButton = () => screen.getAllByRole("button", { name: "Undo" })[0];
 const undoable = () => undoButton().getAttribute("aria-disabled") !== "true";
 const closePanel = () =>
   press(inPanel().getAllByRole("button", { name: "Close" })[0]);

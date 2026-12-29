@@ -148,7 +148,7 @@ describe("a field is for what it was opened with", () => {
     [
       "there, back by Undo, and there and back once more",
       async () => {
-        await press(screen.getByRole("button", { name: "Undo" }));
+        await press(screen.getAllByRole("button", { name: "Undo" })[0]);
         await drawnAnew();
         await leadTo(out(out(0, "press", "f8").to, "release", "f8").to);
       },
@@ -159,7 +159,7 @@ describe("a field is for what it was opened with", () => {
         await press(
           field()
             .getAllByRole("button")
-            .find((one) => one.textContent === "Change Key")!,
+            .find((one) => one.textContent === "Change Key (Press and Release)")!,
         );
         await pressKeys("F9");
         await drawnAnew();

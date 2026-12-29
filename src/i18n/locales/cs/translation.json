@@ -3180,10 +3180,6 @@
         "picking": "Klikni na kruh, do kterého má vést; kruh 0 je klid.",
         "add": "Přidat pole",
         "addFrom": "Nové pole {{circle}}",
-        "addAnother": "Přidat další klávesu:",
-        "afterRelease": "po puštění ({{circle}})",
-        "whileDown": "dokud je klávesa stisknutá ({{circle}})",
-        "whileDownOnly": "dokud je klávesa stisknutá",
         "removeState": "Odebrat stav",
         "removeStateHow": "Stav zmizí, jakmile se k němu z klidu už nedá dostat. Sem vedou:",
         "showBox": "Zobrazit: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Žádná akce.",
         "allAtRelease": "Všechny akce až při puštění",
         "allAtPress": "Všechny akce už při stisknutí",
-        "sharedRelease": "{{keys}} sem vede i {{circles}}; co změníš při puštění, platí i tam.",
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
           "holdFromUp": "Klávesa tu ještě není stisknutá. Chceš-li nahrávat při držení, vyber „{{tap}}“, spusť nahrávání pod „{{press}}“ a ukonči ho pod „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
-          "notTapped": "Klepnutí znamená klávesu stisknout a hned pustit. Tady se mezi tím může stát ještě něco jiného, nebo puštění zatím nemá pole.",
           "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
-          "isHeld": "Stisknutí tady nahrávání spustí a puštění ho ukončí. To je podržení."
+          "twoBoxes": "Jsou to dvě pole: stisknutí a puštění."
         },
         "recordsThere": "V {{circle}} běží nahrávání, po těchto akcích ale ne. Klávesa tam proto nevede.",
         "recordsNoneThere": "V {{circle}} se nic nenahrává, po těchto akcích ale ano. Klávesa tam proto nevede.",
-        "partOf": "Patří k: {{box}}.",
         "goesWithRemoval": "„{{remove}}“ odstraní také: {{what}}.",
         "addRelease": "Přidat puštění",
         "noEndIn": "Chybí konec {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Zatím neuloženo",
         "savedAtOnce": "Uloženo. Změny platí okamžitě.",
         "changeKeyBoth": "Změnit klávesu (stisknutí a puštění)",
-        "tapIsTwo": "Jsou to dvě pole: stisknutí a puštění.",
         "sameEntry": "Místa v diagramu se stejným záznamem: {{n}}."
       },
       "undo": {

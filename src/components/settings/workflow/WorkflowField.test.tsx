@@ -935,7 +935,7 @@ describe("what the last change changed", () => {
     expect(asItStands() === drawing()).toBe(true);
     for (let left = 2; left > 0; left -= 1) {
       const before = drawing();
-      await press(screen.getByRole("button", { name: "Undo" }));
+      await press(screen.getAllByRole("button", { name: "Undo" })[0]);
       await drawnAgain(before);
       expect(staying().length > 0).toBe(true);
     }
@@ -946,7 +946,7 @@ describe("what the last change changed", () => {
     const before = drawing();
     await press(inField().getByRole("button", { name: "Remove “space”" }));
     await drawnAgain(before);
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await waitFor(() => expect(drawing() === first).toBe(true));
     expect(asItStands() === first).toBe(false);
     await cross();
@@ -1051,7 +1051,7 @@ describe("what stands in the field", () => {
     );
     await add("press a key");
     expect(said()).toBe("Saved, for F5 too. There too, ↩ is now pressed.");
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     expect(said()).toBe("Undone.");
     // Its key and where it leads are this box's alone.
     await press(inField().getByRole("button", { name: /^Change Key/ }));
@@ -1103,7 +1103,7 @@ describe("what stands in the field", () => {
     expect(drawing() === before).toBe(true);
     expect(staying().map(textOf)).toEqual(stayed);
     expect(
-      screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled"),
+      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
     ).toBe(true);
   });
 
@@ -1285,7 +1285,7 @@ describe("a second change while the first is still being made", () => {
     );
     // Undo takes one back at a time.
     for (const lines of [after, TAPPED]) {
-      await press(screen.getByRole("button", { name: "Undo" }));
+      await press(screen.getAllByRole("button", { name: "Undo" })[0]);
       await act(async () => answers[answers.length - 1]());
       await waitFor(() => expect(boxOf(...lines) === undefined).toBe(false));
     }
@@ -1309,7 +1309,7 @@ describe("a second change while the first is still being made", () => {
       fireEvent.change(input, { target: { value } });
     });
   const leave = (input: HTMLInputElement) => act(async () => input.blur());
-  const undo = () => screen.getByRole("button", { name: "Undo" });
+  const undo = () => screen.getAllByRole("button", { name: "Undo" })[0];
   /** Lets every change that waits, and those behind it, go through. */
   const answerAll = async (answers: (() => void)[]) => {
     for (let given = 0; given < answers.length; given += 1)
@@ -1524,7 +1524,7 @@ describe("the picture stays where it is", () => {
     expect(message()).toBe("Saved.");
 
     before = drawing();
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     await drawnAgain(before);
     const back = tapped();
     expect(rounded(onScreen(back.firstElementChild!))).toEqual(at);
@@ -1659,7 +1659,7 @@ describe("the picture stays where it is", () => {
       [0, had],
     ]) {
       before = drawing();
-      await press(screen.getByRole("button", { name: "Undo" }));
+      await press(screen.getAllByRole("button", { name: "Undo" })[0]);
       await drawnAgain(before);
       expect([pressing("⌃E"), pressing("⌃ Space")]).toEqual([now, then]);
       expect(message()).toBe("Undone.");
@@ -1942,7 +1942,7 @@ describe("undo at the diagram", () => {
 
   test("its button stands above the diagram", async () => {
     await show();
-    const undo = screen.getByRole("button", { name: "Undo" });
+    const undo = screen.getAllByRole("button", { name: "Undo" })[0];
     expect(
       (undo.compareDocumentPosition(frame()) &
         Node.DOCUMENT_POSITION_FOLLOWING) !==
@@ -1993,7 +1993,7 @@ describe("undo at the diagram", () => {
       change(edit as Record<string, unknown>);
       return ok({ told: { kind: "changed" as const }, undo: null });
     });
-    const undo = screen.getByRole("button", { name: "Undo" });
+    const undo = screen.getAllByRole("button", { name: "Undo" })[0];
     await act(async () => {
       fireEvent.click(undo);
       fireEvent.click(undo);

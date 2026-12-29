@@ -18,7 +18,6 @@ import {
 import type { Opened } from "./BoxField";
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
-import { oneTapOf } from "./landing";
 import { endDrafts, holdsBegun } from "./newExitDrafts";
 import type { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { boxEvent } from "./wayWords";
@@ -48,27 +47,9 @@ export const partName = (
   if (box)
     return t("settings.workflow.edit.boxIn", {
       event: boxEvent(drawn, box, os, t),
-      circle: drawnName(
-        oneTapOf(drawn, box)?.first.from ?? box.from,
-        drawn,
-        t,
-        "in",
-      ),
+      circle: drawnName(box.from, drawn, t, "in"),
     });
   return drawnName(circleOf(drawn, at)?.number ?? 0, drawn, t);
-};
-
-/** Whether one field opens at both: at the same part, or at the two halves
- * of one tap. */
-export const isOneField = (
-  drawn: Drawn | null,
-  a: Chosen | null,
-  b: Chosen | null,
-): boolean => {
-  if (isSame(a, b)) return true;
-  const [one, other] = [boxOf(drawn, a), boxOf(drawn, b)];
-  const tap = drawn && one && oneTapOf(drawn, one);
-  return !!tap && !!other && (tap.first === other || tap.release === other);
 };
 
 /** The field as it is open now. */
@@ -129,9 +110,8 @@ export const useBegunFields = ({
   /** The field opens at `at`: what was begun there is open again. */
   const takeUp = useCallback(
     (at: Chosen): BegunField | null => {
-      const { drawn } = now.current;
       const kept = begunFieldsNow.current;
-      const found = kept.find((one) => isOneField(drawn, one.at, at));
+      const found = kept.find((one) => isSame(one.at, at));
       if (!found) return null;
       setBegunFields(kept.filter((one) => one !== found));
       return holdsBegun(place, found.opening) ? found : null;

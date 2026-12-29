@@ -3180,10 +3180,6 @@
         "picking": "Click the circle it should lead to; circle 0 is rest.",
         "add": "Add a Box",
         "addFrom": "New box in {{circle}}",
-        "addAnother": "Add another key:",
-        "afterRelease": "after letting go ({{circle}})",
-        "whileDown": "while the key is down ({{circle}})",
-        "whileDownOnly": "while the key is down",
         "removeState": "Remove State",
         "removeStateHow": "A state goes once you can no longer get to it from rest. These lead here:",
         "showBox": "Show: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "No action.",
         "allAtRelease": "All Actions Only as It Is Let Go Of",
         "allAtPress": "All Actions Already as It Is Pressed",
-        "sharedRelease": "{{keys}} also leads here from {{circles}}; what you change at the release applies there too.",
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
           "isUp": "The key isn't pressed here. It has to be pressed first.",
           "holdFromUp": "The key isn't pressed here yet. To record while you hold it, choose “{{tap}}”, start the recording under “{{press}}” and finish it under “{{release}}”.",
           "holdOver": "The hold time is already over here.",
-          "notTapped": "Tapping means pressing the key and letting go at once. Here something else can happen in between, or letting go has no box yet.",
           "holdRecording": "A recording is already running here, so holding the key starts none.",
-          "isHeld": "Pressing starts the recording here and letting go ends it. That is holding."
+          "twoBoxes": "These are two boxes: press down and let go."
         },
         "recordsThere": "A recording runs in {{circle}}, but not after these actions. So the key doesn't lead there.",
         "recordsNoneThere": "Nothing is recorded in {{circle}}, but after these actions a recording runs. So the key doesn't lead there.",
-        "partOf": "Belongs to {{box}}.",
         "goesWithRemoval": "“{{remove}}” also removes: {{what}}.",
         "addRelease": "Add the Release",
         "noEndIn": "An end is missing in {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Not saved yet",
         "savedAtOnce": "Saved. Changes apply at once.",
         "changeKeyBoth": "Change Key (Press and Release)",
-        "tapIsTwo": "These are two boxes: press down and let go.",
         "sameEntry": "The same entry stands in {{n}} places in the picture."
       },
       "undo": {

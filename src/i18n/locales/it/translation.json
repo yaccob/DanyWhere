@@ -3180,10 +3180,6 @@
         "picking": "Clicca il cerchio a cui deve portare; il cerchio 0 è il riposo.",
         "add": "Aggiungi un riquadro",
         "addFrom": "Nuovo riquadro {{circle}}",
-        "addAnother": "Aggiungi un altro tasto:",
-        "afterRelease": "dopo il rilascio ({{circle}})",
-        "whileDown": "finché il tasto è premuto ({{circle}})",
-        "whileDownOnly": "finché il tasto è premuto",
         "removeState": "Rimuovi stato",
         "removeStateHow": "Uno stato scompare quando non lo si può più raggiungere dal riposo. Conducono qui:",
         "showBox": "Mostra: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Nessuna azione.",
         "allAtRelease": "Tutte le azioni solo al rilascio",
         "allAtPress": "Tutte le azioni già alla pressione",
-        "sharedRelease": "{{keys}} porta qui anche {{circles}}; quello che cambi al rilascio vale anche lì.",
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",
           "holdFromUp": "Qui il tasto non è ancora premuto. Per registrare mentre lo tieni premuto, scegli «{{tap}}», avvia la registrazione sotto «{{press}}» e terminala sotto «{{release}}».",
           "holdOver": "Qui il tempo di pressione è già trascorso.",
-          "notTapped": "Toccare significa premere il tasto e rilasciarlo subito. Qui può succedere altro nel mezzo, oppure il rilascio non ha ancora un riquadro.",
           "holdRecording": "Qui è già in corso una registrazione, quindi tenere premuto non ne avvia un'altra.",
-          "isHeld": "Qui premere avvia la registrazione e rilasciare la termina. Questo è tenere premuto."
+          "twoBoxes": "Sono due riquadri: premere e rilasciare."
         },
         "recordsThere": "In {{circle}} è in corso una registrazione, ma non dopo queste azioni. Per questo il tasto non porta lì.",
         "recordsNoneThere": "In {{circle}} non si registra nulla, ma dopo queste azioni sì. Per questo il tasto non porta lì.",
-        "partOf": "Fa parte di {{box}}.",
         "goesWithRemoval": "«{{remove}}» rimuove anche: {{what}}.",
         "addRelease": "Aggiungi il rilascio",
         "noEndIn": "Manca una fine {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Non ancora salvato",
         "savedAtOnce": "Salvato. Le modifiche valgono subito.",
         "changeKeyBoth": "Cambia tasto (premere e rilasciare)",
-        "tapIsTwo": "Sono due riquadri: premere e rilasciare.",
         "sameEntry": "La stessa voce si trova in {{n}} punti del diagramma."
       },
       "undo": {

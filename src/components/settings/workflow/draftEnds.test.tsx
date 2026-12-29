@@ -237,7 +237,7 @@ const clickBox = (starts: string) =>
 const isOpen = () => screen.queryByTestId("workflow-field") !== null;
 const field = () => within(screen.getByTestId("workflow-field"));
 const button = (name: string) => field().getByRole("button", { name });
-const undo = () => press(screen.getByRole("button", { name: "Undo" }));
+const undo = () => press(screen.getAllByRole("button", { name: "Undo" })[0]);
 const choose = async (name: string | RegExp, option: string) => {
   await press(field().getByRole("combobox", { name }));
   await press(

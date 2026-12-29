@@ -91,8 +91,6 @@ class Net extends Component<{ children: ReactNode }, { broken: boolean }> {
 
 const CLOSED: Opened = {
   steps: [],
-  other: [],
-  alone: null,
   more: false,
   commands: [],
 };
@@ -159,9 +157,10 @@ const Field = ({ start, os }: { start: Shown; os: OSType }) => {
       notesOf={() => []}
       prompts={[]}
       onOpened={setOpened}
-      onAdd={() => {}}
+      endless={() => false}
       onAddRelease={() => {}}
-      onAdded={() => {}}
+      onRemoved={() => {}}
+      onUndo={null}
     />
   );
 };

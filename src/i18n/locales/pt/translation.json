@@ -3180,10 +3180,6 @@
         "picking": "Clique no círculo para onde ela deve levar; o círculo 0 é o repouso.",
         "add": "Adicionar uma caixa",
         "addFrom": "Nova caixa {{circle}}",
-        "addAnother": "Adicionar outra tecla:",
-        "afterRelease": "depois de soltar ({{circle}})",
-        "whileDown": "enquanto a tecla está pressionada ({{circle}})",
-        "whileDownOnly": "enquanto a tecla está pressionada",
         "removeState": "Remover estado",
         "removeStateHow": "Um estado some quando não dá mais para chegar a ele a partir do repouso. Levam até aqui:",
         "showBox": "Mostrar: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Nenhuma ação.",
         "allAtRelease": "Todas as ações só ao soltar",
         "allAtPress": "Todas as ações já ao pressionar",
-        "sharedRelease": "{{keys}} também leva até aqui a partir {{circles}}; o que você mudar ao soltar vale lá também.",
         "cannot": {
           "alreadyDown": "{{keys}} já está pressionada aqui.",
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
           "holdFromUp": "A tecla ainda não está pressionada aqui. Para gravar enquanto a mantém pressionada, escolha “{{tap}}”, inicie a gravação em “{{press}}” e termine-a em “{{release}}”.",
           "holdOver": "Aqui o tempo de segurar já passou.",
-          "notTapped": "Tocar é pressionar a tecla e soltá-la logo. Aqui algo mais pode acontecer no meio, ou soltar ainda não tem caixa.",
           "holdRecording": "Já há uma gravação em andamento aqui; segurar não inicia nenhuma.",
-          "isHeld": "Aqui pressionar inicia a gravação e soltar a termina. Isso é segurar."
+          "twoBoxes": "São duas caixas: pressionar e soltar."
         },
         "recordsThere": "Há uma gravação em andamento em {{circle}}, mas não depois destas ações. Por isso a tecla não leva para lá.",
         "recordsNoneThere": "Nada é gravado em {{circle}}, mas depois destas ações há uma gravação. Por isso a tecla não leva para lá.",
-        "partOf": "Faz parte de {{box}}.",
         "goesWithRemoval": "“{{remove}}” também remove: {{what}}.",
         "addRelease": "Adicionar o momento de soltar",
         "noEndIn": "Falta um fim {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Ainda não salvo",
         "savedAtOnce": "Salvo. As alterações valem na hora.",
         "changeKeyBoth": "Alterar tecla (pressionar e soltar)",
-        "tapIsTwo": "São duas caixas: pressionar e soltar.",
         "sameEntry": "A mesma entrada está em {{n}} lugares do diagrama."
       },
       "undo": {

@@ -3180,10 +3180,6 @@
         "picking": "Cliquez sur le cercle où elle doit mener ; le cercle 0 est le repos.",
         "add": "Ajouter une boîte",
         "addFrom": "Nouvelle boîte dans {{circle}}",
-        "addAnother": "Ajouter une autre touche :",
-        "afterRelease": "après le relâchement ({{circle}})",
-        "whileDown": "tant que la touche est enfoncée ({{circle}})",
-        "whileDownOnly": "tant que la touche est enfoncée",
         "removeState": "Supprimer l'état",
         "removeStateHow": "Un état disparaît dès qu'on ne peut plus y arriver depuis le repos. Mènent ici :",
         "showBox": "Afficher : {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Aucune action.",
         "allAtRelease": "Toutes les actions seulement au relâchement",
         "allAtPress": "Toutes les actions dès l'appui",
-        "sharedRelease": "{{keys}} mène aussi ici depuis {{circles}} ; ce que vous modifiez au relâchement vaut aussi là-bas.",
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
           "holdFromUp": "La touche n'est pas encore enfoncée ici. Pour enregistrer pendant que vous la maintenez, choisissez « {{tap}} », lancez l'enregistrement sous « {{press}} » et terminez-le sous « {{release}} ».",
           "holdOver": "Le temps de maintien est déjà écoulé ici.",
-          "notTapped": "Un appui bref, c'est appuyer sur la touche et la relâcher aussitôt. Ici, autre chose peut se passer entre les deux, ou le relâchement n'a pas encore de boîte.",
           "holdRecording": "Un enregistrement est déjà en cours ici, le maintien n'en démarre donc aucun.",
-          "isHeld": "Ici, l'appui démarre l'enregistrement et le relâchement le termine. C'est un maintien."
+          "twoBoxes": "Ce sont deux boîtes : appui et relâchement."
         },
         "recordsThere": "Un enregistrement est en cours dans {{circle}}, mais pas après ces actions. La touche n'y mène donc pas.",
         "recordsNoneThere": "Rien n'est enregistré dans {{circle}}, mais un enregistrement est en cours après ces actions. La touche n'y mène donc pas.",
-        "partOf": "Fait partie de {{box}}.",
         "goesWithRemoval": "« {{remove}} » supprime aussi : {{what}}.",
         "addRelease": "Ajouter le relâchement",
         "noEndIn": "Il manque une fin dans {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Pas encore enregistré",
         "savedAtOnce": "Enregistré. Les modifications s’appliquent aussitôt.",
         "changeKeyBoth": "Changer la touche (appui et relâchement)",
-        "tapIsTwo": "Ce sont deux boîtes : appui et relâchement.",
         "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma."
       },
       "undo": {

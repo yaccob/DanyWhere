@@ -3180,10 +3180,6 @@
         "picking": "Kliknij koło, do którego ma prowadzić; koło 0 to spoczynek.",
         "add": "Dodaj pole",
         "addFrom": "Nowe pole w {{circle}}",
-        "addAnother": "Dodaj kolejny klawisz:",
-        "afterRelease": "po puszczeniu ({{circle}})",
-        "whileDown": "dopóki klawisz jest wciśnięty ({{circle}})",
-        "whileDownOnly": "dopóki klawisz jest wciśnięty",
         "removeState": "Usuń stan",
         "removeStateHow": "Stan znika, gdy ze stanu spoczynku nie da się już do niego dojść. Tu prowadzą:",
         "showBox": "Pokaż: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Brak akcji.",
         "allAtRelease": "Wszystkie akcje dopiero przy puszczeniu",
         "allAtPress": "Wszystkie akcje już przy naciśnięciu",
-        "sharedRelease": "{{keys}} prowadzi tu także ze {{circles}}; to, co zmienisz przy puszczeniu, obowiązuje też tam.",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
           "holdFromUp": "Klawisz nie jest tu jeszcze wciśnięty. Aby nagrywać podczas przytrzymywania, wybierz „{{tap}}”, rozpocznij nagranie w „{{press}}” i zakończ je w „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
-          "notTapped": "Stuknięcie to naciśnięcie klawisza i natychmiastowe puszczenie. Tutaj pomiędzy może się wydarzyć coś jeszcze albo puszczenie nie ma jeszcze pola.",
           "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
-          "isHeld": "Tutaj naciśnięcie zaczyna nagrywanie, a puszczenie je kończy. To jest przytrzymanie."
+          "twoBoxes": "To dwa pola: naciśnięcie i puszczenie."
         },
         "recordsThere": "W {{circle}} trwa nagranie, ale po tych akcjach nie. Dlatego klawisz tam nie prowadzi.",
         "recordsNoneThere": "W {{circle}} nic się nie nagrywa, ale po tych akcjach tak. Dlatego klawisz tam nie prowadzi.",
-        "partOf": "Należy do: {{box}}.",
         "goesWithRemoval": "„{{remove}}” usuwa także: {{what}}.",
         "addRelease": "Dodaj puszczenie",
         "noEndIn": "W {{circle}} brakuje zakończenia.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
         "changeKeyBoth": "Zmień klawisz (naciśnięcie i puszczenie)",
-        "tapIsTwo": "To dwa pola: naciśnięcie i puszczenie.",
         "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}."
       },
       "undo": {

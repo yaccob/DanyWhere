@@ -147,7 +147,7 @@ const choose = async (list: string, option: string) => {
 };
 const EVENT = "Event";
 const undoButton = () =>
-  screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
+  screen.getAllByRole("button", { name: "Undo" })[0] as HTMLButtonElement;
 const escape = () =>
   act(async () => {
     fireEvent.keyDown(document.body, { key: "Escape" });

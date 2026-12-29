@@ -383,23 +383,21 @@ describe("a state on the page", () => {
   test("rest has no name", async () => {
     await show(1);
     await clickRest();
-    expect(field().queryAllByLabelText("Name of this state").length).toBe(0);
-    // The one there is belongs to the new state, which the form adds.
-    expect(field().getAllByLabelText(NEW_NAME).length).toBe(1);
+    expect(field().queryAllByRole("textbox").length).toBe(0);
   });
 
   test("its key is changed at its box, there and back each at its own", async () => {
     const n = at("another key");
     await show(n);
     await clickBox("press Ctrl+F9");
-    await press(button("Change Key: Ctrl+F9"));
+    await press(button("Change Key (Press and Release): Ctrl+F9"));
     await pressKeys("ControlLeft", "F8");
     expect(edits()).toEqual([change(n)]);
     // The key back is on the old one still, and so is its box.
     await drawn(() => boxesOn("press Ctrl+F8") === 1);
     expect(boxesOn("press Ctrl+F9")).toBe(1);
     await clickBox("press Ctrl+F9");
-    await press(button("Change Key: Ctrl+F9"));
+    await press(button("Change Key (Press and Release): Ctrl+F9"));
     await pressKeys("ControlLeft", "F8");
     expect(edits()).toEqual([change(n), change(n + 1)]);
   });
@@ -436,7 +434,7 @@ describe("a state on the page", () => {
     await press(button("Delete Box"));
     expect(edits()).toEqual([change(n)]);
     await drawn(() => circleNamed("Letters") === undefined);
-    await press(screen.getByRole("button", { name: "Undo" }));
+    await press(screen.getAllByRole("button", { name: "Undo" })[0]);
     expect(edits()[1]).toEqual(UNDO);
   });
 

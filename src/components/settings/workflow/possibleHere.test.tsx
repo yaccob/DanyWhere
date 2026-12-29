@@ -1129,7 +1129,7 @@ test("exits a change makes impossible are named with it, and Undo brings them ba
   expect(said()).toContain(
     "Gone with it: state 2 · Dictate (tap Alt+Space), state 3 (release Alt+Space), and “release Alt+Space” in state 1. Undo brings it back.",
   );
-  await press(screen.getByRole("button", { name: "Undo" }));
+  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   expect(stored === all).toBe(true);
 });
 

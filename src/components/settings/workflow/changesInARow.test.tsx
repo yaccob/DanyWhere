@@ -155,7 +155,7 @@ const pick = async (from: HTMLElement, option: RegExp) => {
   await settle();
 };
 const undo = async () => {
-  await press(screen.getByRole("button", { name: "Undo" }));
+  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   await settle();
 };
 const later = (ms: number) =>

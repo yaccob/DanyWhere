@@ -60,13 +60,11 @@ import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { FieldOpening, useFormWaits } from "./newExitDrafts";
 import { BegunLine } from "./BegunLine";
 import {
-  isOneField,
   partName,
   useBegunFields,
   waitsForKey,
 } from "./useBegunFields";
 import { OneOf } from "./OneOf";
-import { oneTapOf } from "./landing";
 import { wayInWords } from "./circleNames";
 import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
@@ -101,8 +99,6 @@ const standsBehindButton = (of: { tab?: DefaultsTab; field?: string }) =>
 
 const CLOSED: Opened = {
   steps: [],
-  other: [],
-  alone: null,
   more: false,
   commands: [],
 };
@@ -379,7 +375,7 @@ export const WorkflowSettings: React.FC = () => {
     close();
   };
   const open = (next: Chosen, from: HTMLElement | null) => {
-    const stays = isOneField(drawn, next, openAt);
+    const stays = isSame(next, openAt);
     if (!stays) keepBegun.current();
     const kept = stays ? null : begunAt.takeUp(next);
     opener.current = from;
@@ -391,13 +387,9 @@ export const WorkflowSettings: React.FC = () => {
     if (kept) setOpening(kept.opening);
     else if (!stays) newOpening();
     setPicking(false);
-    // What is begun at one half of a tap shows only there.
-    setOpened(
-      kept?.opened ??
-        (stays && begun ? { ...CLOSED, alone: opened.alone } : CLOSED),
-    );
+    setOpened(kept?.opened ?? CLOSED);
     quiet();
-    // The other half of the same tap is the same field still.
+    // The field at the same box goes on with its own exits.
     setChosen(
       stays && next.kind === "box" && openAt?.kind === "box"
         ? { ...next, theirs: openAt.theirs }
@@ -506,7 +498,6 @@ export const WorkflowSettings: React.FC = () => {
       setOpened((was) => ({
         ...was,
         steps: was.steps.flatMap((at) => now[at] ?? []),
-        other: [],
       }));
   }, [inPicture, isGone]);
   /** Whether the field drawn now is still the one that is open: a change made
@@ -667,18 +658,15 @@ export const WorkflowSettings: React.FC = () => {
    * empty one. */
   const newBoxAt = (at: { id: number }, release: Releasing | null) =>
     openToAdd({ kind: "circle", id: at.id }, false, release);
-  /** The key a box belongs to, where it is one of its two halves. */
+  /** The exits drawn in the box that the field isn't for. */
   const theirs = openAt?.kind === "box" ? openAt.theirs : undefined;
-  const tapped = box && oneTapOf(drawn!, box, theirs);
-  const origin = tapped && wayInWords(drawn!, tapped.first, os, t);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
       title={
         box
           ? t("settings.workflow.edit.boxIn", {
-              // What one clicked, as it stands there; whose half it is says the
-              // line below.
+              // What one clicked, as it stands there.
               event: box.event,
               circle: drawnName(box.from, drawn!, t, "in"),
             })
@@ -709,11 +697,6 @@ export const WorkflowSettings: React.FC = () => {
           {t(`settings.workflow.form.${adds ? "notSaved" : "savedAtOnce"}`)}
         </p>
       )}
-      {origin && (
-        <p className="text-ink-2" data-testid="workflow-part-of">
-          {t("settings.workflow.form.partOf", { box: origin })}
-        </p>
-      )}
       <p className="text-xs text-ink-2" data-testid="workflow-layer">
         {t(
           `settings.workflow.layer.${isDefaults ? "defaults" : inPicture!.view!.follows_defaults ? "follows" : "own"}`,
@@ -738,13 +721,16 @@ export const WorkflowSettings: React.FC = () => {
           valueWords={valueWords}
           opened={opened}
           onOpened={setOpened}
-          onAdd={({ id }) => openToAdd({ kind: "circle", id }, false)}
-          onAddRelease={({ from, key }) => {
-            const at = circleNumbered(drawn!, from);
-            if (at)
-              openToAdd({ kind: "circle", id: at.id }, false, { keys: key });
+          endless={({ id }) => warned?.has(id) ?? false}
+          onAddRelease={(at, keys) => newBoxAt(at, { keys })}
+          onRemoved={() => {
+            if (!isStill()) return;
+            // What is missing now is said at the state the box was in.
+            const at = circleNumbered(drawn!, box.from);
+            if (at) open({ kind: "circle", id: at.id }, picture.current);
+            else close();
           }}
-          onAdded={exitIn}
+          onUndo={undoable ? () => void undo() : null}
         />
       ) : (
         <CircleField
@@ -958,7 +944,7 @@ export const WorkflowSettings: React.FC = () => {
                   <Endless.Provider value={endless}>{field}</Endless.Provider>
                 </FieldOpening.Provider>
               }
-              opened={`${openings} ${opened.steps.join(",")} ${opened.other.join(",")} ${opened.alone} ${opened.more} ${opened.commands.join(",")}`}
+              opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}
               narrow={picking}
               bring={!clicked}
               added={addedNow}

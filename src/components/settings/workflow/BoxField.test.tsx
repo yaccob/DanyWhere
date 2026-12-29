@@ -101,8 +101,6 @@ const Field = ({
 }) => {
   const [opened, setOpened] = useState<Opened>({
     steps: [],
-    other: [],
-    alone: null,
     more: false,
     commands: [],
   });
@@ -146,9 +144,10 @@ const Field = ({
       drawn={DRAWN}
       scope={DEFAULTS_SCOPE}
       os={os}
-      onAdd={() => {}}
+      endless={() => false}
       onAddRelease={() => {}}
-      onAdded={() => {}}
+      onRemoved={() => {}}
+      onUndo={null}
       onEdit={async (edit) => {
         edits.push(edit);
         return makes;

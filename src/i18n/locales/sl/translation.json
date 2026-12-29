@@ -3180,10 +3180,6 @@
         "picking": "Klikni krog, kamor naj vodi; krog 0 je mirovanje.",
         "add": "Dodaj okvir",
         "addFrom": "Nov okvir v {{circle}}",
-        "addAnother": "Dodaj še eno tipko:",
-        "afterRelease": "po spustitvi ({{circle}})",
-        "whileDown": "dokler je tipka pritisnjena ({{circle}})",
-        "whileDownOnly": "dokler je tipka pritisnjena",
         "removeState": "Odstrani stanje",
         "removeStateHow": "Stanje izgine, ko iz mirovanja do njega ni več mogoče priti. Sem vodijo:",
         "showBox": "Pokaži: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Brez dejanja.",
         "allAtRelease": "Vsa dejanja šele ob spustitvi",
         "allAtPress": "Vsa dejanja že ob pritisku",
-        "sharedRelease": "{{keys}} vodi sem tudi iz {{circles}}; kar spremeniš ob spustitvi, velja tudi tam.",
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
           "holdFromUp": "Tipka tu še ni pritisnjena. Če želiš snemati med držanjem, izberi „{{tap}}“, začni snemanje pod „{{press}}“ in ga končaj pod „{{release}}“.",
           "holdOver": "Čas držanja je tukaj že potekel.",
-          "notTapped": "Kratek pritisk pomeni, da tipko pritisneš in jo takoj spustiš. Tukaj se lahko vmes zgodi še kaj drugega ali pa spustitev še nima okvira.",
           "holdRecording": "Tu snemanje že teče, zato držanje ne začne nobenega.",
-          "isHeld": "Tu pritisk začne snemanje, spust pa ga konča. To je držanje."
+          "twoBoxes": "To sta dva okvira: pritisk in spustitev."
         },
         "recordsThere": "V {{circle}} teče snemanje, po teh dejanjih pa ne. Zato tipka ne vodi tja.",
         "recordsNoneThere": "V {{circle}} se nič ne snema, po teh dejanjih pa se. Zato tipka ne vodi tja.",
-        "partOf": "Spada k: {{box}}.",
         "goesWithRemoval": "»{{remove}}« odstrani tudi: {{what}}.",
         "addRelease": "Dodaj spustitev",
         "noEndIn": "V {{circle}} manjka konec.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Še ni shranjeno",
         "savedAtOnce": "Shranjeno. Spremembe veljajo takoj.",
         "changeKeyBoth": "Spremeni tipko (pritisk in spustitev)",
-        "tapIsTwo": "To sta dva okvira: pritisk in spustitev.",
         "sameEntry": "Mesta na sliki z istim vnosom: {{n}}."
       },
       "undo": {

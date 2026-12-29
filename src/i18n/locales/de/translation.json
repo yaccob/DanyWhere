@@ -3180,10 +3180,6 @@
         "picking": "Klick auf den Kreis, zu dem es führen soll; Kreis 0 ist die Ruhe.",
         "add": "Kasten hinzufügen",
         "addFrom": "Neuer Kasten in {{circle}}",
-        "addAnother": "Eine weitere Taste hinzufügen:",
-        "afterRelease": "nach dem Loslassen ({{circle}})",
-        "whileDown": "solange die Taste unten ist ({{circle}})",
-        "whileDownOnly": "solange die Taste unten ist",
         "removeState": "Zustand entfernen",
         "removeStateHow": "Ein Zustand verschwindet, sobald du von der Ruhe aus nicht mehr zu ihm kommst. Hierher führen:",
         "showBox": "Zeigen: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Keine Aktion.",
         "allAtRelease": "Alle Aktionen erst beim Loslassen",
         "allAtPress": "Alle Aktionen schon beim Drücken",
-        "sharedRelease": "{{keys}} führt auch aus {{circles}} hierher; was du beim Loslassen änderst, gilt auch dort.",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
           "isUp": "Die Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
           "holdFromUp": "Die Taste ist hier noch nicht gedrückt. Um beim Halten aufzunehmen, wähl „{{tap}}“, starte die Aufnahme unter „{{press}}“ und schließ sie unter „{{release}}“ ab.",
           "holdOver": "Die Haltezeit ist hier schon abgelaufen.",
-          "notTapped": "Antippen heißt drücken und gleich wieder loslassen. Hier kann dazwischen noch etwas anderes geschehen, oder das Loslassen hat noch keinen Kasten.",
           "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
-          "isHeld": "Das Drücken startet hier die Aufnahme, und das Loslassen beendet sie. Das ist Festhalten."
+          "twoBoxes": "Das sind zwei Kästen: drücken und loslassen."
         },
         "recordsThere": "In {{circle}} läuft eine Aufnahme, nach diesen Aktionen aber keine. Deshalb führt die Taste nicht dorthin.",
         "recordsNoneThere": "In {{circle}} läuft keine Aufnahme, nach diesen Aktionen aber schon. Deshalb führt die Taste nicht dorthin.",
-        "partOf": "Gehört zu {{box}}.",
         "goesWithRemoval": "„{{remove}}“ nimmt auch weg: {{what}}.",
         "addRelease": "Loslassen dazu anlegen",
         "noEndIn": "In {{circle}} fehlt ein Ende.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
         "changeKeyBoth": "Taste ändern (Drücken und Loslassen)",
-        "tapIsTwo": "Das sind zwei Kästen: drücken und loslassen.",
         "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild."
       },
       "undo": {

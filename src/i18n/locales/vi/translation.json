@@ -3180,10 +3180,6 @@
         "picking": "Nhấp vào vòng tròn mà nó sẽ dẫn đến; vòng tròn 0 là nghỉ.",
         "add": "Thêm ô",
         "addFrom": "Ô mới trong {{circle}}",
-        "addAnother": "Thêm một phím khác:",
-        "afterRelease": "sau khi nhả phím ({{circle}})",
-        "whileDown": "khi phím đang được nhấn ({{circle}})",
-        "whileDownOnly": "khi phím đang được nhấn",
         "removeState": "Xóa trạng thái",
         "removeStateHow": "Một trạng thái biến mất khi không còn đến được nó từ trạng thái nghỉ. Dẫn đến đây:",
         "showBox": "Hiện: {{box}}",
@@ -3665,19 +3661,16 @@
         "noAction": "Không có hành động.",
         "allAtRelease": "Mọi hành động chỉ khi nhả phím",
         "allAtPress": "Mọi hành động ngay khi nhấn phím",
-        "sharedRelease": "{{keys}} cũng dẫn đến đây từ {{circles}}; những gì bạn đổi khi nhả phím cũng áp dụng ở đó.",
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",
           "holdFromUp": "Phím này chưa được nhấn ở đây. Để ghi âm trong khi giữ phím, hãy chọn “{{tap}}”, bắt đầu ghi âm ở “{{press}}” và kết thúc ở “{{release}}”.",
           "holdOver": "Thời gian giữ ở đây đã hết.",
-          "notTapped": "Nhấn nhanh là nhấn phím rồi nhả ngay. Ở đây có thể có việc khác xảy ra ở giữa, hoặc việc nhả phím chưa có ô.",
           "holdRecording": "Ở đây đã có bản ghi âm đang chạy, nên giữ phím không bắt đầu bản nào.",
-          "isHeld": "Ở đây nhấn để bắt đầu ghi âm và thả ra để kết thúc. Đó là giữ."
+          "twoBoxes": "Đây là hai ô: nhấn và nhả."
         },
         "recordsThere": "Trong {{circle}} có một bản ghi đang chạy, nhưng sau các hành động này thì không. Vì vậy phím không dẫn đến đó.",
         "recordsNoneThere": "Trong {{circle}} không có gì được ghi, nhưng sau các hành động này thì có. Vì vậy phím không dẫn đến đó.",
-        "partOf": "Thuộc về {{box}}.",
         "goesWithRemoval": "“{{remove}}” cũng xóa: {{what}}.",
         "addRelease": "Thêm lúc nhả phím",
         "noEndIn": "Thiếu phần kết thúc trong {{circle}}.",
@@ -3686,7 +3679,6 @@
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
         "changeKeyBoth": "Đổi phím (nhấn và nhả)",
-        "tapIsTwo": "Đây là hai ô: nhấn và nhả.",
         "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ."
       },
       "undo": {
