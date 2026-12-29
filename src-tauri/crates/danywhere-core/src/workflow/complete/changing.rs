@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde_json::Value;
 
-use super::{anew, made, switched_on, COMPLETE};
+use super::{anew, made, switched_on, with_its_own, COMPLETE};
 use crate::workflow::down::{named, names, Down};
 use crate::workflow::edit::{keep_origins_of_its_exits, Edit, Edited, Target, Told};
 use crate::workflow::keys::{normalized, same_key};
@@ -219,6 +219,111 @@ impl Older {
                 }
             });
         }
+    }
+}
+
+/// A person's change of a complete workflow, made to it as it stands
+/// (`edit::apply`): a circle that waits belongs to the boxes that lead into it.
+/// The changed box gets one of its own, or shares one that waits for the same
+/// keys, and one nobody leads into any more goes with it. No other box is led
+/// elsewhere, and none of theirs comes or goes.
+pub(in crate::workflow) struct InPlace {
+    /// The change, with rest for each circle that waits it leads something to.
+    pub edit: Edit,
+    /// The circles that wait and the change doesn't draw at.
+    pub waits: Vec<u32>,
+    /// The workflow without them, in which every end by a press leads to rest.
+    pub older: Workflow,
+    /// The exits the change names.
+    named: BTreeSet<String>,
+}
+
+impl InPlace {
+    /// `None` while nothing is completed, and for an undo, which brings a whole
+    /// workflow back.
+    pub fn of(workflow: &Workflow, edit: &Edit) -> Option<Self> {
+        if !switched_on() || puts_back(edit) {
+            return None;
+        }
+        let mut drawn = BTreeSet::new();
+        drawn_at(workflow, edit, &mut drawn);
+        let waits = those_that_wait(workflow, drawn);
+        let several = for_one_of_several(workflow);
+        let others: Vec<u32> = waits.iter().copied().filter(|one| !several.contains(one)).collect();
+        let mut named = BTreeSet::new();
+        names_exits(edit, &mut named);
+        Some(Self {
+            edit: to_rest(edit, &others),
+            older: without(workflow, &waits),
+            waits,
+            named,
+        })
+    }
+
+    /// Gives the boxes the change made or changed in `changed`, of `was`, the
+    /// circles that wait for the keys they leave down; a new one gets none of
+    /// the numbers `taken`. `false` where one of them can't have it.
+    pub fn give(&self, was: &Workflow, changed: &mut Workflow, taken: &[u32]) -> bool {
+        let (before, now) = (Down::of(was), Down::of(changed));
+        let left_down = |down: &Down, exit: &Exit| -> Vec<String> {
+            let held = down.after(exit).unwrap_or_default();
+            names(&held).into_iter().map(|key| key.normalized.clone()).collect()
+        };
+        let mut its = BTreeSet::new();
+        for exit in &mut changed.exits {
+            let old = was.exits.iter().find(|old| old.id == exit.id);
+            if old.is_some() && !self.named.contains(&exit.id) {
+                continue;
+            }
+            its.insert(exit.id.clone());
+            let another = old.is_none_or(|old| left_down(&before, old) != left_down(&now, exit));
+            if another && self.waits.contains(&exit.to) {
+                exit.to = REST;
+            }
+        }
+        let still = changed.circle_numbers();
+        let marked = self.waits.iter().filter(|circle| still.contains(circle));
+        let marked: Vec<Value> = marked.map(|circle| Value::from(*circle)).collect();
+        changed.extra.insert(COMPLETE.to_string(), marked.into());
+        let Some(complete) = with_its_own(changed, &its, taken) else {
+            return made(was).is_empty();
+        };
+        *changed = complete;
+        true
+    }
+
+    /// Leaves out of the mark of `changed` the circles that went.
+    pub fn mark(&self, changed: &mut Workflow) {
+        let still = changed.circle_numbers();
+        let mut marked = made(changed);
+        marked.retain(|circle| still.contains(circle));
+        marked.sort_unstable();
+        marked.dedup();
+        changed.extra.insert(COMPLETE.to_string(), marked.into());
+    }
+
+    /// `exits` that went without those out of a circle that waits: they are part
+    /// of the box that led there.
+    pub fn told(&self, was: &Workflow, exits: Vec<String>) -> Vec<String> {
+        let part = |id: &String| {
+            let mut all = was.exits.iter();
+            all.any(|exit| exit.id == *id && self.waits.contains(&exit.from))
+        };
+        exits.into_iter().filter(|id| !part(id)).collect()
+    }
+}
+
+/// The exits `edit` leads elsewhere, or whose keys or actions it changes.
+fn names_exits(edit: &Edit, named: &mut BTreeSet<String>) {
+    match edit {
+        Edit::SetEvent { exit, .. }
+        | Edit::SetTarget { exit, .. }
+        | Edit::SetSteps { exit, .. }
+        | Edit::SetStepsOfEnd { exit, .. } => {
+            named.insert(exit.clone());
+        }
+        Edit::Several { edits } => edits.iter().for_each(|edit| names_exits(edit, named)),
+        _ => {}
     }
 }
 

@@ -12,6 +12,7 @@ use crate::workflow::edit::LIKE;
 use crate::workflow::kept::Kept;
 use crate::workflow::model::PiecesOverride;
 use crate::workflow::templates::Template;
+use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::walk::Walk;
 use crate::workflow::Exit;
 use std::collections::{BTreeMap, BTreeSet};
@@ -174,6 +175,39 @@ fn other_changes(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
     all
 }
 
+/// One box more on a key of its own beside `exit` of `workflow`: one that does
+/// the same as it, and, once for each state, one that does nothing and leads to
+/// rest, to a new state or stays.
+fn boxes_more(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
+    let more = |name: &str, on: On, to: Target, steps: Vec<Step>, like: Option<String>| {
+        let edit = Edit::AddExit {
+            from: Target::Circle(exit.from),
+            on,
+            keys: Some("f6".to_string()),
+            ms: None,
+            to,
+            steps,
+            like,
+        };
+        (format!("add {name}"), edit)
+    };
+    let mut all = Vec::new();
+    if exit.on == On::Press {
+        let to = match waits_by_form(workflow).contains(&exit.to) {
+            true => Target::Circle(REST),
+            false => Target::Circle(exit.to),
+        };
+        let like = Some(exit.id.clone());
+        all.push(more("like it", On::Press, to, exit.steps.clone(), like));
+    }
+    let first = workflow.exits_from(exit.from).next();
+    if first.is_some_and(|first| first.id == exit.id) {
+        let to = [Target::Circle(REST), Target::Circle(exit.from), Target::New(1)];
+        all.extend(to.map(|to| more("idle", On::Press, to, Vec::new(), None)));
+    }
+    all
+}
+
 /// A box as it stands in the file and as it runs.
 #[derive(Clone, PartialEq, Debug)]
 struct AsTold {
@@ -250,6 +284,64 @@ fn nobody_comes(workflow: &Workflow) -> BTreeSet<u32> {
     let come_to: BTreeSet<u32> = walk.states.iter().map(|state| state.circle).collect();
     let circles: BTreeSet<u32> = workflow.circle_numbers().into_iter().collect();
     &circles - &come_to
+}
+
+/// The circles of `workflow` only the exits `its` lead to from rest.
+fn only_through(workflow: &Workflow, its: &BTreeSet<String>) -> BTreeSet<u32> {
+    let mut others = BTreeSet::from([REST]);
+    loop {
+        let known = others.len();
+        let ways = workflow.exits.iter();
+        let ways = ways.filter(|exit| !its.contains(&exit.id) && others.contains(&exit.from));
+        let to: Vec<u32> = ways.map(|exit| exit.to).collect();
+        others.extend(to);
+        if others.len() == known {
+            break;
+        }
+    }
+    let circles: BTreeSet<u32> = workflow.circle_numbers().into_iter().collect();
+    &circles - &others
+}
+
+/// The entries of the file beside those `changed`, as they stand in it: those
+/// that came, went and lead to another state by number, all of them. Out of a
+/// state only the changed box leads to they are its own (the state that waits
+/// for the keys it leaves down); where another box leads there too, they are
+/// others' and count.
+#[derive(Default, Clone, Debug)]
+struct Moved {
+    came: Vec<String>,
+    went: Vec<String>,
+    led: Vec<String>,
+}
+
+impl Moved {
+    fn between(before: &Workflow, after: &Workflow, changed: &BTreeSet<String>) -> Self {
+        let of = |workflow: &Workflow| -> BTreeMap<String, u32> {
+            let others = workflow
+                .exits
+                .iter()
+                .filter(|exit| !changed.contains(&exit.id));
+            others.map(|exit| (exit.id.clone(), exit.to)).collect()
+        };
+        let (was, is) = (of(before), of(after));
+        let only_in = |some: &Workflow, others: &BTreeMap<String, u32>| {
+            let its_own = only_through(some, changed);
+            let only = some.exits.iter().filter(|exit| {
+                let known = others.contains_key(&exit.id) || changed.contains(&exit.id);
+                !known && !its_own.contains(&exit.from)
+            });
+            only.map(|exit| exit.id.clone()).collect::<Vec<_>>()
+        };
+        let led = was
+            .iter()
+            .filter(|(id, to)| is.get(*id).is_some_and(|now| now != *to));
+        Self {
+            came: only_in(after, &was),
+            went: only_in(before, &is),
+            led: led.map(|(id, _)| id.clone()).collect(),
+        }
+    }
 }
 
 /// What a change came to at another box than its own.
@@ -331,7 +423,7 @@ enum Outcome {
     Refused(String),
     /// The lists can say it, whose workflow numbers its boxes itself.
     ByTheLists,
-    Stored(Vec<Beside>, played::Ways, played::Dictations),
+    Stored(Vec<Beside>, played::Ways, played::Dictations, Moved),
 }
 
 /// Makes `edit` at box `exit` of layer `id`, or says what went wrong.
@@ -368,6 +460,9 @@ fn made_at(
     if !left.is_empty() {
         return Err(format!("UNREACHABLE: {left:?}"));
     }
+    let new = is.keys().find(|id| !was.contains_key(*id)).cloned();
+    let added = new.filter(|_| matches!(edit, Edit::AddExit { .. }));
+    let exit = added.as_deref().unwrap_or(exit);
     let gone: Vec<String> = match told {
         super::Told::RemovedWith { exits, .. } => exits,
         _ => Vec::new(),
@@ -386,7 +481,7 @@ fn made_at(
             None => return Err(format!("{one} went untold")),
         }
     }
-    if let Some(new) = is.keys().find(|id| !was.contains_key(*id)) {
+    if let Some(new) = is.keys().find(|id| !was.contains_key(*id) && *id != exit) {
         return Err(format!("{new} came"));
     }
     let played = {
@@ -394,6 +489,7 @@ fn made_at(
         played::apart(before, &after, &changed).map_err(|why| format!("PLAYED: {why}"))?
     };
     let changed: BTreeSet<String> = gone.iter().cloned().chain([exit.to_string()]).collect();
+    let moved = Moved::between(before, &after, &changed);
     let dictations = played::dictations_alike(before, &after, &changed);
     let dictations = dictations.map_err(|why| format!("DICTATION: {why}"))?;
     let now = is.get(exit);
@@ -432,7 +528,7 @@ fn made_at(
     }
     known.sort();
     known.dedup();
-    Ok(Outcome::Stored(known, played, dictations))
+    Ok(Outcome::Stored(known, played, dictations, moved))
 }
 
 /// What came of the changes gone through.
@@ -445,9 +541,36 @@ struct Tally {
     wrong: Vec<String>,
     ways: played::Ways,
     dictations: played::Dictations,
+    /// How many entries beside the changed box came, went and lead elsewhere,
+    /// and how many changes did each.
+    moved: [(usize, usize); 3],
+    /// Those changes, each with the entries.
+    told: Vec<String>,
 }
 
 impl Tally {
+    fn moves(&mut self, at: &str, moved: &Moved) {
+        let columns = [&moved.came, &moved.went, &moved.led].map(Vec::len);
+        for (all, count) in self.moved.iter_mut().zip(columns) {
+            all.0 += count;
+            all.1 += usize::from(count > 0);
+        }
+        if columns != [0; 3] {
+            self.told.push(format!("{at}: {moved:?}"));
+        }
+    }
+
+    /// No entry of the file beside the changed box came, went or leads
+    /// elsewhere.
+    fn moves_none_beside(&self) {
+        let [came, went, led] = self.moved;
+        println!("beside the changed box, (entries, changes): came {came:?}, went {went:?}, led elsewhere {led:?}");
+        for one in &self.told {
+            println!("MOVED {one}");
+        }
+        assert_eq!(self.moved, [(0, 0); 3], "came, went, led elsewhere");
+    }
+
     fn played(&mut self, more: played::Ways, dictations: played::Dictations) {
         self.dictations.to_rest += dictations.to_rest;
         self.dictations.changed += dictations.changed;
@@ -456,9 +579,10 @@ impl Tally {
         self.ways.begun += more.begun;
     }
 
-    fn note(&mut self, what: &str, came: Result<Outcome, String>) {
+    fn note(&mut self, at: &str, what: &str, came: Result<Outcome, String>) {
         match came {
-            Ok(Outcome::Stored(beside, played, dictations)) => {
+            Ok(Outcome::Stored(beside, played, dictations, moved)) => {
+                self.moves(at, &moved);
                 self.played(played, dictations);
                 self.made += 1;
                 for one in beside {
@@ -479,6 +603,11 @@ impl Tally {
     fn add(&mut self, other: Self) {
         self.played(other.ways, other.dictations);
         self.made += other.made;
+        for (all, more) in self.moved.iter_mut().zip(other.moved) {
+            all.0 += more.0;
+            all.1 += more.1;
+        }
+        self.told.extend(other.told);
         self.by_the_lists += other.by_the_lists;
         for (what, count) in other.refused {
             *self.refused.entry(what).or_default() += count;
@@ -499,6 +628,12 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
     for (name, settings, id) in all_settings() {
         let its = boxes(&settings, &id);
         entries += its.1.len();
+        let (all_told, to_rest) = played::count_dictations(&its.0);
+        println!("{name}: {all_told} ordinary dictations, {to_rest} to rest");
+        assert!(
+            to_rest * 2 > all_told,
+            "{name}: few ordinary dictations end at rest"
+        );
         assert_eq!(
             nobody_comes(&its.0),
             BTreeSet::new(),
@@ -521,6 +656,7 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
             for (exit, what, edit) in every.iter().skip(thread).step_by(threads) {
                 let came = made_at(&settings, &id, &its, &exit.id, edit);
                 tally.note(
+                    &format!("{name}, {what} at {}", exit.id),
                     what,
                     came.map_err(|why| format!("{name}, {} {what}: {why}", exit.id)),
                 );
@@ -569,12 +705,70 @@ fn go_through(changes: fn(&Workflow, &Exit) -> Vec<(String, Edit)>) -> Tally {
 
 #[test]
 fn what_a_box_does_changes_for_it_alone_and_runs() {
-    assert!(go_through(|_, exit| changes_of_steps(exit)).made > 0);
+    let tally = go_through(|_, exit| changes_of_steps(exit));
+    assert!(tally.made > 0);
+    tally.moves_none_beside();
 }
 
 #[test]
 fn where_a_box_leads_its_key_and_its_going_leave_the_others_as_they_are() {
-    assert!(go_through(other_changes).made > 0);
+    let tally = go_through(other_changes);
+    assert!(tally.made > 0);
+    tally.moves_none_beside();
+}
+
+#[test]
+fn a_box_more_leaves_the_others_as_they_are() {
+    let tally = go_through(boxes_more);
+    assert!(tally.made > 0);
+    tally.moves_none_beside();
+}
+
+/// Two changes at random, one upon the other, at any boxes: the second leaves
+/// every other entry as the first left it, and every ordinary dictation comes to
+/// rest as before, and another begins there.
+#[test]
+fn a_second_change_leaves_the_others_as_the_first_left_them() {
+    const PAIRS: usize = 120;
+    let mut numbers = Numbers(0x5eed_2026_1229);
+    for (name, settings, id) in all_settings() {
+        let mut tally = Tally::default();
+        let mut pick = |its: &(Workflow, BTreeMap<String, AsTold>)| {
+            let (workflow, told) = its;
+            let mut drawn = workflow.exits.clone();
+            drawn.retain(|one| told.contains_key(&one.id));
+            let exit = drawn[numbers.below(drawn.len())].clone();
+            let mut all = changes_of_steps(&exit);
+            all.extend(other_changes(workflow, &exit));
+            all.extend(boxes_more(workflow, &exit));
+            let (what, edit) = all[numbers.below(all.len())].clone();
+            (exit.id, what, edit)
+        };
+        let its = boxes(&settings, &id);
+        let mut tries = 0;
+        while tally.made < PAIRS && tries < 40 * PAIRS {
+            tries += 1;
+            let (at, what, edit) = pick(&its);
+            let mut next = settings.clone();
+            if edit_layer(&mut next, &id, &edit, platform()).is_err() {
+                continue;
+            }
+            settle(&mut next, platform(), None);
+            if note(&next, &id).lossless {
+                continue;
+            }
+            let first = format!("{name}, {what} at {at}");
+            let its = boxes(&next, &id);
+            let (at, what, edit) = pick(&its);
+            let came = made_at(&next, &id, &its, &at, &edit);
+            let row = format!("{first}, then {what} at {at}");
+            tally.note(&row, &what, came.map_err(|why| format!("{row}: {why}")));
+        }
+        println!("{name}: {} pairs made of {tries}, {:?}", tally.made, tally.refused);
+        assert!(tally.made * 2 > PAIRS, "{name}: {} pairs", tally.made);
+        assert!(tally.wrong.is_empty(), "{:#?}", tally.wrong);
+        tally.moves_none_beside();
+    }
 }
 
 /// A command from outside ends a recording by an entry of the lists it shares
