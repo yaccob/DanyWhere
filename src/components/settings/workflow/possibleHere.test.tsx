@@ -1317,8 +1317,8 @@ test("a key that is down on some ways only, as in an older workflow, isn't in th
   expect(impossible(editing, [2], form)).toBe(null);
   // At rest every key is up.
   expect(
-    eventsForNew(keysDownAt(editing, [0]), "", "idle").flatMap((one) =>
+    eventsForNew(keysDownAt(editing, [0]), "").flatMap((one) =>
       one.cannot === null ? [one.on] : [],
     ),
-  ).toEqual(["tap", "press", "hold"]);
+  ).toEqual(["tap", "press"]);
 });
