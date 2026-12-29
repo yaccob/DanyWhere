@@ -42,7 +42,14 @@ import {
   withArea,
   type Stored,
 } from "./testdata/factoryWorkflows";
-import { otherwise, type Meant, type Otherwise } from "./testdata/otherWays";
+import { stepsOf } from "./stepsOfExit";
+import {
+  isWaiting,
+  otherwise,
+  pressesBefore,
+  type Meant,
+  type Otherwise,
+} from "./testdata/otherWays";
 import {
   editedBy,
   editingOf,
@@ -266,6 +273,8 @@ const EVENT = "Event";
 const LEADS = "Leads to";
 const ADD = "Add an action";
 const ANOTHER_KEY = "another key";
+/** The one pressed for it, which no workflow here has. */
+const NEW_KEY = "f9";
 /** The kinds of change a box can have, by what they begin with: each has to be
  * made in every workflow, and each question answered. */
 const KINDS = [
@@ -355,7 +364,7 @@ const offered = async (known = false): Promise<Change[]> => {
       what: ANOTHER_KEY,
       make: async () => {
         await press(button(CHANGE_KEY)!);
-        await pressKeys("F9");
+        await pressKeys(NEW_KEY.toUpperCase());
         await confirm();
       },
     });
@@ -371,68 +380,83 @@ const offered = async (known = false): Promise<Change[]> => {
   return found;
 };
 
-/** The entries another key at `box` goes for: the press, and what waits for the
- * hold time and the release of that key where the press leads. */
-const ofItsKey = ({ workflow: { exits }, box }: Shown): string[] => {
-  const own = exits.filter(({ id }) => box!.exits.includes(id));
-  const isSame = (one: EditableExit) =>
-    own.some(({ keys }) => mainKeyOf(keys ?? "") === mainKeyOf(one.keys ?? ""));
-  const presses = exits.filter(
-    (one) =>
-      one.on === "press" &&
-      isSame(one) &&
-      own.some(({ id, on, from }) =>
-        on === "press" ? id === one.id : from === one.to,
-      ),
-  );
-  const after = exits.filter(
-    (one) =>
-      ["time", "release"].includes(one.on) &&
-      isSame(one) &&
-      presses.some(({ to }) => to === one.from),
-  );
-  return [...own, ...presses, ...after].map(({ id }) => id);
+/** The entries another key at `box` is meant for: the box, and the presses its
+ * hold time or release belongs to. */
+const ofItsKey = ({ workflow, box }: Shown): string[] => {
+  const presses = pressesBefore(workflow);
+  return box!.exits.flatMap((id) => [id, ...(presses.get(id) ?? [])]);
 };
 
 /** What a person means who makes a change of that kind at `box`: that box, and
- * with another key all that waits for it. */
+ * with another key the press it belongs to. */
 const meantAt = (shown: Shown, kind: string): Meant => ({
   exits: new Set(kind === ANOTHER_KEY ? ofItsKey(shown) : shown.box!.exits),
 });
 
+/** `exit` once the box `of` is on the key pressed here. */
+const onNewKey = (exit: EditableExit, of: EditableExit): EditableExit => {
+  const isIts = (keys: unknown) =>
+    typeof keys === "string" && mainKeyOf(keys) === mainKeyOf(of.keys ?? "");
+  return {
+    ...exit,
+    keys: exit.on !== "command" && isIts(exit.keys) ? NEW_KEY : exit.keys,
+    steps: stepsOf(exit).map((step) =>
+      step.do === "pass_key" && isIts(step.key)
+        ? { ...step, key: NEW_KEY }
+        : step,
+    ) as EditableExit["steps"],
+  };
+};
+
 /** The entries of the file a change reached that aren't those of the box whose
  * field is open, the other half of its tap among them: each stays as it is, also
  * where the page says that it doesn't (user, 2026-12-29: a box is one entry),
- * and none is added. Of those another key goes for only the key is another. One
- * goes only with a box removed, whose button says so before, or once the page
- * has `asked`. No other entry is one that is there again under another number
- * once the box itself was led to rest (`toRest`): the same event of the same
- * key, which does the same and leads to the same state, in the state that
- * waits for that key before rest. How many those are is `again`. */
+ * and none is added. One goes only with a box removed, whose button says so
+ * before, or once the page has `asked`. No other entry is one that is there
+ * again under another number once the box itself was led to rest (`toRest`): the
+ * same event of the same key, which does the same and leads to the same state,
+ * in the state that waits for that key before rest. How many those are is
+ * `again`. With another key what waits for the box's key may be on the new one,
+ * and beside one that stays another may stand that does the same for the new
+ * key: how many those are is `beside`. That it is where it has to be, and
+ * nowhere else, `otherwise` and the stand-in's own test hold. */
 const reached = (
   shown: Shown,
   after: Pretended,
   kind: string,
   asked: boolean,
   toRest: boolean,
-): { entries: string[]; again: number } => {
+): { entries: string[]; again: number; beside: number } => {
   const { workflow, box } = shown;
   const isKey = kind === ANOTHER_KEY;
   const mine = isKey ? ofItsKey(shown) : box!.exits;
-  const entry = (
-    { id, from, on, keys, ms, to, steps, pieces }: EditableExit,
-    without = isKey && mine.includes(id),
-  ) =>
-    JSON.stringify([
-      from,
-      on,
-      ms,
-      to,
-      pieces,
-      steps,
-      ...(without ? [] : [keys]),
-    ]);
+  const own = workflow.exits.find(({ id }) => mine.includes(id))!;
+  const entry = ({ from, on, keys, ms, to, steps, pieces }: EditableExit) =>
+    JSON.stringify([from, on, ms, to, pieces, steps, keys]);
+  /** Whether `exit` is there as it was, or as another key for the box has it. */
+  const isAsMeant = (exit: EditableExit, is: EditableExit): boolean => {
+    const onNew = isKey && entry(is) === entry(onNewKey(exit, own));
+    if (isKey && mine.includes(exit.id)) return onNew;
+    const isPressOfIts =
+      exit.on === "press" &&
+      mainKeyOf(exit.keys ?? "") === mainKeyOf(own.keys ?? "");
+    return entry(is) === entry(exit) || (onNew && !isPressOfIts);
+  };
   const now = new Map(after.exits.map((exit) => [exit.id, exit]));
+  /** Whether `one`, which is new, does for the new key what an entry beside it
+   * does for the one the box was on. */
+  const isBeside = (one: EditableExit): boolean =>
+    isKey &&
+    workflow.exits.some((exit) => {
+      const is = now.get(exit.id);
+      return (
+        isWaiting(exit) &&
+        is !== undefined &&
+        entry(is) === entry(exit) &&
+        entry(exit) !== entry(one) &&
+        entry(onNewKey(exit, own)) === entry(one)
+      );
+    });
   const was = new Set(workflow.exits.map(({ id }) => id));
   // A box that leaves the end it shared is a new entry in its own place.
   const inPlace = (exit: EditableExit) =>
@@ -473,16 +497,16 @@ const reached = (
       if (!is)
         return asked || kind === "removed" || again.has(exit.id)
           ? []
-          : [`${exit.id} went unasked, was ${entry(exit, false)}`];
-      return entry(is) === entry(exit)
+          : [`${exit.id} went unasked, was ${entry(exit)}`];
+      return isAsMeant(exit, is)
         ? []
-        : [`${exit.id} was ${entry(exit, false)}, is ${entry(is, false)}`];
+        : [`${exit.id} was ${entry(exit)}, is ${entry(is)}`];
     }),
     ...added
-      .filter(({ id }) => ![...again.values()].includes(id))
-      .map((exit) => `${exit.id} is new: ${entry(exit, false)}`),
+      .filter((one) => ![...again.values()].includes(one.id) && !isBeside(one))
+      .map((exit) => `${exit.id} is new: ${entry(exit)}`),
   ];
-  return { entries, again: again.size };
+  return { entries, again: again.size, beside: added.filter(isBeside).length };
 };
 
 interface Found {
@@ -504,6 +528,8 @@ interface Tally {
   lacks: Map<string, number>;
   /** The entries that are there again under another number (`reached`). */
   again: number;
+  /** Those a new key has of its own beside another's (`reached`). */
+  beside: number;
 }
 
 const count = (into: Map<string, number>, name: string) =>
@@ -528,6 +554,7 @@ const played = async (
     fell: [],
     lacks: new Map(),
     again: 0,
+    beside: 0,
   };
   const editing = editingOf(workflow);
   const drawn = await drawnOf(workflow, os);
@@ -553,7 +580,13 @@ const played = async (
     for (const change of changes) {
       const sort = `${kindOf} / ${change.kind}`;
       if (!change.kind.includes(ONLY)) continue;
-      if (!every && (known.has(sort) || (tried.get(sort) ?? 0) >= TRIES))
+      // Whether another box is on the same key where one leads differs from box
+      // to box, so another key is given to each.
+      if (
+        !every &&
+        change.kind !== ANOTHER_KEY &&
+        (known.has(sort) || (tried.get(sort) ?? 0) >= TRIES)
+      )
         continue;
       count(tried, sort);
       await open(start, os);
@@ -572,7 +605,7 @@ const played = async (
                 ]
               : [];
           });
-        const { entries, again } = reached(
+        const { entries, again, beside } = reached(
           start,
           now.workflow,
           change.kind,
@@ -580,6 +613,7 @@ const played = async (
           turn === "once" && change.kind === "leads to rest",
         );
         tally.again += again;
+        tally.beside += beside;
         if (entries.length > 0)
           tally.found.push({
             kind: `${turn}: ${change.kind}, another entry`,
@@ -818,6 +852,7 @@ const summary = (name: string, { found, fell, ...counts }: Tally): string => {
     `  refused ${words(counts.refused)}; nothing came of ${words(counts.nothing)}`,
     `  not played, since the stand-in can't: ${words(counts.lacks)}`,
     `  led to rest, an entry under another number: ${counts.again}`,
+    `  another key, an entry of its own beside theirs: ${counts.beside}`,
     `  the page fell over ${fell.length} times: ${fell[0] ?? ""}`,
     ...[...kinds].map(([kind, all]) => {
       const dictating = all.filter(({ dictates }) => dictates);
@@ -838,6 +873,16 @@ const holds = async (name: string, workflow: Pretended, os: OSType) => {
     (kind) => kind.includes(ONLY) && !names.some((one) => one.startsWith(kind)),
   );
   expect([name, "never made", never]).toEqual([name, "never made", []]);
+  expect([name, "not played", ...tally.lacks]).toEqual([name, "not played"]);
+  // Of the boxes given another key some lead where others are on the same key,
+  // and some releases belong to several presses, which are changed there.
+  if (ANOTHER_KEY.includes(ONLY)) {
+    const several = `${ANOTHER_KEY} (several-presses`;
+    const isRefused = [...tally.refused.keys()].some((one) =>
+      one.startsWith(several),
+    );
+    expect([name, tally.beside > 0, isRefused]).toEqual([name, true, true]);
+  }
   // Every box played there is finds what the head says of it.
   if (!EVERY) expect(tally.fell).toEqual([]);
   expect(tally.found.map(({ told }) => told).slice(0, 20)).toEqual([]);
