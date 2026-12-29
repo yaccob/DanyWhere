@@ -3671,7 +3671,6 @@
         "removeBox": "Vak verwijderen",
         "removeEffect": "Acties bij het loslaten verwijderen",
         "removalEndless": "Na ‘{{remove}}’ beëindigt geen toets de opname in {{circle}}.",
-        "changesAlso": "„{{change}}”: {{keys}} verandert hier ook: {{circles}}.",
         "boxStays": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer.",
         "boxStaysRunning": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer en de opname loopt door.",
         "doAtRelease": "Iets doen bij het loslaten…",
@@ -3700,6 +3699,17 @@
         "none": "Er is niets om ongedaan te maken.",
         "changed": "Deze workflow is het laatst ergens anders gewijzigd, bijvoorbeeld bij de sneltoetsen, in de basisinstellingen of onder ‘{{mode}}’. Ongedaan maken draait dat niet terug.",
         "startedOver": "Ongedaan maken brengt de workflow van vóór het beginplaatje niet terug. ‘{{previous}}’ onder ‘{{template}}’ wel."
+      },
+      "onlyThisKey": {
+        "start": "De start blijft op {{keys}}.",
+        "others_zero": "{{keys}} blijft op {{count}} andere vakken.",
+        "others_one": "{{keys}} blijft op {{count}} ander vak.",
+        "others_two": "{{keys}} blijft op {{count}} andere vakken.",
+        "others_few": "{{keys}} blijft op {{count}} andere vakken.",
+        "others_many": "{{keys}} blijft op {{count}} andere vakken.",
+        "others_other": "{{keys}} blijft op {{count}} andere vakken.",
+        "thereToo": "Daar ook wijzigen",
+        "there": "Niet opgeslagen: in deze toestand heeft {{box}} die toets al."
       }
     }
   },

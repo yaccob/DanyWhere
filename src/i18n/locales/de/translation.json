@@ -3671,7 +3671,6 @@
         "removeBox": "Kasten entfernen",
         "removeEffect": "Aktionen beim Loslassen entfernen",
         "removalEndless": "Nach „{{remove}}“ beendet keine Taste mehr die Aufnahme in {{circle}}.",
-        "changesAlso": "„{{change}}“ ändert {{keys}} auch in {{circles}}.",
         "boxStays": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr.",
         "boxStaysRunning": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr, und die Aufnahme läuft weiter.",
         "doAtRelease": "Beim Loslassen etwas tun …",
@@ -3700,6 +3699,17 @@
         "none": "Es gibt nichts rückgängig zu machen.",
         "changed": "Dieser Workflow wurde zuletzt an anderer Stelle geändert, etwa bei den Tasten, in den Grundeinstellungen oder unter „{{mode}}“. Das nimmt Rückgängig nicht zurück.",
         "startedOver": "Den Workflow von vor dem Ausgangsbild bringt Rückgängig nicht zurück. „{{previous}}“ unter „{{template}}“ holt ihn zurück."
+      },
+      "onlyThisKey": {
+        "start": "Der Start bleibt auf {{keys}}.",
+        "others_zero": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_one": "An {{count}} anderen Kasten bleibt {{keys}}.",
+        "others_two": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_few": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_many": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "others_other": "An {{count}} anderen Kästen bleibt {{keys}}.",
+        "thereToo": "Dort auch ändern",
+        "there": "Nicht gespeichert: In diesem Zustand hat {{box}} die Taste schon."
       }
     }
   },

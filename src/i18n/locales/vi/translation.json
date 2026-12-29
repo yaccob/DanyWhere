@@ -3671,7 +3671,6 @@
         "removeBox": "Xóa ô",
         "removeEffect": "Xóa các hành động khi nhả",
         "removalEndless": "Sau “{{remove}}”, không phím nào kết thúc bản ghi trong {{circle}}.",
-        "changesAlso": "“{{change}}”: {{keys}} cũng thay đổi ở đây: {{circles}}.",
         "boxStays": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa.",
         "boxStaysRunning": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa, và bản ghi vẫn tiếp tục.",
         "doAtRelease": "Làm gì đó khi nhả phím…",
@@ -3700,6 +3699,17 @@
         "none": "Không có gì để hoàn tác.",
         "changed": "Quy trình này được thay đổi lần cuối ở nơi khác, chẳng hạn trong phím tắt, cài đặt cơ bản hoặc “{{mode}}”. Hoàn tác không khôi phục thay đổi đó.",
         "startedOver": "Hoàn tác không thể khôi phục quy trình trước sơ đồ ban đầu. “{{previous}}” trong “{{template}}” thì có thể."
+      },
+      "onlyThisKey": {
+        "start": "Phần bắt đầu vẫn là {{keys}}.",
+        "others_zero": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_one": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_two": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_few": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_many": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "others_other": "{{keys}} vẫn còn ở {{count}} ô khác.",
+        "thereToo": "Đổi cả ở đó",
+        "there": "Chưa lưu: trong trạng thái này, {{box}} đã dùng phím đó."
       }
     }
   },

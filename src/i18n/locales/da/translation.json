@@ -3671,7 +3671,6 @@
         "removeBox": "Fjern boks",
         "removeEffect": "Fjern handlinger ved slip",
         "removalEndless": "Efter »{{remove}}« afslutter ingen tast optagelsen i {{circle}}.",
-        "changesAlso": "»{{change}}«: {{keys}} ændres også her: {{circles}}.",
         "boxStays": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget.",
         "boxStaysRunning": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget, og optagelsen fortsætter.",
         "doAtRelease": "Gør noget, når tasten slippes …",
@@ -3700,6 +3699,17 @@
         "none": "Der er intet at fortryde.",
         "changed": "Denne arbejdsgang blev sidst ændret et andet sted, f.eks. ved genvejene, i grundindstillingerne eller under “{{mode}}”. Det tager fortryd ikke tilbage.",
         "startedOver": "Fortryd kan ikke bringe arbejdsgangen fra før startbilledet tilbage. Det kan “{{previous}}” under “{{template}}”."
+      },
+      "onlyThisKey": {
+        "start": "Starten bliver på {{keys}}.",
+        "others_zero": "{{keys}} bliver på {{count}} andre bokse.",
+        "others_one": "{{keys}} bliver på {{count}} anden boks.",
+        "others_two": "{{keys}} bliver på {{count}} andre bokse.",
+        "others_few": "{{keys}} bliver på {{count}} andre bokse.",
+        "others_many": "{{keys}} bliver på {{count}} andre bokse.",
+        "others_other": "{{keys}} bliver på {{count}} andre bokse.",
+        "thereToo": "Skift også der",
+        "there": "Ikke gemt: I denne tilstand har {{box}} allerede den tast."
       }
     }
   },

@@ -12,6 +12,9 @@
 //!   every exit that names it ([`Edit::RenameKey`]: a key and its
 //!   modifiers, left and right apart as `key_sides` reads them; the
 //!   commands from outside are exits with [`On::Command`] like any other);
+//! - a box's key ([`Edit::ChangeKey`]): that press alone, with the hold time
+//!   and the release that belong to it ([`key_of_box`]); and, in place of
+//!   that, the combination everywhere it was ([`Edit::RenameInstead`]);
 //! - an exit's steps with their values of their own ([`Edit::SetSteps`])
 //!   and its rule for the pieces ([`Edit::SetPieces`]);
 //! - its target ([`Edit::SetTarget`]);
@@ -106,6 +109,18 @@ pub enum Edit {
     },
     /// Every exit whose key is `from` gets `to`.
     RenameKey { from: String, to: String },
+    /// The boxes `exits`, drawn as one, get the key `keys`, with the hold
+    /// times and the releases that belong to their presses; every other box
+    /// on their key stays on it ([`key_of_box`]).
+    ChangeKey { exits: Vec<String>, keys: String },
+    /// In place of what an [`Edit::ChangeKey`] just did, which `undo`
+    /// ([`Edit::Replace`]) takes back: every exit whose key was `from` gets
+    /// `to`.
+    RenameInstead {
+        undo: Box<Edit>,
+        from: String,
+        to: String,
+    },
     /// The exit's steps, each with the values in which it differs from the
     /// workflow's defaults.
     SetSteps { exit: String, steps: Vec<Step> },
@@ -277,6 +292,10 @@ pub struct EditContext<'a> {
 /// release to the exits that lead there.
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
     let workflow = &with_origins(workflow, context.lists);
+    if let Edit::RenameInstead { undo, from, to } = edit {
+        return renamed_instead(workflow, undo, (from, to), context);
+    }
+    let edit = &key_of_box::by_its_presses(workflow, edit)?;
     let shown = drawn::beside_circles(workflow);
     let mut edited = match Older::of(workflow, edit) {
         None => applied(workflow, edit, context, &shown)?,
@@ -293,6 +312,32 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
     Ok(edited)
 }
 
+/// What `undo` brings back in place of `workflow`, with every exit on the key
+/// `from` on `to`.
+fn renamed_instead(
+    workflow: &Workflow,
+    undo: &Edit,
+    (from, to): (&str, &str),
+    context: &EditContext,
+) -> Result<Edited, Refused> {
+    let Edit::Replace { workflow: was, .. } = undo else {
+        return Err(Refused::new("unreadable:undo"));
+    };
+    let was =
+        Workflow::from_json(was).map_err(|reason| Refused::new(format!("unreadable:{reason}")))?;
+    let rename = Edit::RenameKey {
+        from: from.to_string(),
+        to: to.to_string(),
+    };
+    let edited = apply(&super::complete::whole(&was), &rename, context)?;
+    let told = match edited.told {
+        _ if bare(&edited.workflow) == bare(workflow) => Told::Unchanged,
+        Told::Unchanged => Told::Changed,
+        told => told,
+    };
+    Ok(Edited { told, ..edited })
+}
+
 /// [`apply`] to `workflow` as it is; a new circle gets none of the numbers
 /// `taken`.
 fn applied(
@@ -306,6 +351,8 @@ fn applied(
     let mut news = News {
         made: HashMap::new(),
         taken,
+        apart: BTreeSet::new(),
+        gone: Vec::new(),
     };
     change(&mut changed, edit, &mut news)?;
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
@@ -315,7 +362,8 @@ fn applied(
     if !matches!(edit, Edit::Replace { .. }) {
         before_prune.extend(workflow.circle_numbers());
     }
-    let mut pruned_exits = prune(&mut changed);
+    let mut pruned_exits = news.gone;
+    pruned_exits.extend(prune(&mut changed));
     let over = taken_away::never_again(workflow, &mut changed, edit, &context.checks);
     let along = !over.is_empty();
     pruned_exits.extend(over);
@@ -795,6 +843,30 @@ fn alike_within_ends(
 struct News<'a> {
     made: HashMap<u32, u32>,
     taken: &'a [u32],
+    /// The states a key changed at one box made beside another's.
+    apart: BTreeSet<u32>,
+    /// The exits that can't come once it changed.
+    gone: Vec<String>,
+}
+
+impl News<'_> {
+    /// The number of a further state beside those of `workflow`.
+    fn another(&mut self, workflow: &Workflow) -> u32 {
+        let number = self.free(workflow);
+        self.apart.insert(number);
+        number
+    }
+
+    /// The next free number.
+    fn free(&self, workflow: &Workflow) -> u32 {
+        workflow
+            .free_circles()
+            .find(|nr| {
+                let made = self.made.values().any(|new| new == nr);
+                !made && !self.taken.contains(nr) && !self.apart.contains(nr)
+            })
+            .unwrap_or(REST)
+    }
 }
 
 /// Carries out `edit` on `workflow`, unchecked.
@@ -836,6 +908,9 @@ fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), R
                 }
             }
         }
+        Edit::ChangeKey { exits, keys } => key_of_box::change(workflow, exits, keys, news)?,
+        // Carried out as a whole ([`renamed_instead`]), never as a part.
+        Edit::RenameInstead { .. } => return Err(Refused::new("unreadable:part")),
         Edit::SetSteps { exit, steps } => exit_mut(workflow, exit)?.steps = steps.clone(),
         Edit::SetPieces { exit, pieces } => exit_mut(workflow, exit)?.pieces = pieces.clone(),
         Edit::SetTarget { exit, to } => {
@@ -1051,10 +1126,7 @@ fn circle(workflow: &Workflow, target: Target, news: &mut News) -> Result<u32, R
             if let Some(nr) = news.made.get(&k) {
                 return Ok(*nr);
             }
-            let nr = workflow
-                .free_circles()
-                .find(|nr| !news.taken.contains(nr) && !news.made.values().any(|new| new == nr))
-                .unwrap_or(REST);
+            let nr = news.free(workflow);
             news.made.insert(k, nr);
             Ok(nr)
         }
@@ -1101,6 +1173,7 @@ pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
     gone
 }
 
+pub(super) mod key_of_box;
 pub mod of_end;
 pub(crate) mod own_end;
 pub(super) mod taken_away;

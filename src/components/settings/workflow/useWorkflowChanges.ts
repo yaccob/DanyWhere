@@ -48,6 +48,7 @@ import { blockedSentence } from "./PreviousState";
 import type { useDrawnWorkflow } from "./useDrawnWorkflow";
 import {
   refusalSentence,
+  staysSentence,
   toldSentence,
   type Along,
   type Said,
@@ -58,6 +59,10 @@ import { keysOf } from "./workflowSentences";
 /** The key that starts a spoken instruction from rest in every template
  * (`danywhere_core::workflow::templates::INSTRUCTION_FROM_REST`). */
 const INSTRUCTION_FROM_REST = "ctrl+shift+i";
+
+/** What a key is turned down with that would leave an end nobody hears on
+ * Linux (`danywhere_core::workflow::view::END_NOT_ON_LINUX`). */
+const NOT_ON_LINUX = "end-not-on-linux:";
 
 /** Where the page's changes wait for each other (`inTurn`). */
 const TURN = "workflow-page";
@@ -74,9 +79,17 @@ const askBeside = async (scope: Scope, change: PlannedChange) =>
     ? askBeforeReplacing([change])
     : { layers: [], follows: [], undo: [] };
 
-/** The key an edit gives another name. */
-const renamedBy = (edit: WorkflowEdit): Renamed | null =>
-  edit.op === "rename_key" ? { from: edit.from, to: edit.to } : null;
+/** The key an edit gives another name, everywhere or at some boxes; `keyOf`:
+ * the key those are on. */
+const renamedBy = (
+  edit: WorkflowEdit,
+  keyOf: (exits: string[]) => string | null,
+): Renamed | null => {
+  if (edit.op === "rename_key") return { from: edit.from, to: edit.to };
+  if (edit.op !== "change_key") return null;
+  const from = keyOf(edit.exits);
+  return from === null ? null : { from, to: edit.keys, only: edit.exits };
+};
 
 /** Where on the page a change is made: in the field at a box or circle, in
  * what a button above the diagram opened, or at the commands from outside
@@ -95,6 +108,16 @@ interface MadeAt {
 /** What came of the last change, and where that was made. */
 export interface Message extends Said, MadeAt {
   refused: boolean;
+  /** Puts every other box on the key too that one just got; there only where
+   * others are still on its old one. */
+  thereToo?: () => void;
+}
+
+/** What the picture says of some boxes. */
+export interface OnKey {
+  boxes: number;
+  keys: string | null;
+  isStart: boolean;
 }
 
 interface Asked {
@@ -103,13 +126,22 @@ interface Asked {
   /** Where the picture is told of a change (`useDrawnWorkflow`). */
   picture: Pick<
     ReturnType<typeof useDrawnWorkflow>,
-    "behind" | "begin" | "refuse" | "unmark" | "readAgain" | "toRest"
+    | "behind"
+    | "begin"
+    | "renamedAs"
+    | "refuse"
+    | "unmark"
+    | "readAgain"
+    | "toRest"
   > & {
     /** None of the fields that are closed holds anything begun any more. */
     forgetBegun: () => void;
   };
   /** These circles and exits in words, as they stood before a change. */
   nameAlong: (circles: number[], exits: string[]) => Along;
+  /** The boxes these exits are drawn as: how many, the key they are on, and
+   * whether all there is is a start at rest. */
+  boxesOf: (ids: string[]) => OnKey;
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
   /** Which opening of the field the page shows (`FieldOpening`). */
@@ -125,9 +157,19 @@ const goingOn = ({ text, end }: Said, more: string): Said => ({
 export const useWorkflowChanges = ({
   scopeKey,
   os,
-  picture: { behind, begin, refuse, unmark, readAgain, toRest, forgetBegun },
+  picture: {
+    behind,
+    begin,
+    renamedAs,
+    refuse,
+    unmark,
+    readAgain,
+    toRest,
+    forgetBegun,
+  },
   close,
   nameAlong,
+  boxesOf,
   opening,
 }: Asked) => {
   const { t, i18n } = useTranslation();
@@ -135,6 +177,8 @@ export const useWorkflowChanges = ({
   // As the page shows them when a change is made.
   const nameNow = useRef(nameAlong);
   nameNow.current = nameAlong;
+  const boxesNow = useRef(boxesOf);
+  boxesNow.current = boxesOf;
   const openingNow = useRef(opening);
   openingNow.current = opening;
   const [message, setMessage] = useState<Message | null>(null);
@@ -204,7 +248,12 @@ export const useWorkflowChanges = ({
 
   /** Says what came of a change. */
   const say = useCallback(
-    (said: string | Said, refused: boolean, made: MadeAt = {}) => {
+    (
+      said: string | Said,
+      refused: boolean,
+      made: MadeAt = {},
+      thereToo?: () => void,
+    ) => {
       const { text, end } = typeof said === "string" ? { text: said } : said;
       const second = tooSoon.current;
       const more = second ? ` ${t("settings.workflow.edit.tooSoon")}` : "";
@@ -213,6 +262,7 @@ export const useWorkflowChanges = ({
         end: end && end + more,
         refused: refused || second !== null,
         ...(second?.made ?? made),
+        thereToo: second ? undefined : thereToo,
       });
     },
     [t],
@@ -236,25 +286,46 @@ export const useWorkflowChanges = ({
           edit,
         });
         if (beside === null) return false;
-        const named = nameNow.current;
+        const [named, on] = [nameNow.current, boxesNow.current];
+        // It holds as long as an undo does, which the program sees to, so it
+        // waits for no picture; pressed once, it is gone.
+        const thereToo = (all: JsonValue) => () => {
+          const everywhere = renamed && { from: renamed.from, to: renamed.to };
+          setMessage((now) => now && { ...now, thereToo: undefined });
+          void inLine(() => latestRun.current(all, everywhere, from, made));
+        };
         if (layer.current === scopeKey) begin(renamed, from === "undo");
         const answer = await commands.editWorkflow(JSON.parse(scopeKey), edit);
         if (answer.status === "error") {
           refuse();
           if (from === "undo" && overtaken(answer.error, made)) return false;
-          say(
-            refusalSentence(answer.error, t, of.kind === "defaults", os),
-            true,
-            made,
+          const says = refusalSentence(
+            answer.error,
+            t,
+            of.kind === "defaults",
+            os,
+            undefined,
+            (exits) => named([], exits).exits,
           );
+          // On Linux an end is heard only on a key that starts too: there the
+          // boxes go to the new one together, or not at all.
+          const together =
+            renamed?.only && answer.error.startsWith(NOT_ON_LINUX)
+              ? { op: "rename_key", from: renamed.from, to: renamed.to }
+              : null;
+          say(says, true, made, together ? thereToo(together) : undefined);
           return false;
+        }
+        const { told, undo, stays } = answer.data;
+        if (renamed?.only) {
+          renamed = { ...renamed, only: stays?.moved };
+          renamedAs(renamed);
         }
         readAgain();
         sayWhoHolds(beside);
         // One that comes once the page shows another layer, or none, is a
         // step of the one it was made in all the same.
         const here = layer.current === scopeKey;
-        const { told, undo } = answer.data;
         if (from !== "undo") {
           const entry: WorkflowChange | null =
             undo == null
@@ -267,6 +338,7 @@ export const useWorkflowChanges = ({
                         renamed: renamed && {
                           from: renamed.to,
                           to: renamed.from,
+                          only: renamed.only,
                         },
                       }),
                   goesOn: here && half.current !== null,
@@ -275,13 +347,21 @@ export const useWorkflowChanges = ({
           if (entry) addStep(scopeKey, entry);
         }
         if (!here) return true;
-        say(
+        const where = stays ? on(stays.exits) : null;
+        const others =
+          stays && where?.boxes ? staysSentence(where, stays.keys, t, os) : "";
+        const says: string | Said =
           from === "undo"
             ? t("settings.workflow.edit.told.undone")
             : (told.kind === "changed" && saved) ||
-                toldSentence(told, t, language, named),
+              toldSentence(told, t, language, named);
+        const { text, end } = typeof says === "string" ? { text: says } : says;
+        const more = others && ` ${others}`;
+        say(
+          { text: text + more, end: end && end + more },
           false,
           made,
+          stays && others ? thereToo(stays.there_too) : undefined,
         );
         return true;
       } catch {
@@ -290,8 +370,22 @@ export const useWorkflowChanges = ({
         return false;
       }
     },
-    [scopeKey, t, language, os, say, begin, refuse, readAgain, overtaken],
+    [
+      scopeKey,
+      t,
+      language,
+      os,
+      say,
+      begin,
+      refuse,
+      readAgain,
+      renamedAs,
+      inLine,
+      overtaken,
+    ],
   );
+  const latestRun = useRef(run);
+  latestRun.current = run;
   /** Makes a change of the page. An edit names what stood on the page as a
    * whole (`useDrawnWorkflow`, `behind`): one made before the page shows
    * what the change before it left would take that one back, so it isn't
@@ -313,8 +407,9 @@ export const useWorkflowChanges = ({
         return false;
       }
       tooSoon.current = null;
+      const renamed = renamedBy(edit, (ids) => boxesNow.current(ids).keys);
       return inLine(() =>
-        run(edit as unknown as JsonValue, renamedBy(edit), from, made, saved),
+        run(edit as unknown as JsonValue, renamed, from, made, saved),
       );
     },
     [run, inLine, behind, t],

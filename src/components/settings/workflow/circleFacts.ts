@@ -182,3 +182,16 @@ export const nameOfCircle = (
 
 /** How long a circle's name may be (`edit::CIRCLE_NAME_MAX`). */
 export const CIRCLE_NAME_MAX = 40;
+
+/** Whether `box` is a key that begins a recording at rest. */
+export const isStart = (
+  box: { from: number; on: string; exits: string[] },
+  editing: Pick<WorkflowEditing, "exits"> | null,
+): boolean =>
+  box.from === 0 &&
+  box.on === "press" &&
+  !!editing?.exits.some(
+    (exit) =>
+      box.exits.includes(exit.id) &&
+      stepsOf(exit).some((step) => step.do.startsWith("start_")),
+  );

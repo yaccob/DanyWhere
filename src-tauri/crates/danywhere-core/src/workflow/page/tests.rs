@@ -60,12 +60,14 @@ fn edit_anywhere(
             let before = settings.clone();
             let done = stored::edit_layer(settings, layer_id(scope), &edit, platform());
             let done = done.map_err(|refused| refused.code)?;
+            let undo = done.undo.map(|undo| {
+                let undo = serde_json::to_value(undo).unwrap();
+                since::noted_once_stored(undo, &before, settings, layer_id(scope), platform())
+            });
             Ok(WorkflowEdited {
                 told: done.told,
-                undo: done.undo.map(|undo| {
-                    let undo = serde_json::to_value(undo).unwrap();
-                    since::noted_once_stored(undo, &before, settings, layer_id(scope), platform())
-                }),
+                stays: KeyStays::after(&edit, done.stays, undo.as_ref()),
+                undo,
             })
         }
         done => done,

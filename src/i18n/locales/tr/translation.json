@@ -3671,7 +3671,6 @@
         "removeBox": "Kutuyu Kaldır",
         "removeEffect": "Bırakınca Yapılan Eylemleri Kaldır",
         "removalEndless": "\"{{remove}}\" sonrasında kaydı hiçbir tuş bitirmez: {{circle}}.",
-        "changesAlso": "“{{change}}”: {{keys}} burada da değişir: {{circles}}.",
         "boxStays": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz.",
         "boxStaysRunning": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz ve kayıt sürer.",
         "doAtRelease": "Bırakınca Bir Şey Yap…",
@@ -3700,6 +3699,17 @@
         "none": "Geri alınacak bir şey yok.",
         "changed": "Bu iş akışı en son başka bir yerde değiştirildi; örneğin kısayollarda, temel ayarlarda veya “{{mode}}” altında. Geri al bunu geri döndürmez.",
         "startedOver": "Geri al, başlangıç şemasından önceki iş akışını geri getiremez. “{{template}}” altındaki “{{previous}}” getirebilir."
+      },
+      "onlyThisKey": {
+        "start": "Başlangıç {{keys}} olarak kalıyor.",
+        "others_zero": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_one": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_two": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_few": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_many": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "others_other": "{{keys}}, {{count}} başka kutuda kalıyor.",
+        "thereToo": "Orada da değiştir",
+        "there": "Kaydedilmedi: bu durumda o tuş zaten {{box}} kutusunda."
       }
     }
   },
