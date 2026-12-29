@@ -33,7 +33,7 @@ import {
 import { RemoveBox } from "./RemoveBox";
 import { SharedReleaseNote } from "./SharedRelease";
 import { SharedStateNote, useOtherKey } from "./SharedStateNote";
-import { isShared, waysInto, type OwnRelease } from "./sharedWays";
+import { isShared, waysToRelease, type OwnRelease } from "./sharedWays";
 import { leadingTo, NEW, restAndNewFirst, restCannot } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { foresee } from "./useForeseen";
@@ -146,8 +146,7 @@ export const BoxField: React.FC<
   }, [editing, box.k]);
   const otherKey = useOtherKey(scope, editing, exits);
   // At a release: what leads there. A change goes for all of it.
-  const leading =
-    exit?.on === "release" ? waysInto(drawn, editing, exit, cameFrom) : null;
+  const leading = waysToRelease(drawn, editing, exit, cameFrom);
   const shared = leading && isShared(leading) ? leading : null;
   /** Makes a change once it was asked; a release of its own opens then. */
   const makeAsked = async (edit: WorkflowEdit, then?: () => void) => {
