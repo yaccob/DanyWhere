@@ -12,6 +12,7 @@ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 
 use super::today::HOLD_MS;
+use super::workflow_keys_down::{Down, KeyPress, KeysDown, Pressed};
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES, SYSTEMS};
 use super::*;
 use crate::append_text::KeyPlatform;
@@ -72,23 +73,6 @@ impl Clone for Shared {
     }
 }
 
-/// A key down: its combination, since when, and the binding its press came
-/// under, none where nothing of DanyWhere's heard it.
-#[derive(Clone)]
-struct Down {
-    combo: String,
-    since: u64,
-    binding: Option<ShortcutBinding>,
-    /// The hold time of a key the library holds back from the app in front.
-    held_back_for: Option<u64>,
-    /// Held back, and handed to the app in front as another key went down: the
-    /// library is done with it.
-    handed_on: bool,
-    /// The profile it was pressed in, where its workflow has no circles
-    /// between recordings: its release means nothing in another one.
-    only_in: Option<String>,
-}
-
 /// The keyboard, the coordinator's thread and the app, on a clock of their
 /// own; cloned, it goes on from where it is.
 #[derive(Clone)]
@@ -102,8 +86,7 @@ pub(super) struct Desk {
     pub control: Option<Box<super::super::by_rules::control::Control<Shared>>>,
     t0: Instant,
     pub now: u64,
-    down: Vec<Down>,
-    held_back: Option<String>,
+    down: KeysDown,
     /// Whether a stopped recording is worked on until [`Desk::finish`].
     pub busy: bool,
     /// The keys that reached the app in front.
@@ -136,8 +119,7 @@ impl Desk {
             // Behind the real clock, which some steps still read.
             t0: Instant::now() - Duration::from_secs(1800),
             now: 0,
-            down: Vec::new(),
-            held_back: None,
+            down: KeysDown::default(),
             busy: false,
             reached: Vec::new(),
             may_be_taken_off: false,
@@ -259,11 +241,7 @@ impl Desk {
     /// press's hold time on the way.
     pub(super) fn until(&mut self, ms: u64) {
         loop {
-            let held = self.held_back.as_ref().map(|combo| {
-                let down = self.down.iter().find(|down| down.combo == *combo);
-                let down = down.expect("held back is down");
-                down.since + down.held_back_for.unwrap_or(HOLD_MS)
-            });
+            let held = self.down.held_at();
             let due = self.next_deadline().map(|(at, step)| {
                 let at = at.saturating_duration_since(self.t0).as_millis() as u64;
                 (at.max(self.now), step)
@@ -271,8 +249,8 @@ impl Desk {
             match (held, due) {
                 (Some(at), due) if at <= ms && due.as_ref().is_none_or(|due| at <= due.0) => {
                     self.now = self.now.max(at);
-                    let combo = self.held_back.take().expect("held back");
-                    self.tap_through(&combo, TapThroughPhase::Held);
+                    let down = self.down.is_held();
+                    self.tap_through(&down, TapThroughPhase::Held);
                 }
                 (_, Some((at, step))) if at <= ms => {
                     self.now = at;
@@ -289,12 +267,12 @@ impl Desk {
         down.binding.clone()
     }
 
-    fn tap_through(&mut self, combo: &str, phase: TapThroughPhase) {
-        let binding = self.binding_of(combo).expect("heard");
+    fn tap_through(&mut self, down: &Down, phase: TapThroughPhase) {
+        let (combo, binding) = (&down.combo, down.binding.clone().expect("heard"));
         self.command(Command::TapThrough {
             input: InputEvent {
                 binding_id: binding.id,
-                hotkey_string: combo.to_string(),
+                hotkey_string: combo.clone(),
                 is_pressed: phase == TapThroughPhase::Pressed,
                 hold_threshold: Duration::ZERO,
                 external: None,
@@ -304,7 +282,7 @@ impl Desk {
             phase,
         });
         if phase == TapThroughPhase::Tapped {
-            self.reached.push(combo.to_string());
+            self.reached.push(combo.clone());
         }
     }
 
@@ -350,46 +328,25 @@ impl Desk {
 
     pub(super) fn press_after(&mut self, ms: u64, combo: &str) {
         self.until(self.now + ms);
-        // Another key hands a held-back press to the app in front.
-        if let Some(back) = self.held_back.take() {
-            self.tap_through(&back, TapThroughPhase::Tapped);
-            let mut down = self.down.iter_mut();
-            if let Some(down) = down.find(|down| down.combo == back) {
-                down.handed_on = true;
-            }
-        }
-        let only_in = {
+        let shows = self.phase().records_shown();
+        let Pressed { given_back, down } = {
             let mut app = self.shared.app();
-            (!app.kept().has_states()).then(|| app.layer_name())
+            let pressed = self.down.goes_down(&app, combo, self.now, shows);
+            let only_in = (!app.kept().has_states()).then(|| app.layer_name());
+            self.down.last_mut().expect("it is down").only_in = only_in;
+            pressed
         };
-        let binding = {
-            let app = self.shared.app();
-            let comes_as = app.comes_as(combo);
-            let found = app
-                .registered
-                .values()
-                .find(|binding| identical_press(&binding.current_binding, &comes_as));
-            found.cloned()
-        };
-        let held_back_for = binding.as_ref();
-        let held_back_for = held_back_for.and_then(|one| self.shared.app().holds_back(one));
-        self.down.push(Down {
-            held_back_for,
-            handed_on: false,
-            combo: combo.to_string(),
-            since: self.now,
-            binding: binding.clone(),
-            only_in,
-        });
-        let Some(binding) = binding else {
-            self.reached.push(combo.to_string());
-            return;
-        };
-        if held_back_for.is_some() && !self.phase().records_shown() {
-            self.held_back = Some(combo.to_string());
-            self.tap_through(combo, TapThroughPhase::Pressed);
-        } else {
-            self.edge(&binding, combo, true);
+        if let Some(back) = given_back {
+            self.tap_through(&back, TapThroughPhase::Tapped);
+        }
+        match (down.press, &down.binding) {
+            (KeyPress::Plain, Some(binding)) => self.edge(binding, combo, true),
+            (KeyPress::Back, _) => self.tap_through(&down, TapThroughPhase::Pressed),
+            (KeyPress::Held, _) => {
+                self.tap_through(&down, TapThroughPhase::Pressed);
+                self.tap_through(&down, TapThroughPhase::Held);
+            }
+            _ => self.reached.push(combo.to_string()),
         }
     }
 
@@ -406,43 +363,31 @@ impl Desk {
             .iter()
             .rposition(|down| down.combo == combo)
             .unwrap_or_else(|| panic!("{combo} isn't down"));
-        let binding = self.binding_of(combo);
-        if let Some(binding) = binding {
-            // The library reports a release only of what is still registered.
-            let only_in = self.down[at].only_in.clone();
-            let elsewhere = only_in.is_some_and(|layer| layer != self.shared.app().layer_name());
-            let (there, has_states) = {
-                let mut app = self.shared.app();
-                let has_states = app.kept().has_states();
-                let now = app.registered.get(&binding.id);
-                let is = |now: &ShortcutBinding| now.current_binding == binding.current_binding;
-                (now.is_some_and(is), has_states)
-            };
-            // An end shortcut's press takes it off with the recording, as
-            // ever where no key means anything between recordings.
-            let ended = elsewhere || !has_states && !self.records();
-            let done = self.down[at].handed_on;
-            let fine = there || ended || done || self.may_be_taken_off;
-            assert!(fine, "{combo} was taken off while down");
-            if !there {
-                self.down.remove(at);
-                // Nor does it judge a press of one that is gone any more.
-                self.held_back.take_if(|back| back == combo);
-                return;
-            }
-            let down = &self.down[at];
-            let is_held = |ms| down.since + ms <= self.now;
-            let is_a_hold = down.held_back_for.is_some_and(is_held);
-            if self.held_back.as_deref() == Some(combo) {
-                self.held_back = None;
-                self.tap_through(combo, TapThroughPhase::Tapped);
-            } else if is_a_hold {
-                self.tap_through(combo, TapThroughPhase::Released);
-            } else {
-                self.edge(&binding, combo, false);
-            }
+        let down = self.down.remove(at);
+        let Some(binding) = &down.binding else { return };
+        // The library reports a release only of what is still registered.
+        let only_in = down.only_in.as_ref();
+        let elsewhere = only_in.is_some_and(|layer| *layer != self.shared.app().layer_name());
+        let (there, has_states) = {
+            let mut app = self.shared.app();
+            let has_states = app.kept().has_states();
+            let now = app.registered.get(&binding.id);
+            let is = |now: &ShortcutBinding| now.current_binding == binding.current_binding;
+            (now.is_some_and(is), has_states)
+        };
+        // An end shortcut's press takes it off with the recording, as
+        // ever where no key means anything between recordings.
+        let ended = elsewhere || !has_states && !self.records();
+        let given_back = down.press == KeyPress::Theirs;
+        let fine = there || ended || given_back || self.may_be_taken_off;
+        assert!(fine, "{combo} was taken off while down");
+        match down.press {
+            _ if !there => {}
+            KeyPress::Back => self.tap_through(&down, TapThroughPhase::Tapped),
+            KeyPress::Held => self.tap_through(&down, TapThroughPhase::Released),
+            KeyPress::Plain => self.edge(binding, combo, false),
+            KeyPress::Theirs => {}
         }
-        self.down.remove(at);
     }
 
     /// `combo` went up `late_ms` ago, and only now anybody says so.
@@ -517,7 +462,10 @@ impl Desk {
     /// Whether every key that is down and was heard is registered still.
     pub(super) fn hears_every_release(&self) -> bool {
         let app = self.shared.app();
-        let down = self.down.iter().filter(|down| !down.handed_on);
+        let down = self
+            .down
+            .iter()
+            .filter(|down| down.press != KeyPress::Theirs);
         let mut heard = down.filter_map(|down| down.binding.as_ref());
         heard.all(|was| {
             let now = app.registered.get(&was.id);

@@ -251,6 +251,24 @@ pub(super) fn and_a_state(of: &Setup) -> Arc<Setup> {
     setup(name, of.platform, of.library, settings)
 }
 
+/// `of` with ⌃G drawn as one more key that starts and ends: the lists know
+/// nothing of it, so no state but rest names it.
+pub(super) fn and_another_start(of: &Setup) -> Arc<Setup> {
+    let all = exits(&of.settings, of.platform);
+    let ends = |exit: &&Exit| {
+        let mut steps = exit.steps.iter();
+        exit.on == On::Press && steps.any(|step| step.action == Action::StopRecording)
+    };
+    let end = all.iter().find(ends).unwrap();
+    let start = exit(REST_, On::Press, "ctrl+g", TWO);
+    let edits = vec![
+        doing(start, &[Action::StartRecording]),
+        ending(TWO, "ctrl+g", REST_, end),
+    ];
+    let settings = edited(&of.settings, DEFAULT_PROFILE_ID, edits, of.platform);
+    setup("another-start", of.platform, of.library, settings)
+}
+
 /// The factory's workflow with `edits` made on its page.
 fn changed(
     name: &str,

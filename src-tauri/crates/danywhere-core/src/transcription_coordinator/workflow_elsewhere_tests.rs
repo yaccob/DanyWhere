@@ -463,6 +463,23 @@ struct Finger {
     heard: bool,
 }
 
+/// The press held back.
+enum Back {
+    /// It starts a recording: whether that is drawn open.
+    Starts(String, bool),
+    /// One is running that shows: nothing showed yet as this key went down,
+    /// and the tap of the last one held back, which it made one, left that
+    /// recording running.
+    Beside(String),
+}
+
+impl Back {
+    fn keys(&self) -> &str {
+        let (Self::Starts(keys, _) | Self::Beside(keys)) = self;
+        keys
+    }
+}
+
 /// What the boxes say, read off them one by one without the run or the
 /// coordinator, on a system that may hold a hold shortcut's press back: then
 /// nothing shows before the hold time, and a key let go of or pressed beside
@@ -475,8 +492,7 @@ struct Drawn<'a> {
     records: bool,
     shows: bool,
     down: Vec<Finger>,
-    /// The press held back, and whether its start is drawn open.
-    back: Option<(String, bool)>,
+    back: Option<Back>,
     /// The circle now is one of a secret start.
     secret: bool,
     ended: usize,
@@ -538,7 +554,7 @@ impl<'a> Drawn<'a> {
             if let Some(exit) = self.at(On::Time, &keys) {
                 self.take(exit);
             }
-            if self.back.take_if(|(back, _)| *back == keys).is_some() {
+            if self.back.take_if(|back| back.keys() == keys).is_some() {
                 self.shows = true;
             }
         }
@@ -546,12 +562,16 @@ impl<'a> Drawn<'a> {
 
     /// The press held back is a tap: the key goes to the app in front.
     fn tapped(&mut self) {
-        let Some((keys, open)) = self.back.take() else {
+        let Some(back) = self.back.take() else {
             return;
         };
-        for one in self.down.iter_mut().filter(|one| one.keys == keys) {
-            one.heard = false;
+        for one in self.down.iter_mut() {
+            one.heard &= one.keys != back.keys();
         }
+        let (keys, open) = match back {
+            Back::Starts(keys, open) => (keys, open),
+            Back::Beside(keys) => return self.reached.push(keys),
+        };
         if let Some(exit) = self.at(On::Release, &keys) {
             self.take(exit);
         }
@@ -582,18 +602,21 @@ impl<'a> Drawn<'a> {
         let Some(exit) = self.at(On::Press, keys).filter(|_| !self.secret) else {
             return;
         };
+        let showed = self.shows;
         self.take(exit);
-        if held_back {
+        if held_back && showed {
+            self.back = Some(Back::Beside(keys.to_string()));
+        } else if held_back {
             let mut steps = exit.steps.iter();
             let open = steps.any(|step| step.action == Action::StartRecording);
-            self.back = Some((keys.to_string(), open));
+            self.back = Some(Back::Starts(keys.to_string(), open));
             self.shows = false;
         }
     }
 
     fn release(&mut self, keys: &str, now: u64) {
         self.time(now);
-        if self.back.as_ref().is_some_and(|(back, _)| back == keys) {
+        if self.back.as_ref().is_some_and(|back| back.keys() == keys) {
             self.tapped();
         }
         let at = self.down.iter().position(|one| one.keys == keys);
@@ -670,7 +693,9 @@ fn keys_at_random_do_what_the_picture_shows_on_every_system() {
                         desk.press(keys);
                         line.push(format!("{keys} down at {}", desk.now));
                         let heard = desk.binding_of(keys).is_some();
-                        let held_back = desk.held_back.as_deref() == Some(keys);
+                        let mut down = desk.down.iter();
+                        let held_back =
+                            down.any(|one| one.combo == keys && one.press == KeyPress::Back);
                         drawn.press(keys, desk.now, heard, held_back);
                     }
                     counts[1] += 1;

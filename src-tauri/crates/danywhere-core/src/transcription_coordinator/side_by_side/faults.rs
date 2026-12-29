@@ -2,14 +2,17 @@
 //! does with it is asked of the new one. None of them is meant, so none has a
 //! number in [`super::meant`]; one that isn't put right yet is ignored.
 
+use std::sync::Arc;
+
 use super::files::by_hand_on;
 use super::new::New;
 use super::play::{played, Moment};
 use super::proof::computers;
 use super::sequences::sequence;
+use super::setups::{and_another_start, users};
 use super::today::Today;
-use super::{Recorded, Seen};
-use crate::append_text::KeyPlatform::Macos;
+use super::{Recorded, Seen, Setup};
+use crate::append_text::KeyPlatform;
 use crate::settings::KeyboardImplementation::HandyKeys;
 use crate::workflow::{Action, Exit, On, OTHER_KEY, REST};
 
@@ -23,21 +26,51 @@ fn begins(moments: &[Moment]) -> Vec<usize> {
     begun.map(|one| one.event).collect()
 }
 
-/// macOS with our library: ⌃Return is held back and records secretly, and ⌃G,
-/// a start key drawn at rest, goes down before the hold time is over. ⌃Return
-/// is then a tap and goes to the app in front, and ⌃G begins a dictation. So it
-/// does while somebody types.
+/// The events at which a recording begins that shows, by today's flow and by
+/// the new one, with `held` down and ⌃G pressed 90 ms later and once more much
+/// later.
+fn begun_by_another_start(setup: &Arc<Setup>, held: &str) -> [Vec<usize>; 2] {
+    let words = format!(
+        "0 press {held}, 90 press ctrl+g, 150 release ctrl+g, 200 release {held}, \
+         1000 press ctrl+g, 1060 release ctrl+g"
+    );
+    let sequence = sequence(setup, "", &words);
+    [
+        begins(&played::<Today>(&sequence)),
+        begins(&played::<New>(&sequence)),
+    ]
+}
+
+/// macOS with our library: ⌃Return, Return or Space is held back and records
+/// secretly, and ⌃G, a start key drawn at rest, goes down before the hold time
+/// is over. The first key is then a tap and goes to the app in front, and ⌃G
+/// begins a dictation. So it does while somebody types.
 #[test]
 fn a_start_key_pressed_while_another_is_held_back_begins_its_dictation() {
-    let setup = &by_hand_on(Macos, HandyKeys, |one| one == DRAWN)[0];
+    let setup = &and_another_start(&users(KeyPlatform::Macos, HandyKeys));
     for held in ["ctrl+return", "return", "space", "a"] {
-        let words = format!(
-            "0 press {held}, 90 press ctrl+g, 150 release ctrl+g, 200 release {held}, \
-             1000 press ctrl+g, 1060 release ctrl+g"
-        );
-        let sequence = sequence(setup, "", &words);
-        assert_eq!(begins(&played::<Today>(&sequence)), [1], "today: {words}");
-        assert_eq!(begins(&played::<New>(&sequence)), [1], "new: {words}");
+        let [today, new] = begun_by_another_start(setup, held);
+        assert_eq!(today, [1], "today: {held}");
+        assert_eq!(new, [1], "new: {held}");
+    }
+}
+
+/// The same everywhere else, and with a letter still down, which is registered
+/// nowhere and so known to nobody: no start is lost.
+#[test]
+fn a_start_key_pressed_while_no_other_is_held_back_begins_as_today() {
+    for (platform, library) in computers() {
+        let setup = &and_another_start(&users(platform, library));
+        let holds_back = (platform, library) == (KeyPlatform::Macos, HandyKeys);
+        for held in ["ctrl+return", "return", "space", "v"] {
+            if holds_back && held != "v" {
+                continue;
+            }
+            let [today, new] = begun_by_another_start(setup, held);
+            assert!(!today.is_empty());
+            assert_eq!(new, today, "{held} on {platform:?} with {library:?}");
+            eprintln!("{held} on {platform:?} with {library:?}: {today:?}");
+        }
     }
 }
 
