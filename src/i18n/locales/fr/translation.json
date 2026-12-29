@@ -3217,20 +3217,12 @@
         "needsHeld": "Dans {{circle}}, l'enregistrement suppose que {{keys}} est maintenue.",
         "runsOnFree": "Dans {{circle}}, il continue sans touche maintenue.",
         "leadToFree": "Mener à {{circle}}",
-        "leadAndGoes": "{{lead}} ; disparaît alors : {{what}}",
-        "notLedYet": "Rien n'a encore changé : ensuite, aucune touche ne mènera plus à une partie du flux de travail.",
         "emptyState": "vide"
       },
       "refused": {
         "holdTime": "La durée de maintien va de {{min}} à {{max}} ms.",
         "breaks": {
           "keyTwice": "Non enregistré : cette touche ferait alors deux choses dans un état.",
-          "releaseWithoutPress": "Non enregistré : une touche serait relâchée là où elle ne peut pas être enfoncée.",
-          "timeWhereNoneRuns": "Non enregistré : aucune touche n'y est maintenue, donc aucune durée de maintien ne peut courir.",
-          "noWayToRest": "Non enregistré : depuis un état, aucun chemin ne ramènerait au repos.",
-          "recordingLeftRunning": "Non enregistré : un enregistrement resterait en cours sans moyen de le terminer.",
-          "stepNeeds": "Non enregistré : une action s'exécuterait là où ce dont elle a besoin manque.",
-          "phaseConflict": "Non enregistré : deux chemins vers un même état ne laisseraient pas le même enregistrement en cours, par exemple l'un en laisserait un et l'autre aucun.",
           "missingKey": "Non enregistré : la sortie a besoin d'une touche.",
           "unreadableKey": "Non enregistré : DanyWhere ne peut pas lire cette touche.",
           "checkNamesPlace": "Non enregistré : les noms sont vérifiés une fois, juste après la reconnaissance du texte.",
@@ -3444,15 +3436,9 @@
           "release": "au relâchement de la touche"
         },
         "keyOnlyThese": "Seules ces touches peuvent être pressées ici. « {{typeText}} » écrit une lettre.",
-        "noRecordingThere": "Rien n'a changé : la boîte mène à {{circle}}, et aucun enregistrement n'y est en cours. Choisissez d'abord une autre cible.",
-        "recordingThere": "Rien n'a changé : la boîte mène à {{circle}}, et un enregistrement y est en cours. Choisissez d'abord une autre cible.",
         "leadToNew": "Mener à un nouvel état",
-        "addAndLeadToNew": "Ajouter et mener à un nouvel état",
         "textMissing": "Pas encore enregistré : il manque le texte.",
         "keyMissing": "Pas encore enregistré : il manque la touche.",
-        "removeAndLeadToNew": "Supprimer et mener à un nouvel état",
-        "removeWithAndLeadToNew": "Supprimer avec {{what}} et mener à un nouvel état",
-        "removeAndLeadTo": "Supprimer {{what}} et mener à {{circle}}",
         "alwaysAlong": "En fait toujours partie : {{what}}",
         "moreSettings": "Autres réglages pour cette touche…",
         "othersNeedIt": "Rien n'a changé : sans « {{action}} », ces actions ne peuvent pas s'exécuter : {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Touche",
         "openBox": "Ouvrir cette boîte",
         "taken": "{{keys}} a déjà une boîte pour cela dans cet état. Choisissez une autre touche ou modifiez cette boîte.",
-        "restPress": "Le repos ne commence qu'une fois {{keys}} relâchée. Avec « appui bref », le relâchement est compris.",
-        "restPressInstead": "Appui bref",
-        "restKeys": "Le repos ne commence qu'après le relâchement de {{keys}} aussi. Menez d'abord la sortie à un nouvel état et ajoutez-y le relâchement.",
-        "restKeysInstead": "Mener à un nouvel état",
         "textOnlyHistory": "seulement dans l'historique",
         "earlier": "avec les dictées précédentes",
         "asThere": "Comme pour « {{exit}} » dans {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Nom enregistré.",
         "rest": "Repos",
         "quoted": "« {{text}} »",
-        "removedWith": "Enregistré. Ce qui ne peut plus se produire est parti avec : {{exits}}. « Annuler » le rétablit.",
-        "refused": {
-          "keyStillDown": "Non enregistré : {{keys}} est déjà enfoncée dans cet état, impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
-          "keyAlreadyHeld": "Non enregistré : la durée de maintien de {{keys}} est déjà écoulée dans cet état. Il ne reste plus qu'à relâcher la touche.",
-          "restWithKeyDown": "Non enregistré : le repos ne commence qu'une fois {{keys}} relâchée. Menez d'abord la sortie à un état où elle est relâchée.",
-          "pressUnseen": "Non modifié : « {{press}} » est encore enregistré dans l'état {{n}}. Le diagramme ne le montre pas, car cela ne pouvait jamais arriver jusqu'ici. Avec la nouvelle touche, cela pourrait arriver et mènerait au repos alors qu'une touche est encore enfoncée. Ouvrez l'état {{n}} et supprimez-le là."
-        }
+        "removedWith": "Enregistré. Ce qui ne peut plus se produire est parti avec : {{exits}}. « Annuler » le rétablit."
       },
       "addHere": {
         "hint": "Pointez un état et un « + » apparaît : il y ajoute une boîte."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Supprimer la boîte",
-        "removalEndless": "Après « {{remove}} », aucune touche ne termine l'enregistrement dans {{circle}}.",
         "noAction": "Aucune action.",
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Un enregistrement est déjà en cours ici, le maintien n'en démarre donc aucun.",
           "twoBoxes": "Ce sont deux boîtes : appui et relâchement."
         },
-        "recordsThere": "Un enregistrement est en cours dans {{circle}}, mais pas après ces actions. La touche n'y mène donc pas.",
-        "recordsNoneThere": "Rien n'est enregistré dans {{circle}}, mais un enregistrement est en cours après ces actions. La touche n'y mène donc pas.",
-        "goesWithRemoval": "« {{remove}} » supprime aussi : {{what}}.",
         "addRelease": "Ajouter le relâchement",
         "noEndIn": "Il manque une fin dans {{circle}}.",
         "stillMissing": "Reste à choisir : {{what}}.",
         "notSaved": "Pas encore enregistré",
         "savedAtOnce": "Enregistré. Les modifications s'appliquent aussitôt.",
-        "changeKeyBoth": "Changer la touche (appui et relâchement)",
         "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Ces profils ont leur propre flux de travail, mais reçoivent aussi la nouvelle touche :"
         },
         "shared": "D'autres chemins mènent aussi à {{circle}}, en tout {{what}}. La nouvelle touche y reçoit son propre relâchement.",
-        "handingOn": "Les cases suivantes qui laissent passer {{keys}} ({{n}}) laisseront passer la nouvelle touche.",
         "pressedAt": "Cette touche est enfoncée à {{n}} endroits. Changez-la là où elle est enfoncée."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Relâchement propre seulement après {{box}}",
         "only": "Seulement après {{box}}",
         "all": "Pour toutes : {{what}}",
-        "ask": "Rien n'est encore changé : pour quoi « {{change}} » doit-il valoir ?",
-        "noRest": "Après « {{all}} » : {{what}} Aucune dictée ne commence alors après ces boîtes, tant que vous n'avez pas choisi « {{toRest}} » dans le menu de la zone de notification."
+        "ask": "Rien n'est encore changé : pour quoi « {{change}} » doit-il valoir ?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

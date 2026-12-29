@@ -62,9 +62,11 @@ const boxWords = (box: DrawnBox, drawn: Drawn, os: OSType, t: T) => {
         key: spokenKeyCombination(box.names, os, t),
       });
   return {
-    event: box.muted
-      ? `${event} ${t("settings.workflow.list.notHere")}`
-      : event,
+    event: box.lacks?.length
+      ? `${event} ${t("settings.workflow.notRunning.short")}`
+      : box.muted
+        ? `${event} ${t("settings.workflow.list.notHere")}`
+        : event,
     // A key a step sends is named by its symbols; a text it types stays.
     does: (box.steps.length ? box.steps : [box.text])
       .filter(Boolean)

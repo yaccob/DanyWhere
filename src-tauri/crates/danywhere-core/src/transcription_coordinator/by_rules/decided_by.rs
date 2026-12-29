@@ -90,17 +90,27 @@ mod testing {
         CHOSEN.get()
     }
 
+    /// Whoever decided on this thread before does again once this goes, after
+    /// a test that panics, too.
+    pub struct Back(Option<DecidedBy>);
+
+    impl Drop for Back {
+        fn drop(&mut self) {
+            CHOSEN.set(self.0);
+        }
+    }
+
     impl DecidedBy {
+        /// It is on this thread as where this one was chosen, until what this
+        /// gives back goes.
+        #[must_use]
+        pub fn decides_here(self) -> Back {
+            Back(CHOSEN.replace(Some(self)))
+        }
+
         /// Runs `check` on this thread as it is where this one was chosen.
         pub fn while_it_decides<T>(self, check: impl FnOnce() -> T) -> T {
-            // As before after a test that panics, too.
-            struct Back(Option<DecidedBy>);
-            impl Drop for Back {
-                fn drop(&mut self) {
-                    CHOSEN.set(self.0);
-                }
-            }
-            let _back = Back(CHOSEN.replace(Some(self)));
+            let _back = self.decides_here();
             check()
         }
     }

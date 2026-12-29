@@ -967,11 +967,8 @@ describe("what stands in the field", () => {
       .getAllByRole("button")
       .map((button) => button.getAttribute("aria-label") ?? button.textContent);
     const at = (name: string) => names.indexOf(name);
-    expect(at("Change Key (Press and Release): ⌃ Space") >= 0).toBe(true);
-    expect(
-      at("Remove “post-process”") >
-        at("Change Key (Press and Release): ⌃ Space"),
-    ).toBe(true);
+    expect(at("Change Key: ⌃ Space") >= 0).toBe(true);
+    expect(at("Remove “post-process”") > at("Change Key: ⌃ Space")).toBe(true);
     expect(at("Remove “space”") > at("Remove “post-process”")).toBe(true);
     expect(at("Choose in the Picture") > at("Remove “space”")).toBe(true);
     expect(at("Delete Box") > at("Choose in the Picture")).toBe(true);
@@ -1103,10 +1100,10 @@ describe("what stands in the field", () => {
     await show();
     await click(tapped());
     const [before, stayed] = [drawing(), staying().map(textOf)];
-    refuses = "breaks:no-way-to-rest";
+    refuses = "breaks:key-twice";
     await press(inField().getByRole("button", { name: "Delete Box" }));
     expect(within(field()!).getByTestId("workflow-message").textContent).toBe(
-      "Not saved: from one state no way would lead back to rest.",
+      "Not saved: that key would then do two things in one state.",
     );
     expect(drawing() === before).toBe(true);
     expect(staying().map(textOf)).toEqual(stayed);
@@ -1160,7 +1157,7 @@ describe("what stands in the field", () => {
     });
     expect(
       inField().getByRole("button", {
-        name: "Change Key (Press and Release): ⌃G",
+        name: "Change Key: ⌃G",
       }),
     ).toBeTruthy();
   });
@@ -1179,7 +1176,7 @@ describe("choosing the target in the picture", () => {
     await show();
     await click(tapped());
     // What was refused before is no word on the target.
-    refuses = "breaks:no-way-to-rest";
+    refuses = "breaks:key-twice";
     await press(inField().getByRole("button", { name: "Delete Box" }));
     await press(
       inField().getByRole("button", { name: "Choose in the Picture" }),
@@ -1221,22 +1218,6 @@ describe("choosing the target in the picture", () => {
       expect(fieldLies()).toEqual(before);
     }
     expect(edits()).toEqual([]);
-  });
-
-  test("a target refused says why there, and another circle may do", async () => {
-    await pick();
-    refuses = "breaks:phase-conflict";
-    const circle = (n: number) =>
-      inner().querySelector("svg")!.querySelectorAll("[data-state]")[n];
-    await click(circle(2));
-    expect(
-      within(field()!).getByTestId("workflow-message").textContent,
-    ).toMatch(/^Not saved: /);
-    expect(visibleText(field()!)).toContain("Click the state");
-    refuses = null;
-    await click(circle(1));
-    expect(edits().length).toBe(2);
-    expect(visibleText(field()!)).not.toContain("Click the state");
   });
 });
 
@@ -1625,7 +1606,7 @@ describe("the picture stays where it is", () => {
     expect(rounded(onScreen(box.firstElementChild!))).toEqual(at);
     expect(
       inField().getByRole("button", {
-        name: "Change Key (Press and Release): ⌃E",
+        name: "Change Key: ⌃E",
       }),
     ).toBeTruthy();
   });
@@ -2252,7 +2233,7 @@ describe("below the diagram, and without a mouse", () => {
     await press(change);
     expect(
       inField().getByRole("button", {
-        name: "Change Key (Press and Release): ⌃ Space",
+        name: "Change Key: ⌃ Space",
       }),
     ).toBeTruthy();
     expect(field()!.contains(document.activeElement)).toBe(true);

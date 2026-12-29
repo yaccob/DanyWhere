@@ -274,43 +274,6 @@ test("at a box that is there, where it leads comes before its removal", async ()
   expect(isBefore(leads(), button("Delete Box"))).toBe(true);
 });
 
-for (const [what, testId, ask] of [
-  [
-    "another target takes something along",
-    "box-asked-first",
-    () => pick(leads(), NEW_STATE),
-  ],
-  [
-    "an action can't go alone",
-    "action-not-changed",
-    async () => {
-      await press(button("Remove “finish text recording”"));
-      await settle();
-    },
-  ],
-] as const)
-  test(`the question comes into sight as it is asked, as far as it fits below the row it follows: ${what}`, async () => {
-    for (const [height, scrolled] of [
-      [100, 90],
-      [200, 190],
-      [600, 254],
-    ]) {
-      withSizes({
-        "[data-field-body]": { top: 0, height: 300 },
-        [`[data-testid=${testId}]`]: {
-          top: () => 290 - body().scrollTop,
-          height,
-        },
-      });
-      await show();
-      await openEnd();
-      expect(body().scrollTop).toBe(0);
-      await ask();
-      expect(screen.queryByTestId(testId) !== null).toBe(true);
-      expect(body().scrollTop).toBe(scrolled);
-    }
-  });
-
 test("a field one types into comes to a stop above it, however high it is", async () => {
   withSizes({ "[data-form-foot]": { offsetHeight: 120 } });
   await show();

@@ -3217,20 +3217,12 @@
         "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
         "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
         "leadToFree": "Før til {{circle}}",
-        "leadAndGoes": "{{lead}}; dermed forsvinder: {{what}}",
-        "notLedYet": "Ikke ændret endnu: Derefter fører ingen tast længere til en del af arbejdsgangen.",
         "emptyState": "tom"
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
         "breaks": {
           "keyTwice": "Ikke gemt: Den tast ville så gøre to ting i én tilstand.",
-          "releaseWithoutPress": "Ikke gemt: En tast ville blive sluppet, hvor den ikke kan være nede.",
-          "timeWhereNoneRuns": "Ikke gemt: Der holdes ingen tast dér, så ingen holdetid kan løbe.",
-          "noWayToRest": "Ikke gemt: Fra en tilstand ville ingen vej føre tilbage til hvile.",
-          "recordingLeftRunning": "Ikke gemt: En optagelse ville blive ved med at køre uden mulighed for at afslutte den.",
-          "stepNeeds": "Ikke gemt: En handling ville køre, hvor det, den har brug for, ikke er der.",
-          "phaseConflict": "Ikke gemt: Ad to veje ind i én tilstand ville der bagefter ikke køre den samme optagelse, for eksempel én gang en og én gang ingen.",
           "missingKey": "Ikke gemt: Udgangen har brug for en tast.",
           "unreadableKey": "Ikke gemt: DanyWhere kan ikke læse den tast.",
           "checkNamesPlace": "Ikke gemt: navne tjekkes én gang, lige efter at teksten er genkendt.",
@@ -3444,15 +3436,9 @@
           "release": "når tasten slippes"
         },
         "keyOnlyThese": "Kun disse taster kan trykkes her. »{{typeText}}« skriver et bogstav.",
-        "noRecordingThere": "Ikke ændret: Boksen fører til {{circle}}, og der kører ingen optagelse. Vælg først et andet mål.",
-        "recordingThere": "Ikke ændret: Boksen fører til {{circle}}, og der kører en optagelse. Vælg først et andet mål.",
         "leadToNew": "Før til en ny tilstand",
-        "addAndLeadToNew": "Tilføj og før til en ny tilstand",
         "textMissing": "Ikke gemt endnu: teksten mangler.",
         "keyMissing": "Ikke gemt endnu: tasten mangler.",
-        "removeAndLeadToNew": "Fjern og før til en ny tilstand",
-        "removeWithAndLeadToNew": "Fjern sammen med {{what}} og før til en ny tilstand",
-        "removeAndLeadTo": "Fjern {{what}} og før til {{circle}}",
         "alwaysAlong": "Hører altid med: {{what}}",
         "moreSettings": "Flere indstillinger for denne tast…",
         "othersNeedIt": "Ikke ændret: Uden »{{action}}« kan disse handlinger ikke køre: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Tast",
         "openBox": "Åbn den boks",
         "taken": "{{keys}} har allerede en boks til det i denne tilstand. Vælg en anden tast, eller ændr den boks.",
-        "restPress": "Hvile begynder først, når {{keys}} er sluppet. Ved »tryk kort« hører det med at slippe.",
-        "restPressInstead": "Vælg »tryk kort«",
-        "restKeys": "Hvile begynder først, når {{keys}} også er sluppet. Før først udgangen til en ny tilstand, og tilføj dér, at tasten slippes.",
-        "restKeysInstead": "Før til en ny tilstand",
         "textOnlyHistory": "kun i historikken",
         "earlier": "med tidligere dikteringer",
         "asThere": "Som ved »{{exit}}« i {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Navnet er gemt.",
         "rest": "Hvile",
         "quoted": "»{{text}}«",
-        "removedWith": "Gemt. Det, der ikke længere kan ske, forsvandt med: {{exits}}. »Fortryd« henter det tilbage.",
-        "refused": {
-          "keyStillDown": "Ikke gemt: {{keys}} er allerede nede i den tilstand og kan ikke trykkes ned igen dér. Den skal slippes først.",
-          "keyAlreadyHeld": "Ikke gemt: Holdetiden for {{keys}} er allerede gået i den tilstand. Dér kan den kun slippes.",
-          "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes.",
-          "pressUnseen": "Ikke ændret: I tilstand {{n}} er »{{press}}« stadig gemt. Det står ikke i diagrammet, fordi det hidtil aldrig kunne ske. Med den nye tast kunne det ske og ville føre til hvile, mens en tast stadig er nede. Åbn tilstand {{n}}, og fjern det dér."
-        }
+        "removedWith": "Gemt. Det, der ikke længere kan ske, forsvandt med: {{exits}}. »Fortryd« henter det tilbage."
       },
       "addHere": {
         "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en boks der."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Slet boks",
-        "removalEndless": "Efter »{{remove}}« afslutter ingen tast optagelsen i {{circle}}.",
         "noAction": "Ingen handling.",
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Her kører allerede en optagelse, så at holde tasten nede starter ingen.",
           "twoBoxes": "Det er to bokse: tryk ned og slip."
         },
-        "recordsThere": "Der kører en optagelse i {{circle}}, men ikke efter disse handlinger. Derfor fører tasten ikke dertil.",
-        "recordsNoneThere": "Der optages intet i {{circle}}, men det gør der efter disse handlinger. Derfor fører tasten ikke dertil.",
-        "goesWithRemoval": "»{{remove}}« fjerner også: {{what}}.",
         "addRelease": "Tilføj slip af tasten",
         "noEndIn": "Der mangler en afslutning i {{circle}}.",
         "stillMissing": "Mangler at blive valgt: {{what}}.",
         "notSaved": "Ikke gemt endnu",
         "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
-        "changeKeyBoth": "Ændr tast (tryk ned og slip)",
         "sameEntry": "Den samme post står {{n}} steder i diagrammet."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Disse profiler har deres egen arbejdsgang, men får også den nye tast:"
         },
         "shared": "Andre veje fører også til {{circle}}, i alt {{what}}. Dér får den nye tast sit eget slip.",
-        "handingOn": "Felter bagefter, der lader {{keys}} gå igennem ({{n}}), lader derefter den nye tast gå igennem.",
         "pressedAt": "Denne tast trykkes {{n}} steder. Skift den dér, hvor den trykkes."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Eget slip kun efter {{box}}",
         "only": "Kun efter {{box}}",
         "all": "For alle: {{what}}",
-        "ask": "Intet er ændret endnu: Hvad skal »{{change}}« gælde for?",
-        "noRest": "Efter »{{all}}«: {{what}} Så begynder der ingen diktering efter disse bokse, før du vælger »{{toRest}}« i bakkemenuen."
+        "ask": "Intet er ændret endnu: Hvad skal »{{change}}« gælde for?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

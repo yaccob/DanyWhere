@@ -71,18 +71,9 @@ export const commandAsTyped = (command: string): string =>
     ? "--toggle-transcription"
     : `--${command.split("_").join("-")}`;
 
-/** The checks' problems a refusal names its own sentence for. */
-const BREAKS = new Set([
-  "key-twice",
-  "release-without-press",
-  "time-where-none-runs",
-  "no-way-to-rest",
-  "recording-left-running",
-  "step-needs",
-  "phase-conflict",
-  "missing-key",
-  "unreadable-key",
-]);
+/** The checks' problems a change is turned down for, each with its sentence:
+ * what can't be read one way only. What a box lacks to run turns none down. */
+const BREAKS = new Set(["key-twice", "missing-key", "unreadable-key"]);
 
 /** A refusal's kind in the locale files' form: `key-not-taken` →
  * `keyNotTaken`. */
@@ -91,8 +82,7 @@ const camel = (kind: string) =>
 
 /** The sentence for a refusal's code (`edit.rs`, `stored.rs`), under
  * `settings.workflow.refused`: by its kind, the code's part before `:`;
- * a profile a code names after `@` by `layerName`, an exit by `named`, and
- * by `unseen` the press that keeps a key from changing (`unseenPress.ts`).
+ * a profile a code names after `@` by `layerName`, an exit by `named`.
  * `inDefaults`: the change
  * was one of the defaults, so the sentence speaks of no profile. */
 export const refusalSentence = (
@@ -102,7 +92,6 @@ export const refusalSentence = (
   os: OSType,
   layerName: LayerName = storeLayerName(t),
   named: (ids: string[]) => string[] = () => [],
-  unseen: { press: string; n: string } | null = null,
 ): string => {
   const kind = code.split(":")[0];
   const rest = code.split(":").slice(1).join(":");
@@ -142,14 +131,6 @@ export const refusalSentence = (
       // The core says it on Linux alone, so the key is written as there.
       return r("endNotOnLinux", {
         keys: formatKeyCombination(rest, "linux", t),
-      });
-    case "key-still-down":
-    case "key-already-held":
-    case "rest-with-key-down":
-      if (unseen && kind === "rest-with-key-down")
-        return t("settings.workflow.possible.refused.pressUnseen", unseen);
-      return t(`settings.workflow.possible.refused.${camel(kind)}`, {
-        keys: formatKeyCombination(rest, os, t),
       });
     case "exit-not-found":
     case "circle-not-found":

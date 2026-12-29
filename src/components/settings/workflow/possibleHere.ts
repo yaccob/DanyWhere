@@ -85,26 +85,6 @@ export const stillDown = (
 ): KeyDownAt | undefined =>
   down.find((key) => (key.always || !key.pressable) && sameKey(key, keys));
 
-/** The first key `circle` waits for the release or the hold time of, down on
- * every way there is, that isn't among `keys`, those down as an exit leads
- * there; undefined where the way is good. */
-export const missingAt = (
-  editing: Keys & Pick<WorkflowEditing, "exits">,
-  circle: number,
-  keys: readonly string[],
-): KeyDownAt | undefined =>
-  surelyDownAt(editing, [circle]).find(
-    (key) =>
-      !keys.some((one) => sameKey(key, one)) &&
-      editing.exits.some(
-        ({ from, on, keys: of }) =>
-          from === circle &&
-          (on === "release" || on === "time") &&
-          of !== null &&
-          sameKey(key, of),
-      ),
-  );
-
 /** The keys that may be let go of in `circles` where no box says what happens
  * then, as they are written. */
 export const releasesMissing = (

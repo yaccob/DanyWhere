@@ -410,6 +410,14 @@ export function graphOf(
   const own = new Map(view.exit_pieces.map((e) => [e.exit, e.pieces]));
   const phases = phasesOf(view);
   const named = namedStates(view.diagram.states, names);
+  const placeOf = (circle: number, down: readonly string[]) =>
+    JSON.stringify([circle, ...[...down].sort()]);
+  const lacks = new Map(
+    (view.not_running ?? []).map((one) => [
+      `${one.id} ${placeOf(one.state, one.down)}`,
+      one.lacks,
+    ]),
+  );
   const missing = (view.diagram.missing_ends ?? []).map(
     ({ from, keys, without_end }): LinedTransition => ({
       from,
@@ -445,6 +453,8 @@ export function graphOf(
     );
     const lines = actions.map((action) => inOneLine(action, t));
     const before = phases[transition.from];
+    const { circle, held } = view.diagram.states[transition.from];
+    const lack = lacks.get(`${transition.exit} ${placeOf(circle, held)}`);
     const after = transition.steps.reduce(
       (phase, step) => PHASE_AFTER[step.action] ?? phase,
       before,
@@ -465,6 +475,7 @@ export function graphOf(
       actions,
       muted,
       dead: deadTransitions.has(index),
+      ...(lack?.length && { lacks: lack }),
       exit: transition.exit,
       ...((before === "rest") !== (after === "rest") && {
         recording: before === "rest" ? ("begins" as const) : ("ends" as const),
