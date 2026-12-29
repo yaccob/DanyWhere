@@ -351,11 +351,14 @@ fn case(name: &str, how: &str, blocking: bool, held: &[u16], letters: usize) {
     sleep(ms(300));
     if how.starts_with("watchman") {
         // Typed before the watchman notices.
+        let early = Instant::now();
         for c in &TEXT[..5] {
             kb.tap(*c);
         }
         sleep(ms(1000));
         watchman(pid, how);
+        sleep(ms(500));
+        println!("typed before the watchman acted ({name}): {} of 5 came", desk.presses(early).len());
     }
     let t = Instant::now();
     for &c in held.iter().rev() {

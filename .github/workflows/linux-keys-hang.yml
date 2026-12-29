@@ -41,7 +41,7 @@ jobs:
 
       - name: Measure in a virtual machine
         env:
-          ONLY: ""
+          ONLY: "watchman"
         run: |
           set -euo pipefail
           bash scripts/ci/linux-keys-hang/run-in-vm.sh "$RUNNER_TEMP/handy-keys/target/debug/examples/hang" keys-hang "$ONLY"
