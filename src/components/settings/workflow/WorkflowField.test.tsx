@@ -526,7 +526,7 @@ describe("the field at the box", () => {
       }
       await press(
         inField().getByRole("button", {
-          name: /^(Name|recognize|Pieces at this key)/,
+          name: "More Settings for This Key…",
         }),
       );
       expect(all()).toEqual(before);
@@ -982,7 +982,7 @@ describe("what stands in the field", () => {
       .map((line) => line.replace(/[↑↓×]/g, "").trim())
       .filter(Boolean);
     expect(lines).toEqual([
-      "finish text recording  Always part of it: recognize, into History",
+      "finish text recording  Always part of it: recognize speech, save to History",
       "post-process with earlier dictations",
       "insert   “space” needs it. Remove that first.",
       "space",
@@ -1073,14 +1073,14 @@ describe("what stands in the field", () => {
     );
   });
 
-  test("what one needs less often is folded away by its name: the unseen steps, the pieces", async () => {
+  test("what one needs less often is folded away behind one button: the unseen steps, the pieces", async () => {
     await show();
     await click(tapped());
     // What happens to the key stands with it.
     expect(inField().getByRole("combobox", { name: "Event" })).toBeTruthy();
     await press(
       inField().getByRole("button", {
-        name: /^(Name|recognize|Pieces at this key)/,
+        name: "More Settings for This Key…",
       }),
     );
     expect(

@@ -3411,7 +3411,7 @@
           "discard_recording": "關閉麥克風",
           "pass_key": "放行按鍵",
           "stop_recording": "完成",
-          "recognize": "辨識",
+          "recognize": "辨識語音",
           "start_instruction": "轉入指令",
           "post_process": "後處理",
           "post_process_with_instruction": "依指令後處理",
@@ -3456,6 +3456,7 @@
         "removeWithAndLeadToNew": "連同{{what}}一起移除並通向新狀態",
         "removeAndLeadTo": "移除{{what}}並通向{{circle}}",
         "alwaysAlong": "一律包括：{{what}}",
+        "moreSettings": "此按鍵的更多設定…",
         "othersNeedIt": "未變更：沒有「{{action}}」，這些動作無法執行：{{what}}。",
         "removeAll": "移除全部 {{n}} 個"
       },

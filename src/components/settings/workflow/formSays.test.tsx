@@ -102,16 +102,19 @@ test("a × that can't be pressed has its reason at its line, before one presses 
   expect(remove.getAttribute("aria-describedby")).toBe(why.id);
 });
 
-test("what always goes with an end stands below it, and what is folded away has its name", async () => {
+test("what always goes with an end stands below it, and one button opens what is folded away", async () => {
   await show();
   await click("box", "release Space");
   expect(field().getByTestId("action-always-along").textContent).toBe(
-    "Always part of it: recognize, into History",
+    "Always part of it: recognize speech, save to History",
   );
   expect(field().queryByRole("button", { name: "More" }) === null).toBe(true);
-  expect(
-    field().getByRole("button", { name: /^recognize, into History/ }),
-  ).toBeTruthy();
+  // Read out as it is written.
+  const more = field().getByRole("button", {
+    name: "More Settings for This Key…",
+  });
+  expect(more.textContent).toBe("More Settings for This Key…");
+  expect(more.getAttribute("aria-expanded")).toBe("false");
   expect(rawTextIn()).toEqual([]);
 });
 
