@@ -39,7 +39,7 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { stepsOfBox, withoutSteps } from "./sharedEnd";
-import { hasNoText, stepsOf, type Step } from "./stepsOfExit";
+import { lacks, stepsOf, type Step } from "./stepsOfExit";
 import {
   several,
   type WorkflowEdit,
@@ -620,7 +620,7 @@ const exit = (
   on,
   keys,
   to,
-  steps: (does?.steps ?? []).filter((step) => !hasNoText(step)),
+  steps: (does?.steps ?? []).filter((step) => !lacks(step)),
   like: does?.like ?? null,
 });
 
