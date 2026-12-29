@@ -19,9 +19,7 @@
 //!   and its rule for the pieces ([`Edit::SetPieces`]);
 //! - its target ([`Edit::SetTarget`]);
 //! - an exit added ([`Edit::AddExit`]), also into a new circle
-//!   ([`Target::New`]), which is stored only together with a way back to
-//!   rest ([`Edit::Several`]; alone it is a dead end, refused but
-//!   where a key is down in it, which is let go of next), and one
+//!   ([`Target::New`]), which may have no way back to rest yet, and one
 //!   removed ([`Edit::RemoveExit`]), never refused, in any order, the last
 //!   way out of a circle too ([`taken_away`]): a circle that loses its last
 //!   way in goes with every exit that only it reached, and so does what can
@@ -34,9 +32,9 @@
 //!   the pieces ([`Edit::SetDefaultPieces`]); the other 44 defaults are the
 //!   layer's values, which the page changes as every page does;
 //! - the name of a circle ([`Edit::SetCircleName`]);
-//! - the steps and pieces of an end as one ([`Edit::SetStepsOfEnd`],
-//!   [`Edit::SetPiecesOfEnd`]), for every exit a dictation's end reads
-//!   alike ([`of_end`]), since the end reads one set of them.
+//! - what an exit does ([`Edit::SetStepsOfEnd`], [`Edit::SetPiecesOfEnd`]),
+//!   of that one alone: it gets an end of its own where the others of its end
+//!   do something else ([`of_end`]).
 //!
 //! A change is refused where it brings an error the workflow didn't have
 //! (an error it had before stays the person's to mend, and a change that
@@ -151,13 +149,12 @@ pub enum Edit {
     SetHoldMs { ms: u64 },
     /// A time exit's own hold time; `None`: the workflow's.
     SetExitMs { exit: String, ms: Option<u64> },
-    /// The steps of the exit and of every exit a dictation's end reads
-    /// alike with it ([`of_end::exits_of_end`]): the same end out of
-    /// circles of the same phase. An exit that ends nothing gets them
-    /// alone, as [`Edit::SetSteps`].
+    /// The steps of the exit, as [`Edit::SetSteps`]: of that one alone, which
+    /// gets an end of its own where the others of its end do something else
+    /// ([`of_end::untie`]).
     SetStepsOfEnd { exit: String, steps: Vec<Step> },
-    /// Where the exit, and every exit of its end, differs from the
-    /// workflow's rule for the pieces.
+    /// Where the exit differs from the workflow's rule for the pieces, as
+    /// [`Edit::SetPieces`], of that one alone as well.
     SetPiecesOfEnd {
         exit: String,
         pieces: Option<PiecesOverride>,
@@ -346,7 +343,6 @@ fn applied(
     context: &EditContext,
     taken: &[u32],
 ) -> Result<Edited, Refused> {
-    let edit = &of_end::expand(workflow, edit, context.lists);
     let mut changed = workflow.clone();
     let mut news = News {
         made: HashMap::new(),
@@ -355,6 +351,9 @@ fn applied(
         gone: Vec::new(),
     };
     change(&mut changed, edit, &mut news)?;
+    if !puts_back(edit) {
+        of_end::untie(workflow, &mut changed, context.lists);
+    }
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
     // Also a circle without an exit, which only the removed box led to; an undo
     // takes away what the change brought.
@@ -365,7 +364,6 @@ fn applied(
     let mut pruned_exits = news.gone;
     pruned_exits.extend(prune(&mut changed));
     let over = taken_away::never_again(workflow, &mut changed, edit, &context.checks);
-    let along = !over.is_empty();
     pruned_exits.extend(over);
     changed = with_origins(&changed, context.lists);
     keep_origins_of_its_exits(&mut changed);
@@ -377,7 +375,7 @@ fn applied(
     if let Some(impossible) = super::impossible::brought(workflow, &changed, edit) {
         return Err(Refused::new(impossible));
     }
-    taken_away::refused_by_the_checks(workflow, &changed, edit, along, &context.checks)?;
+    taken_away::refused_by_the_checks(workflow, &changed, &context.checks)?;
     if let Err(unnamed) = nameable(&changed, context.lists) {
         if nameable(workflow, context.lists).is_ok() {
             return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
@@ -949,18 +947,19 @@ fn change(workflow: &mut Workflow, edit: &Edit, news: &mut News) -> Result<(), R
             }
             let mut extra = Extra::new();
             if let Some(like) = like {
-                if !workflow.exits.iter().any(|exit| &exit.id == like) {
+                let Some(liked) = workflow.exits.iter().find(|exit| &exit.id == like) else {
                     return Err(Refused::new(format!("exit-not-found:{like}")));
-                }
+                };
                 // An exit added like one added like another stands for
-                // that other's entry.
-                let of = workflow
-                    .exits
-                    .iter()
-                    .find(|exit| &exit.id == like)
-                    .and_then(|exit| exit.extra.get(LIKE).cloned())
-                    .unwrap_or_else(|| Value::String(like.clone()));
-                extra.insert(LIKE.to_string(), of);
+                // that other's entry; like one with an end of its own, it
+                // gets one too.
+                let its_own = !noted_at_all(workflow, like, None)
+                    && own_end::of(liked, &super::without_recording(workflow)).is_some();
+                let of = liked.extra.get(LIKE).cloned();
+                if !its_own {
+                    let of = of.unwrap_or_else(|| Value::String(like.clone()));
+                    extra.insert(LIKE.to_string(), of);
+                }
             }
             let id = fresh_id(workflow);
             // What becomes of the pieces is part of what it does.

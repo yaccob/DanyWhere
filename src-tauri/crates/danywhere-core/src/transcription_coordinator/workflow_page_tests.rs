@@ -622,10 +622,10 @@ fn own_a_dictation_given_up_leaves_the_state_it_came_from() {
     });
 }
 
-/// What the form says of a new branch: "If you change that end's steps, they
-/// change here too."
+/// A branch that ends as another box does is a box of its own: that one's
+/// steps changed, the branch's stay.
 #[test]
-fn own_an_end_changed_is_changed_in_the_branches_that_end_like_it() {
+fn own_an_end_changed_leaves_the_branches_that_end_like_it_alone() {
     with_a_keyboard(|platform, library, name| {
         let (mut page, ..) = a_state_in_a_state(platform, library, "ctrl+f9");
         let known = page.known.end.clone();
@@ -656,8 +656,9 @@ fn own_an_end_changed_is_changed_in_the_branches_that_end_like_it() {
             .exits
             .into_iter()
             .find(|exit| exit.id == known.id);
+        assert_eq!(original.unwrap().steps, Value::from(steps), "{name}");
         for keys in ["t", "p"] {
-            assert_eq!(of(keys), original.as_ref().unwrap().steps, "{name}: {keys}");
+            assert_eq!(of(keys), known.steps, "{name}: {keys}");
         }
     });
 }
