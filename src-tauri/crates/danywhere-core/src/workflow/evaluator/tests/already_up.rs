@@ -98,7 +98,8 @@ fn a_row_of_waits_is_passed_up_to_the_key_that_is_down() {
     assert_eq!(run.place.state, 3, "the second is down");
 }
 
-/// Tested twice as fast as a hand: the next start with the keys still down.
+/// The next start with the keys still down: they are let go of for it, and the
+/// waits behind them are over.
 #[test]
 fn the_next_start_before_the_keys_are_up_begins() {
     let workflow = two_starts(&[(2, FIRST, 3), (3, "f8", 0)]);
@@ -110,6 +111,21 @@ fn the_next_start_before_the_keys_are_up_begins() {
     assert_eq!(acts(&next), ["start_recording"]);
     assert_eq!((next.place.state, next.to_app), (1, false));
     assert!(next.let_go.contains(&FIRST.to_string()), "{next:?}");
+    // One wait is over already as the start comes, the next one by it.
+    let workflow = two_starts(&[(2, FIRST, 3), (3, END, 4), (4, "f8", 0)]);
+    for start in [FIRST, SECOND] {
+        let mut run = Run::of(&workflow);
+        dictated(&mut run, SECOND);
+        assert_eq!((run.place.state, run.down()), (3, vec![END]));
+        let next = run.press(start);
+        assert_eq!(acts(&next), ["start_recording"], "{start}");
+        assert_eq!((next.place.state, next.to_app), (1, false), "{start}");
+        assert_eq!(next.let_go, [END], "{start}");
+        run.release(start);
+        assert_eq!(run.press(END).place.state, 3, "{start}");
+        run.release(END);
+        assert!(run.evaluator.is_rest(&run.place), "{start}");
+    }
 }
 
 #[test]
