@@ -14,6 +14,7 @@
  * circles and lines beside it where nothing leads there.
  */
 
+import type { Lacks } from "@/bindings";
 import { CAP_ROW, capsOf, capsWidth, drawCaps, keysOf, type Cap } from "./caps";
 import { stateNumbers } from "./stateNumbers";
 import { SPACING, straighten, type JumpRoom } from "./straighten";
@@ -104,6 +105,9 @@ export interface DrawTransition {
    * lines. Unlike `muted` it doesn't keep two states apart that go on
    * alike, so the picture lies as if everything happened. */
   dead?: boolean;
+  /** What it lacks to run in the state it leaves: drawn grey and dashed
+   * with its lines, and marked by the page. */
+  lacks?: Lacks[];
   /** The workflow's exit it takes, for a page that changes it. */
   exit?: string | null;
   /** It begins a recording where none runs, or ends the one that runs. */
@@ -262,6 +266,10 @@ const arrow = (id: string, fill: string) =>
  * never happens. */
 const isGrey = (b: Pick<DrawTransition, "muted" | "dead">) =>
   b.muted || !!b.dead;
+
+/** Whether something is missing for it to run where it stands. */
+const stops = (b: Pick<DrawTransition, "lacks"> | undefined) =>
+  !!b?.lacks?.length;
 
 interface Box extends DrawTransition {
   /** The exits of every transition the box stands for. */
@@ -553,11 +561,20 @@ export function mergedGraph(
       b.to === null ? REST_BLOCK : block.get(b.to)!,
     ]);
   const happens = new Set(allBoxes.filter((b) => !b.dead).map(boxKey));
+  // One drawn for several says what any of them lacks.
+  const lacking = new Map<string, Lacks[]>();
+  for (const b of allBoxes)
+    for (const lack of b.lacks ?? []) {
+      const all = lacking.get(boxKey(b)) ?? [];
+      if (!all.some((one) => key(one) === key(lack)))
+        lacking.set(boxKey(b), [...all, lack]);
+    }
   const boxes = allBoxes
     .filter((b) => rep.get(block.get(b.from)!) === b.from)
     .map((b) => ({
       ...b,
       dead: !happens.has(boxKey(b)),
+      lacks: lacking.get(boxKey(b)),
       to: b.to === null ? null : rep.get(block.get(b.to)!)!,
     }));
   // What a page changes: the workflow's circles each drawn state shows,
@@ -1047,6 +1064,8 @@ export interface DrawnBox {
   /** The circle it leads to; null for rest. */
   to: number | null;
   muted: boolean;
+  /** What it lacks to run in the state it leaves; none where it runs. */
+  lacks?: Lacks[];
   /** Its index, as `data-box` names it in a picture drawn with `ids`. */
   k: number;
   /** The workflow's exits it stands for. */
@@ -1298,7 +1317,7 @@ function render(
     }
     LN.path = d.join(" ");
     const box = boxes.get(Number(LN.id.slice(1, -1)));
-    const [stroke, dash, head] = box?.dead
+    const [stroke, dash, head] = box?.dead || stops(box)
       ? [palette.mutedInk, DASHED, "g"]
       : box?.missing === "end"
         ? [palette.missing, DASHED, "m"]
@@ -1350,7 +1369,7 @@ function render(
       const b = boxes.get(Number(nid.slice(1)))!;
       const w = b.bw!,
         h = b.bh!;
-      const grey = isGrey(b);
+      const grey = isGrey(b) || stops(b);
       // An empty place is no box: no fill, no line under its first words.
       const empty = !!b.missing;
       const fill = empty ? "none" : grey ? palette.mutedFill : palette.boxFill;
@@ -1407,10 +1426,10 @@ function render(
       if (b.to === null && !empty) {
         const cy = y + h / 2;
         parts.push(
-          `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${b.dead ? palette.mutedInk : palette.line}" stroke-width="1.2"/>`,
+          `<line x1="${f1(x + w)}" y1="${f1(cy)}" x2="${f1(x + w + 8)}" y2="${f1(cy)}" stroke="${b.dead || stops(b) ? palette.mutedInk : palette.line}" stroke-width="1.2"/>`,
         );
         parts.push(
-          `<circle cx="${f1(x + w + 8 + BALL)}" cy="${f1(cy)}" r="${BALL}" fill="${b.dead ? palette.mutedInk : palette.ink}"/>`,
+          `<circle cx="${f1(x + w + 8 + BALL)}" cy="${f1(cy)}" r="${BALL}" fill="${b.dead || stops(b) ? palette.mutedInk : palette.ink}"/>`,
         );
       }
     }
@@ -1432,7 +1451,7 @@ function render(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${f1(W, 0)}" height="${f1(H, 0)}" viewBox="0 0 ${f1(W, 0)} ${f1(H, 0)}" ` +
     `font-family="${FONT}">\n` +
-    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead) ? arrow("g", palette.mutedInk) : ""}${[...boxes.values()].some((b) => b.missing && !b.dead) ? arrow("m", palette.missing) : ""}</defs>\n` +
+    `<defs>${arrow("a", palette.line)}${[...boxes.values()].some((b) => b.dead || stops(b)) ? arrow("g", palette.mutedInk) : ""}${[...boxes.values()].some((b) => b.missing && !b.dead) ? arrow("m", palette.missing) : ""}</defs>\n` +
     `<rect width="100%" height="100%" fill="${palette.background}"/>\n` +
     head.concat(parts).join("\n") +
     "\n</svg>\n";
@@ -1558,7 +1577,9 @@ async function drawLaidOut(
       into: id.endsWith("a"),
       points: pts,
       path,
-      dead: !!boxes[Number(id.slice(1, -1))].dead,
+      dead:
+        !!boxes[Number(id.slice(1, -1))].dead ||
+        stops(boxes[Number(id.slice(1, -1))]),
     })),
     heads: {
       line: palette.line,
@@ -1590,6 +1611,7 @@ async function drawLaidOut(
         caps: b.caps ?? [],
         to: b.to === null ? null : numbered(b.to),
         muted: isGrey(b),
+        ...(stops(b) && { lacks: b.lacks }),
         k: b.k!,
         exits: b.exits ?? [],
         on: b.on,

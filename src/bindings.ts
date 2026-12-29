@@ -10957,6 +10957,10 @@ without_end: StateForeseen[];
  */
 without_rest?: StateForeseen[]; 
 /**
+ * The boxes that wouldn't run any more, though they do now.
+ */
+not_running?: NotRunning[]; 
+/**
  * The states other boxes lead other keys to as well, in which a box's
  * other key would get a release or a hold time of its own beside theirs.
  */
@@ -11121,6 +11125,42 @@ values: WorkflowStepValue[] }
  */
 export type WorkflowStepValue = { name: string; json: string }
 /**
+ * What a box lacks to run at one place of the picture.
+ */
+export type Lacks = 
+/**
+ * `keys` would still be down at rest: their release is missing in `state`.
+ */
+{ kind: "release"; keys: string; state: number } | 
+/**
+ * The recording would go on at rest.
+ */
+{ kind: "end-of-recording"; state: number } | 
+/**
+ * No way leads from `state` to rest.
+ */
+{ kind: "way-to-rest"; state: number } | 
+/**
+ * `action` needs a recording, and none runs here.
+ */
+{ kind: "recording"; action: string } | 
+/**
+ * It never happens here.
+ */
+{ kind: "never-happens" }
+/**
+ * A place of the picture where a box doesn't run.
+ */
+export type NotRunning = { 
+/**
+ * The exit.
+ */
+id: string; 
+/**
+ * The circle it leaves, and the keys down there.
+ */
+state: number; down: string[]; lacks: Lacks[] }
+/**
  * One way out of a state.
  */
 export type WorkflowTransition = { 
@@ -11197,6 +11237,10 @@ unreached_transitions: number[];
  * menu does ([`super::without_end`]).
  */
 without_end: CircleWithoutEnd[]; 
+/**
+ * Where a box doesn't run, and what it lacks.
+ */
+not_running?: NotRunning[]; 
 /**
  * The states of [`Self::diagram`] no key that comes to DanyWhere here
  * leads back to rest from, also over others ([`super::dead_ends`]), each

@@ -75,6 +75,8 @@ import { exitEvent } from "./wayWords";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
+import { KeepsHeight } from "./KeepsHeight";
+import { notRunningSentence } from "./notRunning";
 import { Said, WorkflowMessages } from "./WorkflowMessages";
 import { hintSentence, leftOutSentence, ruleLine } from "./workflowSentences";
 import { StartingPoints } from "./StartingPoints";
@@ -481,6 +483,16 @@ export const WorkflowSettings: React.FC = () => {
         }),
       ),
     [drawn, inPicture?.view, clickable, t],
+  );
+  const stopped = useMemo(
+    () =>
+      new Map(
+        (drawn?.boxes ?? []).flatMap((box) => {
+          const says = notRunningSentence(box, { drawn: drawn!, os, t });
+          return says ? [[box.k, says] as const] : [];
+        }),
+      ),
+    [drawn, os, t],
   );
   const endless = useMemo(() => endlessIn(inPicture?.view), [inPicture?.view]);
   const deadEnds = useMemo(
@@ -928,6 +940,7 @@ export const WorkflowSettings: React.FC = () => {
               showPanel(next);
             }}
           />
+          <KeepsHeight still={!!field} className="space-y-3 empty:hidden">
           {view && (
             <WorkflowMessages
               states={states}
@@ -954,6 +967,7 @@ export const WorkflowSettings: React.FC = () => {
               }}
             />
           )}
+          </KeepsHeight>
           {/* Without a picture no circle opens a field, so the commands, which
               may be the only way to dictate, stand in its place. */}
           {view && failed && !drawn && editing?.editable && (
@@ -996,6 +1010,7 @@ export const WorkflowSettings: React.FC = () => {
               changed={changed}
               warned={warned}
               why={why}
+              stopped={stopped}
               focused={focused}
               stand={stand?.at ?? null}
               found={found}

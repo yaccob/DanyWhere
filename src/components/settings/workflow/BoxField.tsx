@@ -30,7 +30,9 @@ import {
   surelyDownAt,
   type FormEvent,
 } from "./possibleHere";
+import { missingOf } from "./notRunning";
 import { RemoveBox } from "./RemoveBox";
+import { RunsHere } from "./RunsHere";
 import { SharedReleaseNote } from "./SharedRelease";
 import { SharedStateNote, useOtherKey } from "./SharedStateNote";
 import { isShared, waysToRelease, type OwnRelease } from "./sharedWays";
@@ -241,9 +243,11 @@ export const BoxField: React.FC<
   /** Whether there is something one needs less often. */
   const hasMore =
     !!exit.entry || exit.end !== null || stepsOf(exit).some(standsInNoBox);
+  const missing = missingOf(box.lacks, { drawn, os, t });
+  const saidAbove = box.lacks?.some(({ kind }) => kind === "never-happens");
   const notes = [
     ...new Set([
-      ...(box.muted ? [t("settings.workflow.greyBox")] : []),
+      ...(box.muted && !saidAbove ? [t("settings.workflow.greyBox")] : []),
       ...notesOf(box),
     ]),
   ];
@@ -251,6 +255,8 @@ export const BoxField: React.FC<
   const places = placesOf(drawn, box.k).length;
   const after = circleNumbered(drawn, box.to);
   return (
+    <>
+      <RunsHere {...{ missing, editing, os, onAddRelease }} />
     <KeyForm
       testId="workflow-box"
       keys={exit.keys ?? ""}
@@ -382,7 +388,12 @@ export const BoxField: React.FC<
                   })}
                 </p>
               )}
-              <AddRelease circle={after} {...{ editing, os, onAddRelease }} />
+              {!missing.some(({ release }) => release?.circle.id === after.id) && (
+                <AddRelease
+                  circle={after}
+                  {...{ editing, os, onAddRelease }}
+                />
+              )}
             </>
           )}
         </>
@@ -439,5 +450,6 @@ export const BoxField: React.FC<
         </>
       }
     />
+    </>
   );
 };

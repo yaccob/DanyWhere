@@ -20,6 +20,7 @@ import { effect, phaseThrough } from "./boxActions";
 import { nameOfCircle, phaseOfCircle } from "./circleFacts";
 import { circleName, foreseenName, withoutEndInWords } from "./circleNames";
 import { NotDone } from "./NotChanged";
+import { StopsRunning } from "./RunsHere";
 import { EachWay } from "./SharedRelease";
 import { inWords, type Leading } from "./sharedWays";
 import { doingNow, leadingTo, NEW } from "./stateExit";
@@ -161,6 +162,7 @@ const Choice: React.FC<
   return (
     <>
       {unseen !== "" && <p className="text-ink-2">{unseen}</p>}
+      <StopsRunning change={does} {...{ foreseen, editing, drawn, os }} />
       {endless.length > 0 && (
         <p data-testid="action-leaves-no-end">
           <WarningSign />{" "}
