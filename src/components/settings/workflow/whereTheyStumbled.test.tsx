@@ -518,7 +518,7 @@ describe("the page", () => {
   test("its first sentence is true of a new state too", async () => {
     await show(PLAN);
     expect(document.body.textContent).toContain(
-      "Changes are saved at once, a new key and a new state only with “Add”.",
+      "Changes are saved at once, a new box only with “Add”.",
     );
   });
 });
