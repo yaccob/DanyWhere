@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Point at a state and a “+” appears: it adds a key there and what it does."
+        "hint": "Point at a state and a “+” appears: it adds a box there."
       },
       "keys": {
         "title": "Keys in This State",
