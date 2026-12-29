@@ -913,6 +913,7 @@ test("Enter in the name of a shortcut stores it and keeps the keyboard in the na
   await renderPage(
     <WorkflowField
       title="Box"
+      draft={false}
       onClose={() => {}}
       capturing={false}
       takesFocus

@@ -354,7 +354,7 @@ describe("a new exit begun and not added", () => {
 
   test("a key and a name begun at rest are there after a click on a box, on another state or the cross; after the page left they are gone, and it says so once", async () => {
     const nameOfNew = () =>
-      field().getByLabelText("Name of the new state") as HTMLInputElement;
+      field().getByLabelText("Name (optional)") as HTMLInputElement;
     for (const way of ["box", "state", "cross", "page"]) {
       await show(BOTH);
       await clickRest();

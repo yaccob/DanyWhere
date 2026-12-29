@@ -39,7 +39,6 @@ import { NewStateForm } from "./NewStateForm";
 import { doesThere, useForThisBox } from "./sharedEnd";
 import {
   asksForEnd,
-  beginsElsewhere,
   changingOf,
   doingNow,
   filled,
@@ -249,7 +248,6 @@ export const AddAction: React.FC<{
   onSteps: (steps: Step[]) => void;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
   onAdded: (exit: AddedExit) => void;
-  onCapturing: (capturing: boolean) => void;
 }> = ({
   half,
   exits,
@@ -262,7 +260,6 @@ export const AddAction: React.FC<{
   onSteps,
   onEdit,
   onAdded,
-  onCapturing,
 }) => {
   const endless = useEndless();
   const forThis = useForThisBox();
@@ -331,7 +328,7 @@ export const AddAction: React.FC<{
       {wanted && wanted.id !== SWITCH && (
         <WhereItLeads
           changed={{ exits, does: wanted }}
-          {...{ form, put, editing, drawn, scope, os, prompts, onCapturing }}
+          {...{ form, put, editing, drawn, scope, os }}
           onAdd={async (edit, thenState) => {
             if (!(await onEdit(edit))) return;
             setForm(NOTHING_CHOSEN);
@@ -366,10 +363,8 @@ export const WhereItLeads: React.FC<{
   drawn: Drawn;
   scope: Scope;
   os: OSType;
-  prompts: { id: string; name: string }[];
   onAdd: (edit: WorkflowEdit, thenState: boolean) => Promise<void>;
   onCancel: () => void;
-  onCapturing: (capturing: boolean) => void;
 }> = ({
   changed,
   asks = "with",
@@ -380,10 +375,8 @@ export const WhereItLeads: React.FC<{
   drawn,
   scope,
   os,
-  prompts,
   onAdd,
   onCancel,
-  onCapturing,
 }) => {
   const { t, i18n } = useTranslation();
   const takesAway = asks === "without";
@@ -394,7 +387,7 @@ export const WhereItLeads: React.FC<{
   const to = onlyLeads ? form.to : now.to;
   const why = onlyLeads ? null : impossible(editing, from, form, { changed });
   const change = onlyLeads
-    ? leadingTo(editing, form, changed)
+    ? leadingTo(form, changed)
     : changingOf(editing, from, form, changed);
   const forThis = useForThisBox();
   const edit = change && forThis(change);
@@ -416,21 +409,10 @@ export const WhereItLeads: React.FC<{
     takesAway || onlyLeads
       ? withoutEndInWords(foreseen, editing, drawn, t)
       : [];
-  const begins =
-    to === NEW && now.phase !== "idle" && now.down.length === 0
-      ? beginsElsewhere(editing, changed.exits[0], Number(now.back.to))
-      : null;
-  // Escape ends the question alone. While a field in it records a key it is
-  // that one's; the field around listens again right after that, so this waits
-  // to be the one in front.
-  const [listens, setListens] = useState(true);
+  // Escape ends the question alone.
   const cancel = useRef(onCancel);
   cancel.current = onCancel;
-  useEffect(
-    () =>
-      listens ? cancelOnEscape(window, () => cancel.current()) : undefined,
-    [listens],
-  );
+  useEffect(() => cancelOnEscape(window, () => cancel.current()), []);
   const asked = useRef<HTMLDivElement>(null);
   useEffect(() => bringIntoSight(asked.current), []);
   const refused =
@@ -438,11 +420,6 @@ export const WhereItLeads: React.FC<{
       ? refusalSentence(code, t, scope.kind === "defaults", os)
       : null;
   const said = why ? [why] : [refused, goes, unseen, ...endless];
-  const capturing = (now: boolean) => {
-    onCapturing(now);
-    if (now) setListens(false);
-    else setTimeout(() => setListens(true), 0);
-  };
   return (
     <div
       ref={asked}
@@ -488,19 +465,7 @@ export const WhereItLeads: React.FC<{
         />
       )}
       {to === NEW && (
-        <NewStateForm
-          {...{ now, from, form, put, editing, drawn, os, prompts }}
-          onCapturing={capturing}
-        />
-      )}
-      {begins !== null && (
-        <p role="status" className="text-ink-2" data-testid="action-ends-there">
-          {t(`${B}.endsElsewhere`, {
-            circle: circleName(Number(now.back.to), drawn, t, "in"),
-            start: circleName(begins, drawn, t, "in"),
-            keys: formatKeyCombination(now.keys, os, t),
-          })}
-        </p>
+        <NewStateForm form={form} put={put} />
       )}
       {to !== NEW && now.on === "tap" && !takesAway && !why && (
         <p className="text-ink-2">

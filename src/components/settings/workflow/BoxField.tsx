@@ -197,7 +197,7 @@ export const BoxField: React.FC<
   const lead = async (circle: number) => {
     setLeading(NOTHING_CHOSEN);
     const form = { ...NOTHING_CHOSEN, to: String(circle) };
-    const leads = leadingTo(editing, form, asItIs());
+    const leads = leadingTo(form, asItIs());
     if (!leads) return;
     const edit = forThis(leads);
     // What only this key leads to goes then: that is said first. Where it can't
@@ -235,7 +235,7 @@ export const BoxField: React.FC<
       <div className="space-y-2" data-testid="workflow-box">
         <p className="text-ink-2">{t("settings.workflow.edit.notAnExit")}</p>
         <Button variant="secondary" size="sm" onClick={() => onAddRelease(box)}>
-          {t("settings.workflow.form.doAtRelease")}
+          {t("settings.workflow.form.addRelease")}
         </Button>
       </div>
     );
@@ -475,7 +475,7 @@ export const BoxField: React.FC<
               asks="new"
               form={leading}
               put={(part) => setLeading((now) => ({ ...now, ...part }))}
-              {...{ editing, drawn, scope, os, prompts, onCapturing }}
+              {...{ editing, drawn, scope, os }}
               onAdd={async (edit, thenState) => {
                 if (!(await onEdit(edit))) return;
                 setLeading(NOTHING_CHOSEN);
@@ -549,7 +549,7 @@ export const BoxField: React.FC<
           {/* Last, and not kept in sight: it would cover where the key leads. */}
           <div className="flex flex-wrap items-center gap-2">
             <RemoveBox
-              {...{ scope, editing, drawn, os, whole }}
+              {...{ scope, editing, drawn, os }}
               // With its press goes the release nothing else leads to.
               exits={removed}
               runs={first.phase !== "idle"}

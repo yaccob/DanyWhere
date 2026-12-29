@@ -142,7 +142,7 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   await tabTo("Choose Key");
   await key("Enter");
   await pressKeys("ControlLeft", "F9");
-  await tabTo("Name of the new state");
+  await tabTo("Name (optional)");
   await type("English");
   await tabTo("Add");
   await key("Enter");

@@ -24,6 +24,8 @@ const FOCUSABLE =
  */
 export const WorkflowField: React.FC<{
   title: string;
+  /** Holds a new box, which is there only with "Add": its edge is dashed. */
+  draft: boolean;
   onClose: () => void;
   /** Said in its place, with the way back, while a circle of the picture is
    * chosen: the field would cover the circles. */
@@ -38,6 +40,7 @@ export const WorkflowField: React.FC<{
   children: React.ReactNode;
 }> = ({
   title,
+  draft,
   onClose,
   line = null,
   capturing,
@@ -114,7 +117,7 @@ export const WorkflowField: React.FC<{
       aria-busy={busy !== null}
       tabIndex={-1}
       data-testid="workflow-field"
-      className="flex min-h-0 flex-col rounded-lg border border-line-strong bg-background text-sm shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+      className={`flex min-h-0 flex-col rounded-lg border border-line-strong bg-background text-sm shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${draft ? "border-dashed" : ""}`}
       // The Enter that opened the field, still held down, presses nothing in
       // it.
       onKeyDownCapture={(event) => {

@@ -97,24 +97,12 @@ export const holdsBegun = (
       forms.some((form) => name.startsWith(draftsOfOpening(opening) + form)),
   );
 
-/** Keeps what the form for a new key out of a circle proposed by itself, once
- * something in it was chosen before, elsewhere: it is a draft as any other. */
-export const keepProposed = (
-  place: string,
-  opening: number,
-  form: "state" | "key",
-  value: object,
-): void => {
-  const name = draftsOfOpening(opening) + form;
-  if (!draftsOf(place)[name]) keepDraft(place, name, { value, unsaved: true });
-};
-
 /** What was begun in the field opened as `opening` at `place` is over. */
 export const endDrafts = (place: string, opening: number): void =>
   changeDrafts(place, draftsOfOpening(opening), () => null);
 
 /** The parts of a form that name a circle, and those that name an exit. */
-const CIRCLES = ["from", "to", "backTo"];
+const CIRCLES = ["from", "to"];
 const EXITS = ["does", "like", "backLike"];
 
 /** The picture was drawn anew, and the program may have numbered the circles

@@ -39,7 +39,8 @@ export const KeyForm: React.FC<{
   captureId?: (now: number) => string;
   onKey: (keys: string) => void;
   events: readonly EventHere[];
-  on: FormEvent;
+  /** Empty while none is chosen. */
+  on: FormEvent | "";
   onEvent: (on: FormEvent) => void;
   /** Whether the key is taken from the app in front while the state applies. */
   taken: boolean;
@@ -86,6 +87,7 @@ export const KeyForm: React.FC<{
       : t(`${P}.eventIs.${value}`),
     disabled: cannot !== null,
   }));
+  const chosen = options.find(({ value }) => value === on);
   return (
     <div className="space-y-2" data-testid={testId}>
       <FormRow
@@ -97,10 +99,11 @@ export const KeyForm: React.FC<{
               t(`${P}.whichKey`)
         }
       >
-        {among.length > 1 && (
+        {(among.length > 1 || (among.length > 0 && !keys)) && (
           <Dropdown
             ariaLabel={t(`${P}.whichKey`)}
             compact
+            placeholder={t("settings.workflow.form.choose")}
             options={among.map((value) => ({ value, label: named(value) }))}
             selectedValue={keys}
             onSelect={onKey}
@@ -137,12 +140,18 @@ export const KeyForm: React.FC<{
         <Dropdown
           ariaLabel={t("settings.workflow.edit.event")}
           compact
+          placeholder={t("settings.workflow.form.choose")}
           options={options}
           menuClassName={menuFor(options)}
           selectedValue={on}
           onSelect={(value) => value !== on && onEvent(value as FormEvent)}
         />
       </FormRow>
+      {chosen?.disabled && (
+        <p role="status" className="text-error" data-testid="event-cannot">
+          {chosen.description}
+        </p>
+      )}
       {taken && <TakesFromTyping keys={keys} os={os} />}
       {notes}
       <FieldSection>{actions}</FieldSection>

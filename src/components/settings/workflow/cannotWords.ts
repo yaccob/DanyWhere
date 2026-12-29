@@ -71,7 +71,7 @@ export const cannotWords = ({
       ...(action && { action: called(action) ?? named(action) }),
       ...(other && { exit: exitName(other, drawn, os, t) }),
       ...(because === "wholeBox" && {
-        remove: t("settings.workflow.form.removeKey"),
+        remove: t("settings.workflow.form.removeBox"),
       }),
     });
   };

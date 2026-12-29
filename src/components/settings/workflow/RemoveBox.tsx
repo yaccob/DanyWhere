@@ -28,19 +28,15 @@ export const RemoveBox: React.FC<{
   os: OSType;
   /** The exits it takes away. */
   exits: readonly string[];
-  /** Whether it is a whole tap, with both of its boxes. */
-  whole: boolean;
   /** Whether a recording runs where the key is. */
   runs: boolean;
   onRemove: () => void;
-}> = ({ scope, editing, drawn, os, exits, whole, runs, onRemove }) => {
+}> = ({ scope, editing, drawn, os, exits, runs, onRemove }) => {
   const { t, i18n } = useTranslation();
   const says = useId();
   const foreseen = useForeseen(scope, editing, removal([...exits]));
   const stays = (foreseen?.stays.length ?? 0) > 0;
-  const remove = t(
-    `settings.workflow.form.${stays ? "removeEffect" : whole ? "removeKey" : "removeBox"}`,
-  );
+  const remove = t("settings.workflow.form.removeBox");
   const list = (words: string[]) =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(words);
   // The words the page has for it once it is done (`toldSentence`).
