@@ -1,14 +1,17 @@
 //! What the picture shows is in the file: every state drawn is a circle of the
-//! workflow and is called by its number, every box is one entry of it. A key
-//! that goes up where the file has no entry for it is a place, never a box
-//! (user, 2026-12-29).
+//! workflow and every box one entry of it. A key that goes up where the file has
+//! no entry for it is a place, never a box or a state of its own (user,
+//! 2026-12-29). Only a circle that is come to with different keys down, each
+//! with a box of its own, is drawn once for each, and all but one of those have
+//! a number no circle has (`numbers/drawn.rs`): [`Count::again`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::taking_away::{Page, DEFAULTS, LIBRARIES, SYSTEMS};
 use super::*;
 use crate::workflow::complete::testing::switched_on;
-use crate::workflow::diagram::WorkflowDiagram;
+use crate::workflow::diagram::{diagram, WorkflowDiagram};
+use crate::workflow::model::Workflow;
 use crate::workflow::templates::Template;
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::view::view;
@@ -30,14 +33,21 @@ struct Count {
     without_entry: usize,
     /// States by a number no circle of the file has.
     number_not_there: usize,
+    /// Those beyond the first of each circle.
+    again: usize,
     /// Entries that are more than one box of the same state.
     twice_in_a_state: usize,
 }
 
 impl Count {
     fn of(picture: &WorkflowDiagram, page: &WorkflowEditing) -> Self {
-        let circles: BTreeSet<u32> = page.circles.iter().copied().collect();
-        let entries: BTreeSet<&str> = page.exits.iter().map(|exit| exit.id.as_str()).collect();
+        let entries = page.exits.iter().map(|exit| exit.id.as_str()).collect();
+        Self::in_file(picture, &page.circles, entries)
+    }
+
+    /// `picture` against the circles and the entries its file has.
+    fn in_file(picture: &WorkflowDiagram, circles: &[u32], entries: BTreeSet<&str>) -> Self {
+        let drawn: BTreeSet<u32> = picture.states.iter().map(|state| state.circle).collect();
         let states = picture.states.iter();
         let mut of_state: BTreeMap<(u32, &str), usize> = BTreeMap::new();
         for way in &picture.transitions {
@@ -61,6 +71,7 @@ impl Count {
             number_not_there: states
                 .filter(|state| !circles.contains(&state.number.unwrap_or(state.circle)))
                 .count(),
+            again: picture.states.len() - drawn.len(),
             twice_in_a_state: of_state.values().filter(|boxes| **boxes > 1).count(),
         }
     }
@@ -72,6 +83,7 @@ impl Count {
             places: self.places + other.places,
             without_entry: self.without_entry + other.without_entry,
             number_not_there: self.number_not_there + other.number_not_there,
+            again: self.again + other.again,
             twice_in_a_state: self.twice_in_a_state + other.twice_in_a_state,
         }
     }
@@ -136,29 +148,42 @@ fn each(mut check: impl FnMut(Page, KeyPlatform, String)) {
     }
 }
 
+/// The factory's workflow and the templates' on every system, and what comes of
+/// each by changes at random.
 #[test]
-fn how_often_a_picture_shows_what_isn_t_there() {
+fn every_box_is_one_entry_and_every_state_a_circle_of_the_file() {
     switched_on(|| {
-        let (mut factory, mut random) = (Count::default(), Count::default());
-        let (mut pictures, mut with) = (0, 0);
+        let mut all = Count::default();
         let mut numbers = Numbers(0x5eed_2026_1229);
         each(|mut page, platform, at| {
-            let count = counted(&page, platform);
-            eprintln!("{at}: {count:?}");
-            factory = factory.and(count);
-            for _ in 0..40 {
-                changed(&mut page, &mut numbers);
+            for change in 0..8 {
                 let count = counted(&page, platform);
-                pictures += 1;
-                let clean = count.without_entry + count.number_not_there + count.twice_in_a_state;
-                with += usize::from(clean > 0);
-                random = random.and(count);
+                let at = format!("{at} after {change}: {count:?}");
+                assert_eq!((count.without_entry, count.twice_in_a_state), (0, 0), "{at}");
+                assert!(count.number_not_there <= count.again, "{at}");
+                all = all.and(count);
+                changed(&mut page, &mut numbers);
             }
         });
-        eprintln!("factory: {factory:?}");
-        eprintln!("changed at random, {pictures} pictures, {with} with some: {random:?}");
-        panic!("counted");
+        eprintln!("{all:?}");
+        assert!(all.places > 0, "{all:?}");
     });
+}
+
+/// The same count for a person's own settings file, where the environment names
+/// one: never one of the repository. It says numbers alone.
+#[test]
+fn a_file_of_one_s_own_is_counted_too() {
+    let Some(path) = std::env::var_os("DANYWHERE_OWN_SETTINGS") else {
+        return;
+    };
+    let file: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let stored = &file["settings"]["default_values"]["workflow"];
+    let workflow = Workflow::from_json(stored).expect("a workflow");
+    let entries = workflow.exits.iter().map(|exit| exit.id.as_str()).collect();
+    let count = Count::in_file(&diagram(&workflow), &workflow.circle_numbers(), entries);
+    eprintln!("its own file: {count:?}");
+    assert_eq!((count.without_entry, count.twice_in_a_state), (0, 0));
 }
 
 fn adds(from: Value, on: &str, keys: &str, to: Value, steps: &[&str]) -> Value {
