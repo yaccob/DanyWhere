@@ -405,13 +405,17 @@ const meantAt = (shown: Shown, kind: string): Meant => ({
  * where the page says that it doesn't (user, 2026-12-29: a box is one entry),
  * and none is added. Of those another key goes for only the key is another. One
  * goes only with a box removed, whose button says so before, or once the page
- * has `asked`. */
+ * has `asked`. No other entry is one that is there again under another number
+ * once the box itself was led to rest (`toRest`): the same event of the same
+ * key, which does the same and leads to the same state, in the state that
+ * waits for that key before rest. How many those are is `again`. */
 const reached = (
   shown: Shown,
   after: Pretended,
   kind: string,
   asked: boolean,
-): string[] => {
+  toRest: boolean,
+): { entries: string[]; again: number } => {
   const { workflow, box } = shown;
   const isKey = kind === ANOTHER_KEY;
   const mine = isKey ? ofItsKey(shown) : box!.exits;
@@ -439,22 +443,46 @@ const reached = (
         [one.from, one.on, one.keys].join() ===
           [exit.from, exit.on, exit.keys].join(),
     );
-  return [
+  const added = after.exits.filter((one) => !was.has(one.id) && !inPlace(one));
+  const same = ({ on, keys, ms, to, steps, pieces }: EditableExit) =>
+    JSON.stringify([on, keys, ms, to, steps, pieces]);
+  /** The states the box leads to in which nothing is but keys let go of. */
+  const waiting = after.exits
+    .filter((one) => mine.includes(one.id) || inPlace(one))
+    .map(({ to }) => to)
+    .filter((state) =>
+      after.exits.every(({ from, on }) => from !== state || on === "release"),
+    );
+  /** Each entry that went, with the one it is again. */
+  const again = new Map<string, string>();
+  if (toRest)
+    for (const exit of workflow.exits) {
+      if (now.has(exit.id) || mine.includes(exit.id)) continue;
+      const is = added.find(
+        (one) =>
+          waiting.includes(one.from) &&
+          same(one) === same(exit) &&
+          ![...again.values()].includes(one.id),
+      );
+      if (is) again.set(exit.id, is.id);
+    }
+  const entries = [
     ...workflow.exits.flatMap((exit) => {
       if (!isKey && mine.includes(exit.id)) return [];
       const is = now.get(exit.id);
       if (!is)
-        return asked || kind === "removed"
+        return asked || kind === "removed" || again.has(exit.id)
           ? []
           : [`${exit.id} went unasked, was ${entry(exit, false)}`];
       return entry(is) === entry(exit)
         ? []
         : [`${exit.id} was ${entry(exit, false)}, is ${entry(is, false)}`];
     }),
-    ...after.exits
-      .filter((exit) => !was.has(exit.id) && !inPlace(exit))
+    ...added
+      .filter(({ id }) => ![...again.values()].includes(id))
       .map((exit) => `${exit.id} is new: ${entry(exit, false)}`),
   ];
+  return { entries, again: again.size };
 };
 
 interface Found {
@@ -474,6 +502,8 @@ interface Tally {
   /** The changes the stand-in can't make: not played, and no kind counts as
    * made by them. */
   lacks: Map<string, number>;
+  /** The entries that are there again under another number (`reached`). */
+  again: number;
 }
 
 const count = (into: Map<string, number>, name: string) =>
@@ -497,6 +527,7 @@ const played = async (
     found: [],
     fell: [],
     lacks: new Map(),
+    again: 0,
   };
   const editing = editingOf(workflow);
   const drawn = await drawnOf(workflow, os);
@@ -541,12 +572,14 @@ const played = async (
                 ]
               : [];
           });
-        const entries = reached(
+        const { entries, again } = reached(
           start,
           now.workflow,
           change.kind,
           answered.length > 0,
+          turn === "once" && change.kind === "leads to rest",
         );
+        tally.again += again;
         if (entries.length > 0)
           tally.found.push({
             kind: `${turn}: ${change.kind}, another entry`,
@@ -784,6 +817,7 @@ const summary = (name: string, { found, fell, ...counts }: Tally): string => {
     `${name}: made ${words(counts.made)}`,
     `  refused ${words(counts.refused)}; nothing came of ${words(counts.nothing)}`,
     `  not played, since the stand-in can't: ${words(counts.lacks)}`,
+    `  led to rest, an entry under another number: ${counts.again}`,
     `  the page fell over ${fell.length} times: ${fell[0] ?? ""}`,
     ...[...kinds].map(([kind, all]) => {
       const dictating = all.filter(({ dictates }) => dictates);
