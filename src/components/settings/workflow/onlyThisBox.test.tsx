@@ -42,7 +42,6 @@ import {
   withArea,
   type Stored,
 } from "./testdata/factoryWorkflows";
-import { restCannot } from "./stateExit";
 import { stepsOf } from "./stepsOfExit";
 import {
   isWaiting,
@@ -269,7 +268,7 @@ const choose = (name: string, at: number, label: string) => async () => {
   if (option) await press(option.one);
   await confirm();
 };
-const CHANGE_KEY = "Change Key (Press and Release)";
+const CHANGE_KEY = "Change Key";
 const REMOVE = "Delete Box";
 const EVENT = "Event";
 const LEADS = "Leads to";
@@ -301,8 +300,8 @@ const offered = async (known = false): Promise<Change[]> => {
     // A release led back to where its key is down leaves a state that nothing
     // but itself leads out of, and the page falls over it (`onlyWaits`).
     .filter((circle) => circle !== to && (known || circle !== from))
-    // Rest isn't offered to a box that leaves its key down.
-    .filter((circle) => circle !== 0 || restCannot(editing, exits) === null)
+    // To rest with its key down the box wouldn't run.
+    .filter((circle) => circle !== 0)
     // Where something else runs than where it leads now the program turns it
     // down, so a sample leaves that out.
     .filter(

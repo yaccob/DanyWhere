@@ -16,15 +16,14 @@ import {
   type ActionsAround,
 } from "./ActionRows";
 import { AddAction } from "./AddAction";
-import { effect, phaseThrough, removing } from "./boxActions";
+import { effect, removing } from "./boxActions";
 import { cannotWords } from "./cannotWords";
 import { phaseOfCircle } from "./circleFacts";
 import { ActionsPart } from "./KeyForm";
 import { stepsOfBox } from "./sharedEnd";
 import { doingNow } from "./stateExit";
 import { lacks, moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
-import { leadsElsewhere, NotChanged } from "./NotChanged";
-import { foresee } from "./useForeseen";
+import { NotChanged } from "./NotChanged";
 import { quotedList, several, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
@@ -143,11 +142,8 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
   const { steps, runs, why, without, rearrange, goWithout, rows } =
     useBoxRows(props);
   const [exit] = exits;
-  /** The action that couldn't go as long as the box leads where it does, or
-   * (`stays`) not without others, by its place (`NotChanged`). */
-  const [stuck, setStuck] = useState<{ at: number; stays: boolean } | null>(
-    null,
-  );
+  /** The action that can't go without others, by its place (`NotChanged`). */
+  const [stuck, setStuck] = useState<{ at: number } | null>(null);
   useEffect(() => setStuck(null), [editing]);
   /** An action that was chosen and still lacks its text or its key, and where
    * it goes. */
@@ -181,18 +177,9 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
     const { steps: next } = without[at];
     if (!next) return false;
     setStuck(null);
-    const changed = withoutIt(at);
-    if (
-      phaseThrough(next, runs) !== phaseThrough(steps, runs) &&
-      typeof (await foresee(scope, several(doingNow(changed)))) === "string" &&
-      leadsElsewhere(editing, changed)
-    ) {
-      setStuck({ at, stays: false });
-      return false;
-    }
     // Nothing goes along that wasn't said before.
     if (along(at).length > 0) {
-      setStuck({ at, stays: true });
+      setStuck({ at });
       return false;
     }
     return goWithout(at);
@@ -251,7 +238,6 @@ export const BoxSteps: React.FC<Props> = ({ drawn, ...props }) => {
                     changed={withoutIt(at)}
                     action={name}
                     along={along(at)}
-                    stays={stuck.stays}
                     editing={editing}
                     drawn={picture}
                     scope={scope}

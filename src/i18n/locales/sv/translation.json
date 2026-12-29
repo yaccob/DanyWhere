@@ -3217,20 +3217,12 @@
         "needsHeld": "I {{circle}} förutsätter inspelningen att {{keys}} hålls nere.",
         "runsOnFree": "I {{circle}} fortsätter den utan någon tangent nedtryckt.",
         "leadToFree": "Led till {{circle}}",
-        "leadAndGoes": "{{lead}}; då försvinner: {{what}}",
-        "notLedYet": "Inget ändrat än: Därefter leder ingen tangent till en del av arbetsflödet.",
         "emptyState": "tomt"
       },
       "refused": {
         "holdTime": "Hålltiden är {{min}} till {{max}} ms.",
         "breaks": {
           "keyTwice": "Inte sparat: den tangenten skulle då göra två saker i ett tillstånd.",
-          "releaseWithoutPress": "Inte sparat: en tangent skulle släppas där den inte kan vara nedtryckt.",
-          "timeWhereNoneRuns": "Inte sparat: ingen tangent hålls ned där, så ingen hålltid kan löpa.",
-          "noWayToRest": "Inte sparat: från ett tillstånd skulle ingen väg leda tillbaka till vila.",
-          "recordingLeftRunning": "Inte sparat: en inspelning skulle lämnas igång utan väg att avsluta den.",
-          "stepNeeds": "Inte sparat: en åtgärd skulle köras där det saknas det den behöver.",
-          "phaseConflict": "Inte sparat: efter två vägar in i ett tillstånd skulle inte samma inspelning pågå, till exempel en gång en och en gång ingen.",
           "missingKey": "Inte sparat: utgången behöver en tangent.",
           "unreadableKey": "Inte sparat: DanyWhere kan inte läsa den tangenten.",
           "checkNamesPlace": "Inte sparat: namn kontrolleras en gång, direkt efter att texten känts igen.",
@@ -3444,15 +3436,9 @@
           "release": "när tangenten släpps"
         },
         "keyOnlyThese": "Bara de här tangenterna kan tryckas här. ”{{typeText}}” skriver en bokstav.",
-        "noRecordingThere": "Inget ändrat: Rutan leder till {{circle}}, och där pågår ingen inspelning. Välj först ett annat mål.",
-        "recordingThere": "Inget ändrat: Rutan leder till {{circle}}, och där pågår en inspelning. Välj först ett annat mål.",
         "leadToNew": "Led till ett nytt tillstånd",
-        "addAndLeadToNew": "Lägg till och led till ett nytt tillstånd",
         "textMissing": "Inte sparat ännu: texten saknas.",
         "keyMissing": "Inte sparat ännu: tangenten saknas.",
-        "removeAndLeadToNew": "Ta bort och led till ett nytt tillstånd",
-        "removeWithAndLeadToNew": "Ta bort tillsammans med {{what}} och led till ett nytt tillstånd",
-        "removeAndLeadTo": "Ta bort {{what}} och led till {{circle}}",
         "alwaysAlong": "Hör alltid till: {{what}}",
         "moreSettings": "Fler inställningar för den här tangenten…",
         "othersNeedIt": "Inget ändrat: Utan ”{{action}}” kan de här åtgärderna inte köras: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Tangent",
         "openBox": "Öppna den rutan",
         "taken": "{{keys}} har redan en ruta för det i det här tillståndet. Välj en annan tangent eller ändra den rutan.",
-        "restPress": "Vila börjar först när {{keys}} har släppts. Med ”tryck kort” ingår det att släppa.",
-        "restPressInstead": "Välj ”tryck kort”",
-        "restKeys": "Vila börjar först när även {{keys}} har släppts. Led först utgången till ett nytt tillstånd och lägg till släppet där.",
-        "restKeysInstead": "Led till ett nytt tillstånd",
         "textOnlyHistory": "bara till historiken",
         "earlier": "med tidigare diktat",
         "asThere": "Som vid ”{{exit}}” i {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Namnet är sparat.",
         "rest": "Vila",
         "quoted": "”{{text}}”",
-        "removedWith": "Sparat. Det som inte längre kan hända försvann på samma gång: {{exits}}. ”Ångra” tar tillbaka det.",
-        "refused": {
-          "keyStillDown": "Inte sparat: {{keys}} är redan nedtryckt i det tillståndet och kan inte tryckas ned igen där. Den måste släppas först.",
-          "keyAlreadyHeld": "Inte sparat: hålltiden för {{keys}} har redan gått i det tillståndet. Där kan den bara släppas.",
-          "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps.",
-          "pressUnseen": "Inte ändrat: i tillstånd {{n}} är ”{{press}}” fortfarande sparat. Det syns inte i diagrammet eftersom det hittills aldrig kunde hända. Med den nya tangenten skulle det kunna hända och leda till vila medan en tangent fortfarande är nedtryckt. Öppna tillstånd {{n}} och ta bort det där."
-        }
+        "removedWith": "Sparat. Det som inte längre kan hända försvann på samma gång: {{exits}}. ”Ångra” tar tillbaka det."
       },
       "addHere": {
         "hint": "Peka på ett tillstånd så visas ett ”+”: det lägger till en ruta där."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Radera ruta",
-        "removalEndless": "Efter ”{{remove}}” avslutar ingen tangent inspelningen i {{circle}}.",
         "noAction": "Ingen åtgärd.",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Här pågår redan en inspelning, så att hålla ned tangenten startar ingen.",
           "twoBoxes": "Det här är två rutor: tryck ned och släpp."
         },
-        "recordsThere": "En inspelning pågår i {{circle}}, men inte efter de här åtgärderna. Därför leder tangenten inte dit.",
-        "recordsNoneThere": "Inget spelas in i {{circle}}, men efter de här åtgärderna pågår en inspelning. Därför leder tangenten inte dit.",
-        "goesWithRemoval": "”{{remove}}” tar också bort: {{what}}.",
         "addRelease": "Lägg till släppet",
         "noEndIn": "Det saknas ett slut i {{circle}}.",
         "stillMissing": "Kvar att välja: {{what}}.",
         "notSaved": "Inte sparat än",
         "savedAtOnce": "Sparat. Ändringar gäller direkt.",
-        "changeKeyBoth": "Ändra tangent (tryck ned och släpp)",
         "sameEntry": "Samma post finns på {{n}} ställen i bilden."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "De här profilerna har ett eget arbetsflöde men får också den nya tangenten:"
         },
         "shared": "Andra vägar leder också till {{circle}}, totalt {{what}}. Där får den nya tangenten ett eget släpp.",
-        "handingOn": "Rutor bakom som släpper igenom {{keys}} ({{n}}) släpper sedan igenom den nya tangenten.",
         "pressedAt": "Den här tangenten trycks ned på {{n}} ställen. Ändra den där den trycks ned."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Eget släpp bara efter {{box}}",
         "only": "Bara efter {{box}}",
         "all": "För alla: {{what}}",
-        "ask": "Inget är ändrat ännu: Vad ska ”{{change}}” gälla för?",
-        "noRest": "Efter ”{{all}}”: {{what}} Då börjar ingen diktering efter de här rutorna förrän du väljer ”{{toRest}}” i menyn i systemfältet."
+        "ask": "Inget är ändrat ännu: Vad ska ”{{change}}” gälla för?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

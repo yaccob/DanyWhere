@@ -1,13 +1,7 @@
-import type {
-  EditableExit,
-  StateForeseen,
-  WorkflowEditing,
-  WorkflowForeseen,
-} from "@/bindings";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import { surelyDownAt } from "./possibleHere";
 import { oneTapOf } from "./landing";
 import { actionsInWords, boxEvent } from "./wayWords";
 import { commandAsTyped, type Along } from "./workflowEdits";
@@ -108,18 +102,6 @@ export const stateOption = (
     }),
   };
 };
-
-/** Where `box`, of an exit to the circle of the workflow `circle`, leads in
- * that list: the one state behind it in the picture, by its number there. */
-export const stateBehind = (
-  box: DrawnBox,
-  circle: number,
-  drawn: Drawn,
-  t: T,
-): { value: string; label: string } => ({
-  value: String(circle),
-  label: drawnName(box.to ?? 0, drawn, t, "to"),
-});
 
 /** An exit in words: its box, else its command. */
 export const exitName = (
@@ -258,42 +240,4 @@ export const alongInWords = (
         });
       }),
   };
-};
-
-/** A state the program names, after the word "in" or `after`: by its number
- * once the change is made, or by the one it has. One whose number is its
- * circle's is that state alone, also where the picture draws the circle again
- * for other keys. */
-export const foreseenName = (
-  { circle, number }: StateForeseen,
-  drawn: Drawn,
-  t: T,
-  after: NameAfter = "in",
-): string =>
-  number === null &&
-  !drawn.states.some((state) => state.number === circle) &&
-  drawn.states.some(({ circles }) => circles.includes(circle))
-    ? circleName(circle, drawn, t, after)
-    : drawnName(number ?? circle, drawn, t, after);
-
-/** The states in which no key would end the recording any more, as the program
- * foresees it, after the word "in". Of those a key is down in only where there
- * is no other: they lead on to another one of them. */
-export const withoutEndInWords = (
-  foreseen: WorkflowForeseen | null,
-  editing: WorkflowEditing,
-  drawn: Drawn,
-  t: T,
-): string[] => {
-  const all = foreseen?.without_end ?? [];
-  const quiet = all.filter(
-    ({ circle }) => surelyDownAt(editing, [circle]).length === 0,
-  );
-  return [
-    ...new Set(
-      (quiet.length > 0 ? quiet : all).map((state) =>
-        foreseenName(state, drawn, t),
-      ),
-    ),
-  ];
 };

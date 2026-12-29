@@ -103,24 +103,6 @@ export const noCommandEnds = (
       ),
   );
 
-/** The circle a recording goes on in with no key held, in the place of
- * `circle`: where letting go of its key leads without ending it, else the
- * first of the same phase in which no key is down. */
-export const freeInstead = (
-  editing: Pick<WorkflowEditing, "exits" | "circles" | "keys_at">,
-  circle: number,
-): number | null => {
-  const phase = phaseOfCircle(editing, circle);
-  const free = (other: number) =>
-    other !== circle &&
-    phaseOfCircle(editing, other) === phase &&
-    surelyDownAt(editing, [other]).length === 0;
-  const tapped = editing.exits.find(
-    (exit) => exit.from === circle && exit.on === "release" && free(exit.to),
-  );
-  return tapped?.to ?? editing.circles.find(free) ?? null;
-};
-
 /** The ends a recording in `phase` has in the workflow, one exit for each
  * end the dictation reads alike. */
 export const endsOf = (

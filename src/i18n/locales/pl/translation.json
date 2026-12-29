@@ -3217,20 +3217,12 @@
         "needsHeld": "W {{circle}} nagrywanie zakłada, że {{keys}} jest przytrzymany.",
         "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
         "leadToFree": "Prowadź do {{circle}}",
-        "leadAndGoes": "{{lead}}; przy tym zniknie: {{what}}",
-        "notLedYet": "Jeszcze nic nie zmieniono: potem do części przepływu pracy nie prowadzi już żaden klawisz.",
         "emptyState": "pusty"
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
         "breaks": {
           "keyTwice": "Nie zapisano: ten klawisz robiłby wtedy dwie rzeczy w jednym stanie.",
-          "releaseWithoutPress": "Nie zapisano: klawisz byłby puszczany tam, gdzie nie może być wciśnięty.",
-          "timeWhereNoneRuns": "Nie zapisano: nie jest tam wciśnięty żaden klawisz, więc nie może upływać czas przytrzymania.",
-          "noWayToRest": "Nie zapisano: z jednego stanu żadna droga nie prowadziłaby z powrotem do spoczynku.",
-          "recordingLeftRunning": "Nie zapisano: nagranie trwałoby dalej bez możliwości jego zakończenia.",
-          "stepNeeds": "Nie zapisano: akcja wykonywałaby się tam, gdzie brakuje tego, czego potrzebuje.",
-          "phaseConflict": "Nie zapisano: po dwóch drogach do jednego stanu nie trwałoby potem to samo nagrywanie, na przykład raz jakieś, a raz żadne.",
           "missingKey": "Nie zapisano: wyjście potrzebuje klawisza.",
           "unreadableKey": "Nie zapisano: DanyWhere nie może odczytać tego klawisza.",
           "checkNamesPlace": "Nie zapisano: nazwy sprawdza się raz, zaraz po rozpoznaniu tekstu.",
@@ -3444,15 +3436,9 @@
           "release": "przy puszczeniu klawisza"
         },
         "keyOnlyThese": "Tutaj można naciskać tylko te klawisze. Literę pisze „{{typeText}}”.",
-        "noRecordingThere": "Nic nie zmieniono: pole prowadzi do {{circle}}, a tam nie trwa żadne nagranie. Najpierw wybierz inny cel.",
-        "recordingThere": "Nic nie zmieniono: pole prowadzi do {{circle}}, a tam trwa nagranie. Najpierw wybierz inny cel.",
         "leadToNew": "Prowadź do nowego stanu",
-        "addAndLeadToNew": "Dodaj i prowadź do nowego stanu",
         "textMissing": "Jeszcze nie zapisano: brakuje tekstu.",
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
-        "removeAndLeadToNew": "Usuń i prowadź do nowego stanu",
-        "removeWithAndLeadToNew": "Usuń razem z {{what}} i prowadź do nowego stanu",
-        "removeAndLeadTo": "Usuń {{what}} i prowadź do {{circle}}",
         "alwaysAlong": "Zawsze do tego należy: {{what}}",
         "moreSettings": "Więcej ustawień tego klawisza…",
         "othersNeedIt": "Nic nie zmieniono: bez „{{action}}” te akcje nie mogą się wykonać: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Klawisz",
         "openBox": "Otwórz to pole",
         "taken": "{{keys}} ma już w tym stanie pole do tego. Wybierz inny klawisz albo zmień tamto pole.",
-        "restPress": "Spoczynek zaczyna się dopiero po puszczeniu {{keys}}. „stuknięcie” obejmuje już puszczenie.",
-        "restPressInstead": "Stuknięcie",
-        "restKeys": "Spoczynek zaczyna się dopiero, gdy puścisz też {{keys}}. Poprowadź wyjście najpierw do nowego stanu i tam dodaj puszczenie.",
-        "restKeysInstead": "Prowadź do nowego stanu",
         "textOnlyHistory": "tylko do historii",
         "earlier": "z wcześniejszymi dyktandami",
         "asThere": "Jak przy „{{exit}}” w {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Nazwa zapisana.",
         "rest": "Spoczynek",
         "quoted": "„{{text}}”",
-        "removedWith": "Zapisano. Zniknęło też to, co nie może się już zdarzyć: {{exits}}. „Cofnij” to przywróci.",
-        "refused": {
-          "keyStillDown": "Nie zapisano: {{keys}} jest już w tamtym stanie wciśnięty i nie da się go tam nacisnąć jeszcze raz. Najpierw trzeba go puścić.",
-          "keyAlreadyHeld": "Nie zapisano: czas przytrzymania {{keys}} już w tamtym stanie minął. Tam można go już tylko puścić.",
-          "restWithKeyDown": "Nie zapisano: spoczynek zaczyna się dopiero po puszczeniu {{keys}}. Poprowadź wyjście najpierw do stanu, w którym jest on puszczany.",
-          "pressUnseen": "Nie zmieniono: w stanie {{n}} jest jeszcze zapisane „{{press}}”. Nie ma tego na diagramie, bo dotąd nigdy nie mogło się zdarzyć. Z nowym klawiszem mogłoby się zdarzyć i prowadziłoby do spoczynku, gdy jakiś klawisz jest jeszcze wciśnięty. Otwórz stan {{n}} i usuń to tam."
-        }
+        "removedWith": "Zapisano. Zniknęło też to, co nie może się już zdarzyć: {{exits}}. „Cofnij” to przywróci."
       },
       "addHere": {
         "hint": "Wskaż stan, a pojawi się „+”: dodaje tam pole."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Usuń pole",
-        "removalEndless": "Po „{{remove}}” żaden klawisz nie kończy nagrania w {{circle}}.",
         "noAction": "Brak akcji.",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
           "twoBoxes": "To dwa pola: naciśnięcie i puszczenie."
         },
-        "recordsThere": "W {{circle}} trwa nagranie, ale po tych akcjach nie. Dlatego klawisz tam nie prowadzi.",
-        "recordsNoneThere": "W {{circle}} nic się nie nagrywa, ale po tych akcjach tak. Dlatego klawisz tam nie prowadzi.",
-        "goesWithRemoval": "„{{remove}}” usuwa także: {{what}}.",
         "addRelease": "Dodaj puszczenie",
         "noEndIn": "W {{circle}} brakuje zakończenia.",
         "stillMissing": "Do wybrania pozostaje: {{what}}.",
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
-        "changeKeyBoth": "Zmień klawisz (naciśnięcie i puszczenie)",
         "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Te profile mają własny przepływ pracy, ale także otrzymają nowy klawisz:"
         },
         "shared": "Do {{circle}} prowadzą też inne drogi, razem {{what}}. Nowy klawisz dostaje tam własne puszczenie.",
-        "handingOn": "Pola za nim, które przepuszczają {{keys}} ({{n}}), przepuszczą potem nowy klawisz.",
         "pressedAt": "Ten klawisz jest naciskany w kilku miejscach ({{n}}). Zmień go tam, gdzie jest naciskany."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Własne puszczenie tylko po {{box}}",
         "only": "Tylko po {{box}}",
         "all": "Dla wszystkich: {{what}}",
-        "ask": "Nic jeszcze nie zmieniono: czego ma dotyczyć „{{change}}”?",
-        "noRest": "Po „{{all}}”: {{what}} Po tych polach nie rozpocznie się wtedy żadne dyktowanie, dopóki w menu w zasobniku nie wybierzesz „{{toRest}}”."
+        "ask": "Nic jeszcze nie zmieniono: czego ma dotyczyć „{{change}}”?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

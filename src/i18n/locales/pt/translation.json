@@ -3217,20 +3217,12 @@
         "needsHeld": "A gravação {{circle}} pressupõe que {{keys}} esteja pressionada.",
         "runsOnFree": "Sem tecla pressionada ela continua {{circle}}.",
         "leadToFree": "Levar {{circle}}",
-        "leadAndGoes": "{{lead}}; com isso desaparece: {{what}}",
-        "notLedYet": "Nada foi alterado ainda: depois, nenhuma tecla levará a uma parte do fluxo de trabalho.",
         "emptyState": "vazio"
       },
       "refused": {
         "holdTime": "O tempo de segurar vai de {{min}} a {{max}} ms.",
         "breaks": {
           "keyTwice": "Não salvo: essa tecla faria então duas coisas em um estado.",
-          "releaseWithoutPress": "Não salvo: uma tecla seria solta onde não pode estar pressionada.",
-          "timeWhereNoneRuns": "Não salvo: nenhuma tecla está pressionada ali, então nenhum tempo de segurar pode correr.",
-          "noWayToRest": "Não salvo: de um estado nenhum caminho voltaria ao repouso.",
-          "recordingLeftRunning": "Não salvo: uma gravação ficaria rodando sem forma de terminar.",
-          "stepNeeds": "Não salvo: uma ação rodaria onde falta o que ela precisa.",
-          "phaseConflict": "Não salvo: dois caminhos para o mesmo estado não deixariam a mesma gravação em curso, por exemplo um deixaria uma e o outro nenhuma.",
           "missingKey": "Não salvo: a saída precisa de uma tecla.",
           "unreadableKey": "Não salvo: o DanyWhere não consegue ler essa tecla.",
           "checkNamesPlace": "Não salvo: os nomes são verificados uma vez, logo após o reconhecimento do texto.",
@@ -3444,15 +3436,9 @@
           "release": "ao soltar a tecla"
         },
         "keyOnlyThese": "Só estas teclas podem ser pressionadas aqui. “{{typeText}}” escreve uma letra.",
-        "noRecordingThere": "Nada foi alterado: a caixa leva {{circle}}, e lá não há nenhuma gravação em andamento. Escolha primeiro outro destino.",
-        "recordingThere": "Nada foi alterado: a caixa leva {{circle}}, e lá há uma gravação em andamento. Escolha primeiro outro destino.",
         "leadToNew": "Levar a um novo estado",
-        "addAndLeadToNew": "Adicionar e levar a um novo estado",
         "textMissing": "Ainda não foi salvo: falta o texto.",
         "keyMissing": "Ainda não foi salvo: falta a tecla.",
-        "removeAndLeadToNew": "Remover e levar a um novo estado",
-        "removeWithAndLeadToNew": "Remover junto com {{what}} e levar a um novo estado",
-        "removeAndLeadTo": "Remover {{what}} e levar {{circle}}",
         "alwaysAlong": "Sempre faz parte: {{what}}",
         "moreSettings": "Mais configurações para esta tecla…",
         "othersNeedIt": "Nada foi alterado: sem “{{action}}”, estas ações não podem ser executadas: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Tecla",
         "openBox": "Abrir essa caixa",
         "taken": "{{keys}} já tem uma caixa para isso neste estado. Escolha outra tecla ou altere essa caixa.",
-        "restPress": "O repouso só começa quando {{keys}} é solta. Com “tocar”, soltar já faz parte.",
-        "restPressInstead": "Usar “tocar”",
-        "restKeys": "O repouso só começa quando {{keys}} também é solta. Leve primeiro a saída a um novo estado e adicione ali a ação de soltar.",
-        "restKeysInstead": "Levar a um novo estado",
         "textOnlyHistory": "só para o histórico",
         "earlier": "com ditados anteriores",
         "asThere": "Como em “{{exit}}” {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Nome salvo.",
         "rest": "Repouso",
         "quoted": "“{{text}}”",
-        "removedWith": "Salvo. O que não pode mais acontecer foi junto: {{exits}}. “Desfazer” traz de volta.",
-        "refused": {
-          "keyStillDown": "Não salvo: {{keys}} já está pressionada naquele estado e não pode ser pressionada ali de novo. Primeiro é preciso soltá-la.",
-          "keyAlreadyHeld": "Não salvo: o tempo de segurar de {{keys}} já acabou naquele estado. Ali só é possível soltá-la.",
-          "restWithKeyDown": "Não salvo: o repouso só começa quando {{keys}} é solta. Leve primeiro a saída a um estado em que ela seja solta.",
-          "pressUnseen": "Não alterado: no estado {{n}} ainda está salvo “{{press}}”. Isso não aparece no diagrama porque até agora nunca podia acontecer. Com a nova tecla poderia acontecer e levaria ao repouso enquanto uma tecla ainda está pressionada. Abra o estado {{n}} e remova isso ali."
-        }
+        "removedWith": "Salvo. O que não pode mais acontecer foi junto: {{exits}}. “Desfazer” traz de volta."
       },
       "addHere": {
         "hint": "Aponte para um estado e aparece um “+”: ele adiciona ali uma caixa."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Excluir caixa",
-        "removalEndless": "Depois de “{{remove}}”, nenhuma tecla termina a gravação {{circle}}.",
         "noAction": "Nenhuma ação.",
         "cannot": {
           "alreadyDown": "{{keys}} já está pressionada aqui.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Já há uma gravação em andamento aqui; segurar não inicia nenhuma.",
           "twoBoxes": "São duas caixas: pressionar e soltar."
         },
-        "recordsThere": "Há uma gravação em andamento em {{circle}}, mas não depois destas ações. Por isso a tecla não leva para lá.",
-        "recordsNoneThere": "Nada é gravado em {{circle}}, mas depois destas ações há uma gravação. Por isso a tecla não leva para lá.",
-        "goesWithRemoval": "“{{remove}}” também remove: {{what}}.",
         "addRelease": "Adicionar o momento de soltar",
         "noEndIn": "Falta um fim {{circle}}.",
         "stillMissing": "Ainda falta escolher: {{what}}.",
         "notSaved": "Ainda não salvo",
         "savedAtOnce": "Salvo. As alterações valem na hora.",
-        "changeKeyBoth": "Alterar tecla (pressionar e soltar)",
         "sameEntry": "A mesma entrada está em {{n}} lugares do diagrama."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Estes perfis têm um fluxo de trabalho próprio, mas também recebem a nova tecla:"
         },
         "shared": "Outros caminhos também levam {{circle}}, ao todo {{what}}. Lá a nova tecla recebe o seu próprio “soltar”.",
-        "handingOn": "As caixas seguintes que deixam {{keys}} passar ({{n}}) passam a deixar passar a nova tecla.",
         "pressedAt": "Esta tecla é pressionada em {{n}} lugares. Altere-a onde é pressionada."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Liberação própria só depois de {{box}}",
         "only": "Só depois de {{box}}",
         "all": "Para tudo: {{what}}",
-        "ask": "Nada foi alterado ainda: para que “{{change}}” deve valer?",
-        "noRest": "Depois de “{{all}}”: {{what}} Então nenhum ditado começa depois dessas caixas até você escolher “{{toRest}}” no menu da bandeja."
+        "ask": "Nada foi alterado ainda: para que “{{change}}” deve valer?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },
