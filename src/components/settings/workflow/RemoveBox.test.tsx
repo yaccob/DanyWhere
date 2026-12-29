@@ -172,16 +172,15 @@ describe("a release whose box stays", () => {
       without_end: [{ circle: 1, number: null }],
     });
     await openBox("release");
-    expect(button("Remove Box") === null).toBe(true);
     expect(said("removal-stays")).toBe(
-      "“Remove Actions at the Release” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
+      "“Delete Box” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
     );
     expect(said("removal-leaves-no-end")).toContain(
-      "After “Remove Actions at the Release” no key ends the recording in state 1.",
+      "After “Delete Box” no key ends the recording in state 1.",
     );
     expect(rawTextIn()).toEqual([]);
     expect(callsOf("editWorkflow").length).toBe(edits);
-    await press(button("Remove Actions at the Release")!);
+    await press(button("Delete Box")!);
     await settle();
     expect(callsOf("editWorkflow").slice(edits)).toEqual([
       [DEFAULTS_SCOPE, { op: "remove_exit", exit }],
@@ -218,8 +217,7 @@ describe("a box that goes", () => {
       },
     });
     await openBox("hold");
-    expect(button("Remove Actions at the Release") === null).toBe(true);
-    expect(button("Remove Box") === null).toBe(false);
+    expect(button("Delete Box") === null).toBe(false);
     expect(said("removal-goes-along")).toContain("state 2");
     expect(said("removal-stays")).toBe(null);
   });
@@ -229,7 +227,7 @@ describe("a box that goes", () => {
       cleanup();
       await show(HELD, answer);
       await openBox("hold");
-      expect(button("Remove Box") === null).toBe(false);
+      expect(button("Delete Box") === null).toBe(false);
       for (const id of [
         "removal-stays",
         "removal-goes-along",
@@ -241,22 +239,27 @@ describe("a box that goes", () => {
   });
 });
 
-test("a release that does nothing says why its box stands there, and leads to the form that gives it something to do", async () => {
+test("a release that does nothing says why its box stands there, and leads to the form of the box that is missing", async () => {
   await show(LET_GO, NOTHING);
   await openBox("release");
   expect(field().getByTestId("workflow-box").textContent).toContain(
     "Here the key only goes up, and nothing else happens. The box stays, since every release of a key is drawn.",
   );
-  await press(button("Do Something at the Release…")!);
+  await press(button("Add the Release")!);
   await settle();
   expect(screen.getByTestId("workflow-field").getAttribute("aria-label")).toBe(
-    "Add a key in state 1",
+    "New box in state 1",
   );
   expect(field().getByRole("combobox", { name: "Event" }).textContent).toBe(
     "let go",
   );
-  // What is filled in for one is nothing one began.
   expect(rawTextIn()).toEqual([]);
+  // Its key and its event are all that is filled in.
+  expect(button("Add")!.disabled).toBe(true);
+  expect(said("workflow-still-missing")).toBe("Still to choose: “Leads to”.");
+  expect(callsOf("editWorkflow").length).toBe(edits);
+  await press(field().getByRole("combobox", { name: "Leads to" }));
+  await press(screen.getByRole("option", { name: /^a new state/ }));
   await press(button("Add")!);
   await settle();
   const [, edit] = callsOf("editWorkflow").slice(edits)[0] as [
