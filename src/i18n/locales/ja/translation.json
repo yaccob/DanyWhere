@@ -3150,11 +3150,7 @@
         "key": "キー: {{keys}}",
         "changeKey": "キーを変更",
         "chooseKey": "キーを選択",
-        "chooseOtherKey": "別のキーを選択",
         "pressKeys": "キーを押してください …",
-        "noBackKeyYet": "新しい状態から待機に戻る: キーはまだ選択されていません",
-        "backKey": "新しい状態から待機に戻る: {{keys}}",
-        "backDoes": "戻るときの動作",
         "event": "イベント",
         "events": {
           "press": "押す",
@@ -3172,8 +3168,6 @@
         "restIn": "待機",
         "circleNotDrawn": "ワークフローの{{circle}}（図にはありません）",
         "newCircle": "新しい状態",
-        "newStatePart": "新しい状態",
-        "newStateWhy": "どの状態にも、待機に戻る経路が必要です。ほかの出口は、このあと図の中の新しい状態の丸で追加します。",
         "newStateName": "名前(任意)",
         "whileDownAt": "キーを押している間：{{circle}}",
         "pickTarget": "図で選択",
@@ -3207,7 +3201,6 @@
           "begunGone": "入力中だったキーは追加されませんでした。ここは別のワークフローに置き換わりました。",
           "begunWent": "入力中で未追加のまま失われました：{{what}}。"
         },
-        "newCircleWaits": "新しい状態は、待機に戻る経路と一緒でないと保存されません。先にそのキーを選んでください。",
         "commandsCount": "外部からのコマンド ({{n}})",
         "holdForAll": "すべてに適用",
         "holdForAllMs": "すべてに適用 ({{ms}} ms)",

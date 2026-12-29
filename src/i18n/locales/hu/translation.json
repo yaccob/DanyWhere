@@ -3150,11 +3150,7 @@
         "key": "Billentyű: {{keys}}",
         "changeKey": "Billentyű módosítása",
         "chooseKey": "Billentyű kiválasztása",
-        "chooseOtherKey": "Másik billentyű kiválasztása",
         "pressKeys": "Nyomd le a billentyűket …",
-        "noBackKeyYet": "Az új állapotból vissza a nyugalomba: még nincs billentyű kiválasztva",
-        "backKey": "Az új állapotból vissza a nyugalomba, ezzel: {{keys}}",
-        "backDoes": "Visszafelé ezt teszi",
         "event": "Esemény",
         "events": {
           "press": "lenyomás",
@@ -3172,8 +3168,6 @@
         "restIn": "nyugalomban",
         "circleNotDrawn": "{{circle}} a munkafolyamatban (nincs az ábrán)",
         "newCircle": "egy új állapotba",
-        "newStatePart": "Az új állapot",
-        "newStateWhy": "Minden állapotnak szüksége van egy útra vissza a nyugalomba. További kimeneteket ezután az ábrán, az új állapot körénél adsz hozzá.",
         "newStateName": "Név (nem kötelező)",
         "whileDownAt": "amíg a billentyű le van nyomva: {{circle}}",
         "pickTarget": "Választás az ábrán",
@@ -3207,7 +3201,6 @@
           "begunGone": "A megkezdett billentyű nem lett hozzáadva: most egy másik munkafolyamat van itt.",
           "begunWent": "Megkezdve, nem lett hozzáadva, és most elveszett: {{what}}."
         },
-        "newCircleWaits": "Az új állapot csak a nyugalomba visszavezető útjával együtt mentődik: előbb válaszd ki hozzá a billentyűt.",
         "commandsCount": "Kívülről érkező parancsok ({{n}})",
         "holdForAll": "mindegyikhez",
         "holdForAllMs": "mindegyikhez ({{ms}} ms)",

@@ -3150,11 +3150,7 @@
         "key": "Klávesa: {{keys}}",
         "changeKey": "Změnit klávesu",
         "chooseKey": "Vybrat klávesu",
-        "chooseOtherKey": "Vybrat jinou klávesu",
         "pressKeys": "Stiskni klávesy …",
-        "noBackKeyYet": "Z nového stavu zpět do klidu: klávesa zatím nevybrána",
-        "backKey": "Z nového stavu zpět do klidu: klávesou {{keys}}",
-        "backDoes": "Na cestě zpět provede",
         "event": "Událost",
         "events": {
           "press": "stisknutí",
@@ -3172,8 +3168,6 @@
         "restIn": "v klidu",
         "circleNotDrawn": "{{circle}} pracovního postupu (není v diagramu)",
         "newCircle": "nového stavu",
-        "newStatePart": "Nový stav",
-        "newStateWhy": "Každý stav potřebuje cestu zpět do klidu. Další výstupy přidáš potom v diagramu, u kruhu nového stavu.",
         "newStateName": "Název (nepovinný)",
         "whileDownAt": "dokud je klávesa stisknutá: {{circle}}",
         "pickTarget": "Vybrat v diagramu",
@@ -3207,7 +3201,6 @@
           "begunGone": "Rozpracovaná klávesa nebyla přidána: teď je tu jiný pracovní postup.",
           "begunWent": "Rozpracováno, nepřidáno a teď pryč: {{what}}."
         },
-        "newCircleWaits": "Nový stav se uloží jen spolu s cestou zpět do klidu: nejdřív pro ni zvol klávesu.",
         "commandsCount": "Příkazy zvenčí ({{n}})",
         "holdForAll": "pro všechny",
         "holdForAllMs": "pro všechny ({{ms}} ms)",

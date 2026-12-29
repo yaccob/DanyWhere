@@ -3150,11 +3150,7 @@
         "key": "Toets: {{keys}}",
         "changeKey": "Toets wijzigen",
         "chooseKey": "Toets kiezen",
-        "chooseOtherKey": "Andere toets kiezen",
         "pressKeys": "Druk op de toetsen …",
-        "noBackKeyYet": "Van de nieuwe toestand terug naar rust: nog geen toets gekozen",
-        "backKey": "Van de nieuwe toestand terug naar rust: met {{keys}}",
-        "backDoes": "Op de terugweg doet het",
         "event": "Gebeurtenis",
         "events": {
           "press": "indrukken",
@@ -3172,8 +3168,6 @@
         "restIn": "rust",
         "circleNotDrawn": "{{circle}} van de workflow (niet in het diagram)",
         "newCircle": "een nieuwe toestand",
-        "newStatePart": "De nieuwe toestand",
-        "newStateWhy": "Elke toestand heeft een weg terug naar rust nodig. Andere uitgangen voeg je daarna toe in het diagram, bij de cirkel van de nieuwe toestand.",
         "newStateName": "Naam (optioneel)",
         "whileDownAt": "zolang de toets ingedrukt is: {{circle}}",
         "pickTarget": "Kiezen in het diagram",
@@ -3207,7 +3201,6 @@
           "begunGone": "De begonnen toets is niet toegevoegd: hier staat nu een andere workflow.",
           "begunWent": "Begonnen, niet toegevoegd en nu weg: {{what}}."
         },
-        "newCircleWaits": "De nieuwe toestand wordt alleen samen met zijn weg terug naar rust opgeslagen: kies eerst de toets daarvoor.",
         "commandsCount": "Opdrachten van buiten ({{n}})",
         "holdForAll": "voor alle",
         "holdForAllMs": "voor alle ({{ms}} ms)",

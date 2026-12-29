@@ -3150,11 +3150,7 @@
         "key": "Taste: {{keys}}",
         "changeKey": "Taste ändern",
         "chooseKey": "Taste wählen",
-        "chooseOtherKey": "Andere Taste wählen",
         "pressKeys": "Drück die Tasten …",
-        "noBackKeyYet": "Vom neuen Zustand zurück in die Ruhe: noch keine Taste gewählt",
-        "backKey": "Vom neuen Zustand zurück in die Ruhe: mit {{keys}}",
-        "backDoes": "Auf dem Rückweg geschieht",
         "event": "Ereignis",
         "events": {
           "press": "drücken",
@@ -3172,8 +3168,6 @@
         "restIn": "der Ruhe",
         "circleNotDrawn": "{{circle}} des Workflows (nicht im Diagramm)",
         "newCircle": "einem neuen Zustand",
-        "newStatePart": "Der neue Zustand",
-        "newStateWhy": "Jeder Zustand braucht einen Weg zurück in die Ruhe. Weitere Ausgänge fügst du danach im Diagramm hinzu, am Kreis des neuen Zustands.",
         "newStateName": "Name (freiwillig)",
         "whileDownAt": "solange die Taste unten ist: {{circle}}",
         "pickTarget": "Im Diagramm wählen",
@@ -3207,7 +3201,6 @@
           "begunGone": "Die begonnene Taste wurde nicht hinzugefügt: Hier steht jetzt ein anderer Workflow.",
           "begunWent": "Begonnen, nicht hinzugefügt und jetzt weg: {{what}}."
         },
-        "newCircleWaits": "Der neue Zustand wird erst mit seinem Weg zurück in die Ruhe gespeichert: Wähle zuerst die Taste dafür.",
         "commandsCount": "Befehle von außen ({{n}})",
         "holdForAll": "für alle",
         "holdForAllMs": "für alle ({{ms}} ms)",

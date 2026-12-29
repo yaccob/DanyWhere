@@ -3150,11 +3150,7 @@
         "key": "Phím: {{keys}}",
         "changeKey": "Đổi phím",
         "chooseKey": "Chọn phím",
-        "chooseOtherKey": "Chọn phím khác",
         "pressKeys": "Nhấn các phím …",
-        "noBackKeyYet": "Từ trạng thái mới quay về nghỉ: chưa chọn phím",
-        "backKey": "Từ trạng thái mới quay về nghỉ: bằng {{keys}}",
-        "backDoes": "Trên đường quay về, nó làm",
         "event": "Sự kiện",
         "events": {
           "press": "nhấn",
@@ -3172,8 +3168,6 @@
         "restIn": "nghỉ",
         "circleNotDrawn": "{{circle}} của quy trình (không có trong sơ đồ)",
         "newCircle": "một trạng thái mới",
-        "newStatePart": "Trạng thái mới",
-        "newStateWhy": "Mỗi trạng thái cần một đường quay về nghỉ. Sau đó bạn thêm các lối ra khác trong sơ đồ, tại vòng tròn của trạng thái mới.",
         "newStateName": "Tên (không bắt buộc)",
         "whileDownAt": "khi phím đang được nhấn: {{circle}}",
         "pickTarget": "Chọn trong sơ đồ",
@@ -3207,7 +3201,6 @@
           "begunGone": "Phím bạn đang làm dở chưa được thêm: giờ ở đây là một quy trình khác.",
           "begunWent": "Đã bắt đầu, chưa thêm và nay đã mất: {{what}}."
         },
-        "newCircleWaits": "Trạng thái mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím cho đường đó trước.",
         "commandsCount": "Lệnh từ bên ngoài ({{n}})",
         "holdForAll": "cho tất cả",
         "holdForAllMs": "cho tất cả ({{ms}} ms)",

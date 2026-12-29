@@ -3150,11 +3150,7 @@
         "key": "Tangent: {{keys}}",
         "changeKey": "Ändra tangent",
         "chooseKey": "Välj tangent",
-        "chooseOtherKey": "Välj en annan tangent",
         "pressKeys": "Tryck på tangenterna …",
-        "noBackKeyYet": "Från det nya tillståndet tillbaka till vila: ingen tangent vald ännu",
-        "backKey": "Från det nya tillståndet tillbaka till vila: med {{keys}}",
-        "backDoes": "På vägen tillbaka gör den",
         "event": "Händelse",
         "events": {
           "press": "tryck",
@@ -3172,8 +3168,6 @@
         "restIn": "vila",
         "circleNotDrawn": "{{circle}} i arbetsflödet (inte i bilden)",
         "newCircle": "ett nytt tillstånd",
-        "newStatePart": "Det nya tillståndet",
-        "newStateWhy": "Varje tillstånd behöver en väg tillbaka till vila. Fler utgångar lägger du sedan till i diagrammet, vid det nya tillståndets cirkel.",
         "newStateName": "Namn (valfritt)",
         "whileDownAt": "så länge tangenten är nedtryckt: {{circle}}",
         "pickTarget": "Välj i bilden",
@@ -3207,7 +3201,6 @@
           "begunGone": "Tangenten du hade börjat på lades inte till: här finns nu ett annat arbetsflöde.",
           "begunWent": "Påbörjat, inte tillagt och nu borta: {{what}}."
         },
-        "newCircleWaits": "Det nya tillståndet sparas bara tillsammans med sin väg tillbaka till vila: välj först tangenten för den.",
         "commandsCount": "Kommandon utifrån ({{n}})",
         "holdForAll": "för alla",
         "holdForAllMs": "för alla ({{ms}} ms)",

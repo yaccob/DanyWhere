@@ -3150,11 +3150,7 @@
         "key": "Tasto: {{keys}}",
         "changeKey": "Cambia tasto",
         "chooseKey": "Scegli tasto",
-        "chooseOtherKey": "Scegli un altro tasto",
         "pressKeys": "Premi i tasti …",
-        "noBackKeyYet": "Dal nuovo stato di nuovo a riposo: nessun tasto scelto finora",
-        "backKey": "Dal nuovo stato di nuovo a riposo: con {{keys}}",
-        "backDoes": "Sulla via del ritorno fa",
         "event": "Evento",
         "events": {
           "press": "pressione",
@@ -3172,8 +3168,6 @@
         "restIn": "a riposo",
         "circleNotDrawn": "{{circle}} del flusso di lavoro (non nel diagramma)",
         "newCircle": "a un nuovo stato",
-        "newStatePart": "Il nuovo stato",
-        "newStateWhy": "Ogni stato ha bisogno di un percorso che riporti a riposo. Le altre uscite le aggiungi dopo nel diagramma, al cerchio del nuovo stato.",
         "newStateName": "Nome (facoltativo)",
         "whileDownAt": "finché il tasto è premuto: {{circle}}",
         "pickTarget": "Scegli nel diagramma",
@@ -3207,7 +3201,6 @@
           "begunGone": "Il tasto che avevi iniziato non è stato aggiunto: ora qui c'è un altro flusso di lavoro.",
           "begunWent": "Iniziato, non aggiunto e ora perso: {{what}}."
         },
-        "newCircleWaits": "Il nuovo stato viene salvato solo insieme al suo ritorno a riposo: scegli prima il tasto per farlo.",
         "commandsCount": "Comandi dall'esterno ({{n}})",
         "holdForAll": "per tutti",
         "holdForAllMs": "per tutti ({{ms}} ms)",

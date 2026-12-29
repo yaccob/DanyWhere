@@ -3150,11 +3150,7 @@
         "key": "按键：{{keys}}",
         "changeKey": "更改按键",
         "chooseKey": "选择按键",
-        "chooseOtherKey": "选择其他按键",
         "pressKeys": "请按下按键 …",
-        "noBackKeyYet": "从新状态回到空闲：尚未选择按键",
-        "backKey": "从新状态回到空闲：用 {{keys}}",
-        "backDoes": "返回途中会执行",
         "event": "事件",
         "events": {
           "press": "按下",
@@ -3172,8 +3168,6 @@
         "restIn": "空闲",
         "circleNotDrawn": "工作流的{{circle}}（不在图表中）",
         "newCircle": "一个新状态",
-        "newStatePart": "新状态",
-        "newStateWhy": "每个状态都需要一条回到空闲的路径。之后可在图表中新状态的圆上添加其他出口。",
         "newStateName": "名称(可选)",
         "whileDownAt": "按住按键期间：{{circle}}",
         "pickTarget": "在图表中选择",
@@ -3207,7 +3201,6 @@
           "begunGone": "刚才开始填写的按键没有添加：这里现在是另一个工作流。",
           "begunWent": "已开始但未添加，现已丢失：{{what}}。"
         },
-        "newCircleWaits": "新状态只有连同它回到空闲的路径一起才会保存：请先为此选择按键。",
         "commandsCount": "来自外部的命令（{{n}}）",
         "holdForAll": "用于全部",
         "holdForAllMs": "用于全部（{{ms}} 毫秒）",

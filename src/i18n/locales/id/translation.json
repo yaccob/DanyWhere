@@ -3150,11 +3150,7 @@
         "key": "Tombol: {{keys}}",
         "changeKey": "Ubah Tombol",
         "chooseKey": "Pilih Tombol",
-        "chooseOtherKey": "Pilih Tombol Lain",
         "pressKeys": "Tekan tombolnya …",
-        "noBackKeyYet": "Dari keadaan baru kembali ke diam: belum ada tombol yang dipilih",
-        "backKey": "Dari keadaan baru kembali ke diam: dengan {{keys}}",
-        "backDoes": "Dalam perjalanan kembali ia melakukan",
         "event": "Peristiwa",
         "events": {
           "press": "tekan",
@@ -3172,8 +3168,6 @@
         "restIn": "diam",
         "circleNotDrawn": "{{circle}} dari alur kerja (tidak ada di gambar)",
         "newCircle": "keadaan baru",
-        "newStatePart": "Keadaan baru",
-        "newStateWhy": "Setiap keadaan memerlukan jalan kembali ke diam. Jalur keluar lain kamu tambahkan setelah itu di diagram, pada lingkaran keadaan baru.",
         "newStateName": "Nama (opsional)",
         "whileDownAt": "selama tombol ditekan: {{circle}}",
         "pickTarget": "Pilih di Gambar",
@@ -3207,7 +3201,6 @@
           "begunGone": "Tombol yang sudah dimulai tidak ditambahkan: sekarang ada alur kerja lain di sini.",
           "begunWent": "Sudah dimulai, belum ditambahkan, dan kini hilang: {{what}}."
         },
-        "newCircleWaits": "Keadaan baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol untuk itu.",
         "commandsCount": "Perintah dari luar ({{n}})",
         "holdForAll": "untuk semua",
         "holdForAllMs": "untuk semua ({{ms}} ms)",

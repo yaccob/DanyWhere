@@ -3150,11 +3150,7 @@
         "key": "Tast: {{keys}}",
         "changeKey": "Ændr tast",
         "chooseKey": "Vælg tast",
-        "chooseOtherKey": "Vælg en anden tast",
         "pressKeys": "Tryk på tasterne …",
-        "noBackKeyYet": "Fra den nye tilstand tilbage til hvile: endnu ingen tast valgt",
-        "backKey": "Fra den nye tilstand tilbage til hvile: med {{keys}}",
-        "backDoes": "På vej tilbage gør den",
         "event": "Hændelse",
         "events": {
           "press": "tryk",
@@ -3172,8 +3168,6 @@
         "restIn": "hvile",
         "circleNotDrawn": "{{circle}} i arbejdsgangen (ikke i diagrammet)",
         "newCircle": "en ny tilstand",
-        "newStatePart": "Den nye tilstand",
-        "newStateWhy": "Hver tilstand har brug for en vej tilbage til hvile. Flere udgange tilføjer du bagefter i diagrammet, ved den nye tilstands cirkel.",
         "newStateName": "Navn (valgfrit)",
         "whileDownAt": "så længe tasten er nede: {{circle}}",
         "pickTarget": "Vælg i diagrammet",
@@ -3207,7 +3201,6 @@
           "begunGone": "Den tast, du var begyndt på, blev ikke tilføjet: Her er nu en anden arbejdsgang.",
           "begunWent": "Begyndt, ikke tilføjet og nu væk: {{what}}."
         },
-        "newCircleWaits": "Den nye tilstand gemmes kun sammen med sin vej tilbage til hvile: Vælg først tasten til det.",
         "commandsCount": "Kommandoer udefra ({{n}})",
         "holdForAll": "for alle",
         "holdForAllMs": "for alle ({{ms}} ms)",

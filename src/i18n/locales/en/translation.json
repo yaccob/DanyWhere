@@ -3150,11 +3150,7 @@
         "key": "Key: {{keys}}",
         "changeKey": "Change Key",
         "chooseKey": "Choose Key",
-        "chooseOtherKey": "Choose Another Key",
         "pressKeys": "Press the keys …",
-        "noBackKeyYet": "From the new state back to rest: no key chosen yet",
-        "backKey": "From the new state back to rest: with {{keys}}",
-        "backDoes": "On the way back it does",
         "event": "Event",
         "events": {
           "press": "press",
@@ -3172,8 +3168,6 @@
         "restIn": "rest",
         "circleNotDrawn": "{{circle}} of the workflow (not in the picture)",
         "newCircle": "a new state",
-        "newStatePart": "The new state",
-        "newStateWhy": "Every state needs a way back to rest. You add further exits afterwards in the diagram, at the circle of the new state.",
         "newStateName": "Name (optional)",
         "whileDownAt": "while the key is down: {{circle}}",
         "pickTarget": "Choose in the Picture",
@@ -3207,7 +3201,6 @@
           "begunGone": "The key you had begun wasn't added: another workflow is here now.",
           "begunWent": "Begun, not added and now gone: {{what}}."
         },
-        "newCircleWaits": "The new state is saved only together with its way back to rest: choose the key for it first.",
         "commandsCount": "Commands from outside ({{n}})",
         "holdForAll": "for all",
         "holdForAllMs": "for all ({{ms}} ms)",
