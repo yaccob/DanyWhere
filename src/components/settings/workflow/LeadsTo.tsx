@@ -28,7 +28,6 @@ export const LeadsTo: React.FC<{
         ariaLabel={ariaLabel}
         compact
         options={options}
-        placeholder={t("settings.workflow.form.choose")}
         pinned={firstTargets(options)}
         menuClassName={menuFor(options)}
         selectedValue={selected}

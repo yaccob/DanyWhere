@@ -3220,7 +3220,8 @@
         "runsOnFree": "在{{circle}}中，不必按住按鍵，錄音也會繼續。",
         "leadToFree": "通往{{circle}}",
         "leadAndGoes": "{{lead}}；同時消失：{{what}}",
-        "notLedYet": "尚未變更：之後將沒有按鍵通向工作流程的一部分。"
+        "notLedYet": "尚未變更：之後將沒有按鍵通向工作流程的一部分。",
+        "emptyState": "空"
       },
       "refused": {
         "holdTime": "按住時間可設為 {{min}} 到 {{max}} 毫秒。",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "移除並通向新狀態",
         "removeWithAndLeadToNew": "連同{{what}}一起移除並通向新狀態",
         "removeAndLeadTo": "移除{{what}}並通向{{circle}}",
-        "alwaysAlong": "一律包括：{{what}}"
+        "alwaysAlong": "一律包括：{{what}}",
+        "othersNeedIt": "未變更：沒有「{{action}}」，這些動作無法執行：{{what}}。",
+        "removeAll": "移除全部 {{n}} 個"
       },
       "templates": {
         "heading": "從範本開始",
@@ -3648,7 +3651,6 @@
         "addRelease": "新增放開時的方框",
         "noEndIn": "{{circle}} 中缺少結束。",
         "stillMissing": "還需選擇:{{what}}。",
-        "choose": "選擇…",
         "notSaved": "尚未儲存",
         "savedAtOnce": "已儲存。變更立即生效。",
         "changeKeyBoth": "變更按鍵(按下和放開)",
@@ -3723,7 +3725,8 @@
     "copy": "複製",
     "clear": "清除",
     "noOptionsFound": "未找到選項",
-    "moreInformation": "更多資訊"
+    "moreInformation": "更多資訊",
+    "choose": "選擇…"
   },
   "errors": {
     "loadDirectory": "載入目錄時發生錯誤: {{error}}",

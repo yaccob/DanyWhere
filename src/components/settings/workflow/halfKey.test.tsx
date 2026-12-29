@@ -532,6 +532,7 @@ test("in every language that end is a sentence after the list, a whole branch is
           name: `S${n}`,
           boxes: 0,
           keys: [],
+          empty: false,
         })),
         exits: [],
       }),

@@ -15,7 +15,7 @@ import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { actionNames } from "./ActionRows";
 import { effect, phaseThrough } from "./boxActions";
-import { phaseOfCircle } from "./circleFacts";
+import { nameOfCircle, phaseOfCircle } from "./circleFacts";
 import { circleName, withoutEndInWords } from "./circleNames";
 import { NotDone } from "./NotChanged";
 import { doingNow, leadingTo, NEW } from "./stateExit";
@@ -43,13 +43,21 @@ const isUnfit = (
   phaseThrough(stepsOf(exit), phaseOfCircle(editing, exit.from)) !==
     phaseOfCircle(editing, Number(to));
 
-/** Whether something else would go with a change of a box. */
+/** Whether something else would go with a change of a box, so that it is asked
+ * first. A state without a box is no loss, unless somebody gave it a name: one is
+ * there as soon as a box leads to a new state. */
 export const takesAway = (
+  editing: WorkflowEditing,
   foreseen: Awaited<ReturnType<typeof foresee>>,
 ): boolean => {
-  const { by_command: unseen, ...seen } = goesWith(foreseen);
-  return [seen, unseen].some(
-    ({ circles, exits }) => circles.length + exits.length > 0,
+  const { by_command: unseen, circles, exits } = goesWith(foreseen);
+  return (
+    exits.length + unseen.circles.length + unseen.exits.length > 0 ||
+    circles.some(
+      (circle) =>
+        nameOfCircle(editing, circle) !== null ||
+        editing.exits.some(({ from }) => from === circle),
+    )
   );
 };
 
@@ -63,7 +71,7 @@ export const asksFirst = (
 ): boolean => {
   return typeof foreseen === "string"
     ? isUnfit(editing, exits, to)
-    : takesAway(foreseen);
+    : takesAway(editing, foreseen);
 };
 
 /** Why a box can't lead to `circle`, in which something else runs than after
