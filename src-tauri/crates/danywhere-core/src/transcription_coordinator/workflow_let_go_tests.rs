@@ -1,6 +1,6 @@
 //! A key let go of ends a recording where its box is drawn, and never
-//! before: not by a repeat of a key still down, not by the order two keys
-//! that go up at once are heard in. Workflows made at random are played
+//! before: not by a repeat of a key still down. Of two keys that go up at once
+//! the one that ends waits longer. Workflows made at random are played
 //! against [`Picture`], a reading of the boxes of its own; with
 //! `DANYWHERE_LET_GO_MORE` set, many more of them.
 
@@ -110,15 +110,23 @@ fn the_key_that_locks_let_go_of_first_keeps_the_recording() {
     });
 }
 
+/// A release that ends a recording waits 50 ms, every other one 15 ms, and
+/// each counts in the state there is then (`bounce` in `workflow-rules.json`):
+/// the key that locks, let go of within 35 ms after the one that ends, counts
+/// before it, and the recording runs on, locked, until its end key.
 #[test]
-fn the_key_that_ends_let_go_of_first_ends_the_recording() {
+fn the_key_that_ends_let_go_of_first_ends_the_recording_unless_the_other_locks_it_at_once() {
     everywhere(|platform, library, name| {
-        for apart in [0, 1, 20, 49] {
+        for apart in [0, 1, 20, 34, 36, 49] {
             let mut desk = two_at_once(platform, library);
             desk.up(SWITCH);
             desk.until(desk.now + apart);
             desk.up(A);
             desk.settled();
+            assert_eq!(desk.records(), apart < 35, "{name}, {apart} ms");
+            if desk.records() {
+                desk.tap(A);
+            }
             assert!(!desk.records(), "{name}, {apart} ms: it ended");
             assert_eq!(desk.circle(), REST, "{name}, {apart} ms");
             // Nothing is left of either key.
@@ -350,7 +358,9 @@ fn workflows_at_random_end_where_they_are_drawn_and_nowhere_else() {
                             }
                             line.push(format!("{keys} up at {}", desk.now));
                             desk.up(keys);
-                            desk.until(desk.now + random(20) as u64);
+                            // Sooner than one that ends has waited, the next
+                            // one may count first (the test of two at once).
+                            desk.until(desk.now + 50 + random(20) as u64);
                         }
                         counts[3] += usize::from(both.len() > 1);
                         counts[4] += usize::from(ends);
