@@ -146,6 +146,39 @@ fn a_state_without_an_end_before_is_not_said_again() {
     }
 }
 
+/// Another key for a box, asked about before one is chosen: how many boxes hand
+/// on the new key then, and of a release several presses lead to how many those
+/// are, since the key is changed there.
+#[test]
+fn another_key_says_beforehand_what_goes_along_and_where_else_it_is_changed() {
+    crate::workflow::complete::testing::switched_on(|| {
+        let platform = KeyPlatform::Macos;
+        let page = Page::new(platform, KeyboardImplementation::HandyKeys);
+        let (mut handing_on, mut pressed_at) = (0, 0);
+        let exits = page.reads().exits.into_iter();
+        for exit in
+            exits.filter(|exit| exit.on != "command" && exit.keys.as_deref() != Some("other"))
+        {
+            let asks = |keys: &str| json!({ "op": "change_key", "exits": [exit.id], "keys": keys });
+            let said = foresees(&page, platform, &asks("")).unwrap();
+            let chosen = foresees(&page, platform, &asks("ctrl+f9"));
+            handing_on += usize::from(said.handing_on > 0);
+            if said.pressed_at == 0 {
+                assert_eq!(chosen.unwrap().handing_on, said.handing_on, "{}", exit.id);
+                continue;
+            }
+            pressed_at += 1;
+            assert_ne!(exit.on, "press");
+            let refused = format!("several-presses:{}", said.pressed_at);
+            assert_eq!(chosen.unwrap_err(), refused);
+        }
+        assert!(
+            handing_on > 0 && pressed_at > 0,
+            "{handing_on}, {pressed_at}"
+        );
+    });
+}
+
 #[test]
 fn a_change_that_is_refused_says_why_and_nothing_is_changed() {
     let platform = KeyPlatform::Macos;

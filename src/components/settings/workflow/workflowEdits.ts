@@ -130,6 +130,8 @@ export const refusalSentence = (
         ? t("settings.workflow.onlyThisKey.there", { box })
         : r("breaks.keyTwice");
     }
+    case "several-presses":
+      return t("settings.workflow.onlyThisKey.pressedAt", { n: rest });
     case "end-not-on-linux":
       // The core says it on Linux alone, so the key is written as there.
       return r("endNotOnLinux", {

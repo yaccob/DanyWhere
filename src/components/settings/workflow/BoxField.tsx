@@ -30,7 +30,7 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { RemoveBox } from "./RemoveBox";
-import { SharedStateNote } from "./SharedStateNote";
+import { SharedStateNote, useOtherKey } from "./SharedStateNote";
 import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { foresee } from "./useForeseen";
@@ -131,6 +131,7 @@ export const BoxField: React.FC<
   }, [editing, box.k]);
   // The circle it couldn't lead to, to name one that will do.
   const [turnedDown, setTurnedDown] = useState<number | null>(null);
+  const otherKey = useOtherKey(scope, editing, exits);
   const lead = async (to: string) => {
     const edit = leadingTo({ to, name: "" }, { exits });
     if (!edit) return;
@@ -224,7 +225,7 @@ export const BoxField: React.FC<
       testId="workflow-box"
       keys={exit.keys ?? ""}
       captureId={
-        exit.keys
+        exit.keys && !otherKey?.pressed_at
           ? (now) =>
               `${atRest ? "workflow" : "workflow_state"}:${exit.id}:${now}`
           : undefined
@@ -239,7 +240,7 @@ export const BoxField: React.FC<
       onCapturing={onCapturing}
       keyNote={
         exit.keys && (
-          <SharedStateNote {...{ scope, editing, drawn }} exits={ids} />
+          <SharedStateNote keys={exit.keys} {...{ drawn, os, otherKey }} />
         )
       }
       notes={
