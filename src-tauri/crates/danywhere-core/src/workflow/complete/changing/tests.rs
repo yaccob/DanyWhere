@@ -4,6 +4,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+mod already_up;
+
 use super::names_exits;
 use crate::append_text::KeyPlatform::{self, Linux, Macos, Windows};
 use crate::settings::KeyboardImplementation;
