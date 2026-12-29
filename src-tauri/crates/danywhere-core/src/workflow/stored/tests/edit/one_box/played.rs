@@ -13,7 +13,7 @@ use crate::key_combo::Hotkey;
 use crate::workflow::complete::changing::waits;
 use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, Place};
 use crate::workflow::keys_at::StatePhase;
-use crate::workflow::{Action, On, Workflow};
+use crate::workflow::{Action, Exit, On, Workflow};
 
 /// The time every event happens at: a hold time that runs begins anew then.
 const NOW: u64 = 10_000;
@@ -200,6 +200,8 @@ struct Dictated {
     way: String,
     /// The boxes taken.
     taken: BTreeSet<String>,
+    /// Where it stands at its end: the state, the keys down, and what leads on.
+    stands: String,
     /// It ended at rest, no key down.
     ended: bool,
     /// The second one began after it.
@@ -270,8 +272,19 @@ fn dictations(workflow: &Workflow, named: &Workflow) -> Vec<Dictated> {
             } else {
                 None
             };
+            let on = |exit: &Exit| {
+                let keys = exit.keys.as_deref().unwrap_or_default();
+                format!("{} {} {keys} to {}", exit.id, exit.on.name(), exit.to)
+            };
+            let down: Vec<&String> = stands.down.iter().map(|down| &down.keys).collect();
+            let stands = format!(
+                "at {}, down {down:?}, out {:?}, a second one {again}",
+                stands.state,
+                out().map(on).collect::<Vec<_>>(),
+            );
             found.push(Dictated {
                 way: format!("{way:?}"),
+                stands,
                 taken,
                 ended,
                 again,
@@ -302,8 +315,10 @@ pub(super) fn dictations_alike(
             Some(without) => all.changed.entry(without).or_default().push(is.way),
             None => {
                 let its = if its { ", by the changed box" } else { "" };
-                let way = is.way;
-                return Err(format!("no way to rest or no second start{its}: {way}"));
+                let Dictated { way, stands, .. } = is;
+                return Err(format!(
+                    "no way to rest or no second start{its}: {way}, {stands}"
+                ));
             }
         }
     }
