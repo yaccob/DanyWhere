@@ -35,6 +35,7 @@ const picture = (
   width: 0,
   height: 0,
   circles: circles.map((_, i) => i),
+  missing: [],
   problems: [],
   heads: { line: "", dead: "" },
   lines: [],

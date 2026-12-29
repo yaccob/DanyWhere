@@ -343,6 +343,12 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
         main_keys: down.map(({ keys }) => mainName(keys)),
       })),
       transitions,
+      missing_ends: drawn.flatMap(({ circle, down }, from) =>
+        phaseOfCircle(editing, circle) === "idle" ||
+        exits.some((exit) => exit.from === circle && exit.on !== "command")
+          ? []
+          : down.map(({ keys }) => ({ from, keys, main_key: mainName(keys) })),
+      ),
     },
     exit_pieces: [],
     hints: [],
@@ -1050,6 +1056,7 @@ export const foreseenBy = (
     data: {
       told: toldOf(workflow, next, edit),
       stays: [],
+      stays_to: [],
       without_end: withoutEndIn(next.exits)
         .filter((circle) => !had.includes(circle))
         .map((circle) => ({ circle, number: null })),

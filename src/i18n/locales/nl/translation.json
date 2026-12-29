@@ -2994,7 +2994,8 @@
         "hold": "{{key}} ingedrukt houden",
         "tap": "{{key}} aantikken",
         "otherKey": "een andere toets indrukken",
-        "busy": "Diagram tekenen …"
+        "busy": "Diagram tekenen …",
+        "missingEnd": "Einde ontbreekt"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Nog niet opgeslagen: de toets ontbreekt.",
         "removeAndLeadToNew": "Verwijderen en naar een nieuwe toestand leiden",
         "removeWithAndLeadToNew": "Samen met {{what}} verwijderen en naar een nieuwe toestand leiden",
-        "removeAndLeadTo": "{{what}} verwijderen en naar {{circle}} leiden"
+        "removeAndLeadTo": "{{what}} verwijderen en naar {{circle}} leiden",
+        "alwaysAlong": "Hoort er altijd bij: {{what}}"
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Vak verwijderen",
         "removalEndless": "Na ‘{{remove}}’ beëindigt geen toets de opname in {{circle}}.",
-        "boxStays": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer.",
-        "boxStaysRunning": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer en de opname loopt door.",
         "noAction": "Geen actie.",
         "cannot": {
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Nog niet opgeslagen",
         "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
         "changeKeyBoth": "Toets wijzigen (indrukken en loslaten)",
-        "sameEntry": "Hetzelfde item staat op {{n}} plaatsen in het diagram."
+        "sameEntry": "Hetzelfde item staat op {{n}} plaatsen in het diagram.",
+        "boxLeft": "Na ‘{{remove}}’ blijft er in het diagram een leeg loslaten van de toets staan, dat niets doet."
       },
       "undo": {
         "none": "Er is niets om ongedaan te maken.",

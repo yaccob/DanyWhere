@@ -2994,7 +2994,8 @@
         "hold": "{{key}} festhalten",
         "tap": "{{key}} antippen",
         "otherKey": "andere Taste drücken",
-        "busy": "Das Diagramm wird gezeichnet …"
+        "busy": "Das Diagramm wird gezeichnet …",
+        "missingEnd": "Ende fehlt"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
         "removeAndLeadToNew": "Entfernen und zu einem neuen Zustand führen",
         "removeWithAndLeadToNew": "Mit {{what}} entfernen und zu einem neuen Zustand führen",
-        "removeAndLeadTo": "{{what}} entfernen und zu {{circle}} führen"
+        "removeAndLeadTo": "{{what}} entfernen und zu {{circle}} führen",
+        "alwaysAlong": "Dazu gehört immer: {{what}}"
       },
       "templates": {
         "heading": "Mit einer Vorlage beginnen",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Kasten löschen",
         "removalEndless": "Nach „{{remove}}“ beendet keine Taste mehr die Aufnahme in {{circle}}.",
-        "boxStays": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr.",
-        "boxStaysRunning": "„{{remove}}“ lässt den Kasten stehen, denn jedes Loslassen wird gezeichnet. Er tut dann nichts mehr, und die Aufnahme läuft weiter.",
         "noAction": "Keine Aktion.",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
         "changeKeyBoth": "Taste ändern (Drücken und Loslassen)",
-        "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild."
+        "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild.",
+        "boxLeft": "Nach „{{remove}}“ bleibt im Diagramm ein leeres Loslassen, das nichts tut."
       },
       "undo": {
         "none": "Es gibt nichts rückgängig zu machen.",

@@ -173,7 +173,7 @@ describe("a release whose box stays", () => {
     });
     await openBox("release");
     expect(said("removal-stays")).toBe(
-      "“Delete Box” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
+      "After “Delete Box” an empty release of the key stays in the diagram, which does nothing.",
     );
     expect(said("removal-leaves-no-end")).toContain(
       "After “Delete Box” no key ends the recording in state 1.",
