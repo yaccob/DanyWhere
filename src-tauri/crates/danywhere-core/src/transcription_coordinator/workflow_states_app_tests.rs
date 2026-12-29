@@ -77,8 +77,20 @@ pub struct App {
 }
 
 impl App {
-    /// At rest, the defaults' keys registered.
+    /// At rest, the defaults' keys registered, with the workflows of whoever
+    /// decides in the app ([`DecidedBy::chosen`]): the rules, unless a test
+    /// says otherwise.
     pub fn new(
+        settings: &AppSettings,
+        platform: KeyPlatform,
+        library: KeyboardImplementation,
+    ) -> Self {
+        let by_rules = DecidedBy::chosen() == DecidedBy::Rules;
+        Self::decided(by_rules, settings, platform, library)
+    }
+
+    fn decided(
+        by_rules: bool,
         settings: &AppSettings,
         platform: KeyPlatform,
         library: KeyboardImplementation,
@@ -99,7 +111,7 @@ impl App {
             registered: BTreeMap::new(),
             how: BTreeMap::new(),
             recording: false,
-            by_rules: false,
+            by_rules,
             by_lists: false,
             opens: true,
             did: Vec::new(),
@@ -113,10 +125,27 @@ impl App {
 
     /// The same app where the run by the rules decides: with its workflows.
     pub fn by_rules(mut self) -> Self {
-        self.by_rules = true;
-        self.forget_workflows();
-        self.sync();
+        if !self.by_rules {
+            self.by_rules = true;
+            self.forget_workflows();
+            self.sync();
+        }
         self
+    }
+
+    /// The same app at rest where the coordinator decides, as with
+    /// `DANYWHERE_BY_RULES=0`.
+    pub fn by_the_older_way(self) -> Self {
+        let mut app = Self::decided(false, &self.settings, self.platform, self.library);
+        app.layer = self.layer;
+        app.front = self.front;
+        app.locked = self.locked;
+        app.way_out = self.way_out;
+        app.opens = self.opens;
+        app.registered.clear();
+        app.passes.clear();
+        app.sync();
+        app
     }
 
     /// The settings changed: the workflows are worked out anew.

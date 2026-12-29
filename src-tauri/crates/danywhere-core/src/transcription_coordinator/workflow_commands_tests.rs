@@ -89,7 +89,7 @@ fn in_each_circle(settings: &AppSettings, platform: KeyPlatform) -> BTreeMap<u32
     let mut open = vec![Desk::new(settings, platform, library)];
     for _ in 0..4 {
         for desk in std::mem::take(&mut open) {
-            let at = desk.state.follow.circle().expect("in step");
+            let at = desk.in_circle().expect("in step");
             for exit in boxes.iter().filter(|exit| exit.from == at) {
                 let keys = exit.keys.as_deref().unwrap_or_default();
                 let mut next = desk.clone();
@@ -139,7 +139,7 @@ fn a_command_taken_away_in_one_circle_does_nothing_there_and_ends_in_the_others(
                         assert_eq!(desk.did().is_empty(), stays, "{what}: {other}");
                         if stays {
                             // The recording goes on as if nothing had come.
-                            assert_eq!(desk.state.follow.circle(), Some(circle), "{what}");
+                            assert_eq!(desk.in_circle(), Some(circle), "{what}");
                             desk.commanded(NAMES[usize::from(name == TOGGLE)]);
                             assert!(!desk.records(), "{what}: the other command ends it");
                             looked_at.set(looked_at.get() + 1);
@@ -196,7 +196,7 @@ fn a_command_taken_away_does_nothing_in_a_dictation_begun_while_another_was_at_w
     with_keys(|platform, settings, system| {
         let mut desk = Desk::new(settings, platform, settings.keyboard_implementation);
         desk.commanded(TOGGLE);
-        let free = desk.state.follow.circle().expect("in step");
+        let free = desk.in_circle().expect("in step");
         for (gone, stays) in [(free, true), (REST, false)] {
             let changed = without(settings, platform, TOGGLE, |from| from == gone);
             let mut desk = Desk::new(&changed, platform, changed.keyboard_implementation);
@@ -322,9 +322,9 @@ fn both(numbers: &mut Numbers, desks: &mut [Desk; 2], keys: &[String]) -> String
         }
         14 => "nothing".to_string(),
         _ => {
-            let work = desks[0].state.stage == Stage::Processing;
+            let work = desks[0].is_at_work();
             // A command remembered started outside the run before.
-            let pending = &mut desks[0].state.pending_press;
+            let pending = &mut desks[0].coordinator().pending_press;
             if let Some(pending) = pending.as_mut().filter(|_| work) {
                 pending.command = None;
             }
@@ -374,7 +374,8 @@ fn in_workflows_nobody_changed_the_commands_do_as_before() {
         keys.push("x".to_string());
         keys.sort();
         keys.dedup();
-        let mut desk = Desk::new(&settings, case.platform, case.library);
+        let desk = Desk::new(&settings, case.platform, case.library);
+        let mut desk = desk.by_the_older_way();
         desk.may_be_taken_off = true;
         for _ in 0..2 {
             let mut desks = [desk.clone(), desk.clone()];

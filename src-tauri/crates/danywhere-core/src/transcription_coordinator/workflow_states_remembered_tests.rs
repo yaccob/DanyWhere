@@ -216,7 +216,7 @@ fn from_each_profile(
                         desk.busy = true;
                         desk.commanded(crate::workflow::TOGGLE);
                         desk.commanded(crate::workflow::TOGGLE);
-                        assert!(desk.state.stage == Stage::Processing, "{name}");
+                        assert!(desk.is_at_work(), "{name}");
                         desk.profile(here);
                         desk.did();
                         desk.reached();
@@ -389,7 +389,7 @@ fn a_tap_let_go_of_in_another_profile_starts_and_runs_on() {
         desk.busy = false;
         desk.finish();
         desk.until(desk.now + 2 * HOLD_MS);
-        let locked = desk.state.is_recording_locked();
+        let locked = desk.phase().locked();
         if !locked || desk.did() != [STARTS] {
             wrong.push("a tap doesn't start a recording that runs on".to_string());
         }
@@ -530,7 +530,7 @@ fn a_hold_time_waits_for_a_remembered_press() {
         desk.tap("e");
         assert!(!desk.records(), "{name}");
         assert_eq!(desk.circle(), REST, "{name}: where the end leads");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -567,7 +567,7 @@ fn keys_while_a_dictation_is_worked_on() {
         assert_eq!(desk.did(), [stop], "{name}");
         assert_eq!(desk.circle(), two, "{name}: back where it began");
         desk.finish();
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -599,7 +599,7 @@ fn a_start_remembered_at_rest_ends_where_its_box_leads() {
         desk.tap(&known.key);
         assert_eq!(desk.did(), [stopped(&known, &settings, platform)], "{name}");
         assert_ne!(desk.circle(), REST, "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -731,7 +731,7 @@ fn a_remembered_hold_ends_as_its_key_does_in_the_profile_its_dictation_is_of() {
                     Some(&format!("stop_recording as {end:?}")),
                     "{name}"
                 );
-                assert_eq!(desk.state.follow.differed, 0, "{name}");
+                assert_eq!(desk.differed(), 0, "{name}");
             }
         }
     });
@@ -759,7 +759,7 @@ fn a_hold_ends_as_its_key_does_in_the_profile_it_is_pressed_in() {
                 let name = format!("{name}, hold keys alone: {alone}, in {layer:?}");
                 assert_eq!(desk.did().last(), Some(&ended), "{name}");
             }
-            assert_eq!(desk.state.follow.differed, 0, "{name}");
+            assert_eq!(desk.differed(), 0, "{name}");
         }
     });
 }
@@ -916,7 +916,7 @@ fn a_remembered_instruction_that_needs_no_hold_starts_however_long_it_was_held()
             desk.release(&key);
             desk.finish();
             assert_eq!(desk.did(), ["start_instruction"], "{name}, {ms} ms");
-            assert!(desk.state.is_recording_locked(), "{name}, {ms} ms");
+            assert!(desk.phase().locked(), "{name}, {ms} ms");
         }
     });
 }

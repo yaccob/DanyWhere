@@ -438,6 +438,12 @@ impl ByRules {
         false
     }
 
+    /// The state it is in, one that only waits for a release too.
+    #[cfg(test)]
+    pub(super) fn state(&self) -> u32 {
+        self.place.state
+    }
+
     /// Where it is, in words without a key's name.
     pub(super) fn whereabouts(&self) -> String {
         format!(

@@ -67,7 +67,7 @@ fn the_same_key_pressed_again_ends_going_up_and_not_by_its_repeat() {
         let ended = [stopped(&known, &settings, platform)];
         assert_eq!(desk.did(), ended, "{name}: let go of, it ends");
         assert!(!desk.records(), "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 

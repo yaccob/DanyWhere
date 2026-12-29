@@ -129,7 +129,7 @@ fn a_key_that_ended_a_dictation_is_heard_going_up_in_another_profile() {
             desk.tap("e");
             desk.tap("t");
             assert_eq!(desk.did(), did, "{name}: as the first time");
-            assert_eq!(desk.state.follow.differed, 0, "{name}");
+            assert_eq!(desk.differed(), 0, "{name}");
         }
     });
 }
@@ -176,7 +176,7 @@ fn an_instruction_key_is_heard_going_up_in_another_profile() {
         desk.profile(None);
         assert_eq!(instructed(&mut desk), did, "{name}: as the first time");
         desk.release(&instructs);
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -263,8 +263,7 @@ fn a_key_pressed_in_the_recording_ends_it_going_up() {
                     desk.tap("ctrl+f6");
                     desk.did();
                 }
-                if !runs_on || !as_drawn || desk.circle() != two || desk.state.follow.differed != 0
-                {
+                if !runs_on || !as_drawn || desk.circle() != two || desk.differed() != 0 {
                     wrong.push(format!("{name}, {by}, {round}: {did:?}, {reached:?}"));
                 }
             }
@@ -321,7 +320,7 @@ fn the_key_that_holds_a_circle_ends_a_recording_begun_in_it_going_up() {
             }
             assert_eq!(desk.circle(), REST, "{name}, {began_up}");
             assert_eq!(desk.did(), Vec::<String>::new(), "{name}, {began_up}");
-            assert_eq!(desk.state.follow.differed, 0, "{name}, {began_up}");
+            assert_eq!(desk.differed(), 0, "{name}, {began_up}");
         }
     });
 }

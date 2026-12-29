@@ -53,7 +53,10 @@ fn played(
         });
         let desk = || {
             let desk = Desk::new(&settings, platform, library);
-            let mut desk = if rules { desk.by_rules() } else { desk };
+            let mut desk = match rules {
+                true => desk.by_rules(),
+                false => desk.by_the_older_way(),
+            };
             desk.busy = true;
             desk
         };
@@ -94,7 +97,7 @@ fn the_factory_s_key_starts_again(rules: bool, released_at_work: bool) {
                 );
             }
             assert_eq!(desk.circle(), REST, "{name}");
-            assert_eq!(desk.state.follow.differed, 0, "{name}");
+            assert_eq!(desk.differed(), 0, "{name}");
         },
     );
 }
@@ -196,7 +199,7 @@ fn dictates_twice_there(rules: bool) {
             }
             desk.tap(SWITCH);
             assert_eq!(desk.circle(), REST, "{name}");
-            assert_eq!(desk.state.follow.differed, 0, "{name}");
+            assert_eq!(desk.differed(), 0, "{name}");
         }
     });
 }
@@ -361,7 +364,10 @@ fn a_change_of_the_profile_after_it(rules: bool) {
         let own = vec![Edit::SetHoldMs { ms: 700 }];
         let settings = edited(&settings, WORK, own, platform);
         let desk = Desk::new(&settings, platform, library);
-        let mut desk = if rules { desk.by_rules() } else { desk };
+        let mut desk = match rules {
+            true => desk.by_rules(),
+            false => desk.by_the_older_way(),
+        };
         desk.busy = true;
         desk.tap(&known.key);
         desk.press(ENDS);

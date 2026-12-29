@@ -27,10 +27,12 @@ mod key_unheard;
 pub(super) mod told;
 
 impl Desk {
-    /// The same desk, still at rest, where the run by the rules decides.
+    /// The same desk, still at rest, where the run by the rules decides, with
+    /// the workflows the app keeps then.
     pub(super) fn by_rules(mut self) -> Self {
         let app = self.shared.app().clone().by_rules();
-        let runner = Shared::of(app);
+        self.shared = Shared::of(app);
+        let runner = Shared(self.shared.0.clone());
         self.board = PhaseBoard::default();
         self.control = Some(Box::new(Control::new(runner, self.board.clone())));
         // As the app tells it at its start (`profile_sync::tell_the_rules`).
@@ -48,14 +50,14 @@ impl Desk {
     pub(super) fn phase(&self) -> DictationPhase {
         match &self.control {
             Some(control) => control.phase(),
-            None => self.state.phase(),
+            None => self.older.phase(),
         }
     }
 
     pub(super) fn next_deadline(&self) -> Option<(Instant, Step)> {
         match &self.control {
             Some(control) => control.rules.next_due().map(|at| (at, Step::TimePassed)),
-            None => self.state.next_deadline(),
+            None => self.older.next_deadline(),
         }
     }
 }
@@ -165,7 +167,7 @@ struct Both {
 
 impl Both {
     fn at(desk: &Desk, with: With) -> Self {
-        let mut old = desk.on_its_own_board();
+        let mut old = desk.clone().by_the_older_way();
         old.busy = with.busy;
         old.may_be_taken_off = true;
         old.reported.beside = Beside::new(true);
@@ -187,7 +189,7 @@ impl Both {
 
     fn does(&mut self, does: &Does) {
         if matches!(does, Does::Worked | Does::HandsOver) {
-            self.waited |= self.old.state.pending_press.is_some();
+            self.waited |= self.old.coordinator().pending_press.is_some();
         }
         self.happens(does);
         self.each(told::asks);
