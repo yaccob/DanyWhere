@@ -3696,7 +3696,11 @@
         "others_many": "{{keys}} stays on {{count}} other boxes.",
         "others_other": "{{keys}} stays on {{count}} other boxes.",
         "thereToo": "Change There Too",
-        "there": "Not saved: in this state, {{box}} already has that key."
+        "there": "Not saved: in this state, {{box}} already has that key.",
+        "inProfiles": {
+          "title": "Change it in these profiles too?",
+          "ask": "These profiles have a workflow of their own, but they get the new key too:"
+        }
       }
     }
   },

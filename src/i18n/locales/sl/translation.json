@@ -3696,7 +3696,11 @@
         "others_many": "{{keys}} ostane na {{count}} drugih okvirih.",
         "others_other": "{{keys}} ostane na {{count}} drugih okvirih.",
         "thereToo": "Spremeni tudi tam",
-        "there": "Ni shranjeno: v tem stanju ima to tipko že {{box}}."
+        "there": "Ni shranjeno: v tem stanju ima to tipko že {{box}}.",
+        "inProfiles": {
+          "title": "Spremeniti tudi v teh profilih?",
+          "ask": "Ti profili imajo svoj potek dela, vendar novo tipko dobijo tudi oni:"
+        }
       }
     }
   },

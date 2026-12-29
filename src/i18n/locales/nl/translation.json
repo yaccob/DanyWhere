@@ -3696,7 +3696,11 @@
         "others_many": "{{keys}} blijft op {{count}} andere vakken.",
         "others_other": "{{keys}} blijft op {{count}} andere vakken.",
         "thereToo": "Daar ook wijzigen",
-        "there": "Niet opgeslagen: in deze toestand heeft {{box}} die toets al."
+        "there": "Niet opgeslagen: in deze toestand heeft {{box}} die toets al.",
+        "inProfiles": {
+          "title": "Ook in deze profielen wijzigen?",
+          "ask": "Deze profielen hebben een eigen workflow, maar krijgen de nieuwe toets ook:"
+        }
       }
     }
   },

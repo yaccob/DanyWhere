@@ -5,6 +5,8 @@
 // (`get_workflows_replaced_by`), and which profiles follow the defaults'
 // workflow from then on, since the change takes the last thing that made
 // theirs their own, with what else changes there: and nothing is changed before the answer.
+// Another key for a box of the defaults that a profile's own workflow gets too
+// is asked about in the same place, with those profiles named.
 // A change that goes into a changed workflow replaces nothing and isn't asked
 // about; one that can't be said there isn't made, and a notice says where it
 // is made instead.
@@ -47,6 +49,8 @@ interface Asked {
   /** The profiles that follow the defaults' workflow then, and what comes
    * from there with it. */
   follows: FollowsNow[];
+  /** The profiles whose own workflow gets the new key too. */
+  keys: string[];
   answer: (goOn: boolean) => void;
 }
 
@@ -78,7 +82,11 @@ export const useWorkflowGuard = create<WorkflowGuardState>()(() => ({
 holdDrafts({ holdsDraft: () => useWorkflowGuard.getState().asked !== null });
 useWorkflowGuard.subscribe(draftsChanged);
 
-const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
+const ask = ({
+  layers,
+  follows,
+  keys = [],
+}: ReplacedWorkflows): Promise<boolean> =>
   new Promise((resolve) => {
     // A second question takes the place of an unanswered one, which is a no.
     useWorkflowGuard.getState().asked?.answer(false);
@@ -86,6 +94,7 @@ const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
       asked: {
         layers,
         follows,
+        keys,
         answer: (goOn) => {
           useWorkflowGuard.setState({ asked: null });
           resolve(goOn);
@@ -95,8 +104,8 @@ const ask = ({ layers, follows }: ReplacedWorkflows): Promise<boolean> =>
   });
 
 /** Whether a change that replaces `replaced` has to be asked about. */
-export const asksAbout = ({ layers, follows }: ReplacedWorkflows) =>
-  layers.length > 0 || follows.length > 0;
+export const asksAbout = ({ layers, follows, keys = [] }: ReplacedWorkflows) =>
+  layers.length > 0 || follows.length > 0 || keys.length > 0;
 
 /** Whether the undo of a change has to bring back what `replaced` names:
  * what was asked about, and the changed workflows the change went into, with
@@ -144,7 +153,11 @@ export const askBeforeReplacing = async (
     }
     // A yes is to what was named: another window may have changed the
     // settings while the question stood.
-    const named = JSON.stringify([replaced.layers, replaced.follows]);
+    const named = JSON.stringify([
+      replaced.layers,
+      replaced.follows,
+      replaced.keys,
+    ]);
     if (!asksAbout(replaced) || named === agreed) return replaced;
     if (!(await ask(replaced))) return null;
     agreed = named;

@@ -24,9 +24,9 @@ use super::let_go::{follows_now, FollowsNow};
 use super::template::TemplateUndo;
 use super::told_by_lists::carried;
 use super::{
-    body, canonical, check_names, from_lists, from_lists_of, holds_own, keep_own, lists_checksum,
-    lists_own, lists_read_by, lossless, of_layer, same_shape, settle_after_change, Making, FIELD,
-    FROM_LISTS, LISTS,
+    body, canonical, check_names, from_lists, from_lists_of, holds_own, keep_own, key_form,
+    lists_checksum, lists_own, lists_read_by, lossless, of_layer, same_shape, settle_after_change,
+    Making, FIELD, FROM_LISTS, LISTS,
 };
 use crate::append_text::KeyPlatform;
 use crate::key_sides::identical_press;
@@ -544,6 +544,10 @@ pub struct ReplacedWorkflows {
     /// since their changed workflow doesn't take the change of the defaults.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub holds: Vec<String>,
+    /// The profiles whose own workflow gets another key too, where the change
+    /// gives one to a box of the defaults ([`crate::workflow::planned::replaced_by`]).
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub keys: Vec<String>,
     /// What brings them back with the lists and the mode they stood beside,
     /// and those of the layers changed, as `undo_workflow_template` takes
     /// it.
@@ -655,14 +659,17 @@ where
     }
     let layers = replaced(settings, &after);
     let follows = follows_now(settings, &after, platform);
+    // Brought back whole, too: renamed back, a box the person had on the new
+    // key there before would go along.
+    let keys = other_keys(settings, &after);
     let goes = |id: &str| {
-        let kept = told.carried.iter().chain(&told.holds);
+        let kept = told.carried.iter().chain(&told.holds).chain(&keys);
         layers.iter().chain(kept).any(|layer| layer == id)
             || reordered(settings, &after, id)
             || follows.iter().any(|one| one.profile == id)
     };
-    let nothing =
-        layers.is_empty() && follows.is_empty() && told.carried.is_empty() && told.holds.is_empty();
+    let kept = [&told.carried, &told.holds, &keys];
+    let nothing = layers.is_empty() && follows.is_empty() && kept.iter().all(|ids| ids.is_empty());
     // The defaults first: a profile's lists may follow them.
     let undo = std::iter::once(DEFAULT_PROFILE_ID)
         .chain(settings.profiles.iter().map(|profile| profile.id.as_str()))
@@ -680,8 +687,32 @@ where
         blocked: told.blocked,
         carried: told.carried,
         holds: told.holds,
+        keys,
         undo,
     }
+}
+
+/// The profiles that have a workflow of their own before and after a change
+/// and other keys in it then.
+fn other_keys(before: &AppSettings, after: &AppSettings) -> Vec<String> {
+    let keys = |stored: &Value| -> Option<Vec<String>> {
+        let Stored::Known(workflow) = Stored::read(stored) else {
+            return None;
+        };
+        let exits = workflow.exits.iter().filter(|exit| exit.on != On::Command);
+        let mut keys: Vec<String> = exits.map(|exit| key_form(&exit.keys)).collect();
+        keys.sort();
+        Some(keys)
+    };
+    let has_others = |id: &str| {
+        if !holds_own(before, id) || !holds_own(after, id) {
+            return false;
+        }
+        let (was, is) = (of_layer(before, id), of_layer(after, id));
+        was != is && was.and_then(keys) != is.and_then(keys)
+    };
+    let profiles = before.profiles.iter().map(|profile| &profile.id);
+    profiles.filter(|id| has_others(id)).cloned().collect()
 }
 
 /// Whether every workflow a person changed in `before` is as it was, but for
