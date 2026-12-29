@@ -287,7 +287,7 @@ fn second_exit(memory: &MemoryFile, scope: &Scope) -> EditableExit {
 
 /// Takes the check of the names from one end of `scope`, whose switch stays
 /// on.
-fn one_end_unchecked(memory: &MemoryFile, scope: &Scope) {
+pub(super) fn one_end_unchecked(memory: &MemoryFile, scope: &Scope) {
     let end = second_exit(memory, scope);
     let mut steps = end.steps.as_array().unwrap().clone();
     steps.retain(|step| step["do"] != json!("check_names"));
