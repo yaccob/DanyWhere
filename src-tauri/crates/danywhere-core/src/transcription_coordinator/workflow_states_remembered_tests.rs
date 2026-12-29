@@ -462,35 +462,24 @@ fn a_remembered_press_of_a_held_box_ends_as_drawn_however_short() {
 
 /// A key pressed in the other profile means nothing in this one, whose
 /// keys apply again for the first time while a press waits there: letting
-/// go of it leads out of no circle here.
+/// go of it leads out of no circle here. Drawn while nothing waited before
+/// rest yet, as the coordinator plays it: today rest has no release.
 #[test]
 fn a_key_of_a_press_that_waits_leads_nowhere_in_a_workflow_it_wasnt_pressed_in() {
     everywhere(|platform, library, name| {
         if library == KeyboardImplementation::None {
             return;
         }
-        let own = vec![Edit::SetHoldMs { ms: 700 }];
-        let settings = edited(&factory(platform, library), WORK, own, platform);
-        let key = known(&settings, platform).key;
-        // Every release of the key that leads to rest leads to another state.
-        let there = exits(&settings, platform);
-        let waits = |circle: u32| crate::workflow::complete::testing::rests(&there, circle);
-        let releases = there.iter().filter(|exit| {
-            let to_rest = exit.to == REST && waits(exit.from);
-            exit.on == On::Release && to_rest && exit.keys.as_ref() == Some(&key)
+        let (settings, key) = app::worked_out(false, || {
+            let own = vec![Edit::SetHoldMs { ms: 700 }];
+            let settings = edited(&factory(platform, library), WORK, own, platform);
+            let key = known(&settings, platform).key;
+            let edits = vec![
+                exit(REST_, On::Release, &key, TWO),
+                exit(TWO, On::Press, SWITCH, REST_),
+            ];
+            (edited(&settings, DEFAULT_PROFILE_ID, edits, platform), key)
         });
-        let mut edits: Vec<Edit> = releases
-            .map(|release| Edit::SetTarget {
-                exit: release.id.clone(),
-                to: TWO,
-            })
-            .collect();
-        if edits.is_empty() {
-            // Nothing waits before rest where the coordinator decides.
-            edits.push(exit(REST_, On::Release, &key, TWO));
-        }
-        edits.push(exit(TWO, On::Press, SWITCH, REST_));
-        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
         let mut desk = Desk::new(&settings, platform, library);
         desk.profile(Some(WORK));
         desk.busy = true;
