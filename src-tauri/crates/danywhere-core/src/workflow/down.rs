@@ -83,7 +83,7 @@ impl Down {
         down
     }
 
-    fn key(&self, name: &str) -> Option<usize> {
+    pub fn key(&self, name: &str) -> Option<usize> {
         let read = Keys::of(name)?;
         self.keys.iter().position(|known| known.same_key(&read))
     }

@@ -209,10 +209,20 @@ pub fn as_it_runs(workflow: &Workflow) -> Workflow {
 }
 
 /// `workflow` with those of the exits `its` that lead to rest with a key down
-/// led through the release of it. Every other exit stays as it is. A new circle
-/// gets none of the numbers `taken`. `None` where it can't be.
-fn with_its_own(workflow: &Workflow, its: &BTreeSet<String>, taken: &[u32]) -> Option<Workflow> {
-    completed_for(workflow, Some(its), taken).ok()
+/// led through the release of it. Every other exit stays as it is. `None` where
+/// it can't be.
+fn with_its_own(workflow: &Workflow, its: &Its) -> Option<Workflow> {
+    completed_for(workflow, Some(its)).ok()
+}
+
+/// The exits a change made, changed or alone leads to ([`with_its_own`]).
+struct Its<'a> {
+    exits: BTreeSet<String>,
+    /// The numbers no new circle gets.
+    taken: &'a [u32],
+    /// The keys down in each circle before the change: one that waits and that
+    /// nothing leads to now still waits for those.
+    before: Down,
 }
 
 /// Why a workflow isn't completed.
@@ -225,31 +235,35 @@ enum Kept {
 }
 
 fn completed(workflow: &Workflow) -> Result<Workflow, Kept> {
-    completed_for(workflow, None, &[])
+    completed_for(workflow, None)
 }
 
 /// [`completed`], or for the exits `its` alone ([`with_its_own`]).
-fn completed_for(
-    workflow: &Workflow,
-    its: Option<&BTreeSet<String>>,
-    taken: &[u32],
-) -> Result<Workflow, Kept> {
+fn completed_for(workflow: &Workflow, its: Option<&Its>) -> Result<Workflow, Kept> {
     let down = Down::of(workflow);
     let made_before = made(workflow);
     // The circles that wait for the release of these keys.
     let mut waits: BTreeMap<Held, u32> = BTreeMap::new();
-    for &circle in &made_before {
-        if let Some(held) = down.in_circle.get(&circle).filter(|held| !held.is_empty()) {
-            if only_releases(workflow, circle) {
-                waits.entry(held.clone()).or_insert(circle);
-            }
+    let had = |circle: &u32| {
+        let held = its?.before.in_circle.get(circle)?;
+        let keys = held.values();
+        let keys = keys.map(|pressed| Some((down.key(&pressed.name)?, pressed.clone())));
+        keys.collect::<Option<Held>>()
+    };
+    for circle in made_before
+        .iter()
+        .filter(|circle| only_releases(workflow, **circle))
+    {
+        let held = down.in_circle.get(circle).cloned().or_else(|| had(circle));
+        if let Some(held) = held.filter(|held| !held.is_empty()) {
+            waits.entry(held).or_insert(*circle);
         }
     }
     let mut through: Vec<(usize, Held)> = Vec::new();
     let mut new: BTreeSet<Held> = BTreeSet::new();
     for (place, exit) in workflow.exits.iter().enumerate() {
         let nothing = exit.from == REST && exit.steps.is_empty();
-        let anothers = its.is_some_and(|its| !its.contains(&exit.id));
+        let anothers = its.is_some_and(|its| !its.exits.contains(&exit.id));
         if exit.to != REST || nothing || anothers {
             continue;
         }
@@ -273,6 +287,7 @@ fn completed_for(
     let mut new: Vec<Held> = new.into_iter().collect();
     // The order letting go of the keys, by their names, comes to them in.
     new.sort_by(|a, b| (b.len(), names(b)).cmp(&(a.len(), names(a))));
+    let taken = its.map_or(&[][..], |its| its.taken);
     let free = workflow.free_circles();
     let free = free.filter(|circle| !taken.contains(circle));
     let new: Vec<(u32, Held)> = free.zip(new).collect();
