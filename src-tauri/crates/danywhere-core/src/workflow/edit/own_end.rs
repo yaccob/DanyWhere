@@ -15,7 +15,7 @@ use super::{as_carried_out, frame_of, LIKE};
 use crate::end_keys::EndChoice;
 use crate::profiles::ProfileValues;
 use crate::workflow::from_lists::Origin;
-use crate::workflow::model::{Action, Exit, On, Workflow};
+use crate::workflow::model::{Action, Exit, On, Workflow, OTHER_KEY};
 
 /// The end of its own `exit` is, where it ends a recording by a key and is
 /// like no other; `idle` are the circles without a recording.
@@ -42,13 +42,23 @@ pub(super) fn is_framed(exit: &Exit) -> bool {
     shown == [&Action::StopRecording, &Action::Recognize, &Action::History]
 }
 
+/// The exit `id` of the workflow of `values`, where it is an end of its own.
+fn find(values: &ProfileValues, id: &str) -> Option<Exit> {
+    let workflow = Workflow::from_json(values.workflow.as_ref()?).ok()?;
+    let idle = crate::workflow::without_recording(&workflow);
+    let mut exits = workflow.exits.into_iter();
+    exits.find(|exit| exit.id == id && of(exit, &idle).is_some())
+}
+
 /// Whether the workflow of `values` has the exit `id` as an end of its own.
 pub(crate) fn is_in(values: &ProfileValues, id: &str) -> bool {
-    let stored = values.workflow.as_ref();
-    let workflow = stored.and_then(|stored| Workflow::from_json(stored).ok());
-    workflow.is_some_and(|workflow| {
-        let idle = crate::workflow::without_recording(&workflow);
-        let mut exits = workflow.exits.iter();
-        exits.any(|exit| exit.id == id && of(exit, &idle).is_some())
-    })
+    find(values, id).is_some()
+}
+
+/// The key the exit `id` of the workflow of `values` ends a recording by,
+/// where it is an end of its own. None is known where any other key does.
+pub(crate) fn key_of(values: &ProfileValues, id: &str) -> Option<String> {
+    let keys = find(values, id)?.keys?;
+    let keys = keys.trim();
+    (keys != OTHER_KEY).then(|| keys.to_string())
 }

@@ -23,14 +23,16 @@ import {
 const KEYS = "settings.history.inserted";
 const MADE = "settings.history.madeWith";
 
-/** "Ended with ⌃ Space", or with the end's own name and its keys. */
+/** "Ended with ⌃ Space", or with the end's own name and its keys; `null`
+ * for an end kept without either: no key ended it, or none is known. */
 export const endedWith = (
   t: TFunction,
   end: RecordedEnd,
   osType: OSType,
-): string => {
+): string | null => {
   const keys = formatKeyCombination(end.shortcut, osType, t);
   const name = end.name.trim();
+  if (name === "" && keys === "") return null;
   return name === ""
     ? t(`${MADE}.endedWith`, { keys })
     : t(`${MADE}.endedWithNamed`, { name, keys });
