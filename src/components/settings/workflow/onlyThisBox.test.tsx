@@ -42,6 +42,7 @@ import {
   withArea,
   type Stored,
 } from "./testdata/factoryWorkflows";
+import { restCannot } from "./stateExit";
 import { stepsOf } from "./stepsOfExit";
 import {
   isWaiting,
@@ -294,12 +295,14 @@ const KINDS = [
  * to fall over too. */
 const offered = async (known = false): Promise<Change[]> => {
   const { editing, box } = now;
-  const [own] = box!.exits;
-  const { from, to, on } = editing.exits.find(({ id }) => id === own)!;
+  const exits = editing.exits.filter(({ id }) => box!.exits.includes(id));
+  const { from, to, on } = exits[0];
   const found: Change[] = canBeLedTo(editing, to)
     // A release led back to where its key is down leaves a state that nothing
     // but itself leads out of, and the page falls over it (`onlyWaits`).
     .filter((circle) => circle !== to && (known || circle !== from))
+    // Rest isn't offered to a box that leaves its key down.
+    .filter((circle) => circle !== 0 || restCannot(editing, exits) === null)
     // Where something else runs than where it leads now the program turns it
     // down, so a sample leaves that out.
     .filter(
@@ -865,7 +868,13 @@ const summary = (name: string, { found, fell, ...counts }: Tally): string => {
   ].join("\n");
 };
 
-const holds = async (name: string, workflow: Pretended, os: OSType) => {
+/** `none`: the kinds of change no box of `workflow` can have. */
+const holds = async (
+  name: string,
+  workflow: Pretended,
+  os: OSType,
+  none: string[] = [],
+) => {
   const began = Date.now();
   const tally = await played(name, workflow, os);
   console.info(`${summary(name, tally)}\n  in ${Date.now() - began} ms`);
@@ -873,7 +882,11 @@ const holds = async (name: string, workflow: Pretended, os: OSType) => {
   const never = KINDS.filter(
     (kind) => kind.includes(ONLY) && !names.some((one) => one.startsWith(kind)),
   );
-  expect([name, "never made", never]).toEqual([name, "never made", []]);
+  expect([name, "never made", never]).toEqual([
+    name,
+    "never made",
+    none.filter((kind) => kind.includes(ONLY)),
+  ]);
   expect([name, "not played", ...tally.lacks]).toEqual([name, "not played"]);
   // Of the boxes given another key some lead where others are on the same key;
   // a release that belongs to several presses offers none.
@@ -905,7 +918,8 @@ describe.skipIf(!!LIST || !!PLAY)(
   () => {
     for (const os of ["macos", "windows", "linux"] as const)
       test(`in the factory's workflow on ${os}`, () =>
-        holds(`factory on ${os}`, FACTORY[os], os));
+        // What leads elsewhere there than to rest leaves its key down.
+        holds(`factory on ${os}`, FACTORY[os], os, ["leads to rest"]));
 
     test("in one with a second area, whose recordings end in it", () =>
       holds("second area", withArea(FACTORY.macos, "ctrl+space"), "macos"));

@@ -3612,7 +3612,8 @@
         "refused": {
           "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
           "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
-          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of."
+          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of.",
+          "pressUnseen": "Not changed: “{{press}}” is still saved in state {{n}}. The diagram doesn't show it because it could never happen until now. With the new key it could, and it would lead to rest while a key is still down. Open state {{n}} and remove it there."
         }
       },
       "addHere": {

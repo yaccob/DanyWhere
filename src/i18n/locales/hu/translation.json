@@ -3612,7 +3612,8 @@
         "refused": {
           "keyStillDown": "Nincs mentve: a(z) {{keys}} abban az állapotban már le van nyomva, és ott nem lehet még egyszer lenyomni. Előbb fel kell engedni.",
           "keyAlreadyHeld": "Nincs mentve: a(z) {{keys}} tartási ideje abban az állapotban már letelt. Ott már csak felengedni lehet.",
-          "restWithKeyDown": "Nincs mentve: a nyugalom csak akkor kezdődik, amikor a(z) {{keys}} fel van engedve. Vezesd a kimenetet előbb egy olyan állapotba, ahol felengedik."
+          "restWithKeyDown": "Nincs mentve: a nyugalom csak akkor kezdődik, amikor a(z) {{keys}} fel van engedve. Vezesd a kimenetet előbb egy olyan állapotba, ahol felengedik.",
+          "pressUnseen": "Nincs módosítva: a(z) {{n}}. állapotban még mentve van: „{{press}}”. Az ábrán nem látszik, mert eddig soha nem fordulhatott elő. Az új billentyűvel előfordulhatna, és nyugalomba vezetne, miközben egy billentyű még le van nyomva. Nyisd meg a(z) {{n}}. állapotot, és távolítsd el ott."
         }
       },
       "addHere": {
