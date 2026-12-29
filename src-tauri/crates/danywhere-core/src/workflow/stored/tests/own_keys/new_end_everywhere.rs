@@ -4,6 +4,7 @@
 //! stored in.
 
 use super::*;
+use crate::end_keys::EndChoice;
 use crate::key_sides::same_press;
 use crate::workflow::checks::{phases_of, Phase};
 use crate::workflow::complete::testing::{switched_off, switched_on};
@@ -295,5 +296,94 @@ fn undo_and_previous_state_bring_back_what_was_before_the_new_end() {
         })
         .unwrap_or_else(|code| panic!("{name}: {code}"));
         assert!(state(&rig) == before, "{name}: previous state");
+    });
+}
+
+/// The box on `keys` pressed in the state in which the drawn recording runs
+/// once its key went up.
+fn at_the_drawn(rig: &Rig, id: &str, keys: &str) -> Option<Exit> {
+    let workflow = rig.runs(id).workflow;
+    let mut position = Position::rest();
+    for (nr, event) in [Event::Press(DRAWN), Event::Release(DRAWN)]
+        .into_iter()
+        .enumerate()
+    {
+        position = run::step(&workflow, &position, event, nr as u64 * 50).position;
+    }
+    let mut exits = workflow.exits_from(position.circle);
+    let its = |exit: &&Exit| exit.on == On::Press && exit.keys.as_deref() == Some(keys);
+    exits.find(its).cloned()
+}
+
+/// A box that throws the recording away is no end, whatever else it does:
+/// the new end is turned down there, not left out without a word. No edit
+/// draws one that stops the recording first, only a file has it.
+#[test]
+fn a_box_that_stops_and_discards_is_no_end() {
+    everywhere(|rig, id, name| {
+        let mut rig = rig();
+        let own = drawing(Ends::PressedAgain, "start_recording", &[(NEW, &ENDING)]);
+        rig.edit(id, &own).unwrap();
+        let drawn = at_the_drawn(&rig, id, NEW).unwrap().id;
+        let stored = match id {
+            DEFAULT_PROFILE_ID => rig.settings.default_values.as_mut().unwrap(),
+            id => {
+                let mut profiles = rig.settings.profiles.iter_mut();
+                &mut profiles.find(|profile| profile.id == id).unwrap().values
+            }
+        };
+        let mut workflow = Workflow::from_json(stored.workflow.as_ref().unwrap()).unwrap();
+        let mut exits = workflow.exits.iter_mut();
+        let exit = exits.find(|exit| exit.id == drawn).unwrap();
+        exit.steps.insert(1, Step::of(Action::DiscardRecording));
+        stored.workflow = Some(serde_json::to_value(&workflow).unwrap());
+        assert!(add_new_end(&mut rig, id).is_err(), "{name}");
+    });
+}
+
+/// What the person put on another key is theirs: it stays when the end
+/// shortcut it came from goes, and is an end of its own from then on.
+#[test]
+fn a_box_put_on_another_key_stays_when_its_end_leaves_the_lists() {
+    const MOVED: &str = "ctrl+f8";
+    everywhere(|rig, id, name| {
+        for alone in [false, true] {
+            let name = format!("{name}, the only end: {alone}");
+            let mut rig = rig();
+            rig.edit(id, &drawing(Ends::PressedAgain, "start_recording", &[]))
+                .unwrap();
+            add_new_end(&mut rig, id).unwrap();
+            let moved = at_the_drawn(&rig, id, NEW).unwrap();
+            let edit = Edit::SetEvent {
+                exit: moved.id.clone(),
+                on: On::Press,
+                keys: Some(MOVED.to_string()),
+            };
+            rig.edit(id, &edit)
+                .unwrap_or_else(|code| panic!("{name}: {code}"));
+            if alone {
+                let exit = at_the_drawn(&rig, id, DRAWN).unwrap().id;
+                rig.edit(id, &Edit::RemoveExit { exit })
+                    .unwrap_or_else(|code| panic!("{name}: {code}"));
+            }
+
+            let mut list = json!(rig.values(id).end_keys);
+            list.as_array_mut()
+                .unwrap()
+                .retain(|end| end["id"] != "new");
+            set(&mut rig, id, "end_keys", list).unwrap_or_else(|code| panic!("{name}: {code}"));
+            rig.restart();
+
+            let now = at_the_drawn(&rig, id, MOVED).unwrap_or_else(|| panic!("{name}: gone"));
+            let does = |exit: &Exit| (exit.steps.clone(), exit.pieces.clone());
+            assert!(does(&now) == does(&moved), "{name}: does otherwise");
+            assert!(plays_an_end(&rig, id, MOVED, false), "{name}");
+            let own = Origin::Ends(EndChoice::OfBox(now.id.clone()));
+            assert!(rig.runs(id).origins.get(&now.id) == Some(&own), "{name}");
+            // Nothing is left of the end where it was as the lists had it.
+            let left = rig.runs(id).workflow;
+            let on_it = |exit: &Exit| exit.keys.as_deref() == Some(NEW);
+            assert!(!left.exits.iter().any(on_it), "{name}: left");
+        }
     });
 }
