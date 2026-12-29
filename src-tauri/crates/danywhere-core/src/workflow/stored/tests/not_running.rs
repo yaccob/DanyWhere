@@ -40,12 +40,24 @@ fn the_lists_step_in_only_for_what_cant_be_read() {
         ("unreachable", Source::Stored, {
             Box::new(|_| vec![exit("x", 90, On::Press, Some("f9"), 91, ending())])
         }),
-        ("release-without-press", Source::Stored, Box::new(on(On::Release, "f9"))),
-        ("time-where-none-runs", Source::Stored, Box::new(on(On::Time, "f9"))),
+        (
+            "release-without-press",
+            Source::Stored,
+            Box::new(on(On::Release, "f9")),
+        ),
+        (
+            "time-where-none-runs",
+            Source::Stored,
+            Box::new(on(On::Time, "f9")),
+        ),
         ("recording-left-running", Source::Stored, {
             Box::new(press(Some("f9"), REST, Vec::new()))
         }),
-        ("no-way-to-rest", Source::Stored, Box::new(press(Some("f9"), 90, Vec::new()))),
+        (
+            "no-way-to-rest",
+            Source::Stored,
+            Box::new(press(Some("f9"), 90, Vec::new())),
+        ),
         ("step-needs", Source::Stored, Box::new(at_rest(ending()))),
         ("phase-conflict", Source::Stored, {
             Box::new(|free| vec![exit("x", REST, On::Press, Some("f9"), free, Vec::new())])
@@ -62,16 +74,32 @@ fn the_lists_step_in_only_for_what_cant_be_read() {
                 vec![one("f9"), one("f10")]
             })
         }),
-        ("missing-key", Source::Lists, Box::new(press(None, REST, Vec::new()))),
-        ("unreadable-key", Source::Lists, Box::new(on(On::Press, "no such key"))),
-        ("unknown-command", Source::Lists, Box::new(on(On::Command, "dance"))),
+        (
+            "missing-key",
+            Source::Lists,
+            Box::new(press(None, REST, Vec::new())),
+        ),
+        (
+            "unreadable-key",
+            Source::Lists,
+            Box::new(on(On::Press, "no such key")),
+        ),
+        (
+            "unknown-command",
+            Source::Lists,
+            Box::new(on(On::Command, "dance")),
+        ),
         ("unknown-event", Source::Lists, {
             Box::new(on(On::Unknown("dance".to_string()), "f9"))
         }),
         ("unknown-step", Source::Lists, {
             Box::new(at_rest(step(Action::Unknown("dance".to_string()))))
         }),
-        ("step-needs", Source::Lists, Box::new(at_rest(step(Action::Recognize)))),
+        (
+            "step-needs",
+            Source::Lists,
+            Box::new(at_rest(step(Action::Recognize))),
+        ),
     ];
     let mut wrong = Vec::new();
     for (code, source, more) in cases {

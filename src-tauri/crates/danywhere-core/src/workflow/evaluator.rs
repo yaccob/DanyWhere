@@ -455,9 +455,8 @@ impl Evaluator {
                 ..Place::rest()
             };
             let mut ways = self.ways_from(state).iter();
-            let way = ways.find(|way| {
-                self.waits(way, &On::Release, down) && self.runs(&place, &way.exit)
-            });
+            let way = ways
+                .find(|way| self.waits(way, &On::Release, down) && self.runs(&place, &way.exit));
             let only_leads = |way: &&Way| {
                 way.exit.steps.is_empty() && self.recording(way.exit.to) == Recording::None
             };

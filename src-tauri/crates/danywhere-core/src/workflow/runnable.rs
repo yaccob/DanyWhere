@@ -611,7 +611,9 @@ impl Arrivals {
             for (exit, leads) in &self.ways[at].exits {
                 match leads {
                     Leads::Lacks(lacks) => say(*exit, vec![lacks.clone()]),
-                    Leads::To(to) if !good[*to] => say(*exit, self.lacking(boxes, (at, *exit), *to, good)),
+                    Leads::To(to) if !good[*to] => {
+                        say(*exit, self.lacking(boxes, (at, *exit), *to, good))
+                    }
                     _ => {}
                 }
             }
