@@ -10,7 +10,12 @@ export const LeadsTo: React.FC<{
   /** What stands before the list, where that isn't "Leads to". */
   label?: string;
   ariaLabel: string;
-  options: { value: string; label: string; description?: string }[];
+  options: {
+    value: string;
+    label: string;
+    description?: string;
+    disabled?: boolean;
+  }[];
   /** Empty while none is chosen. */
   selected: string;
   onSelect: (value: string) => void;

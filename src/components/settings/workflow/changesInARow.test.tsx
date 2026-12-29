@@ -167,6 +167,16 @@ const chooseKey = async (key: string) => {
   await press(button("Choose Key"));
   await pressKeys(key);
 };
+/** Another key for the box that is open. */
+const changeKeyTo = async (key: string) => {
+  await press(
+    field()
+      .getAllByRole("button")
+      .find((one) => one.textContent === "Change Key (Press and Release)")!,
+  );
+  await pressKeys(key);
+  await settle();
+};
 const undo = async () => {
   await press(screen.getAllByRole("button", { name: "Undo" })[0]);
   await settle();
@@ -470,6 +480,60 @@ test("led into a new state, that state is empty and the one it led to, empty too
   // The same list in a new box.
   await newBox(2);
   expect(await firstTwo()).toEqual(["rest (0)", "a new state"]);
+});
+
+test("a box that leaves its key down can't lead to rest, neither from the list nor in the picture, and says why", async () => {
+  const plan: Pretended = { ...PLAN, complete: true };
+  await show(plan);
+  // The second leads there already, by the state that waits for its key.
+  for (const [n, leads] of ["state 1", "state 3"].entries()) {
+    await openBox("press ⌥ Space", n);
+    expect(list("Leads to").textContent).toContain(leads);
+    await press(list("Leads to"));
+    const [rest, anew] = screen.getAllByRole("option");
+    expect([rest, anew].map(labelOf)).toEqual(["rest (0)", "a new state"]);
+    expect(rest.getAttribute("aria-disabled")).toBe("true");
+    expect(rest.textContent).toContain(
+      "Rest begins only once ⌥ Space is let go of too.",
+    );
+    expect(anew.getAttribute("aria-disabled")).toBe(null);
+    await press(rest);
+    await settle();
+    await press(list("Leads to"));
+    expect(ways()).toEqual(waysOf(plan));
+    await press(button("Choose in the Picture"));
+    await openState(0);
+    expect(ways()).toEqual(waysOf(plan));
+    expect(list("Leads to").textContent).toContain(leads);
+    expect(field().getByTestId("workflow-impossible").textContent).toContain(
+      "Rest begins only once ⌥ Space is let go of too.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  }
+  // What it offers instead: a new state, which is empty.
+  await press(button("Lead to a New State"));
+  await settle();
+  const { to } = stored.exits.find(
+    ({ from, on, keys }) => from === 2 && on === "press" && keys !== "space",
+  )!;
+  expect([0, 3].includes(to)).toBe(false);
+  expect(stored.exits.some(({ from }) => from === to)).toBe(false);
+  await undo();
+  expect(ways()).toEqual(waysOf(plan));
+  await openBox("press ⌥ Space", 1);
+  // All else of it changes as before.
+  await changeKeyTo("F9");
+  expect(ways()).toEqual(
+    waysOf(plan).map((way) =>
+      way
+        .replace("2 press alt+space", "2 press f9")
+        .replace("3 release alt+space", "3 release f9"),
+    ),
+  );
+  // With its key up again a box leads there as before.
+  await openBox("release Space", 1);
+  await pick(list("Leads to"), /^rest/);
+  expect(ways()).toContain("6 release space 0");
 });
 
 test("the last action of an end taken away leaves that box itself, with its own rule for the pieces", async () => {

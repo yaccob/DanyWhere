@@ -12,7 +12,6 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
-import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import {
   effect,
   effectsOf,
@@ -207,6 +206,31 @@ export type Impossible =
   | { kind: "restKeys"; keys: string[] }
   | { kind: "needsHeld" };
 
+/** Why rest can't begin while the keys `down` are down; null where none is. */
+const restWith = (down: string[]): Impossible | null =>
+  down.length ? { kind: "restKeys", keys: down } : null;
+
+/** Why the box of `exits` can't be led to rest, as a new one can't: what it
+ * does leaves a key down. Its letting go is a box of its own, so a tap isn't
+ * said to do instead. */
+export const restCannot = (
+  editing: WorkflowEditing,
+  exits: readonly EditableExit[],
+): Impossible | null =>
+  exits.reduce<Impossible | null>(
+    (found, one) =>
+      found ??
+      restWith(
+        downAfter(
+          surelyDownAt(editing, [one.from]),
+          one.on,
+          one.keys ?? "",
+          stepsOf(one),
+        ),
+      ),
+    null,
+  );
+
 export const impossible = (
   editing: WorkflowEditing,
   from: readonly number[],
@@ -216,10 +240,11 @@ export const impossible = (
   if (!keys || !on || !to) return null;
   const has = exitOn(editing, from, on, keys);
   if (has) return { kind: "taken", keys, by: has.id };
-  if (to === "0" && down.length)
+  const held = to === "0" ? restWith(down) : null;
+  if (held)
     return on === "press" && down.length === 1
       ? { kind: "restPress", keys }
-      : { kind: "restKeys", keys: down };
+      : held;
   if (to !== NEW && missingAt(editing, Number(to), down))
     return { kind: "needsHeld" };
   return null;
