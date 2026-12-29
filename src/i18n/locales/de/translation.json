@@ -3711,7 +3711,8 @@
         "inProfiles": {
           "title": "Auch in diesen Profilen ändern?",
           "ask": "Diese Profile haben einen eigenen Workflow, bekommen die neue Taste aber auch:"
-        }
+        },
+        "shared": "In {{circle}} führen noch andere Tasten ({{n}}). Für die neue Taste kommt dort ein eigenes Loslassen dazu."
       }
     }
   },
