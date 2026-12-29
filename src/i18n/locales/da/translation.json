@@ -3147,7 +3147,6 @@
         "changeBox": "Ændr “{{event}}” i {{circle}}",
         "boxIn": "“{{event}}” i {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Her slippes tasten kun, og der sker ikke andet. Boksen bliver stående, for hver gang en tast slippes, tegnes det.",
         "key": "Tast: {{keys}}",
         "changeKey": "Ændr tast",
         "chooseKey": "Vælg tast",
@@ -3178,7 +3177,6 @@
         "removeState": "Fjern tilstand",
         "removeStateHow": "En tilstand forsvinder, så snart man ikke længere kan nå den fra hvile. Hertil fører:",
         "showBox": "Vis: {{box}}",
-        "removeStateRelease": "Fører det hertil, at en tast slippes, så fjern den boks, hvor den trykkes ned: At den slippes, bliver altid stående i diagrammet.",
         "addConfirm": "Tilføj",
         "does": "Gør",
         "command": "Kommando",
@@ -3664,8 +3662,7 @@
         "notSaved": "Ikke gemt endnu",
         "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
         "changeKeyBoth": "Ændr tast (tryk ned og slip)",
-        "sameEntry": "Den samme post står {{n}} steder i diagrammet.",
-        "boxLeft": "Efter »{{remove}}« bliver der et tomt slip af tasten i diagrammet, som ikke gør noget."
+        "sameEntry": "Den samme post står {{n}} steder i diagrammet."
       },
       "undo": {
         "none": "Der er intet at fortryde.",

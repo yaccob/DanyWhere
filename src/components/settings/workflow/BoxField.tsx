@@ -188,16 +188,8 @@ export const BoxField: React.FC<
     return () => onTarget(null);
   });
 
-  const from = circleNumbered(drawn, box.from);
-  if (!exit)
-    return (
-      <div className="space-y-2" data-testid="workflow-box">
-        <p className="text-ink-2">{t("settings.workflow.edit.notAnExit")}</p>
-        {from && (
-          <AddRelease circle={from} {...{ editing, os, onAddRelease }} />
-        )}
-      </div>
-    );
+  // Of a picture that is a change behind.
+  if (!exit) return null;
 
   // At rest a letter alone could never be typed again; a hold time and a
   // release change the press they belong to, which may be one there.

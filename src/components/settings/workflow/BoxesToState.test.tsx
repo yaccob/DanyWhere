@@ -70,7 +70,7 @@ const PLAN = made([
 ]);
 const held = PLAN.exits.find(({ from }) => from === 4)!.id;
 
-const show = async (stays: string[]) => {
+const show = async () => {
   setOsType("macos");
   mockCommand("getWorkflowView", async () => ok(viewOf(PLAN)));
   mockCommand("getWorkflowEditing", async () => editingOf(PLAN));
@@ -78,8 +78,6 @@ const show = async (stays: string[]) => {
   mockCommand("foreseeWorkflowEdit", async () =>
     ok({
       told: { kind: "changed" as const },
-      stays,
-      stays_to: [],
       without_end: [],
       shared: [],
       handing_on: 0,
@@ -113,7 +111,7 @@ const names = () =>
     .map((one) => one.textContent);
 
 test("a state names the boxes one comes to it by, a tap once, and each opens; not those one reaches only from it", async () => {
-  await show([held]);
+  await show();
   await openState(2);
   expect(names().sort()).toEqual([
     "Show: “release F6” in state 4",
@@ -125,9 +123,6 @@ test("a state names the boxes one comes to it by, a tap once, and each opens; no
   expect(callsOf("foreseeWorkflowEdit").slice(-1)).toEqual([
     [DEFAULTS_SCOPE, { op: "remove_exit", exit: held }],
   ]);
-  expect(section()!.textContent).toContain(
-    "Where letting go of a key leads here, remove the box in which that key is pressed: the release alone always stays in the diagram.",
-  );
   expect(rawTextIn()).toEqual([]);
   await press(
     within(section()!).getByRole("button", { name: /^Show: “tap F5”/ }),
@@ -139,7 +134,7 @@ test("a state names the boxes one comes to it by, a tap once, and each opens; no
 });
 
 test("where no release leads to it nothing is said of one, and nothing is asked", async () => {
-  await show([]);
+  await show();
   const asked = callsOf("foreseeWorkflowEdit").length;
   await openState(6);
   expect(names()).toEqual(["Show: “tap F7” in state 2"]);
@@ -148,7 +143,7 @@ test("where no release leads to it nothing is said of one, and nothing is asked"
 });
 
 test("rest never goes, and the form of a new box holds no removal", async () => {
-  await show([]);
+  await show();
   await openState(0);
   expect(section() === null).toBe(true);
   await openState(2);

@@ -1,18 +1,20 @@
 //! The states of the drawing no key leads back to rest from
-//! (`no_way_to_rest`), held against the drawing's own ways: over pictures by
-//! chance, over the workflows lists make with boxes taken away, and over
-//! exits put together by chance. What the page's
-//! tests read of it, `workflow_page_tests.rs` writes.
+//! (`no_way_to_rest`), held against the drawing's own ways over pictures by
+//! chance, and against those of the runs behind it over the workflows lists
+//! make with boxes taken away and over exits put together by chance: a state
+//! shows its circle with a key down and up alike where the release isn't there,
+//! which its runs still tell apart. What the page's tests read of it,
+//! `workflow_page_tests.rs` writes.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
 
 use serde_json::{json, Value};
 
 use super::super::dead_ends::no_way_to_rest;
 use super::super::diagram::{
-    diagram, unreached, Unreached, WorkflowDiagram, WorkflowMoves, WorkflowState,
-    WorkflowTransition,
+    diagram, runs_behind, unreached, RunBehind, Unreached, WorkflowDiagram, WorkflowMoves,
+    WorkflowState, WorkflowTransition,
 };
 use super::super::keys::same_key;
 use super::super::model::{Exit, On, Step, Workflow, OTHER_KEY};
@@ -25,33 +27,116 @@ use crate::settings::KeyboardImplementation;
 use crate::workflow::complete::testing::rests;
 use crate::workflow::{Action, TOGGLE};
 
-/// The states a walk over the drawing's own ways doesn't come to rest from,
-/// forwards from each: a way that never happens here is none, but where
-/// nothing leads to its state, or no key is heard at all (`heard` false).
-fn by_the_ways(diagram: &WorkflowDiagram, never: &Unreached, heard: bool) -> Vec<u32> {
-    let comes_to_rest = |from: u32| {
-        let mut seen = BTreeSet::from([from]);
-        let mut todo = vec![from];
-        while let Some(at) = todo.pop() {
-            if diagram.states[at as usize].circle == 0 {
-                return true;
-            }
-            for (way, index) in diagram.transitions.iter().zip(0u32..) {
-                let happens =
-                    !heard || !never.transitions.contains(&index) || never.states.contains(&at);
-                match way.to {
-                    _ if way.from != at || !happens => {}
-                    None => return true,
-                    Some(to) if seen.insert(to) => todo.push(to),
-                    Some(_) => {}
-                }
-            }
+/// The places none of whose ways comes to rest, also over others: `ways` names
+/// for each where they lead, none for rest.
+fn stuck(ways: &[Vec<Option<usize>>]) -> BTreeSet<usize> {
+    let mut stuck: BTreeSet<usize> = (0..ways.len()).collect();
+    loop {
+        let comes = |at: &usize| {
+            let mut ways = ways[*at].iter();
+            ways.any(|to| to.is_none_or(|to| !stuck.contains(&to)))
+        };
+        let out: BTreeSet<usize> = stuck.iter().copied().filter(comes).collect();
+        if out.is_empty() {
+            return stuck;
         }
-        false
-    };
-    (0..diagram.states.len() as u32)
-        .filter(|from| !comes_to_rest(*from))
-        .collect()
+        stuck.retain(|at| !out.contains(at));
+    }
+}
+
+/// Whether the way `index` of `diagram` counts: one that never happens here
+/// doesn't, but where nothing leads to its state, or no key is heard at all
+/// (`heard` false).
+fn counts(diagram: &WorkflowDiagram, never: &Unreached, heard: bool, index: u32) -> bool {
+    let from = diagram.transitions[index as usize].from;
+    !heard || !never.transitions.contains(&index) || never.states.contains(&from)
+}
+
+/// The states the drawing's own ways don't lead to rest from.
+fn by_the_ways(diagram: &WorkflowDiagram, never: &Unreached, heard: bool) -> Vec<u32> {
+    let mut ways: Vec<Vec<Option<usize>>> = vec![Vec::new(); diagram.states.len()];
+    for (state, ways) in diagram.states.iter().zip(&mut ways) {
+        ways.extend((state.circle == 0).then_some(None));
+    }
+    for (way, index) in diagram.transitions.iter().zip(0u32..) {
+        if counts(diagram, never, heard, index) {
+            ways[way.from as usize].push(way.to.map(|to| to as usize));
+        }
+    }
+    stuck(&ways).into_iter().map(|at| at as u32).collect()
+}
+
+/// The runs behind a drawing, and those of them their own ways don't lead to
+/// rest from. A key goes up in each, whether or not its circle has a release.
+struct ByTheRuns {
+    runs: Vec<RunBehind>,
+    stuck: BTreeSet<usize>,
+}
+
+impl ByTheRuns {
+    fn of(workflow: &Workflow, diagram: &WorkflowDiagram, never: &Unreached, heard: bool) -> Self {
+        let taken: HashSet<(u32, &str)> = diagram
+            .transitions
+            .iter()
+            .zip(0u32..)
+            .filter(|(_, index)| counts(diagram, never, heard, *index))
+            .filter_map(|(way, _)| Some((way.from, way.exit.as_deref()?)))
+            .collect();
+        let runs = runs_behind(workflow);
+        let ways: Vec<Vec<Option<usize>>> = runs
+            .iter()
+            .map(|run| {
+                if diagram.states[run.state as usize].circle == 0 {
+                    return vec![None];
+                }
+                let taken = |exit: &str| taken.contains(&(run.state, exit));
+                let ways = run.ways.iter();
+                ways.filter(|way| way.exit.as_deref().is_none_or(taken))
+                    .map(|way| way.to)
+                    .collect()
+            })
+            .collect();
+        let stuck = stuck(&ways);
+        Self { runs, stuck }
+    }
+
+    /// The states of the drawing that lead to rest no more once every key is
+    /// let go of there that can be: judged by their runs with the fewest down.
+    fn states(&self) -> Vec<u32> {
+        let mut fewest: BTreeMap<u32, usize> = BTreeMap::new();
+        for run in &self.runs {
+            let down = fewest.entry(run.state).or_insert(run.down);
+            *down = run.down.min(*down);
+        }
+        let of_state = |at: &usize| {
+            let run = &self.runs[*at];
+            (fewest[&run.state] == run.down).then_some(run.state)
+        };
+        let states: BTreeSet<u32> = self.stuck.iter().filter_map(of_state).collect();
+        states.into_iter().collect()
+    }
+
+    /// The runs without a way to rest from which letting go of keys, and time
+    /// that passes, lead to none of the states `marked`: there nothing would be
+    /// said of them.
+    fn unsaid(&self, marked: &[u32]) -> usize {
+        let is_said = |from: &usize| {
+            let mut seen = BTreeSet::from([*from]);
+            let mut todo = vec![*from];
+            while let Some(at) = todo.pop() {
+                let run = &self.runs[at];
+                if marked.contains(&run.state) {
+                    return true;
+                }
+                let ways = run.ways.iter();
+                let without_press = ways.filter(|way| way.on != WorkflowMoves::Press);
+                let leads_to = without_press.filter_map(|way| way.to);
+                todo.extend(leads_to.filter(|to| seen.insert(*to)));
+            }
+            false
+        };
+        self.stuck.iter().filter(|at| !is_said(at)).count()
+    }
 }
 
 /// A picture of circles without a key down, and a key of its own for each
@@ -195,17 +280,20 @@ fn shown(diagram: &WorkflowDiagram, states: &[u32]) -> BTreeSet<(u32, Vec<String
         .collect()
 }
 
-/// How often the walk by the rules and the drawing's ways said the same, and
+/// How often the walk by the rules and the ways of the runs said the same, and
 /// each time they didn't.
 #[derive(Default)]
 struct Compared {
     same: usize,
     with_some: usize,
-    /// Of `different`, those where the drawing finds a dead end more in a
-    /// state something leads to here,
+    /// Of `different`, those where the runs find a dead end more in a state
+    /// something leads to here,
     met: usize,
     /// and those where the rules do.
     more: usize,
+    /// The runs that are stuck where nothing would be said of it, not even
+    /// once their keys are let go of.
+    unsaid: usize,
     different: Vec<(usize, String)>,
 }
 
@@ -215,10 +303,12 @@ impl Compared {
         let nothing = HashSet::new();
         let never = unreached(workflow, &diagram, heard.unwrap_or(&nothing));
         let walked = no_way_to_rest(workflow, &diagram, heard, &never.states);
-        let drawn = by_the_ways(&diagram, &never, heard.is_some());
-        let (walked, drawn) = (shown(&diagram, &walked), shown(&diagram, &drawn));
+        let by_runs = ByTheRuns::of(workflow, &diagram, &never, heard.is_some());
+        let unsaid = by_runs.unsaid(&walked);
+        let (walked, drawn) = (shown(&diagram, &walked), shown(&diagram, &by_runs.states()));
         self.with_some += usize::from(!drawn.is_empty());
         if walked == drawn {
+            self.unsaid += unsaid;
             self.same += 1;
             return;
         }
@@ -237,10 +327,7 @@ impl Compared {
                 )
             })
             .collect();
-        let told = format!(
-            "rules {walked:?}, drawing {drawn:?}\n  {}",
-            exits.join("\n  ")
-        );
+        let told = format!("rules {walked:?}, runs {drawn:?}\n  {}", exits.join("\n  "));
         self.more += usize::from(!walked.is_subset(&drawn));
         let nowhere = shown(&diagram, &never.states);
         let mut others = drawn.difference(&walked);
@@ -251,9 +338,10 @@ impl Compared {
     fn told(&mut self, what: &str) {
         self.different.sort();
         eprintln!(
-            "{what}: {} the same, {} with a dead end, {} different: {} the drawing's alone, {} the rules' alone",
+            "{what}: {} the same, {} with a dead end, {} stuck unsaid, {} different: {} the runs' alone, {} the rules' alone",
             self.same,
             self.with_some,
+            self.unsaid,
             self.different.len(),
             self.met,
             self.more
@@ -265,7 +353,7 @@ impl Compared {
 }
 
 #[test]
-fn with_boxes_taken_from_the_workflows_of_lists_the_drawing_s_ways_say_the_same() {
+fn with_boxes_taken_from_the_workflows_of_lists_the_runs_ways_say_the_same() {
     let base = ProfileValues::from_settings(&crate::settings::get_default_settings());
     let contexts = every_context();
     let mut numbers = Numbers(0x5eed_0790);
@@ -285,8 +373,8 @@ fn with_boxes_taken_from_the_workflows_of_lists_the_drawing_s_ways_say_the_same(
         compared.compare(&made.workflow, heard.as_ref());
     }
     compared.told("lists");
-    // Only in states nothing leads to here the drawing finds others.
-    assert_eq!((compared.met, compared.more), (0, 0));
+    // Only in states nothing leads to here the runs find others.
+    assert_eq!((compared.met, compared.more, compared.unsaid), (0, 0, 0));
     assert!(compared.with_some > 20);
 }
 
@@ -332,7 +420,7 @@ fn by_chance(numbers: &mut Numbers) -> Workflow {
 }
 
 #[test]
-fn over_exits_put_together_by_chance_the_drawing_s_ways_seldom_say_otherwise() {
+fn over_exits_put_together_by_chance_the_runs_ways_seldom_say_otherwise() {
     let mut numbers = Numbers(0x5eed_0791);
     let mut compared = Compared::default();
     for _ in 0..6000 {
@@ -360,17 +448,19 @@ fn over_exits_put_together_by_chance_the_drawing_s_ways_seldom_say_otherwise() {
     compared.told("by chance");
     // Those that differ are few, such as the next test's.
     assert!(compared.different.len() * 20 < compared.same);
+    assert_eq!(compared.unsaid, 0);
     assert!(compared.with_some > 500);
 }
 
-/// What the rules find, and what the drawing's ways say, every key heard.
+/// What the rules find, and what the runs' ways say, every key heard.
 fn both(workflow: &Workflow) -> [BTreeSet<(u32, Vec<String>)>; 2] {
     let drawn = diagram(workflow);
     let presses = workflow.exits.iter().filter(|exit| exit.on == On::Press);
     let heard: HashSet<String> = presses.map(|exit| exit.id.clone()).collect();
     let walked = no_way_to_rest(workflow, &drawn, Some(&heard), &[]);
-    let by_ways = by_the_ways(&drawn, &unreached(workflow, &drawn, &heard), true);
-    [shown(&drawn, &walked), shown(&drawn, &by_ways)]
+    let never = unreached(workflow, &drawn, &heard);
+    let by_runs = ByTheRuns::of(workflow, &drawn, &never, true).states();
+    [shown(&drawn, &walked), shown(&drawn, &by_runs)]
 }
 
 /// The circle the app's run is in after `events`, 10 ms apart.
@@ -414,8 +504,9 @@ fn a_press_that_does_nothing_may_lead_back_by_its_release() {
     assert_eq!(run_to(&workflow, &taps.concat()), 0);
 }
 
-/// T stays down over state 2, where the drawing follows it too, since 3 waits
-/// for its hold time, which leads back, in the run too.
+/// T stays down over state 2, since 3 waits for its hold time, which leads
+/// back, in the run too. But 2 has no release of T: let go of there, it leads
+/// back no more, and the drawing shows 2 and 3 once, with T down and up.
 #[test]
 fn a_key_kept_down_over_a_state_without_a_recording_may_lead_back() {
     let workflow = made_of(&[
@@ -424,10 +515,8 @@ fn a_key_kept_down_over_a_state_without_a_recording_may_lead_back() {
         (2, On::Press, "f3", 3, starting()),
         (3, On::Time, "t", 0, ending()),
     ]);
-    // With T down, 1 leads on to it; without T, 2 and 3 are dead ends for
-    // both.
-    let dead = [(2, Vec::new()), (3, vec!["f3".to_string()]), (3, vec![])];
-    assert_eq!(both(&workflow), [dead.clone(), dead].map(BTreeSet::from));
+    let dead = BTreeSet::from([(2, Vec::new()), (3, vec![])]);
+    assert_eq!(both(&workflow), [dead.clone(), dead]);
     let mut events = vec![
         Event::Press("f1"),
         Event::Release("f1"),
@@ -435,13 +524,17 @@ fn a_key_kept_down_over_a_state_without_a_recording_may_lead_back() {
         Event::Press("f3"),
     ];
     assert_eq!(run_to(&workflow, &events), 3);
+    let let_go = [&events[..3], &[Event::Release("t"), Event::Press("f3")]].concat();
     events.push(Event::Tick);
     assert_eq!(run_to(&workflow, &events), 0);
+    assert_eq!(run_to(&workflow, &let_go), 3);
+    let later = [let_go, vec![Event::Tick]].concat();
+    assert_eq!(run_to(&workflow, &later), 3);
 }
 
 /// F4 stays down over state 2 again, and 1 is come to with its hold time
-/// passed: from there it leads on no more, only to 1 without F4. Both are
-/// marked, by the rules and in the drawing.
+/// passed: from there it leads on no more, only to 1 without F4. The drawing
+/// shows both as the one state 1, and it is marked.
 #[test]
 fn a_key_kept_down_past_its_hold_time_may_be_stuck_where_it_led_on_before() {
     let workflow = made_of(&[
@@ -451,9 +544,7 @@ fn a_key_kept_down_past_its_hold_time_may_be_stuck_where_it_led_on_before() {
         (2, On::Press, "f5", 0, vec![]),
         (2, On::Release, "t", 1, vec![]),
     ]);
-    let alone = (1, Vec::new());
-    let held = (1, vec!["f4".to_string()]);
-    let dead = BTreeSet::from([alone, held]);
+    let dead = BTreeSet::from([(1, Vec::new())]);
     assert_eq!(both(&workflow), [dead.clone(), dead]);
     let events = [
         Event::Press("f4"),
@@ -464,6 +555,28 @@ fn a_key_kept_down_past_its_hold_time_may_be_stuck_where_it_led_on_before() {
     ];
     assert_eq!(run_to(&workflow, &events[..2]), 3);
     assert_eq!(run_to(&workflow, &events), 1);
+}
+
+/// State 2 is come to with F1 down or up, and shown once: without it, F1 leads
+/// to rest there; with it, letting go of it leads to 3, from where nothing
+/// does. So 3 is marked, where the way back is missing, and 2 isn't, since its
+/// own box leads to rest.
+#[test]
+fn a_state_whose_release_leads_to_a_dead_end_isnt_one_itself() {
+    let workflow = made_of(&[
+        (0, On::Press, "f1", 1, starting()),
+        (1, On::Press, "f3", 2, vec![]),
+        (2, On::Release, "f1", 3, vec![]),
+        (2, On::Press, "f1", 0, ending()),
+    ]);
+    let dead = BTreeSet::from([(3, Vec::new())]);
+    assert_eq!(both(&workflow), [dead.clone(), dead]);
+    let kept_down = [Event::Press("f1"), Event::Press("f3"), Event::Release("f1")];
+    assert_eq!(run_to(&workflow, &kept_down), 3);
+    let tapped = ["f1", "f3"].map(|key| [Event::Press(key), Event::Release(key)]);
+    let ended = [&tapped.concat()[..], &[Event::Press("f1")]].concat();
+    assert_eq!(run_to(&workflow, &ended[..4]), 2);
+    assert_eq!(run_to(&workflow, &ended), 0);
 }
 
 /// With the right Option key down F3 takes its exit by the rules, which let

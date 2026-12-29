@@ -10880,7 +10880,7 @@ states: WorkflowState[];
  */
 transitions: WorkflowTransition[]; 
 /**
- * Where an end is missing: no way of the drawing, and nothing is stored
+ * Where a release is missing: no way of the drawing, and nothing is stored
  * for it.
  */
 missing_ends: WorkflowMissingEnd[] }
@@ -10946,15 +10946,6 @@ export type WorkflowForeseen = {
  * What would be told of it: what goes along.
  */
 told: Told; 
-/**
- * Of the exits it takes away those whose box stays: a key that is down is
- * let go of, and each release is drawn, also where nothing waits for it.
- */
-stays: string[]; 
-/**
- * The states those boxes lead to then, without anything they do.
- */
-stays_to: StateForeseen[]; 
 /**
  * The states in which a recording would run that no key ends with its
  * text any more, though one does now, or that aren't there yet.
@@ -11033,8 +11024,8 @@ export type WorkflowLeftOut =
  */
 { kind: "other"; reason: string }
 /**
- * The place of a release that isn't there, of a key down in a state whose
- * recording nothing ends or leads on from.
+ * The place of a release that isn't there, of a key that may be down in a
+ * state.
  */
 export type WorkflowMissingEnd = { 
 /**
@@ -11048,7 +11039,11 @@ keys: string;
 /**
  * The main key of `keys`: the key that would go up.
  */
-main_key: string }
+main_key: string; 
+/**
+ * A recording runs there that nothing ends or leads on from.
+ */
+without_end: boolean }
 /**
  * What moves a transition.
  */
@@ -11096,7 +11091,9 @@ export type WorkflowState = { circle: number;
  */
 number?: number | null; 
 /**
- * The keys down, as the workflow names them, in their order.
+ * The keys down, as the workflow names them, in their order; not those
+ * that may be up already, since their release isn't there
+ * ([`WorkflowDiagram::missing_ends`]).
  */
 held: string[]; 
 /**
@@ -11150,8 +11147,7 @@ modifiers: string[];
  */
 to: number | null; 
 /**
- * The exit it takes; none for a key that goes up where its circle
- * waits for no release.
+ * The exit it takes.
  */
 exit: string | null; steps: WorkflowStep[] }
 /**

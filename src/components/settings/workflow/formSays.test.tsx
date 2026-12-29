@@ -128,22 +128,9 @@ test("the buttons of a box that is there stay in sight at the form's end", async
     ).toBe(true);
 });
 
-test("an empty release that stays in the picture is said, and where it leads", async () => {
-  await show({
-    stays: ["exit-2"],
-    stays_to: [{ circle: 1, number: null }],
-    without_end: [],
-  });
-  await click("box", "release Space");
-  expect(field().getByTestId("removal-stays").textContent).toBe(
-    "After “Delete Box” an empty release of the key stays in the diagram, which does nothing. Leads to state 1",
-  );
-});
-
 test("where the release goes, only that no key ends the recording is said", async () => {
-  await show({ stays: [], without_end: [{ circle: 1, number: null }] });
+  await show({ without_end: [{ circle: 1, number: null }] });
   await click("box", "release Space");
-  expect(field().queryByTestId("removal-stays") === null).toBe(true);
   expect(field().getByTestId("removal-leaves-no-end").textContent).toContain(
     "no key ends the recording in state 1.",
   );

@@ -80,11 +80,6 @@ export const BoxesToState: React.FC<{
           </li>
         ))}
       </ul>
-      {(foreseen?.stays.length ?? 0) > 0 && (
-        <p className="text-ink-2" data-testid="state-release-stays">
-          {t("settings.workflow.edit.removeStateRelease")}
-        </p>
-      )}
     </FieldSection>
   );
 };

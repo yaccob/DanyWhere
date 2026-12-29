@@ -3147,7 +3147,6 @@
         "changeBox": "Zmień „{{event}}” w {{circle}}",
         "boxIn": "„{{event}}” w {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Tutaj klawisz jest tylko puszczany i nic więcej się nie dzieje. Pole zostaje, bo każde puszczenie klawisza jest rysowane.",
         "key": "Klawisz: {{keys}}",
         "changeKey": "Zmień klawisz",
         "chooseKey": "Wybierz klawisz",
@@ -3178,7 +3177,6 @@
         "removeState": "Usuń stan",
         "removeStateHow": "Stan znika, gdy ze stanu spoczynku nie da się już do niego dojść. Tu prowadzą:",
         "showBox": "Pokaż: {{box}}",
-        "removeStateRelease": "Jeśli prowadzi tu puszczenie klawisza, usuń pole, w którym jest on naciskany: samo puszczenie zawsze zostaje na diagramie.",
         "addConfirm": "Dodaj",
         "does": "Robi",
         "command": "Polecenie",
@@ -3664,8 +3662,7 @@
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
         "changeKeyBoth": "Zmień klawisz (naciśnięcie i puszczenie)",
-        "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}.",
-        "boxLeft": "Po „{{remove}}” na diagramie zostaje puste puszczenie klawisza, które nic nie robi."
+        "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}."
       },
       "undo": {
         "none": "Nie ma nic do cofnięcia.",

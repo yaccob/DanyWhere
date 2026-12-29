@@ -3147,7 +3147,6 @@
         "changeBox": "{{circle}}의 “{{event}}” 변경",
         "boxIn": "{{circle}}의 “{{event}}”",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "여기서는 키를 떼기만 하고 다른 일은 일어나지 않습니다. 키를 떼는 동작은 항상 그려지므로 상자는 남습니다.",
         "key": "키: {{keys}}",
         "changeKey": "키 변경",
         "chooseKey": "키 선택",
@@ -3178,7 +3177,6 @@
         "removeState": "상태 제거",
         "removeStateHow": "상태는 대기에서 더 이상 갈 수 없게 되면 사라집니다. 여기로 이어지는 상자:",
         "showBox": "보기: {{box}}",
-        "removeStateRelease": "키를 떼는 동작이 여기로 이어지면 그 키를 누르는 상자를 제거하세요. 떼는 동작만은 다이어그램에 항상 남습니다.",
         "addConfirm": "추가",
         "does": "하는 일",
         "command": "명령",
@@ -3664,8 +3662,7 @@
         "notSaved": "아직 저장되지 않음",
         "savedAtOnce": "저장했습니다. 변경 사항은 바로 적용됩니다.",
         "changeKeyBoth": "키 변경(누르기와 떼기)",
-        "sameEntry": "같은 항목이 다이어그램의 {{n}}곳에 있습니다.",
-        "boxLeft": "'{{remove}}' 뒤에도 키를 떼는 빈 동작이 다이어그램에 남지만 아무 일도 하지 않습니다."
+        "sameEntry": "같은 항목이 다이어그램의 {{n}}곳에 있습니다."
       },
       "undo": {
         "none": "실행 취소할 변경이 없습니다.",
