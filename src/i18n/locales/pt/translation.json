@@ -3697,7 +3697,8 @@
         "inProfiles": {
           "title": "Alterar também nestes perfis?",
           "ask": "Estes perfis têm um fluxo de trabalho próprio, mas também recebem a nova tecla:"
-        }
+        },
+        "shared": "Outras teclas ({{n}}) também levam {{circle}}. Lá a nova tecla recebe o seu próprio “soltar”."
       }
     }
   },
