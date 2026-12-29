@@ -122,36 +122,36 @@ fn drawn(
         Place::AtRest => REST_,
         Place::InAState => {
             let two = new();
-            edits.push(exit(REST_, On::Press, SWITCH, two.clone()));
-            edits.push(exit(two.clone(), On::Press, SWITCH, REST_));
+            edits.push(exit(REST_, On::Press, SWITCH, two));
+            edits.push(exit(two, On::Press, SWITCH, REST_));
             two
         }
     };
     let down = new();
     edits.push(doing(
-        exit(home.clone(), On::Press, key, down.clone()),
+        exit(home, On::Press, key, down),
         &[Action::StartRecording],
     ));
-    let mut recordings = vec![down.clone()];
+    let mut recordings = vec![down];
     match release {
-        Release::HasNoBox => edits.push(ending(down.clone(), key, home.clone(), &known.end)),
-        Release::Ends => edits.push(letting_go(down.clone(), key, home.clone(), &known.end)),
+        Release::HasNoBox => edits.push(ending(down, key, home, &known.end)),
+        Release::Ends => edits.push(letting_go(down, key, home, &known.end)),
         Release::LeadsOn | Release::EndsHeld => {
             let up = new();
-            edits.push(exit(down.clone(), On::Release, key, up.clone()));
-            edits.push(ending(up.clone(), key, home.clone(), &known.end));
+            edits.push(exit(down, On::Release, key, up));
+            edits.push(ending(up, key, home, &known.end));
             recordings.push(up);
             if release == Release::EndsHeld {
                 let held = new();
-                edits.push(exit(down.clone(), On::Time, key, held.clone()));
-                edits.push(letting_go(held.clone(), key, home.clone(), &known.end));
+                edits.push(exit(down, On::Time, key, held));
+                edits.push(letting_go(held, key, home, &known.end));
                 recordings.push(held);
             }
         }
     }
     let instruction = new();
     for recording in recordings {
-        edits.push(ending(recording, &cut_key, instruction.clone(), &cut));
+        edits.push(ending(recording, &cut_key, instruction, &cut));
     }
     edits.push(ending(instruction, key, home, &spoken));
     let settings = edited(settings, DEFAULT_PROFILE_ID, edits, platform);
@@ -222,10 +222,8 @@ fn a_start_drawn_by_hand_does_what_it_does_today() {
                         }
                         let with = beside(key, &cuts, platform);
                         for (story, moves) in stories(key, &cuts, platform) {
-                            let [today, now] = desks.clone().map(|mut desk| {
-                                let told = plays(&mut desk, &moves);
-                                told
-                            });
+                            let [today, now] =
+                                desks.clone().map(|mut desk| plays(&mut desk, &moves));
                             played += 1;
                             let pressed = today.iter().find(|one| {
                                 story.contains("beside") && one.starts_with(&format!("{with} down"))
@@ -434,20 +432,20 @@ fn a_command_ends_a_recording_that_waited_where_its_state_has_the_command() {
             let [down, up, held] = [1, 2, 3].map(Target::New);
             let has_it = |state: u32| drawn & (1 << state) != 0;
             let mut edits = vec![doing(
-                exit(REST_, On::Press, key, down.clone()),
+                exit(REST_, On::Press, key, down),
                 &[Action::StartRecording],
             )];
             match release {
-                Release::HasNoBox => edits.push(ending(down.clone(), key, REST_, &known.end)),
-                Release::Ends => edits.push(letting_go(down.clone(), key, REST_, &known.end)),
+                Release::HasNoBox => edits.push(ending(down, key, REST_, &known.end)),
+                Release::Ends => edits.push(letting_go(down, key, REST_, &known.end)),
                 Release::LeadsOn | Release::EndsHeld => {
-                    edits.push(exit(down.clone(), On::Release, key, up.clone()));
-                    edits.push(ending(up.clone(), key, REST_, &known.end));
+                    edits.push(exit(down, On::Release, key, up));
+                    edits.push(ending(up, key, REST_, &known.end));
                 }
             }
             if release == Release::EndsHeld {
-                edits.push(exit(down.clone(), On::Time, key, held.clone()));
-                edits.push(letting_go(held.clone(), key, REST_, &known.end));
+                edits.push(exit(down, On::Time, key, held));
+                edits.push(letting_go(held, key, REST_, &known.end));
             }
             for (state, target) in (0..states).zip([down, up, held]) {
                 let mut command = ending(target, TOGGLE, REST_, ends);
