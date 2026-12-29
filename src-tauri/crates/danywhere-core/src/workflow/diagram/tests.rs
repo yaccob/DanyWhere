@@ -14,8 +14,8 @@ fn the_runs_grow_with_the_keys_and_never_double_with_each() {
         for keys in KEYS {
             let workflow = workflow_of(keys);
             let Runs {
-        runs, ways, cut, ..
-    } = runs_of(&workflow, None);
+                runs, ways, cut, ..
+            } = runs_of(&workflow, None);
             assert!(!cut);
             let steps = runs.len() + ways.iter().map(Vec::len).sum::<usize>();
             eprintln!(
