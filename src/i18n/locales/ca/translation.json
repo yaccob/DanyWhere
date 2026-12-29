@@ -3370,8 +3370,8 @@
         "up": "Mou «{{step}}» amunt",
         "down": "Mou «{{step}}» avall",
         "addStep": "Afegeix una acció",
-        "needsRecording": "A {{circle}}, on porta ara aquesta tecla, no es grava res. La gravació corre aquí:",
-        "needsNone": "A {{circle}}, on porta ara aquesta tecla, hi ha una gravació en curs. En lloc d'això porta aquí:",
+        "needsRecording": "A {{circle}}, on porta ara aquesta tecla, no es grava res.",
+        "needsNone": "A {{circle}}, on porta ara aquesta tecla, hi ha una gravació en curs.",
         "goesWithIt": "Amb això desapareixerà: {{what}}.",
         "cannot": {
           "startsHere": "Aquest requadre només comença la gravació. Què se'n fa ho decideixen els requadres següents.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "La tecla encara no té cap requadre per a això aquí.",
           "busyThere": "Aquell requadre ja fa alguna cosa: «{{exit}}».",
           "liesBetween": "Entremig hi ha «{{exit}}» i ja no encaixaria. Primer traieu això.",
-          "busyHalf": "Allà ja passa alguna cosa. Primer elimina-la."
+          "busyHalf": "Allà ja passa alguna cosa. Primer elimina-la.",
+          "afterEnd": "Només funciona després del final d'una gravació."
         },
         "text": "Text",
         "keyOf": "Tecla: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "després de mantenir la tecla",
           "release": "en deixar anar la tecla"
         },
-        "leadsWithout": "Sense aquesta acció, després no es grava res. Llavors la tecla porta aquí:",
+        "leadsWithout": "Sense aquesta acció, després no es grava res.",
         "removeConfirm": "Elimina l'acció",
-        "runsOnWithout": "Sense aquesta acció la gravació continua. Llavors la tecla porta aquí:",
+        "runsOnWithout": "Sense aquesta acció la gravació continua.",
         "noEndThen": "Després cap tecla acaba la gravació en {{circle}}. El diagrama n'avisa allà.",
         "endsElsewhere": "Després ets a {{circle}}, no a {{start}}. A {{circle}}, {{keys}} no comença cap gravació.",
         "leadsNow": "Desat. Ara la tecla porta a {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Ara mateix cap tecla porta aquí: aquest requadre no fa res.",
       "deadEnd": {
         "here": "Des d'aquí cap tecla no porta de tornada al repòs.",
-        "fix": "Afegeix una sortida que hi porti.",
-        "missing": "Falta una sortida des de {{state}}.",
+        "fix": "Afegeix una tecla que hi porti.",
+        "missing": "Falta una tecla que porti fora de {{state}}.",
         "from": "Des de {{state}} cap tecla no porta de tornada al repòs.",
         "fromSeveral_zero": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
         "fromSeveral_one": "Des de {{count}} estat cap tecla no porta de tornada al repòs.",
@@ -3652,7 +3653,7 @@
         "noAction": "Cap acció.",
         "allAtRelease": "Totes les accions només en deixar anar",
         "allAtPress": "Totes les accions ja en prémer",
-        "sharedRelease": "Deixar anar és el mateix requadre per a {{ways}}. El que hi canviïs també val allà.",
+        "sharedRelease": "Aquest deixar anar també val per a {{keys}} a {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} aquí ja està premuda.",
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",

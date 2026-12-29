@@ -503,7 +503,8 @@ describe("what is chosen in the picture", () => {
       mockCommand("getWorkflowView", async () => {
         throw new Error("no answer");
       });
-      await choose(LEADS, "Letters");
+      await press(inActions().getByRole("combobox", { name: "Add an action" }));
+      await press(screen.getByRole("option", { name: "start text recording" }));
       await until(() => screen.queryByTestId("workflow-picture") === null);
       mockCommand("getWorkflowView", async () => ok(now.view));
       await becomes(next);

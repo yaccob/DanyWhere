@@ -1,11 +1,11 @@
 // DanyWhere: what a box can do where, held to the table of cases the core's
 // checks are held to as well (`checks/box_actions_tests.rs`), so that the page
-// offers what the program takes: which actions a box can have (`steps`), and
-// of an action it has whether it goes or applies at another moment of its key
-// (`ways`, the workflow before, and `then`, the one after). Where that can't be
-// (`stands` false), `because` is why; for something that lies in between, `then`
-// is what the program finds wrong. Run with: bun
-// src/components/settings/workflow/boxActions.test.ts
+// offers what the program takes: which actions a box can have (`steps`) and
+// what is recorded once they ran (`runs`), and of an action it has whether it
+// goes or applies at another moment of its key (`ways`, the workflow before,
+// and `then`, the one after). Where that can't be (`stands` false), `because`
+// is why; for something that lies in between, `then` is what the program finds
+// wrong. Run with: bun src/components/settings/workflow/boxActions.test.ts
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import cases from "../../../../src-tauri/crates/danywhere-core/src/workflow/box_actions_cases.json";
 import linux from "../../../../src-tauri/crates/danywhere-core/src/workflow/factory-linux.json";
@@ -14,6 +14,7 @@ import windows from "../../../../src-tauri/crates/danywhere-core/src/workflow/fa
 import {
   effect,
   momentsOf,
+  phaseThrough,
   stands,
   starts,
   withoutAction,
@@ -31,11 +32,14 @@ import {
 } from "./testdata/pretendCore";
 import { several, type WorkflowEdit } from "./workflowEdits";
 
+/** The steps `does` names; the key handed on is F8, as in the core's test. */
 const stepsIn = (does: string) =>
   does
     .split(" ")
     .filter(Boolean)
-    .map((step) => ({ do: step }));
+    .map((step) =>
+      step === "pass_key" ? { do: step, key: "f8" } : { do: step },
+    );
 
 /** The workflow whose boxes `ways` names, each as "0 press f9 1: steps". */
 const workflowOf = (ways: string[]) => {
@@ -117,8 +121,13 @@ const after = (ways: string[], of: string, to: string): string[] | string => {
 };
 
 const wrong = cases.filter((one) => {
-  if ("steps" in one)
-    return stands(stepsIn(one.steps!), one.phase as CirclePhase) !== one.stands;
+  if ("steps" in one) {
+    const [steps, phase] = [stepsIn(one.steps!), one.phase as CirclePhase];
+    return (
+      stands(steps, phase) !== one.stands ||
+      (one.stands && phaseThrough(steps, phase) !== one.runs)
+    );
+  }
   const then = after(one.ways!, one.of!, one.to!);
   return typeof then === "string"
     ? one.stands || then !== one.because

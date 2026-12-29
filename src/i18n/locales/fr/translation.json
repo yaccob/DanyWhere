@@ -3370,8 +3370,8 @@
         "up": "Monter « {{step}} »",
         "down": "Descendre « {{step}} »",
         "addStep": "Ajouter une action",
-        "needsRecording": "Dans {{circle}}, où mène cette touche pour l'instant, rien n'est enregistré. L'enregistrement se déroule à la place ici :",
-        "needsNone": "Dans {{circle}}, où mène cette touche pour l'instant, un enregistrement est en cours. Elle mène à la place ici :",
+        "needsRecording": "Dans {{circle}}, où mène cette touche pour l'instant, rien n'est enregistré.",
+        "needsNone": "Dans {{circle}}, où mène cette touche pour l'instant, un enregistrement est en cours.",
         "goesWithIt": "Disparaîtra avec cela : {{what}}.",
         "cannot": {
           "startsHere": "Cette boîte ne fait que lancer l'enregistrement. Ce qu'il devient dépend des boîtes suivantes.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "La touche n'a pas encore de boîte pour cela ici.",
           "busyThere": "Cette boîte fait déjà quelque chose : « {{exit}} ».",
           "liesBetween": "« {{exit}} » se trouve entre les deux et n'irait plus. Supprimez d'abord cela.",
-          "busyHalf": "Il s'y passe déjà quelque chose. Supprimez d'abord cela."
+          "busyHalf": "Il s'y passe déjà quelque chose. Supprimez d'abord cela.",
+          "afterEnd": "Fonctionne seulement après la fin d'un enregistrement."
         },
         "text": "Texte",
         "keyOf": "Touche : {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "après le maintien de la touche",
           "release": "au relâchement de la touche"
         },
-        "leadsWithout": "Sans cette action, rien n'est enregistré ensuite. La touche mène alors ici :",
+        "leadsWithout": "Sans cette action, rien n'est enregistré ensuite.",
         "removeConfirm": "Supprimer l'action",
-        "runsOnWithout": "Sans cette action, l'enregistrement continue. La touche mène alors ici :",
+        "runsOnWithout": "Sans cette action, l'enregistrement continue.",
         "noEndThen": "Ensuite, aucune touche ne termine l'enregistrement dans {{circle}}. Le schéma le signale à cet endroit.",
         "endsElsewhere": "Ensuite, vous êtes dans {{circle}}, et non dans {{start}}. Dans {{circle}}, {{keys}} ne lance aucun enregistrement.",
         "leadsNow": "Enregistré. La touche mène maintenant à {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Aucune touche ne mène ici pour le moment : cette boîte ne fait rien.",
       "deadEnd": {
         "here": "D'ici, aucune touche ne ramène au repos.",
-        "fix": "Ajoutez une sortie qui y mène.",
-        "missing": "Il manque une sortie depuis {{state}}.",
+        "fix": "Ajoutez une touche qui y mène.",
+        "missing": "Il manque une touche qui fasse sortir de {{state}}.",
         "from": "Aucune touche ne ramène au repos depuis {{state}}.",
         "fromSeveral_zero": "Aucune touche ne ramène au repos depuis {{count}} états.",
         "fromSeveral_one": "Aucune touche ne ramène au repos depuis {{count}} état.",
@@ -3652,7 +3653,7 @@
         "noAction": "Aucune action.",
         "allAtRelease": "Toutes les actions seulement au relâchement",
         "allAtPress": "Toutes les actions dès l'appui",
-        "sharedRelease": "Le relâchement est la même boîte pour {{ways}}. Ce que vous y modifiez vaut aussi là-bas.",
+        "sharedRelease": "Ce relâchement vaut aussi pour {{keys}} dans {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",

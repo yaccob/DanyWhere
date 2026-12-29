@@ -3370,8 +3370,8 @@
         "up": "„{{step}}” feljebb",
         "down": "„{{step}}” lejjebb",
         "addStep": "Művelet hozzáadása",
-        "needsRecording": "Itt most nincs felvétel, pedig ide vezet ez a billentyű: {{circle}}. A felvétel helyette itt fut:",
-        "needsNone": "Itt felvétel fut, és most ide vezet ez a billentyű: {{circle}}. Helyette ide vezet:",
+        "needsRecording": "Itt most nincs felvétel, pedig ide vezet ez a billentyű: {{circle}}.",
+        "needsNone": "Itt felvétel fut, és most ide vezet ez a billentyű: {{circle}}.",
         "goesWithIt": "Ezzel együtt eltűnik: {{what}}.",
         "cannot": {
           "startsHere": "Ez a doboz még csak elindítja a felvételt. Hogy mi lesz vele, azt az utána következő dobozok döntik el.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "A billentyűnek itt még nincs erre doboza.",
           "busyThere": "Az a doboz már csinál valamit: „{{exit}}”.",
           "liesBetween": "Közöttük van ez: „{{exit}}”, és már nem illene oda. Előbb azt távolítsa el.",
-          "busyHalf": "Ott már történik valami. Előbb azt távolítsd el."
+          "busyHalf": "Ott már történik valami. Előbb azt távolítsd el.",
+          "afterEnd": "Csak egy felvétel vége után működik."
         },
         "text": "Szöveg",
         "keyOf": "Billentyű: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "a billentyű nyomva tartása után",
           "release": "a billentyű felengedésekor"
         },
-        "leadsWithout": "E nélkül a művelet nélkül utána nem készül felvétel. A billentyű akkor ide vezet:",
+        "leadsWithout": "E nélkül a művelet nélkül utána nem készül felvétel.",
         "removeConfirm": "Művelet eltávolítása",
-        "runsOnWithout": "E nélkül a művelet nélkül a felvétel fut tovább. A billentyű akkor ide vezet:",
+        "runsOnWithout": "E nélkül a művelet nélkül a felvétel fut tovább.",
         "noEndThen": "Utána egyetlen billentyű sem fejezi be a felvételt itt: {{circle}}. Az ábra ott figyelmeztet erre.",
         "endsElsewhere": "Utána itt vagy: {{circle}}, nem itt: {{start}}. Az előbbiben a(z) {{keys}} nem indít felvételt.",
         "leadsNow": "Mentve. A billentyű most ide vezet: {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Jelenleg egyetlen billentyű sem vezet ide: ez a doboz nem csinál semmit.",
       "deadEnd": {
         "here": "Innen egyik billentyű sem vezet vissza a nyugalomba.",
-        "fix": "Adj hozzá egy kimenetet, amely oda vezet.",
-        "missing": "Innen hiányzik egy kimenet: {{state}}.",
+        "fix": "Adj hozzá egy billentyűt, amely oda vezet.",
+        "missing": "Hiányzik egy billentyű, amely innen kivezet: {{state}}.",
         "from": "Innen egyik billentyű sem vezet vissza a nyugalomba: {{state}}.",
         "fromSeveral_zero": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
         "fromSeveral_one": "{{count}} állapotból egyik billentyű sem vezet vissza a nyugalomba.",
@@ -3652,7 +3653,7 @@
         "noAction": "Nincs művelet.",
         "allAtRelease": "Minden művelet csak felengedéskor",
         "allAtPress": "Minden művelet már lenyomáskor",
-        "sharedRelease": "A felengedés ugyanaz a doboz ezeknél is: {{ways}}. Amit benne módosítasz, ott is érvényes.",
+        "sharedRelease": "Ez a felengedés erre is érvényes: {{keys}}, itt: {{circles}}.",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
           "isUp": "A billentyű itt nincs lenyomva. Előbb le kell nyomni.",

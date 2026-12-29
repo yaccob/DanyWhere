@@ -405,7 +405,7 @@ export const filled = (
     earlier,
   );
   const phase = phaseThrough(late.steps, between);
-  const left = downAfter(surely, on, keys);
+  const left = downAfter(surely, on, keys, [...does.steps, ...late.steps]);
   const ended = runs !== "idle" && phase === "idle";
   /** Whether it is rest that is asked for: not as a key held here is let go
    * of, one goes on from there; nor for a recording that runs from now on,
@@ -636,11 +636,10 @@ export const addingOf = (
  * place of the box's. */
 export const doingNow = (
   { exits, does }: Changed,
-  editing: Pick<WorkflowEditing, "exits">,
   to?: WorkflowTarget,
 ): WorkflowEdit[] =>
   does.steps.length === 0
-    ? withoutSteps(exits, editing, to)
+    ? withoutSteps(exits, to)
     : does.like === null
       ? [
           stepsOfBox(exits, does.steps),
@@ -680,14 +679,11 @@ export const changingOf = (
   const kept = keptRelease(editing, changed);
   return several([
     ...(now.on !== "tap"
-      ? doingNow(does, editing, to)
+      ? doingNow(does, to)
       : kept
-        ? [
-            ...doingNow(does, editing),
-            { op: "set_target" as const, exit: kept.id, to },
-          ]
+        ? [...doingNow(does), { op: "set_target" as const, exit: kept.id, to }]
         : [
-            ...doingNow(does, editing, { new: 1 }),
+            ...doingNow(does, { new: 1 }),
             exit({ new: 1 }, "release", now.keys, to, null),
           ]),
     ...(now.to === NEW ? newState(now, form.name) : []),

@@ -304,7 +304,7 @@ describe("changing the workflow", () => {
     await chooseEndInList();
     const panel = screen.getByTestId("workflow-box");
     const button = within(panel).getByRole("button", { name: /^Change Key: / });
-    const before = button.textContent;
+    const before = button.getAttribute("aria-label");
     await press(button);
     await pressKeys("ControlLeft", "KeyE");
     const edit = lastEdit()[1] as { op: string; from: string; to: string };
@@ -381,7 +381,7 @@ describe("changing the workflow", () => {
     await chooseEndInList();
     const steps = actionsPart();
     expect(within(steps).getByText(/finish text recording/)).toBeTruthy();
-    await press(within(steps).getByRole("button", { name: "Remove “space”" }));
+    await press(within(steps).getByRole("button", { name: "Remove “insert”" }));
     const edit = lastEdit()[1] as { op: string; steps: { do: string }[] };
     expect(edit.op).toBe("set_steps_of_end");
     expect(edit.steps.some((step) => step.do === "insert")).toBe(false);
@@ -422,7 +422,7 @@ describe("changing the workflow", () => {
       ).map((step) => step.do);
     };
 
-    await press(steps().getByRole("button", { name: "Remove “space”" }));
+    await press(steps().getByRole("button", { name: "Remove “insert”" }));
     // The page still shows the steps as they were.
     await add("append a text");
     expect(storedSteps()).not.toContain("insert");
@@ -453,7 +453,7 @@ describe("changing the workflow", () => {
     );
     await press(
       within(actionsPart()).getByRole("button", {
-        name: "Remove “space”",
+        name: "Remove “insert”",
       }),
     );
     await act(async () =>
@@ -714,9 +714,9 @@ describe("the keys as each system writes them", () => {
   const keyLine = async () => {
     await show();
     await chooseEndInList();
-    return within(screen.getByTestId("workflow-box")).getByRole("button", {
-      name: /^Change Key: /,
-    }).textContent;
+    return within(screen.getByTestId("workflow-box"))
+      .getByRole("button", { name: /^Change Key: / })
+      .getAttribute("aria-label");
   };
   test("macOS: symbols", async () => {
     setOsType("macos");

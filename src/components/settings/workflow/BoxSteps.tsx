@@ -206,7 +206,7 @@ export const BoxSteps: React.FC<Props> = ({
     if (!next) return;
     setForm(NOTHING_CHOSEN);
     const changed = { exits, does: effect(next, false) };
-    const edit = several(doingNow(changed, editing));
+    const edit = several(doingNow(changed));
     // Something else runs then, or a recording has no end any more: that is
     // said first.
     const code =
@@ -273,7 +273,7 @@ export const BoxSteps: React.FC<Props> = ({
       at,
       phaseThrough(all.steps, phaseOfCircle(editing, at[0].from)),
     );
-    if (!(await onEdit(movingAll(all, editing)))) return;
+    if (!(await onEdit(movingAll(all)))) return;
     props.onOpened([]);
     onAdded(
       next ?? {

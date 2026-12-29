@@ -3370,8 +3370,8 @@
         "up": "Subir «{{step}}»",
         "down": "Bajar «{{step}}»",
         "addStep": "Añadir una acción",
-        "needsRecording": "En {{circle}}, adonde lleva ahora esta tecla, no se graba nada. La grabación sigue en cambio aquí:",
-        "needsNone": "En {{circle}}, adonde lleva ahora esta tecla, hay una grabación en curso. En cambio lleva aquí:",
+        "needsRecording": "En {{circle}}, adonde lleva ahora esta tecla, no se graba nada.",
+        "needsNone": "En {{circle}}, adonde lleva ahora esta tecla, hay una grabación en curso.",
         "goesWithIt": "Con ello desaparecerá: {{what}}.",
         "cannot": {
           "startsHere": "Este recuadro solo inicia la grabación. Qué pasa con ella lo deciden los recuadros siguientes.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "La tecla todavía no tiene aquí un recuadro para eso.",
           "busyThere": "Ese recuadro ya hace algo: «{{exit}}».",
           "liesBetween": "En medio está «{{exit}}» y ya no encajaría. Quita eso primero.",
-          "busyHalf": "Allí ya ocurre algo. Quítalo primero."
+          "busyHalf": "Allí ya ocurre algo. Quítalo primero.",
+          "afterEnd": "Solo funciona después del final de una grabación."
         },
         "text": "Texto",
         "keyOf": "Tecla: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "tras mantener pulsada la tecla",
           "release": "al soltar la tecla"
         },
-        "leadsWithout": "Sin esta acción no se graba nada después. La tecla lleva entonces aquí:",
+        "leadsWithout": "Sin esta acción no se graba nada después.",
         "removeConfirm": "Quitar acción",
-        "runsOnWithout": "Sin esta acción la grabación sigue. La tecla lleva entonces aquí:",
+        "runsOnWithout": "Sin esta acción la grabación sigue.",
         "noEndThen": "Después ninguna tecla termina la grabación en {{circle}}. El diagrama avisa de ello allí.",
         "endsElsewhere": "Después estás en {{circle}}, no en {{start}}. En {{circle}}, {{keys}} no inicia ninguna grabación.",
         "leadsNow": "Guardado. La tecla lleva ahora a {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Ahora mismo ninguna tecla lleva aquí: este recuadro no hace nada.",
       "deadEnd": {
         "here": "Desde aquí ninguna tecla lleva de vuelta al reposo.",
-        "fix": "Añade una salida que lleve allí.",
-        "missing": "Falta una salida desde {{state}}.",
+        "fix": "Añade una tecla que lleve allí.",
+        "missing": "Falta una tecla que lleve fuera de {{state}}.",
         "from": "Desde {{state}} ninguna tecla lleva de vuelta al reposo.",
         "fromSeveral_zero": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
         "fromSeveral_one": "Desde {{count}} estado ninguna tecla lleva de vuelta al reposo.",
@@ -3652,7 +3653,7 @@
         "noAction": "Ninguna acción.",
         "allAtRelease": "Todas las acciones solo al soltar",
         "allAtPress": "Todas las acciones ya al pulsar",
-        "sharedRelease": "Soltar es el mismo recuadro para {{ways}}. Lo que cambies en él también vale allí.",
+        "sharedRelease": "Este soltar vale también para {{keys}} en {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",

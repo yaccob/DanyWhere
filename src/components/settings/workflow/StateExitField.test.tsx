@@ -235,7 +235,7 @@ describe("a state on the page", () => {
   const CASES = {
     de: {
       to: [
-        "Führt zu",
+        "Danach führt sie zu",
         "der Ruhe (0)",
         /^Zustand \d+ · Letters$/,
         "einem neuen Zustand",
@@ -244,7 +244,7 @@ describe("a state on the page", () => {
     },
     pl: {
       to: [
-        "Prowadzi do",
+        "Potem prowadzi do",
         "spoczynku (0)",
         /^stanu \d+ · Letters$/,
         "nowego stanu",
@@ -252,7 +252,12 @@ describe("a state on the page", () => {
       heading: /^Dodaj klawisz w stanie \d+ · Letters$/,
     },
     cs: {
-      to: ["Vede do", "klidu (0)", /^stavu \d+ · Letters$/, "nového stavu"],
+      to: [
+        "Potom vede do",
+        "klidu (0)",
+        /^stavu \d+ · Letters$/,
+        "nového stavu",
+      ],
       heading: /^Přidat klávesu ve stavu \d+ · Letters$/,
     },
   } as const;
@@ -401,7 +406,7 @@ describe("a state on the page", () => {
     const n = at("the way in taken away");
     await show(n);
     await clickBox("press Ctrl+F8");
-    await press(button("Remove Key"));
+    await press(button("Remove Box"));
     expect(edits()).toEqual([change(n)]);
     await drawn(() => circleNamed("Letters") === undefined);
     await press(screen.getByRole("button", { name: "Undo" }));

@@ -3370,8 +3370,8 @@
         "up": "“{{step}}” omhoog",
         "down": "“{{step}}” omlaag",
         "addStep": "Een actie toevoegen",
-        "needsRecording": "In {{circle}}, waar deze toets nu heen leidt, wordt niets opgenomen. De opname loopt in plaats daarvan hier:",
-        "needsNone": "In {{circle}}, waar deze toets nu heen leidt, loopt een opname. In plaats daarvan leidt hij hierheen:",
+        "needsRecording": "In {{circle}}, waar deze toets nu heen leidt, wordt niets opgenomen.",
+        "needsNone": "In {{circle}}, waar deze toets nu heen leidt, loopt een opname.",
         "goesWithIt": "Hiermee verdwijnt: {{what}}.",
         "cannot": {
           "startsHere": "Dit vak start de opname alleen. Wat ermee gebeurt, bepalen de vakken erna.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "De toets heeft hier daarvoor nog geen vak.",
           "busyThere": "Dat vak doet al iets: ‘{{exit}}’.",
           "liesBetween": "‘{{exit}}’ ligt ertussen en zou niet meer passen. Verwijder dat eerst.",
-          "busyHalf": "Daar gebeurt al iets. Verwijder dat eerst."
+          "busyHalf": "Daar gebeurt al iets. Verwijder dat eerst.",
+          "afterEnd": "Kan alleen na het einde van een opname."
         },
         "text": "Tekst",
         "keyOf": "Toets: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "na het ingedrukt houden van de toets",
           "release": "bij het loslaten van de toets"
         },
-        "leadsWithout": "Zonder deze actie wordt er daarna niets opgenomen. De toets leidt dan hierheen:",
+        "leadsWithout": "Zonder deze actie wordt er daarna niets opgenomen.",
         "removeConfirm": "Actie verwijderen",
-        "runsOnWithout": "Zonder deze actie loopt de opname door. De toets leidt dan hierheen:",
+        "runsOnWithout": "Zonder deze actie loopt de opname door.",
         "noEndThen": "Daarna beëindigt geen toets de opname in {{circle}}. Het diagram waarschuwt daar.",
         "endsElsewhere": "Daarna ben je in {{circle}}, niet in {{start}}. In {{circle}} start {{keys}} geen opname.",
         "leadsNow": "Opgeslagen. De toets leidt nu naar {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Op dit moment leidt geen toets hierheen: dit vak doet niets.",
       "deadEnd": {
         "here": "Vanaf hier leidt geen toets terug naar rust.",
-        "fix": "Voeg een uitgang toe die daarheen leidt.",
-        "missing": "Er ontbreekt een uitgang vanuit {{state}}.",
+        "fix": "Voeg een toets toe die daarheen leidt.",
+        "missing": "Er ontbreekt een toets die uit {{state}} leidt.",
         "from": "Vanuit {{state}} leidt geen toets terug naar rust.",
         "fromSeveral_zero": "Vanuit {{count}} toestanden leidt geen toets terug naar rust.",
         "fromSeveral_one": "Vanuit {{count}} toestand leidt geen toets terug naar rust.",
@@ -3652,7 +3653,7 @@
         "noAction": "Geen actie.",
         "allAtRelease": "Alle acties pas bij het loslaten",
         "allAtPress": "Alle acties al bij het indrukken",
-        "sharedRelease": "Het loslaten is hetzelfde vak voor {{ways}}. Wat je erin wijzigt, geldt daar ook.",
+        "sharedRelease": "Dit loslaten geldt ook voor {{keys}} in {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",

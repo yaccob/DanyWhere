@@ -3370,8 +3370,8 @@
         "up": "Mover “{{step}}” para cima",
         "down": "Mover “{{step}}” para baixo",
         "addStep": "Adicionar uma ação",
-        "needsRecording": "Em {{circle}}, aonde esta tecla leva agora, nada é gravado. Em vez disso, a gravação corre aqui:",
-        "needsNone": "Em {{circle}}, aonde esta tecla leva agora, há uma gravação em andamento. Em vez disso, ela leva aqui:",
+        "needsRecording": "Em {{circle}}, aonde esta tecla leva agora, nada é gravado.",
+        "needsNone": "Em {{circle}}, aonde esta tecla leva agora, há uma gravação em andamento.",
         "goesWithIt": "Com isso desaparecerá: {{what}}.",
         "cannot": {
           "startsHere": "Esta caixa só inicia a gravação. O que acontece com ela é decidido pelas caixas seguintes.",
@@ -3392,7 +3392,8 @@
           "noBoxThere": "A tecla ainda não tem uma caixa para isso aqui.",
           "busyThere": "Essa caixa já faz algo: “{{exit}}”.",
           "liesBetween": "No meio está “{{exit}}”, que não serviria mais. Remova isso primeiro.",
-          "busyHalf": "Lá já acontece algo. Remova isso primeiro."
+          "busyHalf": "Lá já acontece algo. Remova isso primeiro.",
+          "afterEnd": "Só funciona depois do fim de uma gravação."
         },
         "text": "Texto",
         "keyOf": "Tecla: {{key}}",
@@ -3455,9 +3456,9 @@
           "time": "depois de segurar a tecla",
           "release": "ao soltar a tecla"
         },
-        "leadsWithout": "Sem esta ação, nada é gravado depois. A tecla leva então aqui:",
+        "leadsWithout": "Sem esta ação, nada é gravado depois.",
         "removeConfirm": "Remover ação",
-        "runsOnWithout": "Sem esta ação a gravação continua. A tecla leva então aqui:",
+        "runsOnWithout": "Sem esta ação a gravação continua.",
         "noEndThen": "Depois nenhuma tecla termina a gravação em {{circle}}. O diagrama avisa disso ali.",
         "endsElsewhere": "Depois você está em {{circle}}, não em {{start}}. Em {{circle}}, {{keys}} não inicia nenhuma gravação.",
         "leadsNow": "Salvo. A tecla agora leva a {{circle}}.",
@@ -3566,8 +3567,8 @@
       "greyBox": "Neste momento, nenhuma tecla leva até aqui: esta caixa não faz nada.",
       "deadEnd": {
         "here": "Daqui nenhuma tecla leva de volta ao repouso.",
-        "fix": "Adicione uma saída que leve até lá.",
-        "missing": "Falta uma saída a partir de {{state}}.",
+        "fix": "Adicione uma tecla que leve até lá.",
+        "missing": "Falta uma tecla que leve para fora de {{state}}.",
         "from": "Nenhuma tecla leva de volta ao repouso a partir de {{state}}.",
         "fromSeveral_zero": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estados.",
         "fromSeveral_one": "Nenhuma tecla leva de volta ao repouso a partir de {{count}} estado.",
@@ -3652,7 +3653,7 @@
         "noAction": "Nenhuma ação.",
         "allAtRelease": "Todas as ações só ao soltar",
         "allAtPress": "Todas as ações já ao pressionar",
-        "sharedRelease": "Soltar é a mesma caixa para {{ways}}. O que você mudar nela vale lá também.",
+        "sharedRelease": "Este soltar vale também para {{keys}} em {{circles}}.",
         "cannot": {
           "alreadyDown": "{{keys}} já está pressionada aqui.",
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",

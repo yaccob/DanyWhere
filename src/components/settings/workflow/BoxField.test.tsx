@@ -438,7 +438,7 @@ describe("the steps of a box", () => {
     await show();
     expect(visibleText(field())).toContain("Textaufnahme abschließen");
     await openStep("Textaufnahme abschließen");
-    expect(visibleText(field())).toContain("immer dabei");
+    expect(visibleText(field())).toContain("beenden: Mikrofon aus.");
     expect(rawTextIn(field())).toEqual([]);
   });
 
