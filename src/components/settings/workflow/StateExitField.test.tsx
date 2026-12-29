@@ -219,6 +219,23 @@ describe("a state on the page", () => {
     expect(release.getAttribute("aria-disabled")).toBe("true");
   });
 
+  test("a letter alone can't be typed while the state applies: a new box says so where the key is pressed there", async () => {
+    await show(at("a dictation on a letter, back in the state"));
+    await clickCircle("Letters");
+    await newBox();
+    await key("KeyT");
+    expect(letters()).toEqual([]);
+    for (const event of [/^press down/, /^tap/]) {
+      await choose(EVENT, event);
+      expect(letters()).toEqual([
+        "While this state applies, “T” doesn't reach other apps.",
+      ]);
+    }
+    await press(button("Change Key: T"));
+    await pressKeys("ControlLeft", "KeyT");
+    expect(letters()).toEqual([]);
+  });
+
   test("a new state is empty: only its name is asked, and no way out of it goes along", async () => {
     await show(at("a dictation on a letter, back in the state"));
     await clickRest();

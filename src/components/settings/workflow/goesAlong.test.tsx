@@ -137,8 +137,8 @@ for (const [from, key, gone] of [
     const field = within(screen.getByTestId("workflow-field"));
     const said = field
       .getByTestId("removal-goes-along")
-      .textContent!.replace(/^“Remove Key” also removes: (.*)\.$/, "$1");
-    await press(field.getByRole("button", { name: "Remove Key" }));
+      .textContent!.replace(/^“Delete Box” also removes: (.*)\.$/, "$1");
+    await press(field.getByRole("button", { name: "Delete Box" }));
     await settle();
     const told = screen.getByTestId("workflow-message").textContent!;
     expect(told).toContain(`Gone with it: ${said}. Undo brings it back.`);
