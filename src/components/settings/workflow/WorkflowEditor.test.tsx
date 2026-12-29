@@ -385,15 +385,13 @@ describe("changing the workflow", () => {
     await show();
     await chooseEndInList();
     await press(screen.getByRole("button", { name: "Choose in the Picture" }));
-    expect(
-      screen.getByText(/^Click the circle it should lead to/),
-    ).toBeTruthy();
+    expect(screen.getByText(/^Click the state it should lead to/)).toBeTruthy();
     const circle = [...svg().querySelectorAll("[data-state]")][1];
     await clickOn(circle.querySelector("circle")!);
     const edit = JSON.stringify(lastEdit()[1]);
     expect(edit).toContain('"op":"set_target"');
     expect(
-      screen.queryAllByText(/^Click the circle it should lead to/).length,
+      screen.queryAllByText(/^Click the state it should lead to/).length,
     ).toBe(0);
   });
 
