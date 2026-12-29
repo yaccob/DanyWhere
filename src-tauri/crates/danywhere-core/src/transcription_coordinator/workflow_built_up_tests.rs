@@ -37,6 +37,7 @@ use crate::key_sides::identical_press;
 use crate::profile_layers::Scope;
 use crate::profiles::DEFAULT_PROFILE_ID;
 use crate::settings::{AppSettings, KeyboardImplementation};
+use crate::workflow::diagram::WorkflowMoves;
 use crate::workflow::edit::{bare, Edit, Refused, Target};
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::view::WorkflowView;
@@ -1265,6 +1266,52 @@ fn a_state_stays_over_two_dictations_until_a_key_leads_out_of_it() {
             (THERE, TO_THE_APP),
         ],
     );
+}
+
+/// The key that begins that recording has no box for its release there: the
+/// picture has a place for it instead and names no key down, while it is still
+/// down for the run. Pressed again as it is, it ends nothing; let go of at that
+/// place, it changes nothing, and its next press ends the recording.
+#[test]
+fn a_key_goes_up_at_the_place_of_its_release_before_its_next_press_ends() {
+    for on in machines() {
+        let what = machine_name(on);
+        let settings = with_state(on, a_state_that_stays);
+        let Shown { start, view } = Shown::of(&settings, on.0, on.1);
+        let after = |from: u32, keys: &str| {
+            let mut ways = view.diagram.transitions.iter();
+            let way = ways
+                .find(|way| way.from == from && way.on == WorkflowMoves::Press && way.keys == keys);
+            way.and_then(|way| way.to).expect("a state")
+        };
+        let recording = after(after(0, SWITCH), FIRST);
+        let held = &view.diagram.states[recording as usize].held;
+        assert!(held.is_empty(), "{what}: {held:?}");
+        let places = view.diagram.missing_ends.iter();
+        let places = places.filter(|place| place.from == recording);
+        let places: Vec<&str> = places.map(|place| place.keys.as_str()).collect();
+        assert_eq!(places, [FIRST], "{what}");
+
+        let mut keyboard = start;
+        keyboard.press(SWITCH);
+        keyboard.release(SWITCH);
+        keyboard.press(FIRST);
+        assert_eq!(keyboard.did, [STARTS], "{what}");
+        assert_eq!(keyboard.down_for_the_run(), [FIRST], "{what}");
+        keyboard.did.clear();
+        let mut again = keyboard.clone();
+        again.press(FIRST);
+        assert!(again.did.is_empty(), "{what}: {:?}", again.did);
+        assert_eq!(again.phase(), (true, true), "{what}");
+
+        keyboard.release(FIRST);
+        assert!(keyboard.did.is_empty(), "{what}: {:?}", keyboard.did);
+        assert_eq!(keyboard.phase(), (true, true), "{what}");
+        assert!(keyboard.down_for_the_run().is_empty(), "{what}");
+        keyboard.press(FIRST);
+        assert_eq!(keyboard.did, [ENDS], "{what}");
+        assert_eq!(keyboard.phase(), (false, false), "{what}");
+    }
 }
 
 #[test]

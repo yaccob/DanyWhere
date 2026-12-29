@@ -1148,12 +1148,12 @@ fn read_without_a_way_back() {
             "w2",
             vec![
                 ((first, 0), Some((first, 0))),
-                ((second, 1), Some((second, 1))),
                 ((second, 0), Some((second, 0))),
             ],
         ),
-        // Its recording has no end then: it is there once, with its key down.
-        (5, "w4", vec![((second, 1), Some((second, 1)))]),
+        // Its recording has no end then: it is there once, for its key down
+        // and up.
+        (5, "w4", vec![((second, 0), Some((second, 0)))]),
     ] {
         page.settings = stored[n].clone();
         page.takes_away(gone);

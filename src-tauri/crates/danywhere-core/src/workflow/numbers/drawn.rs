@@ -5,9 +5,9 @@
 //! key that led there is up again and its name stands; the others get the
 //! numbers no circle has, after the highest.
 //!
-//! That rule alone would move numbers a person has just read: with the
-//! release of a key taken out of a circle, that circle is drawn a second time,
-//! with the key up. So a change notes in the workflow ([`DRAWN`]) the numbers
+//! That rule alone would move numbers a person has just read: with another
+//! key into a circle, and a release of its own there, that circle is drawn a
+//! second time, for that key. So a change notes in the workflow ([`DRAWN`]) the numbers
 //! the rule would move ([`keep_seen`]), for every state that is still there,
 //! and a new circle takes none of those that are shown ([`beside_circles`]).
 //! The note is part of the workflow, so an undo, a state brought back and the
