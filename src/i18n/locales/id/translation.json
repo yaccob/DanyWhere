@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Kotak ini baru memulai rekaman. Apa jadinya rekaman itu ditentukan kotak-kotak sesudahnya.",
           "goesOnSpoken": "Di sini rekaman berlanjut dengan instruksi lisan Anda. Apa jadinya teks itu ditentukan kotak yang mengakhirinya.",
-          "overHere": "Rekaman berakhir di kotak ini. Yang berikutnya ditaruh di kotak pada keadaan yang ditujunya.",
+          "overHere": "Rekaman berakhir di sini. Yang terjadi setelahnya kamu atur pada keadaan yang dituju tombol ini.",
           "dropped": "Kotak ini membuang rekaman, jadi tidak ada teks.",
           "recordsAlready": "Sudah ada rekaman yang berjalan di sini.",
           "showsAlready": "Rekaman sudah terlihat di sini.",
@@ -3463,7 +3463,7 @@
           "history": "Satu entri di Riwayat.",
           "insert": "Seluruh teks ke aplikasi di depan.",
           "clipboard": "Seluruh teks ke papan klip.",
-          "type_text": "Teks yang ditambahkan.",
+          "type_text": "Menambahkan teks tetap setelah dikte.",
           "send_key": "Satu penekanan tombol ke aplikasi di depan.",
           "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Tekan tombol, lalu langsung lepas.",
           "press": "Hanya saat ditekan, jika menahan dan melepas tombol harus melakukan hal yang berbeda.",
-          "time": "Tombol tetap ditekan sampai waktu tahan habis.",
+          "time": "Tombol tetap ditekan sampai waktu tahan habis; lalu terjadi apa yang kamu pilih di sini.",
           "release": "Tombol naik kembali."
         },
         "whichKey": "Tombol",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
+          "holdFromUp": "Tombol ini belum ditekan di sini. Untuk merekam selama kamu menahannya, pilih “{{tap}}”, mulai rekaman di bawah “{{press}}” dan akhiri di bawah “{{release}}”.",
           "holdOver": "Waktu tahan sudah lewat di sini.",
           "notTapped": "Mengetuk berarti menekan tombol dan langsung melepasnya. Di sini hal lain bisa terjadi di antaranya, atau pelepasan belum punya kotak."
         },

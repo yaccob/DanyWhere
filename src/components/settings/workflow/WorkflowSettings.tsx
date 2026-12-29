@@ -544,7 +544,12 @@ export const WorkflowSettings: React.FC = () => {
   };
   // Once "Find" is closed and gave the focus back to where it was before.
   useEffect(() => {
-    if (found) toPicture();
+    const el = picture.current;
+    if (!found || !el) return;
+    // The field that closed may have given it the focus as after a press in
+    // it, for which nothing is brought in sight.
+    if (document.activeElement === el) el.blur();
+    toPicture();
   }, [found, toPicture]);
   const pictureKeys = usePictureKeys({
     drawn,

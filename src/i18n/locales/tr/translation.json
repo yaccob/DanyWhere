@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Bu kutu kaydı yalnızca başlatır. Kayda ne olacağını sonraki kutular belirler.",
           "goesOnSpoken": "Burada kayıt sözlü talimatınızla sürer. Metne ne olacağını kaydı bitiren kutu belirler.",
-          "overHere": "Kayıt bu kutuyla biter. Sonrası, bu kutunun götürdüğü durumun bir kutusuna aittir.",
+          "overHere": "Kayıt burada biter. Sonrasında ne olacağını tuşun götürdüğü durumda ayarlarsın.",
           "dropped": "Bu kutu kaydı atar, bu yüzden metin yoktur.",
           "recordsAlready": "Burada zaten bir kayıt sürüyor.",
           "showsAlready": "Kayıt burada zaten görünüyor.",
@@ -3463,7 +3463,7 @@
           "history": "Geçmişte bir kayıt.",
           "insert": "Metnin tamamı öndeki uygulamaya.",
           "clipboard": "Metnin tamamı panoya.",
-          "type_text": "Eklenen bir metin.",
+          "type_text": "Dikteden sonra sabit bir metin ekler.",
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
           "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Tuşa basıp hemen bırakmak.",
           "press": "Yalnızca basma anı; tuşu basılı tutmak ile bırakmak farklı şeyler yapacaksa.",
-          "time": "Tuş, basılı tutma süresi dolana kadar basılı kalır.",
+          "time": "Tuş, basılı tutma süresi bitene kadar basılı kalır; sonra burada seçtiğin olur.",
           "release": "Tuş yeniden yukarı kalkar."
         },
         "whichKey": "Tuş",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
+          "holdFromUp": "Tuş burada henüz basılı değil. Basılı tutarken kaydetmek için “{{tap}}” seç, kaydı “{{press}}” altında başlat ve “{{release}}” altında bitir.",
           "holdOver": "Basılı tutma süresi burada zaten doldu.",
           "notTapped": "Dokunma, tuşa basıp hemen bırakmaktır. Burada arada başka bir şey olabilir ya da bırakmanın henüz kutusu yok."
         },

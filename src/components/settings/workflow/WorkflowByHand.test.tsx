@@ -37,6 +37,7 @@ import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { drawnAlone } from "@/test/workflowWays";
+import { STATES_BY_KEYS } from "./workflowEdits";
 import type { Chosen } from "./followPicture";
 import {
   atRest,
@@ -596,31 +597,20 @@ const answered = async (): Promise<Row | undefined> => {
 
 /** The page says of the last change, made to the state `was`, every state that
  * left the picture beside the box taken away with its keys, of many how many
- * boxes each had, or that nothing did. One only there while the key of another
- * one is down goes with that one. What left it is read from the pictures, not from what the program told. */
+ * boxes each had, or that nothing did. What left it is read from the pictures,
+ * not from what the program told. */
 const saysWhatWent = async (was: string) => {
   const draw = (state: string) =>
     drawView(hands.states![state].view, "macos", i18n.t as never);
   const [before, after] = [await draw(was), await draw(stored())];
   const circles = new Set(after.states.flatMap((state) => state.circles));
   const said = screen.getByTestId("workflow-message").title;
-  const went = before.states.filter(
+  const gone = before.states.filter(
     (state) => state.number && !state.circles.some((one) => circles.has(one)),
   );
-  const ownOf = (number: number) =>
-    before.boxes.filter((box) => box.from === number);
-  const apart = went.filter(({ number }) => {
-    const own = ownOf(number);
-    const into = before.boxes.some(
-      (box) => box.to === number && went.some((one) => one.number === box.from),
-    );
-    return !(own.length === 1 && own[0].on === "release" && into);
-  });
-  const areMany = apart.length > 4;
-  const gone = areMany ? went : apart;
+  const areMany = gone.length > STATES_BY_KEYS;
   for (const { number } of gone) {
-    const own = ownOf(number);
-    const n = own.length;
+    const n = before.boxes.filter((box) => box.from === number).length;
     // Its name may stand behind its number.
     const boxes = !n
       ? ""
@@ -630,7 +620,8 @@ const saysWhatWent = async (was: string) => {
     expect(said).toMatch(new RegExp(`\\bstate ${number}\\b${boxes}`));
   }
   if (gone.length) expect(said).toEndWith("Undo brings it back.");
-  expect(said.match(/\bstate \d+/g)?.length ?? 0).toBe(gone.length);
+  // A box that went is said with the state it stood in.
+  expect(said.match(/(?<!\bin )\bstate \d+/g)?.length ?? 0).toBe(gone.length);
   return said;
 };
 

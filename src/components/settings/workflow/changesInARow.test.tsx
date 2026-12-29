@@ -317,13 +317,18 @@ test("a key led where no key leads out of any more: said before, kept, and Undo 
   expect(ways()).toEqual(waysOf(plan));
 });
 
-test("a key held to talk leads back to where it was pressed, at rest too, unless one chose otherwise", async () => {
-  for (const [state, name, stays] of [
-    [2, "state 2", "7 release f9 2"],
-    [0, "rest (0)", "7 release f9 0"],
+test("a key held to talk leads back to where it was pressed, at rest too and where no key leads to rest yet, unless one chose otherwise", async () => {
+  const dead = made([
+    [0, "press", "alt+space", 1],
+    [1, "release", "alt+space", 2],
+  ]);
+  for (const [plan, state, name, stays] of [
+    [PLAN, 2, "state 2", "7 release f9 2"],
+    [PLAN, 0, "rest (0)", "7 release f9 0"],
+    [dead, 2, "state 2", "3 release f9 2"],
   ] as const) {
     cleanup();
-    await show(PLAN);
+    await show(plan);
     await openState(state);
     await press(button("Choose Key"));
     await pressKeys("F9");

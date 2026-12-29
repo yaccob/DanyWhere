@@ -161,7 +161,7 @@ const LIST = "\u0000";
 const NAMED_AT_MOST = 4;
 /** Up to how many states are named with their keys, else each with the number
  * of its boxes: a tap has two, one of them while its key is down. */
-const STATES_BY_KEYS = 6;
+export const STATES_BY_KEYS = 6;
 
 /** What went with a change, or left the picture, in words, as it stood before:
  * each state with its keys and how many boxes it had, and the exits of states

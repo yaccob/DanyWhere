@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "This box only starts the recording. What becomes of it is up to the boxes after it.",
           "goesOnSpoken": "Here the recording goes on with your spoken instruction. What becomes of the text is up to the box that ends it.",
-          "overHere": "The recording is over with this box. What comes next belongs to a box of the state it leads to.",
+          "overHere": "The recording ends here. What comes after it you set up in the state this key leads to.",
           "dropped": "This box discards the recording, so there is no text.",
           "recordsAlready": "A recording is already running here.",
           "showsAlready": "The recording already shows here.",
@@ -3463,7 +3463,7 @@
           "history": "An entry in History.",
           "insert": "The whole text into the app in front.",
           "clipboard": "The whole text onto the clipboard.",
-          "type_text": "An appended text.",
+          "type_text": "Adds a fixed text after the dictation.",
           "send_key": "A key press to the app in front.",
           "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Press it and let go again at once.",
           "press": "Only the press, where holding the key and letting it go are to do different things.",
-          "time": "The key stays down until the hold time is over.",
+          "time": "The key stays down until the hold time is over; then what you choose here happens.",
           "release": "The key goes up again."
         },
         "whichKey": "Key",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
           "isUp": "The key isn't pressed here. It has to be pressed first.",
+          "holdFromUp": "The key isn't pressed here yet. To record while you hold it, choose “{{tap}}”, start the recording under “{{press}}” and finish it under “{{release}}”.",
           "holdOver": "The hold time is already over here.",
           "notTapped": "Tapping means pressing the key and letting go at once. Here something else can happen in between, or letting go has no box yet."
         },

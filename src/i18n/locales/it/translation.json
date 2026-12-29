@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Questo riquadro avvia soltanto la registrazione. Che cosa ne sarà lo decidono i riquadri successivi.",
           "goesOnSpoken": "Qui la registrazione continua con la tua istruzione parlata. Che cosa ne sarà del testo lo decide il riquadro che la termina.",
-          "overHere": "Con questo riquadro la registrazione è finita. Quel che segue va in un riquadro dello stato a cui porta.",
+          "overHere": "La registrazione finisce qui. Ciò che segue lo imposti nello stato a cui porta il tasto.",
           "dropped": "Questo riquadro scarta la registrazione, quindi non c'è testo.",
           "recordsAlready": "Qui è già in corso una registrazione.",
           "showsAlready": "La registrazione è già visibile qui.",
@@ -3463,7 +3463,7 @@
           "history": "Una voce nella cronologia.",
           "insert": "Tutto il testo nell'app in primo piano.",
           "clipboard": "Tutto il testo negli appunti.",
-          "type_text": "Un testo aggiunto.",
+          "type_text": "Aggiunge un testo fisso dopo la dettatura.",
           "send_key": "Una pressione di tasto verso l'app in primo piano.",
           "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Premere il tasto e rilasciarlo subito.",
           "press": "Solo il momento in cui si preme, quando tenere premuto il tasto e rilasciarlo devono fare cose diverse.",
-          "time": "Il tasto resta premuto finché non scade il tempo di pressione.",
+          "time": "Il tasto resta premuto finché non scade il tempo di pressione; poi succede ciò che scegli qui.",
           "release": "Il tasto torna su."
         },
         "whichKey": "Tasto",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",
+          "holdFromUp": "Qui il tasto non è ancora premuto. Per registrare mentre lo tieni premuto, scegli «{{tap}}», avvia la registrazione sotto «{{press}}» e terminala sotto «{{release}}».",
           "holdOver": "Qui il tempo di pressione è già trascorso.",
           "notTapped": "Toccare significa premere il tasto e rilasciarlo subito. Qui può succedere altro nel mezzo, oppure il rilascio non ha ancora un riquadro."
         },

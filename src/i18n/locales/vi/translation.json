@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Ô này chỉ bắt đầu ghi âm. Bản ghi sẽ ra sao là do các ô sau nó quyết định.",
           "goesOnSpoken": "Ở đây bản ghi âm tiếp tục với chỉ dẫn bằng lời của bạn. Văn bản sẽ ra sao là do ô kết thúc bản ghi quyết định.",
-          "overHere": "Bản ghi âm kết thúc ở ô này. Việc tiếp theo thuộc về một ô của trạng thái mà nó dẫn đến.",
+          "overHere": "Ghi âm kết thúc ở đây. Điều gì xảy ra sau đó, bạn đặt ở trạng thái mà phím này dẫn tới.",
           "dropped": "Ô này bỏ bản ghi âm nên không có văn bản.",
           "recordsAlready": "Ở đây đã có bản ghi âm đang chạy.",
           "showsAlready": "Bản ghi âm đã hiển thị ở đây.",
@@ -3463,7 +3463,7 @@
           "history": "Một mục trong Lịch sử.",
           "insert": "Toàn bộ văn bản vào ứng dụng ở phía trước.",
           "clipboard": "Toàn bộ văn bản vào bộ nhớ tạm.",
-          "type_text": "Một văn bản được nối thêm.",
+          "type_text": "Thêm một văn bản cố định sau phần đọc.",
           "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước.",
           "check_names": "Khi một từ giống một mục trong danh sách từ, toàn bộ văn bản được gửi đến một mô hình ngôn ngữ để quyết định có phải mục đó được nhắc đến không."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Nhấn phím rồi nhả ra ngay.",
           "press": "Chỉ riêng lúc nhấn, khi giữ phím và nhả phím cần làm những việc khác nhau.",
-          "time": "Phím vẫn được nhấn cho đến khi hết thời gian giữ.",
+          "time": "Phím vẫn được giữ cho đến khi hết thời gian giữ; sau đó điều bạn chọn ở đây sẽ xảy ra.",
           "release": "Phím bật lên trở lại."
         },
         "whichKey": "Phím",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
           "isUp": "Phím không được nhấn ở đây. Trước tiên phải nhấn phím.",
+          "holdFromUp": "Phím này chưa được nhấn ở đây. Để ghi âm trong khi giữ phím, hãy chọn “{{tap}}”, bắt đầu ghi âm ở “{{press}}” và kết thúc ở “{{release}}”.",
           "holdOver": "Thời gian giữ ở đây đã hết.",
           "notTapped": "Nhấn nhanh là nhấn phím rồi nhả ngay. Ở đây có thể có việc khác xảy ra ở giữa, hoặc việc nhả phím chưa có ô."
         },

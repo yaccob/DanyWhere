@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Ez a doboz még csak elindítja a felvételt. Hogy mi lesz vele, azt az utána következő dobozok döntik el.",
           "goesOnSpoken": "Itt a felvétel a kimondott utasítással folytatódik. Hogy mi lesz a szöveggel, azt a felvételt befejező doboz dönti el.",
-          "overHere": "Ezzel a dobozzal a felvétel véget ér. Ami ezután jön, annak az állapotnak egy dobozába való, ahová ez vezet.",
+          "overHere": "A felvétel itt véget ér. Ami utána jön, azt abban az állapotban állítod be, ahová a billentyű vezet.",
           "dropped": "Ez a doboz elveti a felvételt, ezért nincs szöveg.",
           "recordsAlready": "Itt már fut egy felvétel.",
           "showsAlready": "A felvétel itt már látható.",
@@ -3463,7 +3463,7 @@
           "history": "Egy bejegyzés az előzményekben.",
           "insert": "A teljes szöveg az előtérben lévő alkalmazásba.",
           "clipboard": "A teljes szöveg a vágólapra.",
-          "type_text": "Egy hozzáfűzött szöveg.",
+          "type_text": "Rögzített szöveget fűz a diktálás után.",
           "send_key": "Egy billentyűleütés az előtérben lévő alkalmazásnak.",
           "check_names": "Ha egy szó hasonlít a szólisták egy bejegyzésére, a teljes szöveg egy nyelvi modellhez kerül, amely eldönti, hogy azt a bejegyzést jelentette-e."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "A billentyű lenyomása és azonnali felengedése.",
           "press": "Csak a lenyomás, ha nyomva tartáskor és felengedéskor más-más dolognak kell történnie.",
-          "time": "A billentyű lenyomva marad, amíg a tartási idő le nem telik.",
+          "time": "A billentyű lenyomva marad, amíg a tartási idő le nem jár; utána az történik, amit itt választasz.",
           "release": "A billentyű újra felemelkedik."
         },
         "whichKey": "Billentyű",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
           "isUp": "A billentyű itt nincs lenyomva. Előbb le kell nyomni.",
+          "holdFromUp": "A billentyű itt még nincs lenyomva. Ha nyomva tartás közben szeretnél felvenni, válaszd ezt: „{{tap}}”, indítsd a felvételt itt: „{{press}}”, és fejezd be itt: „{{release}}”.",
           "holdOver": "A nyomva tartás ideje itt már letelt.",
           "notTapped": "A koppintás a billentyű lenyomása és azonnali felengedése. Itt közben más is történhet, vagy a felengedésnek még nincs doboza."
         },

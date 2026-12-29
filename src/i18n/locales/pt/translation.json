@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Esta caixa só inicia a gravação. O que acontece com ela é decidido pelas caixas seguintes.",
           "goesOnSpoken": "Aqui a gravação continua com a sua instrução falada. O que acontece com o texto é decidido pela caixa que a termina.",
-          "overHere": "A gravação termina com esta caixa. O que vem depois fica em uma caixa do estado a que ela leva.",
+          "overHere": "A gravação termina aqui. O que vem depois você define no estado para onde a tecla leva.",
           "dropped": "Esta caixa descarta a gravação, então não há texto.",
           "recordsAlready": "Já há uma gravação em andamento aqui.",
           "showsAlready": "A gravação já aparece aqui.",
@@ -3463,7 +3463,7 @@
           "history": "Uma entrada no histórico.",
           "insert": "O texto inteiro no aplicativo da frente.",
           "clipboard": "O texto inteiro para a área de transferência.",
-          "type_text": "Um texto acrescentado.",
+          "type_text": "Acrescenta um texto fixo depois do ditado.",
           "send_key": "Uma pressão de tecla para o aplicativo da frente.",
           "check_names": "Quando uma palavra se parece com uma entrada das listas de palavras, todo o texto vai para um modelo de linguagem que decide se a entrada era a pretendida."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "Pressionar a tecla e soltá-la logo em seguida.",
           "press": "Só o momento de pressionar, quando segurar a tecla e soltá-la devem fazer coisas diferentes.",
-          "time": "A tecla fica pressionada até o tempo de segurar acabar.",
+          "time": "A tecla fica pressionada até o tempo de espera acabar; então acontece o que você escolher aqui.",
           "release": "A tecla volta a subir."
         },
         "whichKey": "Tecla",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} já está pressionada aqui.",
           "isUp": "A tecla não está pressionada aqui. Primeiro é preciso pressioná-la.",
+          "holdFromUp": "A tecla ainda não está pressionada aqui. Para gravar enquanto a mantém pressionada, escolha “{{tap}}”, inicie a gravação em “{{press}}” e termine-a em “{{release}}”.",
           "holdOver": "Aqui o tempo de segurar já passou.",
           "notTapped": "Tocar é pressionar a tecla e soltá-la logo. Aqui algo mais pode acontecer no meio, ou soltar ainda não tem caixa."
         },

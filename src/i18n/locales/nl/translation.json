@@ -3394,7 +3394,7 @@
         "cannot": {
           "startsHere": "Dit vak start de opname alleen. Wat ermee gebeurt, bepalen de vakken erna.",
           "goesOnSpoken": "Hier gaat de opname verder met je gesproken instructie. Wat er met de tekst gebeurt, bepaalt het vak dat haar beëindigt.",
-          "overHere": "Met dit vak is de opname voorbij. Wat daarna komt, hoort in een vak van de toestand waar het naartoe leidt.",
+          "overHere": "Hier eindigt de opname. Wat daarna komt, stel je in bij de toestand waar de toets heen leidt.",
           "dropped": "Dit vak verwerpt de opname, dus er is geen tekst.",
           "recordsAlready": "Hier loopt al een opname.",
           "showsAlready": "De opname is hier al te zien.",
@@ -3463,7 +3463,7 @@
           "history": "Een item in de geschiedenis.",
           "insert": "De hele tekst in de app op de voorgrond.",
           "clipboard": "De hele tekst op het klembord.",
-          "type_text": "Een toegevoegde tekst.",
+          "type_text": "Voegt na het dictaat een vaste tekst toe.",
           "send_key": "Een toetsaanslag naar de app op de voorgrond.",
           "check_names": "Lijkt een woord op een item van de woordenlijsten, dan gaat de hele tekst naar een taalmodel dat beslist of dat item bedoeld was."
         },
@@ -3611,7 +3611,7 @@
         "eventIs": {
           "tap": "De toets indrukken en meteen weer loslaten.",
           "press": "Alleen het indrukken, als er bij ingedrukt houden en bij loslaten iets verschillends moet gebeuren.",
-          "time": "De toets blijft ingedrukt tot de houdtijd voorbij is.",
+          "time": "De toets blijft ingedrukt tot de houdtijd voorbij is; dan gebeurt wat je hier kiest.",
           "release": "De toets komt weer omhoog."
         },
         "whichKey": "Toets",
@@ -3681,6 +3681,7 @@
         "cannot": {
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",
+          "holdFromUp": "De toets is hier nog niet ingedrukt. Wil je opnemen terwijl je hem ingedrukt houdt, kies dan “{{tap}}”, start de opname onder “{{press}}” en beëindig die onder “{{release}}”.",
           "holdOver": "De ingedrukthoudtijd is hier al voorbij.",
           "notTapped": "Tikken is de toets indrukken en meteen loslaten. Hier kan er tussendoor iets anders gebeuren, of het loslaten heeft nog geen vak."
         },

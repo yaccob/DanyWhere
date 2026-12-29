@@ -15,6 +15,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useState } from "react";
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
@@ -434,6 +435,31 @@ test("a click leads there too: the pointer that lay on the list takes the mark a
     fireEvent.mouseDown(frame(), { button: 0, clientX, clientY });
   });
   expect(stands()).toBe(0);
+});
+
+test("a click leads there with the field open too, itself opened by a click", async () => {
+  await show();
+  const circle = frame().querySelector('[data-state="1"] circle')!;
+  await act(async () => {
+    fireEvent.pointerDown(circle, { button: 0, clientX: 9, clientY: 9 });
+    fireEvent.pointerUp(circle, { button: 0, clientX: 9, clientY: 9 });
+  });
+  await settle();
+  expect(screen.queryAllByTestId("workflow-field").length).toBe(1);
+  // One is in its form.
+  await press(
+    within(screen.getByTestId("workflow-add")).getAllByRole("combobox")[0],
+  );
+  await press(screen.getAllByRole("option")[1]);
+  await find("state 3");
+  await act(async () => {
+    fireEvent.pointerDown(document.querySelector("[data-finds]")!);
+  });
+  await press(document.querySelector("[data-finds]")!);
+  expect(screen.queryAllByTestId("workflow-field").length).toBe(0);
+  // The keys are in the picture, which brings what they are at in sight.
+  expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
+  expect(sentence()?.startsWith("State 3:")).toBe(true);
 });
 
 test("the field open at another box closes, and what was typed in it is stored", async () => {
