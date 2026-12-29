@@ -473,6 +473,7 @@ mod foreseen;
 mod missing_end;
 mod no_library;
 mod numbers;
+mod plain_cases;
 mod previous;
 mod shared_release;
 mod taking_away;
