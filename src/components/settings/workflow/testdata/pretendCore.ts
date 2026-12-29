@@ -1102,7 +1102,13 @@ export const foreseenBy = (
     if (asked === edit || code !== "several-presses")
       return { status: "error", error: next };
     const told = { kind: "unchanged" as const };
-    const none = { stays: [], stays_to: [], without_end: [] };
+    const none = {
+      stays: [],
+      stays_to: [],
+      without_end: [],
+      shared: [],
+      handing_on: 0,
+    };
     return { status: "ok", data: { told, ...none, pressed_at: +presses } };
   }
   const had = withoutEndIn(workflow.exits);
