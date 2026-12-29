@@ -243,7 +243,6 @@ struct Deferred {
 #[derive(Deserialize)]
 struct DeferredIn {
     recording: Vec<Recording>,
-    exits: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -438,25 +437,15 @@ impl Rules {
     }
 
     /// Whether the event `on`, for which a state that records `recording`
-    /// and has the exits `exits` has none, counts where the releases it
-    /// waits for lead. A time to wait for them (`at_most_ms`) isn't built.
-    pub fn defers<'e>(
-        &self,
-        on: &On,
-        recording: Recording,
-        exits: impl IntoIterator<Item = &'e Exit>,
-    ) -> bool {
+    /// has no exit, counts where the releases of the keys down lead. The
+    /// other exits of the state don't matter: one more or fewer changes
+    /// nothing for a key that isn't its own. A time to wait for the releases
+    /// (`at_most_ms`) isn't built.
+    pub fn defers(&self, on: &On, recording: Recording) -> bool {
         let deferred = &self.deferred;
-        let among = |exit: &Exit| {
-            let mut only = deferred.within.exits.iter();
-            only.any(|only| only == event_id(&exit.on))
-        };
-        let mut exits = exits.into_iter().peekable();
         deferred.at_most_ms == 0
             && deferred.events.iter().any(|event| event == event_id(on))
             && deferred.within.recording.contains(&recording)
-            && exits.peek().is_some()
-            && exits.all(among)
     }
 
     /// Whether a workflow at rest can have a key that is `key`, while
