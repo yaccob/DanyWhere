@@ -69,7 +69,9 @@ import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { usePictureKeys } from "./usePictureKeys";
 import { leaveField } from "@/lib/fieldSaves";
+import { unseenPressOf } from "./unseenPress";
 import { useWorkflowChanges } from "./useWorkflowChanges";
+import { exitEvent } from "./wayWords";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
@@ -346,6 +348,10 @@ export const WorkflowSettings: React.FC = () => {
     nameAlong: (circles, exits) =>
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
     opening,
+    unseenOf: (ids) => {
+      const found = editing && drawn && unseenPressOf(editing, drawn, ids);
+      return found && { n: found.n, press: exitEvent(found.press, os, t) };
+    },
     boxesOf: (ids) => {
       const boxes = (drawn?.boxes ?? []).filter((box) =>
         box.exits.some((id) => ids.includes(id)),

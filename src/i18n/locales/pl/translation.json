@@ -3612,7 +3612,8 @@
         "refused": {
           "keyStillDown": "Nie zapisano: {{keys}} jest już w tamtym stanie wciśnięty i nie da się go tam nacisnąć jeszcze raz. Najpierw trzeba go puścić.",
           "keyAlreadyHeld": "Nie zapisano: czas przytrzymania {{keys}} już w tamtym stanie minął. Tam można go już tylko puścić.",
-          "restWithKeyDown": "Nie zapisano: spoczynek zaczyna się dopiero po puszczeniu {{keys}}. Poprowadź wyjście najpierw do stanu, w którym jest on puszczany."
+          "restWithKeyDown": "Nie zapisano: spoczynek zaczyna się dopiero po puszczeniu {{keys}}. Poprowadź wyjście najpierw do stanu, w którym jest on puszczany.",
+          "pressUnseen": "Nie zmieniono: w stanie {{n}} jest jeszcze zapisane „{{press}}”. Nie ma tego na diagramie, bo dotąd nigdy nie mogło się zdarzyć. Z nowym klawiszem mogłoby się zdarzyć i prowadziłoby do spoczynku, gdy jakiś klawisz jest jeszcze wciśnięty. Otwórz stan {{n}} i usuń to tam."
         }
       },
       "addHere": {

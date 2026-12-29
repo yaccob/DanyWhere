@@ -12,7 +12,6 @@
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
-import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import {
   effect,
   effectsOf,
@@ -31,7 +30,7 @@ import {
   TAP_ACTS_ON,
   type FormEvent,
 } from "./possibleHere";
-import { stepsOfBox, withoutSteps } from "./sharedEnd";
+import { stepsOfBox } from "./sharedEnd";
 import { lacks, stepsOf, type Step } from "./stepsOfExit";
 import {
   several,
@@ -207,6 +206,31 @@ export type Impossible =
   | { kind: "restKeys"; keys: string[] }
   | { kind: "needsHeld" };
 
+/** Why rest can't begin while the keys `down` are down; null where none is. */
+const restWith = (down: string[]): Impossible | null =>
+  down.length ? { kind: "restKeys", keys: down } : null;
+
+/** Why the box of `exits` can't be led to rest, as a new one can't: what it
+ * does leaves a key down. Its letting go is a box of its own, so a tap isn't
+ * said to do instead. */
+export const restCannot = (
+  editing: WorkflowEditing,
+  exits: readonly EditableExit[],
+): Impossible | null =>
+  exits.reduce<Impossible | null>(
+    (found, one) =>
+      found ??
+      restWith(
+        downAfter(
+          surelyDownAt(editing, [one.from]),
+          one.on,
+          one.keys ?? "",
+          stepsOf(one),
+        ),
+      ),
+    null,
+  );
+
 export const impossible = (
   editing: WorkflowEditing,
   from: readonly number[],
@@ -216,10 +240,11 @@ export const impossible = (
   if (!keys || !on || !to) return null;
   const has = exitOn(editing, from, on, keys);
   if (has) return { kind: "taken", keys, by: has.id };
-  if (to === "0" && down.length)
+  const held = to === "0" ? restWith(down) : null;
+  if (held)
     return on === "press" && down.length === 1
       ? { kind: "restPress", keys }
-      : { kind: "restKeys", keys: down };
+      : held;
   if (to !== NEW && missingAt(editing, Number(to), down))
     return { kind: "needsHeld" };
   return null;
@@ -300,39 +325,38 @@ export const addingOf = (
 };
 
 /** The change that has a box do `does` from now on, and lead to `to` where
- * that is given, else where it leads. One that does as another exit stands for
- * the same entry of the lists, which only an exit added can: it takes the
- * place of the box's. */
+ * that is given, else where it leads. It stays the entry it is, with its own
+ * rule for the pieces. Only one that does as another exit stands for the same
+ * entry of the lists, which only an exit added can: it takes the place of the
+ * box's. */
 export const doingNow = (
   { exits, does }: Changed,
   to?: WorkflowTarget,
 ): WorkflowEdit[] =>
-  does.steps.length === 0
-    ? withoutSteps(exits, to)
-    : does.like === null
-      ? [
-          stepsOfBox(exits, does.steps),
-          ...(to
-            ? exits.map(({ id }) => ({
-                op: "set_target" as const,
-                exit: id,
-                to,
-              }))
-            : []),
-        ]
-      : exits.flatMap((of): WorkflowEdit[] => [
-          {
-            op: "add_exit",
-            from: { circle: of.from },
-            on: of.on,
-            keys: of.keys,
-            ms: of.ms,
-            to: to ?? { circle: of.to },
-            steps: does.steps,
-            like: does.like,
-          },
-          { op: "remove_exit", exit: of.id },
-        ]);
+  does.like === null
+    ? [
+        stepsOfBox(exits, does.steps),
+        ...(to
+          ? exits.map(({ id }) => ({
+              op: "set_target" as const,
+              exit: id,
+              to,
+            }))
+          : []),
+      ]
+    : exits.flatMap((of): WorkflowEdit[] => [
+        {
+          op: "add_exit",
+          from: { circle: of.from },
+          on: of.on,
+          keys: of.keys,
+          ms: of.ms,
+          to: to ?? { circle: of.to },
+          steps: does.steps,
+          like: does.like,
+        },
+        { op: "remove_exit", exit: of.id },
+      ]);
 
 /** The change that has a box lead where `form.to` says and leaves all else as
  * it is; null while it says nothing. */

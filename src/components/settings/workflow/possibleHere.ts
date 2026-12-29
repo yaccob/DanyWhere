@@ -8,6 +8,7 @@
 import type { CirclePhase } from "./circleFacts";
 import type { KeyDownAt, KeysAt, WorkflowEditing } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
+import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import type { Step } from "./stepsOfExit";
 
@@ -132,7 +133,7 @@ const LETS_GO = rules.effects
   .map(({ id }) => id);
 
 /** The keys that are down after `on` of `keys`, which does `steps`, as they
- * are written. */
+ * are written; "any other key" never is, as the program has it (`down.rs`). */
 export const downAfter = (
   down: readonly KeyDownAt[],
   on: string,
@@ -149,7 +150,7 @@ export const downAfter = (
     .map((key) => key.keys);
   const after =
     on === "press"
-      ? [...others, keys]
+      ? [...others, ...(keys === OTHER_KEY ? [] : [keys])]
       : on === "time"
         ? down.map((key) => key.keys)
         : others;

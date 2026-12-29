@@ -3612,7 +3612,8 @@
         "refused": {
           "keyStillDown": "Não salvo: {{keys}} já está pressionada naquele estado e não pode ser pressionada ali de novo. Primeiro é preciso soltá-la.",
           "keyAlreadyHeld": "Não salvo: o tempo de segurar de {{keys}} já acabou naquele estado. Ali só é possível soltá-la.",
-          "restWithKeyDown": "Não salvo: o repouso só começa quando {{keys}} é solta. Leve primeiro a saída a um estado em que ela seja solta."
+          "restWithKeyDown": "Não salvo: o repouso só começa quando {{keys}} é solta. Leve primeiro a saída a um estado em que ela seja solta.",
+          "pressUnseen": "Não alterado: no estado {{n}} ainda está salvo “{{press}}”. Isso não aparece no diagrama porque até agora nunca podia acontecer. Com a nova tecla poderia acontecer e levaria ao repouso enquanto uma tecla ainda está pressionada. Abra o estado {{n}} e remova isso ali."
         }
       },
       "addHere": {

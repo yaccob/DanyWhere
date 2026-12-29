@@ -3612,7 +3612,8 @@
         "refused": {
           "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
           "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
-          "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar."
+          "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar.",
+          "pressUnseen": "No canviat: a l'estat {{n}} encara hi ha desat «{{press}}». No és al diagrama perquè fins ara no podia passar mai. Amb la tecla nova podria passar i portaria al repòs mentre encara hi ha una tecla premuda. Obre l'estat {{n}} i elimina-ho allà."
         }
       },
       "addHere": {

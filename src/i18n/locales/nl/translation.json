@@ -3612,7 +3612,8 @@
         "refused": {
           "keyStillDown": "Niet opgeslagen: {{keys}} is in die toestand al ingedrukt en kan daar niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
           "keyAlreadyHeld": "Niet opgeslagen: de houdtijd van {{keys}} is in die toestand al voorbij. Daar kan de toets alleen nog worden losgelaten.",
-          "restWithKeyDown": "Niet opgeslagen: de rust begint pas als {{keys}} is losgelaten. Leid de uitgang eerst naar een toestand waarin de toets wordt losgelaten."
+          "restWithKeyDown": "Niet opgeslagen: de rust begint pas als {{keys}} is losgelaten. Leid de uitgang eerst naar een toestand waarin de toets wordt losgelaten.",
+          "pressUnseen": "Niet gewijzigd: in toestand {{n}} is „{{press}}” nog opgeslagen. Het staat niet in het diagram, omdat het tot nu toe nooit kon gebeuren. Met de nieuwe toets kan het wel gebeuren en zou het naar de rust leiden terwijl er nog een toets is ingedrukt. Open toestand {{n}} en verwijder het daar."
         }
       },
       "addHere": {

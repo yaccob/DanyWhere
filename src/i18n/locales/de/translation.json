@@ -3612,7 +3612,8 @@
         "refused": {
           "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
           "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
-          "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird."
+          "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird.",
+          "pressUnseen": "Nicht geändert: In Zustand {{n}} ist noch „{{press}}“ gespeichert. Es steht nicht im Diagramm, weil es bisher nie vorkommen konnte. Mit der neuen Taste käme es vor und führte in die Ruhe, während noch eine Taste gedrückt ist. Öffne Zustand {{n}} und entferne es dort."
         }
       },
       "addHere": {
