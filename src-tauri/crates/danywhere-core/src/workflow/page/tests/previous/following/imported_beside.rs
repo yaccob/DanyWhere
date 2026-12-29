@@ -6,7 +6,8 @@
 use super::imported_between::{does_otherwise, imported};
 use super::sequences::Random;
 use super::undone_in_defaults::{
-    any_change, held, made, scope_of, three_profiles, undone, OTHER, THIRD,
+    any_change, held, made, one_end_unchecked, scope_of, three_profiles,
+    three_profiles_by_the_lists, undone, OTHER, THIRD,
 };
 use super::*;
 
@@ -131,6 +132,19 @@ fn every_import_goes_on_doing_what_the_profile_does_whatever_becomes_of_the_defa
         done.imports > 20 && done.undos > 15 && done.restored > 2,
         "{done:?}"
     );
+}
+
+/// A box changed in the profile keeps in its import which end it was, so what
+/// the settings say afterwards reaches or passes both alike.
+#[test]
+fn a_changed_box_follows_the_settings_in_an_import_as_in_the_profile() {
+    let memory = three_profiles_by_the_lists();
+    one_end_unchecked(&memory, &scope_of(OTHER));
+    let twin = imported(&memory, OTHER, BASE, "a box changed");
+    let apart = |memory: &MemoryFile| does_otherwise(&held(memory), OTHER, &twin);
+    assert_eq!(apart(&memory), Vec::<String>::new());
+    end_in_the_list(&memory, &Scope::Defaults, "end_1800000000005", "f11");
+    assert_eq!(apart(&memory), Vec::<String>::new());
 }
 
 /// The same changes made in the profile and in its import, the defaults
