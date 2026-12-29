@@ -231,8 +231,7 @@ const optionsNow = () =>
     one,
   }));
 /** What the page asks before it changes more than the box, by its test id. */
-const QUESTIONS = {
-};
+const QUESTIONS: Record<string, string> = {};
 /** The question that stands open is answered with its button. */
 const confirm = async () => {
   await settle();
