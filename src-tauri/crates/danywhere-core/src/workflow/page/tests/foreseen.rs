@@ -93,6 +93,10 @@ fn where_another_release_ends_it_none_loses_its_end() {
             ]}));
             let said = foresees(&page, platform, &removes(&first)).unwrap();
             assert_eq!(said.stays, [first], "{platform:?} {library:?}");
+            // It leads to the same state with the key up, a state of its own.
+            let to: Vec<u32> = said.stays_to.iter().map(|one| one.circle).collect();
+            assert_eq!(to, [circle], "{platform:?} {library:?}");
+            assert!(said.stays_to[0].number.is_some(), "{said:?}");
             assert!(
                 said.without_end.iter().all(|one| one.circle == circle),
                 "{platform:?} {library:?}: {said:?}"
