@@ -94,11 +94,12 @@ struct Down {
 #[derive(Clone)]
 pub(super) struct Desk {
     pub shared: Shared,
-    pub state: CoordinatorState,
+    /// The coordinator, where it decides ([`Desk::by_the_older_way`]).
+    pub older: CoordinatorState,
     pub reported: Reported,
     /// The board of whichever decides, for whoever asks from outside.
     pub board: PhaseBoard,
-    /// The run by the rules, where it decides instead of the coordinator.
+    /// The run by the rules, where it decides.
     pub control: Option<Box<super::super::by_rules::control::Control<Shared>>>,
     t0: Instant,
     pub now: u64,
@@ -118,6 +119,9 @@ pub(super) struct Desk {
 }
 
 impl Desk {
+    /// Decided by whoever decides in the app ([`DecidedBy::chosen`]): the
+    /// rules, with the waiting states the app keeps. A test of the way back
+    /// asks for [`Self::by_the_older_way`].
     pub(super) fn new(
         settings: &AppSettings,
         platform: KeyPlatform,
@@ -125,11 +129,12 @@ impl Desk {
     ) -> Self {
         let mut app = App::new(settings, platform, library);
         assert!(app.kept().runs, "the workflow runs");
+        let by_rules = app.by_rules;
         let shared = Shared::of(app);
         let board = PhaseBoard::default();
         let desk = Self {
             shared,
-            state: CoordinatorState::new(),
+            older: CoordinatorState::new(),
             reported: Reported::on(board.clone()),
             board,
             control: None,
@@ -144,11 +149,60 @@ impl Desk {
             late_ms: 0,
             fast: false,
         };
-        // Every test at a desk, with the run by the rules deciding.
-        match std::env::var_os("DANYWHERE_DESK_BY_RULES") {
-            Some(_) => desk.by_rules(),
-            None => desk,
+        match by_rules {
+            true => desk.by_rules(),
+            false => desk,
         }
+    }
+
+    /// The same desk, still at rest, where the coordinator decides, as with
+    /// `DANYWHERE_BY_RULES=0`: for the tests of the way back and those that
+    /// hold the two against each other.
+    pub(super) fn by_the_older_way(mut self) -> Self {
+        let app = self.shared.app().clone().by_the_older_way();
+        self.shared = Shared::of(app);
+        self.board = PhaseBoard::default();
+        self.reported = Reported::on(self.board.clone());
+        self.older = CoordinatorState::new();
+        self.control = None;
+        self
+    }
+
+    /// The coordinator, for a test that looks into it.
+    pub(super) fn coordinator(&mut self) -> &mut CoordinatorState {
+        assert!(self.control.is_none(), "the rules decide at this desk");
+        &mut self.older
+    }
+
+    /// How often whoever decides came apart: the run beside the coordinator
+    /// from it, or the run by the rules from what is recorded.
+    pub(super) fn differed(&self) -> u32 {
+        match &self.control {
+            Some(control) => control.rules.torn,
+            None => self.older.follow.differed,
+        }
+    }
+
+    /// The circle the run is in, one with a recording too, while it is in
+    /// step.
+    pub(super) fn in_circle(&self) -> Option<u32> {
+        match &self.control {
+            Some(control) => Some(control.rules.state()),
+            None => self.older.follow.circle(),
+        }
+    }
+
+    /// The keys whoever decides holds for down.
+    pub(super) fn held(&self) -> Vec<String> {
+        match &self.control {
+            Some(_) => self.shared.app().standing.held.clone(),
+            None => self.older.follow.standing().held,
+        }
+    }
+
+    /// Whether a stopped recording is worked on.
+    pub(super) fn is_at_work(&self) -> bool {
+        matches!(self.phase(), DictationPhase::Processing { .. })
     }
 
     /// [`Self::new`] on macOS while another app holds the keys.
@@ -215,7 +269,7 @@ impl Desk {
                 break;
             }
         }
-        if !self.busy && matches!(self.phase(), DictationPhase::Processing { .. }) {
+        if !self.busy && self.is_at_work() {
             self.finish();
         }
     }
@@ -231,7 +285,7 @@ impl Desk {
             control.take(command, at);
         } else {
             self.reported.beside.clock = Some(at);
-            handle_step(&mut runner, &mut self.state, &mut self.reported, step);
+            handle_step(&mut runner, &mut self.older, &mut self.reported, step);
         }
     }
 
@@ -240,7 +294,7 @@ impl Desk {
         let mut runner = Shared(self.shared.0.clone());
         match &mut self.control {
             Some(control) => control.recover(),
-            None => recover_after_panic(&mut runner, &mut self.state, &mut self.reported),
+            None => recover_after_panic(&mut runner, &mut self.older, &mut self.reported),
         }
     }
 
@@ -757,7 +811,7 @@ fn a_key_switches_and_switches_back_and_records_nothing() {
         assert_eq!(desk.circle(), REST, "{name}");
         assert_eq!(desk.keys(), at_rest, "{name}");
         assert_eq!(desk.did(), Vec::<String>::new(), "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -781,7 +835,7 @@ fn two_dictations_one_after_the_other_and_the_circle_stays() {
             let expected = [STARTS.to_string(), stopped(&known, &settings, platform)];
             assert_eq!(desk.did(), expected, "{name}, {round}");
         }
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
         desk.tap(SWITCH);
         assert_eq!(desk.circle(), REST, "{name}");
     });
@@ -813,7 +867,7 @@ fn an_end_box_led_into_another_circle_still_ends_the_recording() {
         assert_eq!(desk.keys(), [SWITCH], "{name}");
         desk.tap(SWITCH);
         assert_eq!(desk.circle(), REST, "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -846,7 +900,7 @@ fn a_letter_after_the_prefix_starts_and_at_rest_it_is_typed() {
         assert_eq!(desk.circle(), REST, "{name}");
         desk.tap("t");
         assert_eq!(desk.reached(), ["t"], "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -878,7 +932,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
         let two = desk.circle();
         for _ in 0..2 {
             desk.tap(&known.key);
-            assert!(matches!(desk.state.stage, Stage::Instruction(_)), "{name}");
+            assert!(desk.records(), "{name}");
             desk.tap(&known.key);
             let did = desk.did();
             assert_eq!(did[0], "start_instruction", "{name}");
@@ -886,7 +940,7 @@ fn the_same_key_starts_an_instruction_in_another_circle() {
             assert_eq!(did.len(), 2, "{name}: {did:?}");
             assert_eq!(desk.circle(), two, "{name}");
         }
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -939,7 +993,7 @@ fn a_circle_only_while_the_key_is_held() {
         desk.escape();
         assert!(!desk.records(), "{name}");
         assert_eq!(desk.circle(), REST, "{name}");
-        assert_eq!(desk.state.follow.differed, 0, "{name}");
+        assert_eq!(desk.differed(), 0, "{name}");
     });
 }
 
@@ -1218,7 +1272,7 @@ fn a_new_circle_ends_by_a_key_of_its_own() {
                 }
                 desk.tap(&known.key);
                 assert_eq!(desk.did(), [STARTS.to_string(), stop.clone()], "{what}");
-                assert_eq!(desk.state.follow.differed, 0, "{what}");
+                assert_eq!(desk.differed(), 0, "{what}");
             }
         }
     });
@@ -1447,7 +1501,7 @@ fn played(
                 ));
             }
         }
-        let (records, shown) = (here.records(), here.state.phase().records_shown());
+        let (records, shown) = (here.records(), here.phase().records_shown());
         for one in diagram.transitions.iter().filter(|one| one.from == state) {
             let name = named(diagram, one);
             let mut desk = here.clone();
@@ -1477,7 +1531,7 @@ fn played(
             let mut says = says(one, &kept);
             says.retain(|what| what != "pass_key");
             let leads = leads_to(one, (records, shown));
-            let is = (desk.records(), desk.state.phase().records_shown());
+            let is = (desk.records(), desk.phase().records_shown());
             let to = one.to.unwrap_or(0);
             let circle = diagram.states[to as usize].circle;
             let stands = desk.circle();
@@ -1806,11 +1860,11 @@ fn any_order_of_the_keys(rounds: usize) {
                         17 => {
                             desk.busy = !desk.busy;
                             said.push(format!("busy {}", desk.busy));
-                            if desk.state.stage == Stage::Processing && !desk.busy {
+                            if desk.is_at_work() && !desk.busy {
                                 desk.finish();
                             }
                         }
-                        18 if desk.state.stage == Stage::Processing => {
+                        18 if desk.is_at_work() => {
                             said.push("finished".into());
                             desk.finish();
                         }
@@ -1828,7 +1882,7 @@ fn any_order_of_the_keys(rounds: usize) {
                 for combo in down {
                     desk.release(&combo);
                 }
-                while desk.state.stage == Stage::Processing {
+                while desk.is_at_work() {
                     desk.finish();
                     desk.busy = false;
                 }
