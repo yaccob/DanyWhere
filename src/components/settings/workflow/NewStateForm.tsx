@@ -44,7 +44,19 @@ export const NewStateForm: React.FC<{
   os: OSType;
   prompts: { id: string; name: string }[];
   onCapturing: (capturing: boolean) => void;
-}> = ({ now, from, form, put, editing, drawn, os, prompts, onCapturing }) => {
+  part?: React.Ref<HTMLDivElement>;
+}> = ({
+  now,
+  from,
+  form,
+  put,
+  editing,
+  drawn,
+  os,
+  prompts,
+  onCapturing,
+  part,
+}) => {
   const { t } = useTranslation();
   const nameId = useId();
   const { on, keys, back } = now;
@@ -64,6 +76,7 @@ export const NewStateForm: React.FC<{
   );
   return (
     <NewStatePart
+      part={part}
       why={
         now.down.length === 0
           ? isBothHalves(on) && keys

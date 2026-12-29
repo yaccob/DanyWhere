@@ -191,13 +191,13 @@ describe("the field at a box", () => {
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
-  test("names the removal that takes something along, beside its button, which stays in sight", async () => {
+  test("names the removal that takes something along, beside its button", async () => {
     await show(PLAN);
     await openBox("press Space");
     const remove = button("Remove Key");
-    const foot = remove.closest("[data-form-foot]")!;
-    expect(foot.className).toContain("sticky");
-    expect(foot.textContent).toContain("“Remove Key” also removes: ");
+    expect(remove.parentElement!.textContent).toContain(
+      "“Remove Key” also removes: ",
+    );
   });
 
   test("leads on to what goes while its key is down, also where letting go of it does nothing", async () => {

@@ -812,6 +812,74 @@ describe("what adds is in sight wherever a form asks", () => {
     expect(around.contains(screen.getByTestId("action-goes-along"))).toBe(true);
   });
 
+  // Two people new to it pressed "Add" without having seen where the key leads:
+  // that lay under the foot (2026-12-29).
+  test("where a new key leads stands in that foot, once, also as it leads to a new state", async () => {
+    await show(PLAN);
+    await openState("5");
+    for (const asksMore of [false, true]) {
+      if (asksMore) await pick(list(LEADS), "a new state");
+      const foot = footOf("Add").parentElement!;
+      const inForm = within(screen.getByTestId("workflow-add"));
+      const leads = inForm.getAllByRole("combobox", { name: LEADS });
+      expect(leads.length).toBe(1);
+      expect(foot.className).toContain("sticky");
+      expect(foot.contains(leads[0])).toBe(true);
+      expect(foot.contains(button("Choose in the Picture"))).toBe(true);
+      // By the keys one comes to it before the buttons.
+      expect(
+        leads[0].compareDocumentPosition(button("Add")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeGreaterThan(0);
+      // A low window has no room for it beside the form: there only the
+      // buttons stay.
+      expect(foot.className).toContain("low:contents");
+      expect(footOf("Add").contains(leads[0])).toBe(false);
+      // What the new state needs is longer than a foot may be.
+      const asked = screen.queryByTestId("workflow-new-state");
+      expect(asked !== null).toBe(asksMore);
+      expect(foot.contains(asked)).toBe(false);
+    }
+  });
+
+  test("what a new state needs comes into sight above that foot once one chooses it, not as the form opens", async () => {
+    withSizes({
+      "[data-field-body]": { top: 0, height: 300 },
+      "[data-form-foot]": { offsetHeight: 120 },
+      "[data-testid=workflow-new-state]": {
+        top: () => 290 - body().scrollTop,
+        height: 100,
+      },
+    });
+    await show(PLAN);
+    await openState("Off");
+    await press(button("Choose Key"));
+    await pressKeys("F9");
+    // It is proposed.
+    expect(screen.queryByTestId("workflow-new-state") !== null).toBe(true);
+    expect(body().scrollTop).toBe(0);
+    await pick(list(LEADS), "rest (0)");
+    expect(body().scrollTop).toBe(0);
+    await pick(list(LEADS), "a new state");
+    expect(body().scrollTop).toBe(210);
+  });
+
+  test("the removal of a key that is there covers nothing of its form", async () => {
+    await show(PLAN);
+    await openBox("press Space", 1);
+    for (
+      let part: HTMLElement | null = button("Remove Key");
+      part && !part.hasAttribute("data-field-body");
+      part = part.parentElement
+    )
+      expect(part.className).not.toContain("sticky");
+    // Where it leads comes before it.
+    expect(
+      list(LEADS).compareDocumentPosition(button("Remove Key")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeGreaterThan(0);
+  });
+
   test("the question comes into sight as it is asked, as far as it fits below the list it follows", async () => {
     for (const [height, scrolled] of [
       [100, 90],
@@ -837,9 +905,9 @@ describe("what adds is in sight wherever a form asks", () => {
     body().style.paddingBottom = "8px";
     await pick(list(LEADS), "a new state");
     expect(body().style.scrollPaddingBottom).toBe("132px");
-    // Then the removal stands there, here as high.
+    // Then nothing stands there any more.
     await press(button("Cancel"));
-    expect(body().style.scrollPaddingBottom).toBe("132px");
+    expect(body().style.scrollPaddingBottom).toBe("");
     await press(button("Close"));
     expect(screen.queryByTestId("workflow-field") === null).toBe(true);
   });

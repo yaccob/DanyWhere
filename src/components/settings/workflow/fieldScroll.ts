@@ -35,17 +35,35 @@ export const bringIntoSight = (part: Element | null) => {
     bringAbove(part, body.getBoundingClientRect().bottom, ARROW);
 };
 
+/** How much of the field's lower end the feet that stay in sight take
+ * (`FormFoot`); 0 where there is none. */
+const takenByFeet = (body: HTMLElement) => {
+  const feet = body.querySelectorAll<HTMLElement>("[data-form-foot]");
+  const high = Math.max(0, ...[...feet].map((one) => one.offsetHeight));
+  // They stand on the room the field leaves below its rows.
+  const below = parseFloat(getComputedStyle(body).paddingBottom) || 0;
+  return high > 0 ? high + below : 0;
+};
+
+/** As `bringIntoSight`, for what stands before the foot of its form. */
+export const bringAboveFeet = (part: Element | null) => {
+  const body = bodyOf(part);
+  if (part && body)
+    bringAbove(
+      part,
+      body.getBoundingClientRect().bottom - takenByFeet(body),
+      ARROW,
+    );
+};
+
 /** What one goes to by the keys or types into comes to a stop above the feet
  * that stay in sight (`FormFoot`), as high as they are; gives what ends that. */
 export const stopAboveFeet = (foot: Element | null) => {
   const body = bodyOf(foot);
   if (!foot || !body) return;
   const measure = () => {
-    const feet = body.querySelectorAll<HTMLElement>("[data-form-foot]");
-    const high = Math.max(0, ...[...feet].map((one) => one.offsetHeight));
-    // They stand on the room the field leaves below its rows.
-    const below = parseFloat(getComputedStyle(body).paddingBottom) || 0;
-    body.style.scrollPaddingBottom = high > 0 ? `${high + below + RING}px` : "";
+    const high = takenByFeet(body);
+    body.style.scrollPaddingBottom = high > 0 ? `${high + RING}px` : "";
   };
   measure();
   const observer =

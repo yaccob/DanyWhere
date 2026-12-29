@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
@@ -7,6 +7,7 @@ import { Button } from "../../ui/Button";
 import { phaseOfCircle } from "./circleFacts";
 import { circleName, stateOption } from "./circleNames";
 import { useEndless } from "./endless";
+import { bringAboveFeet } from "./fieldScroll";
 import type { Chosen } from "./followPicture";
 import { FormFoot } from "./FormFoot";
 import { HeldInstead } from "./HeldInstead";
@@ -55,6 +56,8 @@ export interface Releasing {
  * its press and its release at once, or pressed down, for one that does
  * something else while it is held. A new state no key is down in comes with
  * its way out; a recording started there says in the same form how it ends.
+ * Where it leads stands with "Add" and stays in sight with it (`FormFoot`),
+ * what a new state needs before it, at the end of what scrolls.
  * What is chosen and not added stays at the state until it is added or
  * cancelled (`newExitDrafts.ts`).
  */
@@ -179,6 +182,14 @@ export const StateExitField: React.FC<
   const target = t(
     `settings.workflow.${isBothHalves(on) ? "form.thenTo" : "edit.target"}`,
   );
+  /** What a new state needs, brought into sight once one chooses that; where
+   * it is proposed, the form stays where one works in it. */
+  const newState = useRef<HTMLDivElement>(null);
+  const choseNew = useRef(false);
+  useEffect(() => {
+    if (isNew && choseNew.current) bringAboveFeet(newState.current);
+    choseNew.current = false;
+  }, [isNew]);
   const leads = (
     <>
       <LeadsTo
@@ -192,6 +203,7 @@ export const StateExitField: React.FC<
         selected={now.to}
         onSelect={(value) => {
           setMisfit(null);
+          choseNew.current = value === NEW;
           put({ to: value });
         }}
         onPick={() => onPicking(true)}
@@ -204,23 +216,11 @@ export const StateExitField: React.FC<
           )}
         </p>
       )}
-      {isNew && !(why && "keys" in why) && (
-        <NewStateForm
-          now={now}
-          from={from}
-          form={form}
-          put={put}
-          editing={editing}
-          drawn={drawn}
-          os={os}
-          prompts={prompts}
-          onCapturing={onCapturing}
-        />
-      )}
     </>
   );
   const foot = (
     <FormFoot
+      leads={leads}
       reason={why ? JSON.stringify(why) : refused}
       says={
         <>
@@ -336,7 +336,23 @@ export const StateExitField: React.FC<
           earlier={editing.defaults.earlier_dictations}
         />
       }
-      leads={leads}
+      leads={
+        isNew &&
+        !(why && "keys" in why) && (
+          <NewStateForm
+            part={newState}
+            now={now}
+            from={from}
+            form={form}
+            put={put}
+            editing={editing}
+            drawn={drawn}
+            os={os}
+            prompts={prompts}
+            onCapturing={onCapturing}
+          />
+        )
+      }
       foot={foot}
     />
   );
