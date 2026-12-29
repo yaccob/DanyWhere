@@ -387,3 +387,16 @@ begun by a service, and ended by its key, the user's keys on linux with handy-ke
      0 service starts one        => records the text; [records]; keys: ctrl+return ctrl+shift+return ctrl+space
   1000 service ends it           => ends: as spoken, inserted, then " ", then key Enter; [at work]
   1500 finished                  => [nothing]
+
+
+# A. the instruction's box on a key the lists don't have for it, while a hold shortcut is down
+# today: with that shortcut's modifiers the key is the app's in front
+# then:  it goes on to the instruction, as drawn
+
+the instruction's box on F5, pressed while the start key is held, instruction-on-f5 on macos with handy-keys
+  from part 2
+     0 press ctrl+space          => records the text; [records, held]; keys: ctrl+space escape f5
+  1000 press ctrl+f5             => the app gets ctrl+f5
+  1060 release ctrl+f5           => nothing
+  1500 release ctrl+space        => ends: as spoken, inserted, then " "; [at work]; keys: ctrl+space
+  2000 finished                  => [nothing]

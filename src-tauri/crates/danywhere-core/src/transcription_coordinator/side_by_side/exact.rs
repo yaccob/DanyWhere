@@ -1,14 +1,17 @@
 //! The differences that are meant and change nothing about a dictation: each
 //! is told by its cause and by what exactly differs at that moment, so that
 //! the comparison goes on behind it and whatever else differs is found
-//! ([`super::play::differences`]). One more is told by its cause alone: a key
-//! that works already in a state that waits for a release
-//! ([`Exactly::from_there`]).
+//! ([`super::play::differences`]). Two more are told where the two go apart
+//! for good ([`Exactly::from_there`]): a key that works already in a state that
+//! waits for a release, by its cause alone, and an instruction's key only the
+//! workflow has, beside a hold shortcut ([`cuts_by_its_box_alone`]).
 
 use super::play::{Moment, Of};
-use super::{Event, Seen, Setup, What};
+use super::{Event, Recorded, Seen, Setup, What};
+use crate::end_keys::EndKey;
+use crate::key_sides::identical_press;
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::workflow::{Exit, On, Workflow};
+use crate::workflow::{Action, Exit, Kept, On, Workflow};
 
 /// As which of [`super::meant::MEANT`] a difference counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,6 +65,10 @@ struct Hands<'e> {
     /// A key did already what it does in the state behind one that waits for
     /// a release.
     went_ahead: bool,
+    /// This event pressed a key as [`cuts_by_its_box_alone`] has it.
+    cuts_now: bool,
+    /// This event or one before it did.
+    has_cut: bool,
     layer: &'e str,
     /// The layer the recording began in: its keys may apply on.
     began: &'e str,
@@ -78,6 +85,7 @@ impl<'e> Hands<'e> {
         for (nr, event) in events.iter().enumerate().take(at + 1) {
             hands.just_up = None;
             hands.up_since_the_end = false;
+            hands.cuts_now = false;
             let before = today.iter().rfind(|moment| moment.event < nr);
             match &event.what {
                 What::Press(keys) => {
@@ -87,6 +95,11 @@ impl<'e> Hands<'e> {
                         behind.iter().any(|one| names(one, keys, &hands.down))
                     });
                     hands.went_ahead |= waits;
+                    if before.is_some_and(|one| one.stands.records.is_some()) {
+                        let kept = super::meant::workflow(setup, hands.began);
+                        hands.cuts_now = cuts_by_its_box_alone(&kept, keys, &hands.down);
+                    }
+                    hands.has_cut |= hands.cuts_now;
                     hands.lost.retain(|one| main_key(one) != main_key(keys));
                     hands.down.push(keys);
                 }
@@ -146,6 +159,34 @@ fn names(exit: &str, keys: &str, down: &[&str]) -> bool {
     main_key(exit) == main_key(keys)
         && its.iter().all(|one| reported.contains(one))
         && reported.iter().all(|one| its.contains(one) || brought(one))
+}
+
+/// Whether a box goes on from a recording to the instruction with the key of
+/// `keys`, which has modifiers more: those of a key that is `down`.
+pub(super) fn cuts_beside(kept: &Kept, keys: &str, down: &[&str]) -> bool {
+    let mut boxes = kept.made.workflow.exits.iter();
+    boxes.any(|exit| {
+        let mut steps = exit.steps.iter();
+        let with_more = |own: &str| !identical_press(own, keys) && names(own, keys, down);
+        !kept.idle.contains(&exit.from)
+            && exit.on == On::Press
+            && exit.keys.as_deref().is_some_and(with_more)
+            && steps.any(|step| step.action == Action::StartInstruction)
+    })
+}
+
+/// [`cuts_beside`], where only the workflow says so: the lists have no
+/// instruction's key there, and the key that is down is a hold shortcut of
+/// theirs.
+fn cuts_by_its_box_alone(kept: &Kept, keys: &str, down: &[&str]) -> bool {
+    let (listed, holds) = (&kept.values.instruction_keys, &kept.values.hold_keys);
+    let on_it = |one: &EndKey| main_key(&one.shortcut) == main_key(keys);
+    let holds = |down: &&str| {
+        let mut holds = holds.iter();
+        holds.any(|one| identical_press(&one.shortcut, down))
+    };
+    let held: Vec<&str> = down.iter().copied().filter(holds).collect();
+    !listed.iter().any(on_it) && cuts_beside(kept, keys, &held)
 }
 
 /// The combinations whose press does something in the state behind the one
@@ -215,6 +256,25 @@ pub(super) fn exactly(
     }
     let down = hands.down_at(today);
     let (then, now) = (&today.stands, &new.stands);
+    // The recording goes on to the instruction at that very press, and nothing
+    // else happens to it.
+    let goes_on = || {
+        let seen = |moment: &Moment| super::play::side(moment, Of::Dictation).seen;
+        seen(today).is_empty()
+            && seen(new) == [Seen::GoesOn]
+            && then.records == Some(Recorded::Text)
+            && now.records == Some(Recorded::Instruction)
+    };
+    let apart = match of {
+        Of::Dictation => hands.cuts_now && goes_on(),
+        Of::Said | Of::Keys => hands.has_cut,
+    };
+    if apart {
+        return Some(Exactly {
+            nr: "A",
+            from_there: true,
+        });
+    }
     match of {
         Of::Said => {
             let kept = super::meant::workflow(setup, hands.layer);
@@ -273,8 +333,14 @@ pub(super) fn exactly(
                 let on_it = down.iter().any(|one| main_key(one) == main_key(keys));
                 during && on_it && named.iter().any(|one| names(one, keys, &down))
             };
+            // The instruction's, with those modifiers, only as the lists have
+            // it, or as A.
+            let began = &kept[1];
+            let cuts = |keys: &str| cuts_beside(began, keys, &down);
+            let by_its_box = |keys: &str| during && cuts_by_its_box_alone(began, keys, &down);
             let known = |keys: &&String| {
-                still(keys) || ahead(keys) || with_its(keys) || on_a_key_down(keys)
+                let of_a_box = || !cuts(keys) && (with_its(keys) || on_a_key_down(keys));
+                still(keys) || ahead(keys) || by_its_box(keys) || of_a_box()
             };
             if !more.iter().all(|keys| known(&keys)) {
                 return None;
@@ -299,6 +365,8 @@ pub(super) fn exactly(
                 "29"
             } else if more.iter().all(|keys| still(keys) || ahead(keys)) {
                 "28"
+            } else if more.iter().any(|keys| by_its_box(keys)) {
+                "A"
             } else if more.iter().any(|keys| with_its(keys)) {
                 "11"
             } else {

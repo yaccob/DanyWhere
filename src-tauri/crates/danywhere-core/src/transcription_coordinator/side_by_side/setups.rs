@@ -656,6 +656,44 @@ pub(super) fn starts_and_ends_alone(
     changed(name, platform, library, edits)
 }
 
+/// Every box that goes on from a recording to the instruction lies on F5,
+/// while the lists have the factory's key for it. With `start`, that key begins
+/// a recording too, which it ends, and F5 goes on from there as well.
+pub(super) fn instruction_on_f5(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    start: Option<&str>,
+) -> Arc<Setup> {
+    let settings = factory(platform, library);
+    let cut = the_cut(&settings, platform);
+    let cuts = exits(&settings, platform).into_iter().filter(|exit| {
+        let mut steps = exit.steps.iter();
+        exit.from != REST
+            && exit.on == On::Press
+            && steps.any(|step| step.action == Action::StartInstruction)
+    });
+    let on_f5 = |exit: Exit| Edit::SetEvent {
+        exit: exit.id,
+        on: On::Press,
+        keys: Some("f5".to_string()),
+    };
+    let mut edits: Vec<Edit> = cuts.map(on_f5).collect();
+    let mut name = "instruction-on-f5".to_string();
+    if let Some(start) = start {
+        let end = known(&settings, platform).end;
+        edits.extend([
+            doing(
+                exit(REST_, On::Press, start, TWO),
+                &[Action::StartRecording],
+            ),
+            ending(TWO, start, REST_, &end),
+            ending(TWO, "f5", Target::Circle(cut.to), &cut),
+        ]);
+        name.push_str("-and-another-start");
+    }
+    changed(&name, platform, library, edits)
+}
+
 /// F8 ends a spoken instruction, and does nothing in a text.
 pub(super) fn f8_in_the_instruction(
     platform: KeyPlatform,

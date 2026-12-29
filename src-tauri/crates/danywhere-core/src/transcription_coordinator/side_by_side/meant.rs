@@ -2,8 +2,9 @@
 //! its reason, the shortest sequence that shows it ([`sequences`]) and the
 //! places where it may show ([`places`]). A difference at another place is a
 //! mistake. The places are read off what goes in, the workflow and what
-//! today's flow does, never off what the new one does. 27 to 30 have no place,
-//! and 5 says which keys too: the cause and what exactly may differ is in [`exact`](super::exact).
+//! today's flow does, never off what the new one does. 27 to 30 and A have no
+//! place, and 5 says which keys too: the cause and what exactly may differ is in
+//! [`exact`](super::exact).
 //!
 //! The numbers are those of the list the user was told. 2 (the hold time
 //! counting anew at a change of the app) and 6 (a workflow with an error) were
@@ -17,7 +18,7 @@
 //!
 //! [`sequences`]: super::sequences
 
-use super::exact::main_key;
+use super::exact::{cuts_beside, main_key};
 use super::play::{Moment, Of};
 use super::{Event, Recorded, Seen, Setup, What};
 use crate::profiles::DEFAULT_PROFILE_ID;
@@ -45,7 +46,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 25] = [
+pub(super) const MEANT: [Meant; 26] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -195,6 +196,12 @@ pub(super) const MEANT: [Meant; 25] = [
         name: "a dictation begun by a command or a service that no key ends",
         today: "\"Insert\" isn't offered",
         then: "it is offered",
+    },
+    Meant {
+        nr: "A",
+        name: "the instruction's box on a key the lists don't have for it, while a hold shortcut is down",
+        today: "with that shortcut's modifiers the key is the app's in front",
+        then: "it goes on to the instruction, as drawn",
     },
 ];
 
@@ -501,8 +508,10 @@ fn places(setup: &Setup, events: &[Event], today: &[Moment]) -> Vec<Place> {
                 if recorded.is_some() {
                     let of = workflow(setup, layer);
                     let held: Vec<&str> = down.iter().map(|(one, _)| *one).collect();
+                    // One that goes on to the instruction is none of an end key.
+                    let cuts = cuts_beside(&of, keys, &held);
                     // It shows at once, or never.
-                    if by_another_combination(&of, keys, &held) {
+                    if !cuts && by_another_combination(&of, keys, &held) {
                         add("11", None, nr..nr + 2);
                     }
                 }

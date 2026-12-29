@@ -7,11 +7,11 @@ use std::sync::Arc;
 use super::new::New;
 use super::play::{differences, played, settled, Difference, Moment};
 use super::sequences::{self, sequence};
-use super::setups::waits_for_a_release;
+use super::setups::{instruction_on_f5, waits_for_a_release};
 use super::today::Today;
 use super::{Recorded, Seen, Sequence, Setup};
-use crate::append_text::KeyPlatform::Macos;
-use crate::settings::KeyboardImplementation::HandyKeys;
+use crate::append_text::KeyPlatform::{Macos, Windows};
+use crate::settings::KeyboardImplementation::{HandyKeys, Tauri};
 
 /// A sequence with what both flows make of it, the new one's to be changed.
 struct Both {
@@ -61,16 +61,30 @@ impl Both {
     /// With `mistake` made at the last moment of event `nr` in the new flow,
     /// something is found that nothing means.
     fn finds(&self, nr: usize, mistake: impl Fn(&mut Moment)) {
+        let at = self.new.iter().rposition(|one| one.event == nr);
+        self.finds_at(nr, at.unwrap(), mistake);
+    }
+
+    /// The same with the mistake made at once, before any time passes.
+    fn finds_at_once(&self, nr: usize, mistake: impl Fn(&mut Moment)) {
+        let at = self.new.iter().position(|one| one.event == nr);
+        self.finds_at(nr, at.unwrap(), mistake);
+    }
+
+    fn finds_at(&self, nr: usize, at: usize, mistake: impl Fn(&mut Moment)) {
         let mut new = self.new.clone();
-        let at = new.iter().rposition(|one| one.event == nr).unwrap();
         mistake(&mut new[at]);
         let planted = Self {
             sequence: self.sequence.clone(),
             today: self.today.clone(),
             new,
         };
+        let unmeant = |of: &Self| of.numbers().iter().filter(|one| one.is_none()).count();
         let numbers = planted.numbers();
-        assert!(numbers.contains(&None), "at {nr}: only {numbers:?}");
+        assert!(
+            unmeant(&planted) > unmeant(self),
+            "at {nr}: only {numbers:?}"
+        );
     }
 }
 
@@ -273,4 +287,61 @@ fn a_release_told_late_covers_no_end_key_after_it() {
     assert!(numbers.iter().all(Option::is_some), "{numbers:?}");
     both.finds(4, |one| one.stands.records = Some(Recorded::Text));
     both.finds(4, begins);
+}
+
+/// What was seen at event `nr`, and what is recorded after it.
+fn at_the_press(moments: &[Moment], nr: usize) -> (Vec<Seen>, Option<Recorded>) {
+    let of = moments.iter().filter(|one| one.event == nr);
+    let records = of.clone().next_back().unwrap().stands.records;
+    let seen = of.flat_map(|one| one.seen.clone());
+    (seen.collect(), records)
+}
+
+fn goes_on(one: &mut Moment) {
+    one.seen = vec![Seen::GoesOn];
+    one.stands.records = Some(Recorded::Instruction);
+}
+
+#[test]
+fn the_instruction_s_box_on_another_key_covers_that_key_beside_a_hold_shortcut_alone() {
+    let words = "0 press ctrl+space, 1000 press ctrl+f5, 1060 release ctrl+f5, \
+                 1500 release ctrl+space, 2000 finished";
+    for (platform, library) in [
+        (Macos, HandyKeys),
+        (Macos, Tauri),
+        (Windows, HandyKeys),
+        (Windows, Tauri),
+    ] {
+        let both = Both::playing(&instruction_on_f5(platform, library, None), words);
+        both.shows("A");
+        let theirs = vec![Seen::ToApp("ctrl+f5".to_string())];
+        assert_eq!(at_the_press(&both.today, 1), (theirs, Some(Recorded::Text)));
+        let cut = (vec![Seen::GoesOn], Some(Recorded::Instruction));
+        assert_eq!(at_the_press(&both.new, 1), cut);
+        both.finds(0, takes("f12"));
+        both.finds(0, takes("ctrl+f6"));
+        both.finds(0, takes("alt+f5"));
+        both.finds_at_once(1, ends_by_itself);
+        both.finds_at_once(1, |one| one.stands.records = Some(Recorded::Text));
+    }
+    // Beside a start that is no hold shortcut the key stays the app's.
+    let setup = instruction_on_f5(Macos, HandyKeys, Some("alt+f8"));
+    let words = "0 press alt+f8, 1000 press alt+f5, 1060 release alt+f5, 1500 release alt+f8, \
+                 2000 press alt+f8, 2060 release alt+f8, 2500 finished";
+    let both = Both::playing(&setup, words);
+    let theirs = vec![Seen::ToApp("alt+f5".to_string())];
+    for moments in [&both.today, &both.new] {
+        let pressed = at_the_press(moments, 1);
+        assert_eq!(pressed, (theirs.clone(), Some(Recorded::Text)));
+    }
+    assert!(!both.numbers().contains(&Some("A")), "{:?}", both.numbers());
+    both.finds_at_once(1, goes_on);
+    // The key the lists have goes on to the instruction in both.
+    let both = Both::playing(
+        &super::setups::as_new(Macos, HandyKeys),
+        "0 press ctrl+space, 1000 press ctrl+tab, 1060 release ctrl+tab, \
+         1500 release ctrl+space, 2000 finished",
+    );
+    assert!(!both.numbers().contains(&Some("A")), "{:?}", both.numbers());
+    both.finds_at_once(1, |one| one.stands.records = Some(Recorded::Text));
 }
