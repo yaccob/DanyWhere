@@ -2994,7 +2994,8 @@
         "hold": "pridrži {{key}}",
         "tap": "na kratko pritisni {{key}}",
         "otherKey": "pritisni drugo tipko",
-        "busy": "Rišem diagram …"
+        "busy": "Rišem diagram …",
+        "missingEnd": "Manjka konec"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
         "leadToFree": "Vodi v {{circle}}",
         "leadAndGoes": "{{lead}}; s tem izgine: {{what}}",
-        "notLedYet": "Še nič ni spremenjeno: potem do dela tega poteka dela ne vodi nobena tipka več."
+        "notLedYet": "Še nič ni spremenjeno: potem do dela tega poteka dela ne vodi nobena tipka več.",
+        "emptyState": "prazno"
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "Naknadna obdelava pride enkrat, takoj ko je besedilo prepoznano.",
         "postProcessNever": "Ta profil nikoli ne obdeluje naknadno. Najprej zanj vklopite naknadno obdelavo.",
         "postProcessNeverInDefaults": "Naknadna obdelava je v osnovnih nastavitvah izklopljena. Najprej jo vklopite.",
-        "endStepsDiffer": "Ta konec izhaja tudi iz drugih stanj, konec snemanja pa za vse izvede ista dejanja. Spremenite jih enako.",
         "keyNotPressed": "Ni shranjeno: DanyWhere ne more pritisniti ene od tipk za besedilom. Izberi drugo.",
         "keyWithoutInsert": "Ni shranjeno: tipka se pritisne šele, ko je besedilo vstavljeno. Pred njo dodaj »{{insert}}«.",
-        "twoDeliveries": "Ni shranjeno: besedilo gre samo na eno mesto, vstavljeno ali v odložišče. Eno od tega odstrani."
+        "twoDeliveries": "Ni shranjeno: besedilo gre samo na eno mesto, vstavljeno ali v odložišče. Eno od tega odstrani.",
+        "commandActions": "Dejanj tega ukaza tukaj ni mogoče spremeniti: ukaz od zunaj konča posnetek z dejanji konca, ki mu pripada v nastavitvah."
       },
       "keyOfWorkflow": "Tipka delovnega toka že uporablja to bližnjico",
       "keyOfWorkflowIn": "Tipka delovnega toka profila »{{profile}}« že uporablja to bližnjico",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Še ni shranjeno: manjka tipka.",
         "removeAndLeadToNew": "Odstrani in vodi v novo stanje",
         "removeWithAndLeadToNew": "Odstrani skupaj z dejanji {{what}} in vodi v novo stanje",
-        "removeAndLeadTo": "Odstrani {{what}} in vodi v {{circle}}"
+        "removeAndLeadTo": "Odstrani {{what}} in vodi v {{circle}}",
+        "alwaysAlong": "K temu vedno spada: {{what}}",
+        "othersNeedIt": "Nič ni spremenjeno: brez »{{action}}« se ta dejanja ne morejo izvesti: {{what}}.",
+        "removeAll": "Odstrani vse ({{n}})"
       },
       "templates": {
         "heading": "Začni s predlogo",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Izbriši okvir",
         "removalEndless": "Po »{{remove}}« nobena tipka ne konča snemanja v {{circle}}.",
-        "boxStays": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več.",
-        "boxStaysRunning": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več, snemanje pa teče naprej.",
         "noAction": "Brez dejanja.",
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Dodaj spustitev",
         "noEndIn": "V {{circle}} manjka konec.",
         "stillMissing": "Izbrati je treba še: {{what}}.",
-        "choose": "Izberi …",
         "notSaved": "Še ni shranjeno",
         "savedAtOnce": "Shranjeno. Spremembe veljajo takoj.",
         "changeKeyBoth": "Spremeni tipko (pritisk in spustitev)",
-        "sameEntry": "Mesta na sliki z istim vnosom: {{n}}."
+        "sameEntry": "Mesta na sliki z istim vnosom: {{n}}.",
+        "boxLeft": "Po »{{remove}}« v diagramu ostane prazna spustitev tipke, ki ne naredi ničesar."
       },
       "undo": {
         "none": "Ničesar ni za razveljaviti.",
@@ -3673,7 +3676,17 @@
           "title": "Spremeniti tudi v teh profilih?",
           "ask": "Ti profili imajo svoj potek dela, vendar novo tipko dobijo tudi oni:"
         },
-        "shared": "Tudi druge tipke ({{n}}) vodijo v {{circle}}. Tam nova tipka dobi svojo spustitev."
+        "shared": "Tudi druge tipke ({{n}}) vodijo v {{circle}}. Tam nova tipka dobi svojo spustitev.",
+        "handingOn": "Okvirčki za njim, ki spustijo {{keys}} skozi ({{n}}), nato spustijo skozi novo tipko.",
+        "pressedAt": "Ta tipka se pritisne na več mestih ({{n}}). Spremenite jo tam, kjer se pritisne."
+      },
+      "sharedRelease": {
+        "says": "Skozi ta spust vodi več okvirov ({{n}}). Kar spremenite tukaj, velja za vse.",
+        "own": "Lasten spust samo po {{box}}",
+        "only": "Samo po {{box}}",
+        "all": "Za vse okvire ({{n}})",
+        "ask": "Nič še ni spremenjeno: za kaj naj velja »{{change}}«?",
+        "noRest": "Po »{{all}}«: {{what}} Potem se po teh okvirih narek ne začne, dokler v meniju v sistemski vrstici ne izberete »{{toRest}}«."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Kopiraj",
     "clear": "Počisti",
     "noOptionsFound": "Ni najdenih možnosti",
-    "moreInformation": "Več informacij"
+    "moreInformation": "Več informacij",
+    "choose": "Izberi …"
   },
   "errors": {
     "loadDirectory": "Napaka pri nalaganju mape: {{error}}",

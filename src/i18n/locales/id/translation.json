@@ -2994,7 +2994,8 @@
         "hold": "tahan {{key}}",
         "tap": "ketuk {{key}}",
         "otherKey": "tekan tombol lain",
-        "busy": "Menggambar diagram …"
+        "busy": "Menggambar diagram …",
+        "missingEnd": "Belum ada akhir"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "Di {{circle}} rekaman terus berjalan tanpa tombol yang ditahan.",
         "leadToFree": "Arahkan ke {{circle}}",
         "leadAndGoes": "{{lead}}; ini ikut hilang: {{what}}",
-        "notLedYet": "Belum diubah: Setelah itu tidak ada tombol yang menuju ke sebagian alur kerja."
+        "notLedYet": "Belum diubah: Setelah itu tidak ada tombol yang menuju ke sebagian alur kerja.",
+        "emptyState": "kosong"
       },
       "refused": {
         "holdTime": "Waktu tahan berkisar {{min}} sampai {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "Pascaproses terjadi sekali, tepat setelah teks dikenali.",
         "postProcessNever": "Profil ini tidak pernah melakukan pascaproses. Aktifkan dulu pascaproses untuknya.",
         "postProcessNeverInDefaults": "Pascaproses dimatikan di pengaturan dasar. Aktifkan dulu.",
-        "endStepsDiffer": "Akhir ini juga keluar dari keadaan lain, dan akhir rekaman menjalankan tindakan yang sama untuk semuanya. Ubah semuanya dengan cara yang sama.",
         "keyNotPressed": "Tidak tersimpan: DanyWhere tidak bisa menekan salah satu tombol setelah teks. Pilih yang lain.",
         "keyWithoutInsert": "Tidak tersimpan: tombol hanya ditekan setelah teks disisipkan. Tambahkan “{{insert}}” sebelumnya.",
-        "twoDeliveries": "Tidak tersimpan: teks hanya menuju satu tempat, disisipkan atau ke papan klip. Hapus salah satunya."
+        "twoDeliveries": "Tidak tersimpan: teks hanya menuju satu tempat, disisipkan atau ke papan klip. Hapus salah satunya.",
+        "commandActions": "Tindakan perintah ini tidak dapat diubah di sini: perintah dari luar mengakhiri rekaman dengan tindakan dari akhir yang menjadi induknya di pengaturan."
       },
       "keyOfWorkflow": "Sebuah tombol alur kerja sudah memakai pintasan ini",
       "keyOfWorkflowIn": "Sebuah tombol alur kerja “{{profile}}” sudah memakai pintasan ini",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Belum tersimpan: tombolnya belum ada.",
         "removeAndLeadToNew": "Hapus dan Arahkan ke Status Baru",
         "removeWithAndLeadToNew": "Hapus bersama {{what}} dan Arahkan ke Status Baru",
-        "removeAndLeadTo": "Hapus {{what}} dan Arahkan ke {{circle}}"
+        "removeAndLeadTo": "Hapus {{what}} dan Arahkan ke {{circle}}",
+        "alwaysAlong": "Selalu termasuk: {{what}}",
+        "othersNeedIt": "Tidak diubah: Tanpa “{{action}}”, tindakan ini tidak dapat berjalan: {{what}}.",
+        "removeAll": "Hapus Semua ({{n}})"
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Hapus Kotak",
         "removalEndless": "Setelah \"{{remove}}\", tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
-        "boxStays": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa.",
-        "boxStaysRunning": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa, dan rekaman berlanjut.",
         "noAction": "Tidak ada tindakan.",
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Tambah Pelepasan",
         "noEndIn": "Belum ada akhir di {{circle}}.",
         "stillMissing": "Masih harus dipilih: {{what}}.",
-        "choose": "Pilih…",
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
         "changeKeyBoth": "Ubah Tombol (Tekan dan Lepas)",
-        "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar."
+        "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar.",
+        "boxLeft": "Setelah \"{{remove}}\", di diagram tersisa pelepasan tombol yang kosong dan tidak melakukan apa-apa."
       },
       "undo": {
         "none": "Tidak ada yang dapat diurungkan.",
@@ -3673,7 +3676,17 @@
           "title": "Ubah juga di profil ini?",
           "ask": "Profil ini punya alur kerja sendiri, tetapi juga mendapat tombol baru:"
         },
-        "shared": "Tombol lain ({{n}}) juga menuju {{circle}}. Di sana tombol baru mendapat lepasnya sendiri."
+        "shared": "Tombol lain ({{n}}) juga menuju {{circle}}. Di sana tombol baru mendapat lepasnya sendiri.",
+        "handingOn": "Kotak setelahnya yang meloloskan {{keys}} ({{n}}) kemudian meloloskan tombol baru.",
+        "pressedAt": "Tombol ini ditekan di {{n}} tempat. Ubah di tempat tombol itu ditekan."
+      },
+      "sharedRelease": {
+        "says": "{{n}} kotak melewati pelepasan ini. Yang Anda ubah di sini berlaku untuk semuanya.",
+        "own": "Pelepasan Sendiri Hanya setelah {{box}}",
+        "only": "Hanya setelah {{box}}",
+        "all": "Untuk Semua {{n}} Kotak",
+        "ask": "Belum ada yang diubah: “{{change}}” berlaku untuk apa?",
+        "noRest": "Setelah “{{all}}”: {{what}} Maka tidak ada dikte yang dimulai setelah kotak-kotak ini sampai Anda memilih “{{toRest}}” di menu baki."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Salin",
     "clear": "Bersihkan",
     "noOptionsFound": "Tidak ada opsi yang ditemukan",
-    "moreInformation": "Informasi lebih lanjut"
+    "moreInformation": "Informasi lebih lanjut",
+    "choose": "Pilih…"
   },
   "errors": {
     "loadDirectory": "Kesalahan saat memuat direktori: {{error}}",

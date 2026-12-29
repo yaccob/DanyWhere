@@ -524,7 +524,11 @@ describe("the field at the box", () => {
         expect(all()).toEqual(before);
         expect(meet(fieldLies(), onScreen(box.firstElementChild!))).toBe(false);
       }
-      await press(inField().getByRole("button", { name: "More" }));
+      await press(
+        inField().getByRole("button", {
+          name: /^(Name|recognize|Pieces at this key)/,
+        }),
+      );
       expect(all()).toEqual(before);
       await press(inField().getByRole("button", { name: "Close" }));
       expect(all()).toEqual(before);
@@ -978,9 +982,9 @@ describe("what stands in the field", () => {
       .map((line) => line.replace(/[↑↓×]/g, "").trim())
       .filter(Boolean);
     expect(lines).toEqual([
-      "finish text recording",
+      "finish text recording  Always part of it: recognize, into History",
       "post-process with earlier dictations",
-      "insert",
+      "insert   “space” needs it. Remove that first.",
       "space",
     ]);
   });
@@ -1069,12 +1073,16 @@ describe("what stands in the field", () => {
     );
   });
 
-  test("“More” has what one needs less often: the unseen steps, the pieces", async () => {
+  test("what one needs less often is folded away by its name: the unseen steps, the pieces", async () => {
     await show();
     await click(tapped());
     // What happens to the key stands with it.
     expect(inField().getByRole("combobox", { name: "Event" })).toBeTruthy();
-    await press(inField().getByRole("button", { name: "More" }));
+    await press(
+      inField().getByRole("button", {
+        name: /^(Name|recognize|Pieces at this key)/,
+      }),
+    );
     expect(
       within(screen.getByTestId("box-steps-unseen")).getAllByRole("listitem")
         .length,
@@ -1958,6 +1966,98 @@ describe("the picture stays where it is", () => {
     expect(both).toContain(follows);
   });
 
+  /** The mouse lies still over the middle of `box`; the browser says again
+   * that it came there whenever the page moves under it. */
+  const restingOver = async (box: Element) => {
+    const { x, y, width, height } = onScreen(box.querySelector("rect")!);
+    const at = { clientX: x + width / 2, clientY: y + height / 2 };
+    const tell = (what: "pointerMove" | "pointerOver", by = 0) =>
+      act(async () => {
+        fireEvent[what](frame(), { ...at, clientX: at.clientX + by });
+      });
+    await tell("pointerMove");
+    return {
+      cameAgain: () => tell("pointerOver"),
+      moves: () => tell("pointerMove", 1),
+    };
+  };
+  const recedes = (box: Element) => box.hasAttribute("data-aside");
+
+  test("a box added: the field stays on the screen and shows it, the picture keeps its size, and only the new box stays as drawn until the mouse moves", async () => {
+    await atWork();
+    const size = scale();
+    await click(
+      inner().querySelector("svg")!.querySelectorAll("[data-state]")[1],
+    );
+    await press(inField().getByRole("button", { name: "Add a Box" }));
+    await press(inField().getByRole("button", { name: "Choose Key" }));
+    await pressKeys("ControlLeft", "KeyG");
+    await press(inField().getByRole("combobox", { name: "Event" }));
+    await press(screen.getByRole("option", { name: /^tap/ }));
+    await press(inField().getByRole("combobox", { name: "Leads to" }));
+    await press(screen.getAllByRole("option")[0]);
+    mockCommand("editWorkflow", async () => {
+      const from = view.diagram.transitions.find((t) => t.from === 1)!;
+      view.diagram.transitions.push({
+        ...structuredClone(from),
+        on: "press",
+        keys: "ctrl+g",
+        main_key: "g",
+        modifiers: ["ctrl"],
+        exit: "w1",
+        to: null,
+        steps: [],
+      });
+      return ok({ told: { kind: "changed" as const }, undo: null });
+    });
+    const mouse = await restingOver(tapped());
+    const lay = fieldLies();
+    const before = drawing();
+    await press(inField().getByRole("button", { name: "Add" }));
+    await drawnAgain(before);
+    await mouse.cameAgain();
+
+    const added = boxOf("press G");
+    expect(field()!.getAttribute("aria-label")).toContain("“press G”");
+    expect(visibleText(screen.getByTestId("workflow-kept"))).toContain("Saved");
+    expect(fieldLies()).toEqual(lay);
+    expect(scale().toFixed(5)).toBe(size.toFixed(5));
+    const lies = onScreen(added.querySelector("rect")!);
+    expect(inFrame(lies)).toBe(true);
+    expect(meet(lies, fieldLies())).toBe(false);
+    expect(recedes(added)).toBe(false);
+    expect(recedes(tapped())).toBe(true);
+    await mouse.moves();
+    expect(recedes(added)).toBe(true);
+  });
+
+  test("after any change the field stays on the screen, and the mouse that lies still over another box means none", async () => {
+    await atWork();
+    await click(tapped());
+    const lay = fieldLies();
+    const other = boxes().find((box) => box !== tapped())!;
+    const mouse = await restingOver(other);
+    const chosen = () =>
+      boxes().find(
+        (one) =>
+          one.getAttribute("data-box") ===
+          inner().querySelector("[data-chosen]")!.getAttribute("data-of"),
+      )!;
+    for (const change of ["Remove “post-process”", "Undo"]) {
+      const before = drawing();
+      await press(
+        change === "Undo"
+          ? screen.getAllByRole("button", { name: change })[0]
+          : inField().getByRole("button", { name: change }),
+      );
+      await drawnAgain(before);
+      await mouse.cameAgain();
+      expect(fieldLies()).toEqual(lay);
+      expect(recedes(chosen())).toBe(false);
+      expect(staying().length < boxes().length).toBe(true);
+    }
+  });
+
   test("the box gone, the field is at the state it was in, whose circle stays in place", async () => {
     await atWork();
     /** The middle of the circle with this number, on the screen. */
@@ -1984,11 +2084,13 @@ describe("the picture stays where it is", () => {
     const before = drawing();
     const size = scale();
     const at = circle("1");
+    const lay = fieldLies();
     await press(inField().getByRole("button", { name: "Delete Box" }));
     await drawnAgain(before);
     expect(field()!.getAttribute("aria-label")).toBe("State 1");
     expect(screen.queryByTestId("workflow-box") === null).toBe(true);
     expect(scale().toFixed(5)).toBe(size.toFixed(5));
+    expect(fieldLies()).toEqual(lay);
     // Whole pixels of the scrolling apart.
     circle("1").forEach((n, i) => expect(Math.abs(n - at[i]) <= 1).toBe(true));
   });

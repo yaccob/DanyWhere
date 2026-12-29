@@ -65,13 +65,13 @@ fn endless(view: &WorkflowView) -> BTreeSet<u32> {
 }
 
 #[test]
-fn a_release_that_alone_ends_a_recording_stays_and_leaves_it_without_an_end() {
+fn a_release_that_alone_ends_a_recording_leaves_the_place_of_a_missing_end() {
     for platform in SYSTEMS {
         for library in LIBRARIES {
             let page = while_down(platform, library);
             let (exit, circle) = exit_on(&page, "release", KEY);
             let said = foresees(&page, platform, &removes(&exit)).unwrap();
-            assert_eq!(said.stays, [exit], "{platform:?} {library:?}");
+            assert_eq!(said.stays, [""; 0], "{platform:?} {library:?}");
             assert_eq!(said.told, Told::Changed, "{platform:?} {library:?}");
             let circles: BTreeSet<u32> = said.without_end.iter().map(|one| one.circle).collect();
             assert_eq!(circles, [circle].into(), "{platform:?} {library:?}");
@@ -93,6 +93,10 @@ fn where_another_release_ends_it_none_loses_its_end() {
             ]}));
             let said = foresees(&page, platform, &removes(&first)).unwrap();
             assert_eq!(said.stays, [first], "{platform:?} {library:?}");
+            // It leads to the same state with the key up, a state of its own.
+            let to: Vec<u32> = said.stays_to.iter().map(|one| one.circle).collect();
+            assert_eq!(to, [circle], "{platform:?} {library:?}");
+            assert!(said.stays_to[0].number.is_some(), "{said:?}");
             assert!(
                 said.without_end.iter().all(|one| one.circle == circle),
                 "{platform:?} {library:?}: {said:?}"
@@ -140,6 +144,39 @@ fn a_state_without_an_end_before_is_not_said_again() {
             assert_eq!(said.without_end, [], "{platform:?} {library:?}");
         }
     }
+}
+
+/// Another key for a box, asked about before one is chosen: how many boxes hand
+/// on the new key then, and of a release several presses lead to how many those
+/// are, since the key is changed there.
+#[test]
+fn another_key_says_beforehand_what_goes_along_and_where_else_it_is_changed() {
+    crate::workflow::complete::testing::switched_on(|| {
+        let platform = KeyPlatform::Macos;
+        let page = Page::new(platform, KeyboardImplementation::HandyKeys);
+        let (mut handing_on, mut pressed_at) = (0, 0);
+        let exits = page.reads().exits.into_iter();
+        for exit in
+            exits.filter(|exit| exit.on != "command" && exit.keys.as_deref() != Some("other"))
+        {
+            let asks = |keys: &str| json!({ "op": "change_key", "exits": [exit.id], "keys": keys });
+            let said = foresees(&page, platform, &asks("")).unwrap();
+            let chosen = foresees(&page, platform, &asks("ctrl+f9"));
+            handing_on += usize::from(said.handing_on > 0);
+            if said.pressed_at == 0 {
+                assert_eq!(chosen.unwrap().handing_on, said.handing_on, "{}", exit.id);
+                continue;
+            }
+            pressed_at += 1;
+            assert_ne!(exit.on, "press");
+            let refused = format!("several-presses:{}", said.pressed_at);
+            assert_eq!(chosen.unwrap_err(), refused);
+        }
+        assert!(
+            handing_on > 0 && pressed_at > 0,
+            "{handing_on}, {pressed_at}"
+        );
+    });
 }
 
 #[test]

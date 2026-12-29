@@ -2994,7 +2994,8 @@
         "hold": "mantén premut {{key}}",
         "tap": "toca {{key}}",
         "otherKey": "prem una altra tecla",
-        "busy": "Dibuixant el diagrama …"
+        "busy": "Dibuixant el diagrama …",
+        "missingEnd": "Falta el final"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
         "leadToFree": "Porta {{circle}}",
         "leadAndGoes": "{{lead}}; amb això desapareix: {{what}}",
-        "notLedYet": "Encara no s'ha canviat res: després, cap tecla no portarà a una part del flux de treball."
+        "notLedYet": "Encara no s'ha canviat res: després, cap tecla no portarà a una part del flux de treball.",
+        "emptyState": "buit"
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "El postprocessament es fa una vegada, just després de reconèixer el text.",
         "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
         "postProcessNeverInDefaults": "El postprocessament està desactivat a la configuració bàsica. Activeu-lo primer.",
-        "endStepsDiffer": "Aquest final també surt d'altres estats, i el final de la gravació fa les mateixes accions per a tots. Canvia-les igual.",
         "keyNotPressed": "No s'ha desat: DanyWhere no pot prémer una de les tecles que venen després del text. Tria'n una altra.",
         "keyWithoutInsert": "No s'ha desat: una tecla només es prem quan el text ja és inserit. Afegeix «{{insert}}» abans.",
-        "twoDeliveries": "No s'ha desat: el text només va a un lloc, inserit o al porta-retalls. Treu-ne un."
+        "twoDeliveries": "No s'ha desat: el text només va a un lloc, inserit o al porta-retalls. Treu-ne un.",
+        "commandActions": "Les accions d'aquesta ordre no es poden canviar aquí: una ordre externa acaba una gravació amb les accions del final a què pertany a la configuració."
       },
       "keyOfWorkflow": "Una tecla del flux de treball ja fa servir aquesta drecera",
       "keyOfWorkflowIn": "Una tecla del flux de treball de «{{profile}}» ja fa servir aquesta drecera",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Encara no s'ha desat: falta la tecla.",
         "removeAndLeadToNew": "Elimina i porta a un estat nou",
         "removeWithAndLeadToNew": "Elimina juntament amb {{what}} i porta a un estat nou",
-        "removeAndLeadTo": "Elimina {{what}} i porta {{circle}}"
+        "removeAndLeadTo": "Elimina {{what}} i porta {{circle}}",
+        "alwaysAlong": "Sempre en forma part: {{what}}",
+        "othersNeedIt": "No s'ha canviat res: sense «{{action}}», aquestes accions no es poden executar: {{what}}.",
+        "removeAll": "Elimina-les totes ({{n}})"
       },
       "templates": {
         "heading": "Començar amb una plantilla",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Suprimeix el requadre",
         "removalEndless": "Després de «{{remove}}», cap tecla acaba la gravació en {{circle}}.",
-        "boxStays": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res.",
-        "boxStaysRunning": "«{{remove}}» deixa el requadre, perquè cada vegada que es deixa anar una tecla es dibuixa. Després ja no fa res, i la gravació continua.",
         "noAction": "Cap acció.",
         "cannot": {
           "alreadyDown": "{{keys}} aquí ja està premuda.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Afegeix el moment de deixar anar",
         "noEndIn": "Falta un final a {{circle}}.",
         "stillMissing": "Encara cal triar: {{what}}.",
-        "choose": "Tria…",
         "notSaved": "Encara no s'ha desat",
         "savedAtOnce": "Desat. Els canvis s'apliquen de seguida.",
         "changeKeyBoth": "Canvia la tecla (prémer i deixar anar)",
-        "sameEntry": "Llocs del diagrama amb aquesta mateixa entrada: {{n}}."
+        "sameEntry": "Llocs del diagrama amb aquesta mateixa entrada: {{n}}.",
+        "boxLeft": "Després de «{{remove}}» queda al diagrama un requadre buit quan es deixa anar la tecla, que no fa res."
       },
       "undo": {
         "none": "No hi ha res a desfer.",
@@ -3673,7 +3676,17 @@
           "title": "Vols canviar-ho també en aquests perfils?",
           "ask": "Aquests perfils tenen un flux de treball propi, però també rebran la tecla nova:"
         },
-        "shared": "Altres tecles ({{n}}) també porten {{circle}}. Allà la tecla nova rep el seu propi «deixar anar»."
+        "shared": "Altres tecles ({{n}}) també porten {{circle}}. Allà la tecla nova rep el seu propi «deixar anar».",
+        "handingOn": "Les caselles de darrere que deixen passar {{keys}} ({{n}}) deixaran passar la tecla nova.",
+        "pressedAt": "Aquesta tecla es prem en {{n}} llocs. Canvia-la allà on es prem."
+      },
+      "sharedRelease": {
+        "says": "Per aquest deixar anar passen {{n}} requadres. El que canviïs aquí val per a tots.",
+        "own": "Deixar anar propi només després de {{box}}",
+        "only": "Només després de {{box}}",
+        "all": "Per a tots els {{n}} requadres",
+        "ask": "Encara no s'ha canviat res: per a què ha de valer «{{change}}»?",
+        "noRest": "Després de «{{all}}»: {{what}} Aleshores, després d'aquests requadres no comença cap dictat fins que triïs «{{toRest}}» al menú de la safata."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Copia",
     "clear": "Neteja",
     "noOptionsFound": "No s'ha trobat cap opció",
-    "moreInformation": "Més informació"
+    "moreInformation": "Més informació",
+    "choose": "Tria…"
   },
   "errors": {
     "loadDirectory": "Error en carregar el directori: {{error}}",

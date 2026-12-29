@@ -2994,7 +2994,8 @@
         "hold": "按住 {{key}}",
         "tap": "轻按 {{key}}",
         "otherKey": "按下另一个键",
-        "busy": "正在绘制图表 …"
+        "busy": "正在绘制图表 …",
+        "missingEnd": "缺少结束"
       },
       "steps": {
         "separator": "、",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "在{{circle}}中，无需按住按键录音也会继续。",
         "leadToFree": "通向{{circle}}",
         "leadAndGoes": "{{lead}}；同时消失：{{what}}",
-        "notLedYet": "尚未更改：之后将没有按键通向工作流的一部分。"
+        "notLedYet": "尚未更改：之后将没有按键通向工作流的一部分。",
+        "emptyState": "空"
       },
       "refused": {
         "holdTime": "按住时间可设为 {{min}} 到 {{max}} 毫秒。",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "后处理只进行一次，紧接在文本识别之后。",
         "postProcessNever": "此配置文件从不进行后处理。请先为它开启后处理。",
         "postProcessNeverInDefaults": "基本设置中的后处理已关闭。请先开启。",
-        "endStepsDiffer": "这个结束也从其他状态出发，录音结束时对它们都执行同一组操作。请把它们改成一样。",
         "keyNotPressed": "未保存：DanyWhere 无法按下文本之后的某个按键。请选择其他按键。",
         "keyWithoutInsert": "未保存：只有插入文本后才会按下按键。请在它前面添加“{{insert}}”。",
-        "twoDeliveries": "未保存：文本只会去一个地方，插入或进入剪贴板。请去掉其中一个。"
+        "twoDeliveries": "未保存：文本只会去一个地方，插入或进入剪贴板。请去掉其中一个。",
+        "commandActions": "此命令的操作无法在这里更改：来自外部的命令会用它在设置中所属的那个结束的操作来结束录音。"
       },
       "keyOfWorkflow": "工作流中的一个按键已在使用此快捷键",
       "keyOfWorkflowIn": "“{{profile}}”工作流中的一个按键已在使用此快捷键",
@@ -3452,7 +3454,10 @@
         "keyMissing": "尚未保存：缺少按键。",
         "removeAndLeadToNew": "移除并通向新状态",
         "removeWithAndLeadToNew": "连同{{what}}一起移除并通向新状态",
-        "removeAndLeadTo": "移除{{what}}并通向{{circle}}"
+        "removeAndLeadTo": "移除{{what}}并通向{{circle}}",
+        "alwaysAlong": "始终包括：{{what}}",
+        "othersNeedIt": "未更改：没有“{{action}}”，这些操作无法运行：{{what}}。",
+        "removeAll": "移除全部 {{n}} 个"
       },
       "templates": {
         "heading": "从模板开始",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "删除方框",
         "removalEndless": "“{{remove}}”之后，在{{circle}}中没有按键结束录音。",
-        "boxStays": "“{{remove}}”会保留方框，因为每次松开按键都会画出来。之后它不再执行任何操作。",
-        "boxStaysRunning": "“{{remove}}”会保留方框，因为每次松开按键都会画出来。之后它不再执行任何操作，录音会继续。",
         "noAction": "无操作。",
         "cannot": {
           "alreadyDown": "{{keys}} 在这里已经按下。",
@@ -3648,11 +3651,11 @@
         "addRelease": "添加松开时的方框",
         "noEndIn": "{{circle}} 中缺少结束。",
         "stillMissing": "还需选择:{{what}}。",
-        "choose": "选择…",
         "notSaved": "尚未保存",
         "savedAtOnce": "已保存。更改立即生效。",
         "changeKeyBoth": "更改按键(按下和松开)",
-        "sameEntry": "同一条目在图表中出现在 {{n}} 处。"
+        "sameEntry": "同一条目在图表中出现在 {{n}} 处。",
+        "boxLeft": "“{{remove}}”之后，图中会留下一个空的松开按键操作，它不执行任何操作。"
       },
       "undo": {
         "none": "没有可撤销的更改。",
@@ -3673,7 +3676,17 @@
           "title": "也在这些配置文件中更改？",
           "ask": "这些配置文件有自己的工作流，但也会使用新的按键："
         },
-        "shared": "其他按键（{{n}} 个）也通向{{circle}}。那里会为新按键另加一个松开。"
+        "shared": "其他按键（{{n}} 个）也通向{{circle}}。那里会为新按键另加一个松开。",
+        "handingOn": "后面放行 {{keys}} 的方框（{{n}} 个）之后会放行新按键。",
+        "pressedAt": "这个按键在 {{n}} 处被按下。请在按下的地方更改。"
+      },
+      "sharedRelease": {
+        "says": "有 {{n}} 个方框经过这个松开动作。在这里的更改对全部生效。",
+        "own": "仅在{{box}}之后使用单独的松开动作",
+        "only": "仅在{{box}}之后",
+        "all": "对全部 {{n}} 个方框",
+        "ask": "尚未更改：“{{change}}”要对哪些生效？",
+        "noRest": "选择“{{all}}”后：{{what}}这样一来，在托盘菜单中选择“{{toRest}}”之前，这些方框之后不会开始听写。"
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "复制",
     "clear": "清除",
     "noOptionsFound": "未找到选项",
-    "moreInformation": "更多信息"
+    "moreInformation": "更多信息",
+    "choose": "选择…"
   },
   "errors": {
     "loadDirectory": "加载目录时出错: {{error}}",

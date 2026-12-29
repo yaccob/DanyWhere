@@ -372,20 +372,26 @@ pub fn end_steps_in(
     )
 }
 
-/// Whether the end shortcut `id` ends a recording in the workflow `kept`
-/// out of a circle where the spoken instruction is recorded (`spoken`), or
-/// out of any other circle.
-pub fn ends_out_of(kept: &crate::workflow::Kept, id: &str, spoken: bool) -> bool {
-    let key = crate::end_keys::EndChoice::Key(id.to_string());
+/// The ends the boxes of the workflow `kept` on the key `combination` make of
+/// a recording, each once, with whether out of a circle where the spoken
+/// instruction is recorded.
+pub fn ends_by_key(
+    kept: &crate::workflow::Kept,
+    combination: &str,
+) -> Vec<(crate::end_keys::EndChoice, bool)> {
     let phases = checks::phases_of(&kept.made.workflow);
-    kept.made.workflow.exits.iter().any(|exit| {
-        let phase = phases.get(&exit.from);
-        let read = |end| edit::read_as(end, phase);
-        match kept.made.origins.get(&exit.id) {
-            Some(Origin::Ends(end)) => read(end) == read(&key) && read(end).1 == spoken,
-            _ => false,
+    let mut ends = Vec::new();
+    for exit in &kept.made.workflow.exits {
+        let on_it = |keys: &str| crate::key_sides::same_press(keys, combination);
+        let Some(Origin::Ends(end)) = kept.made.origins.get(&exit.id) else {
+            continue;
+        };
+        let end = (end.clone(), edit::read_as(end, phases.get(&exit.from)).1);
+        if exit.keys.as_deref().is_some_and(on_it) && !ends.contains(&end) {
+            ends.push(end);
         }
-    })
+    }
+    ends
 }
 
 /// The steps of the exit of `made`, the stored workflow that runs, that

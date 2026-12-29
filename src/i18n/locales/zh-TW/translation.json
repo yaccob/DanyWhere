@@ -2994,7 +2994,8 @@
         "hold": "按住 {{key}}",
         "tap": "輕按 {{key}}",
         "otherKey": "按下另一個鍵",
-        "busy": "正在繪製圖表 …"
+        "busy": "正在繪製圖表 …",
+        "missingEnd": "缺少結束"
       },
       "steps": {
         "separator": "、",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "在{{circle}}中，不必按住按鍵，錄音也會繼續。",
         "leadToFree": "通往{{circle}}",
         "leadAndGoes": "{{lead}}；同時消失：{{what}}",
-        "notLedYet": "尚未變更：之後將沒有按鍵通向工作流程的一部分。"
+        "notLedYet": "尚未變更：之後將沒有按鍵通向工作流程的一部分。",
+        "emptyState": "空"
       },
       "refused": {
         "holdTime": "按住時間可設為 {{min}} 到 {{max}} 毫秒。",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "後處理只進行一次，緊接在文字辨識之後。",
         "postProcessNever": "此設定檔從不進行後處理。請先為它開啟後處理。",
         "postProcessNeverInDefaults": "基本設定中的後處理已關閉。請先開啟。",
-        "endStepsDiffer": "這個結束也從其他狀態出發，錄音結束時對它們都執行同一組動作。請把它們改成一樣。",
         "keyNotPressed": "未儲存：DanyWhere 無法按下文字之後的某個按鍵。請選擇其他按鍵。",
         "keyWithoutInsert": "未儲存：只有插入文字後才會按下按鍵。請在它前面加上「{{insert}}」。",
-        "twoDeliveries": "未儲存：文字只會去一個地方，插入或進入剪貼簿。請移除其中一個。"
+        "twoDeliveries": "未儲存：文字只會去一個地方，插入或進入剪貼簿。請移除其中一個。",
+        "commandActions": "此指令的動作無法在這裡變更：來自外部的指令會用它在設定中所屬的那個結束的動作來結束錄音。"
       },
       "keyOfWorkflow": "工作流程中的一個按鍵已在使用此快速鍵",
       "keyOfWorkflowIn": "「{{profile}}」工作流程中的一個按鍵已在使用此快速鍵",
@@ -3452,7 +3454,10 @@
         "keyMissing": "尚未儲存：缺少按鍵。",
         "removeAndLeadToNew": "移除並通向新狀態",
         "removeWithAndLeadToNew": "連同{{what}}一起移除並通向新狀態",
-        "removeAndLeadTo": "移除{{what}}並通向{{circle}}"
+        "removeAndLeadTo": "移除{{what}}並通向{{circle}}",
+        "alwaysAlong": "一律包括：{{what}}",
+        "othersNeedIt": "未變更：沒有「{{action}}」，這些動作無法執行：{{what}}。",
+        "removeAll": "移除全部 {{n}} 個"
       },
       "templates": {
         "heading": "從範本開始",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "刪除方框",
         "removalEndless": "「{{remove}}」之後，在{{circle}}中沒有按鍵結束錄音。",
-        "boxStays": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作。",
-        "boxStaysRunning": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作，錄音會繼續。",
         "noAction": "無動作。",
         "cannot": {
           "alreadyDown": "{{keys}} 在這裡已經按下。",
@@ -3648,11 +3651,11 @@
         "addRelease": "新增放開時的方框",
         "noEndIn": "{{circle}} 中缺少結束。",
         "stillMissing": "還需選擇:{{what}}。",
-        "choose": "選擇…",
         "notSaved": "尚未儲存",
         "savedAtOnce": "已儲存。變更立即生效。",
         "changeKeyBoth": "變更按鍵(按下和放開)",
-        "sameEntry": "同一個項目在圖表中出現在 {{n}} 處。"
+        "sameEntry": "同一個項目在圖表中出現在 {{n}} 處。",
+        "boxLeft": "「{{remove}}」之後，圖中會留下一個空的放開按鍵動作，它不執行任何動作。"
       },
       "undo": {
         "none": "沒有可復原的變更。",
@@ -3673,7 +3676,17 @@
           "title": "也在這些設定檔中變更？",
           "ask": "這些設定檔有自己的工作流程，但也會使用新的按鍵："
         },
-        "shared": "其他按鍵（{{n}} 個）也通向{{circle}}。那裡會為新按鍵另加一個放開。"
+        "shared": "其他按鍵（{{n}} 個）也通向{{circle}}。那裡會為新按鍵另加一個放開。",
+        "handingOn": "後面放行 {{keys}} 的方塊（{{n}} 個）之後會放行新按鍵。",
+        "pressedAt": "這個按鍵在 {{n}} 處被按下。請在按下的地方更改。"
+      },
+      "sharedRelease": {
+        "says": "有 {{n}} 個方框經過這個放開動作。在這裡的更改對全部生效。",
+        "own": "僅在{{box}}之後使用單獨的放開動作",
+        "only": "僅在{{box}}之後",
+        "all": "對全部 {{n}} 個方框",
+        "ask": "尚未更改：「{{change}}」要對哪些生效？",
+        "noRest": "選擇「{{all}}」後：{{what}}這樣一來，在系統匣選單中選擇「{{toRest}}」之前，這些方框之後不會開始聽寫。"
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "複製",
     "clear": "清除",
     "noOptionsFound": "未找到選項",
-    "moreInformation": "更多資訊"
+    "moreInformation": "更多資訊",
+    "choose": "選擇…"
   },
   "errors": {
     "loadDirectory": "載入目錄時發生錯誤: {{error}}",

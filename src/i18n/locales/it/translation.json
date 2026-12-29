@@ -2994,7 +2994,8 @@
         "hold": "tieni premuto {{key}}",
         "tap": "tocca {{key}}",
         "otherKey": "premi un altro tasto",
-        "busy": "Disegno del diagramma …"
+        "busy": "Disegno del diagramma …",
+        "missingEnd": "Manca la fine"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
         "leadToFree": "Porta {{circle}}",
         "leadAndGoes": "{{lead}}; così scompare: {{what}}",
-        "notLedYet": "Ancora nessuna modifica: dopo, nessun tasto porterà più a una parte del flusso di lavoro."
+        "notLedYet": "Ancora nessuna modifica: dopo, nessun tasto porterà più a una parte del flusso di lavoro.",
+        "emptyState": "vuoto"
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "La post-elaborazione avviene una volta, subito dopo il riconoscimento del testo.",
         "postProcessNever": "Questo profilo non esegue mai la post-elaborazione. Attiva prima la post-elaborazione per esso.",
         "postProcessNeverInDefaults": "La post-elaborazione è disattivata nelle impostazioni di base. Attivala prima.",
-        "endStepsDiffer": "Questa fine parte anche da altri stati, e la fine della registrazione esegue le stesse azioni per tutte. Cambiale allo stesso modo.",
         "keyNotPressed": "Non salvato: DanyWhere non può premere uno dei tasti che seguono il testo. Scegline un altro.",
         "keyWithoutInsert": "Non salvato: un tasto viene premuto solo quando il testo è inserito. Aggiungi prima «{{insert}}».",
-        "twoDeliveries": "Non salvato: il testo va in un solo posto, inserito o negli appunti. Togli uno dei due."
+        "twoDeliveries": "Non salvato: il testo va in un solo posto, inserito o negli appunti. Togli uno dei due.",
+        "commandActions": "Le azioni di questo comando non si possono cambiare qui: un comando esterno termina una registrazione con le azioni della fine a cui appartiene nelle impostazioni."
       },
       "keyOfWorkflow": "Un tasto del flusso di lavoro usa già questa scorciatoia",
       "keyOfWorkflowIn": "Un tasto del flusso di lavoro di «{{profile}}» usa già questa scorciatoia",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Non ancora salvato: manca il tasto.",
         "removeAndLeadToNew": "Rimuovi e porta a un nuovo stato",
         "removeWithAndLeadToNew": "Rimuovi insieme a {{what}} e porta a un nuovo stato",
-        "removeAndLeadTo": "Rimuovi {{what}} e porta {{circle}}"
+        "removeAndLeadTo": "Rimuovi {{what}} e porta {{circle}}",
+        "alwaysAlong": "Ne fa sempre parte: {{what}}",
+        "othersNeedIt": "Nessuna modifica: senza «{{action}}», queste azioni non possono essere eseguite: {{what}}.",
+        "removeAll": "Rimuovi tutte ({{n}})"
       },
       "templates": {
         "heading": "Inizia da un modello",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Elimina riquadro",
         "removalEndless": "Dopo «{{remove}}» nessun tasto termina la registrazione {{circle}}.",
-        "boxStays": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla.",
-        "boxStaysRunning": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla e la registrazione continua.",
         "noAction": "Nessuna azione.",
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Aggiungi il rilascio",
         "noEndIn": "Manca una fine {{circle}}.",
         "stillMissing": "Ancora da scegliere: {{what}}.",
-        "choose": "Scegli…",
         "notSaved": "Non ancora salvato",
         "savedAtOnce": "Salvato. Le modifiche valgono subito.",
         "changeKeyBoth": "Cambia tasto (premere e rilasciare)",
-        "sameEntry": "La stessa voce si trova in {{n}} punti del diagramma."
+        "sameEntry": "La stessa voce si trova in {{n}} punti del diagramma.",
+        "boxLeft": "Dopo «{{remove}}» nel diagramma resta un rilascio vuoto del tasto, che non fa nulla."
       },
       "undo": {
         "none": "Non c'è nulla da annullare.",
@@ -3673,7 +3676,17 @@
           "title": "Cambiare anche in questi profili?",
           "ask": "Questi profili hanno un proprio flusso di lavoro, ma ricevono anch'essi il nuovo tasto:"
         },
-        "shared": "Anche altri tasti ({{n}}) portano {{circle}}. Lì il nuovo tasto riceve un rilascio proprio."
+        "shared": "Anche altri tasti ({{n}}) portano {{circle}}. Lì il nuovo tasto riceve un rilascio proprio.",
+        "handingOn": "I riquadri successivi che lasciano passare {{keys}} ({{n}}) lasceranno passare il nuovo tasto.",
+        "pressedAt": "Questo tasto viene premuto in {{n}} punti. Cambialo dove viene premuto."
+      },
+      "sharedRelease": {
+        "says": "Attraverso questo rilascio passano {{n}} riquadri. Ciò che cambi qui vale per tutti.",
+        "own": "Rilascio proprio solo dopo {{box}}",
+        "only": "Solo dopo {{box}}",
+        "all": "Per tutti i {{n}} riquadri",
+        "ask": "Non è ancora cambiato nulla: per che cosa deve valere «{{change}}»?",
+        "noRest": "Dopo «{{all}}»: {{what}} Allora dopo questi riquadri non inizia più alcuna dettatura finché non scegli «{{toRest}}» nel menu della barra."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Copia",
     "clear": "Svuota",
     "noOptionsFound": "Nessuna opzione trovata",
-    "moreInformation": "Ulteriori informazioni"
+    "moreInformation": "Ulteriori informazioni",
+    "choose": "Scegli…"
   },
   "errors": {
     "loadDirectory": "Errore di caricamento cartella: {{error}}",

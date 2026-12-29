@@ -15,9 +15,11 @@ import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { actionNames } from "./ActionRows";
 import { effect, phaseThrough } from "./boxActions";
-import { phaseOfCircle } from "./circleFacts";
-import { circleName, withoutEndInWords } from "./circleNames";
+import { nameOfCircle, phaseOfCircle } from "./circleFacts";
+import { circleName, foreseenName, withoutEndInWords } from "./circleNames";
 import { NotDone } from "./NotChanged";
+import { EachWay } from "./SharedRelease";
+import type { Shared } from "./sharedWays";
 import { doingNow, leadingTo, NEW } from "./stateExit";
 import { phaseOf, stepsOf } from "./stepsOfExit";
 import { useAlongWords } from "./useAlongWords";
@@ -43,13 +45,21 @@ const isUnfit = (
   phaseThrough(stepsOf(exit), phaseOfCircle(editing, exit.from)) !==
     phaseOfCircle(editing, Number(to));
 
-/** Whether something else would go with a change of a box. */
+/** Whether something else would go with a change of a box, so that it is asked
+ * first. A state without a box is no loss, unless somebody gave it a name: one is
+ * there as soon as a box leads to a new state. */
 export const takesAway = (
+  editing: WorkflowEditing,
   foreseen: Awaited<ReturnType<typeof foresee>>,
 ): boolean => {
-  const { by_command: unseen, ...seen } = goesWith(foreseen);
-  return [seen, unseen].some(
-    ({ circles, exits }) => circles.length + exits.length > 0,
+  const { by_command: unseen, circles, exits } = goesWith(foreseen);
+  return (
+    exits.length + unseen.circles.length + unseen.exits.length > 0 ||
+    circles.some(
+      (circle) =>
+        nameOfCircle(editing, circle) !== null ||
+        editing.exits.some(({ from }) => from === circle),
+    )
   );
 };
 
@@ -63,7 +73,7 @@ export const asksFirst = (
 ): boolean => {
   return typeof foreseen === "string"
     ? isUnfit(editing, exits, to)
-    : takesAway(foreseen);
+    : takesAway(editing, foreseen);
 };
 
 /** Why a box can't lead to `circle`, in which something else runs than after
@@ -93,24 +103,31 @@ interface Around {
   onCancel: () => void;
 }
 
-/** A change not made yet: why (`says`; else that a part of the workflow goes),
- * and the button that makes it: what it `does` and what goes along. */
-export const AskedFirst: React.FC<
-  Around & {
-    says?: React.ReactNode;
+/** The button that makes a change not made yet: what it `does` and what goes
+ * along, below what else comes of it. */
+const Choice: React.FC<
+  Omit<Around, "onCancel"> & {
     does: string;
-    /** Null where nothing would do. */
     edit: WorkflowEdit | null;
+    /** The one that changes no more than what was clicked. */
+    first?: boolean;
+    /** Whether the state changed is one other boxes lead to, too. */
+    forAll?: boolean;
   }
-> = ({ says, does, edit, onDo, onCancel, ...around }) => {
+> = ({ does, edit, onDo, first = false, forAll = false, ...around }) => {
   const { t, i18n } = useTranslation();
   const { editing, drawn, scope, os } = around;
   const { foreseen, goes, unseen } = useAlongWords(around, edit);
   const endless = withoutEndInWords(foreseen, editing, drawn, t);
   const code = useRefusal(scope, edit);
+  const list = (words: string[]) =>
+    new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(words);
+  // One made by the change is empty, as its button says.
+  const stuck = (forAll ? (foreseen?.without_rest ?? []) : []).filter(
+    ({ circle }) => editing.circles.includes(circle),
+  );
   return (
-    <NotDone testId="box-asked-first" onCancel={onCancel}>
-      {says ?? <p role="status">{t(`${E}.notLedYet`)}</p>}
+    <>
       {unseen !== "" && (
         <p className="text-ink-2">
           {t(`${E}.told.onlyByCommand`, { what: unseen })}
@@ -121,9 +138,21 @@ export const AskedFirst: React.FC<
           <WarningSign />{" "}
           {t("settings.workflow.form.removalEndless", {
             remove: does,
-            circle: new Intl.ListFormat(i18n.language, {
-              type: "conjunction",
-            }).format(endless),
+            circle: list(endless),
+          })}
+        </p>
+      )}
+      {stuck.length > 0 && (
+        <p data-testid="leaves-no-way-to-rest">
+          <WarningSign />{" "}
+          {t("settings.workflow.sharedRelease.noRest", {
+            all: does,
+            what: t("settings.workflow.deadEnd.from", {
+              state: list(
+                stuck.map((state) => foreseenName(state, drawn, t, "from")),
+              ),
+            }),
+            toRest: t("tray.circleToRest"),
           })}
         </p>
       )}
@@ -133,18 +162,69 @@ export const AskedFirst: React.FC<
         </p>
       )}
       {edit && (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="max-w-full text-start"
-          disabled={foreseen === null || code !== null}
-          onClick={() => onDo(edit)}
-        >
-          {goes === ""
-            ? does
-            : t(`${E}.leadAndGoes`, { lead: does, what: goes })}
-        </Button>
+        <div>
+          <Button
+            variant={first ? "primary" : "secondary"}
+            size="sm"
+            className="max-w-full text-start"
+            disabled={foreseen === null || code !== null}
+            onClick={() => onDo(edit)}
+          >
+            {goes === ""
+              ? does
+              : t(`${E}.leadAndGoes`, { lead: does, what: goes })}
+          </Button>
+        </div>
       )}
+    </>
+  );
+};
+
+/** A change not made yet: why (`says`; else that a part of the workflow goes),
+ * and the button that makes it. At a release several boxes lead to (`shared`)
+ * there is one for each of them, which gets a release of its own, and one for
+ * all. */
+export const AskedFirst: React.FC<
+  Around & {
+    says?: React.ReactNode;
+    does: string;
+    /** Null where nothing would do. */
+    edit: WorkflowEdit | null;
+    shared?: Shared | null;
+  }
+> = ({ says, does, edit, shared, onCancel, ...around }) => {
+  const { t } = useTranslation();
+  if (shared && edit)
+    return (
+      <NotDone testId="shared-release-asked" onCancel={onCancel}>
+        {says}
+        <p role="status">
+          {t("settings.workflow.sharedRelease.ask", { change: does })}
+        </p>
+        <EachWay ways={shared.ways} {...around}>
+          {({ ways, name }) => (
+            <Choice
+              {...around}
+              first
+              does={t("settings.workflow.sharedRelease.only", { box: name })}
+              edit={{ op: "own_state", ways, edit }}
+            />
+          )}
+        </EachWay>
+        <Choice
+          {...around}
+          forAll
+          does={t("settings.workflow.sharedRelease.all", {
+            n: String(shared.boxes),
+          })}
+          edit={edit}
+        />
+      </NotDone>
+    );
+  return (
+    <NotDone testId="box-asked-first" onCancel={onCancel}>
+      {says ?? <p role="status">{t(`${E}.notLedYet`)}</p>}
+      <Choice {...around} does={does} edit={edit} />
     </NotDone>
   );
 };
@@ -155,6 +235,8 @@ export const OtherTarget: React.FC<
     to: string;
     exits: readonly EditableExit[];
     prompts: { id: string; name: string }[];
+    /** At a release several boxes lead to. */
+    shared?: Shared | null;
   }
 > = ({ to, exits, prompts, ...around }) => {
   const { t, i18n } = useTranslation();

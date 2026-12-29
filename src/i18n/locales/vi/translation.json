@@ -2994,7 +2994,8 @@
         "hold": "giữ {{key}}",
         "tap": "nhấn nhanh {{key}}",
         "otherKey": "nhấn phím khác",
-        "busy": "Đang vẽ sơ đồ …"
+        "busy": "Đang vẽ sơ đồ …",
+        "missingEnd": "Thiếu phần kết thúc"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "Ở {{circle}}, bản ghi âm tiếp tục mà không cần giữ phím.",
         "leadToFree": "Dẫn đến {{circle}}",
         "leadAndGoes": "{{lead}}; đồng thời mất đi: {{what}}",
-        "notLedYet": "Chưa thay đổi: Sau đó không còn phím nào dẫn đến một phần của quy trình."
+        "notLedYet": "Chưa thay đổi: Sau đó không còn phím nào dẫn đến một phần của quy trình.",
+        "emptyState": "trống"
       },
       "refused": {
         "holdTime": "Thời gian giữ nằm trong khoảng {{min}} đến {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "Xử lý sau diễn ra một lần, ngay sau khi văn bản được nhận dạng.",
         "postProcessNever": "Hồ sơ này không bao giờ xử lý sau. Hãy bật xử lý sau cho nó trước.",
         "postProcessNeverInDefaults": "Xử lý sau đang tắt trong cài đặt cơ bản. Hãy bật nó trước.",
-        "endStepsDiffer": "Kết thúc này cũng đi ra từ các trạng thái khác, và kết thúc bản ghi thực hiện cùng các hành động cho tất cả. Hãy đổi chúng giống nhau.",
         "keyNotPressed": "Chưa lưu: DanyWhere không nhấn được một trong các phím sau văn bản. Hãy chọn phím khác.",
         "keyWithoutInsert": "Chưa lưu: phím chỉ được nhấn khi văn bản đã được chèn. Hãy thêm “{{insert}}” trước nó.",
-        "twoDeliveries": "Chưa lưu: văn bản chỉ đến một nơi, được chèn hoặc vào bộ nhớ tạm. Hãy bỏ một trong hai."
+        "twoDeliveries": "Chưa lưu: văn bản chỉ đến một nơi, được chèn hoặc vào bộ nhớ tạm. Hãy bỏ một trong hai.",
+        "commandActions": "Không thể thay đổi các hành động của lệnh này ở đây: lệnh từ bên ngoài kết thúc bản ghi bằng các hành động của kết thúc mà nó thuộc về trong phần cài đặt."
       },
       "keyOfWorkflow": "Một phím của quy trình đã dùng phím tắt này",
       "keyOfWorkflowIn": "Một phím của quy trình của “{{profile}}” đã dùng phím tắt này",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Chưa lưu: còn thiếu phím.",
         "removeAndLeadToNew": "Xóa và dẫn đến trạng thái mới",
         "removeWithAndLeadToNew": "Xóa cùng với {{what}} và dẫn đến trạng thái mới",
-        "removeAndLeadTo": "Xóa {{what}} và dẫn đến {{circle}}"
+        "removeAndLeadTo": "Xóa {{what}} và dẫn đến {{circle}}",
+        "alwaysAlong": "Luôn đi kèm: {{what}}",
+        "othersNeedIt": "Không thay đổi: Không có “{{action}}” thì các hành động này không chạy được: {{what}}.",
+        "removeAll": "Xóa cả {{n}}"
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Xóa ô",
         "removalEndless": "Sau “{{remove}}”, không phím nào kết thúc bản ghi trong {{circle}}.",
-        "boxStays": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa.",
-        "boxStaysRunning": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa, và bản ghi vẫn tiếp tục.",
         "noAction": "Không có hành động.",
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Thêm lúc nhả phím",
         "noEndIn": "Thiếu phần kết thúc trong {{circle}}.",
         "stillMissing": "Còn phải chọn: {{what}}.",
-        "choose": "Chọn…",
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
         "changeKeyBoth": "Đổi phím (nhấn và nhả)",
-        "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ."
+        "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ.",
+        "boxLeft": "Sau “{{remove}}”, trong sơ đồ còn lại một lần nhả phím trống, không làm gì cả."
       },
       "undo": {
         "none": "Không có gì để hoàn tác.",
@@ -3673,7 +3676,17 @@
           "title": "Đổi cả trong các hồ sơ này?",
           "ask": "Các hồ sơ này có quy trình riêng nhưng cũng nhận phím mới:"
         },
-        "shared": "Các phím khác ({{n}}) cũng dẫn đến {{circle}}. Ở đó phím mới có thao tác nhả riêng."
+        "shared": "Các phím khác ({{n}}) cũng dẫn đến {{circle}}. Ở đó phím mới có thao tác nhả riêng.",
+        "handingOn": "Các ô phía sau cho {{keys}} đi qua ({{n}}) sau đó sẽ cho phím mới đi qua.",
+        "pressedAt": "Phím này được nhấn ở {{n}} chỗ. Hãy đổi phím tại chỗ nhấn."
+      },
+      "sharedRelease": {
+        "says": "{{n}} ô đi qua lần thả phím này. Những gì bạn đổi ở đây áp dụng cho tất cả.",
+        "own": "Lần thả riêng chỉ sau {{box}}",
+        "only": "Chỉ sau {{box}}",
+        "all": "Cho cả {{n}} ô",
+        "ask": "Chưa có gì thay đổi: “{{change}}” áp dụng cho đâu?",
+        "noRest": "Sau “{{all}}”: {{what}} Khi đó không lần đọc nào bắt đầu sau các ô này cho đến khi bạn chọn “{{toRest}}” trong menu khay."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Sao chép",
     "clear": "Xóa",
     "noOptionsFound": "Không tìm thấy tùy chọn",
-    "moreInformation": "Thêm thông tin"
+    "moreInformation": "Thêm thông tin",
+    "choose": "Chọn…"
   },
   "errors": {
     "loadDirectory": "Lỗi khi tải thư mục: {{error}}",

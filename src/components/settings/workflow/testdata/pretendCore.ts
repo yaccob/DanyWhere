@@ -20,7 +20,12 @@ import type {
   WorkflowTransition,
   WorkflowView,
 } from "@/bindings";
-import { identicalPress, mainKeyOf as readMainKey } from "@/lib/keyPress";
+import {
+  identicalPress,
+  mainKeyOf as readMainKey,
+  samePress,
+} from "@/lib/keyPress";
+import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import { endsFrom, withoutEndIn } from "./afterEdit";
 import { phaseThrough, stands } from "../boxActions";
 import { onlyWaits, phaseOfCircle, type CirclePhase } from "../circleFacts";
@@ -59,13 +64,29 @@ export const nameOf = ({ circle, down }: Place) =>
     down.map(({ keys, held }) => `${mainKeyOf(keys)} ${held}`).sort(),
   ]);
 
+/** The keys `exit` hands on to the app in front. */
+const handedOnBy = (exit: EditableExit): string[] =>
+  stepsOf(exit).flatMap((step) =>
+    step.do === "pass_key" && typeof step.key === "string" ? [step.key] : [],
+  );
+
+/** The steps of `exit`, handing on `to` in place of each key that `is` one. */
+const handingOn = (
+  exit: EditableExit,
+  is: (key: string) => boolean,
+  to: string,
+): JsonValue =>
+  stepsOf(exit).map((step) =>
+    step.do === "pass_key" && typeof step.key === "string" && is(step.key)
+      ? { ...step, key: to }
+      : step,
+  ) as JsonValue;
+
 /** Where `exit` leads from `place`; null where its key can't do that. A key
  * handed on to the app in front is down there no more. */
 export const stepTo = (exit: EditableExit, place: Place): Place | null => {
   const next = moved(exit, place);
-  const handedOn = stepsOf(exit).flatMap((step) =>
-    step.do === "pass_key" && typeof step.key === "string" ? [step.key] : [],
-  );
+  const handedOn = handedOnBy(exit);
   return (
     next && {
       ...next,
@@ -322,6 +343,12 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
         main_keys: down.map(({ keys }) => mainName(keys)),
       })),
       transitions,
+      missing_ends: drawn.flatMap(({ circle, down }, from) =>
+        phaseOfCircle(editing, circle) === "idle" ||
+        exits.some((exit) => exit.from === circle && exit.on !== "command")
+          ? []
+          : down.map(({ keys }) => ({ from, keys, main_key: mainName(keys) })),
+      ),
     },
     exit_pieces: [],
     hints: [],
@@ -425,20 +452,21 @@ const waitingFor = (exits: EditableExit[]): EditableExit[] => {
   return made;
 };
 
+/** Whether one state can't have both `a` and `b`, since a key would do two
+ * things there. */
+const sameEvent = (a: EditableExit, b: EditableExit): boolean =>
+  a.from === b.from &&
+  a.on === b.on &&
+  a.keys !== null &&
+  b.keys !== null &&
+  (a.on === "press"
+    ? samePress(a.keys, b.keys)
+    : a.on !== "command" && same(a.keys, b.keys));
+
 /** Whether a key does two things in one state. */
 const keyTwice = (exits: EditableExit[]): boolean =>
   exits.some((exit, at) =>
-    exits.some(
-      (one, i) =>
-        i < at &&
-        one.from === exit.from &&
-        one.on === exit.on &&
-        exit.keys !== null &&
-        one.keys !== null &&
-        (exit.on === "press"
-          ? identicalPress(one.keys, exit.keys)
-          : exit.on !== "command" && same(one.keys, exit.keys)),
-    ),
+    exits.some((one, i) => i < at && sameEvent(one, exit)),
   );
 
 /** Why `exit` can never happen where only `places` are come to, if it can't. */
@@ -451,6 +479,283 @@ const impossibleOf = (exit: EditableExit, places: Place[]): string | null =>
         ? `key-already-held:${exit.keys}`
         : "breaks:release-without-press";
 
+/** An id no exit has. */
+const freshId = (exits: EditableExit[]): string => {
+  let n = 1;
+  while (exits.some(({ id }) => id === `w${n}`)) n += 1;
+  return `w${n}`;
+};
+
+// Another key for a box, as `key_of_box.rs` has it: a box is one press on one
+// way, and with it change the hold times and releases of its key on the ways it
+// leads to, and nothing else.
+
+/** A key no exit is on, nor `to`. */
+const freeKey = (exits: EditableExit[], to: string | null): string => {
+  for (let n = 24; n > 0; n -= 1) {
+    const key = `f${n}`;
+    const isTaken = exits.some(({ keys }) => keys !== null && same(keys, key));
+    if (!isTaken && (to === null || !same(to, key))) return key;
+  }
+  throw new Error("The pretended program has no key left to try");
+};
+
+/** Whether `exit` waits for the release or the hold time of `key`. */
+const waitsFor = (exit: EditableExit, key: string): boolean =>
+  (exit.on === "release" || exit.on === "time") && same(exit.keys ?? "", key);
+
+/** `exit` as the changed way has it: on `to` where `onIt`, and handing `to` on
+ * where it handed on `old`. */
+const renamed = (
+  exit: EditableExit,
+  onIt: boolean,
+  old: string,
+  to: string,
+): EditableExit => ({
+  ...exit,
+  ...(onIt && { keys: to }),
+  steps: handingOn(exit, (key) => same(key, old), to),
+});
+
+/** Where presses lead while their key is down by them, and where every other
+ * way does. */
+interface Way {
+  states: Set<number>;
+  /** The exits taken there. */
+  taken: Set<string>;
+  /** The states others come to with the same key down by another press. */
+  othersOnOld: Set<number>;
+}
+
+/** The ways of `presses`, on the key `old` and to be on `to`. They go on a key
+ * nothing else is on, and what waits for the old one waits for that one, too:
+ * so the key down by them is told apart from the same key down by another. */
+const wayOf = (
+  exits: EditableExit[],
+  presses: ReadonlySet<string>,
+  old: string,
+  to: string | null,
+): Way => {
+  const mark = freeKey(exits, to);
+  const ways = grouped(
+    [
+      ...exits.map((was) => ({
+        was,
+        exit: presses.has(was.id) ? renamed(was, true, old, mark) : was,
+        isMarked: false,
+      })),
+      ...exits
+        .filter((was) => waitsFor(was, old))
+        .map((was) => ({
+          was,
+          exit: renamed(was, true, old, mark),
+          isMarked: true,
+        })),
+    ],
+    ({ was }) => was.from,
+  );
+  const outOf = (circle: number) => ways.get(circle) ?? [];
+  const isDown = ({ down }: Place, key: string) =>
+    down.some(({ keys }) => same(keys, key));
+  // Up, the key that began a secret recording drops it, and any other that no
+  // exit there waits for only goes up.
+  const holdsSecret = (circle: number, key: string) =>
+    [...ways.values()]
+      .flat()
+      .some(
+        ({ exit }) =>
+          exit.to === circle &&
+          same(exit.keys ?? "", key) &&
+          stepsOf(exit).some((step) => step.do === "start_secret"),
+      );
+  const goingUp = (place: Place): Place[] =>
+    place.down
+      .filter(
+        ({ keys }) =>
+          !outOf(place.circle).some(
+            ({ exit }) => exit.on === "release" && same(exit.keys ?? "", keys),
+          ) && !holdsSecret(place.circle, keys),
+      )
+      .map((one) => ({
+        ...place,
+        down: place.down.filter((other) => other !== one),
+      }));
+  /** Whether where `exit` leads is on their way still: not once their key goes
+   * up, on to the app in front or down anew, nor beyond rest. */
+  const goesOn = (exit: EditableExit) =>
+    exit.from !== 0 &&
+    !(
+      (exit.on === "release" || exit.on === "press") &&
+      same(exit.keys ?? "", old)
+    ) &&
+    !handedOnBy(exit).some((key) => same(key, old));
+
+  const way: Way = {
+    states: new Set(),
+    taken: new Set(),
+    othersOnOld: new Set(),
+  };
+  const open = [{ at: { circle: 0, down: [] } as Place, onIt: false }];
+  const seen = new Set([`${nameOf(open[0].at)} false`]);
+  for (const { at, onIt } of open) {
+    if (onIt) way.states.add(at.circle);
+    else if (isDown(at, old)) way.othersOnOld.add(at.circle);
+    const follow = (next: Place, isOnIt: boolean) => {
+      const stays = isOnIt && isDown(next, mark);
+      const name = `${nameOf(next)} ${stays}`;
+      if (seen.has(name)) return;
+      seen.add(name);
+      open.push({ at: next, onIt: stays });
+    };
+    for (const { was, exit, isMarked } of outOf(at.circle)) {
+      // A press that does nothing is a key its state ignores: it is up.
+      const isIgnored =
+        exit.on === "press" &&
+        exit.to === exit.from &&
+        stepsOf(exit).length === 0;
+      const next = isIgnored ? null : stepTo(exit, at);
+      // The new key can't go down a second time while they hold it, and of two
+      // exits that wait each for its own key only one is theirs.
+      if (!next || (to !== null && isDown(next, mark) && isDown(next, to)))
+        continue;
+      if (waitsFor(was, old) && isMarked !== onIt) continue;
+      if (onIt) way.taken.add(was.id);
+      follow(next, presses.has(was.id) || (onIt && goesOn(was)));
+    }
+    for (const next of goingUp(at)) follow(next, onIt);
+  }
+  return way;
+};
+
+/** The presses the boxes `ids` belong to: a press is its own, a hold time or a
+ * release belongs to the one whose key is down there. Refused where there are
+ * several. */
+const pressesOf = (exits: EditableExit[], ids: string[]): string[] | string => {
+  const found = new Set<string>();
+  for (const id of ids) {
+    const exit = exits.find((one) => one.id === id);
+    if (!exit) return `exit-not-found:${id}`;
+    if (exit.on === "command") return `key-not-found:${id}`;
+    const key = exit.keys ?? "";
+    const presses = !waitsFor(exit, key)
+      ? []
+      : exits.filter(
+          (one) =>
+            one.on === "press" &&
+            same(one.keys ?? "", key) &&
+            wayOf(exits, new Set([one.id]), key, null).taken.has(id),
+        );
+    // One that no press belongs to stands for itself.
+    for (const one of presses.length ? presses : [exit]) found.add(one.id);
+  }
+  return found.size > 1 && !ids.some((id) => found.has(id))
+    ? `several-presses:${found.size}`
+    : [...found];
+};
+
+/** `exits` with `presses`, all on the key `old`, on `to`, and what belongs to
+ * them: where others come with the old key down, too, theirs stays and the new
+ * one gets its own beside it, which does the same. */
+const takenAlong = (
+  exits: EditableExit[],
+  presses: ReadonlySet<string>,
+  old: string,
+  to: string,
+): EditableExit[] | string => {
+  const way = wayOf(exits, presses, old, to);
+  const does = (exit: EditableExit) =>
+    JSON.stringify([exit.to, exit.steps, exit.pieces, exit.ms]);
+  const now: EditableExit[] = [];
+  const added: EditableExit[] = [];
+  for (const exit of exits) {
+    const waits = waitsFor(exit, old);
+    const isShared = way.othersOnOld.has(exit.from);
+    const isOfAnother =
+      !waits && exit.on !== "command" && same(exit.keys ?? "", old);
+    if (presses.has(exit.id)) now.push(renamed(exit, true, old, to));
+    else if (
+      !way.states.has(exit.from) ||
+      (isShared ? !waits || same(old, to) : isOfAnother)
+    )
+      now.push(exit);
+    else {
+      const is = renamed(exit, waits, old, to);
+      const there = waits
+        ? exits.find((one) => one.id !== exit.id && sameEvent(one, is))
+        : undefined;
+      if (there && does(there) !== does(is)) return `key-in-state:${there.id}`;
+      // Back on the key of the others, theirs does the same.
+      if (isShared) now.push(exit);
+      if (!there) (isShared ? added : now).push(is);
+    }
+  }
+  for (const exit of added) {
+    const id = freshId(now);
+    now.push({ ...exit, id, end: exit.end === null ? null : `own ${id}` });
+  }
+  return now;
+};
+
+/** `exits` with the boxes `ids`, and what belongs to their presses, on `to`. */
+const keyChanged = (
+  exits: EditableExit[],
+  ids: string[],
+  to: string,
+): EditableExit[] | string => {
+  const presses = pressesOf(exits, ids);
+  if (typeof presses === "string") return presses;
+  for (const exit of exits.filter(({ id }) => presses.includes(id))) {
+    const there = exits.find(
+      (one) =>
+        !presses.includes(one.id) && sameEvent(one, { ...exit, keys: to }),
+    );
+    if (there) return `key-in-state:${there.id}`;
+  }
+  let now = exits;
+  const left = new Set(presses);
+  // Those on one key change together: a release is that of each of them.
+  for (const first of presses) {
+    if (!left.has(first)) continue;
+    const keysOf = (id: string) => now.find((exit) => exit.id === id)!.keys!;
+    const old = keysOf(first);
+    const together = new Set(
+      [...left].filter((id) => id === first || same(keysOf(id), old)),
+    );
+    for (const id of together) left.delete(id);
+    const isPress = now
+      .filter(({ id }) => together.has(id))
+      .every(({ on, keys }) => on === "press" && keys !== OTHER_KEY);
+    const made = isPress
+      ? takenAlong(now, together, old, to)
+      : now.map((exit) =>
+          together.has(exit.id) ? { ...exit, keys: to } : exit,
+        );
+    if (typeof made === "string") return made;
+    now = made;
+  }
+  return now;
+};
+
+/** Whether `edit` changes the key of boxes on one: where it stands, so that no
+ * state is made anew and nothing goes, not even what can't come. */
+const changesOneKey = (workflow: Pretended, edit: WorkflowEdit): boolean =>
+  edit.op === "change_key" &&
+  workflow.exits.some(
+    ({ id, keys }) => edit.exits.includes(id) && keys !== OTHER_KEY,
+  );
+
+/** `edit` at the copies of the exits it names. */
+const atCopies = (
+  edit: WorkflowEdit,
+  copies: ReadonlyMap<string, string>,
+): WorkflowEdit => {
+  const now = (id: string) => copies.get(id) ?? id;
+  if (edit.op === "several")
+    return { ...edit, edits: edit.edits.map((one) => atCopies(one, copies)) };
+  if ("exits" in edit) return { ...edit, exits: edit.exits.map(now) };
+  return "exit" in edit ? { ...edit, exit: now(edit.exit) } : edit;
+};
+
 /** `workflow` after `edit`, or the code it is refused with. */
 export const editedBy = (
   workflow: Pretended,
@@ -460,6 +765,7 @@ export const editedBy = (
   const news = new Map<number, number>();
   /** The first state named that isn't there as that part of the change is made. */
   let missing: number | null = null;
+  let refused: string | null = null;
   const circle = (target: WorkflowTarget): number => {
     if ("circle" in target) {
       const { circle: nr } = target;
@@ -486,13 +792,12 @@ export const editedBy = (
       case "add_exit": {
         const from = circle(one.from);
         const to = circle(one.to);
-        let n = 1;
-        while (exits.some(({ id }) => id === `w${n}`)) n += 1;
+        const id = freshId(exits);
         const ends = (one.steps as { do: string }[]).some(
           (step) => step.do === "stop_recording",
         );
         exits.push({
-          id: `w${n}`,
+          id,
           from,
           on: one.on,
           keys: one.keys,
@@ -501,7 +806,7 @@ export const editedBy = (
           steps: one.steps as JsonValue,
           pieces: null,
           end: ends
-            ? (exits.find(({ id }) => id === one.like)?.end ?? `own w${n}`)
+            ? (exits.find((exit) => exit.id === one.like)?.end ?? `own ${id}`)
             : null,
           phase: "idle",
           entry: null,
@@ -564,45 +869,43 @@ export const editedBy = (
           ...(exit.on !== "command" &&
             identicalPress(exit.keys ?? "", one.from) && { keys: one.to }),
           // The key a step hands on is the one that was pressed.
-          steps: stepsOf(exit).map((step) =>
-            step.do === "pass_key" &&
-            typeof step.key === "string" &&
-            identicalPress(step.key, one.from)
-              ? { ...step, key: one.to }
-              : step,
-          ) as JsonValue,
+          steps: handingOn(
+            exit,
+            (key) => identicalPress(key, one.from),
+            one.to,
+          ),
         }));
         return;
-      case "change_key": {
-        const presses = exits.filter(
-          ({ id, on }) => on === "press" && one.exits.includes(id),
+      case "own_state": {
+        const { ways, edit: then } = one;
+        const shared = exits.find(({ id }) => id === ways[0])!.to;
+        const isAlone = exits.every(
+          ({ id, to }) => to !== shared || ways.includes(id),
         );
-        if (presses.length !== one.exits.length)
-          throw new Error("The pretended program changes keys at presses only");
-        const moved = new Set(one.exits);
-        // With a press go the hold time and the release of its key.
-        for (const press of presses)
-          for (const exit of exits)
-            if (
-              exit.from === press.to &&
-              (exit.on === "release" || exit.on === "time") &&
-              same(exit.keys ?? "", press.keys ?? "")
-            )
-              moved.add(exit.id);
-        const beside = exits.some(
-          (exit) =>
-            exit.on === "press" &&
-            !moved.has(exit.id) &&
-            presses.some(
-              ({ to, keys }) =>
-                to === exit.to && same(keys ?? "", exit.keys ?? ""),
-            ),
-        );
-        if (beside)
-          throw new Error("The pretended program makes no state for a key");
+        if (isAlone) return then ? make(then) : undefined;
+        const own = circle({ new: -1 });
+        const copies = new Map<string, string>();
+        for (const exit of exits.filter(({ from }) => from === shared)) {
+          const id = freshId(exits);
+          copies.set(exit.id, id);
+          exits.push({
+            ...structuredClone(exit),
+            id,
+            from: own,
+            to: exit.to === shared ? own : exit.to,
+            end: exit.end === null ? null : `own ${id}`,
+          });
+        }
         exits = exits.map((exit) =>
-          moved.has(exit.id) ? { ...exit, keys: one.keys } : exit,
+          ways.includes(exit.id) ? { ...exit, to: own } : exit,
         );
+        if (then) make(atCopies(then, copies));
+        return;
+      }
+      case "change_key": {
+        const made = keyChanged(exits, one.exits, one.keys);
+        if (typeof made === "string") refused ??= made;
+        else exits = made;
         return;
       }
       default:
@@ -611,6 +914,7 @@ export const editedBy = (
   };
   make(edit);
   if (missing !== null) return `circle-not-found:${missing}`;
+  if (refused !== null) return refused;
   if (!keyTwice(workflow.exits) && keyTwice(exits)) return "breaks:key-twice";
   // What happened before and can never happen any more goes along.
   const happened = new Set(
@@ -619,7 +923,8 @@ export const editedBy = (
       .map(({ id }) => id),
   );
   let places = placesOf(exits);
-  for (let more = true; more; places = placesOf(exits)) {
+  const isAsItStands = changesOneKey(workflow, edit);
+  for (let more = !isAsItStands; more; places = placesOf(exits)) {
     exits = exits.filter(({ from }) =>
       places.some((place) => place.circle === from),
     );
@@ -629,7 +934,7 @@ export const editedBy = (
     more = stay.length < exits.length;
     exits = stay;
   }
-  if (workflow.complete) {
+  if (workflow.complete && !isAsItStands) {
     exits = waitingFor(exits);
     places = placesOf(exits);
   }
@@ -639,6 +944,16 @@ export const editedBy = (
       impossibleOf(exit, placesOf(workflow.exits)),
     ]),
   );
+  // Led through the state that waits, only a key is left that may be down; where
+  // nothing was led anew, only one of a workflow that had such a key already.
+  const mayBeDownAtRest = isAsItStands
+    ? placesOf(workflow.exits).some((place) =>
+        workflow.exits.some((exit) => {
+          const next = exit.from === place.circle && stepTo(exit, place);
+          return next && next.circle === 0 && next.down.length > 0;
+        }),
+      )
+    : workflow.complete;
   for (const exit of exits) {
     const ways = places.filter(({ circle: at }) => at === exit.from);
     const next = ways.map((place) => stepTo(exit, place));
@@ -647,8 +962,7 @@ export const editedBy = (
     const cannot = impossibleOf(exit, places);
     if (cannot !== null && cannot !== had.get(exit.id)) return cannot;
     const left = next.find((one) => one?.circle === 0 && one.down.length);
-    // Led through the state that waits, only a key is left that may be down.
-    if (left && !workflow.complete)
+    if (left && !mayBeDownAtRest)
       return `rest-with-key-down:${left.down[0].keys}`;
   }
   const wrong = recordingWrong(exits);
@@ -666,9 +980,13 @@ export const editedBy = (
 const exitsNamed = (edit: WorkflowEdit): string[] =>
   edit.op === "several"
     ? edit.edits.flatMap(exitsNamed)
-    : "exit" in edit
-      ? [edit.exit]
-      : [];
+    : edit.op === "own_state"
+      ? edit.edit
+        ? exitsNamed(edit.edit)
+        : []
+      : "exit" in edit
+        ? [edit.exit]
+        : [];
 
 /** What the picture shows of `exits`, which follows the keys alone. */
 const shownOf = (exits: EditableExit[]) => {
@@ -718,10 +1036,14 @@ export const toldOf = (
   const exits = workflow.exits.filter(
     ({ id, from }) => !named.includes(id) && !isOwn(from),
   );
-  const left = {
-    circles: circles.filter((one) => !there.has(one)),
-    exits: exits.map(({ id }) => id).filter((one) => !kept.has(one)),
-  };
+  // Put back on the key of the others a box takes along only what it had of its
+  // own beside theirs.
+  const left = changesOneKey(workflow, edit)
+    ? { circles: [], exits: [] }
+    : {
+        circles: circles.filter((one) => !there.has(one)),
+        exits: exits.map(({ id }) => id).filter((one) => !kept.has(one)),
+      };
   const by_command = {
     circles: circles.filter(
       (one) => there.has(one) && was.circles.has(one) && !is.circles.has(one),
@@ -757,22 +1079,48 @@ export const staysAfter = (workflow: Pretended, edit: WorkflowEdit) => {
   return { keys, exits, moved: edit.exits, there_too: there_too as never };
 };
 
+/** The states of `workflow` no key leads back to rest from. */
+const noWayToRestIn = (workflow: Pretended): number[] => {
+  const { diagram, no_way_to_rest } = viewOf(workflow);
+  return no_way_to_rest.map(({ state }) => diagram.states[state].circle);
+};
+
 /** What the program foresees of `edit`: refused with a code, or what goes
  * along and the states it leaves without an end. */
 export const foreseenBy = (
   workflow: Pretended,
   edit: WorkflowEdit,
 ): Result<WorkflowForeseen, string> => {
-  const next = editedBy(workflow, edit);
-  if (typeof next === "string") return { status: "error", error: next };
+  // Asked which key it is to be, before one is pressed, it goes by any.
+  const asked =
+    edit.op === "change_key" && edit.keys === ""
+      ? { ...edit, keys: freeKey(workflow.exits, null) }
+      : edit;
+  const next = editedBy(workflow, asked);
+  if (typeof next === "string") {
+    const [code, presses] = next.split(":");
+    if (asked === edit || code !== "several-presses")
+      return { status: "error", error: next };
+    const told = { kind: "unchanged" as const };
+    const none = { stays: [], stays_to: [], without_end: [] };
+    return { status: "ok", data: { told, ...none, pressed_at: +presses } };
+  }
   const had = withoutEndIn(workflow.exits);
+  const [stuckBefore, stuck] = [workflow, next].map(noWayToRestIn);
   return {
     status: "ok",
     data: {
       told: toldOf(workflow, next, edit),
       stays: [],
+      stays_to: [],
       without_end: withoutEndIn(next.exits)
         .filter((circle) => !had.includes(circle))
+        .map((circle) => ({ circle, number: null })),
+      shared: [],
+      handing_on: 0,
+      pressed_at: 0,
+      without_rest: stuck
+        .filter((circle) => !stuckBefore.includes(circle))
         .map((circle) => ({ circle, number: null })),
     },
   };

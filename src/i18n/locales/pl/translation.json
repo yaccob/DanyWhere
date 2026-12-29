@@ -2994,7 +2994,8 @@
         "hold": "przytrzymaj {{key}}",
         "tap": "stuknij {{key}}",
         "otherKey": "naciśnij inny klawisz",
-        "busy": "Rysowanie diagramu …"
+        "busy": "Rysowanie diagramu …",
+        "missingEnd": "Brak zakończenia"
       },
       "steps": {
         "separator": ", ",
@@ -3219,7 +3220,8 @@
         "runsOnFree": "W {{circle}} trwa dalej bez przytrzymanego klawisza.",
         "leadToFree": "Prowadź do {{circle}}",
         "leadAndGoes": "{{lead}}; przy tym zniknie: {{what}}",
-        "notLedYet": "Jeszcze nic nie zmieniono: potem do części przepływu pracy nie prowadzi już żaden klawisz."
+        "notLedYet": "Jeszcze nic nie zmieniono: potem do części przepływu pracy nie prowadzi już żaden klawisz.",
+        "emptyState": "pusty"
       },
       "refused": {
         "holdTime": "Czas przytrzymania wynosi od {{min}} do {{max}} ms.",
@@ -3250,10 +3252,10 @@
         "postProcessPlace": "Przetwarzanie końcowe następuje raz, zaraz po rozpoznaniu tekstu.",
         "postProcessNever": "Ten profil nigdy nie przetwarza końcowo. Najpierw włącz dla niego przetwarzanie końcowe.",
         "postProcessNeverInDefaults": "Przetwarzanie końcowe jest wyłączone w ustawieniach podstawowych. Najpierw je włącz.",
-        "endStepsDiffer": "To zakończenie wychodzi też z innych stanów, a koniec nagrania wykonuje dla wszystkich te same akcje. Zmień je tak samo.",
         "keyNotPressed": "Nie zapisano: DanyWhere nie może nacisnąć jednego z klawiszy po tekście. Wybierz inny.",
         "keyWithoutInsert": "Nie zapisano: Klawisz jest naciskany tylko wtedy, gdy tekst jest wstawiony. Dodaj przed nim „{{insert}}”.",
-        "twoDeliveries": "Nie zapisano: Tekst trafia tylko w jedno miejsce, wstawiony albo do schowka. Usuń jedno z nich."
+        "twoDeliveries": "Nie zapisano: Tekst trafia tylko w jedno miejsce, wstawiony albo do schowka. Usuń jedno z nich.",
+        "commandActions": "Akcji tego polecenia nie można tu zmienić: polecenie z zewnątrz kończy nagranie akcjami zakończenia, do którego należy w ustawieniach."
       },
       "keyOfWorkflow": "Klawisz przepływu pracy już używa tego skrótu",
       "keyOfWorkflowIn": "Klawisz przepływu pracy profilu „{{profile}}” już używa tego skrótu",
@@ -3452,7 +3454,10 @@
         "keyMissing": "Jeszcze nie zapisano: brakuje klawisza.",
         "removeAndLeadToNew": "Usuń i prowadź do nowego stanu",
         "removeWithAndLeadToNew": "Usuń razem z {{what}} i prowadź do nowego stanu",
-        "removeAndLeadTo": "Usuń {{what}} i prowadź do {{circle}}"
+        "removeAndLeadTo": "Usuń {{what}} i prowadź do {{circle}}",
+        "alwaysAlong": "Zawsze do tego należy: {{what}}",
+        "othersNeedIt": "Nic nie zmieniono: bez „{{action}}” te akcje nie mogą się wykonać: {{what}}.",
+        "removeAll": "Usuń wszystkie ({{n}})"
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3631,8 +3636,6 @@
       "form": {
         "removeBox": "Usuń pole",
         "removalEndless": "Po „{{remove}}” żaden klawisz nie kończy nagrania w {{circle}}.",
-        "boxStays": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi.",
-        "boxStaysRunning": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi, a nagranie trwa dalej.",
         "noAction": "Brak akcji.",
         "cannot": {
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
@@ -3648,11 +3651,11 @@
         "addRelease": "Dodaj puszczenie",
         "noEndIn": "W {{circle}} brakuje zakończenia.",
         "stillMissing": "Do wybrania pozostaje: {{what}}.",
-        "choose": "Wybierz…",
         "notSaved": "Jeszcze nie zapisano",
         "savedAtOnce": "Zapisano. Zmiany działają od razu.",
         "changeKeyBoth": "Zmień klawisz (naciśnięcie i puszczenie)",
-        "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}."
+        "sameEntry": "Miejsca na diagramie z tym samym wpisem: {{n}}.",
+        "boxLeft": "Po „{{remove}}” na diagramie zostaje puste puszczenie klawisza, które nic nie robi."
       },
       "undo": {
         "none": "Nie ma nic do cofnięcia.",
@@ -3673,7 +3676,17 @@
           "title": "Zmienić też w tych profilach?",
           "ask": "Te profile mają własny przepływ pracy, ale także otrzymają nowy klawisz:"
         },
-        "shared": "Do {{circle}} prowadzą też inne klawisze ({{n}}). Nowy klawisz dostaje tam własne puszczenie."
+        "shared": "Do {{circle}} prowadzą też inne klawisze ({{n}}). Nowy klawisz dostaje tam własne puszczenie.",
+        "handingOn": "Pola za nim, które przepuszczają {{keys}} ({{n}}), przepuszczą potem nowy klawisz.",
+        "pressedAt": "Ten klawisz jest naciskany w kilku miejscach ({{n}}). Zmień go tam, gdzie jest naciskany."
+      },
+      "sharedRelease": {
+        "says": "Przez to puszczenie prowadzi kilka pól ({{n}}). To, co tu zmienisz, dotyczy wszystkich.",
+        "own": "Własne puszczenie tylko po {{box}}",
+        "only": "Tylko po {{box}}",
+        "all": "Dla wszystkich pól ({{n}})",
+        "ask": "Nic jeszcze nie zmieniono: czego ma dotyczyć „{{change}}”?",
+        "noRest": "Po „{{all}}”: {{what}} Po tych polach nie rozpocznie się wtedy żadne dyktowanie, dopóki w menu w zasobniku nie wybierzesz „{{toRest}}”."
       }
     }
   },
@@ -3720,7 +3733,8 @@
     "copy": "Kopiuj",
     "clear": "Wyczyść",
     "noOptionsFound": "Nie znaleziono opcji",
-    "moreInformation": "Więcej informacji"
+    "moreInformation": "Więcej informacji",
+    "choose": "Wybierz…"
   },
   "errors": {
     "loadDirectory": "Błąd wczytywania katalogu: {{error}}",

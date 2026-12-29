@@ -1,7 +1,8 @@
 // DanyWhere: a box added on the page "Workflow" is seen once it is drawn:
-// it, the state it leads to and what the program's answer has at that state,
-// here a way back (`testdata/states.json`), lie in the frame beside the
-// field that opens at it, the rest recedes until the next press, and the size
+// it, and as far as there is room the state it leads to and what the
+// program's answer has at that state, here a way back
+// (`testdata/states.json`), lie in the frame beside the field, which stays
+// where it is on the screen, the rest recedes until the next press, and the size
 // the person chose stays. And while a target is chosen in the picture nothing recedes,
 // wherever the pointer is.
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
@@ -141,6 +142,7 @@ const addState = async () => {
     await press(screen.getByRole("option", { name: option }));
   }
   const add = within(field()!).getByRole("button", { name: "Add" });
+  const lay = fieldLies();
   await press(add);
   // The picture may come before the answer; the field opens with that.
   await waitFor(
@@ -152,7 +154,7 @@ const addState = async () => {
     { timeout: 20_000 },
   );
   await settle();
-  return size;
+  return { size, lay };
 };
 /** The box ⌃F9 leads through, its state, and the way back, which waits for
  * the key to come up. */
@@ -174,20 +176,20 @@ for (const [name, size, larger, tells] of [
   ["told after it", { width: 1000, height: 500 }, 6, { ms: 100 }],
   ["told with the answer", { width: 1000, height: 500 }, 6, { ms: 0 }],
 ] as const)
-  test(`a box added is in sight with its state and what leads on from that, the picture ${name}`, async () => {
+  test(`a box added is in sight beside the field, which stays where it is, ${larger ? "" : "with its state and what leads on from that, "}the picture ${name}`, async () => {
     await show(size, tells);
     for (let i = 0; i < larger; i++)
       await press(screen.getByRole("button", { name: "Larger" }));
-    const before = await addState();
-    // Made large, it gets as much smaller as the whole branch needs.
-    if (larger) expect(scale()).toBeLessThan(before);
-    else expect(scale().toFixed(5)).toBe(before.toFixed(5));
-    expect(scale()).toBeGreaterThan(larger ? 0.5 : 0);
+    const { size: before, lay } = await addState();
+    expect(scale().toFixed(5)).toBe(before.toFixed(5));
+    expect(fieldLies()).toEqual(lay);
     const added = branch();
     expect(added.length).toBe(4);
     expect(field() === null).toBe(false);
     const card = fieldLies();
-    const seen = added.map((part) => {
+    // Made large, it keeps its size, and the box itself comes first.
+    const asked = larger ? added.slice(0, 1) : added;
+    const seen = asked.map((part) => {
       const at = lies(part);
       return {
         what: part.textContent!.trim(),
@@ -200,7 +202,7 @@ for (const [name, size, larger, tells] of [
       };
     });
     expect(seen).toEqual(
-      added.map((part) => ({
+      asked.map((part) => ({
         what: part.textContent!.trim(),
         inFrame: true,
         covered: false,

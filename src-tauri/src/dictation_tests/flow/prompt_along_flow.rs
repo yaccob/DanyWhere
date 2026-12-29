@@ -365,7 +365,8 @@ fn changed(
     Some(says)
 }
 
-/// The ends of `scope`'s workflow, one exit each, as the page shows them.
+/// The ends of `scope`'s workflow, one exit of a key each, as the page shows
+/// them: what a command from outside does it can't change.
 fn ends_of(
     settings: &AppSettings,
     scope: &Scope,
@@ -377,9 +378,8 @@ fn ends_of(
             .exits
             .into_iter()
             .filter(|exit| {
-                exit.end
-                    .as_ref()
-                    .is_some_and(|end| seen.insert(end.clone()))
+                let mut end = exit.end.iter().filter(|_| exit.on != "command");
+                end.any(|end| seen.insert(end.clone()))
             })
             .collect(),
     )
@@ -389,7 +389,7 @@ fn steps_of(exit: &page::EditableExit) -> Vec<Step> {
     serde_json::from_value(exit.steps.clone()).unwrap()
 }
 
-/// The change that takes post-processing off the end `exit` belongs to.
+/// The change that takes post-processing off `exit`.
 fn without(exit: &page::EditableExit) -> Edit {
     Edit::SetStepsOfEnd {
         exit: exit.id.clone(),
@@ -406,8 +406,9 @@ fn no_end_post_processes(
     scope: &Scope,
     platform: KeyPlatform,
 ) -> Option<()> {
-    let ends = ends_of(settings, scope, platform)?;
-    let edits = ends.iter().map(without).collect();
+    let exits = page::editing(settings, scope, platform)?.exits;
+    let ends = exits.iter().filter(|exit| exit.end.is_some());
+    let edits = ends.map(without).collect();
     edited(settings, scope, platform, Edit::Several { edits })
 }
 

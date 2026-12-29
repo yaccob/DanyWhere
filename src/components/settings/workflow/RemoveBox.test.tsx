@@ -101,13 +101,17 @@ const withReleases = (view: WorkflowView): WorkflowView => {
       });
     }),
   );
-  return { ...view, diagram: { states, transitions } };
+  return { ...view, diagram: { states, transitions, missing_ends: [] } };
 };
 
 const NOTHING: WorkflowForeseen = {
   told: { kind: "changed" },
   stays: [],
+  stays_to: [],
   without_end: [],
+  shared: [],
+  handing_on: 0,
+  pressed_at: 0,
 };
 let edits = 0;
 const show = async (
@@ -173,7 +177,7 @@ describe("a release whose box stays", () => {
     });
     await openBox("release");
     expect(said("removal-stays")).toBe(
-      "“Delete Box” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
+      "After “Delete Box” an empty release of the key stays in the diagram, which does nothing.",
     );
     expect(said("removal-leaves-no-end")).toContain(
       "After “Delete Box” no key ends the recording in state 1.",
