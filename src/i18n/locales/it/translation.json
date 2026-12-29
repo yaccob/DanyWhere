@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Punta su uno stato e appare un «+»: aggiunge lì un tasto e ciò che fa."
+        "hint": "Punta su uno stato e appare un «+»: aggiunge lì un riquadro."
       },
       "keys": {
         "title": "Tasti in questo stato",

@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir tuş ve yaptığı işi ekler."
+        "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir kutu ekler."
       },
       "keys": {
         "title": "Bu durumdaki tuşlar",

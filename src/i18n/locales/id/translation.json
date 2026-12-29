@@ -3610,7 +3610,7 @@
         }
       },
       "addHere": {
-        "hint": "Arahkan ke sebuah keadaan dan “+” akan muncul untuk menambahkan sebuah tombol di sana dan apa yang dilakukannya."
+        "hint": "Arahkan ke sebuah keadaan dan “+” akan muncul untuk menambahkan sebuah kotak di sana."
       },
       "keys": {
         "title": "Tombol dalam Keadaan Ini",
