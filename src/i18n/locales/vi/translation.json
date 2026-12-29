@@ -3477,6 +3477,14 @@
         "ask": "Thay đổi này thay thế một quy trình do chính bạn đã sửa, và các chỉnh sửa của bạn trong đó sẽ mất. Áp dụng cho:",
         "yes": "Thay thế"
       },
+      "changesBoxes": {
+        "title": "Thay đổi cả các ô trong quy trình của bạn?",
+        "ask": "Việc này cũng thay đổi các ô trong một quy trình mà bạn đã tự thay đổi:",
+        "changed": "thay đổi: {{boxes}}",
+        "added": "mới: {{boxes}}",
+        "gone": "bị xóa: {{boxes}}",
+        "yes": "Thay đổi"
+      },
       "stays": {
         "title": "Hãy thay đổi trong quy trình",
         "detail": "Thay đổi này không khớp với quy trình do chính bạn đã sửa, nên không có gì được thay đổi. Hãy thay đổi ở đó, trong ô liên quan. Áp dụng cho: {{layers}}.",
