@@ -16,13 +16,14 @@ import { Button } from "../../ui/Button";
 import { actionNames } from "./ActionRows";
 import { effect, phaseThrough } from "./boxActions";
 import { phaseOfCircle } from "./circleFacts";
-import { circleName } from "./circleNames";
+import { circleName, withoutEndInWords } from "./circleNames";
 import { NotDone } from "./NotChanged";
 import { doingNow, leadingTo, NEW } from "./stateExit";
 import { phaseOf, stepsOf } from "./stepsOfExit";
 import { useAlongWords } from "./useAlongWords";
 import { goesWith, type foresee } from "./useForeseen";
 import { useRefusal } from "./useRefusal";
+import { WarningSign } from "./WarningSign";
 import {
   quotedList,
   refusalSentence,
@@ -102,9 +103,10 @@ export const AskedFirst: React.FC<
     edit: WorkflowEdit | null;
   }
 > = ({ says, does, edit, onDo, onCancel, ...around }) => {
-  const { t } = useTranslation();
-  const { scope, os } = around;
+  const { t, i18n } = useTranslation();
+  const { editing, drawn, scope, os } = around;
   const { foreseen, goes, unseen } = useAlongWords(around, edit);
+  const endless = withoutEndInWords(foreseen, editing, drawn, t);
   const code = useRefusal(scope, edit);
   return (
     <NotDone testId="box-asked-first" onCancel={onCancel}>
@@ -112,6 +114,17 @@ export const AskedFirst: React.FC<
       {unseen !== "" && (
         <p className="text-ink-2">
           {t(`${E}.told.onlyByCommand`, { what: unseen })}
+        </p>
+      )}
+      {endless.length > 0 && (
+        <p data-testid="action-leaves-no-end">
+          <WarningSign />{" "}
+          {t("settings.workflow.form.removalEndless", {
+            remove: does,
+            circle: new Intl.ListFormat(i18n.language, {
+              type: "conjunction",
+            }).format(endless),
+          })}
         </p>
       )}
       {code !== null && (
