@@ -392,7 +392,12 @@ export const WorkflowSettings: React.FC = () => {
         (stays && begun ? { ...CLOSED, alone: opened.alone } : CLOSED),
     );
     quiet();
-    setChosen(next);
+    // The other half of the same tap is the same field still.
+    setChosen(
+      stays && next.kind === "box" && openAt?.kind === "box"
+        ? { ...next, theirs: openAt.theirs }
+        : next,
+    );
   };
   /** Opens the field at a circle to add an exit there; `inSight`: it was
    * pressed at the circle, which stays under the pointer. From a box the
@@ -659,7 +664,8 @@ export const WorkflowSettings: React.FC = () => {
     added(exit);
   };
   /** The key a box belongs to, where it is one of its two halves. */
-  const tapped = box && oneTapOf(drawn!, box);
+  const theirs = openAt?.kind === "box" ? openAt.theirs : undefined;
+  const tapped = box && oneTapOf(drawn!, box, theirs);
   const origin = tapped && wayInWords(drawn!, tapped.first, os, t);
   /** The key saved just before, in the form for the next one: what the page
    * says of it stands far away, above the diagram. */
@@ -725,6 +731,7 @@ export const WorkflowSettings: React.FC = () => {
         <BoxField
           {...fieldProps()}
           box={box}
+          theirs={theirs}
           notesOf={(of) =>
             inPicture!
               .view!.hints.filter((hint) => of.exits.includes(hint.exit ?? ""))

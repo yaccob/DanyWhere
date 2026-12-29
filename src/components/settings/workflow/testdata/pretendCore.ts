@@ -20,7 +20,7 @@ import type {
   WorkflowTransition,
   WorkflowView,
 } from "@/bindings";
-import { identicalPress, mainKeyOf } from "@/lib/keyPress";
+import { identicalPress, mainKeyOf as readMainKey } from "@/lib/keyPress";
 import { endsFrom, withoutEndIn } from "./afterEdit";
 import { phaseThrough, stands } from "../boxActions";
 import { onlyWaits, phaseOfCircle, type CirclePhase } from "../circleFacts";
@@ -32,17 +32,28 @@ interface Down {
   held: boolean;
 }
 /** A state with the keys that are down in it. */
-interface Place {
+export interface Place {
   circle: number;
   down: Down[];
 }
+
+/** Read once for each combination: a large workflow asks for a few of them
+ * hundreds of thousands of times. */
+const mainKeys = new Map<string, string>();
+const mainKeyOf = (keys: string): string => {
+  const known = mainKeys.get(keys);
+  if (known !== undefined) return known;
+  const read = readMainKey(keys);
+  mainKeys.set(keys, read);
+  return read;
+};
 
 const mainName = (keys: string) => {
   const main = mainKeyOf(keys);
   return main.startsWith("modifiers ") ? keys : main;
 };
 const same = (a: string, b: string) => mainKeyOf(a) === mainKeyOf(b);
-const nameOf = ({ circle, down }: Place) =>
+export const nameOf = ({ circle, down }: Place) =>
   JSON.stringify([
     circle,
     down.map(({ keys, held }) => `${mainKeyOf(keys)} ${held}`).sort(),
@@ -50,7 +61,7 @@ const nameOf = ({ circle, down }: Place) =>
 
 /** Where `exit` leads from `place`; null where its key can't do that. A key
  * handed on to the app in front is down there no more. */
-const stepTo = (exit: EditableExit, place: Place): Place | null => {
+export const stepTo = (exit: EditableExit, place: Place): Place | null => {
   const next = moved(exit, place);
   const handedOn = stepsOf(exit).flatMap((step) =>
     step.do === "pass_key" && typeof step.key === "string" ? [step.key] : [],
@@ -86,13 +97,29 @@ const moved = (exit: EditableExit, { down }: Place): Place | null => {
   }
 };
 
+/** The places of a list of exits already walked; none is changed in place
+ * after that. */
+const placesKnown = new WeakMap<
+  EditableExit[],
+  { count: number; places: Place[] }
+>();
+
+/** `of` by what `by` says of each. */
+const grouped = <V>(of: readonly V[], by: (one: V) => number) => {
+  const all = new Map<number, V[]>();
+  for (const one of of) all.set(by(one), [...(all.get(by(one)) ?? []), one]);
+  return all;
+};
+
 /** Every state with the keys that can be down in it, from rest on. */
 const placesOf = (exits: EditableExit[]): Place[] => {
+  const known = placesKnown.get(exits);
+  if (known?.count === exits.length) return known.places;
   const places: Place[] = [{ circle: 0, down: [] }];
   const seen = new Set(places.map(nameOf));
+  const out = grouped(exits, ({ from }) => from);
   for (const place of places)
-    for (const exit of exits) {
-      if (exit.from !== place.circle) continue;
+    for (const exit of out.get(place.circle) ?? []) {
       const next = stepTo(exit, place);
       // Rest is without keys, also where a workflow of before leads there
       // with one down.
@@ -101,6 +128,7 @@ const placesOf = (exits: EditableExit[]): Place[] => {
       seen.add(nameOf(there));
       places.push(there);
     }
+  placesKnown.set(exits, { count: exits.length, places });
   return places;
 };
 
@@ -168,6 +196,10 @@ const PIECES: WorkflowView["pieces"] = {
 export interface Pretended {
   exits: EditableExit[];
   names: CircleName[];
+  /** As the lists make it: an exit that leads to rest with a key down goes
+   * through a state that waits for its release, one for each set of keys
+   * (`complete.rs`). Else such an exit is refused. */
+  complete?: boolean;
 }
 
 /** Rest, and nothing else. */
@@ -215,7 +247,13 @@ const withoutRest = (
       from === at && on === "release" && same(keys, first.keys);
     return !first || (!others.length && !transitions.some(letGo));
   };
+  // Those that lead back to rest at all, from rest backwards.
+  const into = grouped(transitions, ({ to }) => to ?? 0);
+  const back = new Set([0]);
+  for (const at of back)
+    for (const { from } of into.get(at) ?? []) back.add(from);
   return drawn.flatMap(({ circle }, state) => {
+    if (back.has(state)) return [];
     const reached = new Set([state]);
     for (const at of reached)
       for (const { from, to } of transitions)
@@ -233,13 +271,16 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     circle,
     down: down.map(({ keys }) => ({ keys, held: false })),
   }));
-  const drawn = places.filter(
-    (place, at) =>
-      places.findIndex((one) => nameOf(one) === nameOf(place)) === at,
-  );
+  const drawn: Place[] = [];
+  const at = new Map<string, number>();
+  for (const place of places)
+    if (!at.has(nameOf(place))) {
+      at.set(nameOf(place), drawn.length);
+      drawn.push(place);
+    }
   const indexOf = (place: Place) => {
     const down = place.down.map(({ keys }) => ({ keys, held: false }));
-    return drawn.findIndex((one) => nameOf(one) === nameOf({ ...place, down }));
+    return at.get(nameOf({ ...place, down })) ?? -1;
   };
   const transitions: WorkflowTransition[] = drawn.flatMap((place, from) =>
     exits.flatMap((exit) => {
@@ -401,6 +442,61 @@ const happensIn = (exit: EditableExit, places: Place[]): boolean =>
     (place) => place.circle === exit.from && stepTo(exit, place) !== null,
   );
 
+/** `exits` with each of those that lead to rest with a key down led through the
+ * state that waits for it to go up: one there is already, by its keys, else a
+ * new one (`complete.rs`). */
+const waitingFor = (exits: EditableExit[]): EditableExit[] => {
+  const made = [...exits];
+  const places = placesOf(exits);
+  const downIn = (ways: Place[]) =>
+    (ways[0]?.down ?? []).filter(({ keys }) =>
+      ways.every(({ down }) => down.some((one) => same(one.keys, keys))),
+    );
+  const nameOfKeys = (down: Down[]) =>
+    JSON.stringify(down.map(({ keys }) => mainKeyOf(keys)).sort());
+  const waits = new Map<string, number>([["[]", 0]]);
+  for (const circle of new Set(exits.map(({ from }) => from)))
+    if (onlyWaits(exits, circle, (one) => stepsOf(one).length > 0)) {
+      const down = downIn(places.filter((place) => place.circle === circle));
+      if (!waits.has(nameOfKeys(down))) waits.set(nameOfKeys(down), circle);
+    }
+  const waitingState = (down: Down[]): number => {
+    const known = waits.get(nameOfKeys(down));
+    if (known !== undefined) return known;
+    const circle = Math.max(...made.flatMap(({ from, to }) => [from, to])) + 1;
+    waits.set(nameOfKeys(down), circle);
+    // Its number is taken from here on.
+    for (const { keys } of down) {
+      const release = {
+        id: `wait ${circle} ${keys}`,
+        from: circle,
+        on: "release",
+        keys,
+        ms: null,
+        to: circle,
+        steps: [],
+        pieces: null,
+        end: null,
+        phase: "idle",
+        entry: null,
+      } as EditableExit;
+      made.push(release);
+      release.to = waitingState(down.filter((one) => one.keys !== keys));
+    }
+    return circle;
+  };
+  exits.forEach((exit, at) => {
+    if (exit.to !== 0) return;
+    const next = places.flatMap((place) => {
+      const one = place.circle === exit.from ? stepTo(exit, place) : null;
+      return one ? [one] : [];
+    });
+    const to = waitingState(downIn(next));
+    if (to !== 0) made[at] = { ...exit, to };
+  });
+  return made;
+};
+
 /** Whether a key does two things in one state. */
 const keyTwice = (exits: EditableExit[]): boolean =>
   exits.some((exit, at) =>
@@ -449,6 +545,16 @@ const leavesNoWay = (
     (circle) => !had.includes(circle) && (known.has(circle) || !goesOn(circle)),
   );
 };
+
+/** Why `exit` can never happen where only `places` are come to, if it can't. */
+const impossibleOf = (exit: EditableExit, places: Place[]): string | null =>
+  happensIn(exit, places)
+    ? null
+    : exit.on === "press"
+      ? `key-still-down:${exit.keys}`
+      : exit.on === "time"
+        ? `key-already-held:${exit.keys}`
+        : "breaks:release-without-press";
 
 /** `workflow` after `edit`, or the code it is refused with. */
 export const editedBy = (
@@ -551,9 +657,19 @@ export const editedBy = (
         );
         return;
       case "rename_key":
-        exits = exits.map((exit) =>
-          exit.keys === one.from ? { ...exit, keys: one.to } : exit,
-        );
+        exits = exits.map((exit) => ({
+          ...exit,
+          ...(exit.on !== "command" &&
+            identicalPress(exit.keys ?? "", one.from) && { keys: one.to }),
+          // The key a step hands on is the one that was pressed.
+          steps: stepsOf(exit).map((step) =>
+            step.do === "pass_key" &&
+            typeof step.key === "string" &&
+            identicalPress(step.key, one.from)
+              ? { ...step, key: one.to }
+              : step,
+          ) as JsonValue,
+        }));
         return;
       default:
         throw new Error(`The pretended program knows no ${one.op}`);
@@ -581,23 +697,34 @@ export const editedBy = (
     along ||= more;
     exits = stay;
   }
+  if (workflow.complete) {
+    exits = waitingFor(exits);
+    places = placesOf(exits);
+  }
+  const had = new Map(
+    workflow.exits.map((exit) => [
+      exit.id,
+      impossibleOf(exit, placesOf(workflow.exits)),
+    ]),
+  );
   for (const exit of exits) {
     const ways = places.filter(({ circle: at }) => at === exit.from);
     const next = ways.map((place) => stepTo(exit, place));
-    if (next.every((one) => one === null))
-      return exit.on === "press"
-        ? `key-still-down:${exit.keys}`
-        : exit.on === "time"
-          ? `key-already-held:${exit.keys}`
-          : "breaks:release-without-press";
+    // What couldn't be before the change is none of its doing
+    // (`impossible.rs`).
+    const cannot = impossibleOf(exit, places);
+    if (cannot !== null && cannot !== had.get(exit.id)) return cannot;
     const left = next.find((one) => one?.circle === 0 && one.down.length);
-    if (left) return `rest-with-key-down:${left.down[0].keys}`;
+    // Led through the state that waits, only a key is left that may be down.
+    if (left && !workflow.complete)
+      return `rest-with-key-down:${left.down[0].keys}`;
   }
   const wrong = recordingWrong(exits);
   if (wrong) return wrong;
   if (!along && leavesNoWay(workflow.exits, exits, edit))
     return "breaks:no-way-to-rest";
   return {
+    ...(workflow.complete && { complete: true }),
     exits: editingOf({ exits, names }).exits,
     names: names.filter((name) =>
       places.some((place) => place.circle === name.circle),

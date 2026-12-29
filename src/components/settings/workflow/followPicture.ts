@@ -15,9 +15,10 @@ import type {
 } from "@/lib/workflowDiagram/draw";
 
 /** What the person chose to change: a box, by its number in the diagram, or
- * a circle, by its. */
+ * a circle, by its. `theirs`: the exits the field open at that box isn't for,
+ * though the picture may draw one of them in it by now (`fieldThere`). */
 export type Chosen =
-  | { kind: "box"; k: number }
+  | { kind: "box"; k: number; theirs?: ReadonlySet<string> }
   | { kind: "circle"; id: number };
 
 /** A key's new name, from the change on the way. */
