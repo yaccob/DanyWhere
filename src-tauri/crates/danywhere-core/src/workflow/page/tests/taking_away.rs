@@ -356,9 +356,11 @@ fn a_change_takes_along_what_can_t_happen_any_more() {
         page.made(done.undo.unwrap());
         assert_eq!(page.holds(), built);
         // Also where what goes along was the last way to rest.
-        page.remove(&page.press(into.to, "ctrl+f8").id).unwrap();
+        let stays = page.press(into.to, "ctrl+f8").id;
+        let itself = json!({ "circle": into.to });
+        let led = page.made(json!({ "op": "set_target", "exit": stays, "to": itself }));
         let before = page.copy();
-        let done = page.made(other);
+        let done = page.made(other.clone());
         assert_eq!(by_hand(&before, done.told), told);
         let says = ("no-way-to-rest".to_string(), false);
         assert!(page.hints().contains(&says));
@@ -366,6 +368,40 @@ fn a_change_takes_along_what_can_t_happen_any_more() {
         let never = adds(json!({ "circle": into.to }), "release", KEY);
         let refused = page.make(&never).unwrap_err();
         assert!(refused.contains("release-without-press"), "{refused}");
+        page.made(done.undo.unwrap());
+        page.made(led.undo.unwrap());
+        assert_eq!(page.holds(), built);
+        // Where nothing but that release is left, the state only waits for a
+        // key that is up: the box stays as it is, the run goes on over it, and
+        // so it is drawn, come to by the key that leads there now.
+        page.remove(&stays).unwrap();
+        let built = page.holds();
+        let had = page.reads().exits;
+        let done = page.made(other);
+        assert_eq!(done.told, Told::Changed);
+        let now = page.reads();
+        assert!(now.runs);
+        let box_of = |exits: &[EditableExit]| {
+            let mut exits = exits.iter();
+            exits.find(|exit| exit.id == release.id).cloned()
+        };
+        assert_eq!(box_of(&now.exits), box_of(&had));
+        assert!(!page.hints().contains(&says), "{:?}", page.hints());
+        assert_eq!(page.hidden(), BTreeSet::new());
+        let view = view(&page.settings, &page.scope, page.platform, false).unwrap();
+        let way = |id: &str| {
+            let mut ways = view.diagram.transitions.iter();
+            ways.find(|way| way.exit.as_deref() == Some(id))
+                .unwrap_or_else(|| panic!("{id} isn't drawn"))
+        };
+        let there = way(&into.id).to.expect("it leads into the state");
+        let state = &view.diagram.states[there as usize];
+        assert_eq!((state.circle, state.held.len()), (into.to, 0));
+        let on = way(&release.id);
+        assert_eq!((on.from, on.to), (there, None));
+        assert_eq!(view.no_way_to_rest, vec![]);
+        page.made(done.undo.unwrap());
+        assert_eq!(page.holds(), built);
     });
 }
 
@@ -756,5 +792,6 @@ fn random_keys_with_many_exits_go_box_by_box_at_length() {
     random_keys(0..30, 120..usize::MAX);
 }
 
+mod led_to_itself;
 mod left_picture;
 mod read_again;
