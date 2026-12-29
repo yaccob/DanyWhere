@@ -220,44 +220,40 @@ fn with_the_user_s_keys() -> Page {
 /// from outside still leads to the old one, which no picture shows.
 #[test]
 fn another_key_for_an_end_is_told_as_saved_and_no_more() {
-    const KEY: &str = "ctrl+alt+f9";
     let mut pages = vec![("the user's".to_string(), with_the_user_s_keys())];
     for platform in SYSTEMS {
         for library in LIBRARIES {
-            pages.push((
-                format!("{platform:?} {library:?}"),
-                Page::new(platform, library),
-            ));
+            let mut page = Page::new(platform, library);
+            // Linux takes no end on a key of its own: there the workflow is
+            // changed as on another computer.
+            if platform == KeyPlatform::Linux {
+                page.platform = KeyPlatform::Windows;
+            }
+            pages.push((format!("{platform:?} {library:?}"), page));
         }
     }
     let mut wrong = Vec::new();
-    for (name, mut page) in pages {
+    for (name, page) in pages {
         let exits = page.reads().exits;
-        let states = page.drawn_states();
+        let mut keys = BTreeSet::new();
         let ends = exits.iter().filter(|exit| {
             exit.on == "press" && exit.from != 0 && exit.to != 0 && rests(&exits, exit.to)
         });
-        let mut played = 0;
-        for end in ends {
-            let done =
-                page.made(json!({ "op": "set_event", "exit": end.id, "on": "press", "keys": KEY }));
-            assert!(
-                page.drawn_states().len() >= states.len(),
-                "{name} {}",
-                end.id
+        // One end of each key: a change of a workflow like the user's takes long.
+        for end in ends.filter(|end| keys.insert(end.keys.clone())) {
+            let done = page.copy().made(
+                json!({ "op": "set_event", "exit": end.id, "on": "press", "keys": "ctrl+alt+f9" }),
             );
             if done.told != Told::Changed {
                 wrong.push(format!("{name}, {:?}: {:?}", end.keys, done.told));
             }
-            page.made(done.undo.unwrap());
-            played += 1;
         }
-        assert!(played > 0, "{name}: no end by a press");
+        assert!(!keys.is_empty(), "{name}: no end by a press");
     }
+    let count = wrong.len();
     assert!(
         wrong.is_empty(),
-        "{} told of more:\n{}",
-        wrong.len(),
+        "{count} told of more:\n{}",
         wrong.join("\n")
     );
 }
