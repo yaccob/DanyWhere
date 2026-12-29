@@ -408,10 +408,10 @@ fn applied(
     if let Some(impossible) = super::impossible::brought(before, &changed, edit) {
         return Err(Refused::new(impossible));
     }
+    taken_away::refused_by_the_checks(workflow, &changed, &context.checks)?;
     if !taken_away::only_removes(edit) {
         taken_away::refused_for_a_circle_that_waits(workflow, &changed, waits, &context.checks)?;
     }
-    taken_away::refused_by_the_checks(workflow, &changed, &context.checks)?;
     if let Err(unnamed) = nameable(&changed, context.lists) {
         if nameable(workflow, context.lists).is_ok() {
             return Err(Refused::new(format!("unnamed:{}", unnamed.exit)));
