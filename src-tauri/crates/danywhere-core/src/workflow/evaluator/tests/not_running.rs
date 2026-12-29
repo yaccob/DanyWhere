@@ -13,7 +13,14 @@ fn dictation(more: &[Exit]) -> Workflow {
         exit("f7 up", 1, On::Release, Some("f7"), 2, Vec::new()),
         exit("f8 starts", 0, On::Press, Some("f8"), 2, start()),
         exit("f7 ends", 2, On::Press, Some("f7"), 3, ending()),
-        exit("f7 up at the end", 3, On::Release, Some("f7"), 0, Vec::new()),
+        exit(
+            "f7 up at the end",
+            3,
+            On::Release,
+            Some("f7"),
+            0,
+            Vec::new(),
+        ),
     ];
     exits.extend_from_slice(more);
     workflow_of(exits)
@@ -52,7 +59,11 @@ fn a_hold_time_a_release_and_a_command_into_a_dead_end_lead_nowhere() {
     let x = exit("x", 2, On::Release, Some("f8"), DEAD_END, Vec::new());
     let mut let_go = run(&[x]);
     let_go.press("f8");
-    assert_eq!(let_go.release("f8").taken, Vec::<String>::new(), "the release");
+    assert_eq!(
+        let_go.release("f8").taken,
+        Vec::<String>::new(),
+        "the release"
+    );
     assert_eq!(let_go.press("f7").taken, ["f7 ends"]);
 
     let x = exit("x", 2, On::Command, Some(TOGGLE), DEAD_END, Vec::new());
@@ -68,7 +79,16 @@ fn a_hold_time_a_release_and_a_command_into_a_dead_end_lead_nowhere() {
 /// for ever.
 #[test]
 fn a_box_runs_on_the_way_it_comes_to_rest_and_not_on_the_other() {
-    let f8_up = |state| exit(if state == 2 { "f8 up" } else { "f8 up later" }, state, On::Release, Some("f8"), state, Vec::new());
+    let f8_up = |state| {
+        exit(
+            if state == 2 { "f8 up" } else { "f8 up later" },
+            state,
+            On::Release,
+            Some("f8"),
+            state,
+            Vec::new(),
+        )
+    };
     let mut run = run(&[f8_up(2), f8_up(3)]);
     run.press("f8");
     assert!(run.press("f7").to_app, "while F8 is down");
