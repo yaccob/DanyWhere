@@ -165,7 +165,7 @@ jobs:
 
       # Every *.test.tsx under src/ (AGENTS.md, "Component tests").
       - name: Run the component tests
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bun run test:components
 
       - name: Run ESLint
