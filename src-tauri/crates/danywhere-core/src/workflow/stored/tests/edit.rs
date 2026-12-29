@@ -942,34 +942,37 @@ fn post_processed_with_enter(steps: &[Step]) -> Vec<Step> {
 }
 
 #[test]
-fn one_of_an_end_s_exits_in_a_phase_may_not_take_steps_its_siblings_dont() {
-    // The run doesn't hand the dictation's end the exit it took: every
-    // end through F6 in a text recording reads one set of steps. One of
-    // its exits changed alone would promise steps the others don't, and
-    // whichever was taken, the end would carry out the changed one's.
+fn one_of_an_end_s_exits_takes_steps_of_its_own_and_all_together_stay_one_end() {
+    // The run doesn't hand the dictation's end the exit it took, so the one
+    // that does something else ends as itself, and F6's others as before.
     let mut settings = macos_with_second_end();
     let exits = second_end_in_text(&settings);
     assert!(exits.len() >= 2, "{}", exits.len());
     let last = exits.last().unwrap();
-    let before = serde_json::to_value(&settings).unwrap();
-    let refused = edit_layer(
-        &mut settings,
-        DEFAULT_PROFILE_ID,
-        &Edit::SetSteps {
-            exit: last.id.clone(),
-            steps: post_processed_with_enter(&last.steps),
-        },
-        KeyPlatform::Macos,
-    )
-    .unwrap_err();
-    // It names one of the others.
-    let mut others = exits[..exits.len() - 1].iter();
-    let named = others.any(|exit| refused.code == format!("end-steps-differ:{}", exit.id));
-    assert!(named, "{}", refused.code);
-    assert_eq!(serde_json::to_value(&settings).unwrap(), before);
+    let steps = post_processed_with_enter(&last.steps);
+    let mut one = settings.clone();
+    let edit = Edit::SetSteps {
+        exit: last.id.clone(),
+        steps: steps.clone(),
+    };
+    edit_layer(&mut one, DEFAULT_PROFILE_ID, &edit, KeyPlatform::Macos).unwrap();
+    let carried = |settings: &AppSettings, end: crate::end_keys::EndChoice| {
+        end_steps(
+            &layer(settings, DEFAULT_PROFILE_ID),
+            &end,
+            false,
+            settings.hold_threshold_ms,
+            KeyPlatform::Macos,
+            settings.keyboard_implementation,
+        )
+        .map(|carried| carried.steps)
+    };
+    let of_box = crate::end_keys::EndChoice::OfBox(last.id.clone());
+    assert_eq!(carried(&one, of_box), Some(steps.clone()));
+    let key = || crate::end_keys::EndChoice::Key(SECOND_END.to_string());
+    assert_eq!(carried(&one, key()), None);
     // All of them alike, in one change: stored, and every end through F6
     // carries those steps out.
-    let steps = post_processed_with_enter(&last.steps);
     edit_layer(
         &mut settings,
         DEFAULT_PROFILE_ID,
@@ -1905,5 +1908,6 @@ mod circle_names;
 mod coupled;
 mod drawn_stays;
 mod kept;
+mod one_box;
 mod own_end;
 mod renamed_in_defaults;
