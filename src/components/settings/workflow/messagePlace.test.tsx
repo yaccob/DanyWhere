@@ -243,7 +243,9 @@ describe("a form that waits for “Add”", () => {
     // It was said in the field of that box, which is closed.
     expect([inField(), above()]).toEqual([null, null]);
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(false);
   });
 

@@ -213,7 +213,9 @@ describe("the previous state", () => {
     );
     expect(callsOf("getPreviousWorkflow").length).toBeGreaterThan(before);
     expect(
-      screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
+      screen
+        .getAllByRole("button", { name: "Undo" })[0]
+        .hasAttribute("disabled"),
     ).toBe(true);
   });
 

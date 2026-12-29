@@ -160,7 +160,9 @@ describe("a field is for what it was opened with", () => {
         await press(
           field()
             .getAllByRole("button")
-            .find((one) => one.textContent === "Change Key (Press and Release)")!,
+            .find(
+              (one) => one.textContent === "Change Key (Press and Release)",
+            )!,
         );
         await pressKeys("F9");
         await drawnAnew();

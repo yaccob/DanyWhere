@@ -235,7 +235,6 @@ describe("begun on the page Workflow and not added", () => {
     expect(told()).toEqual(HELD);
   });
 
-
   test("while the picture can't be drawn or its circles aren't known, it still counts", async () => {
     for (const fails of ["editing", "picture"]) {
       await show(WITH_STATE);

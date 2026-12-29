@@ -59,11 +59,7 @@ import { isStart } from "./circleFacts";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { FieldOpening, useFormWaits } from "./newExitDrafts";
 import { BegunLine } from "./BegunLine";
-import {
-  partName,
-  useBegunFields,
-  waitsForKey,
-} from "./useBegunFields";
+import { partName, useBegunFields, waitsForKey } from "./useBegunFields";
 import { OneOf } from "./OneOf";
 import { wayInWords } from "./circleNames";
 import { circleNumbered } from "./pictureWalk";

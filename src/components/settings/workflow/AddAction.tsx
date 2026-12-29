@@ -22,11 +22,7 @@ import { leadsElsewhere, NotChanged } from "./NotChanged";
 import { doingNow } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
 import { foresee } from "./useForeseen";
-import {
-  quotedList,
-  several,
-  type WorkflowEdit,
-} from "./workflowEdits";
+import { quotedList, several, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
 

@@ -266,12 +266,7 @@ describe("a state on the page", () => {
       heading: /^Nowe pole w stanie \d+ · Letters$/,
     },
     cs: {
-      to: [
-        "Vede do",
-        "klidu (0)",
-        /^stavu \d+ · Letters$/,
-        "nového stavu",
-      ],
+      to: ["Vede do", "klidu (0)", /^stavu \d+ · Letters$/, "nového stavu"],
       heading: /^Nové pole ve stavu \d+ · Letters$/,
     },
   } as const;
@@ -467,8 +462,9 @@ describe("a state on the page", () => {
       await clickRest();
       const name = field().queryByLabelText<HTMLInputElement>(NEW_NAME);
       expect(name?.value).toBe(kept ? "English" : undefined);
-      expect(field().queryAllByRole("button", { name: "Add a Box" }).length)
-        .toBe(kept ? 0 : 1);
+      expect(
+        field().queryAllByRole("button", { name: "Add a Box" }).length,
+      ).toBe(kept ? 0 : 1);
     }
   });
 

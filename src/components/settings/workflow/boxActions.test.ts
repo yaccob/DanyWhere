@@ -8,20 +8,11 @@
 // wrong. Run with: bun src/components/settings/workflow/boxActions.test.ts
 import type { EditableExit } from "@/bindings";
 import cases from "../../../../src-tauri/crates/danywhere-core/src/workflow/box_actions_cases.json";
-import {
-  phaseThrough,
-  stands,
-  starts,
-  withoutAction,
-} from "./boxActions";
+import { phaseThrough, stands, starts, withoutAction } from "./boxActions";
 import { phaseOfCircle, type CirclePhase } from "./circleFacts";
 import { stepsOfBox } from "./sharedEnd";
 import { stepsOf } from "./stepsOfExit";
-import {
-  editedBy,
-  editingOf,
-  NOTHING_YET,
-} from "./testdata/pretendCore";
+import { editedBy, editingOf, NOTHING_YET } from "./testdata/pretendCore";
 import { several, type WorkflowEdit } from "./workflowEdits";
 
 /** The steps `does` names; the key handed on is F8, as in the core's test. */
