@@ -5,6 +5,7 @@
  * are down in a state the program says (`WorkflowEditing.keys_at`); this file
  * is the one place in the window that reads it.
  */
+import type { CirclePhase } from "./circleFacts";
 import type { KeyDownAt, KeysAt, WorkflowEditing } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
@@ -162,6 +163,7 @@ export type EventCannot =
   | "isUp"
   | "holdFromUp"
   | "holdOver"
+  | "holdRecording"
   | "twoBoxes";
 
 /** One thing that can happen to a key, or why it can't. */
@@ -177,12 +179,18 @@ const inOrder = (cannot: Record<FormEvent, EventCannot | null>): EventHere[] =>
     cannot: cannot[on],
   }));
 
+/** Why a key that is up can't be held where `runs` runs. */
+const heldFromUp = (runs: string): EventCannot =>
+  runs === "idle" ? "holdFromUp" : "holdRecording";
+
 /** What can happen to a new key where `down` are down, all of it: `keys` is
  * the one chosen; empty for none, and then what can happen to any. A hold time
- * runs out only for one that is down. */
+ * runs out only for one that is down; where something is recorded already
+ * (`runs`), no recording is begun by holding one either. */
 export const eventsForNew = (
   down: readonly KeyDownAt[],
   keys: string,
+  runs: CirclePhase = "idle",
 ): EventHere[] => {
   const those = keys ? down.filter((key) => sameKey(key, keys)) : down;
   const pressed = keys && stillDown(down, keys) ? "alreadyDown" : null;
@@ -190,7 +198,7 @@ export const eventsForNew = (
   return inOrder({
     tap: pressed,
     press: pressed,
-    time: timed ? null : pressed ? "holdOver" : "holdFromUp",
+    time: timed ? null : pressed ? "holdOver" : heldFromUp(runs),
     release: those.length ? null : "isUp",
   });
 };
@@ -199,7 +207,7 @@ export const eventsForNew = (
  * what does among it. A tap is two boxes, a press and a release. */
 export const eventsForBox = (
   down: readonly KeyDownAt[],
-  of: { on: string; keys: string | null },
+  of: { on: string; keys: string | null; phase?: string },
 ): EventHere[] => {
   const keys = of.keys ?? "";
   const key = down.find((one) => sameKey(one, keys));
@@ -211,7 +219,7 @@ export const eventsForBox = (
         ? null
         : key
           ? "holdOver"
-          : "holdFromUp",
+          : heldFromUp(of.phase ?? "idle"),
     release: of.on === "release" || key ? null : "isUp",
   });
 };
