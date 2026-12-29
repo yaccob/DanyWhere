@@ -118,20 +118,18 @@ fn is_own_key(combination: &str, keys: &[AppendKey]) -> bool {
     }
 }
 
-/// The keys that follow the text of a dictation which the end shortcut
-/// `id` ends in the workflow `kept`, after a spoken instruction where
-/// `spoken`: those of the steps a person changed
-/// (`workflow::stored::end_steps_in`), only where the text goes in first
-/// and nothing but them follows it, else the end's "Append" value in the
-/// values the workflow was made from.
-fn keys_after_text(kept: &Kept, id: &str, spoken: bool) -> Vec<AppendKey> {
-    let end = EndChoice::Key(id.to_string());
-    let end = if spoken {
-        end.with_instruction_key()
+/// The keys that follow the text of a dictation which ends as `end` in the
+/// workflow `kept`, after a spoken instruction where `spoken`: those of the
+/// steps a person changed or drew (`workflow::stored::end_steps_in`), only
+/// where the text goes in first and nothing but them follows it, else the
+/// end shortcut's "Append" value in the values the workflow was made from.
+fn keys_after_text(kept: &Kept, end: &EndChoice, spoken: bool) -> Vec<AppendKey> {
+    let read = if spoken {
+        end.clone().with_instruction_key()
     } else {
-        end
+        end.clone()
     };
-    if let Some(changed) = crate::workflow::stored::end_steps_in(kept, &end, spoken) {
+    if let Some(changed) = crate::workflow::stored::end_steps_in(kept, &read, spoken) {
         let plan = end_run::plan(&changed.steps).unwrap_or_default();
         return plan
             .one_part()
@@ -139,9 +137,25 @@ fn keys_after_text(kept: &Kept, id: &str, spoken: bool) -> Vec<AppendKey> {
             .map(|part| part.keys.clone())
             .unwrap_or_default();
     }
+    let EndChoice::Key(id) = end else {
+        return Vec::new();
+    };
     end_keys::find_end(&kept.values, id)
         .map(|end| append_text::for_value(&end.append_text).keys)
         .unwrap_or_default()
+}
+
+/// The ends the key of `binding`, an end's, makes of a recording that follows
+/// `kept`, each with whether it comes after a spoken instruction: those of the
+/// boxes on that key, whichever entry of the lists the binding is named after,
+/// since each box says itself what follows its text. A workflow with an error
+/// doesn't run, and the lists' entry it is.
+fn ends_by(kept: &Kept, binding: &ShortcutBinding, id: &str) -> Vec<(EndChoice, bool)> {
+    if kept.runs {
+        crate::workflow::stored::ends_by_key(kept, &binding.current_binding)
+    } else {
+        vec![(EndChoice::Key(id.to_string()), false)]
+    }
 }
 
 /// The ends whose own key the input method catches during a recording, with
@@ -150,10 +164,11 @@ fn keys_after_text(kept: &Kept, id: &str, spoken: bool) -> Vec<AppendKey> {
 /// (`shortcut::profile_sync`), which say each end's key: a person's changed
 /// workflow may have moved it, and one another shortcut takes isn't there.
 /// Only without Accessibility, only where the input method inserts the text
-/// (`delivery::inserts_through_input_method`), and only ends whose own key
-/// is what follows the text, after a spoken instruction too where the end
-/// ends one, since the key is armed for the whole recording. `input_method_added` is asked only
-/// where an end would be caught.
+/// (`delivery::inserts_through_input_method`), and only keys that every box
+/// which ends a recording by them lets through after its text, after a spoken
+/// instruction too: the key is armed for the whole recording, so it would go
+/// out where one of them says nothing of it. `input_method_added` is asked
+/// only where an end would be caught.
 pub fn caught_ends<'a>(
     settings: &AppSettings,
     kept: &Kept,
@@ -166,18 +181,18 @@ pub fn caught_ends<'a>(
     let caught: Vec<CaughtEnd> = registered
         .into_iter()
         .filter_map(|binding| {
-            let id = end_keys::end_id_of(&binding.id).filter(|id| !id.is_empty())?;
+            let id = end_keys::end_id_of(&binding.id)?;
             let combination = &binding.current_binding;
             let key = catch_key(combination)?;
-            [false, true]
-                .into_iter()
-                .filter(|&spoken| crate::workflow::stored::ends_out_of(kept, id, spoken))
-                .all(|spoken| is_own_key(combination, &keys_after_text(kept, id, spoken)))
-                .then(|| CaughtEnd {
-                    binding_id: binding.id.clone(),
-                    combination: combination.clone(),
-                    key,
-                })
+            let ends = ends_by(kept, binding, id);
+            let lets_it_through = |(end, spoken): &(EndChoice, bool)| {
+                is_own_key(combination, &keys_after_text(kept, end, *spoken))
+            };
+            (!ends.is_empty() && ends.iter().all(lets_it_through)).then(|| CaughtEnd {
+                binding_id: binding.id.clone(),
+                combination: combination.clone(),
+                key,
+            })
         })
         .collect();
     if caught.is_empty()
