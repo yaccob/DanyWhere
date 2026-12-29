@@ -118,7 +118,7 @@ export const NotChanged: React.FC<{
         `${B}.${phaseOfCircle(editing, to) === "idle" ? "noRecordingThere" : "recordingThere"}`,
         { circle: circleName(to, drawn, t, "to") },
       );
-  const { goes } = useAlongWords({ scope, editing, drawn, os }, edit);
+  const { goes, unseen } = useAlongWords({ scope, editing, drawn, os }, edit);
   const does = adds
     ? t(`${B}.addAndLeadToNew`)
     : stays
@@ -129,6 +129,7 @@ export const NotChanged: React.FC<{
   return (
     <NotDone testId="action-not-changed" onCancel={onCancel}>
       <p role="status">{why}</p>
+      {unseen !== "" && <p className="text-ink-2">{unseen}</p>}
       {code !== null && (
         <p role="status" className="text-error" data-testid="workflow-refused">
           {refusalSentence(code, t, scope.kind === "defaults", os)}

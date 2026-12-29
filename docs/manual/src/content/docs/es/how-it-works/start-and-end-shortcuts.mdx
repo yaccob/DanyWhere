@@ -20,7 +20,7 @@ En la página **Flujo de trabajo**, en **Configuración básica** y en cada perf
 - Los **atajos de instrucción** cambian una grabación en curso del texto a una instrucción: lo que dices después le dice al posprocesamiento qué hacer con el texto, por ejemplo «tradúcelo al polaco». [La instrucción hablada](../spoken-instruction/) los explica.
 - Los **atajos de fin** terminan una grabación en curso con los pasos de su recuadro.
 
-Cada uno es un recuadro del diagrama, y lo que hace son los pasos del recuadro, como **terminar**, **reconocer**, **postprocesar**, **insertar**, **añadir un texto** y **pulsar una tecla**.
+Cada uno es un recuadro del diagrama, y lo que hace son los pasos del recuadro, como **terminar**, **reconocer la voz**, **postprocesar**, **insertar**, **añadir un texto** y **pulsar una tecla**.
 
 DanyWhere ocupa los atajos de inicio y de mantener todo el tiempo. Los de instrucción y de fin solo los ocupa mientras se graba, igual que <kbd>Esc</kbd>, y los de instrucción solo mientras **Post procesamiento** no esté en **Nunca**. Por eso <kbd>↩</kbd> puede terminar un dictado y <kbd>⇥</kbd> cambiar a la instrucción sin estorbarte: el resto del tiempo, las teclas hacen lo de siempre.
 
@@ -54,9 +54,9 @@ Una combinación mantenida cuenta como soltada en cuanto sueltas su tecla princi
 
 ## Qué hace un final
 
-Lo que sigue al final de una grabación son los pasos del recuadro que la terminó, en su orden, como **terminar, reconocer, postprocesar, con dictados anteriores, al historial, insertar, espacio**. Haz clic en un recuadro de la página **Flujo de trabajo** para verlos en el campo que se abre al lado; los pasos que tiene todo final, como **reconocer**, están allí en **Más**:
+Lo que sigue al final de una grabación son los pasos del recuadro que la terminó, en su orden, como **terminar, reconocer la voz, postprocesar, con dictados anteriores, guardar en el historial, insertar, espacio**. Haz clic en un recuadro de la página **Flujo de trabajo** para verlos en el campo que se abre al lado; los pasos que tiene todo final, como **reconocer la voz**, están allí en **Más ajustes para esta tecla…**:
 
-- **terminar**, **reconocer** y **al historial** forman parte de todo final; quedan en gris.
+- **terminar**, **reconocer la voz** y **guardar en el historial** forman parte de todo final; quedan en gris.
 - **postprocesar:** el texto va a un modelo de lenguaje antes de entrar, como después de un atajo de instrucción, sin que digas ninguna instrucción. Después de un atajo de instrucción, el paso es **postprocesar con la instrucción**. Un dictado se posprocesa con este paso solo mientras **Post procesamiento**, encima del diagrama, esté en **A petición**; con **Nunca** no se posprocesa ninguno, y con **Siempre** todos. De fábrica, solo lo tiene el final con la combinación del atajo de inicio.
 - **insertar** pone el texto donde está el cursor, o **al portapapeles** en su lugar.
 - **añadir un texto:** lo que va detrás del texto, como un espacio, una línea nueva o cualquier texto. Se añade llegue como llegue el dictado.

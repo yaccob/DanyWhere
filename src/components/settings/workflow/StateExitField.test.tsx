@@ -262,6 +262,28 @@ describe("a state on the page", () => {
     expect(added.edits[1]).toMatchObject({ name: "English" });
   });
 
+  test("the name typed for a new state stays through a look at another target", async () => {
+    await show(at("a dictation on a letter, back in the state"));
+    await clickRest();
+    await newBox();
+    await key("ControlLeft", "F9");
+    await choose(EVENT, /^press down/);
+    await choose("Leads to", "a new state");
+    await type("English", NEW_NAME);
+    await choose("Leads to", /Letters/);
+    expect(newState() === null).toBe(true);
+    await choose("Leads to", "a new state");
+    const name = within(newState()!).getByLabelText(NEW_NAME);
+    expect((name as HTMLInputElement).value).toBe("English");
+    await press(button("Add"));
+    const [added] = edits() as [{ edits: Record<string, unknown>[] }];
+    expect(added.edits[1]).toMatchObject({
+      op: "set_circle_name",
+      circle: { new: 0 },
+      name: "English",
+    });
+  });
+
   // The words of "leads to", "from" and "in", each with a value after it.
   const CASES = {
     de: {

@@ -1,7 +1,7 @@
 // DanyWhere: what the field at a box of the page "Workflow" changes (W11):
 // the steps as the picture draws them, one per line in their order, a step
 // added, removed and moved, what a step holds of its own opened by a click
-// on its line ("Deviate in", "Default"), and below "More" the steps that
+// on its line ("Deviate in", "Default"), and below "More Settings" the steps that
 // stand in no box and the pieces at the exit; each change goes for the whole
 // end (`set_steps_of_end`, `set_pieces_of_end`), by mouse and by keyboard.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -197,7 +197,7 @@ const openStep = async (name: string) => {
 const openMore = () =>
   press(
     within(field()).getByRole("button", {
-      name: /^(Name|recognize|Pieces at this key)/,
+      name: "More Settings for This Key…",
     }),
   );
 const stepsOf = (edit: WorkflowEdit) =>
@@ -216,7 +216,7 @@ describe("the steps of a box", () => {
     // Recognizing and History stand in no box: one line says that they go
     // with the end, and what they hold lies folded away.
     expect(screen.getByTestId("action-always-along").textContent).toBe(
-      "Always part of it: recognize, into History",
+      "Always part of it: recognize speech, save to History",
     );
     expect(screen.queryByTestId("box-steps-unseen") === null).toBe(true);
     // What can't go has its × grey: the key pressed last needs the text in the
@@ -233,7 +233,7 @@ describe("the steps of a box", () => {
     expect(rawTextIn(field())).toEqual([]);
   });
 
-  test("the steps that stand in no box are folded away by their names, with all they hold", async () => {
+  test("the steps that stand in no box are folded away, with all they hold", async () => {
     await show();
     await openMore();
     const unseen = screen.getByTestId("box-steps-unseen");
@@ -241,7 +241,7 @@ describe("the steps of a box", () => {
       within(unseen)
         .getAllByRole("listitem")
         .map((item) => item.getAttribute("aria-label")),
-    ).toEqual(["recognize", "into History"]);
+    ).toEqual(["recognize speech", "save to History"]);
     await press(within(unseen).getByRole("button", { name: /recognize/ }));
     expect(visibleText(unseen)).toContain("Speech becomes text.");
     await press(within(unseen).getByRole("combobox", { name: "Deviate in" }));

@@ -628,6 +628,232 @@ test("an action another one needs can't go: its × is grey and says why", async 
   expect(edits().length).toBe(0);
 });
 
+const TEXT = "start text recording";
+const waysOf = ({ exits }: Pretended) =>
+  exits
+    .map((exit) =>
+      [
+        exit.from,
+        exit.on,
+        exit.keys,
+        exit.to,
+        ...(exit.steps as { do: string }[]).map((step) => step.do),
+      ].join(" "),
+    )
+    .sort();
+const remove = (action: string) =>
+  field().getByRole("button", { name: `Remove “${action}”` });
+/** What is said where a change of the actions wasn't made, with its button. */
+const notChanged = () => within(screen.getByTestId("action-not-changed"));
+const undo = async () => {
+  await press(screen.getAllByRole("button", { name: "Undo" })[0]);
+  await settle();
+};
+
+describe.each([
+  [TEXT, "start_recording", INSERTS],
+  [
+    "start instruction recording",
+    "start_instruction",
+    "stop_recording recognize post_process_with_instruction history insert",
+  ],
+])("× at “%s”", (action, starts, ends) => {
+  /** In "Off" the space bar starts a recording as it goes down; tapped again
+   * it ends it, back to "Off". */
+  const plan = () =>
+    made(
+      [
+        [0, "press", "alt+space", 1],
+        [1, "release", "alt+space", 2],
+        [2, "press", "alt+space", 3],
+        [3, "release", "alt+space", 0],
+        [2, "press", "space", 4, starts],
+        [4, "release", "space", 5],
+        [5, "press", "space", 6, ends],
+        [6, "release", "space", 2],
+      ],
+      [[2, "Off"]],
+    );
+
+  test("where nothing follows the recording, it alone goes at once: let go of, pressed and held", async () => {
+    const HELD = made([
+      [0, "press", "f9", 1],
+      [1, "release", "f9", 0],
+      [1, "time", "f9", 2],
+    ]);
+    for (const [workflow, event, box] of [
+      [HIS, "release Space", "4 release space 5"],
+      [HELD, "hold F9", "1 time f9 2"],
+    ] as const) {
+      await show(workflow);
+      await openBox(event);
+      await act1(action);
+      expect(waysOf(stored)).toContain(`${box} ${starts}`);
+      await click(remove(action));
+      await settle();
+      expect(screen.queryByTestId("action-not-changed") === null).toBe(true);
+      expect(edits().length).toBe(2);
+      expect(waysOf(stored)).toEqual(waysOf(workflow));
+      expect(stored.names).toEqual(workflow.names);
+    }
+  });
+
+  test("where the recording has its boxes, nothing changes before the button that names them; Undo takes one step", async () => {
+    await show(plan());
+    const was = waysOf(stored);
+    await openBox("press Space");
+    await click(remove(action));
+    await settle();
+    expect([edits().length, waysOf(stored)]).toEqual([0, was]);
+    expect(
+      notChanged().getByText(
+        "Not changed: The box leads to state 4, and a recording runs there. Choose another target first.",
+      ),
+    ).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+    // Escape leaves it, and gives the keyboard back.
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" });
+    });
+    await settle();
+    expect(screen.queryByTestId("action-not-changed") === null).toBe(true);
+    expect(document.activeElement === remove(action)).toBe(true);
+    expect(waysOf(stored)).toEqual(was);
+
+    await click(remove(action));
+    await settle();
+    await press(
+      notChanged().getByRole("button", {
+        name: /^Remove and Lead to a New State; This Goes with It: state 4 .*state 5 .*state 6/,
+      }),
+    );
+    await settle();
+    expect(edits().length).toBe(1);
+    expect(waysOf(stored)).toEqual([
+      "0 press alt+space 1",
+      "1 release alt+space 2",
+      "2 press alt+space 3",
+      "2 press space 7",
+      "3 release alt+space 0",
+    ]);
+    expect(actionsPart().textContent).toContain(
+      "This key does nothing here yet; it only leads on.",
+    );
+    await undo();
+    expect(waysOf(stored)).toEqual(was);
+  });
+});
+
+test("× at an instruction begun in a recording: the button names the text's end that goes with it, and changes this box alone", async () => {
+  await show(
+    made([
+      [0, "press", "f9", 1, "start_recording"],
+      [1, "press", "tab", 3, "stop_recording recognize start_instruction"],
+      [1, "release", "f9", 2],
+      [2, "press", "f9", 5, INSERTS],
+      [3, "release", "tab", 4],
+      [4, "release", "f9", 6],
+      [
+        6,
+        "press",
+        "f9",
+        5,
+        "stop_recording recognize post_process_with_instruction history insert",
+      ],
+      [5, "release", "f9", 0],
+    ]),
+  );
+  const was = waysOf(stored);
+  await openBox("press ⇥");
+  const away = remove("start instruction recording");
+  expect(away.getAttribute("aria-disabled")).toBe("false");
+  await click(away);
+  await settle();
+  expect([edits().length, waysOf(stored)]).toEqual([0, was]);
+  await press(
+    notChanged().getByRole("button", {
+      name: /^Remove with “finish text recording” and Lead to a New State; This Goes with It: state 3 .*state 4 .*state 6/,
+    }),
+  );
+  await settle();
+  expect(edits().length).toBe(1);
+  expect(waysOf(stored)).toEqual([
+    "0 press f9 1 start_recording",
+    "1 press tab 7",
+    "1 release f9 2",
+    `2 press f9 5 ${INSERTS}`,
+    "5 release f9 0",
+  ]);
+  await undo();
+  expect(waysOf(stored)).toEqual(was);
+});
+
+// ---- what leaves the diagram ---------------------------------------------------------
+
+describe("states only a command from outside leads to afterwards are said before", () => {
+  /** F9 tapped, and a command, lead to state 2, where F9 goes on. */
+  const withCommand = (starts: string, ends: string) =>
+    made([
+      [0, "press", "f9", 1, starts],
+      [1, "release", "f9", 2],
+      [0, "command", "toggle", 2, starts],
+      [2, "press", "f9", 3, ends],
+      [3, "release", "f9", 0],
+    ]);
+  const RECORDED = withCommand("start_recording", INSERTS);
+  const LEAVES =
+    "No longer in the diagram: state 2 (tap F9) and state 3 (release F9); only a command from outside still leads there.";
+  /** Said in `part`, once, before anything is changed. */
+  const saidIn = (part: string, workflow: Pretended) => {
+    expect(edits().length).toBe(0);
+    expect(stored === workflow).toBe(true);
+    expect(within(screen.getByTestId(part)).getAllByText(LEAVES).length).toBe(
+      1,
+    );
+    expect(rawTextIn()).toEqual([]);
+  };
+
+  test("at × of an action", async () => {
+    await show(RECORDED);
+    await openBox("press F9");
+    await click(remove(TEXT));
+    await settle();
+    saidIn("action-not-changed", RECORDED);
+  });
+
+  test("at “Add an action”", async () => {
+    const quiet = withCommand("", "");
+    await show(quiet);
+    await openBox("press F9");
+    await act1(TEXT);
+    saidIn("action-not-changed", quiet);
+  });
+
+  test("at another target", async () => {
+    await show(RECORDED);
+    await openBox("press F9");
+    await click(field().getByRole("combobox", { name: "Leads to" }));
+    await click(screen.getByRole("option", { name: "a new state" }));
+    await settle();
+    saidIn("box-asked-first", RECORDED);
+  });
+
+  test("at the button that deletes the box", async () => {
+    await show(RECORDED);
+    await openBox("press F9");
+    saidIn("workflow-field", RECORDED);
+  });
+
+  test("and not where the diagram keeps them", async () => {
+    await show(HIS);
+    await openBox("release ⌥ Space");
+    await act1(TEXT);
+    expect(notChanged().queryByText(/No longer in the diagram/) === null).toBe(
+      true,
+    );
+  });
+});
+
 test("a key nothing waits for goes up all the same: what it leads to when pressed again goes along", () => {
   // The first workflow's start key alone, on every system: pressed it begins,
   // pressed again it ends, and only then a box waits for it to go up.
