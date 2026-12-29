@@ -524,7 +524,7 @@ describe("the field at the box", () => {
         expect(all()).toEqual(before);
         expect(meet(fieldLies(), onScreen(box.firstElementChild!))).toBe(false);
       }
-      await press(inField().getByRole("button", { name: "More" }));
+      await press(inField().getByRole("button", { name: /^(Name|recognize|Pieces at this key)/ }));
       expect(all()).toEqual(before);
       await press(inField().getByRole("button", { name: "Close" }));
       expect(all()).toEqual(before);
@@ -978,9 +978,9 @@ describe("what stands in the field", () => {
       .map((line) => line.replace(/[↑↓×]/g, "").trim())
       .filter(Boolean);
     expect(lines).toEqual([
-      "finish text recording",
+      "finish text recording  Always part of it: recognize, into History",
       "post-process with earlier dictations",
-      "insert",
+      "insert   “space” needs it. Remove that first.",
       "space",
     ]);
   });
@@ -1069,12 +1069,12 @@ describe("what stands in the field", () => {
     );
   });
 
-  test("“More” has what one needs less often: the unseen steps, the pieces", async () => {
+  test("what one needs less often is folded away by its name: the unseen steps, the pieces", async () => {
     await show();
     await click(tapped());
     // What happens to the key stands with it.
     expect(inField().getByRole("combobox", { name: "Event" })).toBeTruthy();
-    await press(inField().getByRole("button", { name: "More" }));
+    await press(inField().getByRole("button", { name: /^(Name|recognize|Pieces at this key)/ }));
     expect(
       within(screen.getByTestId("box-steps-unseen")).getAllByRole("listitem")
         .length,
