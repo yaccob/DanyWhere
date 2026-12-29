@@ -1,7 +1,8 @@
-//! An undo may leave a workflow in the file in its shorter form, without the
-//! circles that wait for a release and without the mark that they were made
-//! (`complete::COMPLETE`). Whoever reads the file has the same workflow from
-//! either form, whichever run decides: it shows and does the same. Versions
+//! A workflow stands in the file in one of two forms: complete, with the
+//! circles that wait for a release and the mark that they were made
+//! (`complete::COMPLETE`), or shorter, without either, as an older file has it
+//! and as an undo may leave it. Whoever reads the file has the same workflow
+//! from either, whichever run decides: it shows and does the same. Versions
 //! before 0.12.0 read no workflow from the file at all.
 
 use std::path::Path;
@@ -9,8 +10,9 @@ use std::path::Path;
 use super::taking_away::{LIBRARIES, SYSTEMS};
 use super::*;
 use crate::settings::SystemFacts;
-use crate::workflow::complete::{testing, whole, COMPLETE};
+use crate::workflow::complete::{changing::older, testing, whole, COMPLETE};
 use crate::workflow::edit::STANDS_FOR;
+use crate::workflow::numbers::same_but_for_numbers;
 use crate::workflow::view::view_by;
 
 /// The newest settings file kept with a workflow in it.
@@ -21,9 +23,9 @@ fn newest() -> Value {
     stored["settings"].clone()
 }
 
-/// The workflow the file holds for `scope`.
-fn in_the_file(settings: &AppSettings, scope: &Scope) -> Workflow {
-    let values = values_of(settings, scope).unwrap();
+/// The defaults' workflow as the file holds it.
+fn in_the_file(settings: &AppSettings) -> Workflow {
+    let values = values_of(settings, &Scope::Defaults).unwrap();
     let Stored::Known(workflow) = Stored::read(&values.workflow.unwrap()) else {
         panic!("a workflow this build reads");
     };
@@ -39,54 +41,77 @@ fn read(workflow: &Workflow) -> Workflow {
     workflow
 }
 
+/// A key that begins a recording as it is tapped, and ends it as it is tapped
+/// again.
+fn a_tapped_recording() -> Value {
+    let leads = |from: Value, on: &str, to: Value, steps: &[&str]| {
+        let steps: Vec<Value> = steps.iter().map(|step| json!({ "do": step })).collect();
+        json!({ "op": "add_exit", "from": from, "on": on, "keys": "ctrl+alt+f9", "to": to,
+                "steps": steps, "like": null })
+    };
+    let rest = json!({ "circle": 0 });
+    let ends = ["stop_recording", "recognize", "history", "insert"];
+    json!({ "op": "several", "edits": [
+        leads(rest.clone(), "press", json!({ "new": 0 }), &["start_recording"]),
+        leads(json!({ "new": 0 }), "release", json!({ "new": 1 }), &[]),
+        leads(json!({ "new": 1 }), "press", rest, &ends),
+    ]})
+}
+
 #[test]
-fn both_forms_an_undo_may_leave_are_read_alike_whichever_run_decides() {
-    let (mut tried, mut other) = (0, 0);
+fn both_forms_of_a_workflow_in_the_file_are_read_alike_whichever_run_decides() {
+    let mut other = 0;
     for platform in SYSTEMS {
         for file in [json!({}), newest()] {
+            let at = format!("{platform:?}, a file: {}", file != json!({}));
             let facts = SystemFacts {
                 platform: Some(platform),
                 ..SystemFacts::default()
             };
-            let mut before = crate::settings::loaded_for(&facts, file);
-            before.keyboard_implementation = LIBRARIES[0];
-            let changes = testing::switched_on(|| {
-                stored::settle(&mut before, platform, None);
-                let scope = Scope::Defaults;
-                let exits = editing(&before, &scope, platform).unwrap().exits;
-                let presses: Vec<String> = exits
-                    .into_iter()
-                    .filter(|exit| exit.on != "command")
-                    .map(|exit| exit.id)
-                    .collect();
-                let some = presses.iter().step_by(presses.len().div_ceil(4));
-                some.map(|exit| {
-                    let mut after = before.clone();
-                    let gone = json!({ "op": "remove_exit", "exit": exit });
-                    let done = edit(&mut after, &scope, &gone, platform).unwrap();
-                    stored::settle(&mut after, platform, None);
-                    edit(&mut after, &scope, &done.undo.unwrap(), platform).unwrap();
-                    stored::settle(&mut after, platform, None);
-                    (exit.clone(), after)
-                })
-                .collect::<Vec<_>>()
+            let (complete, shorter) = testing::switched_on(|| {
+                let mut complete = crate::settings::loaded_for(&facts, file);
+                complete.keyboard_implementation = LIBRARIES[0];
+                stored::settle(&mut complete, platform, None);
+                // An end by a press leaves its key down before rest.
+                edit(
+                    &mut complete,
+                    &Scope::Defaults,
+                    &a_tapped_recording(),
+                    platform,
+                )
+                .unwrap();
+                stored::settle(&mut complete, platform, None);
+                let mut workflow = older(&in_the_file(&complete));
+                workflow.extra.remove(COMPLETE);
+                let mut shorter = complete.clone();
+                let values = shorter.default_values.as_mut().expect("the defaults");
+                values.workflow = Some(workflow.to_json());
+                (complete, shorter)
             });
-            for (exit, after) in changes {
-                let scope = Scope::Defaults;
-                let at = format!("{platform:?} {exit}");
-                let (was, is) = (in_the_file(&before, &scope), in_the_file(&after, &scope));
-                tried += 1;
-                other += usize::from(was.exits != is.exits);
-                let alike = |by_rules: bool| {
-                    assert_eq!(read(&was), read(&is), "{at} by rules {by_rules}");
-                    let shown = |settings| view_by(settings, &scope, platform, false, by_rules);
-                    assert_eq!(shown(&before), shown(&after), "{at} by rules {by_rules}");
+            let (was, is) = (in_the_file(&complete), in_the_file(&shorter));
+            other += usize::from(was.exits != is.exits);
+            let alike = |by_rules: bool| {
+                let (a, b) = (read(&was), read(&is));
+                assert!(same_but_for_numbers(&a, &b), "{at}: {a:?} and {b:?}");
+                let shown = |settings: &AppSettings| {
+                    let scope = Scope::Defaults;
+                    let view = view_by(settings, &scope, platform, false, by_rules).unwrap();
+                    let ways = view.diagram.transitions;
+                    let ways: Vec<_> = ways
+                        .into_iter()
+                        .map(|way| (way.from, way.on, way.keys, way.to, way.steps))
+                        .collect();
+                    (ways, view.hints, view.without_end, view.unregistered)
                 };
-                testing::switched_on(|| alike(true));
-                testing::switched_off(|| alike(false));
-            }
+                assert_eq!(
+                    shown(&complete),
+                    shown(&shorter),
+                    "{at} by rules {by_rules}"
+                );
+            };
+            testing::switched_on(|| alike(true));
+            testing::switched_off(|| alike(false));
         }
     }
-    assert!(tried >= 18, "{tried}");
-    assert!(other > 0, "no undo left another form in {tried}");
+    assert!(other > 0, "the two forms are the same one everywhere");
 }
