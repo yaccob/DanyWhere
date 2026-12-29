@@ -1,27 +1,32 @@
-//! A change of a complete workflow: made to the older form of it, which is
-//! then completed anew ([`super::complete`]). So the circles that wait for a
-//! release always fit the exits that lead to them, whatever the change did to
-//! a key, an event, a target or an exit, and a change does the same whether
-//! the workflow was completed before it or after.
+//! A change of a complete workflow ([`super::complete`]). A circle that waits
+//! for a release belongs to the exits that lead into it, and to nobody else.
 //!
-//! A circle that waits belongs to nobody but the exits into it, until a
-//! person draws at it: gives a release there steps, takes it away, adds an
-//! exit, names the circle. From then on it is a circle like any other
-//! ([`drawn_at`]), and with it those that lead to it. Leading another exit
-//! there is no such change: it leads to rest, by the releases of the keys that
-//! are down on its own way ([`to_rest`]).
+//! A person's change is made to the workflow as it stands ([`InPlace`]): the
+//! changed box alone gets a circle that waits for the keys it leaves down, and
+//! one nobody leads into any more goes with it. So do the boxes that only the
+//! changed one leads to, where it leaves other keys down than before. Every
+//! other box stays word for word. Where one of them would then wait for a key that is up on its way
+//! there, the change is turned down (`edit::taken_away`).
 //!
-//! To the person nothing moves: a circle that waits keeps its number and the
-//! ids of its exits, by the keys it waits for, and where those changed by the
-//! exits that lead to it.
+//! What the lists of keys bring into a workflow is made to the older form of
+//! it, without those circles, and completed anew ([`Older`]). There a circle
+//! that waits keeps its number and the ids of its exits, by the keys it waits
+//! for, and where those changed by the exits that lead to it.
+//!
+//! A circle that waits is one until a person draws at it: gives a release there
+//! steps, takes it away, adds an exit, names the circle. From then on it is a
+//! circle like any other ([`drawn_at`]), and with it those that lead to it.
+//! Leading another exit there is no such change: it leads to rest, by the
+//! releases of the keys that are down on its own way ([`to_rest`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde_json::Value;
 
-use super::{anew, made, switched_on, with_its_own, COMPLETE};
+use super::{anew, as_it_runs, made, switched_on, with_its_own, Its, COMPLETE};
 use crate::workflow::down::{named, names, Down};
-use crate::workflow::edit::{keep_origins_of_its_exits, Edit, Edited, Target, Told};
+use crate::workflow::edit::taken_away::moves_alike;
+use crate::workflow::edit::{keep_origins_of_its_exits, reached, Edit, Target};
 use crate::workflow::keys::{normalized, same_key};
 use crate::workflow::model::{Exit, On, Workflow, REST};
 use crate::workflow::numbers::drawn::beside_circles;
@@ -37,11 +42,10 @@ struct Waits {
     out: Vec<(String, String)>,
 }
 
-/// A workflow without the circles that wait, as an older file has it.
+/// A workflow without the circles that wait, as an older file has it: what the
+/// lists of keys change in it, which draw at none of them, is made to that.
 pub(in crate::workflow) struct Older {
     pub workflow: Workflow,
-    /// The change as it is made to [`Self::workflow`].
-    pub edit: Edit,
     was: Workflow,
     waits: Vec<Waits>,
     /// The circles that wait for one of several keys ([`for_one_of_several`]).
@@ -49,17 +53,13 @@ pub(in crate::workflow) struct Older {
 }
 
 impl Older {
-    /// The form `edit` is made to; `None` where it is made to `workflow` as it
-    /// is: while nothing is completed, and by an undo, which brings a whole
-    /// workflow back.
-    pub fn of(workflow: &Workflow, edit: &Edit) -> Option<Self> {
-        if !switched_on() || puts_back(edit) {
+    /// `None` while nothing is completed.
+    pub fn of(workflow: &Workflow) -> Option<Self> {
+        if !switched_on() {
             return None;
         }
         let several = for_one_of_several(workflow);
-        let mut drawn = several.clone();
-        drawn_at(workflow, edit, &mut drawn);
-        let circles = those_that_wait(workflow, drawn);
+        let circles = those_that_wait(workflow, several.clone());
         let down = Down::of(workflow);
         let waits = circles.iter().map(|&circle| {
             let held = down.in_circle.get(&circle);
@@ -81,35 +81,34 @@ impl Older {
         let waits = waits.collect();
         Some(Self {
             workflow: without(workflow, &circles),
-            edit: to_rest(edit, &circles),
             was: workflow.clone(),
             waits,
             several,
         })
     }
 
-    /// [`Self::of`] for a change the lists of keys make of `workflow`, which
-    /// draws at none of the circles that wait.
-    pub fn beside_lists(workflow: &Workflow) -> Option<Self> {
-        Self::of(workflow, &Edit::Several { edits: Vec::new() })
-    }
-
-    /// The numbers of the circles that wait, which no new circle may take.
-    pub fn numbers(&self) -> Vec<u32> {
-        self.waits.iter().map(|waits| waits.circle).collect()
-    }
-
-    /// `edited`, made to [`Self::workflow`], complete. What is told stays: a
-    /// circle that waits comes and goes with the box before it, as part of it.
-    pub fn completed(&self, edited: Edited) -> Edited {
-        if edited.told == Told::Unchanged {
-            return Edited {
-                workflow: self.was.clone(),
-                told: Told::Unchanged,
-            };
+    /// `changed`, made of [`Self::workflow`], complete. Where nothing moves
+    /// otherwise, only what a box does, every circle that waits stays as it is.
+    pub fn completed(&self, changed: &Workflow) -> Workflow {
+        if moves_alike(&self.workflow, changed) {
+            let mut workflow = changed.clone();
+            workflow.extra = [&self.was.extra, &changed.extra]
+                .into_iter()
+                .flat_map(|extra| extra.clone())
+                .collect();
+            for exit in &self.was.exits {
+                match workflow.exits.iter_mut().find(|one| one.id == exit.id) {
+                    Some(one) => (one.from, one.to) = (exit.from, exit.to),
+                    None => workflow.exits.push(exit.clone()),
+                }
+            }
+            let place = |id: &String| self.was.exits.iter().position(|exit| exit.id == *id);
+            workflow.exits.sort_by_key(|exit| place(&exit.id));
+            keep_origins_of_its_exits(&mut workflow);
+            return workflow;
         }
-        let mut workflow = anew(&edited.workflow);
-        self.keep_numbers(&edited.workflow, &mut workflow);
+        let mut workflow = anew(changed);
+        self.keep_numbers(changed, &mut workflow);
         self.keep_ids(&mut workflow);
         let still = workflow.circle_numbers();
         let mut marked = made(&workflow);
@@ -118,7 +117,7 @@ impl Older {
         marked.dedup();
         workflow.extra.insert(COMPLETE.to_string(), marked.into());
         keep_origins_of_its_exits(&mut workflow);
-        Edited { workflow, ..edited }
+        workflow
     }
 
     /// Gives the circles made in `now`, of `older`, the numbers they had.
@@ -225,9 +224,12 @@ impl Older {
 /// A person's change of a complete workflow, made to it as it stands
 /// (`edit::apply`): a circle that waits belongs to the boxes that lead into it.
 /// The changed box gets one of its own, or shares one that waits for the same
-/// keys, and one nobody leads into any more goes with it. No other box is led
+/// keys, and one nobody leads into any more goes with it; and so do the boxes it
+/// alone leads to, where other keys are down there now. No other box is led
 /// elsewhere, and none of theirs comes or goes.
 pub(in crate::workflow) struct InPlace {
+    /// The workflow the change is made to: complete.
+    pub workflow: Workflow,
     /// The change, with rest for each circle that waits it leads something to.
     pub edit: Edit,
     /// The circles that wait and the change doesn't draw at.
@@ -245,16 +247,22 @@ impl InPlace {
         if !switched_on() || puts_back(edit) {
             return None;
         }
+        let workflow = as_it_runs(workflow);
         let mut drawn = BTreeSet::new();
-        drawn_at(workflow, edit, &mut drawn);
-        let waits = those_that_wait(workflow, drawn);
-        let several = for_one_of_several(workflow);
-        let others: Vec<u32> = waits.iter().copied().filter(|one| !several.contains(one)).collect();
+        drawn_at(&workflow, edit, &mut drawn);
+        let waits = those_that_wait(&workflow, drawn);
+        let several = for_one_of_several(&workflow);
+        let others: Vec<u32> = waits
+            .iter()
+            .copied()
+            .filter(|one| !several.contains(one))
+            .collect();
         let mut named = BTreeSet::new();
         names_exits(edit, &mut named);
         Some(Self {
             edit: to_rest(edit, &others),
-            older: without(workflow, &waits),
+            older: without(&workflow, &waits),
+            workflow,
             waits,
             named,
         })
@@ -267,39 +275,62 @@ impl InPlace {
         let (before, now) = (Down::of(was), Down::of(changed));
         let left_down = |down: &Down, exit: &Exit| -> Vec<String> {
             let held = down.after(exit).unwrap_or_default();
-            names(&held).into_iter().map(|key| key.normalized.clone()).collect()
+            names(&held)
+                .into_iter()
+                .map(|key| key.normalized.clone())
+                .collect()
         };
-        let mut its = BTreeSet::new();
+        let old = |exit: &Exit| was.exits.iter().find(|old| old.id == exit.id);
+        let exits = changed.exits.iter();
+        let own = exits.filter(|exit| old(exit).is_none() || self.named.contains(&exit.id));
+        let own: BTreeSet<String> = own.map(|exit| exit.id.clone()).collect();
+        let all = reached(changed, &BTreeSet::new());
+        let behind = &all - &reached(changed, &own);
+        let mut its = own.clone();
         for exit in &mut changed.exits {
-            let old = was.exits.iter().find(|old| old.id == exit.id);
-            if old.is_some() && !self.named.contains(&exit.id) {
+            let of_its = behind.contains(&exit.from) && !self.waits.contains(&exit.from);
+            if !of_its && !own.contains(&exit.id) {
                 continue;
             }
-            its.insert(exit.id.clone());
-            let another = old.is_none_or(|old| left_down(&before, old) != left_down(&now, exit));
-            if another && self.waits.contains(&exit.to) {
-                exit.to = REST;
+            let another =
+                old(exit).is_none_or(|old| left_down(&before, old) != left_down(&now, exit));
+            if another {
+                its.insert(exit.id.clone());
+                if self.waits.contains(&exit.to) {
+                    exit.to = REST;
+                }
             }
         }
         let still = changed.circle_numbers();
         let marked = self.waits.iter().filter(|circle| still.contains(circle));
         let marked: Vec<Value> = marked.map(|circle| Value::from(*circle)).collect();
         changed.extra.insert(COMPLETE.to_string(), marked.into());
-        let Some(complete) = with_its_own(changed, &its, taken) else {
+        let its = Its {
+            exits: its,
+            taken,
+            before,
+        };
+        let Some(complete) = with_its_own(changed, &its) else {
             return made(was).is_empty();
         };
         *changed = complete;
         true
     }
 
-    /// Leaves out of the mark of `changed` the circles that went.
-    pub fn mark(&self, changed: &mut Workflow) {
+    /// Leaves out of the mark of `changed`, made of `was`, the circles that went.
+    /// One drawn at with a change that changes nothing still waits.
+    pub fn mark(&self, was: &Workflow, changed: &mut Workflow) {
         let still = changed.circle_numbers();
-        let mut marked = made(changed);
-        marked.retain(|circle| still.contains(circle));
-        marked.sort_unstable();
-        marked.dedup();
-        changed.extra.insert(COMPLETE.to_string(), marked.into());
+        let marked: BTreeSet<u32> = made(changed).into_iter().collect();
+        let marked = marked.into_iter().filter(|circle| still.contains(circle));
+        let marked: Vec<Value> = marked.map(Value::from).collect();
+        let had = was.extra.get(COMPLETE).cloned();
+        changed
+            .extra
+            .insert(COMPLETE.to_string(), had.unwrap_or_default());
+        if changed != was {
+            changed.extra.insert(COMPLETE.to_string(), marked.into());
+        }
     }
 
     /// `exits` that went without those out of a circle that waits: they are part
@@ -322,6 +353,7 @@ fn names_exits(edit: &Edit, named: &mut BTreeSet<String>) {
         | Edit::SetStepsOfEnd { exit, .. } => {
             named.insert(exit.clone());
         }
+        Edit::ChangeKey { exits, .. } => named.extend(exits.iter().cloned()),
         Edit::Several { edits } => edits.iter().for_each(|edit| names_exits(edit, named)),
         _ => {}
     }

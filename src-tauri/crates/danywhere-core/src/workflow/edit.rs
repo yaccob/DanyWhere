@@ -294,9 +294,9 @@ pub struct EditContext<'a> {
 /// stands for ([`STANDS_FOR`], [`with_origins`]), so that it stays the
 /// same entry whatever the lists' numbering of their exits is later.
 ///
-/// A complete workflow is changed in its older form and completed anew
-/// ([`Older`]): the one place that keeps the circles which wait for a
-/// release to the exits that lead there.
+/// A complete workflow is changed as it stands ([`InPlace`]), an older one once
+/// it is complete: only the changed box gets or loses a circle that waits for a
+/// release.
 pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<Edited, Refused> {
     let workflow = &with_origins(workflow, context.lists);
     if let Edit::RenameInstead { undo, from, to } = edit {
@@ -318,7 +318,13 @@ pub fn apply(workflow: &Workflow, edit: &Edit, context: &EditContext) -> Result<
         _ => InPlace::of(workflow, edit),
     };
     let edit = in_place.as_ref().map_or(edit, |in_place| &in_place.edit);
-    let mut edited = applied(workflow, edit, context, &shown, in_place.as_ref())?;
+    let complete = in_place
+        .as_ref()
+        .map_or(workflow, |in_place| &in_place.workflow);
+    let mut edited = applied(complete, edit, context, &shown, in_place.as_ref())?;
+    if edited.told == Told::Unchanged {
+        edited.workflow = workflow.clone();
+    }
     // An undo brings back the numbers of its workflow with it.
     if edited.told != Told::Unchanged && !puts_back(edit) {
         drawn::keep_seen(workflow, &mut edited.workflow);
@@ -373,9 +379,7 @@ fn applied(
         of_end::untie(workflow, &mut changed, context.lists);
     }
     times_in_range(&[workflow, &context.lists.workflow], &changed)?;
-    if in_place.is_some_and(|in_place| !in_place.give(workflow, &mut changed, taken)) {
-        return Err(Refused::new(super::impossible::REST_WITH_KEY));
-    }
+    let gets_its_circle = in_place.is_none_or(|one| one.give(workflow, &mut changed, taken));
     // Also a circle without an exit, which only the removed box led to; an undo
     // takes away what the change brought.
     let mut before_prune: BTreeSet<u32> = changed.circle_numbers().into_iter().collect();
@@ -392,7 +396,7 @@ fn applied(
     };
     pruned_exits.extend(over);
     if let Some(in_place) = in_place {
-        in_place.mark(&mut changed);
+        in_place.mark(workflow, &mut changed);
         pruned_exits = in_place.told(workflow, pruned_exits);
     }
     changed = with_origins(&changed, context.lists);
@@ -409,6 +413,9 @@ fn applied(
         return Err(Refused::new(impossible));
     }
     taken_away::refused_by_the_checks(workflow, &changed, &context.checks)?;
+    if !gets_its_circle {
+        return Err(Refused::new(super::impossible::REST_WITH_KEY));
+    }
     if !taken_away::only_removes(edit) {
         taken_away::refused_for_a_circle_that_waits(workflow, &changed, waits, &context.checks)?;
     }
@@ -1185,22 +1192,28 @@ pub(super) fn fresh_id(workflow: &Workflow) -> String {
         .unwrap_or_default()
 }
 
-/// Takes every exit out of a circle no way from rest reaches, and the
-/// name of every circle that is gone; returns the exits' ids.
-pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
+/// The circles the exits of `workflow` lead to from rest, but for those `without`.
+pub(super) fn reached(workflow: &Workflow, without: &BTreeSet<String>) -> BTreeSet<u32> {
     let mut reached: BTreeSet<u32> = BTreeSet::from([REST]);
     loop {
         let more: Vec<u32> = workflow
             .exits
             .iter()
             .filter(|exit| reached.contains(&exit.from) && !reached.contains(&exit.to))
+            .filter(|exit| !without.contains(&exit.id))
             .map(|exit| exit.to)
             .collect();
         if more.is_empty() {
-            break;
+            return reached;
         }
         reached.extend(more);
     }
+}
+
+/// Takes every exit out of a circle no way from rest reaches, and the
+/// name of every circle that is gone; returns the exits' ids.
+pub(super) fn prune(workflow: &mut Workflow) -> Vec<String> {
+    let reached = reached(workflow, &BTreeSet::new());
     let mut gone = Vec::new();
     workflow.exits.retain(|exit| {
         let stays = reached.contains(&exit.from);

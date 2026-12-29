@@ -13,8 +13,8 @@
 //! one that is down on every way there) goes with it ([`never_again`]), as what
 //! only a removed box reached always has, and is told with it: left in the file
 //! it would stand in no picture, and come back unasked with a later change. For
-//! the same reason one that could never happen before goes where it now would.
-//! What can still happen stays, also where only a command leads there.
+//! the same reason one that could never happen before goes where it would once a
+//! box is taken away. Any other change leaves it as it is, and it shows. What can still happen stays, also where only a command leads there.
 
 use std::collections::HashSet;
 
@@ -24,6 +24,9 @@ use crate::workflow::model::Workflow;
 
 /// Refused: another box's end would wait for a key that isn't down there.
 const WAITS_FOR_A_KEY_UP: &str = "breaks:release-without-press";
+
+/// The code of [`Problem::KeyTwice`].
+const KEY_TWICE: &str = "key-twice";
 
 /// Whether `edit` only takes boxes away.
 pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
@@ -53,12 +56,16 @@ pub(super) fn refused_by_the_checks(
     if codes.is_empty() {
         return Ok(());
     }
+    // Of two boxes on one key the run takes one: what else is found follows.
+    if codes.contains(&KEY_TWICE) {
+        codes = vec![KEY_TWICE];
+    }
     Err(Refused::new(format!("breaks:{}", codes.join(","))))
 }
 
 /// Takes out of `changed`, which `edit` made of `workflow`, every exit that
-/// happened before and can't happen any more, or only now could, and what only
-/// it reached; their ids. What can happen the evaluator says, and nobody else
+/// happened before and can't happen any more, or where it only takes boxes away
+/// only now could, and what only it reached; their ids. What can happen the evaluator says, and nobody else
 /// ([`happening`]). The exits the change itself added or changed are never
 /// dropped: refusing one is for the checks. An undo takes nothing along, nor
 /// does a change that gives a circle a key it has already: the run takes one of
@@ -87,11 +94,15 @@ pub(super) fn never_again(
         .map(|exit| exit.id.clone())
         .collect();
     let before = happening(workflow);
+    let removes = only_removes(edit);
     loop {
         let now = happening(changed);
         let came_to_nothing = by_the_checks(changed, &had, context);
         let turned = |id: &String| match (&before, &now) {
-            (Some(before), Some(now)) => before.contains(id) != now.contains(id),
+            (Some(before), Some(now)) => match before.contains(id) {
+                true => !now.contains(id),
+                false => removes && now.contains(id),
+            },
             _ => false,
         };
         let count = changed.exits.len();
@@ -145,7 +156,10 @@ pub(super) fn refused_for_a_circle_that_waits(
         _ => false,
     };
     let found = check(changed, context).into_iter();
-    match found.filter(|one| !had.contains(one)).any(|one| stays(&one)) {
+    match found
+        .filter(|one| !had.contains(one))
+        .any(|one| stays(&one))
+    {
         true => Err(Refused::new(WAITS_FOR_A_KEY_UP)),
         false => Ok(()),
     }
@@ -153,7 +167,7 @@ pub(super) fn refused_for_a_circle_that_waits(
 
 /// Whether the two have the same exits by what moves them and where they
 /// lead, whatever they do and are called.
-fn moves_alike(a: &Workflow, b: &Workflow) -> bool {
+pub(in crate::workflow) fn moves_alike(a: &Workflow, b: &Workflow) -> bool {
     let of = |workflow: &Workflow| -> Vec<_> {
         let exits = workflow.exits.iter();
         exits
