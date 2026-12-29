@@ -156,7 +156,7 @@ fn other_changes(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
         .filter(|circle| {
             let at = workflow.exits.iter().position(|one| one.id == exit.id);
             let nr = *circle as usize + at.unwrap_or_default();
-            layer_file().is_none() || *circle == REST || nr % 13 == 0
+            layer_file().is_none() || *circle == REST || nr.is_multiple_of(13)
         })
         .map(Target::Circle)
         .chain([Target::New(1)])
@@ -203,7 +203,11 @@ fn boxes_more(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
     }
     let first = workflow.exits_from(exit.from).next();
     if first.is_some_and(|first| first.id == exit.id) {
-        let to = [Target::Circle(REST), Target::Circle(exit.from), Target::New(1)];
+        let to = [
+            Target::Circle(REST),
+            Target::Circle(exit.from),
+            Target::New(1),
+        ];
         all.extend(to.map(|to| more("idle", On::Press, to, Vec::new(), None)));
     }
     all
