@@ -142,7 +142,11 @@ fn each(mut check: impl FnMut(Page, KeyPlatform, String)) {
                     }
                     stored::settle(&mut page.settings, platform, None);
                 }
-                check(page, platform, format!("{platform:?} {library:?} {template:?}"));
+                check(
+                    page,
+                    platform,
+                    format!("{platform:?} {library:?} {template:?}"),
+                );
             }
         }
     }
@@ -159,7 +163,11 @@ fn every_box_is_one_entry_and_every_state_a_circle_of_the_file() {
             for change in 0..8 {
                 let count = counted(&page, platform);
                 let at = format!("{at} after {change}: {count:?}");
-                assert_eq!((count.without_entry, count.twice_in_a_state), (0, 0), "{at}");
+                assert_eq!(
+                    (count.without_entry, count.twice_in_a_state),
+                    (0, 0),
+                    "{at}"
+                );
                 assert!(count.number_not_there <= count.again, "{at}");
                 all = all.and(count);
                 changed(&mut page, &mut numbers);
@@ -194,9 +202,8 @@ fn adds(from: Value, on: &str, keys: &str, to: Value, steps: &[&str]) -> Value {
 
 fn exit_from(page: &Page, from: u32, on: &str, keys: &str) -> EditableExit {
     let mut exits = page.reads().exits.into_iter();
-    let found = exits.find(|exit| {
-        exit.from == from && exit.on == on && exit.keys.as_deref() == Some(keys)
-    });
+    let found =
+        exits.find(|exit| exit.from == from && exit.on == on && exit.keys.as_deref() == Some(keys));
     found.unwrap_or_else(|| panic!("{on} {keys} in {from}"))
 }
 
@@ -214,7 +221,10 @@ fn a_box_led_to_a_state_that_has_no_release_of_its_key_leads_to_that_state() {
             for library in LIBRARIES {
                 let at = format!("{platform:?} {library:?}");
                 let mut page = Page::new(platform, library);
-                let (new, circle) = (|nr: u32| json!({ "new": nr }), |nr: u32| json!({ "circle": nr }));
+                let (new, circle) = (
+                    |nr: u32| json!({ "new": nr }),
+                    |nr: u32| json!({ "circle": nr }),
+                );
                 page.made(json!({ "op": "several", "edits": [
                     adds(circle(0), "press", ON, new(0), &[]),
                     adds(new(0), "release", ON, new(1), &[]),
@@ -231,9 +241,15 @@ fn a_box_led_to_a_state_that_has_no_release_of_its_key_leads_to_that_state() {
                 let records = exit_from(&page, press.to, "release", KEY).to;
                 page.made(json!({ "op": "set_target", "exit": press.id, "to": circle(records) }));
 
-                let picture = view(&page.settings, &DEFAULTS, platform, false).unwrap().diagram;
+                let picture = view(&page.settings, &DEFAULTS, platform, false)
+                    .unwrap()
+                    .diagram;
                 let count = Count::of(&picture, &page.reads());
-                assert_eq!((count.without_entry, count.number_not_there), (0, 0), "{at}: {count:?}");
+                assert_eq!(
+                    (count.without_entry, count.number_not_there),
+                    (0, 0),
+                    "{at}: {count:?}"
+                );
                 let there = |index: u32| &picture.states[index as usize];
                 let ways: Vec<&str> = picture
                     .transitions
@@ -252,9 +268,15 @@ fn a_box_led_to_a_state_that_has_no_release_of_its_key_leads_to_that_state() {
 
                 // Its release added: that state's own box, and no place any more.
                 page.made(adds(circle(records), "release", KEY, circle(idle), &ENDS));
-                let picture = view(&page.settings, &DEFAULTS, platform, false).unwrap().diagram;
+                let picture = view(&page.settings, &DEFAULTS, platform, false)
+                    .unwrap()
+                    .diagram;
                 let count = Count::of(&picture, &page.reads());
-                assert_eq!((count.without_entry, count.number_not_there), (0, 0), "{at}: {count:?}");
+                assert_eq!(
+                    (count.without_entry, count.number_not_there),
+                    (0, 0),
+                    "{at}: {count:?}"
+                );
             }
         }
     });

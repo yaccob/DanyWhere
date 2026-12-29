@@ -4,7 +4,6 @@
 //! is what is told once it went in ([`Told`]), and what the copy's picture
 //! shows and warns of is what the page would show then ([`Drawing`]).
 
-
 use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
