@@ -50,6 +50,9 @@ import {
 const SMALLEST = 0.1;
 const LARGEST = 4;
 const STEP = 1.25;
+/** How small the picture gets by itself, so that what leads out of the part
+ * one opens has room beside its field: its texts can still be read. */
+const LEAST_READ = 0.5;
 /** How far an arrow key moves the picture, in pixels. */
 const MOVE = 48;
 /** The least height of the frame, in pixels: where the window has less left
@@ -360,7 +363,12 @@ export const WorkflowPicture: React.FC<Props> = ({
   const placing = useRef<{
     place: (
       stays: Stays,
-      how?: { bring?: boolean; makeRoom?: boolean; anew?: boolean },
+      how?: {
+        bring?: boolean;
+        makeRoom?: boolean;
+        anew?: boolean;
+        smaller?: boolean;
+      },
     ) => void;
     bringIn: () => void;
   }>({ place: () => {}, bringIn: () => {} });
@@ -796,15 +804,72 @@ export const WorkflowPicture: React.FC<Props> = ({
     };
   };
 
+  /** What is seen with the chosen part, in the frame, the nearest first. */
+  const belonging = (): Rect[] => {
+    const { direct, after } = leadsOutOf(drawn, chosen);
+    return [
+      ...marksOfChosen(),
+      ...(added?.drawn === drawn
+        ? added.parts.slice(1).map(({ at }) => at)
+        : [...direct, ...after]
+      ).map(inFrame),
+    ];
+  };
+
+  /** Makes the picture as much smaller as shows all that leads straight out
+   * of the chosen part beside its field, around that part. */
+  const makeSmaller = () => {
+    if (added?.drawn === drawn) return;
+    const at = atOf(drawn, chosen);
+    const was = now.current;
+    if (!at || !frame.current?.clientWidth || was.scale <= LEAST_READ) return;
+    const needs =
+      marksOfChosen().length + leadsOutOf(drawn, chosen).direct.length;
+    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    /** The picture at `scale`, the middle of the part where it is. */
+    const viewAt = (scale: number): View => ({
+      ...was,
+      scale,
+      x: was.x + x * (was.scale - scale),
+      y: was.y + y * (was.scale - scale),
+    });
+    const showsAll = (scale: number): boolean => {
+      now.current = viewAt(scale);
+      const asked = sizes();
+      const belongs = belonging().map((r) => ({
+        ...r,
+        y: r.y - (asked?.top ?? 0),
+      }));
+      now.current = was;
+      return (
+        !asked ||
+        placeField({
+          ...asked,
+          stays: "whole",
+          belongs: belongs.slice(0, needs),
+        }).shows >= needs
+      );
+    };
+    let { scale } = was;
+    while (scale > LEAST_READ && !showsAll(scale))
+      scale = Math.max(LEAST_READ, scale / 1.05);
+    if (scale === was.scale) return;
+    fitted.current = false;
+    fittedAt.current = null;
+    const next = viewAt(scale);
+    lay(next.x, next.y, scale);
+  };
+
   /** Puts the field at its box, where it has room; `bring`: a box out of
    * sight comes in, `makeRoom`: one without room for the field gets some;
    * `anew`: what leads out of the box, or was added with it, is in sight with
-   * it, as far as there is room beside the field. Else nothing moves for
-   * it. */
+   * it, as far as there is room beside the field; `smaller`: the picture gets
+   * smaller for that, down to `LEAST_READ`. Else nothing moves for it. */
   const place = (
     stays: Stays,
-    { bring = false, makeRoom = false, anew = false } = {},
+    { bring = false, makeRoom = false, anew = false, smaller = false } = {},
   ) => {
+    if (smaller && !narrow) makeSmaller();
     const asked = sizes();
     if (!asked) return;
     const { top: from, ...sized } = asked;
@@ -860,13 +925,7 @@ export const WorkflowPicture: React.FC<Props> = ({
       makeRoom,
       belongs:
         anew && !narrow
-          ? [
-              ...marksOfChosen(),
-              ...(added?.drawn === drawn
-                ? added.parts.slice(1).map(({ at }) => at)
-                : leadsOutOf(drawn, chosen)
-              ).map(inFrame),
-            ].map((r) => ({ ...r, y: r.y - from }))
+          ? belonging().map((r) => ({ ...r, y: r.y - from }))
           : undefined,
       spot: narrow ? spots.current.line : spots.current.field,
       parts: () =>
@@ -1052,7 +1111,11 @@ export const WorkflowPicture: React.FC<Props> = ({
     }
     if (narrow) spots.current.line = undefined;
     placing.current.bringIn();
-    placing.current.place("whole", { bring: bring && anew, anew });
+    placing.current.place("whole", {
+      bring: bring && anew,
+      anew,
+      smaller: anew,
+    });
   }, [open, at, drawn, opened, narrow, bring]);
 
   // The part the keyboard stands on is in sight as it moves on, as the

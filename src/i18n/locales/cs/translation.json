@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Akce v pořadí",
         "stepLabel": "Akce {{n}}: {{step}}",
-        "noSteps": "Tento výstup zatím nemá žádnou akci, jen vede dál. Přidejte mu ji pomocí „+ {{add}}“.",
+        "noSteps": "Tato klávesa tu zatím nemá žádnou akci, jen vede dál. Přidejte jí ji pomocí „+ {{add}}“.",
         "always": "vždy jeho součástí",
         "asDefaults": "Jako výchozí hodnoty.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Uloženo, platí i pro {{ways}}.",
         "nowPostProcess": "I tam teď text jde do jazykového modelu.",
         "nowSendKey": "I tam se teď stiskne {{keys}}.",
-        "piecesTitle": "Kousky u tohoto výstupu",
+        "piecesTitle": "Kousky u této klávesy",
         "piecesAsDefaults": "Jako výchozí hodnoty pracovního postupu.",
         "asWorkflow": "jako výchozí hodnoty pracovního postupu",
         "on": "zapnuto",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Vést do nového stavu",
         "tapped": "Stisknutí a puštění {{keys}} se přidají zároveň.",
         "newAfterTap": "Platí, jakmile se {{keys}} stiskne a zase pustí. Obojí se přidá s ním, stejně jako cesta zpět.",
-        "newState": "Cesta zpět se přidá s ním. Další výstupy přidáš potom u kruhu nového stavu.",
+        "newState": "Cesta zpět se přidá s ním. Další klávesy přidáš potom u kruhu nového stavu.",
         "needsRelease": "Platí, dokud je {{keys}} stisknutá. Co se stane při puštění, určíš hned potom.",
         "leftBy": "Opustit: klepnout na {{keys}}",
         "endedBy": "Ukončit: klepnout na {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Ukaž na kruh a objeví se „+“: přidá tam výstup, tedy klávesu a to, co dělá."
+        "hint": "Ukaž na kruh a objeví se „+“: přidá tam klávesu a to, co dělá."
       },
       "keys": {
         "title": "Klávesy v tomto stavu",

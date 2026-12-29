@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Akcje w kolejności",
         "stepLabel": "Akcja {{n}}: {{step}}",
-        "noSteps": "To wyjście nie ma jeszcze akcji; tylko prowadzi dalej. Nadaj mu ją przez „+ {{add}}”.",
+        "noSteps": "Ten klawisz nie ma tu jeszcze akcji; tylko prowadzi dalej. Nadaj mu ją przez „+ {{add}}”.",
         "always": "zawsze jego częścią",
         "asDefaults": "Jak wartości domyślne.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Zapisano, obowiązuje też dla {{ways}}.",
         "nowPostProcess": "Tam też tekst trafia teraz do modelu językowego.",
         "nowSendKey": "Tam też jest teraz naciskany {{keys}}.",
-        "piecesTitle": "Kawałki przy tym wyjściu",
+        "piecesTitle": "Kawałki przy tym klawiszu",
         "piecesAsDefaults": "Jak wartości domyślne przepływu pracy.",
         "asWorkflow": "jak wartości domyślne przepływu pracy",
         "on": "włączone",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Prowadź do nowego stanu",
         "tapped": "Naciśnięcie i puszczenie {{keys}} są dodawane razem.",
         "newAfterTap": "Obowiązuje po naciśnięciu i puszczeniu {{keys}}. Jedno i drugie jest dodawane razem z nim, tak samo droga powrotna.",
-        "newState": "Droga powrotna jest dodawana razem z nim. Następne wyjścia dodasz potem przy kole nowego stanu.",
+        "newState": "Droga powrotna jest dodawana razem z nim. Następne klawisze dodasz potem przy kole nowego stanu.",
         "needsRelease": "Obowiązuje, dopóki {{keys}} jest wciśnięty. Co się dzieje przy puszczeniu, ustalisz zaraz potem.",
         "leftBy": "Wyjście przez: stuknięcie w {{keys}}",
         "endedBy": "Zakończenie przez: stuknięcie w {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Wskaż koło, a pojawi się „+”: dodaje tam wyjście, czyli klawisz i to, co robi."
+        "hint": "Wskaż koło, a pojawi się „+”: dodaje tam klawisz i to, co robi."
       },
       "keys": {
         "title": "Klawisze w tym stanie",

@@ -734,18 +734,18 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   expect(onNow()).toBe("Change Key: ⌃ Space");
   // Of the two choices the one that holds is the stop, as in any window;
   // what is typed in the number replaces it.
-  expect(await tabs(2)).toEqual(["Hold time (ms)", "for all"]);
+  expect(await tabs(3)).toEqual(["Event", "Hold time (ms)", "for all"]);
   expect((await tabs(20)).slice(-7)).toEqual([
+    "Add an action",
     "Leads to",
     "Choose in the Picture",
     `Add a key in state ${HOLDS}`,
     "Remove Box",
-    "More",
     // The closed list below the picture is one stop; after it the page ends.
     "As a List",
     "the browser's",
   ]);
-  expect(await tabs(1, { shiftKey: true })).toEqual(["More"]);
+  expect(await tabs(1, { shiftKey: true })).toEqual(["Remove Box"]);
   await key("Escape");
   expect(inPicture()).toBe(true);
   expect(await tabs(4, { shiftKey: true })).toEqual([
@@ -857,9 +857,9 @@ test("a box taken away by keyboard in the field a click opened leaves one at its
   await show();
   await click(boxes()[1]);
   await key("Tab");
-  await act(async () => inFieldNamed("Remove Key").focus());
+  await act(async () => inFieldNamed("Remove Box").focus());
   const before = picture();
-  await press(inFieldNamed("Remove Key"));
+  await press(inFieldNamed("Remove Box"));
   await drawnAgain(before);
   expect(edits().length).toBe(1);
   expect(inPicture()).toBe(true);

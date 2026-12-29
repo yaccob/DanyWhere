@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Actions, dans leur ordre",
         "stepLabel": "Action {{n}} : {{step}}",
-        "noSteps": "Cette sortie n'a pas encore d'action ; elle ne fait que mener plus loin. Donnez-lui-en une avec « + {{add}} ».",
+        "noSteps": "Cette touche n'a pas encore d'action ici ; elle ne fait que mener plus loin. Donnez-lui-en une avec « + {{add}} ».",
         "always": "toujours incluse",
         "asDefaults": "Comme les valeurs par défaut.",
         "ownValue": "{{name}} : {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Enregistré, vaut aussi pour {{ways}}.",
         "nowPostProcess": "Là aussi, le texte va maintenant à un modèle de langage.",
         "nowSendKey": "Là aussi, {{keys}} est maintenant pressé.",
-        "piecesTitle": "Morceaux à cette sortie",
+        "piecesTitle": "Morceaux à cette touche",
         "piecesAsDefaults": "Comme les valeurs par défaut du workflow.",
         "asWorkflow": "comme les valeurs par défaut du workflow",
         "on": "activé",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Mener à un nouvel état",
         "tapped": "L'appui sur {{keys}} et son relâchement sont ajoutés ensemble.",
         "newAfterTap": "Il s'applique dès que {{keys}} a été enfoncée puis relâchée. Les deux sont ajoutés avec lui, tout comme le chemin de retour.",
-        "newState": "Le chemin de retour est ajouté avec lui. Vous ajoutez ensuite les autres sorties au cercle du nouvel état.",
+        "newState": "Le chemin de retour est ajouté avec lui. Vous ajoutez ensuite les autres touches au cercle du nouvel état.",
         "needsRelease": "Il s'applique tant que {{keys}} est enfoncée. Vous définissez juste après ce qui se passe au relâchement.",
         "leftBy": "Quitter avec : appui bref sur {{keys}}",
         "endedBy": "Terminer avec : appui bref sur {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une sortie, c'est-à-dire une touche et ce qu'elle fait."
+        "hint": "Pointez un cercle et un « + » apparaît : il y ajoute une touche et ce qu'elle fait."
       },
       "keys": {
         "title": "Touches dans cet état",

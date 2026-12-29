@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Actions, in their order",
         "stepLabel": "Action {{n}}: {{step}}",
-        "noSteps": "This exit has no action yet; it only leads on. Give it one with “+ {{add}}”.",
+        "noSteps": "This key does nothing here yet; it only leads on. Give it an action with “+ {{add}}”.",
         "always": "always part of it",
         "asDefaults": "As the defaults.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Saved, for {{ways}} too.",
         "nowPostProcess": "There too, the text now goes to a language model.",
         "nowSendKey": "There too, {{keys}} is now pressed.",
-        "piecesTitle": "Pieces at this exit",
+        "piecesTitle": "Pieces at this key",
         "piecesAsDefaults": "As the defaults of the workflow.",
         "asWorkflow": "as the workflow's defaults",
         "on": "on",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Lead to a New State",
         "tapped": "Pressing {{keys}} and letting it go are added together.",
         "newAfterTap": "It applies once {{keys}} has been pressed and let go of. Both are added along with it, and so is the way back.",
-        "newState": "The way back is added along with it. You add further exits afterwards at the circle of the new state.",
+        "newState": "The way back is added along with it. You add further keys afterwards at the circle of the new state.",
         "needsRelease": "It applies while {{keys}} is down. You set what happens when it is let go of right after this.",
         "leftBy": "Leave with: tap {{keys}}",
         "endedBy": "End with: tap {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Point at a circle and a “+” appears: it adds an exit there, a key and what it does."
+        "hint": "Point at a circle and a “+” appears: it adds a key there and what it does."
       },
       "keys": {
         "title": "Keys in This State",

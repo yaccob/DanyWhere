@@ -65,37 +65,47 @@ export const partsOf = (
 
 /**
  * DanyWhere: what leads straight out of the chosen box or circle and so is
- * seen with it, the nearest first. Of a circle its boxes, then the release of
- * each key that is tapped there; of a box the circle it leads to, then, where
- * its key is let go of there, that release and where one is after it.
+ * seen with it, the nearest first (`direct`): of a circle its boxes and the
+ * circles they lead to, of a box its circle. And what is worth seeing too where
+ * there is room (`after`): the release of a key that surely follows there, and
+ * where one is then.
  */
-export const leadsOutOf = (drawn: Drawn, chosen: Chosen | null): DrawnAt[] => {
+export const leadsOutOf = (
+  drawn: Drawn,
+  chosen: Chosen | null,
+): { direct: DrawnAt[]; after: DrawnAt[] } => {
   const box = boxOf(drawn, chosen);
   const circle = circleOf(drawn, chosen);
-  const seen = (one: DrawnCircle | undefined) =>
-    one ? [circleWithName(one)] : [];
-  if (box) {
-    const { release, to } = keyWayOf(drawn, box);
-    return [
-      ...(box.to === null ? [] : seen(circleNumbered(drawn, box.to))),
-      ...(release
-        ? [release.at, ...(to === null ? [] : seen(circleNumbered(drawn, to)))]
-        : []),
-    ];
-  }
-  if (!circle) return [];
+  const seen = (to: number | null) => {
+    const one = to === null ? undefined : circleNumbered(drawn, to);
+    return one ? [circleWithName(one)] : [];
+  };
+  const own = (box ?? circle)?.at;
+  if (!own) return { direct: [], after: [] };
   const middle = ({ x, y, width, height }: DrawnAt) => [
     x + width / 2,
     y + height / 2,
   ];
-  const [x, y] = middle(circle.at);
+  const [x, y] = middle(own);
   const far = (at: DrawnAt) => Math.hypot(middle(at)[0] - x, middle(at)[1] - y);
   const nearest = (all: DrawnAt[]) => all.sort((a, b) => far(a) - far(b));
-  const ways = drawn.boxes
-    .filter((one) => one.from === circle.number)
-    .map((one) => keyWayOf(drawn, one));
-  return [
-    ...nearest(ways.map(({ first }) => first.at)),
-    ...nearest(ways.flatMap(({ release }) => (release ? [release.at] : []))),
-  ];
+  const ways = (
+    box ? [box] : drawn.boxes.filter((one) => one.from === circle?.number)
+  ).map((one) => keyWayOf(drawn, one));
+  return {
+    direct: [
+      ...(box ? [] : nearest(ways.map(({ first }) => first.at))),
+      // One led back to is the one it began at, wherever that lies.
+      ...nearest(
+        ways.flatMap(({ first }) =>
+          first.to === first.from ? [] : seen(first.to),
+        ),
+      ),
+    ],
+    after: nearest(
+      ways.flatMap(({ release, to }) =>
+        release ? [release.at, ...seen(to)] : [],
+      ),
+    ),
+  };
 };

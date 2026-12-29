@@ -177,7 +177,7 @@ describe("a state on the page", () => {
     const part = within(newState()!);
     expect(
       part.getByText(
-        "The way back is added along with it. You add further exits afterwards at the circle of the new state.",
+        "The way back is added along with it. You add further keys afterwards at the circle of the new state.",
       ),
     ).toBeTruthy();
     expect(part.getByLabelText(NEW_NAME)).toBeTruthy();

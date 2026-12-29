@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Acciones, en su orden",
         "stepLabel": "Acción {{n}}: {{step}}",
-        "noSteps": "Esta salida aún no tiene ninguna acción; solo lleva más allá. Dale una con «+ {{add}}».",
+        "noSteps": "Esta tecla aún no tiene ninguna acción aquí; solo lleva más allá. Dale una con «+ {{add}}».",
         "always": "siempre forma parte",
         "asDefaults": "Como los valores predeterminados.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Guardado, vale también para {{ways}}.",
         "nowPostProcess": "Allí también, el texto va ahora a un modelo de lenguaje.",
         "nowSendKey": "Allí también se pulsa ahora {{keys}}.",
-        "piecesTitle": "Piezas en esta salida",
+        "piecesTitle": "Piezas en esta tecla",
         "piecesAsDefaults": "Como los valores predeterminados del flujo de trabajo.",
         "asWorkflow": "como los valores predeterminados del flujo de trabajo",
         "on": "activado",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Llevar a un estado nuevo",
         "tapped": "Pulsar {{keys}} y soltarla se añaden a la vez.",
         "newAfterTap": "Rige en cuanto se pulsa y se suelta {{keys}}. Ambas cosas se añaden con él, y también el camino de vuelta.",
-        "newState": "El camino de vuelta se añade con él. Las demás salidas las añades después en el círculo del estado nuevo.",
+        "newState": "El camino de vuelta se añade con él. Las demás teclas las añades después en el círculo del estado nuevo.",
         "needsRelease": "Rige mientras {{keys}} está pulsada. Lo que pasa al soltarla lo decides justo después.",
         "leftBy": "Salir con: tocar {{keys}}",
         "endedBy": "Terminar con: tocar {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Apunta a un círculo y aparece un «+»: añade ahí una salida, es decir, una tecla y lo que hace."
+        "hint": "Apunta a un círculo y aparece un «+»: añade ahí una tecla y lo que hace."
       },
       "keys": {
         "title": "Teclas en este estado",

@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Műveletek, a sorrendjükben",
         "stepLabel": "{{n}}. művelet: {{step}}",
-        "noSteps": "Ennek a kimenetnek még nincs művelete, csak továbbvezet. A „+ {{add}}” gombbal kaphat egyet.",
+        "noSteps": "Ennek a billentyűnek itt még nincs művelete, csak továbbvezet. A „+ {{add}}” gombbal kaphat egyet.",
         "always": "mindig része",
         "asDefaults": "Mint az alapértelmezések.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Mentve, ezekre is érvényes: {{ways}}.",
         "nowPostProcess": "A szöveg most már ott is egy nyelvi modellhez kerül.",
         "nowSendKey": "Most már ott is lenyomódik: {{keys}}.",
-        "piecesTitle": "Darabok ennél a kimenetnél",
+        "piecesTitle": "Darabok ennél a billentyűnél",
         "piecesAsDefaults": "Mint a munkafolyamat alapértelmezései.",
         "asWorkflow": "mint a munkafolyamat alapértelmezései",
         "on": "be",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Új állapotba vezetés",
         "tapped": "A(z) {{keys}} lenyomása és felengedése együtt kerül be.",
         "newAfterTap": "Akkor lép érvénybe, amikor a(z) {{keys}} billentyűt lenyomták és felengedték. Mindkettő vele együtt kerül be, és a visszaút is.",
-        "newState": "A visszaút vele együtt kerül be. További kimeneteket ezután az új állapot körénél adsz hozzá.",
+        "newState": "A visszaút vele együtt kerül be. További billentyűket ezután az új állapot körénél adsz hozzá.",
         "needsRelease": "Addig érvényes, amíg a(z) {{keys}} le van nyomva. Hogy felengedéskor mi történjen, azt rögtön ezután adod meg.",
         "leftBy": "Kilépés: koppintás erre: {{keys}}",
         "endedBy": "Befejezés: koppintás erre: {{keys}}",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Mutass egy körre, és megjelenik egy „+”: ott egy kimenetet ad hozzá, vagyis egy billentyűt és azt, amit az tesz."
+        "hint": "Mutass egy körre, és megjelenik egy „+”: ott egy billentyűt ad hozzá és azt, amit az tesz."
       },
       "keys": {
         "title": "Billentyűk ebben az állapotban",

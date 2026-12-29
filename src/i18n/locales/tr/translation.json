@@ -3357,7 +3357,7 @@
       "box": {
         "stepsTitle": "Eylemler, sıralarıyla",
         "stepLabel": "Eylem {{n}}: {{step}}",
-        "noSteps": "Bu çıkışın henüz bir eylemi yok; yalnızca ileri götürür. “+ {{add}}” ile bir tane verin.",
+        "noSteps": "Bu tuşun burada henüz bir eylemi yok; yalnızca ileri götürür. “+ {{add}}” ile bir tane verin.",
         "always": "her zaman parçası",
         "asDefaults": "Varsayılanlar gibi.",
         "ownValue": "{{name}}: {{value}}",
@@ -3408,7 +3408,7 @@
         "savedShared": "Kaydedildi, şunlar için de geçerli: {{ways}}.",
         "nowPostProcess": "Artık orada da metin bir dil modeline gidiyor.",
         "nowSendKey": "Artık orada da şu tuşa basılıyor: {{keys}}.",
-        "piecesTitle": "Bu çıkıştaki parçalar",
+        "piecesTitle": "Bu tuştaki parçalar",
         "piecesAsDefaults": "İş akışının varsayılanları gibi.",
         "asWorkflow": "iş akışının varsayılanları gibi",
         "on": "açık",
@@ -3605,7 +3605,7 @@
         "restKeysInstead": "Yeni Bir Duruma Götür",
         "tapped": "{{keys}} için basma ve bırakma birlikte eklenir.",
         "newAfterTap": "{{keys}} tuşuna basılıp tuş bırakılınca geçerli olur. İkisi de onunla birlikte eklenir, dönüş yolu da.",
-        "newState": "Dönüş yolu onunla birlikte eklenir. Diğer çıkışları sonra yeni durumun dairesinde eklersin.",
+        "newState": "Dönüş yolu onunla birlikte eklenir. Diğer tuşları sonra yeni durumun dairesinde eklersin.",
         "needsRelease": "{{keys}} basılı olduğu sürece geçerlidir. Bırakılınca ne olacağını hemen ardından belirlersin.",
         "leftBy": "Çıkış: {{keys}} tuşuna dokun",
         "endedBy": "Bitiriş: {{keys}} tuşuna dokun",
@@ -3628,7 +3628,7 @@
         }
       },
       "addHere": {
-        "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir çıkış, yani bir tuş ve yaptığı işi ekler."
+        "hint": "Bir dairenin üzerine gel, bir “+” belirir: oraya bir tuş ve yaptığı işi ekler."
       },
       "keys": {
         "title": "Bu durumdaki tuşlar",
