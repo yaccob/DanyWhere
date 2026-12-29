@@ -312,11 +312,7 @@ export type Cannot = {
     | "addFirst"
     | "neverPostProcesses"
     | "wholeBox"
-    | "neededBy"
-    | "noBoxThere"
-    | "busyThere"
-    | "busyHalf"
-    | "liesBetween";
+    | "neededBy";
   action?: string;
   /** The box it is about, by an exit of it. */
   exit?: string;
