@@ -493,17 +493,22 @@ impl Rules {
     ) -> Vec<&'e Exit> {
         let waits = |state: u32| {
             let exits = exits_of(state);
-            let is_over = |exit: &&Exit| {
-                let mut only = self.over.exits.iter();
-                let waits = only.any(|only| only == event_id(&exit.on));
-                waits && exit.steps.is_empty() && !is_down(exit)
-            };
-            let all = state != REST && !exits.is_empty() && exits.iter().all(is_over);
-            all.then_some(exits)
+            let up = !exits.iter().any(|exit| is_down(exit));
+            (state != REST && up && self.only_waits(&exits)).then_some(exits)
         };
         let mut by = Vec::new();
         leads_out(state, &waits, &mut Vec::new(), &mut by);
         by
+    }
+
+    /// Whether a state with these exits only waits until their keys are up:
+    /// one that is up already keeps nobody waiting there.
+    pub fn only_waits(&self, exits: &[&Exit]) -> bool {
+        let waits = |exit: &&Exit| {
+            let mut only = self.over.exits.iter();
+            exit.steps.is_empty() && only.any(|only| only == event_id(&exit.on))
+        };
+        !exits.is_empty() && exits.iter().all(waits)
     }
 
     /// Whether a workflow at rest can have a key that is `key`, while

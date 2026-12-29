@@ -49,6 +49,16 @@ fn two_starts() -> Workflow {
     ]))
 }
 
+/// One start, whose key may still be down as Enter ends.
+fn one_start() -> Workflow {
+    small(json!([
+        { "id": "a1", "from": 0, "on": "press", "keys": "f9", "to": 1, "steps": record() },
+        { "id": "a2", "from": 1, "on": "press", "keys": "return", "to": 0, "steps": ending() },
+        { "id": "a3", "from": 1, "on": "release", "keys": "f9", "to": 2, "steps": [] },
+        { "id": "a4", "from": 2, "on": "press", "keys": "return", "to": 0, "steps": ending() }
+    ]))
+}
+
 enum Change {
     Make(Edit),
     /// Back to the workflow after as many changes.
@@ -63,7 +73,8 @@ fn after(base: Workflow, changes: &[Change]) -> Workflow {
         let last = all.last().unwrap();
         let make = |edit: &Edit| {
             let made = switched_on(|| made_to(last, edit, Macos));
-            made.unwrap_or_else(|why| panic!("{edit:?}: {why}")).workflow
+            made.unwrap_or_else(|why| panic!("{edit:?}: {why}"))
+                .workflow
         };
         let next = match change {
             Change::Restart => {
@@ -162,10 +173,37 @@ fn an_end_whose_waits_are_over_comes_to_rest_after_any_row_of_changes() {
             ],
         ),
     ];
+    let second = |from: u32, on: On, to: u32, steps: Vec<Step>| {
+        Make(adds(
+            Target::Circle(from),
+            on,
+            "f8",
+            Target::Circle(to),
+            steps,
+        ))
+    };
+    let another_start = [
+        second(REST, On::Press, 1, record()),
+        second(1, On::Release, 2, vec![]),
+        remove("a1"),
+    ];
+    // The end by Enter waits for F9 and Enter: F9 is down there no more.
+    let rows = rows.into_iter().chain([(
+        "another start, the first taken away",
+        after(one_start(), &another_start),
+        vec![
+            ("+f8 +return -return -f8", "f8"),
+            ("+f8 +return -f8 -return", "f8"),
+            ("+f8 -f8 +return -return", "f8"),
+        ],
+    )]);
+    let rows: Vec<_> = rows.collect();
     let mut wrong = Vec::new();
     for (what, workflow, ways) in &rows {
         assert!(!made(workflow).is_empty(), "{what}: no state that waits");
-        let came = ways.iter().map(|(keys, start)| dictates(workflow, keys, start, what));
+        let came = ways
+            .iter()
+            .map(|(keys, start)| dictates(workflow, keys, start, what));
         wrong.extend(came.filter_map(Result::err));
     }
     assert!(wrong.is_empty(), "{wrong:#?}");

@@ -5,8 +5,9 @@
 //! changed box alone gets a circle that waits for the keys it leaves down, and
 //! one nobody leads into any more goes with it. So do the boxes that only the
 //! changed one leads to, where it leaves other keys down than before. Every
-//! other box stays word for word. Where one of them would then wait for a key that is up on its way
-//! there, the change is turned down (`edit::taken_away`).
+//! other box stays word for word, also where one of them then waits for a key
+//! that is up on some way there: that keeps nobody waiting (`over` in the rules).
+//! Where rest is reached no more, the change is turned down (`edit::taken_away`).
 //!
 //! What the lists of keys bring into a workflow is made to the older form of
 //! it, without those circles, and completed anew ([`Older`]). There a circle

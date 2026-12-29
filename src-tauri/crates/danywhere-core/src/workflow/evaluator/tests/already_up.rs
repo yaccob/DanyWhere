@@ -36,7 +36,11 @@ fn dictated(run: &mut Run, start: &str) -> Vec<String> {
     assert_eq!(acts(&began), ["start_recording"], "{start}");
     run.release(start);
     let ended = run.press(END);
-    let ends: Vec<&str> = ended.acts.iter().map(|act| act.step.action.name()).collect();
+    let ends: Vec<&str> = ended
+        .acts
+        .iter()
+        .map(|act| act.step.action.name())
+        .collect();
     assert!(ends.contains(&"insert"), "{ends:?}");
     ended.taken
 }
@@ -200,7 +204,14 @@ fn a_state_with_another_box_stays() {
         exit("other", 2, On::Press, Some(OTHER_KEY), 2, vec![]),
         exit("held", 2, On::Time, Some("f9"), 1, record()),
         exit("command", 2, On::Command, Some("toggle"), 1, record()),
-        exit("cancel", 2, On::Unknown("cancel".to_string()), None, 0, vec![]),
+        exit(
+            "cancel",
+            2,
+            On::Unknown("cancel".to_string()),
+            None,
+            0,
+            vec![],
+        ),
     ];
     for other in others {
         let mut workflow = two_starts(&[(2, FIRST, 0)]);

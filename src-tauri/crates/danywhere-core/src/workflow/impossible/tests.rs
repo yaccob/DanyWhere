@@ -2,6 +2,7 @@
 //! workflow with every release a box of its own, and on an older one that
 //! breaks some of it already.
 
+use super::super::complete::testing::switched_off;
 use super::super::edit::{apply, EditContext, Refused, Target};
 use super::super::tests::{ending, exit, on_macos};
 use super::super::{from_lists, Action, Exit, Step, REST};
@@ -39,6 +40,41 @@ fn refused(workflow: &Workflow, edit: Edit) -> String {
     } else {
         String::new()
     }
+}
+
+/// [`refused`] where the coordinator decides, the way back: there no state
+/// waits for a release before rest.
+fn refused_on_the_way_back(workflow: &Workflow, edit: Edit) -> String {
+    switched_off(|| refused(workflow, edit))
+}
+
+/// Makes `edit`, which leads a box to rest with `key` down, and has it wait for
+/// the release of that key first, in a state of its own: no key is down at rest,
+/// and every other box stays word for word.
+fn waits_before_rest(workflow: &Workflow, edit: Edit, key: &str) {
+    let now = made(workflow, &edit).unwrap();
+    let bare = |exit: &Exit| Exit {
+        extra: Default::default(),
+        ..exit.clone()
+    };
+    let had: Vec<Exit> = workflow.exits.iter().map(bare).collect();
+    let (stay, other): (Vec<Exit>, Vec<Exit>) = now
+        .exits
+        .iter()
+        .map(bare)
+        .partition(|exit| had.contains(exit));
+    let [box_, release] = &other[..] else {
+        panic!("a box and its release: {other:?}");
+    };
+    assert_eq!((release.from, release.to), (box_.to, REST));
+    assert_eq!(
+        (&release.on, release.keys.as_deref()),
+        (&On::Release, Some(key))
+    );
+    assert_eq!(release.steps, []);
+    let others = had.into_iter().filter(|exit| exit.id != box_.id);
+    assert_eq!(stay, others.collect::<Vec<_>>());
+    assert_eq!(impossible(&now), []);
 }
 
 fn add(from: u32, on: On, keys: &str, to: u32, steps: Vec<Step>) -> Edit {
@@ -99,9 +135,10 @@ fn a_box_is_not_changed_into_one_that_can_t_be() {
         to: Target::Circle(REST),
     };
     assert_eq!(
-        refused(&factory(), to_rest("x6")),
+        refused_on_the_way_back(&factory(), to_rest("x6")),
         "rest-with-key-down:ctrl+space"
     );
+    waits_before_rest(&factory(), to_rest("x6"), "ctrl+space");
 }
 
 #[test]
@@ -113,12 +150,20 @@ fn a_key_that_was_held_is_not_held_once_more() {
 
 #[test]
 fn rest_is_not_come_to_with_a_key_down() {
-    let end = add(3, On::Press, "f9", REST, ending());
-    assert_eq!(refused(&factory(), end), "rest-with-key-down:f9");
-    let command = add(1, On::Command, "toggle", REST, vec![]);
-    let mut workflow = factory();
-    workflow.exits.retain(|exit| exit.id != "x8");
-    assert_eq!(refused(&workflow, command), "rest-with-key-down:ctrl+space");
+    let mut without_x8 = factory();
+    without_x8.exits.retain(|exit| exit.id != "x8");
+    for (workflow, end, key) in [
+        (factory(), add(3, On::Press, "f9", REST, ending()), "f9"),
+        (
+            without_x8,
+            add(1, On::Command, "toggle", REST, ending()),
+            "ctrl+space",
+        ),
+    ] {
+        let refused = refused_on_the_way_back(&workflow, end.clone());
+        assert_eq!(refused, format!("rest-with-key-down:{key}"));
+        waits_before_rest(&workflow, end, key);
+    }
 }
 
 /// The factory's workflow with a state F9 switches to, and `more` out of it;
