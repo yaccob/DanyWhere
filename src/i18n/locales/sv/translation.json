@@ -3012,6 +3012,7 @@
         "paragraph": "stycke",
         "newLine": "ny rad",
         "typeText": "”{{text}}”",
+        "pressedKey": "den nedtryckta tangenten",
         "unknown": "okänd åtgärd {{name}}",
         "textAlong": "med textbitar",
         "textNotAlong": "utan textbitar",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Kräver en instruktionstangent, och här gäller ingen.",
           "passOnlyHeldBack": "Bara där en inspelning som startats i förväg kastas, och bara på Mac.",
           "standsAlready": "Finns redan i den här rutan.",
+          "commandHasNoKey": "Ett kommando utifrån har ingen tangent.",
+          "keyCannotBeSent": "Den här tangenten kan inte skickas: bara modifieringstangenter, en musknapp eller Fn.",
           "takeAwayFirst": "Går inte ihop med ”{{action}}”. Ta bort det först.",
           "addFirst": "Kräver först ”{{action}}”.",
           "wholeBox": "Hör till den här rutan och försvinner bara med den (”{{remove}}”).",
@@ -3429,6 +3432,7 @@
           "clipboard": "till urklipp",
           "type_text": "lägg till en text",
           "send_key": "tryck på en tangent",
+          "pressed_key": "skicka den nedtryckta tangenten efteråt",
           "check_names": "kontrollera namn"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Hela texten till urklipp.",
           "type_text": "En tillagd text.",
           "send_key": "Ett tangenttryck till appen längst fram.",
+          "pressed_key": "Tangenten som avslutade inspelningen går en gång till appen längst fram, efter texten.",
           "check_names": "När ett ord liknar en post i ordlistorna går hela texten till en språkmodell som avgör om posten var avsedd."
         },
         "applies": "Gäller",

@@ -3012,6 +3012,7 @@
         "paragraph": "段落",
         "newLine": "改行",
         "typeText": "「{{text}}」",
+        "pressedKey": "押されたキー",
         "unknown": "不明なアクション {{name}}",
         "textAlong": "テキストのピースを含める",
         "textNotAlong": "テキストのピースを含めない",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "指示キーが必要ですが、ここで有効なものはありません。",
           "passOnlyHeldBack": "先に始めた録音を破棄する場所でのみ、Mac でのみ使えます。",
           "standsAlready": "すでにこの四角にあります。",
+          "commandHasNoKey": "外部からのコマンドにはキーがありません。",
+          "keyCannotBeSent": "このキーは送れません：修飾キーだけ、マウスボタン、または Fn です。",
           "takeAwayFirst": "「{{action}}」とは一緒に使えません。先にそちらを削除してください。",
           "addFirst": "先に「{{action}}」が必要です。",
           "wholeBox": "この四角の一部で、四角と一緒にだけなくなります（「{{remove}}」）。",
@@ -3429,6 +3432,7 @@
           "clipboard": "クリップボードへ",
           "type_text": "テキストを追加",
           "send_key": "キーを押す",
+          "pressed_key": "続けて押されたキーを送る",
           "check_names": "名前を確認"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "テキスト全体がクリップボードに入ります。",
           "type_text": "追加されるテキスト。",
           "send_key": "手前のアプリへのキー入力。",
+          "pressed_key": "録音を終えたキーが、テキストのあとに一度だけ手前のアプリへ送られます。",
           "check_names": "単語が単語リストの項目に似ていると、テキスト全体が言語モデルに送られ、その項目を意図したかどうかを判断します。"
         },
         "applies": "実行するとき",

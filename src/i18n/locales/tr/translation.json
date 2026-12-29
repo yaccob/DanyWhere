@@ -3012,6 +3012,7 @@
         "paragraph": "paragraf",
         "newLine": "yeni satır",
         "typeText": "“{{text}}”",
+        "pressedKey": "basılan tuş",
         "unknown": "bilinmeyen eylem {{name}}",
         "textAlong": "metin parçalarıyla",
         "textNotAlong": "metin parçaları olmadan",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Bir talimat tuşu gerekir, burada ise hiçbiri geçerli değil.",
           "passOnlyHeldBack": "Yalnızca önceden başlatılmış bir kaydın atıldığı yerde ve yalnızca Mac'te.",
           "standsAlready": "Zaten bu kutuda.",
+          "commandHasNoKey": "Dışarıdan gelen bir komutun tuşu yoktur.",
+          "keyCannotBeSent": "Bu tuş gönderilemez: yalnızca değiştirici tuşlar, bir fare düğmesi veya Fn.",
           "takeAwayFirst": "“{{action}}” ile birlikte olmaz. Önce onu kaldırın.",
           "addFirst": "Önce “{{action}}” gerekir.",
           "wholeBox": "Bu kutuya aittir ve yalnızca onunla birlikte silinir (“{{remove}}”).",
@@ -3429,6 +3432,7 @@
           "clipboard": "panoya",
           "type_text": "bir metin ekle",
           "send_key": "bir tuşa bas",
+          "pressed_key": "basılan tuşu ardından gönder",
           "check_names": "adları denetle"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Metnin tamamı panoya.",
           "type_text": "Eklenen bir metin.",
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
+          "pressed_key": "Kaydı bitiren tuş, metinden sonra bir kez öndeki uygulamaya gider.",
           "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
         },
         "applies": "Geçerli olduğu an",

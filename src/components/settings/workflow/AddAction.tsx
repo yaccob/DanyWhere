@@ -98,6 +98,7 @@ export const AddAction: React.FC<{
   const runs = phaseOfCircle(editing, own.from);
   const offers = offersAt(editing, from, steps, {
     keys: own.keys,
+    byCommand: own.on === "command",
     passesKeys: os === "macos",
     neverPostProcesses,
   });

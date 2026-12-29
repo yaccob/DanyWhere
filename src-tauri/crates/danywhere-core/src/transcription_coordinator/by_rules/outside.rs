@@ -236,7 +236,13 @@ impl ByRules {
         });
         // One that starts but ends nothing leaves it alone, as in a recording.
         if let Some(end) = end {
+            let at = effects.len();
             self.end_from_outside(end, effects);
+            for effect in &mut effects[at..] {
+                if let Effect::Stop { hotkey_string, .. } = effect {
+                    *hotkey_string = first.clone().flatten().unwrap_or_default();
+                }
+            }
         }
         true
     }

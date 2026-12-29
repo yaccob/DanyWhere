@@ -3012,6 +3012,7 @@
         "paragraph": "alinea",
         "newLine": "nieuwe regel",
         "typeText": "“{{text}}”",
+        "pressedKey": "de ingedrukte toets",
         "unknown": "onbekende actie {{name}}",
         "textAlong": "met tekststukjes",
         "textNotAlong": "zonder tekststukjes",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Heeft een instructietoets nodig, en hier geldt er geen.",
           "passOnlyHeldBack": "Alleen waar een vooraf gestarte opname wordt verworpen, en alleen op de Mac.",
           "standsAlready": "Staat al in dit vak.",
+          "commandHasNoKey": "Een opdracht van buitenaf heeft geen toets.",
+          "keyCannotBeSent": "Deze toets kan niet worden verstuurd: alleen speciale toetsen, een muisknop of Fn.",
           "takeAwayFirst": "Gaat niet samen met ‘{{action}}’. Verwijder dat eerst.",
           "addFirst": "Heeft eerst ‘{{action}}’ nodig.",
           "wholeBox": "Hoort bij dit vak en verdwijnt alleen samen ermee (‘{{remove}}’).",
@@ -3429,6 +3432,7 @@
           "clipboard": "naar het klembord",
           "type_text": "een tekst toevoegen",
           "send_key": "een toets indrukken",
+          "pressed_key": "de ingedrukte toets nasturen",
           "check_names": "namen controleren"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "De hele tekst op het klembord.",
           "type_text": "Een toegevoegde tekst.",
           "send_key": "Een toetsaanslag naar de app op de voorgrond.",
+          "pressed_key": "De toets die de opname beëindigde, gaat één keer naar de app op de voorgrond, na de tekst.",
           "check_names": "Lijkt een woord op een item van de woordenlijsten, dan gaat de hele tekst naar een taalmodel dat beslist of dat item bedoeld was."
         },
         "applies": "Geldt",

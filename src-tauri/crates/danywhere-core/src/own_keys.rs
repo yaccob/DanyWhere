@@ -817,6 +817,7 @@ pub fn combination_of(key: AppendKey) -> Hotkey {
         AppendKey::ShiftEnter => Modifiers::SHIFT_LEFT,
         AppendKey::CmdEnter => Modifiers::CMD_LEFT,
         AppendKey::CtrlEnter => Modifiers::CTRL_LEFT,
+        AppendKey::Pressed(pressed) => return pressed.combination(),
     };
     let key = match key {
         AppendKey::Tab => Key::Tab,

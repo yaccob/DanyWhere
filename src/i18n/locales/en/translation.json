@@ -3012,6 +3012,7 @@
         "paragraph": "paragraph",
         "newLine": "new line",
         "typeText": "“{{text}}”",
+        "pressedKey": "the pressed key",
         "unknown": "unknown action {{name}}",
         "textAlong": "with text pieces",
         "textNotAlong": "without text pieces",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Needs an instruction shortcut, and none applies here.",
           "passOnlyHeldBack": "Only where a recording started ahead is discarded, and only on the Mac.",
           "standsAlready": "Already in this box.",
+          "commandHasNoKey": "A command from outside has no key.",
+          "keyCannotBeSent": "This key can't be sent: only modifiers, a mouse button or Fn.",
           "takeAwayFirst": "Doesn't go with “{{action}}”. Remove that first.",
           "addFirst": "Needs “{{action}}” first.",
           "wholeBox": "It belongs to this box and goes only with it (“{{remove}}”).",
@@ -3429,6 +3432,7 @@
           "clipboard": "to the clipboard",
           "type_text": "append a text",
           "send_key": "press a key",
+          "pressed_key": "send the pressed key after it",
           "check_names": "check names"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "The whole text onto the clipboard.",
           "type_text": "An appended text.",
           "send_key": "A key press to the app in front.",
+          "pressed_key": "The key that ended the recording goes to the app in front, once, after the text.",
           "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant."
         },
         "applies": "Applies",

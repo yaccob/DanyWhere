@@ -3012,6 +3012,7 @@
         "paragraph": "afsnit",
         "newLine": "ny linje",
         "typeText": "»{{text}}«",
+        "pressedKey": "den trykkede tast",
         "unknown": "ukendt handling {{name}}",
         "textAlong": "med tekstbrikker",
         "textNotAlong": "uden tekstbrikker",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Kræver en instruktionstast, og her gælder ingen.",
           "passOnlyHeldBack": "Kun hvor en optagelse, der er startet på forhånd, kasseres, og kun på Mac.",
           "standsAlready": "Står allerede i denne boks.",
+          "commandHasNoKey": "En kommando udefra har ingen tast.",
+          "keyCannotBeSent": "Denne tast kan ikke sendes: kun ændringstaster, en museknap eller Fn.",
           "takeAwayFirst": "Går ikke sammen med »{{action}}«. Fjern det først.",
           "addFirst": "Kræver først »{{action}}«.",
           "wholeBox": "Hører til denne boks og forsvinder kun med den (»{{remove}}«).",
@@ -3429,6 +3432,7 @@
           "clipboard": "til udklipsholderen",
           "type_text": "føj en tekst til",
           "send_key": "tryk på en tast",
+          "pressed_key": "send den trykkede tast bagefter",
           "check_names": "tjek navne"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Hele teksten på udklipsholderen.",
           "type_text": "En tilføjet tekst.",
           "send_key": "Et tastetryk til appen forrest.",
+          "pressed_key": "Tasten, der afsluttede optagelsen, går én gang til appen forrest, efter teksten.",
           "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
         },
         "applies": "Gælder",

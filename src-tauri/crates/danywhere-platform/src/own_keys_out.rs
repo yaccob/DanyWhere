@@ -39,7 +39,10 @@
 
 use std::time::Duration;
 
-use danywhere_core::append_text::AppendKey;
+use danywhere_core::append_text::{AppendKey, PressedKey};
+#[cfg(target_os = "windows")]
+use danywhere_core::key_combo::key_codes::WindowsCode;
+use danywhere_core::key_combo::key_codes::{codes_of, modifier_codes, KeyCodes};
 use danywhere_core::own_keys::{
     FrontWindow, KeySender, KeyWay, OwnKeys, Pace, Place, Reach, ShortcutsOnKey, StayPut, Unsent,
     Why,
@@ -227,7 +230,18 @@ fn press_through(
     mut enigo: impl FnMut(AppendKey) -> Result<(), String>,
 ) -> Result<(), String> {
     let chord = crate::clipboard::linux_tools::Chord::of(key);
-    crate::clipboard::linux_tools::send_through(ways, |way| match way {
+    // Where wtype sends the keys, Enigo reaches X11 windows alone and says
+    // nothing of the others: a key wtype can't press would be lost unsaid.
+    let ways: Vec<KeyWay> = ways
+        .iter()
+        .copied()
+        .filter(|way| {
+            !(matches!(key, AppendKey::Pressed(_))
+                && *way == KeyWay::Enigo
+                && ways.contains(&KeyWay::Wtype))
+        })
+        .collect();
+    crate::clipboard::linux_tools::send_through(&ways, |way| match way {
         KeyWay::Enigo => enigo(key).map_err(Into::into),
         tool_way => tool(tool_way, chord),
     })
@@ -414,6 +428,7 @@ fn press(enigo: &mut Enigo, key: AppendKey) -> Result<(), String> {
         AppendKey::ShiftEnter => (Some(Key::Shift), Key::Return),
         AppendKey::CtrlEnter => (Some(Key::Control), Key::Return),
         AppendKey::CmdEnter => (Some(Key::Meta), Key::Return),
+        AppendKey::Pressed(key) => return press_pressed(enigo, key),
     };
     if let Some(modifier) = modifier {
         enigo
@@ -434,6 +449,75 @@ fn press(enigo: &mut Enigo, key: AppendKey) -> Result<(), String> {
             .map_err(|e| format!("Failed to release {modifier:?}: {e}"))?;
     }
     tapped
+}
+
+/// Presses and releases the key that ended a recording, by its codes on this
+/// system, with its modifiers around it. What went down goes up again, also
+/// where a later one fails. No error names the key.
+fn press_pressed(enigo: &mut Enigo, key: PressedKey) -> Result<(), String> {
+    let codes = pressed_codes(key);
+    if codes.is_empty() {
+        return Err("this system has no such key".to_string());
+    }
+    let mut down = Vec::new();
+    let mut pressed = Ok(());
+    for code in codes {
+        pressed = send_code(enigo, code, Direction::Press);
+        if pressed.is_err() {
+            break;
+        }
+        down.push(code);
+    }
+    let mut released = Ok(());
+    for code in down.into_iter().rev() {
+        released = released.and(send_code(enigo, code, Direction::Release));
+    }
+    pressed.and(released)
+}
+
+/// The codes of `key` for Enigo, its modifiers first; none where this system
+/// has no such key.
+fn pressed_codes(key: PressedKey) -> Vec<Code> {
+    let combination = key.combination();
+    let Some(main) = combination.key.and_then(codes_of).and_then(code_here) else {
+        return Vec::new();
+    };
+    let modifiers = modifier_codes(combination.modifiers);
+    modifiers
+        .into_iter()
+        .filter_map(code_here)
+        .chain([main])
+        .collect()
+}
+
+#[cfg(target_os = "windows")]
+type Code = WindowsCode;
+#[cfg(not(target_os = "windows"))]
+type Code = u16;
+
+#[cfg(target_os = "macos")]
+fn code_here(codes: KeyCodes) -> Option<Code> {
+    codes.macos
+}
+#[cfg(target_os = "windows")]
+fn code_here(codes: KeyCodes) -> Option<Code> {
+    codes.windows
+}
+/// X11's code is the kernel's and 8.
+#[cfg(target_os = "linux")]
+fn code_here(codes: KeyCodes) -> Option<Code> {
+    codes.linux.map(|code| code + 8)
+}
+
+fn send_code(enigo: &mut Enigo, code: Code, direction: Direction) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    let sent = match code {
+        WindowsCode::Virtual(key) => enigo.key(Key::Other(u32::from(key)), direction),
+        WindowsCode::Scan(place) => enigo.raw(place, direction),
+    };
+    #[cfg(not(target_os = "windows"))]
+    let sent = enigo.raw(code, direction);
+    sent.map_err(|_| format!("Failed to {direction:?} the key that ended the recording"))
 }
 
 /// Whether a modifier key (Shift, Control, Option or Alt, Command or the
@@ -632,6 +716,82 @@ pub(crate) mod tests {
             .map(|entry| entry.path().join(&commit[..7]))
             .find(|path| path.is_dir())
             .unwrap_or_else(|| panic!("no checkout of handy-keys {commit} in {checkouts:?}"))
+    }
+
+    /// The codes DanyWhere presses a key by are those handy-keys reads it
+    /// from, on every system: what was pressed is what goes out.
+    #[test]
+    fn a_pressed_key_goes_out_by_the_code_handy_keys_reads_it_from() {
+        use danywhere_core::key_combo::key_codes::{WindowsCode, KEYS_WITH_CODES};
+        let platform = pinned_handy_keys().join("src/platform");
+        let read =
+            |file: &str| std::fs::read_to_string(platform.join(file)).expect("handy-keys' codes");
+        let (macos, windows) = (read("macos/keycode.rs"), read("windows/keycode.rs"));
+        let linux = read("linux/keycode.rs");
+        let named = |source: &str, name: &str| -> u16 {
+            let from = source
+                .split(&format!("pub const {name}: "))
+                .nth(1)
+                .unwrap_or_else(|| panic!("handy-keys' {name}"));
+            let value = from.split(['=', ';']).nth(1).expect("a value").trim();
+            u16::from_str_radix(value.trim_start_matches("0x"), 16).expect("a code")
+        };
+        // The pattern before `=> Some(Key::<key>)`, wherever it stands.
+        let patterns = |source: &str, key: danywhere_core::key_combo::Key| -> Vec<String> {
+            let arrow = format!("=> Some(Key::{key:?})");
+            source
+                .lines()
+                .filter_map(|line| line.split_once(&arrow))
+                .map(|(pattern, _)| pattern.trim().to_string())
+                .collect()
+        };
+        for key in KEYS_WITH_CODES {
+            let codes = codes_of(*key).expect("its codes");
+            let on_macos: Vec<u16> = patterns(&macos, *key)
+                .iter()
+                .map(|pattern| named(&macos, pattern.trim_start_matches("keycodes::")))
+                .collect();
+            assert_eq!(codes.macos, on_macos.first().copied(), "{key:?} on macOS");
+            let on_windows = patterns(&windows, *key);
+            match codes.windows {
+                Some(WindowsCode::Scan(place)) => {
+                    let pattern = on_windows.iter().find(|one| one.starts_with("sc::"));
+                    let pattern = pattern.unwrap_or_else(|| panic!("{key:?} by its place"));
+                    assert_eq!(place, named(&windows, &pattern[4..]), "{key:?}");
+                }
+                Some(WindowsCode::Virtual(code)) => assert!(
+                    on_windows.iter().any(|pattern| {
+                        let name = pattern.split(' ').next().unwrap_or_default();
+                        match name.strip_prefix("vk::") {
+                            Some(name) => named(&windows, name) == code,
+                            None => {
+                                u16::from_str_radix(name.trim_start_matches("0x"), 16) == Ok(code)
+                            }
+                        }
+                    }),
+                    "{key:?} on Windows: {on_windows:?}"
+                ),
+                None => assert!(on_windows.is_empty(), "{key:?} on Windows"),
+            }
+            assert_eq!(
+                codes.linux.is_some(),
+                !patterns(&linux, *key).is_empty(),
+                "{key:?} on Linux"
+            );
+        }
+    }
+
+    #[test]
+    fn a_modifier_goes_down_before_the_key() {
+        let Some(AppendKey::Pressed(key)) = AppendKey::pressed("shift+f5") else {
+            panic!("F5 is none of the named keys");
+        };
+        assert_eq!(pressed_codes(key).len(), 2);
+        // The key is the last one.
+        let Some(AppendKey::Pressed(alone)) = AppendKey::pressed("f5") else {
+            panic!("F5 is none of the named keys");
+        };
+        assert_eq!(pressed_codes(key).last(), pressed_codes(alone).first());
     }
 
     /// The value of `const <name>: <type> = <value>;` in `file`, with or

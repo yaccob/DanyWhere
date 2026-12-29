@@ -34,7 +34,7 @@ use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, NextHold, Pl
 use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
-use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On};
+use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On, OTHER_KEY};
 
 pub(super) mod beside;
 pub(super) mod control;
@@ -716,6 +716,18 @@ impl ByRules {
                 },
             };
             actions.steps = acts.iter().map(|act| act.step.clone()).collect();
+            // An exit for any other key names none: the one that was pressed
+            // goes along where its end presses it, and nowhere else.
+            let pressed = pressed(event).filter(|_| {
+                actions.from.keys.as_deref().map(str::trim) == Some(OTHER_KEY)
+                    && actions
+                        .steps
+                        .iter()
+                        .any(|step| step.presses_the_pressed_key())
+            });
+            if let Some(keys) = pressed {
+                actions.from.keys = Some(ready.evaluator.as_meant(&self.place, keys));
+            }
             self.asked_in = self.ready.clone();
             orders.extend(self.orders.take(actions));
         }

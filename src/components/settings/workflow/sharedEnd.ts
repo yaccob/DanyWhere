@@ -14,7 +14,13 @@ import type { OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
 import { circleName } from "./circleNames";
-import { POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
+import {
+  actionOf,
+  POST_PROCESS,
+  SEND_PRESSED,
+  stepsOf,
+  type Step,
+} from "./stepsOfExit";
 import { commandAsTyped, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
@@ -26,6 +32,7 @@ const NAMED = 3;
 const FAR: Record<string, { before: string; after: string }> = {
   [POST_PROCESS]: { before: "sharedPostProcess", after: "nowPostProcess" },
   send_key: { before: "sharedSendKey", after: "nowSendKey" },
+  [SEND_PRESSED]: { before: "sharedSendKey", after: "nowSendKey" },
 };
 
 /** The other ways to the end of `exits`, those of one box, in words: their
@@ -100,12 +107,15 @@ export const savedThere = (
   const own = edit.op === "several" ? edit.edits[0] : edit;
   const steps = own.op === "set_steps_of_end" ? (own.steps as Step[]) : [];
   const of = (action: string, all: Step[]) =>
-    all.filter((step) => step.do === action);
+    all.filter((step) => actionOf(step) === action);
   const now = Object.keys(FAR).flatMap((action) => {
     const after = of(action, steps);
     if (after.length <= of(action, stepsOf(exit)).length) return [];
     const key = String(after[after.length - 1].key ?? "");
-    const keys = combinationNamer(os, t, language)(key);
+    const keys =
+      action === SEND_PRESSED
+        ? t("settings.workflow.steps.pressedKey")
+        : combinationNamer(os, t, language)(key);
     return [t(`${B}.${FAR[action].after}`, { keys })];
   });
   return [t(`${B}.savedShared`, { ways }), ...now].join(" ");

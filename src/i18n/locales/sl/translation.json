@@ -3012,6 +3012,7 @@
         "paragraph": "odstavek",
         "newLine": "nova vrstica",
         "typeText": "„{{text}}“",
+        "pressedKey": "pritisnjena tipka",
         "unknown": "neznano dejanje {{name}}",
         "textAlong": "s koščki besedila",
         "textNotAlong": "brez koščkov besedila",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Potrebuje tipko za navodilo, tu pa ne velja nobena.",
           "passOnlyHeldBack": "Samo tam, kjer se zavrže vnaprej začeto snemanje, in samo na Macu.",
           "standsAlready": "Je že v tem okviru.",
+          "commandHasNoKey": "Zunanji ukaz nima tipke.",
+          "keyCannotBeSent": "Te tipke ni mogoče poslati: samo modifikatorji, gumb miške ali Fn.",
           "takeAwayFirst": "Ne gre skupaj z „{{action}}“. Najprej to odstranite.",
           "addFirst": "Najprej potrebuje „{{action}}“.",
           "wholeBox": "Spada k temu okviru in izgine samo z njim („{{remove}}“).",
@@ -3429,6 +3432,7 @@
           "clipboard": "v odložišče",
           "type_text": "dodaj besedilo",
           "send_key": "pritisni tipko",
+          "pressed_key": "nato pošlji pritisnjeno tipko",
           "check_names": "preveri imena"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Vse besedilo v odložišče.",
           "type_text": "Dodano besedilo.",
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
+          "pressed_key": "Tipka, ki je končala snemanje, gre enkrat v aplikacijo v ospredju, za besedilom.",
           "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
         },
         "applies": "Velja",

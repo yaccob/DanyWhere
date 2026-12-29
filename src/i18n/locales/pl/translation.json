@@ -3012,6 +3012,7 @@
         "paragraph": "akapit",
         "newLine": "nowy wiersz",
         "typeText": "„{{text}}”",
+        "pressedKey": "naciśnięty klawisz",
         "unknown": "nieznana akcja {{name}}",
         "textAlong": "z kawałkami tekstu",
         "textNotAlong": "bez kawałków tekstu",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Wymaga klawisza instrukcji, a tu żaden nie obowiązuje.",
           "passOnlyHeldBack": "Tylko tam, gdzie odrzucane jest nagranie rozpoczęte z wyprzedzeniem, i tylko na Macu.",
           "standsAlready": "Jest już w tym polu.",
+          "commandHasNoKey": "Polecenie z zewnątrz nie ma klawisza.",
+          "keyCannotBeSent": "Tego klawisza nie da się wysłać: same modyfikatory, przycisk myszy lub Fn.",
           "takeAwayFirst": "Nie łączy się z „{{action}}”. Najpierw to usuń.",
           "addFirst": "Najpierw potrzebuje „{{action}}”.",
           "wholeBox": "Należy do tego pola i znika tylko razem z nim („{{remove}}”).",
@@ -3429,6 +3432,7 @@
           "clipboard": "do schowka",
           "type_text": "dołącz tekst",
           "send_key": "naciśnij klawisz",
+          "pressed_key": "wyślij potem naciśnięty klawisz",
           "check_names": "sprawdź nazwy"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Cały tekst do schowka.",
           "type_text": "Dołączony tekst.",
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
+          "pressed_key": "Klawisz, który zakończył nagranie, trafia raz do aplikacji na wierzchu, po tekście.",
           "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
         },
         "applies": "Działa",

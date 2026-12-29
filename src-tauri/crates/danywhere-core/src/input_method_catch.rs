@@ -96,16 +96,18 @@ pub fn catch_key(combination: &str) -> Option<CatchKey> {
     Some(CatchKey { code, mods })
 }
 
-/// The key the "Append" key press `key` is, as the input method sees it.
-fn of_append(key: AppendKey) -> CatchKey {
+/// The key the "Append" key press `key` is, as the input method sees it;
+/// none for one it doesn't catch.
+fn of_append(key: AppendKey) -> Option<CatchKey> {
     let (code, mods) = match key {
         AppendKey::Enter => (RETURN_CODE, 0),
         AppendKey::Tab => (TAB_CODE, 0),
         AppendKey::ShiftEnter => (RETURN_CODE, SHIFT),
         AppendKey::CmdEnter => (RETURN_CODE, COMMAND),
         AppendKey::CtrlEnter => (RETURN_CODE, CONTROL),
+        AppendKey::Pressed(_) => return None,
     };
-    CatchKey { code, mods }
+    Some(CatchKey { code, mods })
 }
 
 /// Whether `keys`, those that follow the text of an end pressed with
@@ -113,18 +115,18 @@ fn of_append(key: AppendKey) -> CatchKey {
 /// the person's own press through instead.
 fn is_own_key(combination: &str, keys: &[AppendKey]) -> bool {
     match keys {
-        [key] => catch_key(combination) == Some(of_append(*key)),
+        [key] => of_append(*key).is_some_and(|key| catch_key(combination) == Some(key)),
         _ => false,
     }
 }
 
 /// The keys that follow the text of a dictation which the end shortcut
-/// `id` ends in the workflow `kept`, after a spoken instruction where
-/// `spoken`: those of the steps a person changed
+/// `id` ends with `combination` in the workflow `kept`, after a spoken
+/// instruction where `spoken`: those of the steps a person changed
 /// (`workflow::stored::end_steps_in`), only where the text goes in first
 /// and nothing but them follows it, else the end's "Append" value in the
 /// values the workflow was made from.
-fn keys_after_text(kept: &Kept, id: &str, spoken: bool) -> Vec<AppendKey> {
+fn keys_after_text(kept: &Kept, id: &str, combination: &str, spoken: bool) -> Vec<AppendKey> {
     let end = EndChoice::Key(id.to_string());
     let end = if spoken {
         end.with_instruction_key()
@@ -132,7 +134,8 @@ fn keys_after_text(kept: &Kept, id: &str, spoken: bool) -> Vec<AppendKey> {
         end
     };
     if let Some(changed) = crate::workflow::stored::end_steps_in(kept, &end, spoken) {
-        let plan = end_run::plan(&changed.steps).unwrap_or_default();
+        let plan = end_run::plan_after(&changed.steps, AppendKey::pressed(combination))
+            .unwrap_or_default();
         return plan
             .one_part()
             .filter(|part| part.text == Some(Goes::Insert))
@@ -172,7 +175,9 @@ pub fn caught_ends<'a>(
             [false, true]
                 .into_iter()
                 .filter(|&spoken| crate::workflow::stored::ends_out_of(kept, id, spoken))
-                .all(|spoken| is_own_key(combination, &keys_after_text(kept, id, spoken)))
+                .all(|spoken| {
+                    is_own_key(combination, &keys_after_text(kept, id, combination, spoken))
+                })
                 .then(|| CaughtEnd {
                     binding_id: binding.id.clone(),
                     combination: combination.clone(),

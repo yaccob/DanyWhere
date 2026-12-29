@@ -3012,6 +3012,7 @@
         "paragraph": "Absatz",
         "newLine": "neue Zeile",
         "typeText": "„{{text}}“",
+        "pressedKey": "die gedrückte Taste",
         "unknown": "unbekannte Aktion {{name}}",
         "textAlong": "mit Textbausteinen",
         "textNotAlong": "ohne Textbausteine",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Braucht eine Anweisungs-Taste, und hier gilt keine.",
           "passOnlyHeldBack": "Nur wo eine im Voraus gestartete Aufnahme verworfen wird, und nur auf dem Mac.",
           "standsAlready": "Steht schon in diesem Kasten.",
+          "commandHasNoKey": "Ein Befehl von außen hat keine Taste.",
+          "keyCannotBeSent": "Diese Taste lässt sich nicht schicken: nur Umschalttasten wie ⌘ oder Strg, eine Maustaste oder Fn.",
           "takeAwayFirst": "Geht nicht zusammen mit „{{action}}“. Entferne das zuerst.",
           "addFirst": "Braucht zuerst „{{action}}“.",
           "wholeBox": "Gehört fest zu diesem Kasten und verschwindet nur mit ihm („{{remove}}“).",
@@ -3429,6 +3432,7 @@
           "clipboard": "in die Zwischenablage",
           "type_text": "Text anhängen",
           "send_key": "Taste drücken",
+          "pressed_key": "gedrückte Taste nachschicken",
           "check_names": "Namen prüfen"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Der ganze Text in die Zwischenablage.",
           "type_text": "Ein angehängter Text.",
           "send_key": "Ein Tastendruck an die App vorne.",
+          "pressed_key": "Die Taste, die die Aufnahme beendet hat, geht einmal an die App vorne, nach dem Text.",
           "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war."
         },
         "applies": "Gilt",

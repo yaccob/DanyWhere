@@ -4141,5 +4141,62 @@
       "3 release f9 0:",
       "4 release f8 0:"
     ]
-  }
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert pressed_key",
+    "stands": true
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert type_text pressed_key",
+    "stands": true
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert pressed_key type_text",
+    "stands": true
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert send_key pressed_key",
+    "stands": true
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history pressed_key insert",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history insert pressed_key pressed_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history clipboard pressed_key",
+    "stands": false
+  },
+  {
+    "phase": "text",
+    "steps": "stop_recording recognize history pressed_key",
+    "stands": false
+  },
+  {
+    "phase": "instruction",
+    "steps": "stop_recording recognize post_process_with_instruction history insert pressed_key",
+    "stands": true
+  },
+  {
+    "phase": "secret",
+    "steps": "reveal_recording stop_recording recognize history insert pressed_key",
+    "stands": true
+  },
+  {
+    "phase": "secret",
+    "steps": "stop_recording recognize history insert pressed_key",
+    "stands": false
+  },
+  { "phase": "idle", "steps": "pressed_key", "stands": false },
+  { "phase": "text", "steps": "discard_recording pressed_key", "stands": false }
 ]

@@ -3012,6 +3012,7 @@
         "paragraph": "paràgraf",
         "newLine": "línia nova",
         "typeText": "«{{text}}»",
+        "pressedKey": "la tecla premuda",
         "unknown": "acció desconeguda {{name}}",
         "textAlong": "amb peces de text",
         "textNotAlong": "sense peces de text",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Cal una tecla d'instrucció, i aquí no n'hi ha cap.",
           "passOnlyHeldBack": "Només on es descarta una gravació començada per endavant, i només al Mac.",
           "standsAlready": "Ja és en aquest requadre.",
+          "commandHasNoKey": "Una ordre externa no té tecla.",
+          "keyCannotBeSent": "Aquesta tecla no es pot enviar: només modificadors, un botó del ratolí o Fn.",
           "takeAwayFirst": "No va amb «{{action}}». Primer traieu això.",
           "addFirst": "Primer cal «{{action}}».",
           "wholeBox": "Forma part d'aquest requadre i només desapareix amb ell («{{remove}}»).",
@@ -3429,6 +3432,7 @@
           "clipboard": "al porta-retalls",
           "type_text": "afegeix un text",
           "send_key": "prem una tecla",
+          "pressed_key": "envia després la tecla premuda",
           "check_names": "comprova els noms"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Tot el text al porta-retalls.",
           "type_text": "Un text afegit.",
           "send_key": "Una pulsació de tecla a l'aplicació de davant.",
+          "pressed_key": "La tecla que ha acabat la gravació va una vegada a l'aplicació de davant, després del text.",
           "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada."
         },
         "applies": "S'aplica",

@@ -3012,6 +3012,7 @@
         "paragraph": "đoạn văn",
         "newLine": "dòng mới",
         "typeText": "“{{text}}”",
+        "pressedKey": "phím đã nhấn",
         "unknown": "hành động không xác định {{name}}",
         "textAlong": "kèm các mẩu văn bản",
         "textNotAlong": "không kèm các mẩu văn bản",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Cần một phím chỉ dẫn, mà ở đây không có phím nào áp dụng.",
           "passOnlyHeldBack": "Chỉ ở nơi bỏ một bản ghi âm đã bắt đầu trước, và chỉ trên máy Mac.",
           "standsAlready": "Đã có trong ô này.",
+          "commandHasNoKey": "Lệnh từ bên ngoài không có phím.",
+          "keyCannotBeSent": "Không thể gửi phím này: chỉ có phím bổ trợ, nút chuột hoặc Fn.",
           "takeAwayFirst": "Không đi cùng “{{action}}”. Hãy xóa cái đó trước.",
           "addFirst": "Trước hết cần “{{action}}”.",
           "wholeBox": "Thuộc về ô này và chỉ mất cùng với nó (“{{remove}}”).",
@@ -3429,6 +3432,7 @@
           "clipboard": "vào bộ nhớ tạm",
           "type_text": "nối thêm một văn bản",
           "send_key": "nhấn một phím",
+          "pressed_key": "gửi phím đã nhấn sau đó",
           "check_names": "kiểm tra tên"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Toàn bộ văn bản vào bộ nhớ tạm.",
           "type_text": "Một văn bản được nối thêm.",
           "send_key": "Một lần nhấn phím gửi đến ứng dụng ở phía trước.",
+          "pressed_key": "Phím đã kết thúc bản ghi âm được gửi một lần đến ứng dụng ở phía trước, sau văn bản.",
           "check_names": "Khi một từ giống một mục trong danh sách từ, toàn bộ văn bản được gửi đến một mô hình ngôn ngữ để quyết định có phải mục đó được nhắc đến không."
         },
         "applies": "Áp dụng",

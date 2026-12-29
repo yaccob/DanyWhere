@@ -68,6 +68,8 @@ pub struct App {
     /// Whether the microphone opens.
     pub opens: bool,
     pub did: Vec<String>,
+    /// The key each recording was stopped with, as the app is told it.
+    pub ended_with: Vec<String>,
     /// The bindings each pass took off and registered.
     pub passes: Vec<(Vec<String>, Vec<String>)>,
     /// The thread's next question or deed of this name panics.
@@ -103,6 +105,7 @@ impl App {
             by_lists: false,
             opens: true,
             did: Vec::new(),
+            ended_with: Vec::new(),
             passes: Vec::new(),
             breaks: None,
             told: Default::default(),

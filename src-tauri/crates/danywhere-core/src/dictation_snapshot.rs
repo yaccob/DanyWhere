@@ -129,9 +129,21 @@ pub struct DictationSnapshot {
     /// dictation that goes on to one carries out
     /// ([`DictationSnapshot::with_spoken_instruction`]).
     pub carried_after_instruction: Option<Vec<crate::workflow::Step>>,
+    /// DanyWhere: the key that ended its recording, for a step that presses
+    /// it once the text is in (`workflow::PRESSED_KEY`); none where no key
+    /// did, or none DanyWhere can press.
+    pub pressed: Option<crate::append_text::AppendKey>,
 }
 
 impl DictationSnapshot {
+    /// It, ended by the press of `combination`, as the coordinator names it.
+    pub fn ended_by(self, combination: &str) -> Self {
+        Self {
+            pressed: crate::append_text::AppendKey::pressed(combination),
+            ..self
+        }
+    }
+
     /// What the dictation saved as History entry `entry_id` was made with,
     /// for redoing it elsewhere (`profile_redo`).
     pub fn made_with(&self, entry_id: i64) -> crate::profile_redo::MadeWith {
@@ -600,6 +612,7 @@ fn build_from(
         recording_began_ms: inputs.recording_began_ms,
         carried,
         carried_after_instruction,
+        pressed: None,
     }
 }
 

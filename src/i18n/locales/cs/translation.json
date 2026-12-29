@@ -3012,6 +3012,7 @@
         "paragraph": "odstavec",
         "newLine": "nový řádek",
         "typeText": "„{{text}}“",
+        "pressedKey": "stisknutá klávesa",
         "unknown": "neznámá akce {{name}}",
         "textAlong": "s kousky textu",
         "textNotAlong": "bez kousků textu",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Potřebuje klávesu pro pokyn a tady žádná neplatí.",
           "passOnlyHeldBack": "Jen tam, kde se zahazuje předem spuštěné nahrávání, a jen na Macu.",
           "standsAlready": "V tomto poli už je.",
+          "commandHasNoKey": "Příkaz zvenčí nemá žádnou klávesu.",
+          "keyCannotBeSent": "Tuto klávesu nelze poslat: jen modifikátory, tlačítko myši nebo Fn.",
           "takeAwayFirst": "Nejde dohromady s „{{action}}“. Nejdřív to odeberte.",
           "addFirst": "Nejdřív potřebuje „{{action}}“.",
           "wholeBox": "Patří k tomuto poli a zmizí jen s ním („{{remove}}“).",
@@ -3429,6 +3432,7 @@
           "clipboard": "do schránky",
           "type_text": "připojit text",
           "send_key": "stisknout klávesu",
+          "pressed_key": "poslat potom stisknutou klávesu",
           "check_names": "zkontrolovat jména"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Celý text do schránky.",
           "type_text": "Připojený text.",
           "send_key": "Stisk klávesy do aplikace v popředí.",
+          "pressed_key": "Klávesa, která ukončila nahrávání, jde jednou do aplikace v popředí, po textu.",
           "check_names": "Když se slovo podobá položce seznamů slov, celý text jde do jazykového modelu, který rozhodne, zda byla položka myšlena."
         },
         "applies": "Platí",

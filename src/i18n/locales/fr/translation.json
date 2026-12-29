@@ -3012,6 +3012,7 @@
         "paragraph": "paragraphe",
         "newLine": "nouvelle ligne",
         "typeText": "« {{text}} »",
+        "pressedKey": "la touche pressée",
         "unknown": "action inconnue {{name}}",
         "textAlong": "avec les morceaux de texte",
         "textNotAlong": "sans les morceaux de texte",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Il faut une touche d'instruction, et aucune ne vaut ici.",
           "passOnlyHeldBack": "Seulement là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
           "standsAlready": "Déjà dans cette boîte.",
+          "commandHasNoKey": "Une commande extérieure n'a pas de touche.",
+          "keyCannotBeSent": "Cette touche ne peut pas être envoyée : seulement des touches de modification, un bouton de souris ou Fn.",
           "takeAwayFirst": "Ne va pas avec « {{action}} ». Supprimez d'abord cela.",
           "addFirst": "Il faut d'abord « {{action}} ».",
           "wholeBox": "Elle fait partie de cette boîte et ne disparaît qu'avec elle (« {{remove}} »).",
@@ -3429,6 +3432,7 @@
           "clipboard": "dans le presse-papiers",
           "type_text": "ajouter un texte",
           "send_key": "appuyer sur une touche",
+          "pressed_key": "envoyer ensuite la touche pressée",
           "check_names": "vérifier les noms"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Tout le texte dans le presse-papiers.",
           "type_text": "Un texte ajouté.",
           "send_key": "Un appui de touche vers l'application au premier plan.",
+          "pressed_key": "La touche qui a terminé l'enregistrement va une fois à l'application au premier plan, après le texte.",
           "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
         },
         "applies": "S'applique",
