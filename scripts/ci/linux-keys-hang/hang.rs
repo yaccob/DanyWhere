@@ -342,7 +342,8 @@ fn case(name: &str, how: &str, blocking: bool, held: &[u16], letters: usize) {
             put("/tmp/slow", "#!/bin/sh\nsleep 5\ncat > /dev/null\n");
             let _ = Command::new("chmod").args(["755", "/tmp/slow"]).status();
             put("/proc/sys/kernel/core_pattern", "|/tmp/slow");
-            sig(libc::SIGSEGV);
+            // Not SIGSEGV: the Rust runtime catches it, and a sent one leaves the program running.
+            sig(libc::SIGABRT);
         }
         "kill" => sig(libc::SIGKILL),
         other => panic!("{other}"),
