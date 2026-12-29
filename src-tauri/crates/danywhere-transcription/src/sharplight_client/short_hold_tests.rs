@@ -19,14 +19,15 @@ use std::time::{Duration, Instant};
 use danywhere_core::live_preview::testing::RecordingPreview;
 use danywhere_core::speech_engine::SpeechEngine;
 use danywhere_core::speech_server::ServerLink;
+use danywhere_core::transcription_coordinator::DecidedBy;
 
 use super::stub::{Answer, Stub};
 use super::tests::{until, KEY, MODELS};
 use super::{SharplightClient, SharplightTarget};
 use crate::server_client::LinkState;
 use crate::transcription::press_testing::{
-    manager_previewed_in, press_too_short, Coordinated, Previewed, FRAME, HOLD_TIME, SOON,
-    TOO_SHORT,
+    manager_previewed_in, press_too_short, Coordinated, Previewed, FRAME, HOLD_TIME, SOON, TABLE,
+    TOO_SHORT, WAYS,
 };
 
 /// The live preview's model on the server.
@@ -324,5 +325,31 @@ fn a_dictation_s_end_loses_no_time_to_a_sharplight_preview_that_refuses_or_never
     }
     for (server, before, now) in rows {
         assert!(before < SOON && now < SOON, "{server}: {now:?}, {before:?}");
+    }
+}
+
+/// Cut to its instruction around the hold time, by either of the two that
+/// decide: the text and the instruction are written whole, each from its own
+/// audio, and the server's preview got nothing of what a key dropped and
+/// nothing of the instruction.
+#[test]
+fn a_cut_around_the_hold_time_loses_nothing_and_sends_sharplight_nothing_dropped() {
+    for who in [DecidedBy::Coordinator, DecidedBy::Rules] {
+        eprintln!("Sharplight, decided by {who:?}\n{TABLE}");
+        for way in WAYS {
+            let stub = Stub::start();
+            let (_client, previewed) = previewed_in(&stub, Duration::ZERO);
+            let did = way.play(who, &previewed.manager);
+            // Whatever would still be on its way arrives meanwhile.
+            std::thread::sleep(Duration::from_millis(500));
+            let got = frames_at_the_server(&stub);
+            for (k, (value, count)) in got.iter().enumerate() {
+                assert_eq!(*count, FRAME, "{}: frame {} whole", way.name, k + 1);
+                assert!(k == 0 || *value > got[k - 1].0, "{}: in order", way.name);
+            }
+            let runs: Vec<usize> = previewed.runs.runs().iter().map(|run| run.0).collect();
+            eprintln!("{}", way.line(&did, &runs, got.len()));
+            way.holds(&did, &runs, got.len());
+        }
     }
 }

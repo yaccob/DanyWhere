@@ -67,6 +67,9 @@ pub struct App {
     pub by_lists: bool,
     /// Whether the microphone opens.
     pub opens: bool,
+    /// An instruction key cuts only where the profile in front takes it, as
+    /// `coordinator_effects` asks (`instruction_keys::is_taken_now`).
+    pub front_cuts: bool,
     pub did: Vec<String>,
     /// The bindings each pass took off and registered.
     pub passes: Vec<(Vec<String>, Vec<String>)>,
@@ -102,6 +105,7 @@ impl App {
             by_rules: false,
             by_lists: false,
             opens: true,
+            front_cuts: false,
             did: Vec::new(),
             passes: Vec::new(),
             breaks: None,
@@ -134,6 +138,16 @@ impl App {
                 .unwrap()
         });
         crate::app_profiles::with_values(&self.settings, profile.map(|one| &one.values))
+    }
+
+    /// Whether instruction key `id` cuts the recording now.
+    pub fn cuts(&self, id: &str) -> bool {
+        let mut profiles = self.settings.profiles.iter();
+        let front = self.front.as_ref();
+        let front = front.and_then(|front| profiles.find(|one| one.id == *front));
+        let now = crate::app_profiles::with_values(&self.settings, front.map(|one| &one.values));
+        let mut taken = crate::instruction_keys::taken_now(&now).iter();
+        !self.front_cuts || taken.any(|key| key.id == id)
     }
 
     /// The system and the library the shortcuts come through.

@@ -21,12 +21,13 @@ use danywhere_core::live_preview::testing::RecordingPreview;
 use danywhere_core::server_protocol::{ClientMessage, PostProcessOffer, ServerMessage, UpdateKind};
 use danywhere_core::speech_engine::SpeechEngine;
 use danywhere_core::speech_server::ServerLink;
+use danywhere_core::transcription_coordinator::DecidedBy;
 
 use super::fake::{by_hand, connected, hello, Guest, Said, PREVIEW, WAIT};
 use super::{LinkState, ServerClient};
 use crate::transcription::press_testing::{
     manager_previewed_in, press_too_short, Coordinated, Previewed, Recorder, FRAME, HOLD_TIME,
-    SOON, TOO_SHORT,
+    SOON, TABLE, TOO_SHORT, WAYS,
 };
 
 /// A manager whose preview runs in the server of `client`.
@@ -303,5 +304,31 @@ async fn a_dictation_s_end_loses_no_time_to_a_danywhere_server_that_hangs_or_ref
     }
     for (server, before, now) in rows {
         assert!(before < SOON && now < SOON, "{server}: {now:?}, {before:?}");
+    }
+}
+
+/// Cut to its instruction around the hold time, by either of the two that
+/// decide: the text and the instruction are written whole, each from its own
+/// audio, and the server's preview got nothing of what a key dropped and
+/// nothing of the instruction.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cut_around_the_hold_time_loses_nothing_and_sends_a_server_nothing_dropped() {
+    for who in [DecidedBy::Coordinator, DecidedBy::Rules] {
+        eprintln!("DanyWhere server, decided by {who:?}\n{TABLE}");
+        for way in WAYS {
+            let (client, _dial, _arrivals, mut guest) = connected().await;
+            let previewed = previewed_in(&client);
+            let (did, runs) = tokio::task::spawn_blocking(move || {
+                let did = way.play(who, &previewed.manager);
+                let runs = previewed.runs.runs();
+                (did, runs.iter().map(|run| run.0).collect::<Vec<_>>())
+            })
+            .await
+            .unwrap();
+            let told = told_within(&mut guest, Duration::from_millis(500)).await;
+            let frames = audio_ms(&told) * 16 / FRAME;
+            eprintln!("{}", way.line(&did, &runs, frames));
+            way.holds(&did, &runs, frames);
+        }
     }
 }
