@@ -27,7 +27,10 @@
 //!   lists had before get no box with it: one that isn't in a state may have
 //!   been taken away there;
 //! - one taken away loses its boxes where they are the lists' own or do what
-//!   another end does in that phase, and one with another key gets it at its boxes;
+//!   another end does in that phase, and one with another key gets it at its
+//!   boxes. A box the person put on another key or event than the lists had
+//!   it on is theirs and stays either way; with its entry gone it is an end of
+//!   its own ([`theirs_stay`]);
 //! - a start, hold or instruction shortcut that is new or gone, or has
 //!   another key than one it shared it with, changes which states there are:
 //!   only the person can say that, in the drawing.
@@ -49,8 +52,9 @@ use crate::settings::PostProcessMode;
 use crate::workflow::checks::{check, errors, phases_of, CheckContext, Phase};
 use crate::workflow::edit::{
     carried_out, delivers, fresh_id, keys_taken, nameable, origins_of, post_processes, prune,
-    with_origins, STANDS_FOR,
+    with_origins, LIKE, STANDS_FOR,
 };
+use crate::workflow::ends::end_of;
 use crate::workflow::from_lists::{Made, Origin};
 use crate::workflow::keys::can_press;
 use crate::workflow::model::{
@@ -196,6 +200,7 @@ pub(super) fn carried(
 
     let mut own = remembered(workflow);
     let mut next = with_origins(&body(workflow), &was.made);
+    theirs_stay(&mut next, &mut own, &was, &is)?;
     let origins = origins_of(&next, &was.made);
     let phases = phases_of(&next);
     let mut left = keys_moved(&mut next, &origins, then, now)?;
@@ -443,6 +448,56 @@ fn make_room(
     Some(())
 }
 
+/// Makes each box of an end shortcut the lists have no more an end of its own
+/// where the person put it on another key or event than the lists had it on:
+/// it doesn't go with the entry then. `None` where it can't be one.
+fn theirs_stay(
+    workflow: &mut Workflow,
+    own: &mut Remembered,
+    was: &Listed,
+    is: &Listed,
+) -> Option<()> {
+    let as_listed = |exit: &Exit, origin: &Origin| {
+        was.made.workflow.exits.iter().any(|listed| {
+            let keys = exit.keys.as_deref().zip(listed.keys.as_deref());
+            was.made.origins.get(&listed.id) == Some(origin)
+                && exit.on == listed.on
+                && keys.is_some_and(|(a, b)| identical_press(a, b))
+        })
+    };
+    let origins = origins_of(workflow, &was.made);
+    let theirs: Vec<String> = workflow
+        .exits
+        .iter()
+        .filter(|exit| {
+            origins.get(&exit.id).is_some_and(|origin| {
+                matches!(origin, Origin::Ends(EndChoice::Key(_)))
+                    && !is.has(origin)
+                    && !as_listed(exit, origin)
+            })
+        })
+        .map(|exit| exit.id.clone())
+        .collect();
+    if theirs.is_empty() {
+        return Some(());
+    }
+    if let Some(Value::Object(noted)) = workflow.extra.get_mut(STANDS_FOR) {
+        noted.retain(|id, _| !theirs.contains(id));
+    }
+    for exit in &mut workflow.exits {
+        if theirs.contains(&exit.id) {
+            exit.extra.remove(LIKE);
+        }
+    }
+    own.retain(|id, _| !theirs.contains(id));
+    let origins = origins_of(workflow, &was.made);
+    let stands = |id: &String| {
+        let itself = Origin::Ends(EndChoice::OfBox(id.clone()));
+        origins.get(id) == Some(&itself)
+    };
+    theirs.iter().all(stands).then_some(())
+}
+
 /// The boxes of the end shortcuts the lists have no more; `None` where the
 /// person drew one of them otherwise, or where another entry is gone that a
 /// box stands for.
@@ -528,12 +583,7 @@ fn records_openly(phase: Option<&Phase>) -> bool {
 fn ends_there(workflow: &Workflow, circle: u32, keys: &str) -> bool {
     workflow.exits_from(circle).any(|exit| {
         let its = |other: &str| other != OTHER_KEY && same_press(other, keys);
-        on_press(exit)
-            && exit.keys.as_deref().is_some_and(its)
-            && exit
-                .steps
-                .iter()
-                .any(|step| step.action == Action::StopRecording)
+        on_press(exit) && exit.keys.as_deref().is_some_and(its) && end_of(workflow, exit).is_some()
     })
 }
 
