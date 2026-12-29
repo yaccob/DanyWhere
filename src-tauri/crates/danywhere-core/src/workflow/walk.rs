@@ -98,6 +98,9 @@ pub(super) struct Walk {
     /// Beside each of `edges` the exit it takes, by its place in the
     /// workflow; none for a key that goes up where no exit waits for it.
     pub by: Vec<Vec<Option<usize>>>,
+    /// The states a run goes on from by itself, their waits over: it never
+    /// stands there.
+    pub passed: HashSet<usize>,
     /// The states with a way the caps cut off.
     pub cut: HashSet<usize>,
     /// The states from which rest is reached; a state with a way the caps
@@ -157,6 +160,7 @@ impl Walk {
             states: Vec::new(),
             edges: Vec::new(),
             by: Vec::new(),
+            passed: HashSet::new(),
             cut: HashSet::new(),
             reaching: HashSet::new(),
             released: HashSet::new(),
@@ -183,6 +187,9 @@ impl Walk {
         add(WalkState::rest(), &mut walk, &mut queue);
         while let Some(at) = queue.pop_front() {
             let state = walk.states[at].clone();
+            if !ways.over(&state).is_empty() {
+                walk.passed.insert(at);
+            }
             for (exit, next) in ways.next(&state, &mut walk) {
                 match add(ways.forgotten(next), &mut walk, &mut queue) {
                     Some(to) => {
@@ -630,6 +637,15 @@ impl<'w> Ways<'w> {
             told.led_to(exit, &after);
             next.push((Some(way.at), after));
         };
+        // Left at once, nothing else happens there.
+        let over = self.over(state);
+        if !over.is_empty() {
+            for way in over {
+                told.released(way.exit);
+                take(way, state.held.clone(), told);
+            }
+            return next;
+        }
         for way in self.out_of(state.circle) {
             let exit = way.exit;
             let Some(keys) = &way.keys else {
@@ -670,10 +686,6 @@ impl<'w> Ways<'w> {
                 }
                 None => {}
             }
-        }
-        for way in self.over(state) {
-            told.released(way.exit);
-            take(way, state.held.clone(), told);
         }
         for name in self.untaken.get(&state.circle).into_iter().flatten() {
             let keys = self.keys(name);
