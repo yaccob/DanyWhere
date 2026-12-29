@@ -16,10 +16,8 @@
 //!   is there does ([`the_page_puts_no_key_that_ends_into_an_empty_workflow`]),
 //!   so its boxes go on top of the first keys of the lists.
 //!
-//! What of the picture isn't so today stands in a table by name
-//! ([`GREY_THOUGH_FREE`]), where a mended one makes its test fail until its
-//! line is gone, and in the tests that are ignored, each with what is
-//! missing.
+//! What of the picture isn't so today stands in the tests that are ignored,
+//! each with what is missing.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -146,6 +144,10 @@ fn lists_of(settings: &AppSettings) -> Value {
 /// recording shows.
 fn combos(shown: &Shown, recording: bool) -> Vec<String> {
     let start = &shown.start;
+    if let Some(registered) = start.at_the_desk_registered() {
+        assert!(!recording, "each state has its own");
+        return registered;
+    }
     let registered = if recording {
         &start.recording
     } else {
@@ -217,7 +219,13 @@ fn as_drawn(looks: &mut Looks, name: &str, shown: &Shown, keys: &[&str], on: Mac
             .filter(|keys| *keys != OTHER_KEY)
             .collect()
     };
-    for recording in [false, true] {
+    // By the rules each state of a recording has its own: there the desk hears
+    // a box's key or doesn't as it is played.
+    let whens: &[bool] = match rules_decide() {
+        true => &[false],
+        false => &[false, true],
+    };
+    for &recording in whens {
         let registered = combos(shown, recording);
         let needed = heard(recording);
         let when = if recording { "a recording" } else { "rest" };
@@ -837,12 +845,6 @@ fn boxes(whole: bool) -> Vec<Added> {
     boxes
 }
 
-/// The keys drawn grey though this system registers such a key: what the
-/// app registers during a recording stands for an entry of the lists, so a
-/// key that discards, which stands for none, isn't registered. None on
-/// Linux, which registers no key of its own during a recording.
-const GREY_THOUGH_FREE: [&str; 1] = ["ctrl+f13"];
-
 /// `settings` after `edit` on the page, with the change that undoes it.
 fn changed(
     settings: &AppSettings,
@@ -1027,11 +1029,7 @@ fn boxes_do_what_the_picture_shows(onto: Onto, orders: &[Order]) {
         added_and_taken_away(&mut looks.borrow_mut(), on, onto, orders);
     });
     looks.finish(&format!("boxes onto {} and away again", onto.name()));
-    let expected: BTreeSet<String> = match crate::settings::system_platform() {
-        KeyPlatform::Linux => BTreeSet::new(),
-        _ => GREY_THOUGH_FREE.map(str::to_string).into(),
-    };
-    assert_eq!(looks.grey_though_free, expected);
+    assert_eq!(looks.grey_though_free, BTreeSet::new());
 }
 
 /// The boxes of the page added and taken away do what the picture shows.
