@@ -683,14 +683,16 @@ fn frame_of(exit: &Exit) -> Vec<(Action, Option<&str>, Option<&str>)> {
 /// as a code with the exit's id:
 ///
 /// - `steps-not-carried-out:<exit>`: the steps the flow runs in its own
-///   order differ, or something delivers before them;
+///   order differ, something delivers before them, or what delivers doesn't
+///   plan for another reason than the three below;
 /// - `post-process-place:<exit>`: post-processing twice, of the other
 ///   phase, or elsewhere than right after the recognition;
 /// - `post-process-never:<exit>`: post-processing in a profile that never
 ///   post-processes;
-/// - `delivery-not-carried-out:<exit>`: what delivers doesn't plan (a key
-///   without the text inserted, two deliveries, a key or step this version
-///   doesn't know);
+/// - `key-not-pressed:<exit>`: a key after the text this version can't press;
+/// - `key-without-insert:<exit>`: a key where the text isn't inserted;
+/// - `two-deliveries:<exit>`: the text inserted twice, or inserted and put on
+///   the clipboard;
 /// - `end-steps-differ:<exit>`: the exits that stand for one end out of
 ///   circles of one phase don't take the same steps and pieces where one
 ///   of them was changed ([`alike_within_ends`]).
@@ -755,11 +757,25 @@ pub fn carried_out(
             .filter(|step| delivers(&step.action))
             .cloned()
             .collect();
-        if crate::end_run::plan(&delivery).is_err() {
-            return refused("delivery-not-carried-out");
+        if let Err(why) = crate::end_run::plan(&delivery) {
+            return refused(delivery_code(&why));
         }
     }
     alike_within_ends(workflow, lists, &origins, &phases, &listed_phases)
+}
+
+/// The code a delivery is refused with: each reason a person can do something
+/// about has its own, so that the page never names another one's.
+fn delivery_code(why: &crate::end_run::Refused) -> &'static str {
+    use crate::end_run::Refused as Why;
+    match why {
+        Why::UnknownKey(_) => "key-not-pressed",
+        Why::KeyWithoutInsert => "key-without-insert",
+        Why::TwoDeliveries => "two-deliveries",
+        Why::UnknownStep(_) | Why::TextWithoutDelivery | Why::PressedKeyPlace => {
+            "steps-not-carried-out"
+        }
+    }
 }
 
 /// The end a dictation reads an exit's steps by, which stands for `end`

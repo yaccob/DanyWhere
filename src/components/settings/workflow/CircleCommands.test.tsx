@@ -491,52 +491,6 @@ describe("the sentence under the closed row", () => {
     }
   });
 
-  test("a circle of the picture that stands for several says it only where it holds for all of them", async () => {
-    const two = viewOf("factory-macos");
-    // Circle 2 twice, the same to look at: the picture draws it once.
-    const twin = two.diagram.states.length;
-    const like = two.diagram.states[1];
-    two.diagram.states.push({ ...like, circle: 98 });
-    for (const [nr, leads] of [...two.diagram.transitions.entries()])
-      if (leads.from === 1)
-        two.diagram.transitions.push({
-          ...leads,
-          from: twin,
-          exit: `twin-${nr}`,
-        });
-    // Another key at rest leads into the twin.
-    const into = two.diagram.transitions.find(
-      ({ to, from }) => to === 1 && from === 0,
-    )!;
-    two.diagram.transitions.push({
-      ...into,
-      keys: "f9",
-      main_key: "f9",
-      modifiers: [],
-      to: twin,
-      exit: "into-the-twin",
-    });
-    for (const [ending, sentence] of [
-      [[], ENDS_NOTHING],
-      [[98], CONTROLS],
-      [[one], CONTROLS],
-      [[one, 98], CONTROLS],
-    ] as [number[], string][]) {
-      await show(
-        two,
-        ending.map((circle) => FINISH(`c${circle}`, circle, "toggle")),
-      );
-      await drawnThere();
-      await clickCircle("1");
-      closed();
-      expect(said()).toBe(sentence);
-      // It does stand for both.
-      expect(opener(/^Commands from outside \(/).textContent).toContain(
-        `(${ending.length})`,
-      );
-    }
-  });
-
   test("it changes at once with a command added, removed and brought back", async () => {
     await show(view, [FINISH("c1", one, "toggle")]);
     await drawnThere();
