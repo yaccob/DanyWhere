@@ -1,6 +1,6 @@
 /**
- * DanyWhere: said at a box that is there once another target was chosen for it
- * that changes more than where it leads (user, 2026-12-29: nothing goes or
+ * DanyWhere: said at a box that is there once another target, or another event,
+ * was chosen for it that changes more than that (user, 2026-12-29: nothing goes or
  * changes by itself): a part of the workflow no key would lead to any more, or
  * a state in which something else runs than after the box's actions. Nothing is
  * changed before one presses the button, which names all it does; it is one
@@ -42,6 +42,16 @@ const isUnfit = (
   phaseThrough(stepsOf(exit), phaseOfCircle(editing, exit.from)) !==
     phaseOfCircle(editing, Number(to));
 
+/** Whether something else would go with a change of a box. */
+export const takesAway = (
+  foreseen: Awaited<ReturnType<typeof foresee>>,
+): boolean => {
+  const { by_command: unseen, ...seen } = goesWith(foreseen);
+  return [seen, unseen].some(
+    ({ circles, exits }) => circles.length + exits.length > 0,
+  );
+};
+
 /** Whether leading the box to `to` is asked first, by what the program foresaw
  * of it. */
 export const asksFirst = (
@@ -50,11 +60,9 @@ export const asksFirst = (
   to: string,
   foreseen: Awaited<ReturnType<typeof foresee>>,
 ): boolean => {
-  if (typeof foreseen === "string") return isUnfit(editing, exits, to);
-  const { by_command: unseen, ...seen } = goesWith(foreseen);
-  return [seen, unseen].some(
-    ({ circles, exits }) => circles.length + exits.length > 0,
-  );
+  return typeof foreseen === "string"
+    ? isUnfit(editing, exits, to)
+    : takesAway(foreseen);
 };
 
 /** Why a box can't lead to `circle`, in which something else runs than after
@@ -75,58 +83,32 @@ export const Unfit: React.FC<{
   );
 };
 
-export const OtherTarget: React.FC<{
-  /** The target chosen. */
-  to: string;
-  exits: readonly EditableExit[];
+interface Around {
   editing: WorkflowEditing;
   drawn: Drawn;
   scope: Scope;
   os: OSType;
-  prompts: { id: string; name: string }[];
-  onLead: (edit: WorkflowEdit) => void;
+  onDo: (edit: WorkflowEdit) => void;
   onCancel: () => void;
-}> = ({ to, exits, editing, drawn, scope, os, prompts, onLead, onCancel }) => {
-  const { t, i18n } = useTranslation();
-  const [exit] = exits;
-  const unfit = isUnfit(editing, exits, to);
-  const circle = Number(to);
-  // Without its actions what runs goes on: that fits where the same runs.
-  const without =
-    unfit &&
-    phaseOfCircle(editing, exit.from) === phaseOfCircle(editing, circle);
-  const edit = !unfit
-    ? leadingTo({ to, name: "" }, { exits })
-    : without
-      ? several(doingNow({ exits, does: effect([], false) }, { circle }))
-      : null;
-  const { foreseen, goes, unseen } = useAlongWords(
-    { scope, editing, drawn, os },
-    edit,
-  );
+}
+
+/** A change not made yet: why (`says`; else that a part of the workflow goes),
+ * and the button that makes it: what it `does` and what goes along. */
+export const AskedFirst: React.FC<
+  Around & {
+    says?: React.ReactNode;
+    does: string;
+    /** Null where nothing would do. */
+    edit: WorkflowEdit | null;
+  }
+> = ({ says, does, edit, onDo, onCancel, ...around }) => {
+  const { t } = useTranslation();
+  const { scope, os } = around;
+  const { foreseen, goes, unseen } = useAlongWords(around, edit);
   const code = useRefusal(scope, edit);
-  const named = to === NEW ? "" : circleName(circle, drawn, t, "to");
-  const lead =
-    to === NEW
-      ? t("settings.workflow.box.leadToNew")
-      : t(`${E}.leadToFree`, { circle: named });
-  const does = without
-    ? t("settings.workflow.box.removeAndLeadTo", {
-        what: quotedList(
-          actionNames(stepsOf(exit), phaseOf(exit), { prompts, os }, t),
-          t,
-          i18n.language,
-        ),
-        circle: named,
-      })
-    : lead;
   return (
-    <NotDone testId="target-not-changed" onCancel={onCancel}>
-      {unfit ? (
-        <Unfit {...{ circle, editing, drawn }} />
-      ) : (
-        <p role="status">{t(`${E}.notLedYet`)}</p>
-      )}
+    <NotDone testId="box-asked-first" onCancel={onCancel}>
+      {says ?? <p role="status">{t(`${E}.notLedYet`)}</p>}
       {unseen !== "" && (
         <p className="text-ink-2">
           {t(`${E}.told.onlyByCommand`, { what: unseen })}
@@ -143,7 +125,7 @@ export const OtherTarget: React.FC<{
           size="sm"
           className="max-w-full text-start"
           disabled={foreseen === null || code !== null}
-          onClick={() => onLead(edit)}
+          onClick={() => onDo(edit)}
         >
           {goes === ""
             ? does
@@ -151,5 +133,52 @@ export const OtherTarget: React.FC<{
         </Button>
       )}
     </NotDone>
+  );
+};
+
+export const OtherTarget: React.FC<
+  Around & {
+    /** The target chosen. */
+    to: string;
+    exits: readonly EditableExit[];
+    prompts: { id: string; name: string }[];
+  }
+> = ({ to, exits, prompts, ...around }) => {
+  const { t, i18n } = useTranslation();
+  const { editing, drawn, os } = around;
+  const [exit] = exits;
+  const unfit = isUnfit(editing, exits, to);
+  const circle = Number(to);
+  // Without its actions what runs goes on: that fits where the same runs.
+  const without =
+    unfit &&
+    phaseOfCircle(editing, exit.from) === phaseOfCircle(editing, circle);
+  const named = to === NEW ? "" : circleName(circle, drawn, t, "to");
+  return (
+    <AskedFirst
+      {...around}
+      says={unfit ? <Unfit {...{ circle, editing, drawn }} /> : undefined}
+      does={
+        without
+          ? t("settings.workflow.box.removeAndLeadTo", {
+              what: quotedList(
+                actionNames(stepsOf(exit), phaseOf(exit), { prompts, os }, t),
+                t,
+                i18n.language,
+              ),
+              circle: named,
+            })
+          : to === NEW
+            ? t("settings.workflow.box.leadToNew")
+            : t(`${E}.leadToFree`, { circle: named })
+      }
+      edit={
+        !unfit
+          ? leadingTo({ to, name: "" }, { exits })
+          : without
+            ? several(doingNow({ exits, does: effect([], false) }, { circle }))
+            : null
+      }
+    />
   );
 };
