@@ -471,3 +471,26 @@ test("led into a new state, that state is empty and the one it led to, empty too
   await newBox(2);
   expect(await firstTwo()).toEqual(["rest (0)", "a new state"]);
 });
+
+test("the last action of an end taken away leaves that box itself, with its own rule for the pieces", async () => {
+  const plan = made([
+    [0, "press", "space", 1, "start_recording"],
+    [1, "release", "space", 2],
+    [2, "press", "space", 3, "stop_recording recognize history insert"],
+    [3, "release", "space", 0],
+  ]);
+  const pieces = { into_text: false } as never;
+  const exits = plan.exits.map((exit) =>
+    exit.end === null ? exit : { ...exit, pieces },
+  );
+  const end = exits.find((exit) => exit.end !== null)!;
+  await show({ ...plan, complete: true, exits });
+  await openBox("press Space", 1);
+  await press(button("Remove “finish text recording”"));
+  await settle();
+  await press(button(/ and Lead to a New State/));
+  await settle();
+  const now = stored.exits.find(({ from, on }) => from === 2 && on === "press");
+  expect([now?.id, now?.steps, now?.pieces]).toEqual([end.id, [], pieces]);
+  expect(ways()).not.toContain("2 press space 3");
+});
