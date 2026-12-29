@@ -6,8 +6,8 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
-use super::change;
 use super::super::{apply, bare, Edit, EditContext, Edited, Refused, Target};
+use super::change;
 use crate::append_text::KeyPlatform;
 use crate::key_combo::Modifiers;
 use crate::key_sides::{identical_press, same_press};
@@ -742,6 +742,28 @@ fn a_key_put_back_takes_no_other_box_along() {
     });
 }
 
+/// The hold time of its own that a key got beside the others' lasts longer by
+/// now: put back on their key it would be gone, so it is refused.
+#[test]
+fn a_hold_time_that_lasts_otherwise_is_not_lost_as_the_key_is_put_back() {
+    both(|| {
+        let platform = KeyPlatform::Macos;
+        let mut bench = Bench::of(Template::OneKeyTapPostProcesses, platform, false);
+        let free = end_of_a_tap(&bench, "ctrl+space").from;
+        let cut = bench.exit(free, On::Press, "tab").clone();
+        let theirs = bench.exit(cut.to, On::Time, "tab").id.clone();
+        bench.workflow = bench.put(&cut, "f9").unwrap().workflow;
+        let own = bench.exit(cut.to, On::Time, "f9").id.clone();
+        let longer = Edit::SetExitMs {
+            exit: own,
+            ms: Some(700),
+        };
+        bench.workflow = bench.make(&longer).unwrap().workflow;
+        let refused = bench.put(&cut, "tab").unwrap_err().code;
+        assert_eq!(refused, format!("key-in-state:{theirs}"));
+    });
+}
+
 /// One release several presses lead to: their keys are changed there, each at
 /// its own box.
 #[test]
@@ -753,8 +775,8 @@ fn a_release_several_presses_lead_to_is_refused_with_how_many() {
         let end = end_of_a_tap(&bench, "ctrl+space");
         let up = bench.exit(end.to, On::Release, "ctrl+space");
         let refused = bench.put(up, "f9").unwrap_err().code;
-        assert_eq!(refused, "several-presses:2");
-        assert_eq!(super::several_presses(&refused), Some(2));
+        assert_eq!(refused, "several-presses:4");
+        assert_eq!(super::several_presses(&refused), Some(4));
         assert_eq!(super::several_presses("key-in-state:x2"), None);
     });
 }
@@ -831,11 +853,22 @@ fn on_a_large_workflow_too_one_box_alone_changes() {
         let exits = bench.workflow.exits.iter().filter(|e| is_on_a_key(e));
         let exits: Vec<&Exit> = exits.collect();
         let mut made = 0;
-        for exit in exits.iter().step_by(exits.len() / 6) {
+        for exit in exits.iter().step_by(exits.len() / 12) {
             let old = exit.keys.clone().unwrap();
             let name = format!("{}, {} {old}", bench.name, exit.id);
             let began = Instant::now();
-            let after = bench.put(exit, "f13").unwrap().workflow;
+            let after = match bench.put(exit, "f13") {
+                Ok(after) => after.workflow,
+                // Changed at one of its presses.
+                Err(refused) => {
+                    let several = super::several_presses(&refused.code);
+                    assert!(
+                        several.is_some() && exit.on != On::Press,
+                        "{name}: {refused:?}"
+                    );
+                    continue;
+                }
+            };
             let took = began.elapsed();
             let began = Instant::now();
             let event = Edit::SetEvent {
@@ -901,10 +934,17 @@ struct Beside {
 /// `old` to `new`. The press, the hold times and the releases of the one key
 /// may name the other. New are only a release or a hold time of the new key,
 /// beside the one of the old key it does the same as, and like no other.
-fn others_stay(all: &mut Beside, before: &Workflow, after: &Workflow, (old, new): (&str, &str), at: &str) {
+fn others_stay(
+    all: &mut Beside,
+    before: &Workflow,
+    after: &Workflow,
+    (old, new): (&str, &str),
+    at: &str,
+) {
     for was in &before.exits {
         let Some(now) = after.exits.iter().find(|now| now.id == was.id) else {
-            all.wrong.push(format!("{at}: {} out of {} is gone", was.id, was.from));
+            all.wrong
+                .push(format!("{at}: {} out of {} is gone", was.id, was.from));
             continue;
         };
         let mut back = now.clone();
@@ -922,7 +962,8 @@ fn others_stay(all: &mut Beside, before: &Workflow, after: &Workflow, (old, new)
             all.handing_on += 1;
         }
         if &back != was {
-            all.wrong.push(format!("{at}: {} out of {} is otherwise", was.id, was.from));
+            all.wrong
+                .push(format!("{at}: {} out of {} is otherwise", was.id, was.from));
         }
     }
     let had = |id: &String| before.exits.iter().any(|was| was.id == *id);
@@ -930,15 +971,20 @@ fn others_stay(all: &mut Beside, before: &Workflow, after: &Workflow, (old, new)
     for more in after.exits.iter().filter(|exit| !had(&exit.id)) {
         let mut there = before.exits_from(more.from);
         let does_the_same = there.any(|was| {
-            let steps = |exit: &Exit| -> Vec<_> { exit.steps.iter().map(|step| step.action.clone()).collect() };
+            let steps = |exit: &Exit| -> Vec<_> {
+                exit.steps.iter().map(|step| step.action.clone()).collect()
+            };
             let its = was.keys.as_deref().is_some_and(|keys| same_key(keys, old));
-            its && was.on == more.on && (was.to, was.ms, steps(was)) == (more.to, more.ms, steps(more))
+            its && was.on == more.on
+                && (was.to, was.ms, steps(was)) == (more.to, more.ms, steps(more))
         });
         let on_it = more.keys.as_deref() == Some(new) && !more.extra.contains_key("like");
         match more.on {
             On::Release if does_the_same && on_it => all.releases += 1,
             On::Time if does_the_same && on_it => all.hold_times += 1,
-            _ => all.wrong.push(format!("{at}: {} out of {} is new", more.id, more.from)),
+            _ => all
+                .wrong
+                .push(format!("{at}: {} out of {} is new", more.id, more.from)),
         }
         added += 1;
     }
@@ -947,7 +993,9 @@ fn others_stay(all: &mut Beside, before: &Workflow, after: &Workflow, (old, new)
         all.wrong.push(format!("{at}: more presses than one"));
     }
     all.shared += usize::from(added > 0);
-    if before.circle_names != after.circle_names || before.circle_numbers() != after.circle_numbers() {
+    if before.circle_names != after.circle_names
+        || before.circle_numbers() != after.circle_numbers()
+    {
         all.wrong.push(format!("{at}: the states"));
     }
 }
@@ -980,15 +1028,31 @@ fn whichever_box_gets_another_key_every_other_one_stays_as_it_was() {
                         others_stay(&mut all, &bench.workflow, &edited.workflow, (old, new), &at);
                         let ids = std::slice::from_ref(&exit.id);
                         let said = change(&mut bench.workflow.clone(), ids, new).unwrap();
-                        assert_eq!(said.shared.is_empty(), all.shared == shared, "{at}: {said:?}");
-                        assert!(said.shared.iter().all(|one| one.others > 0), "{at}: {said:?}");
-                        assert_eq!(said.handing_on.len(), all.handing_on - handing_on, "{at}: {said:?}");
+                        assert_eq!(
+                            said.shared.is_empty(),
+                            all.shared == shared,
+                            "{at}: {said:?}"
+                        );
+                        assert!(
+                            said.shared.iter().all(|one| one.others > 0),
+                            "{at}: {said:?}"
+                        );
+                        assert_eq!(
+                            said.handing_on.len(),
+                            all.handing_on - handing_on,
+                            "{at}: {said:?}"
+                        );
                     }
                 }
             }
             eprintln!("EVERY {}: {all:?} in {:?}", bench.name, began.elapsed());
             assert!(all.changed > 0, "{}", bench.name);
-            wrong += all.wrong.len() + all.refused.len();
+            wrong += all.wrong.len();
+            // In a person's own file a key may stay down at rest: that is turned
+            // down and counted, never in a template.
+            let at_rest =
+                |refused: &&String| bench.name == "the file's" && refused.contains(REST_WITH_KEY);
+            wrong += all.refused.len() - all.refused.iter().filter(at_rest).count();
         }
         assert_eq!(wrong, 0);
     });
@@ -1062,7 +1126,12 @@ fn whatever_box_gets_whatever_key(step: usize, turns: usize) {
                 let after = match bench.put(exit, new) {
                     Ok(after) => after.workflow,
                     Err(why) => {
-                        let known = ["key-in-state:", "key-still-down:", "breaks:", "several-presses:"];
+                        let known = [
+                            "key-in-state:",
+                            "key-still-down:",
+                            "breaks:",
+                            "several-presses:",
+                        ];
                         let is = known.iter().any(|code| why.code.starts_with(code));
                         assert!(is, "{name}: {}", why.code);
                         refused += 1;

@@ -458,15 +458,15 @@ fn take_along(
 
 /// `exit`, a release or a hold time of the old key, as the new key has it in
 /// the same state: an exit of its own, like no other. `None` where one there
-/// does the same already; one that does anything else is in the way.
+/// does the same already, a hold time after as long; one that does anything
+/// else is in the way.
 fn beside(workflow: &Workflow, exit: &Exit, mut other: Exit) -> Result<Option<Exit>, Refused> {
     other.extra.remove(LIKE);
+    let does = |exit: &Exit| (exit.to, exit.ms, exit.steps.clone(), exit.pieces.clone());
     let mut there = workflow.exits_from(exit.from);
     match there.find(|one| one.id != exit.id && same_event(one, &other)) {
         None => Ok(Some(other)),
-        Some(one) if (one.to, &one.steps, &one.pieces) == (other.to, &other.steps, &other.pieces) => {
-            Ok(None)
-        }
+        Some(one) if does(one) == does(&other) => Ok(None),
         Some(one) => Err(Refused::new(format!("{KEY_IN_STATE}:{}", one.id))),
     }
 }
