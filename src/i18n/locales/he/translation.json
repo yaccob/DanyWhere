@@ -3648,7 +3648,6 @@
         "addRelease": "הוספת השחרור",
         "noEndIn": "חסר סיום ב{{circle}}.",
         "stillMissing": "נותר לבחור: {{what}}.",
-        "choose": "בחירה…",
         "notSaved": "עדיין לא נשמר",
         "savedAtOnce": "נשמר. שינויים חלים מיד.",
         "changeKeyBoth": "שינוי מקש (לחיצה ושחרור)",
@@ -3721,7 +3720,8 @@
     "copy": "העתק",
     "clear": "נקה",
     "noOptionsFound": "לא נמצאו אפשרויות",
-    "moreInformation": "מידע נוסף"
+    "moreInformation": "מידע נוסף",
+    "choose": "בחירה…"
   },
   "errors": {
     "loadDirectory": "שגיאה בטעינת תיקייה: {{error}}",

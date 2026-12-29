@@ -3648,7 +3648,6 @@
         "addRelease": "離したときを追加",
         "noEndIn": "{{circle}}に終わりがありません。",
         "stillMissing": "まだ選んでいないもの: {{what}}。",
-        "choose": "選択…",
         "notSaved": "まだ保存されていません",
         "savedAtOnce": "保存しました。変更はすぐに反映されます。",
         "changeKeyBoth": "キーを変更(押すと離す)",
@@ -3721,7 +3720,8 @@
     "copy": "コピー",
     "clear": "クリア",
     "noOptionsFound": "オプションが見つかりません",
-    "moreInformation": "詳細情報"
+    "moreInformation": "詳細情報",
+    "choose": "選択…"
   },
   "errors": {
     "loadDirectory": "ディレクトリの読み込みエラー: {{error}}",

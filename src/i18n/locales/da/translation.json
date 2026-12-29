@@ -3648,7 +3648,6 @@
         "addRelease": "Tilføj slip af tasten",
         "noEndIn": "Der mangler en afslutning i {{circle}}.",
         "stillMissing": "Mangler at blive valgt: {{what}}.",
-        "choose": "Vælg …",
         "notSaved": "Ikke gemt endnu",
         "savedAtOnce": "Gemt. Ændringer gælder med det samme.",
         "changeKeyBoth": "Ændr tast (tryk ned og slip)",
@@ -3721,7 +3720,8 @@
     "copy": "Kopiér",
     "clear": "Ryd",
     "noOptionsFound": "Ingen muligheder fundet",
-    "moreInformation": "Flere oplysninger"
+    "moreInformation": "Flere oplysninger",
+    "choose": "Vælg …"
   },
   "errors": {
     "loadDirectory": "Fejl ved indlæsning af mappe: {{error}}",

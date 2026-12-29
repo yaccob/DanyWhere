@@ -3648,7 +3648,6 @@
         "addRelease": "Додати відпускання",
         "noEndIn": "У {{circle}} бракує завершення.",
         "stillMissing": "Ще треба вибрати: {{what}}.",
-        "choose": "Вибрати…",
         "notSaved": "Ще не збережено",
         "savedAtOnce": "Збережено. Зміни діють одразу.",
         "changeKeyBoth": "Змінити клавішу (натиснення і відпускання)",
@@ -3721,7 +3720,8 @@
     "copy": "Копіювати",
     "clear": "Очистити",
     "noOptionsFound": "Опцій не знайдено",
-    "moreInformation": "Докладніше"
+    "moreInformation": "Докладніше",
+    "choose": "Вибрати…"
   },
   "errors": {
     "loadDirectory": "Помилка завантаження папки: {{error}}",

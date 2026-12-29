@@ -3648,7 +3648,6 @@
         "addRelease": "Loslassen dazu anlegen",
         "noEndIn": "In {{circle}} fehlt ein Ende.",
         "stillMissing": "Noch zu wählen: {{what}}.",
-        "choose": "Wählen …",
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
         "changeKeyBoth": "Taste ändern (Drücken und Loslassen)",
@@ -3721,7 +3720,8 @@
     "copy": "Kopieren",
     "clear": "Leeren",
     "noOptionsFound": "Keine Optionen gefunden",
-    "moreInformation": "Weitere Informationen"
+    "moreInformation": "Weitere Informationen",
+    "choose": "Wählen …"
   },
   "errors": {
     "loadDirectory": "Fehler beim Laden des Verzeichnisses: {{error}}",
