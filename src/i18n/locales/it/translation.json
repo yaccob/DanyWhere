@@ -3180,8 +3180,8 @@
         "whileDown": "finché il tasto è premuto ({{circle}})",
         "whileDownOnly": "finché il tasto è premuto",
         "removeState": "Rimuovi stato",
-        "removeStateHow": "Uno stato scompare quando nessun riquadro vi conduce più. Conducono qui:",
-        "removeStateRelease": "Se a condurre qui è un rilascio, il suo riquadro resta e un altro stato prende il posto di questo.",
+        "removeStateHow": "Uno stato scompare quando non lo si può più raggiungere dal riposo. Conducono qui:",
+        "removeStateRelease": "Se a condurre qui è il rilascio di un tasto, rimuovi il riquadro in cui viene premuto: il solo rilascio resta sempre nel diagramma.",
         "addConfirm": "Aggiungi",
         "from": "Da dove",
         "does": "Fa",
@@ -3380,6 +3380,7 @@
         "addStep": "Aggiungi un'azione",
         "needsRecording": "In {{circle}}, dove porta ora questo tasto, non si registra nulla.",
         "needsNone": "In {{circle}}, dove porta ora questo tasto, è in corso una registrazione.",
+        "replaces": "Sostituisce: {{what}}.",
         "goesWithIt": "Con questo sparirà: {{what}}.",
         "cannot": {
           "startsHere": "Questo riquadro avvia soltanto la registrazione. Che cosa ne sarà lo decidono i riquadri successivi.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Porta a un nuovo stato",
         "tapped": "Pressione e rilascio di {{keys}} vengono aggiunti insieme.",
         "newAfterTap": "Vale appena {{keys}} è stato premuto e rilasciato. Entrambe le cose vengono aggiunte insieme allo stato, e così anche il percorso di ritorno.",
-        "newState": "Il percorso di ritorno viene aggiunto insieme allo stato. Gli altri tasti li aggiungi dopo, al cerchio del nuovo stato.",
+        "newState": "Il percorso di ritorno viene aggiunto insieme allo stato. Gli altri tasti li aggiungi dopo, nel nuovo stato.",
         "needsRelease": "Vale finché {{keys}} è premuto. Che cosa succede al rilascio lo decidi subito dopo.",
         "leftBy": "Esci con: toccare {{keys}}",
         "endedBy": "Termina con: toccare {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Punta su un cerchio e appare un «+»: aggiunge lì un tasto e ciò che fa."
+        "hint": "Punta su uno stato e appare un «+»: aggiunge lì un tasto e ciò che fa."
       },
       "keys": {
         "title": "Tasti in questo stato",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Rimuovi tasto",
         "removeBox": "Rimuovi riquadro",
-        "removeEffect": "Rimuovi effetto",
+        "removeEffect": "Rimuovi le azioni al rilascio",
+        "changesAlso": "Cambia anche {{keys}} in {{circles}}.",
         "boxStays": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla.",
         "boxStaysRunning": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla e la registrazione continua.",
         "doAtRelease": "Fai qualcosa al rilascio…",

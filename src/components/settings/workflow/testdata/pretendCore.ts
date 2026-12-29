@@ -19,7 +19,7 @@ import type {
   WorkflowTransition,
   WorkflowView,
 } from "@/bindings";
-import { mainKeyOf } from "@/lib/keyPress";
+import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { withoutEndIn } from "../afterEdit";
 import { phaseThrough, stands } from "../boxActions";
 import { phaseOfCircle, type CirclePhase } from "../circleFacts";
@@ -387,6 +387,35 @@ const onlyTakesAway = (exits: EditableExit[], edit: WorkflowEdit): boolean => {
   );
 };
 
+/** Whether `edit` only leads boxes to other states there are, which may leave a
+ * state without a way to rest too. */
+const onlyLeads = (edit: WorkflowEdit): boolean =>
+  edit.op === "several"
+    ? edit.edits.every(onlyLeads)
+    : edit.op === "set_target" && "circle" in edit.to;
+
+/** Whether the key of `exit` can do that in one of `places`. */
+const happensIn = (exit: EditableExit, places: Place[]): boolean =>
+  places.some(
+    (place) => place.circle === exit.from && stepTo(exit, place) !== null,
+  );
+
+/** Whether a key does two things in one state. */
+const keyTwice = (exits: EditableExit[]): boolean =>
+  exits.some((exit, at) =>
+    exits.some(
+      (one, i) =>
+        i < at &&
+        one.from === exit.from &&
+        one.on === exit.on &&
+        exit.keys !== null &&
+        one.keys !== null &&
+        (exit.on === "press"
+          ? identicalPress(one.keys, exit.keys)
+          : exit.on !== "command" && same(one.keys, exit.keys)),
+    ),
+  );
+
 /** Whether `edit` leaves a state it may not without a way to rest: one it
  * brings may be gone on from where a key is still down. */
 const leavesNoWay = (
@@ -395,12 +424,10 @@ const leavesNoWay = (
   edit: WorkflowEdit,
 ): boolean => {
   // A test's workflow is made at once, whatever it lacks.
-  if (before.length === 0 || onlyTakesAway(before, edit)) return false;
+  if (before.length === 0 || onlyTakesAway(before, edit) || onlyLeads(edit))
+    return false;
   const had = deadIn(before);
   const known = new Set([0, ...before.flatMap(({ from, to }) => [from, to])]);
-  // What can't happen any more went along, which is told and not refused.
-  const ids = new Set(after.map(({ id }) => id));
-  if (before.some(({ id }) => !ids.has(id))) return false;
   const places = placesOf(after);
   const goesOn = (circle: number): boolean => {
     const seen = new Set([circle]);
@@ -511,15 +538,36 @@ export const editedBy = (
             : exit,
         );
         return;
+      case "rename_key":
+        exits = exits.map((exit) =>
+          exit.keys === one.from ? { ...exit, keys: one.to } : exit,
+        );
+        return;
       default:
         throw new Error(`The pretended program knows no ${one.op}`);
     }
   };
   make(edit);
-  const places = placesOf(exits);
-  exits = exits.filter(({ from }) =>
-    places.some((place) => place.circle === from),
+  if (!keyTwice(workflow.exits) && keyTwice(exits)) return "breaks:key-twice";
+  // What happened before and can never happen any more goes along.
+  const happened = new Set(
+    workflow.exits
+      .filter((exit) => happensIn(exit, placesOf(workflow.exits)))
+      .map(({ id }) => id),
   );
+  let along = false;
+  let places = placesOf(exits);
+  for (let more = true; more; places = placesOf(exits)) {
+    exits = exits.filter(({ from }) =>
+      places.some((place) => place.circle === from),
+    );
+    const stay = exits.filter(
+      (exit) => !happened.has(exit.id) || happensIn(exit, places),
+    );
+    more = stay.length < exits.length;
+    along ||= more;
+    exits = stay;
+  }
   for (const exit of exits) {
     const ways = places.filter(({ circle: at }) => at === exit.from);
     const next = ways.map((place) => stepTo(exit, place));
@@ -534,7 +582,8 @@ export const editedBy = (
   }
   const wrong = recordingWrong(exits);
   if (wrong) return wrong;
-  if (leavesNoWay(workflow.exits, exits, edit)) return "breaks:no-way-to-rest";
+  if (!along && leavesNoWay(workflow.exits, exits, edit))
+    return "breaks:no-way-to-rest";
   return {
     exits: editingOf({ exits, names }).exits,
     names: names.filter((name) =>

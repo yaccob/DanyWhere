@@ -7,9 +7,12 @@
 //! the box, which then only leads on, leads where it runs
 //! ([`only_takes_actions`]).
 //!
-//! So a change that only takes away, or that brings an earlier state back, is
-//! never refused for a way it leaves missing. Everything else keeps the old
-//! rule ([`refused_by_the_checks`]): what is added or led elsewhere leaves
+//! Leading a box elsewhere can take the last way to rest in the same way, and
+//! is the same too (user, 2026-12-29; [`only_leads_elsewhere`]).
+//!
+//! So a change that only takes away or leads elsewhere, or that brings an
+//! earlier state back, is never refused for a way it leaves missing. Everything
+//! else keeps the old rule ([`refused_by_the_checks`]): what is added leaves
 //! every state a way to rest, unless it takes that way along itself or only
 //! begins a new state with a key down ([`is_to_be_continued`]).
 //!
@@ -23,7 +26,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use super::{check, prune, CheckContext, Edit, Problem, Refused};
+use super::{check, prune, CheckContext, Edit, Problem, Refused, Target};
 use crate::workflow::happening::happening;
 use crate::workflow::keys::same_key;
 use crate::workflow::model::{Exit, On, Step, Workflow, REST};
@@ -34,6 +37,15 @@ pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
     match edit {
         Edit::RemoveExit { .. } => true,
         Edit::Several { edits } => edits.iter().all(only_removes),
+        _ => false,
+    }
+}
+
+/// Whether `edit` only leads boxes to other states there are.
+fn only_leads_elsewhere(edit: &Edit) -> bool {
+    match edit {
+        Edit::SetTarget { to, .. } => matches!(to, Target::Circle(_)),
+        Edit::Several { edits } => edits.iter().all(only_leads_elsewhere),
         _ => false,
     }
 }
@@ -124,6 +136,7 @@ pub(super) fn refused_by_the_checks(
 ) -> Result<(), Refused> {
     let lenient = along
         || only_removes(edit)
+        || only_leads_elsewhere(edit)
         || only_takes_actions(workflow, edit)
         || matches!(edit, Edit::Replace { .. });
     let counts = |problem: &Problem| problem.is_error() || (!lenient && is_missing(problem));

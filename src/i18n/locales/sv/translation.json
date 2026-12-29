@@ -3180,8 +3180,8 @@
         "whileDown": "så länge tangenten är nedtryckt ({{circle}})",
         "whileDownOnly": "så länge tangenten är nedtryckt",
         "removeState": "Ta bort tillstånd",
-        "removeStateHow": "Ett tillstånd försvinner när ingen ruta längre leder till det. Hit leder:",
-        "removeStateRelease": "Om det som leder hit är att en tangent släpps står dess ruta kvar, och ett annat tillstånd tar det härs plats.",
+        "removeStateHow": "Ett tillstånd försvinner när det inte längre går att nå från vila. Hit leder:",
+        "removeStateRelease": "Om det som leder hit är att en tangent släpps tar du bort rutan där den trycks ned: att den släpps står alltid kvar i diagrammet.",
         "addConfirm": "Lägg till",
         "from": "Från",
         "does": "Gör",
@@ -3380,6 +3380,7 @@
         "addStep": "Lägg till en åtgärd",
         "needsRecording": "I {{circle}}, dit den här tangenten leder nu, spelas inget in.",
         "needsNone": "I {{circle}}, dit den här tangenten leder nu, pågår en inspelning.",
+        "replaces": "Ersätter: {{what}}.",
         "goesWithIt": "Med det försvinner: {{what}}.",
         "cannot": {
           "startsHere": "Den här rutan startar bara inspelningen. Vad som händer med den bestämmer rutorna efter den.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Led till ett nytt tillstånd",
         "tapped": "Nedtryckning och släpp av {{keys}} läggs till tillsammans.",
         "newAfterTap": "Det gäller när {{keys}} har tryckts ned och släppts. Båda läggs till samtidigt, och det gör vägen tillbaka också.",
-        "newState": "Vägen tillbaka läggs till samtidigt. Fler tangenter lägger du sedan till vid det nya tillståndets cirkel.",
+        "newState": "Vägen tillbaka läggs till samtidigt. Fler tangenter lägger du sedan till i det nya tillståndet.",
         "needsRelease": "Det gäller så länge {{keys}} är nedtryckt. Vad som händer när du släpper bestämmer du direkt efteråt.",
         "leftBy": "Lämna med: tryck kort på {{keys}}",
         "endedBy": "Avsluta med: tryck kort på {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Peka på en cirkel så visas ett ”+”: det lägger till en tangent där och vad den gör."
+        "hint": "Peka på ett tillstånd så visas ett ”+”: det lägger till en tangent där och vad den gör."
       },
       "keys": {
         "title": "Tangenter i det här tillståndet",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Ta bort tangent",
         "removeBox": "Ta bort ruta",
-        "removeEffect": "Ta bort verkan",
+        "removeEffect": "Ta bort åtgärder vid släpp",
+        "changesAlso": "Ändrar även {{keys}} i {{circles}}.",
         "boxStays": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer.",
         "boxStaysRunning": "”{{remove}}” låter rutan stå kvar, eftersom det ritas varje gång en tangent släpps. Den gör sedan ingenting mer, och inspelningen fortsätter.",
         "doAtRelease": "Gör något när tangenten släpps …",

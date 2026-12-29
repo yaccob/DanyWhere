@@ -3180,8 +3180,8 @@
         "whileDown": "khi phím đang được nhấn ({{circle}})",
         "whileDownOnly": "khi phím đang được nhấn",
         "removeState": "Xóa trạng thái",
-        "removeStateHow": "Một trạng thái biến mất khi không còn ô nào dẫn đến nó. Dẫn đến đây:",
-        "removeStateRelease": "Nếu việc nhả phím dẫn đến đây, ô của nó vẫn còn và một trạng thái khác thay cho trạng thái này.",
+        "removeStateHow": "Một trạng thái biến mất khi không còn đến được nó từ trạng thái nghỉ. Dẫn đến đây:",
+        "removeStateRelease": "Nếu việc nhả một phím dẫn đến đây, hãy xóa ô mà phím đó được nhấn: riêng việc nhả phím luôn còn trong sơ đồ.",
         "addConfirm": "Thêm",
         "from": "Từ",
         "does": "Làm",
@@ -3380,6 +3380,7 @@
         "addStep": "Thêm một hành động",
         "needsRecording": "Trong {{circle}}, nơi phím này đang dẫn đến, không có gì được ghi.",
         "needsNone": "Trong {{circle}}, nơi phím này đang dẫn đến, có một bản ghi đang chạy.",
+        "replaces": "Thay cho: {{what}}.",
         "goesWithIt": "Những thứ này sẽ mất theo: {{what}}.",
         "cannot": {
           "startsHere": "Ô này chỉ bắt đầu ghi âm. Bản ghi sẽ ra sao là do các ô sau nó quyết định.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Dẫn đến trạng thái mới",
         "tapped": "Việc nhấn và nhả {{keys}} được thêm cùng nhau.",
         "newAfterTap": "Trạng thái này có hiệu lực sau khi {{keys}} được nhấn rồi nhả ra. Cả hai được thêm cùng với nó, và cả đường quay về.",
-        "newState": "Đường quay về được thêm cùng với nó. Sau đó bạn thêm các phím khác tại vòng tròn của trạng thái mới.",
+        "newState": "Đường quay về được thêm cùng với nó. Sau đó bạn thêm các phím khác trong trạng thái mới.",
         "needsRelease": "Trạng thái này có hiệu lực khi {{keys}} đang được nhấn. Điều gì xảy ra khi nhả phím, bạn đặt ngay sau đây.",
         "leftBy": "Rời đi bằng: nhấn nhanh {{keys}}",
         "endedBy": "Kết thúc bằng: nhấn nhanh {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Trỏ vào một vòng tròn và dấu “+” sẽ hiện ra: nó thêm một phím ở đó và việc phím đó làm."
+        "hint": "Trỏ vào một trạng thái và dấu “+” sẽ hiện ra: nó thêm một phím ở đó và việc phím đó làm."
       },
       "keys": {
         "title": "Các phím ở trạng thái này",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Xóa phím",
         "removeBox": "Xóa ô",
-        "removeEffect": "Xóa tác dụng",
+        "removeEffect": "Xóa các hành động khi nhả",
+        "changesAlso": "Cũng thay đổi {{keys}} trong {{circles}}.",
         "boxStays": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa.",
         "boxStaysRunning": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa, và bản ghi vẫn tiếp tục.",
         "doAtRelease": "Làm gì đó khi nhả phím…",

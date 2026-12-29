@@ -1122,7 +1122,7 @@ test("exits a change makes impossible are named with it, and Undo brings them ba
       .map((one) => one.textContent)
       .join(" ");
   expect(said()).toContain(
-    "Gone with it: state 2 · Dictate (1 box), state 3 (1 box), and “release Alt+Space”. Undo brings it back.",
+    "Gone with it: state 2 · Dictate (tap Alt+Space) and “release Alt+Space”. Undo brings it back.",
   );
   await press(screen.getByRole("button", { name: "Undo" }));
   expect(stored === all).toBe(true);

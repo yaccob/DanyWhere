@@ -8,7 +8,7 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { surelyDownAt } from "./possibleHere";
 import { boxEvent } from "./wayWords";
-import { commandAsTyped, type Along } from "./workflowEdits";
+import { commandAsTyped, withTheirKeys, type Along } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
  * "from" or "in", each of which asks for a grammatical case of its own in
@@ -146,10 +146,20 @@ export const alongInWords = (
     ({ circles }) => circles.length > 0 && circles.every(isGone),
   );
   return {
-    states: states.map(({ number }) => ({
-      name: drawnName(number, drawn!, t),
-      boxes: drawn!.boxes.filter((box) => box.from === number).length,
-    })),
+    states: states.map(({ number }) => {
+      const own = drawn!.boxes.filter(({ from }) => from === number);
+      return {
+        name: drawnName(number, drawn!, t),
+        boxes: own.length,
+        keys: [...new Set(own.map((box) => boxEvent(drawn!, box, os, t)))],
+        onlyWhileDown:
+          own.length === 1 &&
+          own[0].on === "release" &&
+          states.some(({ number: from }) =>
+            drawn!.boxes.some((box) => box.from === from && box.to === number),
+          ),
+      };
+    }),
     exits: exits
       .filter(
         (exit) =>
@@ -171,27 +181,8 @@ export const goneInWords = (
   t: T,
 ): string[] => {
   const { states, exits: boxes } = alongInWords(went, exits, drawn, os, t);
-  const gone = drawn.states.filter(
-    ({ circles }) =>
-      circles.length > 0 && circles.every((one) => went.circles.includes(one)),
-  );
-  const named = states.flatMap(({ name }, i) => {
-    const { number } = gone[i];
-    const own = drawn.boxes.filter(({ from }) => from === number);
-    // One that is only there while a key is down goes with that key's tap.
-    if (
-      own.length === 1 &&
-      own[0].on === "release" &&
-      gone.some(({ number: from }) =>
-        drawn.boxes.some((box) => box.from === from && box.to === number),
-      )
-    )
-      return [];
-    const keys = [...new Set(own.map((box) => boxEvent(drawn, box, os, t)))];
-    return [keys.length > 0 ? `${name} (${keys.join(", ")})` : name];
-  });
   return [
-    ...named,
+    ...withTheirKeys(states),
     ...[...new Set(boxes)].map((text) =>
       t("settings.workflow.possible.quoted", { text }),
     ),

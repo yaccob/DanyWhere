@@ -594,22 +594,39 @@ const answered = async (): Promise<Row | undefined> => {
   return rows().find((row) => row.k === box?.k);
 };
 
-/** The page says of the last change, made to the state `was`, every state and
- * how many boxes left the picture beside the box taken away, or that nothing
- * did. What left it is read from the pictures, not from what the program told. */
+/** The page says of the last change, made to the state `was`, every state that
+ * left the picture beside the box taken away with its keys, of many how many
+ * boxes each had, or that nothing did. One only there while the key of another
+ * one is down goes with that one. What left it is read from the pictures, not from what the program told. */
 const saysWhatWent = async (was: string) => {
   const draw = (state: string) =>
     drawView(hands.states![state].view, "macos", i18n.t as never);
   const [before, after] = [await draw(was), await draw(stored())];
   const circles = new Set(after.states.flatMap((state) => state.circles));
   const said = screen.getByTestId("workflow-message").title;
-  const gone = before.states.filter(
+  const went = before.states.filter(
     (state) => state.number && !state.circles.some((one) => circles.has(one)),
   );
+  const ownOf = (number: number) =>
+    before.boxes.filter((box) => box.from === number);
+  const apart = went.filter(({ number }) => {
+    const own = ownOf(number);
+    const into = before.boxes.some(
+      (box) => box.to === number && went.some((one) => one.number === box.from),
+    );
+    return !(own.length === 1 && own[0].on === "release" && into);
+  });
+  const areMany = apart.length > 4;
+  const gone = areMany ? went : apart;
   for (const { number } of gone) {
-    const n = before.boxes.filter((box) => box.from === number).length;
+    const own = ownOf(number);
+    const n = own.length;
     // Its name may stand behind its number.
-    const boxes = n ? `[^,;]* \\(${n} ${n === 1 ? "box" : "boxes"}\\)` : "";
+    const boxes = !n
+      ? ""
+      : areMany
+        ? `[^,;]* \\(${n} ${n === 1 ? "box" : "boxes"}\\)`
+        : "[^,;(]* \\((tap|press|release|hold) ";
     expect(said).toMatch(new RegExp(`\\bstate ${number}\\b${boxes}`));
   }
   if (gone.length) expect(said).toEndWith("Undo brings it back.");
@@ -655,7 +672,7 @@ bothWays("factory: every box goes and comes back", async (way) => {
 // Seen in the app (2026-12-28): the state went with its name and its end, and
 // the page said only "Saved.". A command from outside starts there, so the
 // workflow keeps it.
-test("named: a state that leaves the picture with the box before it is told by its name and its boxes", async () => {
+test("named: a state that leaves the picture with the box before it is told by its name and its keys", async () => {
   await open("named");
   const tap = theRow({ from: 1, event: "release ⌃ Space" });
   await click(mark({ kind: "circle", id: stateId(tap.to) }));
@@ -671,14 +688,13 @@ test("named: a state that leaves the picture with the box before it is told by i
     await settle();
   });
   const left = stored();
-  const boxes = rows().filter(({ from }) => from === tap.to).length;
   await changing(() =>
     byMouse.remove(theRow({ from: 1, event: "release ⌃ Space" }).k),
   );
   const said = await saysWhatWent(left);
   expect(said).toStartWith("Saved. ");
   expect(said).toContain(
-    `No longer in the diagram: state ${tap.to} · Hands-free (${boxes} boxes)`,
+    `No longer in the diagram: state ${tap.to} · Hands-free (tap ⌃ Space, press ⇥)`,
   );
   await changing(() => byMouse.undo());
   expect(stored()).toBe(left);

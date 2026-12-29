@@ -3180,8 +3180,8 @@
         "whileDown": "按住按鍵期間（{{circle}}）",
         "whileDownOnly": "按住按鍵期間",
         "removeState": "移除狀態",
-        "removeStateHow": "一旦沒有方框通向某個狀態，它就會消失。通向這裡的有：",
-        "removeStateRelease": "如果是放開按鍵通向這裡，它的方框會保留，另一個狀態會取代這個狀態。",
+        "removeStateHow": "一旦無法再從閒置到達某個狀態，它就會消失。通向這裡的有：",
+        "removeStateRelease": "如果是放開按鍵通向這裡，請移除按下該按鍵的方框：單獨的放開始終保留在圖中。",
         "addConfirm": "新增",
         "from": "從",
         "does": "執行",
@@ -3380,6 +3380,7 @@
         "addStep": "新增動作",
         "needsRecording": "此按鍵現在通向的{{circle}}中不進行錄音。",
         "needsNone": "此按鍵現在通向的{{circle}}中正在錄音。",
+        "replaces": "取代：{{what}}。",
         "goesWithIt": "隨之消失的有：{{what}}。",
         "cannot": {
           "startsHere": "這個方框只是開始錄音。之後如何處理錄音，由後面的方框決定。",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "通往新狀態",
         "tapped": "按下和放開 {{keys}} 會一起新增。",
         "newAfterTap": "按下並放開 {{keys}} 後，此狀態生效。這兩個動作會隨之新增，返回的路徑也一樣。",
-        "newState": "返回的路徑會隨之新增。之後可在新狀態的圓上新增其他按鍵。",
+        "newState": "返回的路徑會隨之新增。之後可在新狀態中新增其他按鍵。",
         "needsRelease": "按著 {{keys}} 期間，此狀態生效。放開時會發生什麼事，接下來就可以設定。",
         "leftBy": "離開方式：輕按 {{keys}}",
         "endedBy": "結束方式：輕按 {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "指向一個圓，就會出現「+」：它會在那裡新增一個按鍵及其作用。"
+        "hint": "指向一個狀態，就會出現「+」：它會在那裡新增一個按鍵及其作用。"
       },
       "keys": {
         "title": "此狀態中的按鍵",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "移除按鍵",
         "removeBox": "移除方框",
-        "removeEffect": "移除作用",
+        "removeEffect": "移除放開時的動作",
+        "changesAlso": "也會變更{{circles}}中的 {{keys}}。",
         "boxStays": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作。",
         "boxStaysRunning": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作，錄音會繼續。",
         "doAtRelease": "放開時執行動作…",

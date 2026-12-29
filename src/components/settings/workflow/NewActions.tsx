@@ -2,20 +2,16 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEditing } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
-import {
-  ActionRows,
-  openedMoved,
-  useLayerValues,
-  type ActionsAround,
-} from "./ActionRows";
+import { ActionRows, openedMoved, type ActionsAround } from "./ActionRows";
 import { AddToNew } from "./AddAction";
 import { AllAtOther } from "./AllAtOther";
 import { effectsOf, removing, type Effect, type Cannot } from "./boxActions";
 import { cannotWords } from "./cannotWords";
 import type { CirclePhase } from "./circleFacts";
+import { phaseShown } from "./effectWords";
 import { ActionsPart } from "./KeyForm";
 import type { Filled, StateExit } from "./stateExit";
-import { moved, type Step } from "./stepsOfExit";
+import { moved, POST_PROCESS, type Step } from "./stepsOfExit";
 
 const B = "settings.workflow.box";
 
@@ -84,6 +80,11 @@ export const NewActions: React.FC<
   );
 };
 
+/** Post-processing stands open at a new key: which prompt, and whether earlier
+ * dictations go along, belongs to choosing it. */
+const postProcessAt = (steps: readonly Step[]): number[] =>
+  steps.flatMap((step, at) => (step.do.startsWith(POST_PROCESS) ? [at] : []));
+
 /** The state a new key is down in has no number yet. */
 const NO_STATE: readonly number[] = [];
 
@@ -120,8 +121,7 @@ const Half: React.FC<
 }) => {
   const { t } = useTranslation();
   const { scope, os, prompts } = around;
-  const [opened, setOpened] = useState<number[]>([]);
-  const values = useLayerValues(scope);
+  const [opened, setOpened] = useState(() => postProcessAt(steps));
   const { why } = cannotWords({ runs, editing, drawn, scope, os, t });
   const without = steps.map((_, at) => removing(steps, at, runs));
   const busy: Cannot = { because: "busyHalf" };
@@ -137,7 +137,7 @@ const Half: React.FC<
       <ActionRows
         {...around}
         steps={steps}
-        phase={runs === "secret" ? "ahead" : runs === "idle" ? "rest" : runs}
+        phase={phaseShown(runs)}
         cannotGo={(at) => without[at].cannot}
         why={why}
         onMove={(at, by) => {
@@ -176,10 +176,12 @@ const Half: React.FC<
       <div className="mt-1 flex">
         <AddToNew
           {...{ from, steps, runs, keys, editing, drawn, scope, os, prompts }}
-          neverPostProcesses={values.post_process_mode === "never"}
-          onChoose={(does) => {
+          onChoose={(does, instead) => {
             const place = does.steps.findIndex((step, i) => step !== steps[i]);
-            setOpened(opened.map((o) => (o >= place ? o + 1 : o)));
+            const stay = instead
+              ? []
+              : opened.map((o) => (o >= place ? o + 1 : o));
+            setOpened([...new Set([...stay, ...postProcessAt(does.steps)])]);
             onChoose(does);
           }}
         />

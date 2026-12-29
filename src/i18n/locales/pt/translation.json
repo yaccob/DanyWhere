@@ -3180,8 +3180,8 @@
         "whileDown": "enquanto a tecla está pressionada ({{circle}})",
         "whileDownOnly": "enquanto a tecla está pressionada",
         "removeState": "Remover estado",
-        "removeStateHow": "Um estado some quando nenhuma caixa leva mais a ele. Levam até aqui:",
-        "removeStateRelease": "Se é soltar uma tecla que leva até aqui, a caixa dela fica, e outro estado toma o lugar deste.",
+        "removeStateHow": "Um estado some quando não dá mais para chegar a ele a partir do repouso. Levam até aqui:",
+        "removeStateRelease": "Se é soltar uma tecla que leva até aqui, remova a caixa em que ela é pressionada: a de soltar sempre fica no diagrama.",
         "addConfirm": "Adicionar",
         "from": "De onde",
         "does": "Faz",
@@ -3380,6 +3380,7 @@
         "addStep": "Adicionar uma ação",
         "needsRecording": "Em {{circle}}, aonde esta tecla leva agora, nada é gravado.",
         "needsNone": "Em {{circle}}, aonde esta tecla leva agora, há uma gravação em andamento.",
+        "replaces": "Substitui: {{what}}.",
         "goesWithIt": "Com isso desaparecerá: {{what}}.",
         "cannot": {
           "startsHere": "Esta caixa só inicia a gravação. O que acontece com ela é decidido pelas caixas seguintes.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Levar a um novo estado",
         "tapped": "As ações de pressionar e soltar {{keys}} são adicionadas juntas.",
         "newAfterTap": "Ele vale assim que {{keys}} é pressionada e solta. As duas ações são adicionadas junto com ele, e o caminho de volta também.",
-        "newState": "O caminho de volta é adicionado junto com ele. As outras teclas você adiciona depois, no círculo do novo estado.",
+        "newState": "O caminho de volta é adicionado junto com ele. As outras teclas você adiciona depois, no novo estado.",
         "needsRelease": "Ele vale enquanto {{keys}} está pressionada. O que acontece ao soltar você define logo em seguida.",
         "leftBy": "Sair com: tocar em {{keys}}",
         "endedBy": "Terminar com: tocar em {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Aponte para um círculo e aparece um “+”: ele adiciona ali uma tecla e o que ela faz."
+        "hint": "Aponte para um estado e aparece um “+”: ele adiciona ali uma tecla e o que ela faz."
       },
       "keys": {
         "title": "Teclas neste estado",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Remover tecla",
         "removeBox": "Remover caixa",
-        "removeEffect": "Remover efeito",
+        "removeEffect": "Remover as ações ao soltar",
+        "changesAlso": "Altera também {{keys}} em {{circles}}.",
         "boxStays": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada.",
         "boxStaysRunning": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada, e a gravação continua.",
         "doAtRelease": "Fazer algo ao soltar…",

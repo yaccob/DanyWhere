@@ -174,14 +174,14 @@ describe("a release whose box stays", () => {
     await openBox("release");
     expect(button("Remove Box") === null).toBe(true);
     expect(said("removal-stays")).toBe(
-      "“Remove Effect” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
+      "“Remove Actions at the Release” leaves the box, since every release of a key is drawn. It does nothing then, and the recording goes on.",
     );
     expect(said("removal-leaves-no-end")).toContain(
       "No key ends the recording in state 1 then.",
     );
     expect(rawTextIn()).toEqual([]);
     expect(callsOf("editWorkflow").length).toBe(edits);
-    await press(button("Remove Effect")!);
+    await press(button("Remove Actions at the Release")!);
     await settle();
     expect(callsOf("editWorkflow").slice(edits)).toEqual([
       [DEFAULTS_SCOPE, { op: "remove_exit", exit }],
@@ -218,7 +218,7 @@ describe("a box that goes", () => {
       },
     });
     await openBox("hold");
-    expect(button("Remove Effect") === null).toBe(true);
+    expect(button("Remove Actions at the Release") === null).toBe(true);
     expect(button("Remove Box") === null).toBe(false);
     expect(said("removal-goes-along")).toContain("state 2");
     expect(said("removal-stays")).toBe(null);

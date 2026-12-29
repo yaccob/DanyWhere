@@ -5,15 +5,18 @@ import { cancelOnEscape } from "@/lib/escapeLayers";
 import type { Scope } from "@/lib/profileScope";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
+import { useSettingJump } from "../profiles/scope/settingJumpStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import {
+  insteadAt,
   offersAt,
   phaseThrough,
   SWITCH,
   type Effect,
   type Offer,
 } from "./boxActions";
+import { actionNames, useLayerValues } from "./ActionRows";
 import { cannotWords } from "./cannotWords";
 import { phaseOfCircle, type CirclePhase } from "./circleFacts";
 import {
@@ -23,8 +26,8 @@ import {
   stateOption,
   withoutEndInWords,
 } from "./circleNames";
-import { effectOptions } from "./effectWords";
-import { menuFor } from "./fieldStyle";
+import { effectOptions, phaseShown } from "./effectWords";
+import { FIELD_BUTTON, menuFor } from "./fieldStyle";
 import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
 import { LeadsTo } from "./LeadsTo";
@@ -55,6 +58,7 @@ import { useForeseen } from "./useForeseen";
 import { useRefusal } from "./useRefusal";
 import {
   listOf,
+  quotedList,
   refusalSentence,
   several,
   type WorkflowEdit,
@@ -118,52 +122,103 @@ const useOffered = (
   return { options, effectOf };
 };
 
+const NEVER = "neverPostProcesses";
+
 /** The list "+ Add an action", the same for a key that is there and for a new
  * one. */
 const ActionList: React.FC<{
+  offers: readonly Offer[];
   options: ReturnType<typeof useOffered>["options"];
+  scope: Scope;
   selected?: string | null;
   onChoose: (value: string) => void;
-}> = ({ options, selected = null, onChoose }) => {
+}> = ({ offers, options, scope, selected = null, onChoose }) => {
   const { t } = useTranslation();
   return (
-    <Dropdown
-      ariaLabel={t(`${B}.addStep`)}
-      compact
-      placeholder={`+ ${t(`${B}.addStep`)}`}
-      options={options}
-      menuClassName={menuFor(options)}
-      selectedValue={selected}
-      onSelect={onChoose}
-    />
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Dropdown
+        ariaLabel={t(`${B}.addStep`)}
+        compact
+        placeholder={`+ ${t(`${B}.addStep`)}`}
+        options={options}
+        menuClassName={menuFor(options)}
+        selectedValue={selected}
+        onSelect={onChoose}
+      />
+      {/* What is grey for that alone is switched on there. */}
+      {offers.some(({ cannot }) => cannot?.because === NEVER) && (
+        <button
+          type="button"
+          className={FIELD_BUTTON}
+          onClick={() =>
+            useSettingJump.getState().request({
+              profileId: scope.kind === "profile" ? scope.id : null,
+              field: "post_process_mode",
+            })
+          }
+        >
+          {t("settings.workflow.bar.postProcess", {
+            mode: t("settings.postProcessing.mode.options.never"),
+          })}
+        </button>
+      )}
+    </div>
   );
 };
 
 /** "+ Add an action" at a key that isn't there yet, where `runs` runs: nothing
- * is stored, so what is chosen is what the key then does. */
+ * is stored, so what is chosen is what the key then does. What it could do
+ * instead of all it does, such as to discard the recording it is proposed to
+ * end, is in the same list, with what it replaces. */
 export const AddToNew: React.FC<
   {
     from: readonly number[];
     steps: Step[];
     runs: CirclePhase;
     keys: string;
-    neverPostProcesses: boolean;
-    onChoose: (does: Effect) => void;
+    /** `instead`: it replaces all the key does. */
+    onChoose: (does: Effect, instead: boolean) => void;
   } & Parameters<typeof useOffered>[4]
-> = ({ from, steps, runs, keys, neverPostProcesses, onChoose, ...told }) => {
-  const offers = offersAt(told.editing, from, steps, {
+> = ({ from, steps, runs, keys, onChoose, ...told }) => {
+  const { t, i18n } = useTranslation();
+  const { editing, os, prompts } = told;
+  const here = {
     keys: keys || null,
-    passesKeys: told.os === "macos",
-    neverPostProcesses,
+    passesKeys: os === "macos",
+    neverPostProcesses:
+      useLayerValues(told.scope).post_process_mode === "never",
     runs,
-  });
+  };
+  const added = offersAt(editing, from, steps, here);
+  const instead = insteadAt(editing, from, steps, added, here);
+  const others = instead.map(({ effect }) => effect);
+  const other = (value: string) => others.find(({ id }) => id === value);
+  const offers = added.filter(
+    ({ action, cannot }) =>
+      cannot === null || !instead.some((one) => one.action === action),
+  );
   const { options, effectOf } = useOffered(offers, steps, runs, "", told);
+  const replaces = t(`${B}.replaces`, {
+    what: quotedList(
+      actionNames(steps, phaseShown(runs), { prompts, os }, t),
+      t,
+      i18n.language,
+    ),
+  });
+  const replaced = useOffered(instead, [], runs, "", told).options.map(
+    ({ description, ...one }) => ({
+      ...one,
+      description: [replaces, description].filter(Boolean).join(" "),
+    }),
+  );
   return (
     <ActionList
-      options={options}
+      offers={offers}
+      options={[...options, ...replaced]}
+      scope={told.scope}
       onChoose={(value) => {
-        const does = effectOf(value);
-        if (does) onChoose(does);
+        const does = effectOf(value) ?? other(value);
+        if (does) onChoose(does, !effectOf(value));
       }}
     />
   );
@@ -189,7 +244,6 @@ export const AddAction: React.FC<{
   prompts: { id: string; name: string }[];
   /** The other ways to this end, in words (`otherWays`). */
   ways: string;
-  neverPostProcesses: boolean;
   /** Gives the box these steps, where nothing else runs after them. */
   onSteps: (steps: Step[]) => void;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
@@ -204,7 +258,6 @@ export const AddAction: React.FC<{
   os,
   prompts,
   ways,
-  neverPostProcesses,
   onSteps,
   onEdit,
   onAdded,
@@ -225,7 +278,7 @@ export const AddAction: React.FC<{
   const offers = offersAt(editing, from, steps, {
     keys: own.keys,
     passesKeys: os === "macos",
-    neverPostProcesses,
+    neverPostProcesses: useLayerValues(scope).post_process_mode === "never",
   });
 
   const { options, effectOf } = useOffered(offers, steps, runs, ways, {
@@ -262,7 +315,9 @@ export const AddAction: React.FC<{
         className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"
       >
         <ActionList
+          offers={offers}
           options={options}
+          scope={scope}
           selected={wanted ? form.does : null}
           onChoose={(value) => void choose(value)}
         />
@@ -354,7 +409,11 @@ export const WhereItLeads: React.FC<{
     ...(went ? goneInWords(went, editing.exits, drawn, os, t) : []),
   ]);
   const unseen = inWords(edit && went && unseenWith(editing, edit, went));
-  const foreseen = useForeseen(scope, editing, takesAway ? edit : null);
+  const foreseen = useForeseen(
+    scope,
+    editing,
+    takesAway || onlyLeads ? edit : null,
+  );
   const endless = withoutEndInWords(foreseen, editing, drawn, t);
   const begins =
     to === NEW && now.phase !== "idle" && now.down.length === 0

@@ -3180,8 +3180,8 @@
         "whileDown": "按住按键期间（{{circle}}）",
         "whileDownOnly": "按住按键期间",
         "removeState": "移除状态",
-        "removeStateHow": "一旦没有方框通向某个状态，它就会消失。通向这里的有：",
-        "removeStateRelease": "如果是松开按键通向这里，它的方框会保留，另一个状态会取代这个状态。",
+        "removeStateHow": "一旦无法再从空闲到达某个状态，它就会消失。通向这里的有：",
+        "removeStateRelease": "如果是松开按键通向这里，请移除按下该按键的方框：单独的松开始终保留在图中。",
         "addConfirm": "添加",
         "from": "从",
         "does": "执行",
@@ -3380,6 +3380,7 @@
         "addStep": "添加操作",
         "needsRecording": "此按键现在通向的{{circle}}中不进行录音。",
         "needsNone": "此按键现在通向的{{circle}}中正在录音。",
+        "replaces": "替换：{{what}}。",
         "goesWithIt": "随之消失的有：{{what}}。",
         "cannot": {
           "startsHere": "这个方框只是开始录音。之后如何处理录音，由后面的方框决定。",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "通向新状态",
         "tapped": "按下和松开 {{keys}} 会一起添加。",
         "newAfterTap": "按下并松开 {{keys}} 后，此状态生效。这两个动作会随之添加，返回的路径也一样。",
-        "newState": "返回的路径会随之添加。之后可在新状态的圆上添加其他按键。",
+        "newState": "返回的路径会随之添加。之后可在新状态中添加其他按键。",
         "needsRelease": "按着 {{keys}} 期间，此状态生效。松开时会发生什么，接下来就可以设置。",
         "leftBy": "离开方式：轻按 {{keys}}",
         "endedBy": "结束方式：轻按 {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "指向一个圆，就会出现“+”：它会在那里添加一个按键及其作用。"
+        "hint": "指向一个状态，就会出现“+”：它会在那里添加一个按键及其作用。"
       },
       "keys": {
         "title": "此状态中的按键",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "移除按键",
         "removeBox": "移除方框",
-        "removeEffect": "移除作用",
+        "removeEffect": "移除松开时的操作",
+        "changesAlso": "也会更改{{circles}}中的 {{keys}}。",
         "boxStays": "“{{remove}}”会保留方框，因为每次松开按键都会画出来。之后它不再执行任何操作。",
         "boxStaysRunning": "“{{remove}}”会保留方框，因为每次松开按键都会画出来。之后它不再执行任何操作，录音会继续。",
         "doAtRelease": "松开时执行操作…",

@@ -12,22 +12,29 @@ import { useForeseen } from "./useForeseen";
 import { boxEvent } from "./wayWords";
 import { removal } from "./workflowEdits";
 
-/** The boxes that lead to `circle` from another state, a tap once, by its
- * press, in the picture's order. */
-export const boxesTo = (drawn: Drawn, circle: DrawnCircle): DrawnBox[] => [
-  ...new Set(
-    drawn.boxes
-      .filter(({ from, to }) => to === circle.number && from !== to)
-      .map((box) => oneTapOf(drawn, box)?.first ?? box),
-  ),
-];
+/** The boxes one comes to `circle` by from rest, a tap once, by its press, in
+ * the picture's order: those that have to go for it to go. One that is reached
+ * only from the state itself leads back to it, and goes along with it. */
+export const boxesTo = (drawn: Drawn, circle: DrawnCircle): DrawnBox[] => {
+  const before = new Set([0]);
+  for (const at of before)
+    for (const { from, to } of drawn.boxes)
+      if (from === at && to !== null && to !== circle.number) before.add(to);
+  return [
+    ...new Set(
+      drawn.boxes
+        .filter(({ from, to }) => to === circle.number && before.has(from))
+        .map((box) => oneTapOf(drawn, box)?.first ?? box),
+    ),
+  ];
+};
 
 /**
  * DanyWhere: in the field at a state, how it goes: it has no removal of its
- * own, since it is there as long as a box leads to it (user, 2026-12-28), so
- * the boxes that do stand here, each a press away. The release of a key keeps
- * its box, and with it a state; whether one does the program says
- * (`useForeseen`).
+ * own, since it is there as long as one gets to it from rest (user,
+ * 2026-12-28), so the boxes one comes by stand here, each a press away. The
+ * release of a key keeps its box, and with it a state, so there it is the press
+ * that has to go; whether one stays the program says (`useForeseen`).
  */
 export const BoxesToState: React.FC<{
   circle: DrawnCircle;

@@ -3180,8 +3180,8 @@
         "whileDown": "så længe tasten er nede ({{circle}})",
         "whileDownOnly": "så længe tasten er nede",
         "removeState": "Fjern tilstand",
-        "removeStateHow": "En tilstand forsvinder, så snart ingen boks fører til den længere. Hertil fører:",
-        "removeStateRelease": "Fører det hertil, at en tast slippes, bliver dens boks stående, og en anden tilstand træder i stedet for denne.",
+        "removeStateHow": "En tilstand forsvinder, så snart man ikke længere kan nå den fra hvile. Hertil fører:",
+        "removeStateRelease": "Fører det hertil, at en tast slippes, så fjern den boks, hvor den trykkes ned: At den slippes, bliver altid stående i diagrammet.",
         "addConfirm": "Tilføj",
         "from": "Fra",
         "does": "Gør",
@@ -3380,6 +3380,7 @@
         "addStep": "Tilføj en handling",
         "needsRecording": "I {{circle}}, som denne tast fører til nu, optages intet.",
         "needsNone": "I {{circle}}, som denne tast fører til nu, kører en optagelse.",
+        "replaces": "Erstatter: {{what}}.",
         "goesWithIt": "Dermed forsvinder: {{what}}.",
         "cannot": {
           "startsHere": "Denne boks starter kun optagelsen. Hvad der sker med den, bestemmer boksene efter den.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Før til en ny tilstand",
         "tapped": "At trykke på {{keys}} og slippe den igen tilføjes samlet.",
         "newAfterTap": "Den gælder, når {{keys}} er trykket ned og sluppet igen. Begge dele tilføjes sammen med den, og det gør vejen tilbage også.",
-        "newState": "Vejen tilbage tilføjes sammen med den. Flere taster tilføjer du bagefter ved den nye tilstands cirkel.",
+        "newState": "Vejen tilbage tilføjes sammen med den. Flere taster tilføjer du bagefter i den nye tilstand.",
         "needsRelease": "Den gælder, så længe {{keys}} er nede. Hvad der sker, når du slipper, bestemmer du lige bagefter.",
         "leftBy": "Forlad med: tryk kort på {{keys}}",
         "endedBy": "Afslut med: tryk kort på {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Peg på en cirkel, og der vises et »+«: Det tilføjer en tast der og hvad den gør."
+        "hint": "Peg på en tilstand, og der vises et »+«: Det tilføjer en tast der og hvad den gør."
       },
       "keys": {
         "title": "Taster i denne tilstand",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Fjern tast",
         "removeBox": "Fjern boks",
-        "removeEffect": "Fjern virkning",
+        "removeEffect": "Fjern handlinger ved slip",
+        "changesAlso": "Ændrer også {{keys}} i {{circles}}.",
         "boxStays": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget.",
         "boxStaysRunning": "»{{remove}}« lader boksen stå, for hver gang en tast slippes, tegnes det. Den gør så ikke mere noget, og optagelsen fortsætter.",
         "doAtRelease": "Gør noget, når tasten slippes …",

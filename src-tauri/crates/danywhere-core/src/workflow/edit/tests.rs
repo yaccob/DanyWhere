@@ -1097,7 +1097,7 @@ fn the_action_that_ends_a_recording_goes_though_no_way_leads_to_rest_then() {
             let missing = Problem::NoWayToRest { circle: end.from };
             assert!(check(&edited.workflow, &checks).contains(&missing));
 
-            // What does something new, or only leads elsewhere, keeps the rule.
+            // What adds or does something new keeps the rule.
             for edit in [
                 led(&["discard_recording", "start_recording"], &[]),
                 Edit::Several {
@@ -1112,6 +1112,63 @@ fn the_action_that_ends_a_recording_goes_though_no_way_leads_to_rest_then() {
                 let refused = run(&made, &checks, edit).unwrap_err();
                 assert_eq!(refused.code, "breaks:no-way-to-rest");
             }
+        }
+    }
+}
+
+/// F6 leads on in the recording to the one state where a key ends it: led back,
+/// no way leads to rest any more, as after the box taken away.
+#[test]
+fn a_box_led_elsewhere_may_leave_no_way_to_rest() {
+    const ENDS: [&str; 4] = ["stop_recording", "recognize", "history", "insert"];
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let (mut made, checks) = made_on(platform, library);
+            let (new, rest) = (Target::New, Target::Circle(REST));
+            let edits = vec![
+                added(rest, On::Press, "f9", new(1), &["start_recording"]),
+                added(new(1), On::Release, "f9", new(0), &[]),
+                added(new(0), On::Press, "f6", new(2), &[]),
+                added(new(2), On::Release, "f6", new(3), &[]),
+                added(new(3), On::Press, "f9", new(4), &ENDS),
+                added(new(4), On::Release, "f9", rest, &[]),
+            ];
+            made.workflow = run(&made, &checks, Edit::Several { edits })
+                .unwrap()
+                .workflow;
+            let press = exit_where(&made.workflow, |exit| {
+                exit.keys.as_deref() == Some("f6") && exit.on == On::Press
+            })
+            .clone();
+            let up = exit_where(&made.workflow, |exit| {
+                exit.from == press.to && exit.on == On::Release
+            })
+            .clone();
+            let back = |edits: Vec<Edit>| {
+                let led = Edit::SetTarget {
+                    exit: up.id.clone(),
+                    to: Target::Circle(press.from),
+                };
+                run(
+                    &made,
+                    &checks,
+                    Edit::Several {
+                        edits: [vec![led], edits].concat(),
+                    },
+                )
+            };
+            let edited = back(Vec::new()).unwrap();
+            let missing = Problem::NoWayToRest { circle: press.from };
+            assert!(check(&edited.workflow, &checks).contains(&missing));
+            assert!(!edited.workflow.exits.iter().any(|exit| exit.from == up.to));
+            // With anything else beside it the rule holds.
+            let steps = steps_of(&["discard_recording", "start_recording"]);
+            let refused = back(vec![Edit::SetSteps {
+                exit: press.id.clone(),
+                steps,
+            }])
+            .unwrap_err();
+            assert_eq!(refused.code, "breaks:no-way-to-rest");
         }
     }
 }

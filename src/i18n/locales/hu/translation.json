@@ -3180,8 +3180,8 @@
         "whileDown": "amíg a billentyű le van nyomva ({{circle}})",
         "whileDownOnly": "amíg a billentyű le van nyomva",
         "removeState": "Állapot eltávolítása",
-        "removeStateHow": "Egy állapot eltűnik, amint már egyetlen doboz sem vezet hozzá. Ide vezetnek:",
-        "removeStateRelease": "Ha felengedés vezet ide, a doboza megmarad, és ennek az állapotnak a helyére másik lép.",
+        "removeStateHow": "Egy állapot eltűnik, amint nyugalomból már nem lehet eljutni hozzá. Ide vezetnek:",
+        "removeStateRelease": "Ha egy billentyű felengedése vezet ide, távolítsd el azt a dobozt, amelyben lenyomod: maga a felengedés mindig megmarad az ábrán.",
         "addConfirm": "Hozzáadás",
         "from": "Innen",
         "does": "Mit tesz",
@@ -3380,6 +3380,7 @@
         "addStep": "Művelet hozzáadása",
         "needsRecording": "Itt most nincs felvétel, pedig ide vezet ez a billentyű: {{circle}}.",
         "needsNone": "Itt felvétel fut, és most ide vezet ez a billentyű: {{circle}}.",
+        "replaces": "Ezt váltja fel: {{what}}.",
         "goesWithIt": "Ezzel együtt eltűnik: {{what}}.",
         "cannot": {
           "startsHere": "Ez a doboz még csak elindítja a felvételt. Hogy mi lesz vele, azt az utána következő dobozok döntik el.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Új állapotba vezetés",
         "tapped": "A(z) {{keys}} lenyomása és felengedése együtt kerül be.",
         "newAfterTap": "Akkor lép érvénybe, amikor a(z) {{keys}} billentyűt lenyomták és felengedték. Mindkettő vele együtt kerül be, és a visszaút is.",
-        "newState": "A visszaút vele együtt kerül be. További billentyűket ezután az új állapot körénél adsz hozzá.",
+        "newState": "A visszaút vele együtt kerül be. További billentyűket ezután az új állapotban adsz hozzá.",
         "needsRelease": "Addig érvényes, amíg a(z) {{keys}} le van nyomva. Hogy felengedéskor mi történjen, azt rögtön ezután adod meg.",
         "leftBy": "Kilépés: koppintás erre: {{keys}}",
         "endedBy": "Befejezés: koppintás erre: {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Mutass egy körre, és megjelenik egy „+”: ott egy billentyűt ad hozzá és azt, amit az tesz."
+        "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy billentyűt ad hozzá és azt, amit az tesz."
       },
       "keys": {
         "title": "Billentyűk ebben az állapotban",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Billentyű eltávolítása",
         "removeBox": "Doboz eltávolítása",
-        "removeEffect": "Hatás eltávolítása",
+        "removeEffect": "Felengedéskori műveletek eltávolítása",
+        "changesAlso": "Ezt is módosítja: {{keys}}, itt: {{circles}}.",
         "boxStays": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit.",
         "boxStaysRunning": "A(z) „{{remove}}” meghagyja a dobozt, mert minden felengedés megjelenik az ábrán. Utána már nem csinál semmit, és a felvétel folytatódik.",
         "doAtRelease": "Művelet felengedéskor…",

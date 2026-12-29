@@ -3180,8 +3180,8 @@
         "whileDown": "zolang de toets ingedrukt is ({{circle}})",
         "whileDownOnly": "zolang de toets ingedrukt is",
         "removeState": "Toestand verwijderen",
-        "removeStateHow": "Een toestand verdwijnt zodra er geen vak meer naartoe leidt. Hierheen leiden:",
-        "removeStateRelease": "Leidt een loslaten hierheen, dan blijft dat vak staan en komt er een andere toestand in de plaats van deze.",
+        "removeStateHow": "Een toestand verdwijnt zodra je er vanuit rust niet meer kunt komen. Hierheen leiden:",
+        "removeStateRelease": "Leidt het loslaten van een toets hierheen, verwijder dan het vak waarin die wordt ingedrukt: het loslaten alleen blijft altijd in het diagram staan.",
         "addConfirm": "Toevoegen",
         "from": "Van",
         "does": "Doet",
@@ -3380,6 +3380,7 @@
         "addStep": "Een actie toevoegen",
         "needsRecording": "In {{circle}}, waar deze toets nu heen leidt, wordt niets opgenomen.",
         "needsNone": "In {{circle}}, waar deze toets nu heen leidt, loopt een opname.",
+        "replaces": "Vervangt: {{what}}.",
         "goesWithIt": "Hiermee verdwijnt: {{what}}.",
         "cannot": {
           "startsHere": "Dit vak start de opname alleen. Wat ermee gebeurt, bepalen de vakken erna.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Naar een nieuwe toestand",
         "tapped": "Het indrukken en loslaten van {{keys}} worden samen toegevoegd.",
         "newAfterTap": "Deze geldt zodra {{keys}} is ingedrukt en weer losgelaten. Beide worden meteen ook toegevoegd, net als de weg terug.",
-        "newState": "De weg terug wordt meteen ook toegevoegd. Andere toetsen voeg je daarna toe bij de cirkel van de nieuwe toestand.",
+        "newState": "De weg terug wordt meteen ook toegevoegd. Andere toetsen voeg je daarna toe in de nieuwe toestand.",
         "needsRelease": "Deze geldt zolang {{keys}} ingedrukt is. Wat er bij het loslaten gebeurt, bepaal je meteen hierna.",
         "leftBy": "Verlaten met: op {{keys}} tikken",
         "endedBy": "Beëindigen met: op {{keys}} tikken",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Wijs een cirkel aan en er verschijnt een „+”: die voegt daar een toets toe en wat die doet."
+        "hint": "Wijs een toestand aan en er verschijnt een „+”: die voegt daar een toets toe en wat die doet."
       },
       "keys": {
         "title": "Toetsen in deze toestand",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Toets verwijderen",
         "removeBox": "Vak verwijderen",
-        "removeEffect": "Werking verwijderen",
+        "removeEffect": "Acties bij het loslaten verwijderen",
+        "changesAlso": "Verandert ook {{keys}} in {{circles}}.",
         "boxStays": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer.",
         "boxStaysRunning": "‘{{remove}}’ laat het vak staan, want elk loslaten van een toets wordt getekend. Het doet dan niets meer en de opname loopt door.",
         "doAtRelease": "Iets doen bij het loslaten…",

@@ -3180,8 +3180,8 @@
         "whileDown": "selama tombol ditekan ({{circle}})",
         "whileDownOnly": "selama tombol ditekan",
         "removeState": "Hapus Keadaan",
-        "removeStateHow": "Sebuah keadaan hilang begitu tidak ada kotak yang menuju ke sana. Yang menuju ke sini:",
-        "removeStateRelease": "Jika pelepasan tombol menuju ke sini, kotaknya tetap ada, dan keadaan lain menggantikan yang ini.",
+        "removeStateHow": "Sebuah keadaan hilang begitu tidak bisa lagi dicapai dari keadaan diam. Yang menuju ke sini:",
+        "removeStateRelease": "Jika pelepasan tombol menuju ke sini, hapus kotak tempat tombol itu ditekan: pelepasannya saja selalu tetap ada di diagram.",
         "addConfirm": "Tambah",
         "from": "Dari",
         "does": "Melakukan",
@@ -3380,6 +3380,7 @@
         "addStep": "Tambah tindakan",
         "needsRecording": "Di {{circle}}, tujuan tombol ini sekarang, tidak ada yang direkam.",
         "needsNone": "Di {{circle}}, tujuan tombol ini sekarang, rekaman sedang berjalan.",
+        "replaces": "Menggantikan: {{what}}.",
         "goesWithIt": "Ini akan ikut hilang: {{what}}.",
         "cannot": {
           "startsHere": "Kotak ini baru memulai rekaman. Apa jadinya rekaman itu ditentukan kotak-kotak sesudahnya.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Arahkan ke Keadaan Baru",
         "tapped": "Menekan dan melepas {{keys}} ditambahkan sekaligus.",
         "newAfterTap": "Berlaku setelah {{keys}} ditekan lalu dilepas. Keduanya ikut ditambahkan, begitu juga jalan kembalinya.",
-        "newState": "Jalan kembalinya ikut ditambahkan. Tombol lain kamu tambahkan setelah itu pada lingkaran keadaan baru.",
+        "newState": "Jalan kembalinya ikut ditambahkan. Tombol lain kamu tambahkan setelah itu di keadaan baru.",
         "needsRelease": "Berlaku selama {{keys}} ditekan. Apa yang terjadi saat tombol dilepas kamu tentukan tepat setelah ini.",
         "leftBy": "Keluar dengan: ketuk {{keys}}",
         "endedBy": "Akhiri dengan: ketuk {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Arahkan ke sebuah lingkaran dan “+” akan muncul untuk menambahkan sebuah tombol di sana dan apa yang dilakukannya."
+        "hint": "Arahkan ke sebuah keadaan dan “+” akan muncul untuk menambahkan sebuah tombol di sana dan apa yang dilakukannya."
       },
       "keys": {
         "title": "Tombol dalam Keadaan Ini",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Hapus Tombol",
         "removeBox": "Hapus Kotak",
-        "removeEffect": "Hapus Efek",
+        "removeEffect": "Hapus Tindakan saat Dilepas",
+        "changesAlso": "Juga mengubah {{keys}} di {{circles}}.",
         "boxStays": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa.",
         "boxStaysRunning": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa, dan rekaman berlanjut.",
         "doAtRelease": "Lakukan Sesuatu saat Dilepas…",

@@ -3180,8 +3180,8 @@
         "whileDown": "dokler je tipka pritisnjena ({{circle}})",
         "whileDownOnly": "dokler je tipka pritisnjena",
         "removeState": "Odstrani stanje",
-        "removeStateHow": "Stanje izgine, ko do njega ne vodi več noben okvir. Sem vodijo:",
-        "removeStateRelease": "Če sem vodi spustitev tipke, njen okvir ostane, na mesto tega stanja pa stopi drugo.",
+        "removeStateHow": "Stanje izgine, ko iz mirovanja do njega ni več mogoče priti. Sem vodijo:",
+        "removeStateRelease": "Če sem vodi spustitev tipke, odstrani okvir, v katerem jo pritisneš: sama spustitev vedno ostane v diagramu.",
         "addConfirm": "Dodaj",
         "from": "Iz",
         "does": "Izvede",
@@ -3380,6 +3380,7 @@
         "addStep": "Dodaj dejanje",
         "needsRecording": "V {{circle}}, kamor zdaj vodi ta tipka, se nič ne snema.",
         "needsNone": "V {{circle}}, kamor zdaj vodi ta tipka, teče snemanje.",
+        "replaces": "Nadomesti: {{what}}.",
         "goesWithIt": "S tem izgine: {{what}}.",
         "cannot": {
           "startsHere": "Ta okvir snemanje šele začne. Kaj bo z njim, določijo okviri za njim.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Vodi v novo stanje",
         "tapped": "Pritisk in spustitev tipke {{keys}} se dodata skupaj.",
         "newAfterTap": "Velja, ko je tipka {{keys}} pritisnjena in spet spuščena. Oboje se doda zraven, prav tako pot nazaj.",
-        "newState": "Pot nazaj se doda zraven. Druge tipke dodaš potem pri krogu novega stanja.",
+        "newState": "Pot nazaj se doda zraven. Druge tipke dodaš potem v novem stanju.",
         "needsRelease": "Velja, dokler je {{keys}} pritisnjena. Kaj se zgodi ob spustitvi, določiš takoj zatem.",
         "leftBy": "Zapusti s: kratek pritisk na {{keys}}",
         "endedBy": "Končaj s: kratek pritisk na {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Pokaži na krog in pojavi se »+«: tam doda tipko in to, kar naredi."
+        "hint": "Pokaži na stanje in pojavi se »+«: tam doda tipko in to, kar naredi."
       },
       "keys": {
         "title": "Tipke v tem stanju",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Odstrani tipko",
         "removeBox": "Odstrani okvir",
-        "removeEffect": "Odstrani učinek",
+        "removeEffect": "Odstrani dejanja ob spustitvi",
+        "changesAlso": "Spremeni {{keys}} tudi v {{circles}}.",
         "boxStays": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več.",
         "boxStaysRunning": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več, snemanje pa teče naprej.",
         "doAtRelease": "Naredi nekaj ob spustitvi …",

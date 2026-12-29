@@ -50,8 +50,8 @@ const made = (ways: Way[]): Pretended => {
   if (typeof result === "string") throw new Error(result);
   return result;
 };
-/** F5 tapped, or F6 held and let go of, leads to state 2; from there F7
- * leads on, and back. */
+/** F5 tapped, or F6 held and let go of, leads to state 2; from there F7 leads
+ * on, and back, and F9 tapped there leads back at once. */
 const PLAN = made([
   [0, "press", "f5", 1],
   [1, "release", "f5", 2],
@@ -65,6 +65,8 @@ const PLAN = made([
   [7, "release", "f7", 2],
   [2, "press", "f8", 8],
   [8, "release", "f8", 0],
+  [2, "press", "f9", 9],
+  [9, "release", "f9", 2],
 ]);
 const held = PLAN.exits.find(({ from }) => from === 4)!.id;
 
@@ -102,22 +104,21 @@ const names = () =>
     .getAllByRole("button")
     .map((one) => one.textContent);
 
-test("a state names every box that leads to it, a tap once, and each opens", async () => {
+test("a state names the boxes one comes to it by, a tap once, and each opens; not those one reaches only from it", async () => {
   await show([held]);
   await openState(2);
   expect(names().sort()).toEqual([
     "“release F6” in state 4",
     "“tap F5” in rest (0)",
-    "“tap F7” in state 6",
   ]);
   expect(section()!.textContent).toContain(
-    "A state goes once no box leads to it any more.",
+    "A state goes once you can no longer get to it from rest.",
   );
   expect(callsOf("foreseeWorkflowEdit").slice(-1)).toEqual([
     [DEFAULTS_SCOPE, { op: "remove_exit", exit: held }],
   ]);
   expect(section()!.textContent).toContain(
-    "Where a release leads here, its box stays, and another state takes this one's place.",
+    "Where letting go of a key leads here, remove the box in which that key is pressed: the release alone always stays in the diagram.",
   );
   expect(rawTextIn()).toEqual([]);
   await press(within(section()!).getByRole("button", { name: /^“tap F5”/ }));
@@ -132,7 +133,7 @@ test("where no release leads to it nothing is said of one, and nothing is asked"
   const asked = callsOf("foreseeWorkflowEdit").length;
   await openState(6);
   expect(names()).toEqual(["“tap F7” in state 2"]);
-  expect(section()!.textContent).not.toContain("its box stays");
+  expect(section()!.textContent).not.toContain("the release alone");
   expect(callsOf("foreseeWorkflowEdit").length).toBe(asked);
 });
 
@@ -141,7 +142,7 @@ test("rest never goes, and the form of a new key holds no removal", async () => 
   await openState(0);
   expect(section() === null).toBe(true);
   await openState(2);
-  await press(within(section()!).getByRole("button", { name: /F7/ }));
+  await press(within(section()!).getByRole("button", { name: /F5/ }));
   await press(field().getByRole("button", { name: /^after letting go/ }));
   await settle();
   expect(section() === null).toBe(true);

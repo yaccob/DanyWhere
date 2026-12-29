@@ -933,7 +933,7 @@ test("what only a command from outside leads to then is said first too", async (
   await settle();
   expect(said()).toBeUndefined();
   expect(screen.getByTestId("action-leaves-picture").textContent).toMatch(
-    /^No longer in the diagram: state 2 \(1 box\),? and state 3 \(1 box\); only a command from outside still leads there\.$/,
+    /^No longer in the diagram: state 2 \(tap F9\); only a command from outside still leads there\.$/,
   );
 });
 

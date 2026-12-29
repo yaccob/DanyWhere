@@ -59,7 +59,11 @@ export interface ActionsAround {
 export const actionNames = (
   steps: readonly Step[],
   phase: Phase,
-  { prompts, os, valueWords }: ActionsAround,
+  {
+    prompts,
+    os,
+    valueWords,
+  }: Pick<ActionsAround, "prompts" | "os" | "valueWords">,
   t: T,
 ): string[] => [
   ...new Set(

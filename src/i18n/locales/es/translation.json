@@ -3180,8 +3180,8 @@
         "whileDown": "mientras la tecla está pulsada ({{circle}})",
         "whileDownOnly": "mientras la tecla está pulsada",
         "removeState": "Quitar estado",
-        "removeStateHow": "Un estado desaparece cuando ningún recuadro lleva ya a él. Llevan aquí:",
-        "removeStateRelease": "Si lo que lleva aquí es soltar una tecla, su recuadro se queda y otro estado ocupa el lugar de este.",
+        "removeStateHow": "Un estado desaparece cuando ya no se puede llegar a él desde el reposo. Llevan aquí:",
+        "removeStateRelease": "Si lo que lleva aquí es soltar una tecla, quita el recuadro en el que se pulsa: el de soltarla siempre se queda en el diagrama.",
         "addConfirm": "Añadir",
         "from": "Desde",
         "does": "Hace",
@@ -3380,6 +3380,7 @@
         "addStep": "Añadir una acción",
         "needsRecording": "En {{circle}}, adonde lleva ahora esta tecla, no se graba nada.",
         "needsNone": "En {{circle}}, adonde lleva ahora esta tecla, hay una grabación en curso.",
+        "replaces": "Sustituye: {{what}}.",
         "goesWithIt": "Con ello desaparecerá: {{what}}.",
         "cannot": {
           "startsHere": "Este recuadro solo inicia la grabación. Qué pasa con ella lo deciden los recuadros siguientes.",
@@ -3613,7 +3614,7 @@
         "restKeysInstead": "Llevar a un estado nuevo",
         "tapped": "Pulsar {{keys}} y soltarla se añaden a la vez.",
         "newAfterTap": "Rige en cuanto se pulsa y se suelta {{keys}}. Ambas cosas se añaden con él, y también el camino de vuelta.",
-        "newState": "El camino de vuelta se añade con él. Las demás teclas las añades después en el círculo del estado nuevo.",
+        "newState": "El camino de vuelta se añade con él. Las demás teclas las añades después en el estado nuevo.",
         "needsRelease": "Rige mientras {{keys}} está pulsada. Lo que pasa al soltarla lo decides justo después.",
         "leftBy": "Salir con: tocar {{keys}}",
         "endedBy": "Terminar con: tocar {{keys}}",
@@ -3636,7 +3637,7 @@
         }
       },
       "addHere": {
-        "hint": "Apunta a un círculo y aparece un «+»: añade ahí una tecla y lo que hace."
+        "hint": "Apunta a un estado y aparece un «+»: añade ahí una tecla y lo que hace."
       },
       "keys": {
         "title": "Teclas en este estado",
@@ -3657,7 +3658,8 @@
       "form": {
         "removeKey": "Quitar tecla",
         "removeBox": "Quitar recuadro",
-        "removeEffect": "Quitar efecto",
+        "removeEffect": "Quitar las acciones al soltar",
+        "changesAlso": "Cambia también {{keys}} en {{circles}}.",
         "boxStays": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada.",
         "boxStaysRunning": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada y la grabación continúa.",
         "doAtRelease": "Hacer algo al soltar…",

@@ -260,6 +260,33 @@ export const BoxField: React.FC<
         })
       : null;
 
+  /** Its other presses, which another key goes for too. */
+  const alsoPressed = [
+    ...new Set(
+      drawn.boxes
+        .filter(
+          (one) =>
+            one.on === "press" &&
+            one !== parts[0].box &&
+            one.exits.some((id) =>
+              editing.exits.some(
+                (exit) => exit.id === id && exit.keys === first.keys,
+              ),
+            ),
+        )
+        .map((one) => drawnName(one.from, drawn, t, "in")),
+    ),
+  ];
+  const keyNote =
+    first.keys && alsoPressed.length > 0
+      ? t("settings.workflow.form.changesAlso", {
+          keys: formatKeyCombination(first.keys, os, t),
+          circles: new Intl.ListFormat(i18n.language, {
+            type: "conjunction",
+          }).format(alsoPressed),
+        })
+      : null;
+
   const stepsAround = {
     editing,
     picture: drawn,
@@ -318,6 +345,7 @@ export const BoxField: React.FC<
       taken={first.on === "press" && first.from !== 0 && !!first.keys}
       os={os}
       onCapturing={onCapturing}
+      keyNote={keyNote}
       notes={
         <>
           {notes.map((note) => (

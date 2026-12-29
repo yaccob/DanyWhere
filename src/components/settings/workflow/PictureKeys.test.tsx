@@ -735,11 +735,13 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   // Of the two choices the one that holds is the stop, as in any window;
   // what is typed in the number replaces it.
   expect(await tabs(3)).toEqual(["Event", "Hold time (ms)", "for all"]);
-  expect((await tabs(20)).slice(-7)).toEqual([
+  expect((await tabs(20)).slice(-8)).toEqual([
     "Add an action",
     "Leads to",
     "Choose in the Picture",
-    `Add a key in state ${HOLDS}`,
+    // A key goes on after this one's release, or while it is held.
+    "after letting go (rest (0))",
+    `while the key is down (state ${HOLDS})`,
     "Remove Box",
     // The closed list below the picture is one stop; after it the page ends.
     "As a List",
