@@ -1098,8 +1098,10 @@ fn the_action_that_ends_a_recording_goes_though_no_way_leads_to_rest_then() {
             assert!(check(&edited.workflow, &checks).contains(&missing));
 
             // And so may what adds or does something new.
+            let anew = led(&["discard_recording", "start_recording"], &[]);
+            let refused = run(&made, &checks, anew).unwrap_err();
+            assert!(refused.code.starts_with("unnamed:"), "{refused}");
             for edit in [
-                led(&["discard_recording", "start_recording"], &[]),
                 Edit::Several {
                     edits: vec![
                         added(recording, On::Press, "f8", new(0), &[]),
@@ -1161,13 +1163,14 @@ fn a_box_led_elsewhere_may_leave_no_way_to_rest() {
             let missing = Problem::NoWayToRest { circle: press.from };
             assert!(check(&edited.workflow, &checks).contains(&missing));
             assert!(!edited.workflow.exits.iter().any(|exit| exit.from == up.to));
-            // With anything else beside it as well.
+            // Only what the app can't carry out is refused beside it.
             let steps = steps_of(&["discard_recording", "start_recording"]);
-            back(vec![Edit::SetSteps {
+            let refused = back(vec![Edit::SetSteps {
                 exit: press.id.clone(),
                 steps,
             }])
-            .unwrap();
+            .unwrap_err();
+            assert!(refused.code.starts_with("unnamed:"), "{refused}");
         }
     }
 }
