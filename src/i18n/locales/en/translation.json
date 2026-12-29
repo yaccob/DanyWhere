@@ -3220,7 +3220,8 @@
         "runsOnFree": "In {{circle}} it runs on without a held key.",
         "leadToFree": "Lead to {{circle}}",
         "leadAndGoes": "{{lead}}; This Goes with It: {{what}}",
-        "notLedYet": "Not changed yet: No key leads to a part of the workflow afterwards."
+        "notLedYet": "Not changed yet: No key leads to a part of the workflow afterwards.",
+        "emptyState": "empty"
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Remove and Lead to a New State",
         "removeWithAndLeadToNew": "Remove with {{what}} and Lead to a New State",
         "removeAndLeadTo": "Remove {{what}} and Lead to {{circle}}",
-        "alwaysAlong": "Always part of it: {{what}}"
+        "alwaysAlong": "Always part of it: {{what}}",
+        "othersNeedIt": "Not changed: Without “{{action}}”, these actions can't run: {{what}}.",
+        "removeAll": "Remove All {{n}}"
       },
       "templates": {
         "heading": "Start From a Template",

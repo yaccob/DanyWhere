@@ -3220,7 +3220,8 @@
         "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
         "leadToFree": "Porta {{circle}}",
         "leadAndGoes": "{{lead}}; amb això desapareix: {{what}}",
-        "notLedYet": "Encara no s'ha canviat res: després, cap tecla no portarà a una part del flux de treball."
+        "notLedYet": "Encara no s'ha canviat res: després, cap tecla no portarà a una part del flux de treball.",
+        "emptyState": "buit"
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
@@ -3454,7 +3455,9 @@
         "removeAndLeadToNew": "Elimina i porta a un estat nou",
         "removeWithAndLeadToNew": "Elimina juntament amb {{what}} i porta a un estat nou",
         "removeAndLeadTo": "Elimina {{what}} i porta {{circle}}",
-        "alwaysAlong": "Sempre en forma part: {{what}}"
+        "alwaysAlong": "Sempre en forma part: {{what}}",
+        "othersNeedIt": "No s'ha canviat res: sense «{{action}}», aquestes accions no es poden executar: {{what}}.",
+        "removeAll": "Elimina-les totes ({{n}})"
       },
       "templates": {
         "heading": "Començar amb una plantilla",

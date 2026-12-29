@@ -48,6 +48,8 @@ export const CircleField: React.FC<
     valueWords?: ValueWords;
     commandsOpen: readonly CommandRow[];
     onCommandsOpen: (open: CommandRow[]) => void;
+    /** Takes the last change back; null where there is none. */
+    onUndo: (() => void) | null;
   }
 > = ({
   warning,
@@ -61,6 +63,7 @@ export const CircleField: React.FC<
   valueWords,
   commandsOpen,
   onCommandsOpen,
+  onUndo,
   ...props
 }) => {
   // Two forms can ask the picture for a target; the click is the one's that
@@ -140,15 +143,22 @@ export const CircleField: React.FC<
           </ReadyToFill>
         </FieldSection>
       ) : (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="flex max-w-full items-center gap-1 text-start"
-          onClick={() => onAdd(null)}
-        >
-          <Plus className="size-3.5 shrink-0" aria-hidden="true" />
-          {t("settings.workflow.edit.add")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="flex max-w-full items-center gap-1 text-start"
+            onClick={() => onAdd(null)}
+          >
+            <Plus className="size-3.5 shrink-0" aria-hidden="true" />
+            {t("settings.workflow.edit.add")}
+          </Button>
+          {onUndo && (
+            <Button variant="secondary" size="sm" onClick={onUndo}>
+              {t("settings.workflow.edit.undo")}
+            </Button>
+          )}
+        </div>
       )}
       {!bare && goes}
       <CircleCommands
