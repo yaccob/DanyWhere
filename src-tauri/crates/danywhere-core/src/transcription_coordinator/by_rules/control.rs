@@ -141,12 +141,12 @@ impl<R: EffectRunner> Control<R> {
             let kept = self.runner.workflow();
             let layer = self.runner.workflow_layer();
             let waits_for_a_key = matches!(command, Command::WorkflowChanged);
+            let ahead = waits_for_a_key && self.rules.records();
+            self.ahead = ahead.then(|| (kept.clone(), layer.clone()));
             // One that comes to the front while a start waits does so before
-            // its recording began, which the run has to know.
-            if waits_for_a_key && self.rules.records() && !self.rules.waits() {
-                self.ahead = Some((kept, layer));
-            } else {
-                self.ahead = None;
+            // its recording began, which the run has to know; the next key
+            // after that still goes by it, and so does "Insert".
+            if !ahead || self.rules.waits() {
                 let effects = self.rules.follows(kept.as_ref(), layer.as_deref(), at);
                 // Worked out before its keys are registered, not as the first
                 // of them starts a recording.

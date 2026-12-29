@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use super::super::workflow_proof::{library_name, system_name};
 use super::super::workflow_states::{
-    doing, edited, ending, exit, exits, factory, known, App, REST_, THREE, TWO,
+    doing, edited, ending, exit, exits, factory, known, letting_go, App, REST_, THREE, TWO,
 };
 use super::{Setup, HOLD_MS};
 use crate::append_text::KeyPlatform;
@@ -14,7 +14,7 @@ use crate::profiles::{ProfileValues, DEFAULT_PROFILE_ID};
 use crate::settings::{AppSettings, KeyboardImplementation};
 use crate::start_keys::StartKey;
 use crate::workflow::edit::{Edit, Target};
-use crate::workflow::{stored, Action, Exit, On, REST};
+use crate::workflow::{stored, Action, Exit, On, Step, OTHER_KEY, REST};
 
 /// The same keys to start with, and one other key to end ([`other_end`]).
 pub(super) const OTHER_END: &str = "profile_other_end";
@@ -339,6 +339,138 @@ fn ended_by(
     edits.extend(ends.iter().map(|keys| ending(THREE, keys, TWO, &end)));
     edits.push(named(TWO, "Dictate with Space"));
     changed(name, platform, library, edits)
+}
+
+/// Workflows with a box for any other key, each by its name with the key pressed
+/// first, after which ⌃G is another one. At rest ⌃G starts a recording, which it
+/// ends; ⌃X records secretly, or in a recording that shows.
+pub(super) fn with_another_key(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+) -> Vec<(&'static str, Arc<Setup>)> {
+    let factory = factory(platform, library);
+    let end = known(&factory, platform).end;
+    let (cut, sends) = (
+        the_cut(&factory, platform),
+        end_of_the_instruction(&factory, platform),
+    );
+    let does = |from: Target, on: On, keys: &str, to: Target, steps: &[Step]| Edit::AddExit {
+        from,
+        on,
+        keys: Some(keys.to_string()),
+        ms: None,
+        to,
+        steps: steps.to_vec(),
+        like: None,
+    };
+    let does_nothing = |from: Target, keys: &str| does(from, On::Press, keys, from, &[]);
+    let start = [Step::of(Action::StartRecording)];
+    let typed = [
+        Step::of(Action::DiscardRecording),
+        Step::with_key(Action::PassKey, "ctrl+x"),
+    ];
+    let typed_both = [&typed[..], &[Step::with_key(Action::PassKey, OTHER_KEY)]].concat();
+    let [first, held, behind, ends] = [1, 2, 3, 4].map(Target::New);
+    let secret = [
+        does(
+            REST_,
+            On::Press,
+            "ctrl+x",
+            first,
+            &[Step::of(Action::StartSecret)],
+        ),
+        does(
+            first,
+            On::Time,
+            "ctrl+x",
+            held,
+            &[Step::of(Action::RevealRecording)],
+        ),
+        letting_go(held, "ctrl+x", REST_, &end),
+        does(first, On::Release, "ctrl+x", REST_, &typed),
+    ];
+    let shows = [
+        does(REST_, On::Press, "ctrl+x", first, &start),
+        ending(first, "ctrl+x", REST_, &end),
+    ];
+    let of_g = [
+        does(REST_, On::Press, "ctrl+g", ends, &start),
+        ending(ends, "ctrl+g", REST_, &end),
+    ];
+    let reveals = [Step::of(Action::RevealRecording)];
+    let other =
+        |from: Target, to: Target, steps: &[Step]| does(from, On::Press, OTHER_KEY, to, steps);
+    let drawn: [(&str, &str, Vec<Edit>); 6] = [
+        (
+            "idle-other-starts",
+            "ctrl+f9",
+            vec![
+                does(REST_, On::Press, "ctrl+f9", first, &[]),
+                other(first, behind, &start),
+                ending(behind, "ctrl+g", REST_, &end),
+            ],
+        ),
+        (
+            "text-other-cuts",
+            "ctrl+x",
+            [
+                &shows[..],
+                &[
+                    ending(first, OTHER_KEY, behind, &cut),
+                    ending(behind, "ctrl+g", REST_, &sends),
+                ],
+            ]
+            .concat(),
+        ),
+        (
+            "text-other-ends",
+            "ctrl+x",
+            [&shows[..], &[ending(first, OTHER_KEY, REST_, &end)]].concat(),
+        ),
+        (
+            "chain",
+            "ctrl+x",
+            [
+                &secret[..],
+                &[
+                    other(first, behind, &typed_both),
+                    other(behind, ends, &start),
+                    does(behind, On::Press, "ctrl+x", REST_, &[]),
+                ],
+            ]
+            .concat(),
+        ),
+        (
+            "ends-behind",
+            "ctrl+x",
+            [
+                &secret[..],
+                &[
+                    other(first, behind, &reveals),
+                    ending(behind, "ctrl+g", REST_, &end),
+                ],
+            ]
+            .concat(),
+        ),
+        (
+            "ignored-behind",
+            "ctrl+x",
+            [
+                &secret[..],
+                &[
+                    other(first, behind, &typed_both),
+                    does_nothing(behind, "ctrl+g"),
+                    does(behind, On::Press, "ctrl+x", REST_, &[]),
+                ],
+            ]
+            .concat(),
+        ),
+    ];
+    let each = drawn.into_iter().map(|(name, pressed_first, mut edits)| {
+        edits.extend(of_g.clone());
+        (pressed_first, changed(name, platform, library, edits))
+    });
+    each.collect()
 }
 
 /// ⌃F9 switches into a state and back; there T starts and ends.

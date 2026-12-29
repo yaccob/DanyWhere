@@ -95,9 +95,9 @@ fn on(setup: &Arc<Setup>, name: &str, words: &str) -> Sequence {
 
 /// What came of each dictation: the event it began with and the one it was
 /// over with, none where it still runs.
-type Came = Vec<(usize, Option<(usize, &'static str)>)>;
+pub(super) type Came = Vec<(usize, Option<(usize, &'static str)>)>;
 
-fn came_of(events: &[Event], moments: &[Moment]) -> Came {
+pub(super) fn came_of(events: &[Event], moments: &[Moment]) -> Came {
     let mut came = Came::new();
     // Of two events at one moment the first.
     let first = |nr: usize| events.partition_point(|event| event.at < events[nr].at);
