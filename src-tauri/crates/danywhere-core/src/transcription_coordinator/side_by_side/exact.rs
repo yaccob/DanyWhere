@@ -1,14 +1,14 @@
 //! The differences that are meant and change nothing about a dictation: each
 //! is told by its cause and by what exactly differs at that moment, so that
 //! the comparison goes on behind it and whatever else differs is found
-//! ([`super::play::differences`]). One more is told by its cause alone: a key
-//! that works already in a state that waits for a release
-//! ([`Exactly::from_there`]).
+//! ([`super::play::differences`]). Two more are told by their cause alone: a
+//! key or a command that works already while a key is down whose release leads
+//! to the state it works in ([`Exactly::from_there`]).
 
 use super::play::{Moment, Of};
 use super::{Event, Seen, Setup, What};
 use crate::profiles::DEFAULT_PROFILE_ID;
-use crate::workflow::{Exit, On, Workflow};
+use crate::workflow::{Exit, On, OTHER_KEY};
 
 /// As which of [`super::meant::MEANT`] a difference counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,9 +59,9 @@ struct Hands<'e> {
     by_a_command: bool,
     /// [`Self::just_up`] was one of [`Self::since_the_end`].
     up_since_the_end: bool,
-    /// A key did already what it does in the state behind one that waits for
-    /// a release.
-    went_ahead: bool,
+    /// As which number a key or a command did already what it does in the
+    /// state the release of a key still down leads to ([`ahead`]).
+    went_ahead: Option<&'static str>,
     layer: &'e str,
     /// The layer the recording began in: its keys may apply on.
     began: &'e str,
@@ -82,11 +82,7 @@ impl<'e> Hands<'e> {
             match &event.what {
                 What::Press(keys) => {
                     asked_by_a_command = false;
-                    let waits = before.is_some_and(|before| {
-                        let behind = behind(setup, hands.layer, before, &hands.down);
-                        behind.iter().any(|one| names(one, keys, &hands.down))
-                    });
-                    hands.went_ahead |= waits;
+                    hands.goes_ahead(setup, before, &On::Press, keys);
                     hands.lost.retain(|one| main_key(one) != main_key(keys));
                     hands.down.push(keys);
                 }
@@ -103,7 +99,11 @@ impl<'e> Hands<'e> {
                     hands.down.retain(|one| one != keys);
                     hands.lost.push(keys);
                 }
-                What::Command(_) | What::ServiceStarts => asked_by_a_command = true,
+                What::Command(name) => {
+                    asked_by_a_command = true;
+                    hands.goes_ahead(setup, before, &On::Command, name);
+                }
+                What::ServiceStarts => asked_by_a_command = true,
                 What::Profile(front) => hands.layer = front.unwrap_or(DEFAULT_PROFILE_ID),
                 _ => {}
             }
@@ -129,6 +129,16 @@ impl<'e> Hands<'e> {
         hands
     }
 
+    /// `keys` comes, by a press or a command, where things stood as `before`.
+    fn goes_ahead(&mut self, setup: &Setup, before: Option<&Moment>, on: &On, keys: &str) {
+        let Some(before) = before.filter(|_| self.went_ahead.is_none()) else {
+            return;
+        };
+        let ahead = ahead(setup, self.layer, before, &self.down);
+        let its = ahead.iter().find(|one| one.is(on, keys, &self.down));
+        self.went_ahead = its.map(|one| one.nr);
+    }
+
     /// The keys down at `moment`.
     fn down_at(&self, moment: &Moment) -> Vec<&'e str> {
         let just_up = self.just_up.filter(|_| !moment.later);
@@ -148,47 +158,85 @@ fn names(exit: &str, keys: &str, down: &[&str]) -> bool {
         && reported.iter().all(|one| its.contains(one) || brought(one))
 }
 
-/// The combinations whose press does something in the state behind the one
-/// `moment` is in, where nothing is recorded in that one and nothing but the
-/// release of a key that is `down` leads out of it; else none.
-fn behind(setup: &Setup, layer: &str, moment: &Moment, down: &[&str]) -> Vec<String> {
-    fn of(workflow: &Workflow, state: u32, down: &[&str], found: &mut Vec<String>) {
-        let from = |state: u32| workflow.exits.iter().filter(move |exit| exit.from == state);
-        for exit in from(state).filter(|exit| exit.on == On::Release) {
-            let goes_up = |keys: &&str| {
-                let own = exit.keys.as_deref();
-                own.is_some_and(|own| main_key(own) == main_key(keys))
-            };
-            if !down.iter().any(&goes_up) {
-                continue;
-            }
-            let left: Vec<&str> = down.iter().copied().filter(|keys| !goes_up(keys)).collect();
-            let presses = from(exit.to).filter(|exit| exit.on == On::Press);
-            found.extend(presses.filter_map(|exit| exit.keys.clone()));
-            if waits(from(exit.to)) && !left.is_empty() {
-                of(workflow, exit.to, &left, found);
-            }
-        }
+/// A press or a command that does something in a state the release of a key
+/// still down leads to, and has no box in the state the workflow is in.
+struct Ahead {
+    on: On,
+    keys: String,
+    /// 28 where every state on the way there waits only for a release, else 35.
+    nr: &'static str,
+}
+
+impl Ahead {
+    /// Whether it is the press or the command `keys`, with `down` down.
+    fn is(&self, on: &On, keys: &str, down: &[&str]) -> bool {
+        self.on == *on && takes(&self.keys, on, keys, down)
     }
-    fn waits<'x>(exits: impl Iterator<Item = &'x Exit>) -> bool {
-        let mut exits = exits.peekable();
-        exits.peek().is_some() && exits.all(|exit| exit.on == On::Release)
+}
+
+/// Whether a box at `on` for `its` takes `keys`, with `down` down.
+fn takes(its: &str, on: &On, keys: &str, down: &[&str]) -> bool {
+    match on {
+        On::Press => names(its, keys, down),
+        _ => its.trim() == keys.trim(),
     }
+}
+
+/// What goes ahead at `moment`, with `down` down: only where nothing is
+/// recorded, and only past releases that lead on and do nothing else.
+fn ahead(setup: &Setup, layer: &str, moment: &Moment, down: &[&str]) -> Vec<Ahead> {
     let mut found = Vec::new();
-    if moment.stands.records.is_some() {
-        return found;
-    }
-    let kept = super::meant::workflow(setup, layer);
-    let workflow = &kept.made.workflow;
-    if waits(
-        workflow
-            .exits
-            .iter()
-            .filter(|exit| exit.from == moment.circle),
-    ) {
-        of(workflow, moment.circle, down, &mut found);
+    if moment.stands.records.is_none() {
+        let kept = super::meant::workflow(setup, layer);
+        let exits = &kept.made.workflow.exits;
+        behind(exits, moment.circle, down, (Vec::new(), "28"), &mut found);
     }
     found
+}
+
+/// The boxes at a press or a command in the states the releases of `down` lead
+/// to from `state`, but for those of `nearer`, the boxes on the way there.
+fn behind<'x>(
+    exits: &'x [Exit],
+    state: u32,
+    down: &[&str],
+    (mut nearer, nr): (Vec<&'x Exit>, &'static str),
+    found: &mut Vec<Ahead>,
+) {
+    let from = |state: u32| exits.iter().filter(move |exit| exit.from == state);
+    let asked = |exit: &&Exit| matches!(exit.on, On::Press | On::Command);
+    nearer.extend(from(state).filter(asked));
+    let waits = from(state).all(|exit| exit.on == On::Release);
+    let nr = if waits { nr } else { "35" };
+    let releases = from(state).filter(|exit| exit.on == On::Release && exit.steps.is_empty());
+    for exit in releases {
+        let goes_up = |keys: &&str| {
+            let own = exit.keys.as_deref();
+            own.is_some_and(|own| main_key(own) == main_key(keys))
+        };
+        if !down.iter().any(&goes_up) {
+            continue;
+        }
+        for there in from(exit.to).filter(asked) {
+            let keys = there.keys.as_deref().unwrap_or_default();
+            // A box for any other key takes each that has none.
+            let first = |one: &&Exit| {
+                let its = one.keys.as_deref().unwrap_or_default();
+                one.on == there.on && (its == OTHER_KEY || takes(its, &one.on, keys, down))
+            };
+            if !nearer.iter().any(first) {
+                found.push(Ahead {
+                    on: there.on.clone(),
+                    keys: keys.to_string(),
+                    nr,
+                });
+            }
+        }
+        let left: Vec<&str> = down.iter().copied().filter(|keys| !goes_up(keys)).collect();
+        if !left.is_empty() {
+            behind(exits, exit.to, &left, (nearer.clone(), nr), found);
+        }
+    }
 }
 
 /// As which number a difference between `today` and `new`, two moments of
@@ -207,9 +255,9 @@ pub(super) fn exactly(
         nr,
         from_there: false,
     };
-    if hands.went_ahead {
+    if let Some(nr) = hands.went_ahead {
         return Some(Exactly {
-            nr: "28",
+            nr,
             from_there: true,
         });
     }
@@ -256,8 +304,11 @@ pub(super) fn exactly(
             if !less.iter().all(known) {
                 return None;
             }
-            let behind = behind(setup, hands.layer, today, &down);
-            let ahead = |keys: &str| behind.iter().any(|one| names(one, keys, &down));
+            let its = ahead(setup, hands.layer, today, &down);
+            let ahead = |keys: &str| {
+                let mut its = its.iter();
+                its.find(|one| one.is(&On::Press, keys, &down))
+            };
             // One of a box, with the modifiers of a key that is down.
             let layers = [hands.layer, hands.began];
             let kept = layers.map(|layer| super::meant::workflow(setup, layer));
@@ -274,7 +325,7 @@ pub(super) fn exactly(
                 during && on_it && named.iter().any(|one| names(one, keys, &down))
             };
             let known = |keys: &&String| {
-                still(keys) || ahead(keys) || with_its(keys) || on_a_key_down(keys)
+                still(keys) || ahead(keys).is_some() || with_its(keys) || on_a_key_down(keys)
             };
             if !more.iter().all(|keys| known(&keys)) {
                 return None;
@@ -297,8 +348,10 @@ pub(super) fn exactly(
                 return None;
             } else if more.iter().all(|keys| still(keys)) {
                 "29"
-            } else if more.iter().all(|keys| still(keys) || ahead(keys)) {
-                "28"
+            } else if more.iter().all(|keys| still(keys) || ahead(keys).is_some()) {
+                let not_still = more.iter().filter(|keys| !still(keys));
+                let mut its = not_still.filter_map(|keys| ahead(keys));
+                its.find(|one| one.nr != "28").map_or("28", |one| one.nr)
             } else if more.iter().any(|keys| with_its(keys)) {
                 "11"
             } else {

@@ -2,8 +2,9 @@
 //! its reason, the shortest sequence that shows it ([`sequences`]) and the
 //! places where it may show ([`places`]). A difference at another place is a
 //! mistake. The places are read off what goes in, the workflow and what
-//! today's flow does, never off what the new one does. 27 to 30 have no place,
-//! and 5 says which keys too: the cause and what exactly may differ is in [`exact`](super::exact).
+//! today's flow does, never off what the new one does. 27 to 30 and 35 have
+//! no place, and 5 says which keys too: the cause and what exactly may differ
+//! is in [`exact`](super::exact).
 //!
 //! The numbers are those of the list the user was told. 2 (the hold time
 //! counting anew at a change of the app) and 6 (a workflow with an error) were
@@ -45,7 +46,7 @@ pub(super) struct Meant {
     pub then: &'static str,
 }
 
-pub(super) const MEANT: [Meant; 25] = [
+pub(super) const MEANT: [Meant; 26] = [
     Meant {
         nr: "1",
         name: "a start at a release while the last dictation is worked on",
@@ -183,6 +184,12 @@ pub(super) const MEANT: [Meant; 25] = [
         name: "a state that waits only for a release",
         today: "no key does anything until that key is up",
         then: "the keys of the state behind it work already, so that a quick next one isn't lost",
+    },
+    Meant {
+        nr: "35",
+        name: "a state in which nothing is recorded, while the key is down whose release leads on",
+        today: "a key without a box there is the app's in front, and a command does nothing",
+        then: "both do what they do once that key is up, whatever other boxes the state has",
     },
     Meant {
         nr: "29",

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use super::new::New;
 use super::play::{differences, played, settled, Difference, Moment};
 use super::sequences::{self, sequence};
-use super::setups::waits_for_a_release;
+use super::setups::{waits_for_a_release, while_down};
 use super::today::Today;
 use super::{Recorded, Seen, Sequence, Setup};
 use crate::append_text::KeyPlatform::Macos;
@@ -112,6 +112,51 @@ fn keys_that_work_before_a_release_cover_no_other_key() {
     // What the key of the state behind does is as if the other were up.
     let both = Both::showing("28");
     both.shows("28");
+}
+
+/// 35 has the keys and the commands that work once the key down is up, and no
+/// key with a box of its own, no other one, and nothing once that key is up.
+#[test]
+fn a_start_beside_a_key_down_covers_no_other_key_and_none_with_its_own_box() {
+    let setup = while_down(Macos, HandyKeys);
+    let words = "0 press ctrl+f9, 500 press v, 560 release v, 1000 release ctrl+f9, \
+                 1500 press v, 1560 release v";
+    let both = Both::playing(&setup, words);
+    both.shows("35");
+    both.finds(0, takes("f12"));
+    both.finds(0, begins);
+    both.finds(1, begins);
+    both.finds(1, takes("ctrl+f7"));
+    both.finds(3, takes("ctrl+f7"));
+    both.finds(4, begins);
+    // Its own box goes first, in both alike but for which keys are taken.
+    let words = "0 press ctrl+f9, 500 press ctrl+f8, 560 release ctrl+f8, 1000 release ctrl+f9";
+    let both = Both::playing(&setup, words);
+    both.shows("35");
+    both.finds(1, ends_by_itself);
+    both.finds(2, ends_by_itself);
+    for asked in [
+        "press $key",
+        "command toggle",
+        "command toggle_post_process",
+    ] {
+        let words = format!("0 press ctrl+f9, 500 {asked}, 1000 release ctrl+f9");
+        let both = Both::playing(&setup, &words);
+        both.shows("35");
+        let begun = |of: &[Moment]| of.iter().find(|one| one.stands.records.is_some()).cloned();
+        assert_eq!(begun(&both.today), None, "{asked}");
+        let new = begun(&both.new).unwrap();
+        assert_eq!(
+            (new.event, new.stands.records),
+            (1, Some(Recorded::Text)),
+            "{asked}"
+        );
+        // Asked for with that key up, both begin.
+        let words = format!("0 press ctrl+f9, 500 release ctrl+f9, 1000 {asked}");
+        let both = Both::playing(&setup, &words);
+        both.shows("35");
+        both.finds(2, ends_by_itself);
+    }
 }
 
 #[test]
