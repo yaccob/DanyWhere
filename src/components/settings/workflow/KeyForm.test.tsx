@@ -827,6 +827,34 @@ describe("a new box", () => {
     ]);
   });
 
+  test("its actions move with the arrows before it is there, and it is added in that order", async () => {
+    await show(PLAN);
+    await openState("5");
+    await press(button("Add a Box"));
+    await press(button("Choose Key"));
+    await pressKeys("F9");
+    await pick(list("Event"), "press down");
+    await add("finish text recording, insert");
+    await add("press a key");
+    await sends("↩");
+    const key = doesNow().split(", ").pop()!;
+    expect(doesNow()).toBe(`finish text recording, insert, ${key}`);
+    await press(button(`Move “${key}” up`));
+    expect(doesNow()).toBe(`finish text recording, ${key}, insert`);
+    await press(button(`Move “${key}” down`));
+    expect(doesNow()).toBe(`finish text recording, insert, ${key}`);
+    await press(button("Move “insert” down"));
+    expect(doesNow()).toBe(`finish text recording, ${key}, insert`);
+    await pick(list("Leads to"), "a new state");
+    expect(edits()).toBe(0);
+    await press(button("Add"));
+    await settle();
+    expect(edits()).toBe(1);
+    expect(ways().filter((way) => way.includes(" f9 "))).toEqual([
+      "5 press f9 7 stop_recording recognize history send_key insert",
+    ]);
+  });
+
   test("a key that is up can't be held there yet: grey, with the two boxes that do it", async () => {
     await openNew();
     const hold = await optionNamed(list("Event"), "hold");

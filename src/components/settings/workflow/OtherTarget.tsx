@@ -128,11 +128,7 @@ const Choice: React.FC<
   );
   return (
     <>
-      {unseen !== "" && (
-        <p className="text-ink-2">
-          {t(`${E}.told.onlyByCommand`, { what: unseen })}
-        </p>
-      )}
+      {unseen !== "" && <p className="text-ink-2">{unseen}</p>}
       {endless.length > 0 && (
         <p data-testid="action-leaves-no-end">
           <WarningSign />{" "}
