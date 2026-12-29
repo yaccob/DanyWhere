@@ -37,7 +37,7 @@ import { useEndless } from "./endless";
 import { ActionsPart } from "./KeyForm";
 import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import { SentTwice } from "./SentTwice";
-import { movingAll, sentTwice, stepsOfBox } from "./sharedEnd";
+import { movingAll, sentTwice, stepsOfBox, useForThisBox } from "./sharedEnd";
 import {
   asksForEnd,
   changingOf,
@@ -77,8 +77,8 @@ interface Props extends ActionsAround {
   drawn: readonly DrawAction[];
   /** The other ways to this end, in words (`otherWays`). */
   ways: string;
-  /** What is to be said of this half alone. */
-  note?: string | null;
+  /** The other ways to the release of this tap, which a change leaves alone. */
+  others: readonly EditableExit[];
   editing: WorkflowEditing;
   /** The picture the box stands in. */
   picture: Drawn;
@@ -187,7 +187,7 @@ export const BoxSteps: React.FC<Props> = ({
   marked,
   drawn,
   ways,
-  note = null,
+  others,
   onAdded,
   ...props
 }) => {
@@ -208,6 +208,12 @@ export const BoxSteps: React.FC<Props> = ({
   /** The action only just added, by its place: its key is a proposal. */
   const [chosen, setChosen] = useState<number | null>(null);
   const endless = useEndless();
+  const forThis = useForThisBox();
+  /** This tap without those that share its release. */
+  const alone = {
+    ...editing,
+    exits: editing.exits.filter((one) => !others.includes(one)),
+  };
   const list = useRef<HTMLDivElement>(null);
   /** The other actions that go with the one at `at`. */
   const along = (at: number): string[] => {
@@ -226,21 +232,21 @@ export const BoxSteps: React.FC<Props> = ({
     setForm(NOTHING_CHOSEN);
     setChosen(null);
     const changed = { exits, does: effect(next, false) };
-    const edit = several(doingNow(changed));
+    const edit = forThis(several(doingNow(changed)));
     // Something else runs then, or a recording has no end any more: that is
     // said first.
-    const alone = await foresee(scope, edit);
+    const foreseen = await foresee(scope, edit);
     const code =
       phaseThrough(next, runs) !== phaseThrough(steps, runs) &&
-      typeof alone === "string"
-        ? alone
+      typeof foreseen === "string"
+        ? foreseen
         : null;
     // Where nothing goes with it there is nothing to ask: it leads on where
     // the page would propose, and the page says so.
     const from = exits.map((one) => one.from);
     const proposed =
       code === null ? null : changingOf(editing, from, NOTHING_CHOSEN, changed);
-    const then = proposed && (await foresee(scope, proposed));
+    const then = proposed && (await foresee(scope, forThis(proposed)));
     const { to } = filled(editing, from, NOTHING_CHOSEN, { changed });
     if (
       proposed &&
@@ -267,7 +273,7 @@ export const BoxSteps: React.FC<Props> = ({
           .join(" "),
       );
     if (code !== null) setForm({ ...NOTHING_CHOSEN, does: String(at) });
-    else if (leavesNoEnd(alone))
+    else if (leavesNoEnd(foreseen))
       setForm({
         ...NOTHING_CHOSEN,
         does: String(at),
@@ -310,12 +316,12 @@ export const BoxSteps: React.FC<Props> = ({
     if (first && at >= 0) void remove(at);
   });
 
-  const all = half && steps.length > 0 ? allAtOther(editing, exit) : null;
+  const all = half && steps.length > 0 ? allAtOther(alone, exit) : null;
   const moveAll = async () => {
     if (!all || all.cannot) return;
     const { at } = all;
     // As after an action added: a recording nothing ends yet asks for that.
-    const edit = movingAll(all);
+    const edit = forThis(movingAll(all));
     const then = await foresee(scope, edit);
     const next = asksForEnd(
       editing,
@@ -336,7 +342,6 @@ export const BoxSteps: React.FC<Props> = ({
 
   return (
     <ActionsPart half={half} marked={marked}>
-      {note && <p className="mb-1 text-ink-2">{note}</p>}
       {ways && (
         <p className="mb-1" data-testid="shared-end">
           {t(`${B}.sharedEnd`, { ways })}
@@ -372,7 +377,8 @@ export const BoxSteps: React.FC<Props> = ({
                     step={step}
                     name={name}
                     exits={exits}
-                    editing={editing}
+                    // A change of an end's steps goes for all of that end.
+                    editing={exit.end === null ? alone : editing}
                     drawn={picture}
                     scope={scope}
                     os={os}

@@ -1028,7 +1028,8 @@ describe("what stands in the field", () => {
           inner().querySelector("svg")!.querySelectorAll("[data-state]")[1],
         );
       }),
-    ).toEqual([3, "set_target"]);
+      // Other keys' presses lead to its release too, so it gets one of its own.
+    ).toEqual([3, "several"]);
   });
 
   test("a change of an end another key reaches too says so once saved, with what it does there now", async () => {

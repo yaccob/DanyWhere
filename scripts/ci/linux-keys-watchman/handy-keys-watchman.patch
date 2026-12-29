@@ -1,0 +1,1967 @@
+diff --git a/README.md b/README.md
+index 0f0570b..cfd97cb 100644
+--- a/README.md
++++ b/README.md
+@@ -135,6 +135,25 @@ let manager = HotkeyManager::new_with_blocking() // blocks matched hotkeys
+ // If both fail, prompt the user to grant access (see above), then retry.
+ ```
+ 
++### The watchman
++
++A keyboard that is grabbed stays grabbed while its holder stands still, and
++then no key reaches the desktop: after Ctrl+Z in the terminal the program was
++started from, in a debugger, in a frozen cgroup, while a core dump is
++written. So the library grabs only while a second small process, the
++*watchman*, holds copies of the devices; it takes the keyboard away from a
++program that gave no sign of life for 1.5 s, and the program takes it again
++once it runs. The watchman is the program itself, started once more, so there
++is nothing to package. For that the program has to begin with one line:
++
++```rust
++handy_keys::run_watchman_if_asked(); // first in main
++```
++
++Without it no hotkey is blocked on Linux; they are only detected. Where both
++processes stand still, the keyboard stays dead until they go on. What is
++typed before the watchman acts is lost.
++
+ Be transparent with users about why the permission exists: read access to
+ `/dev/input` is keyboard-read capability — the kernel offers nothing
+ finer-grained than that. Sandboxed formats that hide `/dev/input` entirely
+diff --git a/TESTING.md b/TESTING.md
+index 0c6b1c8..515908d 100644
+--- a/TESTING.md
++++ b/TESTING.md
+@@ -54,6 +54,10 @@ by default because they need a real interactive session.
+   Note: the blocking test briefly grabs all keyboards, including real
+   ones; keystrokes typed during it pass through the re-injection path.
+ 
++  The Linux tests that block start the watchman from the test program
++  itself (`watchman_process`). What it does with a real keyboard while the
++  program stands still is checked in a virtual machine, not here.
++
+ The tests inject **F20** only: it exists in the `Key` enum everywhere and
+ does nothing in terminals or desktop environments, so a test run never
+ types into the session it runs in.
+diff --git a/src/lib.rs b/src/lib.rs
+index 8f936ef..b265f0a 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -130,6 +130,25 @@
+ //! # drop(manager);
+ //! ```
+ //!
++//! ### The watchman
++//!
++//! A keyboard that is grabbed stays grabbed while its holder stands still, and
++//! then no key reaches the desktop: after Ctrl+Z in the terminal the program was
++//! started from, in a debugger, in a frozen cgroup, while a core dump is
++//! written. So the library grabs only while a second small process, the
++//! *watchman*, holds copies of the devices; it takes the keyboard away from a
++//! program that gave no sign of life for 1.5 s, and the program takes it again
++//! once it runs. The watchman is the program itself, started once more, so there
++//! is nothing to package. For that the program has to begin with one line:
++//!
++//! ```no_run
++//! handy_keys::run_watchman_if_asked(); // first in main
++//! ```
++//!
++//! Without it no hotkey is blocked on Linux; they are only detected. Where both
++//! processes stand still, the keyboard stays dead until they go on. What is
++//! typed before the watchman acts is lost.
++//!
+ //! Read access to `/dev/input` is inherently keyboard-read capability — the
+ //! kernel offers nothing finer-grained. Sandboxes that hide `/dev/input`
+ //! (e.g. Flatpak) cannot use this backend.
+@@ -150,5 +169,25 @@ pub use sluice::{
+ };
+ pub use types::{Hotkey, HotkeyEvent, HotkeyId, HotkeyState, Key, KeyEvent, Modifiers};
+ 
++/// Call this first thing in `main` of a program that blocks hotkeys. On
++/// Linux it lets the program be started once more as the *watchman*, a small
++/// process that gives the keyboard back when the program stands still
++/// (stopped, in a debugger, frozen, writing a core dump); in that process it
++/// never returns. Without this call nothing is blocked on Linux: hotkeys are
++/// detected, and reach the application in front too. Does nothing on macOS
++/// and Windows, where the system itself passes a hook that hangs by.
++pub fn run_watchman_if_asked() {
++    #[cfg(target_os = "linux")]
++    platform::linux::watchman::run_if_asked(Vec::new());
++}
++
++/// [`run_watchman_if_asked`] for a program that reaches it only when started
++/// with certain arguments, as a test does.
++#[doc(hidden)]
++#[cfg(target_os = "linux")]
++pub fn run_watchman_if_asked_with(args: &[&str]) {
++    platform::linux::watchman::run_if_asked(args.iter().map(Into::into).collect());
++}
++
+ #[cfg(target_os = "macos")]
+ pub use platform::macos::{check_accessibility, open_accessibility_settings};
+diff --git a/src/platform/linux/listener.rs b/src/platform/linux/listener.rs
+index 08d06ee..e7bc2ce 100644
+--- a/src/platform/linux/listener.rs
++++ b/src/platform/linux/listener.rs
+@@ -27,6 +27,16 @@
+ //! without bound. First blocker wins; later ones detect but cannot block
+ //! what it already grabbed.
+ //!
++//! # The watchman
++//!
++//! A grab outlives a process that stands still, so no keyboard is grabbed
++//! without a second process that can take it away again (see
++//! [`super::watchman`]). A keyboard taken away reads as gone: the listener
++//! forgets it with its clone, opens it anew, read-only at first, and grabs
++//! it once the watchman is there, its own loop runs on time and no key is
++//! down on it ([`settle_grabs`]). The same way leads to the first grab and,
++//! when the watchman itself ends, back to one ([`give_back_all`]).
++//!
+ //! # Modifier-state recovery
+ //!
+ //! Tracked modifiers are seeded from the kernel's key state (EVIOCGKEY) at
+@@ -38,9 +48,9 @@
+ //! # Shutdown
+ //!
+ //! Dropping the listener flips the shared `running` flag; the poll loop
+-//! wakes at least every `POLL_TIMEOUT_MS`, observes it, and exits. Closing
+-//! the device fds releases every grab, and dropping the uinput clones
+-//! destroys them.
++//! wakes at least every `POLL_TIMEOUT_MS`, observes it, and exits. It ends
++//! every grab, destroys the uinput clones and waits for the watchman, whose
++//! copies would keep both alive.
+ 
+ use std::collections::{HashMap, HashSet};
+ use std::ffi::CString;
+@@ -73,6 +83,8 @@ use crate::types::{Key, KeyEvent, Modifiers};
+ 
+ use super::keycode::{key_code_to_key, key_code_to_modifier};
+ use super::sluice::{held_frames, kind_of, lock, HeldKey, LinuxSluice, LinuxSluiceControl};
++use super::watchman::link::Watchman;
++use super::watchman::rule::Taking;
+ 
+ const DEV_INPUT: &str = "/dev/input";
+ 
+@@ -80,6 +92,15 @@ const DEV_INPUT: &str = "/dev/input";
+ /// loop re-checks the `running` flag at least this often.
+ const POLL_TIMEOUT_MS: i32 = 100;
+ 
++/// How long [`spawn`] waits for the watchman, so that hotkeys are blocked
++/// from the start on. One that takes longer is waited for by the loop.
++const WATCHMAN_WAIT: Duration = Duration::from_secs(2);
++
++/// How long a clone is there before its keyboard is grabbed: the desktop
++/// first has to open it, and what is typed until then through it is lost.
++/// Not at the start, where [`spawn`] returns with the keyboards grabbed.
++const CLONE_SETTLE: Duration = Duration::from_millis(400);
++
+ /// The side-specific modifier keys we track, paired with their evdev
+ /// codes. Ordered to match `state::MODIFIER_RELEASE_ORDER`.
+ const MODIFIER_KEYS: [(KeyCode, Modifiers); 8] = [
+@@ -121,6 +142,10 @@ struct GrabConfig {
+     /// removed when the backing device (and thus its clone) goes away, so
+     /// a later reuse of the node path by real hardware is not filtered.
+     own_outputs: HashSet<PathBuf>,
++    /// Without it nothing is grabbed.
++    watchman: Watchman,
++    /// Whether the time is right to grab.
++    taking: Taking,
+ }
+ 
+ /// Listener-wide event-processing state.
+@@ -236,12 +261,17 @@ struct OpenDevice {
+     /// The clone's /dev/input nodes, held to unregister them from
+     /// `GrabConfig::own_outputs` when this device is removed.
+     output_nodes: Vec<PathBuf>,
+-    /// This keyboard should be grabbed, but keys were physically held when
+-    /// it was opened. Grabbing mid-press would split the press/release pair
+-    /// across two devices and wedge the key at the compositor (libinput
+-    /// discards unbalanced key-ups), so the device stays read-only until
+-    /// EVIOCGKEY reports it quiet — the pending release itself wakes the
+-    /// poll loop, and the grab completes then.
++    /// The clone of a keyboard about to be grabbed, and since when it is
++    /// there: the desktop gets time to open it ([`CLONE_SETTLE`]).
++    prepared: Option<(VirtualDevice, Instant)>,
++    /// The watchman's number of this keyboard and its clone.
++    watched_as: Option<u32>,
++    /// This keyboard should be grabbed, and isn't yet: the watchman isn't
++    /// there or the loop just stood still ([`Taking`]), or keys are
++    /// physically held. Grabbing mid-press would split the press/release
++    /// pair across two devices and wedge the key at the compositor
++    /// (libinput discards unbalanced key-ups), so the device stays
++    /// read-only until EVIOCGKEY reports it quiet ([`settle_grabs`]).
+     pending_grab: bool,
+     /// Events of the in-flight batch, forwarded to `output` as one unit on
+     /// SYN_REPORT so batching is preserved. Unused when not grabbed.
+@@ -270,6 +300,8 @@ pub(crate) fn spawn(
+ ) -> Result<LinuxListenerState> {
+     let mut grab = blocking_hotkeys.as_ref().map(|_| GrabConfig {
+         own_outputs: HashSet::new(),
++        watchman: Watchman::new(Instant::now()),
++        taking: Taking::new(),
+     });
+     if grab.is_some() {
+         check_uinput_access()?;
+@@ -283,7 +315,11 @@ pub(crate) fn spawn(
+             "failed to watch {DEV_INPUT} for device hotplug: {e}"
+         ))
+     })?;
+-    let devices = open_capturable_devices(&mut grab)?;
++    let mut devices = open_capturable_devices(&mut grab)?;
++    if let Some(cfg) = &mut grab {
++        cfg.watchman.wait_until_ready(WATCHMAN_WAIT);
++        settle_grabs(&mut devices, cfg, Instant::now(), Duration::ZERO);
++    }
+ 
+     let running = Arc::new(AtomicBool::new(true));
+     let thread_running = Arc::clone(&running);
+@@ -412,12 +448,8 @@ fn is_event_node(path: &Path) -> bool {
+ /// Open one device node, returning Ok(None) if it can't produce any event
+ /// we can map, or if it is one of this listener's own uinput clones.
+ ///
+-/// In blocking mode, keyboards are additionally grabbed with a uinput
+-/// clone attached — immediately if the device is quiet, deferred until
+-/// its keys are released otherwise (see `OpenDevice::pending_grab`). A
+-/// failed grab (e.g. another exclusive grabber like keyd got there first)
+-/// degrades that device to read-only with a warning, so hotkey detection
+-/// keeps working.
++/// In blocking mode, keyboards are noted as to be grabbed (see
++/// `OpenDevice::pending_grab`); [`settle_grabs`] does it.
+ fn open_device(path: &Path, grab: &mut Option<GrabConfig>) -> io::Result<Option<OpenDevice>> {
+     if let Some(cfg) = grab {
+         if cfg.own_outputs.contains(path) {
+@@ -440,11 +472,13 @@ fn open_device(path: &Path, grab: &mut Option<GrabConfig>) -> io::Result<Option<
+         resyncing: false,
+         output: None,
+         output_nodes: Vec::new(),
++        prepared: None,
++        watched_as: None,
+         pending_grab: false,
+         pending: Vec::new(),
+     };
+ 
+-    if let Some(cfg) = grab {
++    if grab.is_some() {
+         if is_passthrough_clone(&device.dev) {
+             // Another blocking listener's re-injection output. Reading it
+             // gives us its keyboard's (non-blocked) events; grabbing it
+@@ -457,11 +491,7 @@ fn open_device(path: &Path, grab: &mut Option<GrabConfig>) -> io::Result<Option<
+                 path.display()
+             );
+         } else if is_keyboard(&device.dev) {
+-            if keys_held(&device.dev) {
+-                device.pending_grab = true; // grab at first quiet moment
+-            } else {
+-                complete_grab(&mut device, cfg);
+-            }
++            device.pending_grab = true;
+         } else if has_keyboard_keys(&device.dev) {
+             // Combo device exposing keyboard keys on a pointer node: the
+             // no-grabbing-pointers rule wins, but say so — "why isn't my
+@@ -477,23 +507,65 @@ fn open_device(path: &Path, grab: &mut Option<GrabConfig>) -> io::Result<Option<
+     Ok(Some(device))
+ }
+ 
+-/// Attempt the exclusive grab + clone for a keyboard, degrading to
+-/// read-only with a warning on failure. Clears `pending_grab` either way —
+-/// a refused grab (EBUSY from another grabber) won't heal by retrying.
+-fn complete_grab(device: &mut OpenDevice, cfg: &mut GrabConfig) {
++/// Grab the keyboards that wait for it, where the time is right
++/// ([`Taking`]), their clone is there for `settle` and no key is down on
++/// them.
++fn settle_grabs(devices: &mut [OpenDevice], cfg: &mut GrabConfig, now: Instant, settle: Duration) {
++    if !cfg.taking.may_take(now, cfg.watchman.is_ready()) {
++        return;
++    }
++    for device in devices.iter_mut().filter(|d| d.pending_grab) {
++        if device.prepared.is_none() {
++            match clone_of(&device.dev) {
++                Ok((clone, nodes)) => {
++                    cfg.own_outputs.extend(nodes.iter().cloned());
++                    device.output_nodes = nodes;
++                    device.prepared = Some((clone, now));
++                }
++                Err(e) => cannot_grab(device, &e),
++            }
++        }
++        let settled = device
++            .prepared
++            .as_ref()
++            .is_some_and(|(_, since)| now.saturating_duration_since(*since) >= settle);
++        if settled && !keys_held(&device.dev) {
++            complete_grab(device, cfg);
++        }
++    }
++}
++
++/// A keyboard that is read only, with a warning. It is not tried again: a
++/// refused grab (EBUSY from another grabber) won't heal by retrying.
++fn cannot_grab(device: &mut OpenDevice, e: &io::Error) {
+     device.pending_grab = false;
+-    match grab_with_output(&mut device.dev) {
+-        Ok((output, nodes)) => {
+-            cfg.own_outputs.extend(nodes.iter().cloned());
+-            device.output = Some(output);
+-            device.output_nodes = nodes;
++    eprintln!(
++        "handy-keys: cannot grab {} for hotkey blocking ({e}); its hotkeys will be detected but \
++         not blocked",
++        device.path.display()
++    );
++}
++
++/// Grab a keyboard whose clone is there, degrading to read-only on failure
++/// (e.g. another exclusive grabber like keyd got there first), so hotkey
++/// detection keeps working. Where only the watchman is missing, the
++/// keyboard goes on waiting.
++fn complete_grab(device: &mut OpenDevice, cfg: &mut GrabConfig) {
++    let Some((clone, since)) = device.prepared.take() else {
++        return;
++    };
++    match grab_with(&mut device.dev, &clone, &mut cfg.watchman) {
++        Ok(Some(watched_as)) => {
++            device.pending_grab = false;
++            device.output = Some(clone);
++            device.watched_as = Some(watched_as);
+         }
++        Ok(None) => device.prepared = Some((clone, since)),
+         Err(e) => {
+-            eprintln!(
+-                "handy-keys: cannot grab {} for hotkey blocking ({e}); its hotkeys will be \
+-                 detected but not blocked",
+-                device.path.display()
+-            );
++            for node in std::mem::take(&mut device.output_nodes) {
++                cfg.own_outputs.remove(&node);
++            }
++            cannot_grab(device, &e);
+         }
+     }
+ }
+@@ -574,9 +646,9 @@ fn truncate_on_char_boundary(s: &str, max_bytes: usize) -> &str {
+     &s[..end]
+ }
+ 
+-/// Grab a keyboard exclusively and create the uinput clone that carries
+-/// its non-blocked events onward to the rest of the system.
+-fn grab_with_output(dev: &mut RawDevice) -> io::Result<(VirtualDevice, Vec<PathBuf>)> {
++/// Create the uinput clone that carries a keyboard's non-blocked events
++/// onward to the rest of the system, with its device nodes.
++fn clone_of(dev: &RawDevice) -> io::Result<(VirtualDevice, Vec<PathBuf>)> {
+     let full_name = format!("{CLONE_NAME_PREFIX}{}", dev.name().unwrap_or("keyboard"));
+     // Must fit UINPUT_MAX_NAME_SIZE or the evdev builder panics (see
+     // MAX_CLONE_NAME_BYTES). CLONE_NAME_PREFIX (24 bytes) survives the
+@@ -607,7 +679,17 @@ fn grab_with_output(dev: &mut RawDevice) -> io::Result<(VirtualDevice, Vec<PathB
+         .enumerate_dev_nodes_blocking()?
+         .filter_map(|node| node.ok())
+         .collect();
++    Ok((output, nodes))
++}
+ 
++/// Grab a keyboard exclusively, for its events to go out through `clone`.
++/// Returns the watchman's number for the two; `None` where the watchman
++/// didn't get its copies, so that nothing was grabbed.
++fn grab_with(
++    dev: &mut RawDevice,
++    clone: &VirtualDevice,
++    watchman: &mut Watchman,
++) -> io::Result<Option<u32>> {
+     // The kernel has queued events on our fd since open(), but until the
+     // grab lands the compositor received them too — forwarding them would
+     // deliver every pre-grab keystroke twice. Discard them (modifier state
+@@ -616,9 +698,88 @@ fn grab_with_output(dev: &mut RawDevice) -> io::Result<(VirtualDevice, Vec<PathB
+     discard_pending_events(dev)?;
+ 
+     // Grab only after the clone exists, so there is never a moment where
+-    // keystrokes are swallowed with nowhere to go.
+-    dev.grab()?;
+-    Ok((output, nodes))
++    // keystrokes are swallowed with nowhere to go, and after the watchman
++    // has its copies, so there is none where nobody could end it.
++    let Ok(watched_as) = watchman.hold(dev, clone) else {
++        return Ok(None);
++    };
++    if let Err(e) = dev.grab() {
++        watchman.forget(watched_as);
++        return Err(e);
++    }
++    Ok(Some(watched_as))
++}
++
++/// The watchman is gone: end every grab, so that no keyboard is held
++/// unwatched. What was typed so far and what the sluice holds goes out
++/// first; the keyboards are read on, and wait to be grabbed again.
++fn give_back_all(
++    devices: &mut [OpenDevice],
++    grab: &mut Option<GrabConfig>,
++    state: &mut LinuxState,
++) {
++    for i in 0..devices.len() {
++        if devices[i].output.is_some() {
++            // An error is a keyboard that is gone, which the loop notices.
++            let _ = drain_device(devices, i, state);
++        }
++    }
++    flush_sluice(devices, state);
++    for device in devices.iter_mut().filter(|d| d.output.is_some()) {
++        let _ = device.dev.ungrab();
++        drop_clone(device, grab);
++        device.pending_grab = true;
++        forget_device(state, &device.path);
++    }
++}
++
++/// Everything the sluice holds goes out now, through the clones there are.
++fn flush_sluice(devices: &mut [OpenDevice], state: &LinuxState) {
++    if let Some(sluice) = &state.sluice {
++        let held = flush_held(sluice, Instant::now());
++        send_held(devices, &state.forwarded, held);
++    }
++}
++
++/// Destroy a device's clone, with the watchman's copy of it. The clone's
++/// node paths are unregistered, so real hardware reusing them later is not
++/// mistaken for our own output.
++fn drop_clone(device: &mut OpenDevice, grab: &mut Option<GrabConfig>) {
++    device.output = None;
++    device.prepared = None;
++    device.pending.clear();
++    let nodes = std::mem::take(&mut device.output_nodes);
++    if let Some(cfg) = grab {
++        for node in &nodes {
++            cfg.own_outputs.remove(node);
++        }
++        if let Some(id) = device.watched_as.take() {
++            cfg.watchman.forget(id);
++        }
++    }
++}
++
++/// Let go on the clone what is no longer down on the keyboard: a key-up the
++/// kernel dropped was never sent on, and the key would stay down for the
++/// desktop. The kernel passes on only those of keys down on the clone.
++fn release_lost_keys(device: &mut OpenDevice) {
++    let (Some(output), Ok(held)) = (&mut device.output, device.dev.get_key_state()) else {
++        return;
++    };
++    let ups: Vec<InputEvent> = device
++        .dev
++        .supported_keys()
++        .into_iter()
++        .flat_map(|keys| keys.iter())
++        .filter(|key| !held.contains(*key))
++        .map(|key| InputEvent::new(EventType::KEY.0, key.0, KEY_RELEASED))
++        .collect();
++    if let Err(e) = output.emit(&ups) {
++        eprintln!(
++            "handy-keys: failed to let go of lost keys for {}: {e}",
++            device.path.display()
++        );
++    }
+ }
+ 
+ /// Drain and discard everything queued on a (non-blocking) device fd.
+@@ -765,9 +926,44 @@ fn reconcile(state: &mut LinuxState, held: &[HeldOn], mut key_held: impl FnMut(u
+         let _ = state.listener.event_sender.send(event);
+     }
+     state.blocked_keys.retain(|code| key_held(code.code()));
++    end_lost_taps(state, key_held);
+     reconcile_tracked_modifiers(state, held);
+ }
+ 
++/// The tap-through half of [`reconcile`]: a hold whose key is no longer down
++/// ends, and a press still held back whose key-up was lost goes out as the
++/// tap it was, with a key-up of its own.
++fn end_lost_taps(state: &mut LinuxState, mut key_held: impl FnMut(u16) -> bool) {
++    let Some(tap) = &state.tap else {
++        return;
++    };
++    let Ok(mut shared) = tap.shared.state.lock() else {
++        return;
++    };
++    let lost: Vec<u32> = shared
++        .keys_down()
++        .into_iter()
++        .filter(|id| !u16::try_from(*id).is_ok_and(&mut key_held))
++        .collect();
++    for id in lost {
++        if shared.is_pending(id) {
++            let outcome = shared.on_other_input(Duration::ZERO);
++            for e in &outcome.events {
++                (tap.report)(*e);
++            }
++            if let Some((device, mut events)) = outcome.flush.and_then(|f| tap.replay(f)) {
++                if let Some(last) = events.last().map(|e| e.code()) {
++                    events.push(InputEvent::new(EventType::KEY.0, last, KEY_RELEASED));
++                }
++                state.cross_replay.push((device, events));
++            }
++        }
++        for e in shared.lost_key_up(id) {
++            (tap.report)(e);
++        }
++    }
++}
++
+ /// The modifiers' half of [`reconcile`].
+ fn reconcile_tracked_modifiers(state: &mut LinuxState, held: &[HeldOn]) {
+     let physical = all_held(held);
+@@ -811,7 +1007,22 @@ fn run_loop(
+     running: Arc<AtomicBool>,
+ ) {
+     while running.load(Ordering::SeqCst) {
+-        let mut pollfds = Vec::with_capacity(devices.len() + 1);
++        let turn = Instant::now();
++        let mut watchman_lost = false;
++        if let Some(cfg) = &mut grab {
++            cfg.taking.on_turn(turn);
++            // The sign of life comes from here and nowhere else: it says
++            // that this very loop runs.
++            if cfg.watchman.tick(turn) {
++                cfg.taking.on_loss(turn);
++                watchman_lost = true;
++            }
++        }
++        if watchman_lost {
++            give_back_all(&mut devices, &mut grab, &mut state);
++        }
++
++        let mut pollfds = Vec::with_capacity(devices.len() + 3);
+         pollfds.push(libc::pollfd {
+             fd: inotify.as_raw_fd(),
+             events: libc::POLLIN,
+@@ -832,6 +1043,14 @@ fn run_loop(
+                 revents: 0,
+             });
+         }
++        // Only to wake up when the watchman is ready or gone.
++        if let Some(fd) = grab.as_ref().and_then(|cfg| cfg.watchman.poll_fd()) {
++            pollfds.push(libc::pollfd {
++                fd,
++                events: libc::POLLIN,
++                revents: 0,
++            });
++        }
+ 
+         let rc = unsafe { libc::poll(pollfds.as_mut_ptr(), pollfds.len() as _, POLL_TIMEOUT_MS) };
+         if rc < 0 {
+@@ -855,6 +1074,9 @@ fn run_loop(
+             }
+         }
+         if rc == 0 {
++            if let Some(cfg) = &mut grab {
++                settle_grabs(&mut devices, cfg, Instant::now(), CLONE_SETTLE);
++            }
+             pump_sluice(&mut devices, &mut state, Instant::now());
+             continue;
+         }
+@@ -870,31 +1092,39 @@ fn run_loop(
+             if pollfd.revents & libc::POLLIN == 0 {
+                 continue;
+             }
+-            match drain_device(&mut devices, i, &mut grab, &mut state) {
++            match drain_device(&mut devices, i, &mut state) {
+                 Ok(reconcile) => needs_reconcile |= reconcile,
+                 Err(_) => dead.push(i), // ENODEV: device unplugged
+             }
+         }
+         // Tapped keys of one keyboard that another keyboard's input set off.
+-        for (path, events) in std::mem::take(&mut state.cross_replay) {
+-            if let Some(device) = devices.iter_mut().find(|d| d.path == path) {
+-                emit_frames(&mut device.output, &device.path, &events);
+-            }
+-        }
++        send_cross_replay(&mut devices, &mut state);
+ 
+         if !dead.is_empty() {
+-            for i in dead.into_iter().rev() {
+-                let device = devices.remove(i);
+-                forget_device(&mut state, &device.path);
+-                // Dropping the device destroys its clone; unregister the
+-                // clone's node paths so real hardware reusing them later
+-                // is not mistaken for our own output.
++            // A keyboard that is still there was taken away by the watchman,
++            // while this loop stood still.
++            let taken: Vec<PathBuf> = dead
++                .iter()
++                .map(|&i| &devices[i])
++                .filter(|d| d.output.is_some() && RawDevice::open(&d.path).is_ok())
++                .map(|d| d.path.clone())
++                .collect();
++            if !taken.is_empty() {
++                // What the sluice holds of it goes out while its clone is
++                // there: nothing typed is lost with it.
++                flush_sluice(&mut devices, &state);
+                 if let Some(cfg) = &mut grab {
+-                    for node in &device.output_nodes {
+-                        cfg.own_outputs.remove(node);
+-                    }
++                    cfg.taking.on_loss(Instant::now());
+                 }
+             }
++            for i in dead.into_iter().rev() {
++                let mut device = devices.remove(i);
++                forget_device(&mut state, &device.path);
++                drop_clone(&mut device, &mut grab);
++            }
++            for path in taken {
++                try_add_device(&mut devices, &path, &mut grab, &mut state);
++            }
+             // A keyboard that vanished mid-chord takes its key-ups with it.
+             needs_reconcile = true;
+         }
+@@ -921,9 +1151,15 @@ fn run_loop(
+                     *mods &= physical_modifiers(std::slice::from_ref(device));
+                 }
+             }
++            devices.iter_mut().for_each(release_lost_keys);
++            // A tap whose key-up was lost.
++            send_cross_replay(&mut devices, &mut state);
+         }
+ 
+         pump_sluice(&mut devices, &mut state, Instant::now());
++        if let Some(cfg) = &mut grab {
++            settle_grabs(&mut devices, cfg, Instant::now(), CLONE_SETTLE);
++        }
+     }
+ 
+     // Leaving: whatever the sluice holds goes out before the grabs go.
+@@ -933,6 +1169,26 @@ fn run_loop(
+         out.extend(lock(&sluice.shared.state).forget());
+         send_held(&mut devices, &state.forwarded, out);
+     }
++    // The watchman's copies would keep the grabs and the clones alive after
++    // ours are closed, so the grabs are ended here; dropping `grab` then
++    // waits for the watchman, and with it for its copies.
++    for device in &mut devices {
++        if device.output.is_some() {
++            let _ = device.dev.ungrab();
++        }
++    }
++    drop(devices);
++    drop(grab);
++}
++
++/// Send the tapped keys that wait for another device's turn through their
++/// own clones.
++fn send_cross_replay(devices: &mut [OpenDevice], state: &mut LinuxState) {
++    for (path, events) in std::mem::take(&mut state.cross_replay) {
++        if let Some(device) = devices.iter_mut().find(|d| d.path == path) {
++            emit_frames(&mut device.output, &device.path, &events);
++        }
++    }
+ }
+ 
+ /// Send what the manager let out of the sluice, and what its hold time let
+@@ -1025,17 +1281,10 @@ fn send_held(
+ 
+ /// Drain everything currently readable from one device (`devices[i]`),
+ /// forwarding non-blocked events to its uinput clone if grabbed, and holding
+-/// what the sluice holds. Completes a deferred grab once the device goes
+-/// quiet. Returns whether modifier reconciliation is needed (a SYN_DROPPED
+-/// resync completed).
+-fn drain_device(
+-    devices: &mut [OpenDevice],
+-    i: usize,
+-    grab: &mut Option<GrabConfig>,
+-    state: &mut LinuxState,
+-) -> io::Result<bool> {
++/// what the sluice holds. Returns whether modifier reconciliation is needed
++/// (a SYN_DROPPED resync completed).
++fn drain_device(devices: &mut [OpenDevice], i: usize, state: &mut LinuxState) -> io::Result<bool> {
+     let mut needs_reconcile = false;
+-    let mut saw_release = false;
+     loop {
+         let batch: Vec<InputEvent> = match devices[i].dev.fetch_events() {
+             Ok(events) => events.collect(),
+@@ -1060,7 +1309,6 @@ fn drain_device(
+                     flush_pending(device);
+                 }
+                 EventSummary::Key(_, code, value) => {
+-                    saw_release |= value == KEY_RELEASED;
+                     let resyncing = device.resyncing;
+                     let ts = event
+                         .timestamp()
+@@ -1101,18 +1349,6 @@ fn drain_device(
+             }
+         }
+     }
+-
+-    // Deferred grab: the device was opened while keys were held (see
+-    // `pending_grab`); if a release just came in and the device is quiet
+-    // now, finish the grab.
+-    let device = &mut devices[i];
+-    if device.pending_grab && saw_release {
+-        if let Some(cfg) = grab {
+-            if !keys_held(&device.dev) {
+-                complete_grab(device, cfg);
+-            }
+-        }
+-    }
+     Ok(needs_reconcile)
+ }
+ 
+@@ -1988,6 +2224,50 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn a_hold_whose_key_up_was_lost_ends() {
++        let (mut state, phases) = tap_state(None);
++        let kbd = Path::new("/dev/input/event3");
++        process_key_at(&mut state, KeyCode::KEY_SPACE, KEY_PRESSED, at(0), kbd);
++        let shared = Arc::clone(&state.tap.as_ref().unwrap().shared);
++        let later = Instant::now() + Duration::from_secs(1);
++        assert_eq!(shared.state.lock().unwrap().on_deadline(later).len(), 1);
++        // Still down: it stays a hold.
++        reconcile(&mut state, &[], |_| true);
++        assert_eq!(*phases.lock().unwrap(), vec![TapPhase::Pressed]);
++        reconcile(&mut state, &[], |_| false);
++        assert_eq!(
++            *phases.lock().unwrap(),
++            vec![TapPhase::Pressed, TapPhase::Released]
++        );
++        // Once.
++        reconcile(&mut state, &[], |_| false);
++        assert_eq!(phases.lock().unwrap().len(), 2);
++    }
++
++    #[test]
++    fn a_press_held_back_whose_key_up_was_lost_goes_on_as_a_tap_and_up_again() {
++        let (mut state, phases) = tap_state(None);
++        let kbd = Path::new("/dev/input/event3");
++        process_key_at(&mut state, KeyCode::KEY_SPACE, KEY_PRESSED, at(0), kbd);
++        reconcile(&mut state, &[], |_| false);
++        assert_eq!(
++            *phases.lock().unwrap(),
++            vec![TapPhase::Pressed, TapPhase::Tapped]
++        );
++        let (path, events) = state.cross_replay.pop().expect("the press goes on");
++        assert_eq!(path, kbd);
++        let space = KeyCode::KEY_SPACE.0;
++        assert_eq!(
++            kinds(&events),
++            vec![(space, KEY_PRESSED), (space, KEY_RELEASED)]
++        );
++        // The watcher makes no hold of it any more.
++        let shared = Arc::clone(&state.tap.as_ref().unwrap().shared);
++        let later = Instant::now() + Duration::from_secs(1);
++        assert!(shared.state.lock().unwrap().on_deadline(later).is_empty());
++    }
++
+     #[test]
+     fn a_held_space_never_reaches_the_clone() {
+         let (mut state, phases) = tap_state(None);
+diff --git a/src/platform/linux/mod.rs b/src/platform/linux/mod.rs
+index 0e21c7a..a776a15 100644
+--- a/src/platform/linux/mod.rs
++++ b/src/platform/linux/mod.rs
+@@ -3,3 +3,4 @@
+ pub(crate) mod keycode;
+ pub(crate) mod listener;
+ pub(crate) mod sluice;
++pub(crate) mod watchman;
+diff --git a/src/platform/linux/watchman/link.rs b/src/platform/linux/watchman/link.rs
+new file mode 100644
+index 0000000..f4ebf25
+--- /dev/null
++++ b/src/platform/linux/watchman/link.rs
+@@ -0,0 +1,232 @@
++//! The listener's side: it starts the watchman, gives it signs of life and
++//! copies of the keyboards it takes, and notices when it is gone.
++
++use std::io;
++use std::os::fd::{AsFd, AsRawFd, OwnedFd, RawFd};
++use std::os::unix::process::CommandExt;
++use std::process::{Child, Command, Stdio};
++use std::thread::sleep;
++use std::time::{Duration, Instant};
++
++use super::rule::SIGN_EVERY;
++use super::{receive, send, socket_pair, wait_for, Message, Received, ARGS, ASKED};
++
++/// A watchman that isn't ready by then never will be.
++const START_LIMIT: Duration = Duration::from_secs(10);
++
++/// So long a watchman that has to end gets before it is killed.
++const END_LIMIT: Duration = Duration::from_secs(1);
++
++/// The wait before the second attempt in a row, doubled with each further
++/// one up to the longest.
++const FIRST_PAUSE: Duration = Duration::from_secs(1);
++const LONGEST_PAUSE: Duration = Duration::from_secs(60);
++
++/// How it is called in the list of processes.
++const NAME: &str = "handy-keys-watchman";
++
++struct Running {
++    child: Child,
++    /// `None` once closed, which is what tells the watchman to end.
++    link: Option<OwnedFd>,
++    ready: bool,
++    started: Instant,
++    last_sign: Instant,
++}
++
++impl Running {
++    fn start() -> io::Result<Self> {
++        let args = ARGS.get().ok_or_else(|| {
++            io::Error::other(
++                "the program doesn't call handy_keys::run_watchman_if_asked() in its main",
++            )
++        })?;
++        let (ours, theirs) = socket_pair()?;
++        let child = Command::new("/proc/self/exe")
++            .arg0(NAME)
++            .args(args)
++            .env(ASKED, "1")
++            .stdin(Stdio::from(theirs))
++            .stdout(Stdio::null())
++            .stderr(Stdio::null())
++            .spawn()?;
++        let now = Instant::now();
++        Ok(Self {
++            child,
++            link: Some(ours),
++            ready: false,
++            started: now,
++            last_sign: now,
++        })
++    }
++
++    /// Hear what it says, and give the sign of life when it is due. An error
++    /// is the end of this watchman. One that stands still itself fills its
++    /// link after about a minute, which is an error too.
++    fn tick(&mut self, now: Instant) -> io::Result<()> {
++        let Some(link) = &self.link else {
++            return Err(io::ErrorKind::NotConnected.into());
++        };
++        loop {
++            match receive(link) {
++                Received::Message(Message::Ready, _) => self.ready = true,
++                Received::Message(..) => {}
++                Received::Nothing => break,
++                Received::Closed => return Err(io::ErrorKind::ConnectionReset.into()),
++            }
++        }
++        if !self.ready && now.saturating_duration_since(self.started) >= START_LIMIT {
++            return Err(io::ErrorKind::TimedOut.into());
++        }
++        if self.ready && now.saturating_duration_since(self.last_sign) >= SIGN_EVERY {
++            send(link, Message::Sign, None)?;
++            self.last_sign = now;
++        }
++        Ok(())
++    }
++}
++
++impl Drop for Running {
++    /// Its copies keep a grab alive, so whoever takes the keyboards next
++    /// finds them free only once it has ended.
++    fn drop(&mut self) {
++        self.link = None;
++        for kill in [false, true] {
++            if kill {
++                let _ = self.child.kill();
++            }
++            let until = Instant::now() + END_LIMIT;
++            while Instant::now() < until {
++                // An error: somebody else in this program waited for it.
++                if !matches!(self.child.try_wait(), Ok(None)) {
++                    return;
++                }
++                sleep(Duration::from_millis(2));
++            }
++        }
++    }
++}
++
++/// The watchman as the listener's reading thread knows it, started anew
++/// whenever it ends.
++pub(crate) struct Watchman {
++    running: Option<Running>,
++    start_at: Instant,
++    /// Starts in a row that didn't last.
++    failed: u32,
++    next_id: u32,
++}
++
++impl Watchman {
++    pub(crate) fn new(now: Instant) -> Self {
++        Self {
++            running: None,
++            start_at: now,
++            failed: 0,
++            next_id: 0,
++        }
++    }
++
++    /// One turn of the reading thread: start it where it is missing, give
++    /// the sign of life. Returns whether a watchman that was there is gone.
++    pub(crate) fn tick(&mut self, now: Instant) -> bool {
++        let Some(running) = &mut self.running else {
++            if now >= self.start_at {
++                match Running::start() {
++                    Ok(running) => self.running = Some(running),
++                    Err(e) => self.failed_to_run(now, &e),
++                }
++            }
++            return false;
++        };
++        let Err(e) = running.tick(now) else {
++            return false;
++        };
++        let was_ready = running.ready;
++        // One that stands still would not end by itself.
++        let _ = running.child.kill();
++        if was_ready && now.saturating_duration_since(running.started) >= LONGEST_PAUSE {
++            self.failed = 0;
++        }
++        self.running = None;
++        self.failed_to_run(now, &e);
++        was_ready
++    }
++
++    /// The first new attempt comes at once.
++    fn failed_to_run(&mut self, now: Instant, e: &io::Error) {
++        let pause = match self.failed {
++            0 => Duration::ZERO,
++            n => (FIRST_PAUSE * (1 << (n - 1).min(6))).min(LONGEST_PAUSE),
++        };
++        if self.failed < 2 {
++            eprintln!(
++                "handy-keys: no watchman ({e}); until there is one, hotkeys are detected but \
++                 not blocked"
++            );
++        }
++        self.failed += 1;
++        self.start_at = now + pause;
++    }
++
++    /// Wait until it is ready, for the listener's start only.
++    pub(crate) fn wait_until_ready(&mut self, limit: Duration) {
++        let until = Instant::now() + limit;
++        loop {
++            let now = Instant::now();
++            self.tick(now);
++            let Some(left) = until.checked_duration_since(now) else {
++                return;
++            };
++            match &self.running {
++                Some(Running {
++                    ready: false,
++                    link: Some(link),
++                    ..
++                }) => wait_for(link, Some(left)),
++                _ => return,
++            }
++        }
++    }
++
++    pub(crate) fn is_ready(&self) -> bool {
++        self.running.as_ref().is_some_and(|r| r.ready)
++    }
++
++    /// The fd that tells when it is ready or gone.
++    pub(crate) fn poll_fd(&self) -> Option<RawFd> {
++        Some(self.running.as_ref()?.link.as_ref()?.as_raw_fd())
++    }
++
++    /// Give it copies of a keyboard about to be grabbed and of its clone,
++    /// before the grab, so that no moment is unwatched. Returns the number
++    /// by which to [`Watchman::forget`] them.
++    pub(crate) fn hold(&mut self, keyboard: &impl AsFd, clone: &impl AsFd) -> io::Result<u32> {
++        let link = self
++            .running
++            .as_ref()
++            .filter(|r| r.ready)
++            .and_then(|r| r.link.as_ref())
++            .ok_or(io::ErrorKind::NotConnected)?;
++        self.next_id = self.next_id.wrapping_add(1);
++        send(
++            link,
++            Message::Hold(self.next_id),
++            Some([keyboard.as_fd(), clone.as_fd()]),
++        )?;
++        Ok(self.next_id)
++    }
++
++    /// A keyboard that is gone or no longer grabbed. A link that fails is
++    /// noticed at the next turn, and a watchman that ends closes everything.
++    pub(crate) fn forget(&mut self, id: u32) {
++        if let Some(link) = self.running.as_ref().and_then(|r| r.link.as_ref()) {
++            let _ = send(link, Message::Forget(id), None);
++        }
++    }
++
++    #[cfg(test)]
++    pub(super) fn pid(&self) -> Option<u32> {
++        self.running.as_ref().map(|r| r.child.id())
++    }
++}
+diff --git a/src/platform/linux/watchman/mod.rs b/src/platform/linux/watchman/mod.rs
+new file mode 100644
+index 0000000..3b46763
+--- /dev/null
++++ b/src/platform/linux/watchman/mod.rs
+@@ -0,0 +1,257 @@
++//! A second small process that gives the keyboard back when this one stands
++//! still.
++//!
++//! The blocking listener holds every keyboard for itself (EVIOCGRAB) and
++//! sends on what isn't its own. A process that is stopped (Ctrl+Z, a
++//! debugger, a frozen cgroup) or that writes a core dump keeps that grab and
++//! sends nothing on: no key reaches the desktop any more. So the listener
++//! never grabs without a watchman, a process of its own that holds copies of
++//! the open devices and takes them away from the listener when it no longer
++//! hears from it.
++//!
++//! - **When** it lets go, and when the listener takes the keyboards again,
++//!   is said in one place, [`rule`].
++//! - **The process** ([`process`]) is this very program started once more
++//!   (`/proc/self/exe`): nothing to package, and always the same version as
++//!   the listener. It becomes the watchman in [`run_if_asked`], which the
++//!   program calls first thing in its `main`. It has a session of its own,
++//!   so a terminal's Ctrl+Z or Ctrl+C never reaches it.
++//! - **The link** ([`link`]) is a connected pair of sockets, one end of
++//!   which the watchman gets as its standard input; nobody else can reach
++//!   it. The listener's reading thread, and only that one, sends the signs
++//!   of life, so a thread that hangs is noticed as a stopped process is.
++//! - **Letting go** takes the device from the listener for good
++//!   (EVIOCREVOKE): ending the grab alone would let the listener, once it
++//!   goes on, send every key a second time. Then every key goes up on the
++//!   clone, so none the listener had sent on as down stays down.
++//! - **It never reads a key:** it calls no `read` at all.
++//!
++//! Where both processes stand still (a freeze of the whole session's
++//! cgroup), the keyboard stays dead until they go on.
++
++pub(crate) mod link;
++mod process;
++pub(crate) mod rule;
++#[cfg(test)]
++mod tests;
++
++use std::ffi::OsString;
++use std::io;
++use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, OwnedFd, RawFd};
++use std::sync::OnceLock;
++
++/// Set for the watchman's process only.
++const ASKED: &str = "HANDY_KEYS_WATCHMAN";
++
++/// What the program is started with to become the watchman, once it said that
++/// it can ([`run_if_asked`]).
++static ARGS: OnceLock<Vec<OsString>> = OnceLock::new();
++
++/// Become the watchman, if this process was started as one, and never
++/// return; otherwise note that this program can be started as one.
++pub(crate) fn run_if_asked(args: Vec<OsString>) {
++    if std::env::var_os(ASKED).is_some() && is_link(libc::STDIN_FILENO) {
++        // SAFETY: the listener handed the link over as standard input, and
++        // nothing else in this process has touched it.
++        let link = unsafe { OwnedFd::from_raw_fd(libc::STDIN_FILENO) };
++        process::run(link);
++        // No exit handlers of a program that never began.
++        unsafe { libc::_exit(0) };
++    }
++    let _ = ARGS.set(args);
++}
++
++/// Whether `fd` is a socket as [`socket_pair`] makes them, so that a stray
++/// environment variable never turns the program itself into a watchman.
++fn is_link(fd: RawFd) -> bool {
++    let mut kind: libc::c_int = 0;
++    let mut len = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
++    let rc = unsafe {
++        libc::getsockopt(
++            fd,
++            libc::SOL_SOCKET,
++            libc::SO_TYPE,
++            (&mut kind as *mut libc::c_int).cast(),
++            &mut len,
++        )
++    };
++    rc == 0 && kind == libc::SOCK_SEQPACKET
++}
++
++/// What the two processes say to each other: one packet each.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum Message {
++    /// Watchman: I am here.
++    Ready,
++    /// Listener: the reading thread runs.
++    Sign,
++    /// Listener: watch over this keyboard and its clone, whose copies come
++    /// along.
++    Hold(u32),
++    /// Listener: this one is gone, or no longer mine.
++    Forget(u32),
++}
++
++const PACKET: usize = 5;
++
++impl Message {
++    fn packet(self) -> [u8; PACKET] {
++        let (kind, id) = match self {
++            Message::Ready => (0, 0),
++            Message::Sign => (1, 0),
++            Message::Hold(id) => (2, id),
++            Message::Forget(id) => (3, id),
++        };
++        let mut packet = [kind; PACKET];
++        packet[1..].copy_from_slice(&id.to_ne_bytes());
++        packet
++    }
++
++    fn of(packet: [u8; PACKET]) -> Option<Self> {
++        let id = u32::from_ne_bytes([packet[1], packet[2], packet[3], packet[4]]);
++        match packet[0] {
++            0 => Some(Message::Ready),
++            1 => Some(Message::Sign),
++            2 => Some(Message::Hold(id)),
++            3 => Some(Message::Forget(id)),
++            _ => None,
++        }
++    }
++}
++
++/// Both ends of a new link; neither blocks, and no program started later
++/// inherits one.
++fn socket_pair() -> io::Result<(OwnedFd, OwnedFd)> {
++    let mut fds = [0; 2];
++    let kind = libc::SOCK_SEQPACKET | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK;
++    if unsafe { libc::socketpair(libc::AF_UNIX, kind, 0, fds.as_mut_ptr()) } < 0 {
++        return Err(io::Error::last_os_error());
++    }
++    // SAFETY: two new descriptors that nobody else owns.
++    Ok(unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) })
++}
++
++/// Room for the control message that carries two descriptors, aligned as
++/// `cmsghdr` wants it.
++#[repr(align(8))]
++struct Control([u8; 64]);
++
++const TWO_FDS: u32 = (2 * std::mem::size_of::<RawFd>()) as u32;
++
++/// Send one message, with copies of two descriptors where it carries them.
++/// Never waits: a link that is full or closed is an error.
++fn send(link: &OwnedFd, message: Message, fds: Option<[BorrowedFd<'_>; 2]>) -> io::Result<()> {
++    let mut packet = message.packet();
++    let mut part = libc::iovec {
++        iov_base: packet.as_mut_ptr().cast(),
++        iov_len: packet.len(),
++    };
++    let mut control = Control([0; 64]);
++    // SAFETY: zeroed is a valid msghdr; every pointer set below outlives the
++    // call, and `Control` has room for CMSG_SPACE of two descriptors.
++    let sent = unsafe {
++        let mut header: libc::msghdr = std::mem::zeroed();
++        header.msg_iov = &mut part;
++        header.msg_iovlen = 1;
++        if let Some([a, b]) = fds {
++            header.msg_control = control.0.as_mut_ptr().cast();
++            header.msg_controllen = libc::CMSG_SPACE(TWO_FDS) as _;
++            let first = libc::CMSG_FIRSTHDR(&header);
++            (*first).cmsg_level = libc::SOL_SOCKET;
++            (*first).cmsg_type = libc::SCM_RIGHTS;
++            (*first).cmsg_len = libc::CMSG_LEN(TWO_FDS) as _;
++            let raw = [a.as_raw_fd(), b.as_raw_fd()];
++            std::ptr::copy_nonoverlapping(
++                raw.as_ptr().cast::<u8>(),
++                libc::CMSG_DATA(first),
++                TWO_FDS as usize,
++            );
++        }
++        libc::sendmsg(
++            link.as_raw_fd(),
++            &header,
++            libc::MSG_NOSIGNAL | libc::MSG_DONTWAIT,
++        )
++    };
++    if sent < 0 {
++        return Err(io::Error::last_os_error());
++    }
++    Ok(())
++}
++
++/// What came over the link.
++enum Received {
++    Message(Message, Option<[OwnedFd; 2]>),
++    /// Nothing more for now.
++    Nothing,
++    /// The other process closed its end, or is gone.
++    Closed,
++}
++
++fn receive(link: &OwnedFd) -> Received {
++    loop {
++        let mut packet = [0u8; PACKET];
++        let mut part = libc::iovec {
++            iov_base: packet.as_mut_ptr().cast(),
++            iov_len: packet.len(),
++        };
++        let mut control = Control([0; 64]);
++        // SAFETY: as in `send`; the kernel writes at most the lengths given.
++        let (got, fds) = unsafe {
++            let mut header: libc::msghdr = std::mem::zeroed();
++            header.msg_iov = &mut part;
++            header.msg_iovlen = 1;
++            header.msg_control = control.0.as_mut_ptr().cast();
++            header.msg_controllen = libc::CMSG_SPACE(TWO_FDS) as _;
++            let got = libc::recvmsg(
++                link.as_raw_fd(),
++                &mut header,
++                libc::MSG_CMSG_CLOEXEC | libc::MSG_DONTWAIT,
++            );
++            let mut fds = Vec::new();
++            if got >= 0 {
++                let first = libc::CMSG_FIRSTHDR(&header);
++                if !first.is_null()
++                    && (*first).cmsg_level == libc::SOL_SOCKET
++                    && (*first).cmsg_type == libc::SCM_RIGHTS
++                {
++                    let bytes = (*first).cmsg_len as usize - libc::CMSG_LEN(0) as usize;
++                    let data = libc::CMSG_DATA(first).cast::<RawFd>();
++                    for i in 0..bytes / std::mem::size_of::<RawFd>() {
++                        fds.push(OwnedFd::from_raw_fd(std::ptr::read_unaligned(data.add(i))));
++                    }
++                }
++            }
++            (got, fds)
++        };
++        if got < 0 {
++            match io::Error::last_os_error().kind() {
++                io::ErrorKind::Interrupted => continue,
++                io::ErrorKind::WouldBlock => return Received::Nothing,
++                _ => return Received::Closed,
++            }
++        }
++        if got == 0 {
++            return Received::Closed;
++        }
++        // Of another length, or of a kind nobody sends: skipped.
++        if got as usize == PACKET {
++            if let Some(message) = Message::of(packet) {
++                return Received::Message(message, <[OwnedFd; 2]>::try_from(fds).ok());
++            }
++        }
++    }
++}
++
++/// Wait until something comes over the link, it closes, or `limit` is over
++/// (`None`: without end).
++fn wait_for(link: &OwnedFd, limit: Option<std::time::Duration>) {
++    let mut poll = libc::pollfd {
++        fd: link.as_raw_fd(),
++        events: libc::POLLIN,
++        revents: 0,
++    };
++    // Rounded up, so that a wait never ends just before its time.
++    let ms = limit.map_or(-1, |d| i32::try_from(d.as_millis() + 1).unwrap_or(i32::MAX));
++    unsafe { libc::poll(&mut poll, 1, ms) };
++}
+diff --git a/src/platform/linux/watchman/process.rs b/src/platform/linux/watchman/process.rs
+new file mode 100644
+index 0000000..6cf285f
+--- /dev/null
++++ b/src/platform/linux/watchman/process.rs
+@@ -0,0 +1,127 @@
++//! The watchman's own process: it waits for signs of life and lets go of the
++//! keyboards when [`super::rule`] says so. It never reads a device.
++
++use std::io;
++use std::os::fd::{AsRawFd, OwnedFd};
++use std::time::Instant;
++
++use super::rule::{LettingGo, Order};
++use super::{receive, send, wait_for, Message, Received};
++
++/// `EVIOCGRAB` and `EVIOCREVOKE` of `linux/input.h`.
++const EVIOCGRAB: u32 = 0x4004_4590;
++const EVIOCREVOKE: u32 = 0x4004_4591;
++
++/// The highest key code (`KEY_MAX`).
++const KEY_MAX: u16 = 0x2ff;
++const EV_SYN: u16 = 0;
++const EV_KEY: u16 = 1;
++
++/// One keyboard the listener holds: copies of its open device, which share
++/// the listener's grab, and of the clone it sends on through.
++struct Held {
++    id: u32,
++    keyboard: OwnedFd,
++    clone: OwnedFd,
++}
++
++/// The watchman's life, from its start to the end of the link.
++pub(super) fn run(link: OwnedFd) {
++    leave_the_program_behind();
++    serve(link);
++}
++
++/// Out of the program's terminal and process group, so that its Ctrl+Z,
++/// Ctrl+C or hangup never reaches this process, and out of the descriptors
++/// it may have left open.
++fn leave_the_program_behind() {
++    // SAFETY: plain system calls; nothing in this process uses a descriptor
++    // above the standard ones.
++    unsafe {
++        libc::setsid();
++        libc::prctl(libc::PR_SET_NAME, c"keys-watchman".as_ptr());
++        libc::syscall(libc::SYS_close_range, 3, u32::MAX, 0);
++    }
++}
++
++/// Watch until the link closes.
++pub(super) fn serve(link: OwnedFd) {
++    let mut held: Vec<Held> = Vec::new();
++    let mut rule = LettingGo::new(Instant::now());
++    let mut open = send(&link, Message::Ready, None).is_ok();
++    loop {
++        // Everything that came is heard before the rule is asked, so that
++        // signs that waited while this process stood still count.
++        while open {
++            match receive(&link) {
++                Received::Message(message, fds) => {
++                    rule.on_sign(Instant::now());
++                    match (message, fds) {
++                        (Message::Hold(id), Some([keyboard, clone])) => held.push(Held {
++                            id,
++                            keyboard,
++                            clone,
++                        }),
++                        (Message::Forget(id), _) => held.retain(|h| h.id != id),
++                        _ => {}
++                    }
++                }
++                Received::Nothing => break,
++                Received::Closed => open = false,
++            }
++        }
++        if held.is_empty() {
++            if !open {
++                return;
++            }
++            wait_for(&link, None);
++            continue;
++        }
++        match rule.look(Instant::now(), open) {
++            Order::Wait(time) => wait_for(&link, Some(time)),
++            Order::LetGo => held.drain(..).for_each(let_go),
++        }
++    }
++}
++
++/// Take the keyboard from the listener for good, and let every key go on its
++/// clone; both copies are closed with it.
++fn let_go(held: Held) {
++    let keyboard = held.keyboard.as_raw_fd();
++    // SAFETY: both take their argument by value; a kernel without the first
++    // gets at least the grab ended.
++    unsafe {
++        if libc::ioctl(keyboard, EVIOCREVOKE as _, 0) < 0 {
++            libc::ioctl(keyboard, EVIOCGRAB as _, 0);
++        }
++    }
++    let _ = release_all(&held.clone);
++}
++
++/// A key-up for every key: the kernel passes on those of keys that are down
++/// and drops the others.
++fn release_all(clone: &OwnedFd) -> io::Result<()> {
++    // SAFETY: zeroed is a valid input_event (time 0, which uinput sets).
++    let blank: libc::input_event = unsafe { std::mem::zeroed() };
++    let events: Vec<libc::input_event> = (1..=KEY_MAX)
++        .map(|code| (EV_KEY, code))
++        .chain([(EV_SYN, 0)])
++        .map(|(kind, code)| libc::input_event {
++            type_: kind,
++            code,
++            ..blank
++        })
++        .collect();
++    // SAFETY: the buffer is as long as said.
++    let written = unsafe {
++        libc::write(
++            clone.as_raw_fd(),
++            events.as_ptr().cast(),
++            std::mem::size_of_val(events.as_slice()),
++        )
++    };
++    if written < 0 {
++        return Err(io::Error::last_os_error());
++    }
++    Ok(())
++}
+diff --git a/src/platform/linux/watchman/rule.rs b/src/platform/linux/watchman/rule.rs
+new file mode 100644
+index 0000000..ba26f4a
+--- /dev/null
++++ b/src/platform/linux/watchman/rule.rs
+@@ -0,0 +1,228 @@
++//! When the watchman lets go of the keyboards, and when the listener takes
++//! them: the one place that says so. No system calls, only times.
++
++use std::time::{Duration, Instant};
++
++/// How often the listener's reading thread gives a sign of life.
++pub(crate) const SIGN_EVERY: Duration = Duration::from_millis(250);
++
++/// So long without a sign of life, and the keyboards are let go of.
++pub(crate) const DEADLINE: Duration = Duration::from_millis(1500);
++
++/// A process that comes back so much later than it asked for stood still
++/// itself (a load, a sleep of the computer).
++const STOOD_STILL: Duration = Duration::from_millis(500);
++
++/// So long the listener has to run on time after a standstill before it
++/// takes the keyboards again.
++pub(crate) const CALM: Duration = Duration::from_millis(1000);
++
++/// What the watchman does now.
++#[derive(Debug, PartialEq, Eq)]
++pub(crate) enum Order {
++    /// Nothing, for so long at most.
++    Wait(Duration),
++    /// Let go of every keyboard.
++    LetGo,
++}
++
++/// The watchman's rule.
++#[derive(Debug)]
++pub(crate) struct LettingGo {
++    /// The last sign of life, or since when one is waited for.
++    since: Instant,
++    /// When the watchman wanted to look again at the latest.
++    look_at: Instant,
++    /// The time was given anew once since the last sign.
++    excused: bool,
++}
++
++impl LettingGo {
++    pub(crate) fn new(now: Instant) -> Self {
++        Self {
++            since: now,
++            look_at: now + DEADLINE,
++            excused: false,
++        }
++    }
++
++    /// The listener's reading thread gave a sign of life.
++    pub(crate) fn on_sign(&mut self, now: Instant) {
++        *self = Self::new(now);
++    }
++
++    /// Look, after everything that came was heard. A closed link (the
++    /// listener's process ended) lets go at once. A watchman that didn't run
++    /// itself can't tell whether the listener did: the time begins anew,
++    /// but once only, so that a watchman that is always late lets go too.
++    pub(crate) fn look(&mut self, now: Instant, link_open: bool) -> Order {
++        if !link_open {
++            return Order::LetGo;
++        }
++        if !self.excused && now >= self.look_at + STOOD_STILL {
++            self.excused = true;
++            self.since = now;
++        }
++        self.look_at = self.since + DEADLINE;
++        match self.look_at.checked_duration_since(now) {
++            Some(left) if !left.is_zero() => Order::Wait(left),
++            _ => Order::LetGo,
++        }
++    }
++}
++
++/// The listener's rule: whether it may take keyboards now.
++#[derive(Debug)]
++pub(crate) struct Taking {
++    last_turn: Option<Instant>,
++    /// After a standstill or a loss: since when it runs on time again.
++    calm_since: Option<Instant>,
++}
++
++impl Taking {
++    /// At the start nothing has to calm down.
++    pub(crate) fn new() -> Self {
++        Self {
++            last_turn: None,
++            calm_since: None,
++        }
++    }
++
++    /// The reading thread begins a turn; it does so several times a second.
++    pub(crate) fn on_turn(&mut self, now: Instant) {
++        if self
++            .last_turn
++            .is_some_and(|last| now.saturating_duration_since(last) >= STOOD_STILL)
++        {
++            self.calm_since = Some(now);
++        }
++        self.last_turn = Some(now);
++    }
++
++    /// The keyboards were taken away or given back.
++    pub(crate) fn on_loss(&mut self, now: Instant) {
++        self.calm_since = Some(now);
++    }
++
++    /// Only with a watchman there, and only once the thread runs on time.
++    /// (Whether keys are down on a keyboard, its own grab asks.)
++    pub(crate) fn may_take(&self, now: Instant, watched: bool) -> bool {
++        watched
++            && self
++                .calm_since
++                .is_none_or(|since| now.saturating_duration_since(since) >= CALM)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn ms(n: u64) -> Duration {
++        Duration::from_millis(n)
++    }
++
++    #[test]
++    fn a_listener_that_gives_signs_keeps_its_keyboards() {
++        let start = Instant::now();
++        let mut rule = LettingGo::new(start);
++        for i in 0..100 {
++            let now = start + SIGN_EVERY * i;
++            rule.on_sign(now);
++            assert_eq!(rule.look(now, true), Order::Wait(DEADLINE));
++        }
++    }
++
++    #[test]
++    fn silence_lets_go_at_the_deadline_and_not_before() {
++        let start = Instant::now();
++        let mut rule = LettingGo::new(start);
++        assert_eq!(
++            rule.look(start + DEADLINE - ms(1), true),
++            Order::Wait(ms(1))
++        );
++        assert_eq!(rule.look(start + DEADLINE, true), Order::LetGo);
++    }
++
++    #[test]
++    fn a_closed_link_lets_go_at_once() {
++        let start = Instant::now();
++        let mut rule = LettingGo::new(start);
++        assert_eq!(rule.look(start, false), Order::LetGo);
++        // Also where the watchman itself was away.
++        let mut rule = LettingGo::new(start);
++        assert_eq!(rule.look(start + ms(60_000), false), Order::LetGo);
++    }
++
++    #[test]
++    fn a_watchman_that_was_away_itself_waits_once_more_and_only_once() {
++        let start = Instant::now();
++        let mut rule = LettingGo::new(start);
++        let back = start + ms(60_000);
++        assert_eq!(rule.look(back, true), Order::Wait(DEADLINE));
++        assert_eq!(rule.look(back + DEADLINE, true), Order::LetGo);
++
++        // Late every time, as under a heavy load: it lets go all the same.
++        let mut rule = LettingGo::new(start);
++        assert_eq!(rule.look(back, true), Order::Wait(DEADLINE));
++        assert_eq!(rule.look(back + ms(60_000), true), Order::LetGo);
++    }
++
++    #[test]
++    fn a_sign_after_an_absence_gives_the_excuse_back() {
++        let start = Instant::now();
++        let mut rule = LettingGo::new(start);
++        let back = start + ms(60_000);
++        rule.look(back, true);
++        rule.on_sign(back + ms(10));
++        assert_eq!(
++            rule.look(back + ms(60_000), true),
++            Order::Wait(DEADLINE),
++            "a second sleep of the computer is excused as the first one was"
++        );
++    }
++
++    #[test]
++    fn signs_come_often_enough_for_a_short_delay() {
++        // Two signs may be lost to a hiccup, and the listener's turns (at
++        // least every 100 ms) may delay one.
++        assert!(SIGN_EVERY * 3 + ms(100) < DEADLINE);
++    }
++
++    #[test]
++    fn the_listener_takes_at_once_at_the_start_but_never_unwatched() {
++        let start = Instant::now();
++        let mut taking = Taking::new();
++        taking.on_turn(start);
++        assert!(taking.may_take(start, true));
++        assert!(!taking.may_take(start, false));
++    }
++
++    #[test]
++    fn after_a_loss_it_takes_only_once_calm() {
++        let start = Instant::now();
++        let mut taking = Taking::new();
++        taking.on_turn(start);
++        taking.on_loss(start);
++        let mut now = start;
++        while now < start + CALM {
++            taking.on_turn(now);
++            assert!(!taking.may_take(now, true));
++            now += ms(100);
++        }
++        taking.on_turn(now);
++        assert!(taking.may_take(now, true));
++    }
++
++    #[test]
++    fn a_thread_that_keeps_stalling_takes_nothing() {
++        let start = Instant::now();
++        let mut taking = Taking::new();
++        taking.on_turn(start);
++        for i in 1..20 {
++            let now = start + ms(700) * i;
++            taking.on_turn(now);
++            assert!(!taking.may_take(now, true));
++        }
++    }
++}
+diff --git a/src/platform/linux/watchman/tests.rs b/src/platform/linux/watchman/tests.rs
+new file mode 100644
+index 0000000..3b593c1
+--- /dev/null
++++ b/src/platform/linux/watchman/tests.rs
+@@ -0,0 +1,218 @@
++//! The watchman without a keyboard: a pipe stands for the clone, which it
++//! writes to, and `/dev/null` for the keyboard, whose ioctls fail. What the
++//! kernel does with a real one, `tests/linux_watchman.rs` checks.
++
++use std::fs::{self, File};
++use std::io::Read;
++use std::os::fd::{FromRawFd, OwnedFd};
++use std::time::{Duration, Instant};
++
++use super::link::Watchman;
++use super::rule::{DEADLINE, SIGN_EVERY};
++use super::{process, receive, send, socket_pair, Message, Received};
++
++/// What `Watchman` starts in these tests.
++#[test]
++#[ignore = "started by the tests below"]
++fn the_process_itself() {
++    super::run_if_asked(Vec::new());
++}
++
++fn started() -> Watchman {
++    super::run_if_asked(
++        [
++            "--exact",
++            "platform::linux::watchman::tests::the_process_itself",
++            "--ignored",
++            "--test-threads=1",
++        ]
++        .iter()
++        .map(Into::into)
++        .collect(),
++    );
++    let mut watchman = Watchman::new(Instant::now());
++    watchman.wait_until_ready(Duration::from_secs(10));
++    assert!(watchman.is_ready());
++    watchman
++}
++
++/// A clone (the end to write to) and what arrives there.
++fn clone() -> (File, File) {
++    let mut fds = [0; 2];
++    let rc = unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_CLOEXEC | libc::O_NONBLOCK) };
++    assert_eq!(rc, 0);
++    unsafe { (File::from_raw_fd(fds[1]), File::from_raw_fd(fds[0])) }
++}
++
++fn keyboard() -> File {
++    File::open("/dev/null").unwrap()
++}
++
++/// Whether the keys were let go of: every key goes up in one write.
++fn let_go(seen: &mut File) -> bool {
++    let mut events = vec![0u8; 0x300 * std::mem::size_of::<libc::input_event>()];
++    matches!(seen.read(&mut events), Ok(n) if n == events.len())
++}
++
++/// Run `turn` until the keys were let go of; how long it took.
++fn until_let_go(seen: &mut File, limit: Duration, mut turn: impl FnMut()) -> Option<Duration> {
++    let start = Instant::now();
++    while start.elapsed() < limit {
++        if let_go(seen) {
++            return Some(start.elapsed());
++        }
++        turn();
++        std::thread::sleep(Duration::from_millis(10));
++    }
++    None
++}
++
++/// `(read calls, bytes read)` of a process, by the kernel's count.
++fn reads(pid: u32) -> (u64, u64) {
++    let io = fs::read_to_string(format!("/proc/{pid}/io")).unwrap();
++    let field = |name: &str| {
++        io.lines()
++            .find_map(|l| l.strip_prefix(name))
++            .unwrap()
++            .trim()
++            .parse()
++            .unwrap()
++    };
++    (field("syscr:"), field("rchar:"))
++}
++
++#[test]
++fn signs_of_life_keep_the_keyboard_and_silence_lets_go_of_it() {
++    let mut watchman = started();
++    let (write, mut seen) = clone();
++    watchman.hold(&keyboard(), &write).unwrap();
++    let early = until_let_go(&mut seen, DEADLINE * 2, || {
++        assert!(!watchman.tick(Instant::now()));
++    });
++    assert_eq!(early, None, "let go although the signs came");
++    let after = until_let_go(&mut seen, DEADLINE * 3, || {}).expect("never let go");
++    assert!(
++        after + SIGN_EVERY + Duration::from_millis(100) >= DEADLINE,
++        "{after:?}"
++    );
++}
++
++#[test]
++fn it_never_reads_anything_not_even_while_it_lets_go() {
++    let mut watchman = started();
++    let pid = watchman.pid().unwrap();
++    let before = reads(pid);
++    let (write, mut seen) = clone();
++    let (keys, _typed) = clone();
++    let id = watchman.hold(&keys, &write).unwrap();
++    watchman.forget(id);
++    watchman.hold(&keyboard(), &write).unwrap();
++    watchman.tick(Instant::now() + SIGN_EVERY);
++    until_let_go(&mut seen, DEADLINE * 3, || {}).expect("never let go");
++    assert_eq!(reads(pid), before);
++}
++
++#[test]
++fn a_forgotten_keyboard_is_left_alone() {
++    let mut watchman = started();
++    let (write, mut seen) = clone();
++    let id = watchman.hold(&keyboard(), &write).unwrap();
++    watchman.forget(id);
++    assert_eq!(until_let_go(&mut seen, DEADLINE * 2, || {}), None);
++}
++
++#[test]
++fn after_letting_go_it_watches_the_next_keyboard_again() {
++    let mut watchman = started();
++    let (write, mut seen) = clone();
++    for _ in 0..2 {
++        watchman.hold(&keyboard(), &write).unwrap();
++        until_let_go(&mut seen, DEADLINE * 3, || {}).expect("never let go");
++    }
++}
++
++#[test]
++fn a_watchman_that_ends_is_noticed_and_started_anew() {
++    let mut watchman = started();
++    let first = watchman.pid().unwrap();
++    unsafe { libc::kill(first as i32, libc::SIGKILL) };
++    let start = Instant::now();
++    while !watchman.tick(Instant::now()) {
++        assert!(start.elapsed() < Duration::from_secs(2), "not noticed");
++        std::thread::sleep(Duration::from_millis(10));
++    }
++    assert!(!watchman.is_ready());
++    let (write, _seen) = clone();
++    assert!(
++        watchman.hold(&keyboard(), &write).is_err(),
++        "took a keyboard without a watchman"
++    );
++    watchman.wait_until_ready(Duration::from_secs(10));
++    // The first tick started it.
++    watchman.wait_until_ready(Duration::from_secs(10));
++    assert!(watchman.is_ready());
++    assert_ne!(watchman.pid(), Some(first));
++}
++
++#[test]
++fn a_watchman_that_stands_still_is_replaced_once_its_link_is_full() {
++    let mut watchman = started();
++    let first = watchman.pid().unwrap();
++    unsafe { libc::kill(first as i32, libc::SIGSTOP) };
++    // Signs of several minutes at once.
++    let start = Instant::now();
++    let noticed = (1..5000).any(|i| watchman.tick(start + SIGN_EVERY * i));
++    assert!(noticed);
++    assert!(
++        fs::read_to_string(format!("/proc/{first}/stat")).is_err(),
++        "the old one is still there"
++    );
++}
++
++#[test]
++fn it_has_a_session_of_its_own() {
++    let watchman = started();
++    let pid = watchman.pid().unwrap() as i32;
++    assert_eq!(unsafe { libc::getsid(pid) }, pid);
++    assert_eq!(unsafe { libc::getpgid(pid) }, pid);
++}
++
++#[test]
++fn it_ends_with_the_listener() {
++    let watchman = started();
++    let pid = watchman.pid().unwrap();
++    drop(watchman);
++    assert!(fs::metadata(format!("/proc/{pid}")).is_err());
++}
++
++/// The watchman's part in a thread, for what only the other end sees.
++fn served() -> (OwnedFd, std::thread::JoinHandle<()>) {
++    let (ours, theirs) = socket_pair().unwrap();
++    let thread = std::thread::spawn(move || process::serve(theirs));
++    (ours, thread)
++}
++
++#[test]
++fn a_link_that_closes_lets_go_at_once_also_of_what_was_just_handed_over() {
++    use std::os::fd::AsFd;
++    let (link, thread) = served();
++    while !matches!(receive(&link), Received::Message(Message::Ready, _)) {
++        std::thread::sleep(Duration::from_millis(5));
++    }
++    let (write, mut seen) = clone();
++    let null = keyboard();
++    send(&link, Message::Hold(1), Some([null.as_fd(), write.as_fd()])).unwrap();
++    let start = Instant::now();
++    drop(link);
++    thread.join().unwrap();
++    assert!(let_go(&mut seen));
++    assert!(start.elapsed() < DEADLINE / 3, "{:?}", start.elapsed());
++}
++
++#[test]
++fn a_stray_variable_makes_no_watchman_of_a_program() {
++    let (_, read) = clone();
++    use std::os::fd::AsRawFd;
++    assert!(!super::is_link(read.as_raw_fd()));
++    assert!(!super::is_link(keyboard().as_raw_fd()));
++}
+diff --git a/src/tap_through.rs b/src/tap_through.rs
+index ebb8bfd..c02c817 100644
+--- a/src/tap_through.rs
++++ b/src/tap_through.rs
+@@ -435,7 +435,10 @@ impl<E> TapThrough<E> {
+     /// A press still held back isn't asked about: the listener keeps
+     /// watching it until its hold time made it a hold, and ends that then.
+     /// Nothing to send: the key is up already.
+-    #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
++    #[cfg_attr(
++        not(any(target_os = "macos", target_os = "linux", test)),
++        allow(dead_code)
++    )]
+     pub(crate) fn lost_key_up(&mut self, key_id: u32) -> Vec<TapEvent> {
+         self.passed.remove(&key_id);
+         match self.held.remove(&key_id) {
+@@ -448,11 +451,18 @@ impl<E> TapThrough<E> {
+     }
+ 
+     /// Whether a press of `key_id` is held back, not yet decided.
+-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
++    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
+     pub(crate) fn is_pending(&self, key_id: u32) -> bool {
+         self.pending.as_ref().is_some_and(|p| p.key_id == key_id)
+     }
+ 
++    /// The keys whose press is held back or decided as a hold.
++    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
++    pub(crate) fn keys_down(&self) -> Vec<u32> {
++        let pending = self.pending.as_ref().map(|p| p.key_id);
++        self.held.keys().copied().chain(pending).collect()
++    }
++
+     /// Whether a press of `key_id` is held back or decided as a hold.
+     #[cfg(test)]
+     pub(crate) fn holds(&self, key_id: u32) -> bool {
+diff --git a/tests/linux_sluice.rs b/tests/linux_sluice.rs
+index f351220..c6bfd7b 100644
+--- a/tests/linux_sluice.rs
++++ b/tests/linux_sluice.rs
+@@ -131,7 +131,7 @@ fn held_keys_reach_the_desktop_only_once_the_sluice_opens_in_order() {
+     let _serial = SERIAL.lock().unwrap();
+     let mut keyboard = virtual_keyboard();
+     sleep(DEVICE_SETTLE);
+-    let manager = HotkeyManager::new_with_blocking().expect("blocking manager");
++    let manager = blocking_manager();
+     sleep(DEVICE_SETTLE);
+     let observer = KeyboardListener::new().expect("observer");
+ 
+@@ -168,7 +168,7 @@ fn a_manager_that_ends_lets_out_what_it_held_and_frees_the_keyboard() {
+     let mut keyboard = virtual_keyboard();
+     let node = node_of(&mut keyboard);
+     sleep(DEVICE_SETTLE);
+-    let manager = HotkeyManager::new_with_blocking().expect("blocking manager");
++    let manager = blocking_manager();
+     sleep(DEVICE_SETTLE);
+     let observer = KeyboardListener::new().expect("observer");
+     open_gate(&manager);
+@@ -185,6 +185,19 @@ fn a_manager_that_ends_lets_out_what_it_held_and_frees_the_keyboard() {
+     assert!(!grabbed_by_somebody(&node), "the keyboard is still grabbed");
+ }
+ 
++/// The watchman's process, which every blocking manager here starts.
++#[test]
++#[ignore = "started by the blocking managers"]
++fn watchman_process() {
++    handy_keys::run_watchman_if_asked();
++}
++
++/// A blocking manager of this test program.
++fn blocking_manager() -> HotkeyManager {
++    handy_keys::run_watchman_if_asked_with(&["--exact", "watchman_process", "--ignored"]);
++    HotkeyManager::new_with_blocking().expect("blocking manager")
++}
++
+ /// The child's part of the tests below: a blocking manager with its gate
+ /// open. `kill`: it says "ready", closes its sluice at the parent's line,
+ /// says "closed" and waits to be killed. `exit`: it closes its sluice, says
+@@ -197,7 +210,7 @@ fn child_holding_the_keyboard() {
+     let Some(mode) = std::env::var_os("HANDY_KEYS_SLUICE_CHILD") else {
+         return;
+     };
+-    let manager = HotkeyManager::new_with_blocking().expect("blocking manager");
++    let manager = blocking_manager();
+     open_gate(&manager);
+     let mut line = String::new();
+     if mode == "kill" {
+diff --git a/tests/synthetic_input.rs b/tests/synthetic_input.rs
+index 8bea93e..0ecae6f 100644
+--- a/tests/synthetic_input.rs
++++ b/tests/synthetic_input.rs
+@@ -536,7 +536,20 @@ mod linux {
+     const IGNORE_REASON: &str = "needs /dev/input read access (input group) and /dev/uinput \
+                                  write access; run: cargo test --test synthetic_input -- --ignored";
+ 
++    /// The watchman's process, which every blocking listener here starts.
++    #[test]
++    #[ignore = "started by the blocking listeners"]
++    fn watchman_process() {
++        handy_keys::run_watchman_if_asked();
++    }
++
++    /// The keyboard to type on; also says how to start the watchman.
+     fn virtual_keyboard() -> VirtualDevice {
++        handy_keys::run_watchman_if_asked_with(&[
++            "--exact",
++            "linux::watchman_process",
++            "--ignored",
++        ]);
+         let mut keys = AttributeSet::<KeyCode>::new();
+         keys.insert(KeyCode::KEY_F20);
+         keys.insert(KeyCode::KEY_LEFTSHIFT);
