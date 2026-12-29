@@ -74,6 +74,14 @@ const ALLOWED: Allowed[] = [
       " the dark ones their counterparts, the keycaps' three levels kept" +
       " apart in brightness (caps.test.ts)",
   })),
+  ...["#DC2626", "#F87171"].map((colour) => ({
+    file: "lib/workflowDiagram/draw.ts",
+    colour,
+    why:
+      "theme.css's error colour, light and dark (colours.test.ts holds them" +
+      " to it), written out: the picture's SVG stands alone in a file too," +
+      " and workflow-colors.json takes no var()",
+  })),
   ...[
     "overlay/RecordingOverlay.css",
     "components/onboarding/screens/tryit.css",
