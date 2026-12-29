@@ -180,6 +180,103 @@ fn a_recording_is_added_with_an_end_like_no_other_and_stays_through_everything()
     }
 }
 
+/// The id and the key History keeps of the end `snapshot` took.
+fn kept_in_history(snapshot: &crate::dictation_snapshot::DictationSnapshot) -> (String, String) {
+    let end = snapshot.recorded_end();
+    assert_eq!(end.name, "");
+    (end.id, end.shortcut)
+}
+
+/// History names the key of the box a dictation ended at, as it names that
+/// of an end of the lists; in a profile that follows the defaults' workflow
+/// too, whose values hold no copy of it.
+#[test]
+fn history_keeps_the_key_of_the_box_a_dictation_ended_at() {
+    for on in ENDS_ON {
+        let memory = fresh();
+        make(&memory, &branch(on, "start_recording", &TEXT)).unwrap();
+        let settings = crate::settings::load(&memory);
+        let (_, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+        let kept = (format!("box:{}", exit.id), "space".to_string());
+        for layer in [None, Some(FOLLOWS)] {
+            let what = format!("{on}, {layer:?}");
+            let snapshot = ended(&settings, layer, &end);
+            assert_eq!(kept_in_history(&snapshot), kept, "{what}");
+            let after = end.clone().with_instruction_key();
+            let snapshot = ended(&settings, layer, &after);
+            assert_eq!(kept_in_history(&snapshot), kept, "{what}");
+        }
+    }
+}
+
+/// The key is the one that ended it, of the workflow its recording followed,
+/// not one the box got while it ran.
+#[test]
+fn history_keeps_the_key_the_box_had_while_the_dictation_was_recorded() {
+    let memory = fresh();
+    make(&memory, &branch("press", "start_recording", &TEXT)).unwrap();
+    let settings = crate::settings::load(&memory);
+    let (_, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+    let began = crate::workflow::make(
+        &layer(&settings, FOLLOWS),
+        settings.hold_threshold_ms,
+        platform(),
+        settings.keyboard_implementation,
+    );
+    let followed = crate::workflow::Followed {
+        layer: FOLLOWS.to_string(),
+        kept: std::sync::Arc::new(began),
+    };
+    let change = json!({ "op": "change_key", "exits": [exit.id], "keys": "f6" });
+    make(&memory, &change).unwrap();
+    let settings = crate::settings::load(&memory);
+    let inputs = || crate::dictation_snapshot::SnapshotInputs {
+        stored: &settings,
+        own_profile: Some(crate::app_profiles::DictationProfile {
+            id: FOLLOWS.to_string(),
+            values: crate::profiles::values_of(&settings, FOLLOWS).unwrap(),
+        }),
+        end: &end,
+        binding_id: "start_key:start",
+        transcribed_with_end_values: false,
+        streaming: false,
+        session: 1,
+        cancel_generation: 0,
+        collected: &crate::context_collection::NoCollection,
+        recording_began_ms: 0,
+    };
+    let key = |followed| {
+        let snapshot = crate::dictation_snapshot::build_followed(inputs(), followed);
+        kept_in_history(&snapshot).1
+    };
+    assert_eq!(key(Some(&followed)), "space");
+    assert_eq!(key(None), "f6");
+}
+
+/// A box on any other key says no key, and neither does one that is gone.
+#[test]
+fn no_key_is_made_up_for_a_box_on_any_other_key() {
+    let memory = fresh();
+    make(&memory, &branch("press", "start_recording", &TEXT)).unwrap();
+    let settings = crate::settings::load(&memory);
+    let (_, exit, end) = own_end(&settings, DEFAULT_PROFILE_ID);
+    let mut values = layer(&settings, DEFAULT_PROFILE_ID);
+    let key_on = |values: &ProfileValues, end: &EndChoice| {
+        crate::end_keys::resolve(values, end, "start_key:start").shortcut
+    };
+    assert_eq!(key_on(&values, &end), "space");
+    let gone = EndChoice::OfBox("nowhere".to_string());
+    assert_eq!(key_on(&values, &gone), "");
+    let exits = values.workflow.as_mut().unwrap()["exits"].as_array_mut();
+    for one in exits.unwrap() {
+        if one["id"] == json!(exit.id) {
+            one["keys"] = json!(crate::workflow::model::OTHER_KEY);
+        }
+    }
+    assert!(crate::workflow::edit::own_end::is_in(&values, &exit.id));
+    assert_eq!(key_on(&values, &end), "");
+}
+
 /// It is coupled with no other end: beside the factory's, its steps change
 /// alone, and theirs without it.
 #[test]
