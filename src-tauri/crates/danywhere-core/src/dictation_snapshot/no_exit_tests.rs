@@ -669,6 +669,86 @@ fn it_follows_its_key_s_exit_as_the_command_does() {
     assert!(!ended(&keys_only, *command, false).post_process);
 }
 
+/// What is stored after each key's box that ends a recording got a text of its
+/// own after what it does, one after the other, as the page changes them: each
+/// has an end of its own then (`edit::of_end`).
+fn one_box_after_the_other(stored: &AppSettings) -> Vec<AppSettings> {
+    let made = crate::workflow::from_lists(
+        &ProfileValues::from_settings(stored),
+        stored.hold_threshold_ms,
+        KeyPlatform::current(),
+        stored.keyboard_implementation,
+    );
+    let ends = |exit: &&Exit| matches!(made.origins.get(&exit.id), Some(Origin::Ends(_)));
+    let exits = made.workflow.exits.iter().filter(ends);
+    let boxes = exits.filter(|exit| exit.on != On::Command);
+    let mut settings = stored.clone();
+    let after = |exit: &Exit| {
+        let mut steps = exit.steps.clone();
+        steps.push(Step::type_text("!"));
+        let exit = exit.id.clone();
+        crate::workflow::stored::edit_layer(
+            &mut settings,
+            DEFAULT_PROFILE_ID,
+            &Edit::SetStepsOfEnd { exit, steps },
+            KeyPlatform::current(),
+        )
+        .expect("the page takes the change");
+        crate::workflow::stored::settle(&mut settings, KeyPlatform::current(), None);
+        settings.clone()
+    };
+    boxes.map(after).collect()
+}
+
+/// The first change of a box, and every further one, leaves the
+/// post-processing to a dictation no box ends: once no key's box stands for
+/// the end it takes any more, those that did still say it, not the box of
+/// another end, such as a new installation's hold, which inserts as spoken.
+#[test]
+fn it_post_processes_on_once_each_box_is_changed_for_itself() {
+    let mut asked = 0;
+    for mode in MODES {
+        for stored in [factory(mode), builtin(mode)] {
+            let before = changed_elsewhere(&stored);
+            for (changed, settings) in one_box_after_the_other(&stored).iter().enumerate() {
+                for spoken in [false, true] {
+                    let what = format!("{mode:?}, {changed} boxes on, {spoken}");
+                    let of = |end: EndChoice| {
+                        let was = ended(&before, end.clone(), spoken);
+                        (was, ended(settings, end, spoken))
+                    };
+                    let (was, button) = of(EndChoice::InsertOnly);
+                    assert_eq!(button.post_process, was.post_process, "Insert: {what}");
+                    assert_eq!(delivered(&button), [Action::Insert]);
+                    asked += usize::from(button.post_process);
+                    let (was, copy) = of(as_start(settings));
+                    assert_eq!(copy.post_process, was.post_process, "Copy: {what}");
+                    assert_eq!(copy.end, was.end);
+                }
+            }
+        }
+    }
+    assert!(asked > 0);
+}
+
+/// The command from outside, whose box nobody changed, ends a recording as
+/// before.
+#[test]
+fn the_command_does_as_before_once_each_box_is_changed_for_itself() {
+    for mode in MODES {
+        for stored in [factory(mode), builtin(mode)] {
+            let values = ProfileValues::from_settings(&stored);
+            let (_, end) = crate::start_keys::remote_toggle(&values, false).unwrap();
+            let before = ended(&stored, end.clone(), false);
+            for settings in one_box_after_the_other(&stored) {
+                let now = ended(&settings, end.clone(), false);
+                assert_eq!(now.post_process, before.post_process, "{mode:?}");
+                assert_eq!(delivered(&now), delivered(&before), "{mode:?}");
+            }
+        }
+    }
+}
+
 /// A recording a hold shortcut began: as its release, which no key made.
 #[test]
 fn for_a_held_recording_it_follows_the_hold_shortcut_s_exit() {

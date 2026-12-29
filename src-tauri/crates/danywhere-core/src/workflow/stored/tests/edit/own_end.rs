@@ -246,10 +246,17 @@ fn an_end_of_its_own_that_can_t_be_carried_out_is_refused() {
 
 /// "Insert" in the overlay ends no box; what happens to its text is what the
 /// box of the end shortcut says, also once a change gave every such box an end
-/// of its own.
+/// of its own. Only that end post-processes here: the box of another would lose
+/// it.
 #[test]
 fn insert_does_as_the_box_that_got_an_end_of_its_own() {
-    let memory = fresh();
+    let mut settings = crate::settings::load(&fresh());
+    let defaults = settings.default_values.as_mut().unwrap();
+    defaults.end_keys[0].post_processes = true;
+    defaults.workflow = None;
+    settings.end_keys = defaults.end_keys.clone();
+    crate::profile_layers::propagate(&mut settings);
+    let memory = MemoryFile::holding(serde_json::to_value(settings).unwrap());
     let insert = || {
         let settings = crate::settings::load(&memory);
         let snapshot = ended(&settings, Some(FOLLOWS), &EndChoice::InsertOnly);
