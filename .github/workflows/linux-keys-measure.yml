@@ -69,7 +69,7 @@ jobs:
           MODEL_FILE: whisper-tiny.en-Q8_0.gguf
           MODEL_ID: handy-computer/whisper-tiny.en-gguf/whisper-tiny.en-Q8_0.gguf
           SYSTEM: ${{ matrix.system }}
-          ONLY: '(recording_(stop-keys|kill)|idle_stop-watchman|without-rights_idle_stop-keys)$'
+          ONLY: ''
         run: |
           set -euo pipefail
           bash scripts/ci/linux-keys-measure/run-in-vm.sh "$DEB" "$RUNNER_TEMP/speech" keys-measure "^${SYSTEM}_.*${ONLY}"

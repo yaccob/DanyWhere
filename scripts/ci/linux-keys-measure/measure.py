@@ -286,6 +286,7 @@ class Observer:
         self.raw = open(f"{run.dir}/{tool}.txt", "w", buffering=1)
         self.run = run
         self.pending = None
+        self.serial = None
         command = ["xev", "-event", "keyboard"] if tool == "xev" else ["wev", "-f", "wl_keyboard"]
         self.p = as_user(["stdbuf", "-oL"] + command, session.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, bufsize=1)
@@ -308,9 +309,12 @@ class Observer:
                 self.keys.append((self.pending[0], m.group(2), self.pending[1], m.group(1)))
                 self.pending = None
                 continue
-            m = re.search(r"wl_keyboard\] key: .*state: (\d)", line)
+            m = re.search(r"wl_keyboard\] key: serial: (\d+);.*state: (\d)", line)
             if m:
-                self.pending = (at, m.group(1) == "1")
+                # wev asks for the keyboard anew each time the seat says what it has, and then prints every event once
+                # per keyboard object, with the same serial: one key, counted once.
+                self.pending = None if m.group(1) == self.serial else (at, m.group(2) == "1")
+                self.serial = m.group(1)
                 continue
             m = re.search(r"^\s+sym: (\S+)", line)
             if m and self.pending:
