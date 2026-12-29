@@ -3695,6 +3695,11 @@
         "partOf": "屬於{{box}}。",
         "savedBefore": "已儲存：{{box}}。現在設定之後發生什麼。",
         "goesWithRemoval": "「{{remove}}」也會移除：{{what}}。"
+      },
+      "undo": {
+        "none": "沒有可復原的變更。",
+        "changed": "此工作流程最近一次是在別處變更的，例如快速鍵、基本設定或「{{mode}}」。復原不會還原該變更。",
+        "startedOver": "復原無法恢復起始圖之前的工作流程。「{{template}}」中的「{{previous}}」可以還原。"
       }
     }
   },

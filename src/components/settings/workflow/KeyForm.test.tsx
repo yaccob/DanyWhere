@@ -837,7 +837,10 @@ describe("what adds is in sight wherever a form asks", () => {
     body().style.paddingBottom = "8px";
     await pick(list(LEADS), "a new state");
     expect(body().style.scrollPaddingBottom).toBe("132px");
+    // Then the removal stands there, here as high.
     await press(button("Cancel"));
-    expect(body().style.scrollPaddingBottom).toBe("");
+    expect(body().style.scrollPaddingBottom).toBe("132px");
+    await press(button("Close"));
+    expect(screen.queryByTestId("workflow-field") === null).toBe(true);
   });
 });

@@ -3695,6 +3695,11 @@
         "partOf": "Faz parte de {{box}}.",
         "savedBefore": "Salvo: {{box}}. Agora diga o que vem depois.",
         "goesWithRemoval": "“{{remove}}” também remove: {{what}}."
+      },
+      "undo": {
+        "none": "Não há nada para desfazer.",
+        "changed": "Este fluxo de trabalho foi alterado pela última vez em outro lugar, por exemplo nos atalhos, nas configurações básicas ou em “{{mode}}”. Desfazer não reverte isso.",
+        "startedOver": "Desfazer não consegue recuperar o fluxo de trabalho anterior ao diagrama inicial. “{{previous}}”, em “{{template}}”, consegue."
       }
     }
   },

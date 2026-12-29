@@ -3695,6 +3695,11 @@
         "partOf": "Gehört zu {{box}}.",
         "savedBefore": "Gespeichert: {{box}}. Jetzt legst du fest, was danach kommt.",
         "goesWithRemoval": "„{{remove}}“ nimmt auch weg: {{what}}."
+      },
+      "undo": {
+        "none": "Es gibt nichts rückgängig zu machen.",
+        "changed": "Dieser Workflow wurde zuletzt an anderer Stelle geändert, etwa bei den Tasten, in den Grundeinstellungen oder unter „{{mode}}“. Das nimmt Rückgängig nicht zurück.",
+        "startedOver": "Den Workflow von vor dem Ausgangsbild bringt Rückgängig nicht zurück. „{{previous}}“ unter „{{template}}“ holt ihn zurück."
       }
     }
   },

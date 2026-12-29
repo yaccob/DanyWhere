@@ -1794,7 +1794,9 @@ describe("undo at the diagram", () => {
         Node.DOCUMENT_POSITION_FOLLOWING) !==
         0,
     ).toBe(true);
-    expect(undo.getAttribute("title")).toBe("Undo (⌘Z)");
+    expect(undo.getAttribute("title")).toBe(
+      "Undo (⌘Z)\nThere is nothing to undo.",
+    );
   });
 
   test("⌘Z on macOS and Ctrl+Z on Windows and Linux do the same", async () => {

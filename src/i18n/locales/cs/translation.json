@@ -3695,6 +3695,11 @@
         "partOf": "Patří k: {{box}}.",
         "savedBefore": "Uloženo: {{box}}. Teď urči, co přijde potom.",
         "goesWithRemoval": "„{{remove}}“ odstraní také: {{what}}."
+      },
+      "undo": {
+        "none": "Není co vracet zpět.",
+        "changed": "Tento pracovní postup byl naposledy změněn jinde, například u zkratek, v základním nastavení nebo v části „{{mode}}“. To Zpět nevrací.",
+        "startedOver": "Zpět nevrátí pracovní postup z doby před výchozím obrazem. „{{previous}}“ v nabídce „{{template}}“ ano."
       }
     }
   },

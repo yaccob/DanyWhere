@@ -3695,6 +3695,11 @@
         "partOf": "Fa parte di {{box}}.",
         "savedBefore": "Salvato: {{box}}. Ora indica cosa viene dopo.",
         "goesWithRemoval": "«{{remove}}» rimuove anche: {{what}}."
+      },
+      "undo": {
+        "none": "Non c'è nulla da annullare.",
+        "changed": "Questo workflow è stato modificato l'ultima volta altrove, ad esempio nelle scorciatoie, nelle impostazioni di base o in «{{mode}}». Annulla non lo ripristina.",
+        "startedOver": "Annulla non può riportare il workflow precedente al diagramma iniziale. «{{previous}}» in «{{template}}» sì."
       }
     }
   },

@@ -3695,6 +3695,11 @@
         "partOf": "Spada k: {{box}}.",
         "savedBefore": "Shranjeno: {{box}}. Zdaj določi, kaj sledi.",
         "goesWithRemoval": "»{{remove}}« odstrani tudi: {{what}}."
+      },
+      "undo": {
+        "none": "Ničesar ni za razveljaviti.",
+        "changed": "Ta potek dela je bil nazadnje spremenjen drugje, na primer pri bližnjicah, v osnovnih nastavitvah ali pod »{{mode}}«. Tega razveljavitev ne povrne.",
+        "startedOver": "Razveljavitev ne more vrniti poteka dela izpred začetne slike. »{{previous}}« pod »{{template}}« ga lahko."
       }
     }
   },

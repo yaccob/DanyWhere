@@ -3695,6 +3695,11 @@
         "partOf": "Bagian dari {{box}}.",
         "savedBefore": "Tersimpan: {{box}}. Sekarang tentukan apa yang terjadi setelahnya.",
         "goesWithRemoval": "“{{remove}}” juga menghapus: {{what}}."
+      },
+      "undo": {
+        "none": "Tidak ada yang dapat diurungkan.",
+        "changed": "Alur kerja ini terakhir diubah di tempat lain, misalnya di pintasan, pengaturan dasar, atau “{{mode}}”. Urungkan tidak membatalkan itu.",
+        "startedOver": "Urungkan tidak dapat mengembalikan alur kerja sebelum gambar awal. “{{previous}}” di “{{template}}” bisa."
       }
     }
   },

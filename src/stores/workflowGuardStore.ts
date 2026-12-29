@@ -22,6 +22,7 @@ import {
 import { saving } from "@/lib/fieldSaves";
 import { draftsChanged, holdDrafts } from "@/lib/heldDrafts";
 import { OWN_WORKFLOW } from "@/lib/profileFields";
+import { placeOfScope, type Scope } from "@/lib/profileScope";
 import { holdsText, staysText } from "@/lib/workflowStays";
 import { notify } from "./noticeStore";
 
@@ -40,6 +41,16 @@ const WORKFLOW_FIELDS: readonly string[] = [
 
 /** Whether a change of `field` can replace a workflow. */
 export const makesWorkflow = (field: string) => WORKFLOW_FIELDS.includes(field);
+
+/** Whether `change` is made in the layer named by `scopeKey`, its `Scope` as
+ * text. */
+export const isMadeIn = (change: PlannedChange, scopeKey: string): boolean => {
+  const scope: Scope = JSON.parse(scopeKey);
+  if ("scope" in change)
+    return placeOfScope(change.scope) === placeOfScope(scope);
+  if ("id" in change) return scope.kind === "profile" && scope.id === change.id;
+  return scope.kind === "defaults";
+};
 
 interface Asked {
   /** The layers whose changed workflow goes: `default` or profile ids. */
