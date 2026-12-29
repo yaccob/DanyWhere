@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
@@ -18,10 +18,8 @@ import { cannotWords } from "./cannotWords";
 import { phaseOfCircle, type CirclePhase } from "./circleFacts";
 import { effectOptions, phaseShown } from "./effectWords";
 import { FIELD_BUTTON, menuFor } from "./fieldStyle";
-import { leadsElsewhere, NotChanged } from "./NotChanged";
 import { doingNow } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
-import { foresee } from "./useForeseen";
 import { quotedList, several, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
@@ -202,10 +200,6 @@ export const AddAction: React.FC<{
   onSteps: (steps: Step[]) => void;
   onEdit: (edit: WorkflowEdit) => Promise<boolean>;
 }> = ({ exits, editing, drawn, scope, os, prompts, onSteps, onEdit }) => {
-  const list = useRef<HTMLDivElement>(null);
-  /** The action chosen last, where it can't be as long as the box leads where it
-   * does (`NotChanged`). */
-  const [stuck, setStuck] = useState<string | null>(null);
   const own = exits[0];
   const steps = stepsOf(own);
   const runs = phaseOfCircle(editing, own.from);
@@ -231,53 +225,21 @@ export const AddAction: React.FC<{
   const choose = async (value: string) => {
     const does = effectOf(value);
     if (!does) return;
-    setStuck(null);
     if (phaseThrough(does.steps, runs) === phaseThrough(steps, runs))
       return onSteps(does.steps);
-    const changed = { exits, does };
-    const edit = several(doingNow(changed));
-    // Where the program didn't say, making it then says what is wrong.
-    if (
-      typeof (await foresee(scope, edit)) === "string" &&
-      leadsElsewhere(editing, changed)
-    )
-      return setStuck(value);
-    await onEdit(edit);
+    await onEdit(several(doingNow({ exits, does })));
   };
-  // Once the box is another one, what was said of it is over.
-  useEffect(() => setStuck(null), [editing]);
-
-  const wanted = offers.find(({ effect }) => effect?.id === stuck)?.effect;
   return (
     <>
-      <div
-        ref={list}
-        className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"
-      >
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
         <ActionList
           offers={offers}
           options={options}
           scope={scope}
-          selected={wanted ? stuck : null}
+          selected={null}
           onChoose={(value) => void choose(value)}
         />
       </div>
-      {wanted && (
-        <NotChanged
-          adds
-          changed={{ exits, does: wanted }}
-          {...{ editing, drawn, scope, os }}
-          onLead={async (edit) => {
-            if (await onEdit(edit)) setStuck(null);
-          }}
-          onCancel={() => {
-            setStuck(null);
-            list.current
-              ?.querySelector<HTMLElement>("[role=combobox]")
-              ?.focus({ preventScroll: true });
-          }}
-        />
-      )}
     </>
   );
 };

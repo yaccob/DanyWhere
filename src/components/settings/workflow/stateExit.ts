@@ -25,7 +25,6 @@ import type { AddedExit } from "./NewCommandField";
 import {
   downAfter,
   isBothHalves,
-  missingAt,
   surelyDownAt,
   TAP_ACTS_ON,
   type FormEvent,
@@ -186,67 +185,21 @@ export const targetsOf = (
   return to === "" || may.includes(to) ? may : [...may, to];
 };
 
-/** The state chosen in `now` in which something else runs than after its
- * actions; null where that fits. */
-export const misfit = (
-  editing: WorkflowEditing,
-  { to, phase }: Pick<Filled, "to" | "phase">,
-): number | null =>
-  to === "" || to === NEW || phaseOfCircle(editing, Number(to)) === phase
-    ? null
-    : Number(to);
-
-/** Why what `form` says can't be, said in its place: a key that has its exit
- * (`by`) for that already, rest reached with a key down, by the press itself or
- * with another one, or a state that takes a key for held. That a key which is
- * down isn't pressed the list of events says (`eventsForNew`). */
-export type Impossible =
-  | { kind: "taken"; keys: string; by: string }
-  | { kind: "restPress"; keys: string }
-  | { kind: "restKeys"; keys: string[] }
-  | { kind: "needsHeld" };
-
-/** Why rest can't begin while the keys `down` are down; null where none is. */
-const restWith = (down: string[]): Impossible | null =>
-  down.length ? { kind: "restKeys", keys: down } : null;
-
-/** Why the box of `exits` can't be led to rest, as a new one can't: what it
- * does leaves a key down. Its letting go is a box of its own, so a tap isn't
- * said to do instead. */
-export const restCannot = (
-  editing: WorkflowEditing,
-  exits: readonly EditableExit[],
-): Impossible | null =>
-  exits.reduce<Impossible | null>(
-    (found, one) =>
-      found ??
-      restWith(
-        downAfter(
-          surelyDownAt(editing, [one.from]),
-          one.on,
-          one.keys ?? "",
-          stepsOf(one),
-        ),
-      ),
-    null,
-  );
+/** Why what `form` says can't be, said in its place: the key has its exit
+ * (`by`) for that already. What a box still lacks to run is said at the box
+ * once it is there (`notRunning.ts`). That a key which is down isn't pressed
+ * the list of events says (`eventsForNew`). */
+export type Impossible = { kind: "taken"; keys: string; by: string };
 
 export const impossible = (
   editing: WorkflowEditing,
   from: readonly number[],
   form: StateExit,
 ): Impossible | null => {
-  const { on, keys, down, to } = filled(editing, from, form);
+  const { on, keys, to } = filled(editing, from, form);
   if (!keys || !on || !to) return null;
   const has = exitOn(editing, from, on, keys);
   if (has) return { kind: "taken", keys, by: has.id };
-  const held = to === "0" ? restWith(down) : null;
-  if (held)
-    return on === "press" && down.length === 1
-      ? { kind: "restPress", keys }
-      : held;
-  if (to !== NEW && missingAt(editing, Number(to), down))
-    return { kind: "needsHeld" };
   return null;
 };
 
@@ -313,8 +266,7 @@ export const addingOf = (
 ): WorkflowEdit | null => {
   const now = filled(editing, from, form);
   if (!now.keys || !now.on || !now.to || lacking(now)) return null;
-  if (misfit(editing, now) !== null || impossible(editing, from, form))
-    return null;
+  if (impossible(editing, from, form)) return null;
   const starts = from.map((circle) => ({ circle }));
   const to = target(now.to);
   const edits = isBothHalves(now.on)

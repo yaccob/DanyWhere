@@ -3217,20 +3217,12 @@
         "needsHeld": "In {{circle}} the recording expects {{keys}} to be held down.",
         "runsOnFree": "In {{circle}} it runs on without a held key.",
         "leadToFree": "Lead to {{circle}}",
-        "leadAndGoes": "{{lead}}; This Goes with It: {{what}}",
-        "notLedYet": "Not changed yet: No key leads to a part of the workflow afterwards.",
         "emptyState": "empty"
       },
       "refused": {
         "holdTime": "The hold time takes {{min}} to {{max}} ms.",
         "breaks": {
           "keyTwice": "Not saved: that key would then do two things in one state.",
-          "releaseWithoutPress": "Not saved: a key would be released where it can't be down.",
-          "timeWhereNoneRuns": "Not saved: no key is held there, so no hold time can run.",
-          "noWayToRest": "Not saved: from one state no way would lead back to rest.",
-          "recordingLeftRunning": "Not saved: a recording would be left running with no way to end it.",
-          "stepNeeds": "Not saved: an action would run where what it needs isn't there.",
-          "phaseConflict": "Not saved: two ways into one state wouldn't leave the same recording running, such as one and none.",
           "missingKey": "Not saved: the exit needs a key.",
           "unreadableKey": "Not saved: DanyWhere can't read that key.",
           "checkNamesPlace": "Not saved: names are checked once, right after the text is recognized.",
@@ -3444,15 +3436,9 @@
           "release": "as the key is let go of"
         },
         "keyOnlyThese": "Only these keys can be pressed here. “{{typeText}}” writes a letter.",
-        "noRecordingThere": "Not changed: The box leads to {{circle}}, and no recording runs there. Choose another target first.",
-        "recordingThere": "Not changed: The box leads to {{circle}}, and a recording runs there. Choose another target first.",
         "leadToNew": "Lead to a New State",
-        "addAndLeadToNew": "Add and Lead to a New State",
         "textMissing": "Not saved yet: the text is missing.",
         "keyMissing": "Not saved yet: the key is missing.",
-        "removeAndLeadToNew": "Remove and Lead to a New State",
-        "removeWithAndLeadToNew": "Remove with {{what}} and Lead to a New State",
-        "removeAndLeadTo": "Remove {{what}} and Lead to {{circle}}",
         "alwaysAlong": "Always part of it: {{what}}",
         "moreSettings": "More Settings for This Key…",
         "othersNeedIt": "Not changed: Without “{{action}}”, these actions can't run: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Key",
         "openBox": "Open That Box",
         "taken": "{{keys}} already has a box for that in this state. Take another key or change that box.",
-        "restPress": "Rest begins only once {{keys}} is up again. With “tap”, letting go is part of it.",
-        "restPressInstead": "Take “tap”",
-        "restKeys": "Rest begins only once {{keys}} is let go of too. Lead to a new state first and add the letting go there.",
-        "restKeysInstead": "Lead to a New State",
         "textOnlyHistory": "only into History",
         "earlier": "with earlier dictations",
         "asThere": "As at “{{exit}}” in {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Name saved.",
         "rest": "Rest",
         "quoted": "“{{text}}”",
-        "removedWith": "Saved. Gone with it, since it can't happen any more: {{exits}}. Undo brings it back.",
-        "refused": {
-          "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
-          "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
-          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of.",
-          "pressUnseen": "Not changed: “{{press}}” is still saved in state {{n}}. The diagram doesn't show it because it could never happen until now. With the new key it could, and it would lead to rest while a key is still down. Open state {{n}} and remove it there."
-        }
+        "removedWith": "Saved. Gone with it, since it can't happen any more: {{exits}}. Undo brings it back."
       },
       "addHere": {
         "hint": "Point at a state and a “+” appears: it adds a box there."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Delete Box",
-        "removalEndless": "After “{{remove}}” no key ends the recording in {{circle}}.",
         "noAction": "No action.",
         "cannot": {
           "alreadyDown": "{{keys}} is already down here.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "A recording is already running here, so holding the key starts none.",
           "twoBoxes": "These are two boxes: press down and let go."
         },
-        "recordsThere": "A recording runs in {{circle}}, but not after these actions. So the key doesn't lead there.",
-        "recordsNoneThere": "Nothing is recorded in {{circle}}, but after these actions a recording runs. So the key doesn't lead there.",
-        "goesWithRemoval": "“{{remove}}” also removes: {{what}}.",
         "addRelease": "Add the Release",
         "noEndIn": "An end is missing in {{circle}}.",
         "stillMissing": "Still to choose: {{what}}.",
         "notSaved": "Not saved yet",
         "savedAtOnce": "Saved. Changes apply at once.",
-        "changeKeyBoth": "Change Key (Press and Release)",
         "sameEntry": "The same entry stands in {{n}} places in the picture."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "These profiles have a workflow of their own, but they get the new key too:"
         },
         "shared": "Other ways lead to {{circle}} too, {{what}} in all. There the new key gets a release of its own.",
-        "handingOn": "Boxes behind it that let {{keys}} through ({{n}}) then let the new key through.",
         "pressedAt": "This key is pressed in {{n}} places. Change it where it is pressed."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Own Release Only after {{box}}",
         "only": "Only after {{box}}",
         "all": "For All: {{what}}",
-        "ask": "Not changed yet: What should “{{change}}” go for?",
-        "noRest": "After “{{all}}”: {{what}} Then no dictation starts after these boxes until you choose “{{toRest}}” in the tray menu."
+        "ask": "Not changed yet: What should “{{change}}” go for?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

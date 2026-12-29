@@ -202,7 +202,11 @@ fn boxes_more(workflow: &Workflow, exit: &Exit) -> Vec<(String, Edit)> {
     }
     let first = workflow.exits_from(exit.from).next();
     if first.is_some_and(|first| first.id == exit.id) {
-        let to = [Target::Circle(REST), Target::Circle(exit.from), Target::New(1)];
+        let to = [
+            Target::Circle(REST),
+            Target::Circle(exit.from),
+            Target::New(1),
+        ];
         all.extend(to.map(|to| more("idle", On::Press, to, Vec::new(), None)));
     }
     all
@@ -764,7 +768,10 @@ fn a_second_change_leaves_the_others_as_the_first_left_them() {
             let row = format!("{first}, then {what} at {at}");
             tally.note(&row, &what, came.map_err(|why| format!("{row}: {why}")));
         }
-        println!("{name}: {} pairs made of {tries}, {:?}", tally.made, tally.refused);
+        println!(
+            "{name}: {} pairs made of {tries}, {:?}",
+            tally.made, tally.refused
+        );
         assert!(tally.made * 2 > PAIRS, "{name}: {} pairs", tally.made);
         assert!(tally.wrong.is_empty(), "{:#?}", tally.wrong);
         tally.moves_none_beside();

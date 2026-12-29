@@ -128,14 +128,6 @@ test("the buttons of a box that is there stay in sight at the form's end", async
     ).toBe(true);
 });
 
-test("where the release goes, only that no key ends the recording is said", async () => {
-  await show({ without_end: [{ circle: 1, number: null }] });
-  await click("box", "release Space");
-  expect(field().getByTestId("removal-leaves-no-end").textContent).toContain(
-    "no key ends the recording in state 1.",
-  );
-});
-
 test("an empty new box doesn't say what a key does that isn't chosen yet", async () => {
   await show();
   await click("state", "0");

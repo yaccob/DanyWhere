@@ -18,7 +18,8 @@ use std::sync::{Arc, OnceLock};
 
 use super::today::HOLD_MS;
 use super::workflow_proof::{facts, library_name, system_name, LIBRARIES, SYSTEMS};
-use super::workflow_states::app::{worked_out, workflow_for};
+use super::workflow_states::app::{rules_decide, worked_out, workflow_for};
+use super::workflow_states::Desk;
 use super::*;
 use crate::append_text::KeyPlatform;
 use crate::end_keys::EndKey;
@@ -51,11 +52,38 @@ struct Down {
     binding: Option<ShortcutBinding>,
 }
 
-/// The coordinator with the shortcuts of a workflow registered as the app
-/// registers them, and the keyboard before it; cloned, it goes on from
-/// where it is.
+/// The coordinator, for a test that looks into it: while the rules decide it
+/// stands still, and what it says then is about nothing.
+#[derive(Clone)]
+pub(super) struct Older {
+    state: CoordinatorState,
+    decides: bool,
+}
+
+impl std::ops::Deref for Older {
+    type Target = CoordinatorState;
+    fn deref(&self) -> &CoordinatorState {
+        assert!(self.decides, "the rules decide at this keyboard");
+        &self.state
+    }
+}
+
+impl std::ops::DerefMut for Older {
+    fn deref_mut(&mut self) -> &mut CoordinatorState {
+        assert!(self.decides, "the rules decide at this keyboard");
+        &mut self.state
+    }
+}
+
+/// The keyboard before whoever decides in the app ([`rules_decide`]); cloned,
+/// it goes on from where it is. By the rules it stands before a [`Desk`], the
+/// app's whole way. For the coordinator (`DecidedBy::Coordinator
+/// .while_it_decides`) the shortcuts are registered here as the app registers
+/// them.
 #[derive(Clone)]
 pub(super) struct Keyboard {
+    /// Where the rules decide.
+    desk: Option<Box<Desk>>,
     pub(super) settings: Rc<AppSettings>,
     pub(super) kept: Arc<Kept>,
     /// The profile whose keys apply.
@@ -69,7 +97,7 @@ pub(super) struct Keyboard {
     pub(super) recording: Rc<Vec<ShortcutBinding>>,
     /// What is registered in each other circle without a recording.
     states: Rc<BTreeMap<u32, Vec<ShortcutBinding>>>,
-    state: CoordinatorState,
+    state: Older,
     t0: Instant,
     now: u64,
     down: Vec<Down>,
@@ -123,7 +151,7 @@ impl Keyboard {
         platform: KeyPlatform,
         library: KeyboardImplementation,
     ) -> Self {
-        let kept = workflow_for(false, settings, platform, library);
+        let kept = workflow_for(rules_decide(), settings, platform, library);
         Self::with(settings, kept, platform, library)
     }
 
@@ -136,13 +164,20 @@ impl Keyboard {
         library: KeyboardImplementation,
     ) -> Self {
         assert!(kept.runs, "the workflow runs");
-        // One that was worked out where the rules decide is not this app's.
-        let kept = match crate::workflow::complete::is_marked(&kept.made.workflow) {
-            true => workflow_for(false, settings, platform, library),
-            false => kept,
+        // One that was worked out for whoever doesn't decide is not this app's.
+        let by_rules = rules_decide();
+        let kept = match crate::workflow::complete::is_marked(&kept.made.workflow) == by_rules {
+            true => kept,
+            false => workflow_for(by_rules, settings, platform, library),
         };
+        let desk = by_rules.then(|| {
+            let mut desk = Desk::new(settings, platform, library);
+            desk.tells_passes = true;
+            Box::new(desk)
+        });
         let on = |recording| Rc::new(registered(settings, &kept, platform, library, recording));
         Self {
+            desk,
             at_rest: on(false),
             recording: on(true),
             states: Rc::new(
@@ -162,7 +197,10 @@ impl Keyboard {
             by_name: false,
             platform,
             library,
-            state: CoordinatorState::new(),
+            state: Older {
+                state: CoordinatorState::new(),
+                decides: !by_rules,
+            },
             t0: Instant::now(),
             now: 0,
             down: Vec::new(),
@@ -178,7 +216,69 @@ impl Keyboard {
         self.t0 + Duration::from_millis(self.now)
     }
 
+    /// `does` at the desk and what came of it, where the rules decide.
+    fn at_the_desk(&mut self, does: impl FnOnce(&mut Desk)) -> bool {
+        let Some(desk) = &mut self.desk else {
+            return false;
+        };
+        desk.busy = self.works_on;
+        does(desk);
+        self.now = desk.now;
+        self.did.append(&mut desk.did());
+        self.reached.append(&mut desk.reached());
+        true
+    }
+
+    /// How often whoever decides came apart ([`Desk::differed`]).
+    pub(super) fn differed(&self) -> u32 {
+        match &self.desk {
+            Some(desk) => desk.differed(),
+            None => self.state.follow.differed,
+        }
+    }
+
+    /// The last of them in words, where the coordinator decides.
+    pub(super) fn last_difference(&self) -> Option<String> {
+        match &self.desk {
+            Some(_) => None,
+            None => self.state.follow.last_difference.clone(),
+        }
+    }
+
+    /// The dictation at work is done.
+    pub(super) fn finishes(&mut self) {
+        self.works_on = false;
+        if self.at_the_desk(Desk::finish) {
+            return;
+        }
+        let next = self.state.on_processing_finished();
+        self.took(next);
+        self.state.settle_follow();
+    }
+
+    /// The offer of "Insert" that stands now.
+    pub(super) fn offer(&mut self) -> Option<u32> {
+        if let Some(desk) = &self.desk {
+            return desk.offer();
+        }
+        let at = self.at();
+        self.state.look_at_offer(at, true);
+        self.state.offering.stands
+    }
+
+    /// "Insert" is clicked.
+    pub(super) fn inserts(&mut self, offer: u32) {
+        if self.at_the_desk(|desk| desk.command(Command::InsertRecording { turn: offer })) {
+            return;
+        }
+        let effect = self.state.on_insert_recording(offer);
+        self.took(effect);
+    }
+
     pub(super) fn hears(&self, combo: &str) -> Option<ShortcutBinding> {
+        if let Some(desk) = &self.desk {
+            return desk.hears(combo);
+        }
         let circle = self.state.follow.standing().circle_of(&self.kept);
         let registered: &[ShortcutBinding] = if self.state.phase().records_shown() {
             &self.recording
@@ -257,6 +357,9 @@ impl Keyboard {
     /// Time passes until `ms`: a held-back press turns out held, a
     /// release's grace runs out.
     pub(super) fn until(&mut self, ms: u64) {
+        if self.at_the_desk(|desk| desk.until(ms)) {
+            return;
+        }
         let held = self.held_back.clone().and_then(|combo| {
             let down = self.down.iter().find(|down| down.combo == combo)?;
             (down.since + HOLD_MS <= ms).then(|| (down.clone(), down.since + HOLD_MS))
@@ -303,6 +406,15 @@ impl Keyboard {
     }
 
     pub(super) fn press(&mut self, combo: &str) {
+        if self.at_the_desk(|desk| desk.press_after(APART, combo)) {
+            let binding = self.desk.as_ref().and_then(|desk| desk.binding_of(combo));
+            self.down.push(Down {
+                combo: combo.to_string(),
+                since: self.now,
+                binding,
+            });
+            return;
+        }
         self.until(self.now + APART);
         self.interrupt();
         let binding = self.hears(combo);
@@ -336,8 +448,8 @@ impl Keyboard {
                 let hold = Duration::from_millis(HOLD_MS);
                 self.state.on_instruction_key(id, combo, true, at, hold)
             } else {
-                self.state
-                    .on_input(self.input(&binding.id, combo, true), at)
+                let input = self.input(&binding.id, combo, true);
+                self.state.on_input(input, at)
             };
             self.took(effect);
         }
@@ -345,11 +457,20 @@ impl Keyboard {
     }
 
     pub(super) fn release(&mut self, combo: &str) {
-        self.until(self.now + LET_GO_AFTER);
+        let by_rules = self.at_the_desk(|desk| {
+            desk.release_after(LET_GO_AFTER, combo);
+            desk.settles();
+        });
+        if !by_rules {
+            self.until(self.now + LET_GO_AFTER);
+        }
         let Some(index) = self.down.iter().rposition(|down| down.combo == combo) else {
             panic!("{combo} isn't down");
         };
         let down = self.down.remove(index);
+        if by_rules {
+            return;
+        }
         if let Some(binding) = &down.binding {
             let through = key_registration(
                 &binding.id,
@@ -373,8 +494,8 @@ impl Keyboard {
                     let hold = Duration::from_millis(HOLD_MS);
                     self.state.on_instruction_key(id, combo, false, at, hold)
                 } else {
-                    self.state
-                        .on_input(self.input(&binding.id, combo, false), at)
+                    let input = self.input(&binding.id, combo, false);
+                    self.state.on_input(input, at)
                 };
                 self.grace_until = Some(self.now + RELEASE_GRACE.as_millis() as u64);
                 self.took(effect);
@@ -386,6 +507,9 @@ impl Keyboard {
     /// Escape, the overlay or the tray cancels.
     pub(super) fn cancel(&mut self) {
         self.until(self.now + APART);
+        if self.at_the_desk(|desk| desk.command(Command::Cancel)) {
+            return;
+        }
         let effect = self.state.on_cancel();
         self.took(Some(effect));
         self.state.settle_follow();
@@ -393,6 +517,9 @@ impl Keyboard {
 
     /// The command `name` comes from outside.
     fn command(&mut self, name: &str) {
+        if self.at_the_desk(|desk| desk.commanded(name)) {
+            return;
+        }
         self.until(self.now + APART);
         let post_process = name == crate::workflow::TOGGLE_POST_PROCESS;
         let name = crate::workflow::commands::name_of(post_process);
@@ -432,7 +559,10 @@ impl Keyboard {
 
     /// Whether a recording runs, and whether it shows.
     pub(super) fn phase(&self) -> (bool, bool) {
-        let phase = self.state.phase();
+        let phase = match &self.desk {
+            Some(desk) => desk.phase(),
+            None => self.state.phase(),
+        };
         (
             matches!(phase, DictationPhase::Recording { .. }),
             phase.records_shown(),
@@ -700,7 +830,7 @@ impl Shown {
 
     /// What the page shows beside the keyboard `start`.
     pub(super) fn by(start: Keyboard) -> Self {
-        let view = worked_out(false, || {
+        let view = worked_out(start.desk.is_some(), || {
             view(&start.settings, &Scope::Defaults, start.platform, false)
         });
         Self {
@@ -1076,7 +1206,7 @@ pub(super) fn boxes_at_rest(
     platform: KeyPlatform,
 ) -> Vec<(String, String)> {
     let library = settings.keyboard_implementation;
-    workflow_for(false, settings, platform, library)
+    workflow_for(rules_decide(), settings, platform, library)
         .made
         .workflow
         .exits_from(REST)
@@ -1104,7 +1234,7 @@ pub(super) fn without_box(
 /// Every key the lists of `settings` name.
 fn keys_of_the_lists(settings: &AppSettings, platform: KeyPlatform) -> BTreeSet<String> {
     let library = settings.keyboard_implementation;
-    let kept = workflow_for(false, settings, platform, library);
+    let kept = workflow_for(rules_decide(), settings, platform, library);
     kept.made
         .workflow
         .exits
@@ -1220,17 +1350,18 @@ fn a_box_taken_down_at_rest_lets_go_of_its_key() {
     steps_down(|name, gone, settings, _, platform| {
         steps += 1;
         let library = settings.keyboard_implementation;
-        let kept = workflow_for(false, settings, platform, library);
+        let kept = workflow_for(rules_decide(), settings, platform, library);
         let registered: BTreeSet<String> = registered(settings, &kept, platform, library, false)
             .into_iter()
             .map(|binding| binding.current_binding.to_lowercase())
             .collect();
-        let unheard: BTreeSet<String> =
-            worked_out(false, || view(settings, &Scope::Defaults, platform, false))
-                .unwrap()
-                .unregistered
-                .into_iter()
-                .collect();
+        let unheard: BTreeSet<String> = worked_out(rules_decide(), || {
+            view(settings, &Scope::Defaults, platform, false)
+        })
+        .unwrap()
+        .unregistered
+        .into_iter()
+        .collect();
         let boxes: BTreeSet<String> = boxes_at_rest(settings, platform)
             .into_iter()
             .filter(|(exit, _)| !unheard.contains(exit))
@@ -1311,12 +1442,14 @@ fn the_picture_and_the_registration_say_the_same() {
     steps_down(|name, gone, settings, _, platform| {
         steps += 1;
         let library = settings.keyboard_implementation;
-        let kept = workflow_for(false, settings, platform, library);
+        let kept = workflow_for(rules_decide(), settings, platform, library);
         let on = |recording| registered(settings, &kept, platform, library, recording);
         let (at_rest, recording) = (on(false), on(true));
-        let unheard = worked_out(false, || view(settings, &Scope::Defaults, platform, false))
-            .unwrap()
-            .unregistered;
+        let unheard = worked_out(rules_decide(), || {
+            view(settings, &Scope::Defaults, platform, false)
+        })
+        .unwrap()
+        .unregistered;
         let phases = crate::workflow::phases_of(&kept.made.workflow);
         let mut here = Vec::new();
         for exit in &kept.made.workflow.exits {
@@ -1412,7 +1545,7 @@ fn a_workflow_nobody_changed_registers_all_of_its_lists() {
                 let mut settings = stored.clone();
                 random_values(&mut numbers, &base).apply_to(&mut settings);
                 let settings = settled(settings, platform);
-                let kept = workflow_for(false, &settings, platform, library);
+                let kept = workflow_for(rules_decide(), &settings, platform, library);
                 let what = format!("{platform:?} {library:?}, lists {round}");
                 let starting = crate::start_keys::bindings_to_register(
                     &settings.start_keys,

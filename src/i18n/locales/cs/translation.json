@@ -3217,20 +3217,12 @@
         "needsHeld": "Nahrávání {{circle}} předpokládá, že je {{keys}} podržena.",
         "runsOnFree": "Bez podržené klávesy běží dál {{circle}}.",
         "leadToFree": "Vést do {{circle}}",
-        "leadAndGoes": "{{lead}}; přitom zmizí: {{what}}",
-        "notLedYet": "Zatím beze změny: k části pracovního postupu by pak nevedla žádná klávesa.",
         "emptyState": "prázdný"
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
         "breaks": {
           "keyTwice": "Neuloženo: ta klávesa by pak v jednom stavu dělala dvě věci.",
-          "releaseWithoutPress": "Neuloženo: klávesa by se pustila tam, kde nemůže být stisknutá.",
-          "timeWhereNoneRuns": "Neuloženo: nic se tam nedrží, takže nemůže běžet žádná doba držení.",
-          "noWayToRest": "Neuloženo: z jednoho stavu by nevedla žádná cesta zpět do klidu.",
-          "recordingLeftRunning": "Neuloženo: nahrávání by zůstalo běžet bez možnosti ho ukončit.",
-          "stepNeeds": "Neuloženo: akce by běžela tam, kde chybí, co potřebuje.",
-          "phaseConflict": "Neuloženo: po dvou cestách do jednoho stavu by pak neběželo stejné nahrávání, například jednou nějaké a jednou žádné.",
           "missingKey": "Neuloženo: výstup potřebuje klávesu.",
           "unreadableKey": "Neuloženo: DanyWhere tu klávesu nepřečte.",
           "checkNamesPlace": "Neuloženo: jména se kontrolují jednou, hned po rozpoznání textu.",
@@ -3444,15 +3436,9 @@
           "release": "při puštění klávesy"
         },
         "keyOnlyThese": "Tady lze stisknout jen tyto klávesy. Písmeno napíše „{{typeText}}“.",
-        "noRecordingThere": "Beze změny: Pole vede do {{circle}} a tam žádné nahrávání neběží. Nejdřív vyber jiný cíl.",
-        "recordingThere": "Beze změny: Pole vede do {{circle}} a tam běží nahrávání. Nejdřív vyber jiný cíl.",
         "leadToNew": "Vést do nového stavu",
-        "addAndLeadToNew": "Přidat a vést do nového stavu",
         "textMissing": "Zatím neuloženo: chybí text.",
         "keyMissing": "Zatím neuloženo: chybí klávesa.",
-        "removeAndLeadToNew": "Odstranit a vést do nového stavu",
-        "removeWithAndLeadToNew": "Odstranit i s {{what}} a vést do nového stavu",
-        "removeAndLeadTo": "Odstranit {{what}} a vést do {{circle}}",
         "alwaysAlong": "Vždy k tomu patří: {{what}}",
         "moreSettings": "Další nastavení pro tuto klávesu…",
         "othersNeedIt": "Beze změny: Bez „{{action}}“ nemohou tyto akce proběhnout: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Klávesa",
         "openBox": "Otevřít to pole",
         "taken": "{{keys}} už pro to v tomto stavu pole má. Vyber jinou klávesu, nebo změň tamto pole.",
-        "restPress": "Klid začíná, až když se {{keys}} pustí. U „klepnutí“ k němu puštění patří.",
-        "restPressInstead": "Použít „klepnutí“",
-        "restKeys": "Klid začíná, až když se pustí i {{keys}}. Veď výstup nejdřív do nového stavu a puštění přidej tam.",
-        "restKeysInstead": "Vést do nového stavu",
         "textOnlyHistory": "jen do historie",
         "earlier": "s dřívějšími diktáty",
         "asThere": "Jako u „{{exit}}“ {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Název uložen.",
         "rest": "Klid",
         "quoted": "„{{text}}“",
-        "removedWith": "Uloženo. Zároveň zmizelo, co už nemůže nastat: {{exits}}. „Zpět“ to vrátí.",
-        "refused": {
-          "keyStillDown": "Neuloženo: {{keys}} už je v tom stavu stisknutá a nejde tam stisknout znovu. Nejdřív se musí pustit.",
-          "keyAlreadyHeld": "Neuloženo: doba držení {{keys}} už v tom stavu uplynula. Tam se dá už jen pustit.",
-          "restWithKeyDown": "Neuloženo: klid začíná, až když se {{keys}} pustí. Veď výstup nejdřív do stavu, ve kterém se pustí.",
-          "pressUnseen": "Nezměněno: ve stavu {{n}} je ještě uloženo „{{press}}“. V diagramu to není, protože to dosud nikdy nemohlo nastat. S novou klávesou by to nastat mohlo a vedlo by to do klidu, zatímco je ještě stisknutá klávesa. Otevři stav {{n}} a odstraň to tam."
-        }
+        "removedWith": "Uloženo. Zároveň zmizelo, co už nemůže nastat: {{exits}}. „Zpět“ to vrátí."
       },
       "addHere": {
         "hint": "Ukaž na stav a objeví se „+“: přidá tam pole."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Smazat pole",
-        "removalEndless": "Po „{{remove}}“ žádná klávesa neukončí nahrávání {{circle}}.",
         "noAction": "Žádná akce.",
         "cannot": {
           "alreadyDown": "{{keys}} už je tady stisknutá.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
           "twoBoxes": "Jsou to dvě pole: stisknutí a puštění."
         },
-        "recordsThere": "V {{circle}} běží nahrávání, po těchto akcích ale ne. Klávesa tam proto nevede.",
-        "recordsNoneThere": "V {{circle}} se nic nenahrává, po těchto akcích ale ano. Klávesa tam proto nevede.",
-        "goesWithRemoval": "„{{remove}}“ odstraní také: {{what}}.",
         "addRelease": "Přidat puštění",
         "noEndIn": "Chybí konec {{circle}}.",
         "stillMissing": "Ještě je třeba vybrat: {{what}}.",
         "notSaved": "Zatím neuloženo",
         "savedAtOnce": "Uloženo. Změny platí okamžitě.",
-        "changeKeyBoth": "Změnit klávesu (stisknutí a puštění)",
         "sameEntry": "Místa v diagramu se stejným záznamem: {{n}}."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Tyto profily mají vlastní pracovní postup, ale novou klávesu dostanou také:"
         },
         "shared": "Do {{circle}} vedou i další cesty, celkem {{what}}. Nová klávesa tam dostane vlastní puštění.",
-        "handingOn": "Pole za ním, která pouštějí {{keys}} dál ({{n}}), pak pustí dál novou klávesu.",
         "pressedAt": "Tato klávesa se stiskne na více místech ({{n}}). Změňte ji tam, kde se stiskne."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Vlastní uvolnění jen po {{box}}",
         "only": "Jen po {{box}}",
         "all": "Pro vše: {{what}}",
-        "ask": "Zatím se nic nezměnilo: pro co má platit „{{change}}“?",
-        "noRest": "Po „{{all}}“: {{what}} Po těchto polích pak nezačne žádné diktování, dokud v nabídce v oznamovací oblasti nezvolíte „{{toRest}}“."
+        "ask": "Zatím se nic nezměnilo: pro co má platit „{{change}}“?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

@@ -3217,20 +3217,12 @@
         "needsHeld": "En {{circle}} la grabación supone que {{keys}} se mantiene pulsada.",
         "runsOnFree": "En {{circle}} sigue sin ninguna tecla mantenida.",
         "leadToFree": "Llevar {{circle}}",
-        "leadAndGoes": "{{lead}}; con ello desaparece: {{what}}",
-        "notLedYet": "Aún sin cambios: después, ninguna tecla llevará a una parte del flujo de trabajo.",
         "emptyState": "vacío"
       },
       "refused": {
         "holdTime": "El tiempo de pulsación va de {{min}} a {{max}} ms.",
         "breaks": {
           "keyTwice": "No guardado: esa tecla haría entonces dos cosas en un estado.",
-          "releaseWithoutPress": "No guardado: se soltaría una tecla donde no puede estar pulsada.",
-          "timeWhereNoneRuns": "No guardado: ahí no se mantiene ninguna tecla, así que no puede correr ningún tiempo de pulsación.",
-          "noWayToRest": "No guardado: desde un estado ningún camino volvería al reposo.",
-          "recordingLeftRunning": "No guardado: una grabación se quedaría en marcha sin forma de terminarla.",
-          "stepNeeds": "No guardado: una acción se ejecutaría donde falta lo que necesita.",
-          "phaseConflict": "No guardado: dos caminos hacia un mismo estado no dejarían en marcha la misma grabación, por ejemplo uno sí y el otro ninguna.",
           "missingKey": "No guardado: la salida necesita una tecla.",
           "unreadableKey": "No guardado: DanyWhere no puede leer esa tecla.",
           "checkNamesPlace": "No guardado: los nombres se comprueban una vez, justo después de reconocer el texto.",
@@ -3444,15 +3436,9 @@
           "release": "al soltar la tecla"
         },
         "keyOnlyThese": "Aquí solo se pueden pulsar estas teclas. «{{typeText}}» escribe una letra.",
-        "noRecordingThere": "Sin cambios: el recuadro lleva {{circle}}, y allí no hay ninguna grabación en curso. Elige primero otro destino.",
-        "recordingThere": "Sin cambios: el recuadro lleva {{circle}}, y allí hay una grabación en curso. Elige primero otro destino.",
         "leadToNew": "Llevar a un estado nuevo",
-        "addAndLeadToNew": "Añadir y llevar a un estado nuevo",
         "textMissing": "Aún no se ha guardado: falta el texto.",
         "keyMissing": "Aún no se ha guardado: falta la tecla.",
-        "removeAndLeadToNew": "Quitar y llevar a un estado nuevo",
-        "removeWithAndLeadToNew": "Quitar junto con {{what}} y llevar a un estado nuevo",
-        "removeAndLeadTo": "Quitar {{what}} y llevar {{circle}}",
         "alwaysAlong": "Siempre forma parte: {{what}}",
         "moreSettings": "Más ajustes para esta tecla…",
         "othersNeedIt": "Sin cambios: sin «{{action}}», estas acciones no se pueden ejecutar: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Tecla",
         "openBox": "Abrir ese recuadro",
         "taken": "{{keys}} ya tiene un recuadro para eso en este estado. Elige otra tecla o cambia ese recuadro.",
-        "restPress": "El reposo no empieza hasta que se suelta {{keys}}. Con «tocar», soltarla ya va incluido.",
-        "restPressInstead": "Elegir «tocar»",
-        "restKeys": "El reposo no empieza hasta que se suelta también {{keys}}. Lleva primero la salida a un estado nuevo y añade allí la acción de soltar.",
-        "restKeysInstead": "Llevar a un estado nuevo",
         "textOnlyHistory": "solo al historial",
         "earlier": "con dictados anteriores",
         "asThere": "Como en «{{exit}}» en {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Nombre guardado.",
         "rest": "Reposo",
         "quoted": "«{{text}}»",
-        "removedWith": "Guardado. Con ello desapareció lo que ya no puede ocurrir: {{exits}}. «Deshacer» lo recupera.",
-        "refused": {
-          "keyStillDown": "No guardado: {{keys}} ya está pulsada en ese estado y ahí no se puede volver a pulsar. Primero hay que soltarla.",
-          "keyAlreadyHeld": "No guardado: el tiempo de pulsación de {{keys}} ya se ha cumplido en ese estado. Ahí solo se puede soltar.",
-          "restWithKeyDown": "No guardado: el reposo no empieza hasta que se suelta {{keys}}. Lleva primero la salida a un estado en el que se suelte.",
-          "pressUnseen": "No cambiado: en el estado {{n}} sigue guardado «{{press}}». No está en el diagrama porque hasta ahora nunca podía ocurrir. Con la tecla nueva podría ocurrir y llevaría al reposo mientras todavía hay una tecla pulsada. Abre el estado {{n}} y elimínalo allí."
-        }
+        "removedWith": "Guardado. Con ello desapareció lo que ya no puede ocurrir: {{exits}}. «Deshacer» lo recupera."
       },
       "addHere": {
         "hint": "Apunta a un estado y aparece un «+»: añade ahí un recuadro."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Eliminar recuadro",
-        "removalEndless": "Después de «{{remove}}», ninguna tecla termina la grabación en {{circle}}.",
         "noAction": "Ninguna acción.",
         "cannot": {
           "alreadyDown": "{{keys}} ya está pulsada aquí.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
           "twoBoxes": "Son dos recuadros: pulsar y soltar."
         },
-        "recordsThere": "En {{circle}} hay una grabación en curso, pero no después de estas acciones. Por eso la tecla no lleva allí.",
-        "recordsNoneThere": "En {{circle}} no se graba nada, pero después de estas acciones sí. Por eso la tecla no lleva allí.",
-        "goesWithRemoval": "«{{remove}}» también elimina: {{what}}.",
         "addRelease": "Añadir el momento de soltar",
         "noEndIn": "Falta un final en {{circle}}.",
         "stillMissing": "Falta por elegir: {{what}}.",
         "notSaved": "Aún sin guardar",
         "savedAtOnce": "Guardado. Los cambios se aplican al momento.",
-        "changeKeyBoth": "Cambiar tecla (pulsar y soltar)",
         "sameEntry": "La misma entrada está en {{n}} lugares del diagrama."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Estos perfiles tienen un flujo de trabajo propio, pero también reciben la nueva tecla:"
         },
         "shared": "Otros caminos también llevan {{circle}}, en total {{what}}. Allí la tecla nueva recibe su propio «soltar».",
-        "handingOn": "Las casillas de detrás que dejan pasar {{keys}} ({{n}}) dejarán pasar la tecla nueva.",
         "pressedAt": "Esta tecla se pulsa en {{n}} lugares. Cámbiala donde se pulsa."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Liberación propia solo después de {{box}}",
         "only": "Solo después de {{box}}",
         "all": "Para todos: {{what}}",
-        "ask": "Aún no se ha cambiado nada: ¿para qué debe valer «{{change}}»?",
-        "noRest": "Después de «{{all}}»: {{what}} Entonces, después de estos recuadros no empieza ningún dictado hasta que elijas «{{toRest}}» en el menú de la bandeja."
+        "ask": "Aún no se ha cambiado nada: ¿para qué debe valer «{{change}}»?"
+      },
+      "notRunning": {
+        "runs": "Runs.",
+        "says": "Doesn’t run yet: {{why}}",
+        "short": "(doesn’t run yet)",
+        "release": "“{{release}}” is missing in {{circle}}.",
+        "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
+        "wayToRest": "No way leads from {{circle}} back to rest.",
+        "recording": "“{{action}}” isn’t possible here, since no recording runs.",
+        "neverHappens": "It never happens here."
       }
     }
   },

@@ -61,7 +61,12 @@ fn lists(platform: KeyPlatform, library: KeyboardImplementation) -> AppSettings 
 }
 
 fn kept_of(settings: &AppSettings, platform: KeyPlatform) -> Arc<Kept> {
-    workflow_for(false, settings, platform, settings.keyboard_implementation)
+    workflow_for(
+        rules_decide(),
+        settings,
+        platform,
+        settings.keyboard_implementation,
+    )
 }
 
 /// The box of `kept`'s workflow `like` names.
@@ -366,6 +371,8 @@ fn each_drawing(mut each: impl FnMut(&str, &[Circle], &AppSettings, KeyPlatform)
 /// recording's besides those at rest.
 #[test]
 fn a_key_of_its_own_does_what_its_box_says() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     let (mut pressed, mut wrong) = (0, Vec::new());
     each_drawing(|what, circles, settings, platform| {
         let library = settings.keyboard_implementation;
@@ -435,6 +442,8 @@ fn a_key_of_its_own_does_what_its_box_says() {
 /// rest, but its box, or another one's, ends the recording all the same.
 #[test]
 fn it_ends_after_another_app_took_the_keyboard() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     let (platform, library) = (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);
     if !systems_changed_here().contains(&platform) {
         return;
@@ -542,6 +551,8 @@ fn it_ends_with_the_steps_drawn() {
 /// again the same keys are registered as before.
 #[test]
 fn a_box_taken_away_lets_go_of_its_key_and_undoing_brings_it_back() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     let platform = match crate::settings::system_platform() {
         KeyPlatform::Linux => return,
         platform => platform,
@@ -646,6 +657,8 @@ fn random_circles(numbers: &mut Numbers) -> Vec<Circle> {
 /// circle ends it, and there is always one, but on Linux.
 #[test]
 fn no_recording_runs_that_a_drawn_end_can_t_end() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     let (mut drawings, mut refused, mut events, mut ended) = (0, 0, 0, 0);
     let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
     let mut wrong = Vec::new();
@@ -734,6 +747,8 @@ fn no_recording_runs_that_a_drawn_end_can_t_end() {
 /// was.
 #[test]
 fn in_a_workflow_nobody_changed_every_key_does_what_it_did() {
+    // It looks into the coordinator (the way back).
+    let _back = DecidedBy::Coordinator.decides_here();
     let mut said = std::collections::hash_map::DefaultHasher::new();
     let (mut events, mut stopped) = (0, 0);
     for platform in systems_changed_here() {

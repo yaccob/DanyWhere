@@ -145,7 +145,10 @@ pub(super) fn refused_for_a_circle_that_waits(
         _ => false,
     };
     let found = check(changed, context).into_iter();
-    match found.filter(|one| !had.contains(one)).any(|one| stays(&one)) {
+    match found
+        .filter(|one| !had.contains(one))
+        .any(|one| stays(&one))
+    {
         true => Err(Refused::new(WAITS_FOR_A_KEY_UP)),
         false => Ok(()),
     }
