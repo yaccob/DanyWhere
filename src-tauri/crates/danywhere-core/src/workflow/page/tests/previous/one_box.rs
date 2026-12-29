@@ -14,11 +14,10 @@ use crate::workflow::OTHER_KEY;
 /// A key every system takes at rest.
 const NEW: &str = "ctrl+f9";
 
-/// Runs `check` as it is here and on Linux, which takes fewer keys, with the
+/// Runs `check` as on each system, whichever one the test runs on, with the
 /// coordinator deciding and with the rules.
 fn both(check: impl Fn()) {
-    let here = Some(platform()).filter(|here| *here != KeyPlatform::Linux);
-    for system in here.into_iter().chain([KeyPlatform::Linux]) {
+    for system in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
         crate::settings::on_system(system, || {
             testing::switched_off(&check);
             testing::switched_on(&check);
