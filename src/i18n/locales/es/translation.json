@@ -3671,7 +3671,6 @@
         "removeBox": "Quitar recuadro",
         "removeEffect": "Quitar las acciones al soltar",
         "removalEndless": "Después de «{{remove}}», ninguna tecla termina la grabación en {{circle}}.",
-        "changesAlso": "«{{change}}»: {{keys}} cambia también aquí: {{circles}}.",
         "boxStays": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada.",
         "boxStaysRunning": "«{{remove}}» deja el recuadro, porque cada vez que se suelta una tecla se dibuja. Después ya no hace nada y la grabación continúa.",
         "doAtRelease": "Hacer algo al soltar…",
@@ -3700,6 +3699,17 @@
         "none": "No hay nada que deshacer.",
         "changed": "Este flujo de trabajo se cambió por última vez en otro lugar, por ejemplo en los atajos, en la configuración básica o en «{{mode}}». Deshacer no revierte eso.",
         "startedOver": "Deshacer no puede recuperar el flujo de trabajo anterior a la imagen inicial. «{{previous}}», en «{{template}}», sí puede."
+      },
+      "onlyThisKey": {
+        "start": "El inicio sigue con {{keys}}.",
+        "others_zero": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_one": "{{keys}} sigue en {{count}} recuadro más.",
+        "others_two": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_few": "{{keys}} sigue en otros {{count}} recuadros.",
+        "others_many": "{{keys}} sigue en otros {{count}} de recuadros.",
+        "others_other": "{{keys}} sigue en otros {{count}} recuadros.",
+        "thereToo": "Cambiar también allí",
+        "there": "No guardado: en este estado, {{box}} ya tiene esa tecla."
       }
     }
   },

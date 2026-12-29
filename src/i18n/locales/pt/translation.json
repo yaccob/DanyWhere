@@ -3671,7 +3671,6 @@
         "removeBox": "Remover caixa",
         "removeEffect": "Remover as ações ao soltar",
         "removalEndless": "Depois de “{{remove}}”, nenhuma tecla termina a gravação {{circle}}.",
-        "changesAlso": "“{{change}}”: {{keys}} muda também aqui: {{circles}}.",
         "boxStays": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada.",
         "boxStaysRunning": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada, e a gravação continua.",
         "doAtRelease": "Fazer algo ao soltar…",
@@ -3700,6 +3699,17 @@
         "none": "Não há nada para desfazer.",
         "changed": "Este fluxo de trabalho foi alterado pela última vez em outro lugar, por exemplo nos atalhos, nas configurações básicas ou em “{{mode}}”. Desfazer não reverte isso.",
         "startedOver": "Desfazer não consegue recuperar o fluxo de trabalho anterior ao diagrama inicial. “{{previous}}”, em “{{template}}”, consegue."
+      },
+      "onlyThisKey": {
+        "start": "O início continua em {{keys}}.",
+        "others_zero": "{{keys}} continua em outras {{count}} caixas.",
+        "others_one": "{{keys}} continua em {{count}} outra caixa.",
+        "others_two": "{{keys}} continua em outras {{count}} caixas.",
+        "others_few": "{{keys}} continua em outras {{count}} caixas.",
+        "others_many": "{{keys}} continua em outros {{count}} de caixas.",
+        "others_other": "{{keys}} continua em outras {{count}} caixas.",
+        "thereToo": "Alterar lá também",
+        "there": "Não salvo: neste estado, {{box}} já tem essa tecla."
       }
     }
   },

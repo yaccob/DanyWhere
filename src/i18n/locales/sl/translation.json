@@ -3671,7 +3671,6 @@
         "removeBox": "Odstrani okvir",
         "removeEffect": "Odstrani dejanja ob spustitvi",
         "removalEndless": "Po »{{remove}}« nobena tipka ne konča snemanja v {{circle}}.",
-        "changesAlso": "»{{change}}«: {{keys}} se spremeni tudi tu: {{circles}}.",
         "boxStays": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več.",
         "boxStaysRunning": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več, snemanje pa teče naprej.",
         "doAtRelease": "Naredi nekaj ob spustitvi …",
@@ -3700,6 +3699,17 @@
         "none": "Ničesar ni za razveljaviti.",
         "changed": "Ta potek dela je bil nazadnje spremenjen drugje, na primer pri bližnjicah, v osnovnih nastavitvah ali pod »{{mode}}«. Tega razveljavitev ne povrne.",
         "startedOver": "Razveljavitev ne more vrniti poteka dela izpred začetne slike. »{{previous}}« pod »{{template}}« ga lahko."
+      },
+      "onlyThisKey": {
+        "start": "Začetek ostane na {{keys}}.",
+        "others_zero": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "others_one": "{{keys}} ostane na {{count}} drugem okviru.",
+        "others_two": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "others_few": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "others_many": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "others_other": "{{keys}} ostane na {{count}} drugih okvirih.",
+        "thereToo": "Spremeni tudi tam",
+        "there": "Ni shranjeno: v tem stanju ima to tipko že {{box}}."
       }
     }
   },

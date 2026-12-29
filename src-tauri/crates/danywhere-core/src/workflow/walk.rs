@@ -129,8 +129,13 @@ impl Walk {
     /// waits for either; by the rules alone, which know a key a state
     /// ignores and one handed on, as the run doesn't.
     pub fn of_key(workflow: &Workflow, keys: &str) -> Self {
+        Self::of_keys(workflow, Keys::of(keys))
+    }
+
+    /// [`Self::of_key`] for several keys at once.
+    pub fn of_keys(workflow: &Workflow, keys: impl IntoIterator<Item = Keys>) -> Self {
         let mut ways = Ways::of(workflow, &[]);
-        if let Some(asked) = Keys::of(keys) {
+        for asked in keys {
             ways.name_everywhere(asked);
         }
         Self::by(&ways)
@@ -396,8 +401,8 @@ struct Ways<'w> {
     awaited: Awaited,
     /// The keys whose hold time can still matter there.
     timed: Awaited,
-    /// The key every state names ([`Walk::of_key`]).
-    asked: Option<Asked>,
+    /// The keys every state names ([`Walk::of_keys`]).
+    asked: Vec<Asked>,
     /// The keys whose being down can matter and that no exit there takes,
     /// where the walk follows them ([`Walk::with_every_press`]).
     untaken: HashMap<u32, Vec<&'w str>>,
@@ -438,7 +443,7 @@ impl<'w> Ways<'w> {
             index,
             awaited: Awaited::new(),
             timed: Awaited::new(),
-            asked: None,
+            asked: Vec::new(),
             untaken: HashMap::new(),
         };
         let asked: Vec<Keys> = asked.iter().filter_map(|keys| Keys::of(keys)).collect();
@@ -479,8 +484,9 @@ impl<'w> Ways<'w> {
                 && way.keys.as_ref().is_some_and(|keys| keys.same_key(&asked))
         };
         let holds_a_secret_in = self.out.values().flatten().filter(begins);
-        self.asked = Some(Asked {
-            holds_a_secret_in: holds_a_secret_in.map(|way| way.exit.to).collect(),
+        let holds_a_secret_in = holds_a_secret_in.map(|way| way.exit.to).collect();
+        self.asked.push(Asked {
+            holds_a_secret_in,
             keys: asked,
         });
     }
@@ -488,9 +494,9 @@ impl<'w> Ways<'w> {
     /// What a press by `exit` makes of the key: by the run's walk always
     /// down; the rules know a press that says its state ignores the key.
     fn pressed_by(&self, exit: &Exit) -> KeyIs {
-        match &self.asked {
-            Some(_) => rules().pressed(exit),
-            None => KeyIs::Down,
+        match self.asked.is_empty() {
+            false => rules().pressed(exit),
+            true => KeyIs::Down,
         }
     }
 
@@ -635,7 +641,7 @@ impl<'w> Ways<'w> {
             let can = match exit.on {
                 On::Press => state.held.len() < MOST_HELD,
                 // The checks take a time at rest for wrong whatever is down.
-                On::Time => state.circle != REST || self.asked.is_some(),
+                On::Time => state.circle != REST || !self.asked.is_empty(),
                 _ => true,
             };
             match rules().after(&exit.on, is).filter(|_| can) {
@@ -691,28 +697,29 @@ impl<'w> Ways<'w> {
     /// Whether `keys` going up, for which `circle` has no exit, drops the
     /// secret recording they began and so leads back to where it came from.
     fn drops_the_recording(&self, circle: u32, keys: &Keys) -> bool {
-        let Some(asked) = &self.asked else {
+        let mut asked = self.asked.iter();
+        let Some(asked) = asked.find(|asked| asked.keys.same_key(keys)) else {
             return false;
         };
         let release = event_id(&On::Release);
         let row = rules().unanswered(release, Recording::Secret, true);
-        asked.keys.same_key(keys)
-            && asked.holds_a_secret_in.contains(&circle)
-            && row.is_some_and(|row| row.to != Leads::Same)
+        asked.holds_a_secret_in.contains(&circle) && row.is_some_and(|row| row.to != Leads::Same)
     }
 
-    /// `state`, come to by `exit`, once its steps moved the key asked for
+    /// `state`, come to by `exit`, once its steps moved a key asked for
     /// themselves: one handed on to the app in front is the workflow's no
     /// more.
     fn handed_on(&self, exit: &Exit, mut state: WalkState) -> WalkState {
-        let Some(asked) = &self.asked else {
+        if self.asked.is_empty() {
             return state;
-        };
+        }
         for step in &exit.steps {
             let named = step.key.as_deref().and_then(Keys::of);
-            if !named.is_some_and(|named| named.same_key(&asked.keys)) {
+            let mut asked = self.asked.iter();
+            let asked = named.and_then(|named| asked.find(|asked| named.same_key(&asked.keys)));
+            let Some(asked) = asked else {
                 continue;
-            }
+            };
             let found = self.found(&state, &asked.keys);
             let name = found.map(|(name, _)| name.to_string());
             if let (Some(name), Some(now)) = (name, rules().moves_its_key(&step.action)) {

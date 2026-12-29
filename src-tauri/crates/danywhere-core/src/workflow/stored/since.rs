@@ -19,7 +19,7 @@ use crate::workflow::model::Stored;
 
 /// The field it is noted in, beside those of `Edit::Replace` and
 /// `TemplateUndo`, which don't read it.
-const LEFT: &str = "left";
+pub(in crate::workflow) const LEFT: &str = "left";
 
 /// The code of an undo turned down because something it writes over changed
 /// since; the window drops it (`useWorkflowChanges.ts`, `CHANGED_SINCE`).
