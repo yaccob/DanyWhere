@@ -21,6 +21,8 @@ use crate::workflow::edit::{Edit, Target};
 use crate::workflow::tests::random_lists::Numbers;
 use crate::workflow::{stored, Action, Exit, On, OTHER_KEY, REST, TOGGLE, TOGGLE_POST_PROCESS};
 
+#[path = "key_unheard_tests.rs"]
+mod key_unheard;
 #[path = "told_tests.rs"]
 pub(super) mod told;
 
