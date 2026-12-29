@@ -5,6 +5,7 @@ import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
 import { drawnName } from "./circleNames";
 import type { Chosen } from "./followPicture";
 import { circleAt } from "./pictureWalk";
+import { OneOf } from "./OneOf";
 import { WarningSign } from "./WarningSign";
 
 /**
@@ -14,7 +15,9 @@ import { WarningSign } from "./WarningSign";
  * one after `at`, where the keyboard stands. While
  * a field is open (`quiet`) only its room is left, so that the diagram stays
  * where it is. That the tray's menu leads out is said only while DanyWhere is
- * in such a state (`now`, of the layer shown here).
+ * in such a state (`now`, of the layer shown here); its room is always kept,
+ * since that may begin and end by a dictation while somebody works at the
+ * diagram.
  */
 export const DeadEndLine: React.FC<{
   drawn: Drawn;
@@ -27,7 +30,6 @@ export const DeadEndLine: React.FC<{
 }> = ({ drawn, dead, goals, at, now, quiet, onGo }) => {
   const { t } = useTranslation();
   if (dead.length === 0) return null;
-  const named = (circle: DrawnCircle) => drawnName(circle.number, drawn, t);
   const stands = circleAt(drawn, at)?.number ?? 0;
   const next = goals.find(({ number }) => number > stands) ?? goals[0];
   const inside =
@@ -50,14 +52,18 @@ export const DeadEndLine: React.FC<{
               })}
         </button>
       </p>
-      {inside && (
-        <p role="status">
-          {t("settings.workflow.deadEnd.inside", {
-            state: named(inside),
-            toRest: t("tray.circleToRest"),
-          })}
-        </p>
-      )}
+      <div role="status">
+        <OneOf shown={inside ? dead.indexOf(inside) : -1}>
+          {dead.map((circle) => (
+            <p key={circle.id}>
+              {t("settings.workflow.deadEnd.inside", {
+                state: drawnName(circle.number, drawn, t),
+                toRest: t("tray.circleToRest"),
+              })}
+            </p>
+          ))}
+        </OneOf>
+      </div>
     </div>
   );
 };

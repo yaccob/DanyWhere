@@ -19,6 +19,7 @@ import type { T } from "@/lib/workflowDiagram/fromView";
 import i18n from "i18next";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { withSizes } from "@/test/layout";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
@@ -97,6 +98,15 @@ const line = () =>
     hidden: true,
   });
 const seen = (element: HTMLElement) => element.closest(".invisible") === null;
+/** Whether it says how one gets out: what only keeps the line's room is
+ * neither seen nor read. */
+const saysInside = () =>
+  [...document.querySelectorAll<HTMLElement>("[role=status] p")].some(
+    (one) =>
+      one.textContent!.includes(INSIDE) &&
+      seen(one) &&
+      !one.closest("[aria-hidden]"),
+  );
 const field = () =>
   screen.getByTestId("workflow-without-end").textContent!.trim();
 const key = async (name: string) => {
@@ -147,7 +157,7 @@ test("one is marked, and one line above the diagram names it, leads to it and op
   await key("Escape");
   expect(screen.queryByTestId("workflow-without-end") === null).toBe(true);
   expect(seen(line())).toBe(true);
-  expect(document.body.textContent).not.toContain(INSIDE);
+  expect(saysInside()).toBe(false);
   expect(rawTextIn()).toEqual([]);
 });
 
@@ -271,8 +281,7 @@ test("how one gets out is said only while DanyWhere is in such a state of the wo
   const there = own(shown);
   mockCommand("getWorkflowCircleNow", async () => at(there));
   await show(shown);
-  const says = () => document.body.textContent!.includes(INSIDE);
-  expect(says()).toBe(true);
+  expect(saysInside()).toBe(true);
   expect(screen.getByTestId("workflow-dead-ends").textContent).toContain(
     `right now: state ${there} · English`,
   );
@@ -284,7 +293,57 @@ test("how one gets out is said only while DanyWhere is in such a state of the wo
     await act(async () =>
       emitEvent("workflowCircleChanged", { now, why: "switched" }),
     );
-    expect(says()).toBe(expected);
+    expect(saysInside()).toBe(expected);
+  }
+});
+
+test("the diagram stays where it is as DanyWhere comes to such a state, or leaves it", async () => {
+  const shown = without(1, "w2");
+  const there = own(shown);
+  // Each block above the diagram is a line high, as in a browser.
+  const LINE = 20;
+  withSizes({
+    '[data-testid="workflow-picture"]': {
+      top: () =>
+        100 + LINE * screen.getByTestId("workflow-dead-ends").children.length,
+      width: 800,
+      height: 440,
+      clientWidth: 800,
+      clientHeight: 440,
+    },
+  });
+  mockCommand("getWorkflowCircleNow", async () => ({
+    layer: "default",
+    circle: 0,
+    name: null,
+  }));
+  await show(shown);
+  const frame = screen.getByTestId("workflow-picture");
+  /** Where the first box lies in the window. */
+  const boxAt = () => {
+    const inner = frame.firstElementChild as HTMLElement;
+    const svg = inner.querySelector("svg")!;
+    const rect = svg.querySelector("[data-box] rect")!;
+    const scale =
+      parseFloat(inner.style.width) /
+      Number(svg.getAttribute("viewBox")!.split(" ")[2]);
+    return (
+      frame.getBoundingClientRect().top +
+      parseFloat(inner.style.paddingTop || "0") -
+      frame.scrollTop +
+      Number(rect.getAttribute("y")) * scale
+    );
+  };
+  const before = boxAt();
+  for (const circle of [there, 0, there]) {
+    await act(async () =>
+      emitEvent("workflowCircleChanged", {
+        now: { layer: "default", circle, name: null },
+        why: "switched",
+      }),
+    );
+    await settle();
+    expect([circle, boxAt()]).toEqual([circle, before]);
   }
 });
 
