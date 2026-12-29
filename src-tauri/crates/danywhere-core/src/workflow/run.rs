@@ -24,6 +24,7 @@ use std::collections::HashMap;
 use super::keys::{can_press, release_of, same_key, Keys, Up};
 use super::model::{Action, Exit, On, Workflow, OTHER_KEY, REST};
 use super::registration::BesideHeld;
+use super::rules::rules;
 
 /// What happened.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,6 +135,7 @@ pub(super) fn step_with<'w>(
         if !ran.take(exit) {
             break;
         }
+        ran.goes_on(exits);
     }
     if ran.refused.is_some() {
         return ran;
@@ -184,6 +186,9 @@ pub(super) fn step_with<'w>(
         }
         Event::Tick => {}
     }
+    if !ran.taken.is_empty() {
+        ran.goes_on(exits);
+    }
     ran
 }
 
@@ -201,6 +206,20 @@ impl<'w> Ran<'w> {
         self.taken.push(exit);
         self.position.circle = exit.to;
         true
+    }
+
+    /// Leads on from a circle that only waits for keys that are up (`over` in
+    /// the rules). Whether any other key is down the run doesn't know.
+    fn goes_on(&mut self, exits: &Exits<'w>) {
+        let exits_of = |circle| exits.workflow.exits_from(circle).collect();
+        let is_down = |exit: &Exit| {
+            let keys = exit.keys.as_deref().unwrap_or_default();
+            Keys::of(keys).is_none() || release_of(self.position.down(), keys) != Up::Nothing
+        };
+        let over = rules().over(self.position.circle, exits_of, is_down);
+        if let Some(last) = over.last() {
+            self.position.circle = last.to;
+        }
     }
 }
 

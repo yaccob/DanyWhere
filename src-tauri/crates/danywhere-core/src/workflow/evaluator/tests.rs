@@ -3,9 +3,13 @@
 
 use serde_json::Value;
 
+mod already_up;
+
 use super::super::diagram::main_key;
 use super::super::tests::{ending, exit};
 use super::*;
+
+mod beside_a_key_down;
 
 /// Where a run is, for a test that hands it one event after the other.
 struct Run {

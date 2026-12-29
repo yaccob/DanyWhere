@@ -199,6 +199,10 @@ pub struct Answer {
     /// The ids of the exits taken, in their order: the hold times that
     /// passed by then first.
     pub taken: Vec<String>,
+    /// The ids of the exits the run went on by itself, since the keys they wait
+    /// for were up as it came there (`over` in the rules).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub over: Vec<String>,
     /// What their steps do, in the order they are carried out.
     pub acts: Vec<Act>,
     /// The key pressed is not the workflow's: it belongs to the app in front.
@@ -226,6 +230,7 @@ impl Answer {
         Self {
             place: place.clone(),
             taken: Vec::new(),
+            over: Vec::new(),
             acts: Vec::new(),
             to_app: false,
             let_go: Vec::new(),
@@ -890,8 +895,8 @@ impl Evaluator {
         self.take_by(answer, exit, &keys);
     }
 
-    /// The exit `find` finds at the place of `answer`; else, where the state
-    /// only waits for releases, the one where those lead: the keys down are
+    /// The exit `find` finds at the place of `answer`; else, where nothing is
+    /// recorded, the one where the releases of the keys down lead: they are
     /// let go of for it, the last one pressed first, each by the exit of its
     /// release.
     fn find_or_defer<'e>(
@@ -906,8 +911,7 @@ impl Evaluator {
         let mut ahead = answer.clone();
         loop {
             let place = &ahead.place;
-            let exits = self.ways_from(place.state).iter().map(|way| &way.exit);
-            if !rules().defers(on, self.recording(place.state), exits) {
+            if !rules().defers(on, self.recording(place.state)) {
                 return None;
             }
             let last = place.down.last()?.reported.clone();
@@ -1062,7 +1066,10 @@ impl Evaluator {
             _ => {}
         }
         match row.to {
-            Leads::Origin => answer.place.state = answer.place.origin.state,
+            Leads::Origin => {
+                answer.place.state = answer.place.origin.state;
+                self.goes_on(answer);
+            }
             Leads::Rest => answer.place.state = REST,
             Leads::App | Leads::Same | Leads::Own | Leads::Counterpart => {}
         }
@@ -1077,6 +1084,28 @@ impl Evaluator {
                 down.began = true;
             }
         }
+    }
+
+    /// Leads the run on from a state that only waits for keys that are up.
+    fn goes_on(&self, answer: &mut Answer) {
+        let place = &mut answer.place;
+        let exits_of = |state| {
+            let ways = self.ways_from(state).iter();
+            ways.map(|way| &way.exit).collect()
+        };
+        let is_down = |exit: &Exit| {
+            let keys = exit.keys.as_deref().unwrap_or_default().trim();
+            let is_it = |down: &Down| match is_other(exit) {
+                true => down.other,
+                false => self.same(&down.keys, keys),
+            };
+            place.down.iter().any(is_it)
+        };
+        let over = rules().over(place.state, exits_of, is_down);
+        if let Some(last) = over.last() {
+            place.state = last.to;
+        }
+        answer.over.extend(over.iter().map(|exit| exit.id.clone()));
     }
 
     /// The key `step` names is the workflow's no more, if it is still down.
@@ -1129,6 +1158,7 @@ impl Evaluator {
             });
             place.state = self.led_on(place.state, &gone);
         }
+        self.goes_on(answer);
         let begins = before == Recording::None && after != Recording::None;
         if begins {
             answer

@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::key_sides::identical_press;
 use crate::workflow::checks::phases_of;
-use crate::workflow::complete::changing::{older, Older};
+use crate::workflow::complete::changing::{older, InPlace};
 use crate::workflow::diagram::WorkflowMoves;
 use crate::workflow::edit::of_end::{ended_as, ENDED_AS};
 use crate::workflow::edit::{as_carried_out, delivers, read_as, LIKE, STANDS_FOR};
@@ -500,12 +500,12 @@ fn without_notes(workflow: &Workflow) -> Value {
     all
 }
 
-/// `workflow` as `change` is made to it ([`Older`]), and the change as it is
-/// made there.
+/// `workflow` without the circles that wait and `change` doesn't draw at, and
+/// the change as it is made ([`InPlace`]).
 fn drawn(workflow: &Workflow, change: &Value) -> (Workflow, Value) {
     let edit = serde_json::from_value(change.clone()).unwrap();
-    match Older::of(workflow, &edit) {
-        Some(older) => (older.workflow, serde_json::to_value(older.edit).unwrap()),
+    match InPlace::of(workflow, &edit) {
+        Some(made) => (made.older, serde_json::to_value(made.edit).unwrap()),
         None => (workflow.clone(), change.clone()),
     }
 }
@@ -539,8 +539,8 @@ fn changed(
             return None;
         }
     };
-    // A change is made to what is drawn: a circle that waits for a release
-    // belongs to the boxes that lead there.
+    // Held against what is drawn: a circle that waits for a release belongs to
+    // the boxes that lead there.
     let (before, change) = drawn(&page.workflow(), &offer.change);
     let after = older(&next.workflow());
     let (had, has) = (page.reads(), next.reads());
