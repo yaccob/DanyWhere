@@ -1,5 +1,5 @@
 // DanyWhere: nothing stands in a field of the page "Workflow" that the person
-// didn't put there. What is begun in the form of a new exit and not added
+// didn't put there. What is begun in the form of a new box and not added
 // belongs to the field it was begun in, not to the number of its state: the
 // program gives the number of a deleted state to the next new one. And what
 // the page notes by a number (the form's choices, the box or circle chosen,
@@ -246,15 +246,27 @@ const choose = async (name: string | RegExp, option: string) => {
       .find((one) => (one.textContent ?? "").includes(option))!,
   );
 };
+const form = () => screen.queryByTestId("workflow-add");
+/** The form of a new box, which is open already where one is begun. */
+const newBox = async () => {
+  if (form() === null) await press(button("Add a Box"));
+};
 const chooseF12 = async () => {
+  await newBox();
   await press(button("Choose Key"));
   await pressKeys("F12");
   expect(field().queryAllByText("Key: F12").length).toBe(1);
 };
 const stands = () => expect(field().queryAllByText("Key: F12").length).toBe(1);
-const isEmpty = () => {
+/** Nothing is begun at the state: its field has no form, and one opened there
+ * is empty. */
+const isEmpty = async () => {
+  expect(form() === null).toBe(true);
+  await newBox();
   expect(field().queryAllByText("Key: F12").length).toBe(0);
-  expect(field().getAllByText("No key chosen yet").length).toBe(1);
+  expect(screen.getByTestId("workflow-still-missing").textContent).toBe(
+    "Still to choose: “Key”, “Event”, and “Leads to”.",
+  );
 };
 /** What the page says is begun and not added in a closed field. */
 const waiting = () =>
@@ -270,16 +282,19 @@ const escape = () =>
   });
 const removeState = async () => {
   await clickBox("press Ctrl+F9");
-  await press(field().getByRole("button", { name: /^Remove (Key|Box)$/ }));
+  await press(button("Delete Box"));
 };
 const addState = async (key: string) => {
   await clickRest();
+  await newBox();
   await press(button("Choose Key"));
   await pressKeys("ControlLeft", key);
+  await choose("Event", "tap");
+  await choose(LEADS, "a new state");
   await press(button("Add"));
 };
 
-describe("a new exit begun and not added", () => {
+describe("a new box begun and not added", () => {
   test("a state deleted and a new one with its number: the form is empty", async () => {
     await show(PLAIN, LETTERS, PLAIN, SECOND);
     await addState("F9");
@@ -291,7 +306,7 @@ describe("a new exit begun and not added", () => {
     await addState("F10");
     await thereIs("Second");
     await clickCircle("Second");
-    isEmpty();
+    await isEmpty();
     expect(callsOf("editWorkflow").length).toBe(3);
   });
 
@@ -306,7 +321,7 @@ describe("a new exit begun and not added", () => {
       else if (how === "a box") await clickBox("press Ctrl+F9");
       else {
         await clickCircle("Second");
-        isEmpty();
+        await isEmpty();
       }
       expect([how, anyDraftHeld()]).toEqual([how, true]);
       expect([how, waiting()]).toEqual([
@@ -330,7 +345,7 @@ describe("a new exit begun and not added", () => {
     await press(button("Cancel"));
     expect([isOpen(), waiting(), anyDraftHeld()]).toEqual([false, null, false]);
     await clickCircle("Letters");
-    isEmpty();
+    await isEmpty();
   });
 
   test("of several each click leads on to the next, and each holds its own", async () => {
@@ -359,6 +374,7 @@ describe("a new exit begun and not added", () => {
       await show(BOTH);
       await clickRest();
       await chooseF12();
+      await choose(LEADS, "a new state");
       await act(async () => {
         nameOfNew().focus();
         fireEvent.change(nameOfNew(), { target: { value: "English" } });
@@ -374,8 +390,9 @@ describe("a new exit begun and not added", () => {
         left ? "Begun, not added and now gone: rest (0)." : "",
       ]);
       await clickRest();
-      if (left) isEmpty();
+      if (left) await isEmpty();
       else stands();
+      if (left) await choose(LEADS, "a new state");
       expect([way, nameOfNew().value]).toEqual([way, left ? "" : "English"]);
       expect([way, callsOf("editWorkflow").length]).toEqual([way, 0]);
       expect(said()).not.toContain("now gone");
@@ -494,19 +511,19 @@ describe("a new exit begun and not added", () => {
     expect(isOpen()).toBe(false);
     expect(anyDraftHeld()).toBe(false);
     await clickCircle("Second");
-    isEmpty();
+    await isEmpty();
   });
 
   test("a picture drawn anew takes nothing: not after a change in the same field, nor with other numbers, nor once it couldn't be drawn", async () => {
     await show(LETTERS, RENAMED);
     await clickCircle("Letters");
-    await chooseF12();
     const name = field().getByLabelText("Name of this state");
     await act(async () => {
       name.focus();
       fireEvent.change(name, { target: { value: "Other" } });
     });
     await act(async () => name.blur());
+    await chooseF12();
     await thereIs("Other");
     stands();
     await becomes(numberedAnew(RENAMED, FREE));
@@ -546,16 +563,17 @@ describe("a new exit begun and not added", () => {
   test("what is chosen in it is the same state and the same end where the numbers are others", async () => {
     await show(BOTH);
     await clickRest();
+    await newBox();
     const chosen = (name: string | RegExp) =>
       field().getByRole("combobox", { name }).textContent;
     await choose(LEADS, "Letters");
     await becomes(numberedAnew(BOTH, second(STATE)));
     expect(chosen(LEADS)).toContain("Letters");
-    // One that is gone is what the page proposes.
+    // One that is gone is no longer chosen, and nothing takes its place.
     await becomes(PLAIN);
-    expect(chosen(LEADS)).toContain("a new state");
+    expect(chosen(LEADS)).toBe("Choose…");
     await becomes(BOTH);
-    expect(chosen(LEADS)).toContain("a new state");
+    expect(chosen(LEADS)).toBe("Choose…");
   });
 });
 
@@ -608,6 +626,7 @@ describe("what is chosen in the picture", () => {
     await addState("F9");
     await thereIs("Letters");
     await clickCircle("Letters");
+    await newBox();
     await press(button("Choose in the Picture"));
     await act(async () => {
       fireEvent.keyDown(document.body, {
@@ -619,7 +638,7 @@ describe("what is chosen in the picture", () => {
     await isGone("Letters");
     await clickRest();
     expect(isOpen()).toBe(true);
-    isEmpty();
+    await isEmpty();
   });
 
   test("closed, the field gives the focus back to its own box in the list, wherever that stands now", async () => {
@@ -753,20 +772,28 @@ describe("whatever one does in whatever order", () => {
       let at: string | null = null;
       const begun = new Set<string>();
       let leads = false;
+      /** "Add a Box" was pressed in the field as it is open now. */
+      let asked = false;
       let undoes = 0;
       const did: string[] = [];
-      const opens = (part: string) => {
+      const opens = (part: string | null) => {
         at = part;
+        asked = false;
       };
+      const hasForm = () =>
+        at !== null &&
+        at !== "box" &&
+        (asked || begun.has(at) || (at === "rest" && leads));
       for (let step = 0; step < 45; step++) {
         const ways = ["rest", "Letters", "Second", "box", "drawn", "numbers"];
         if (at !== null) ways.push("cross", "Escape");
+        if (at !== null && at !== "box" && !hasForm()) ways.push("a box");
         if (at !== null && at !== "box" && !begun.has(at))
           ways.push("key", "key");
         if (at === "rest" && !leads) ways.push("leads", "leads");
         if (undoes > 0) ways.push("undo");
         if (at === "rest" && begun.has("rest")) ways.push("add");
-        if (at !== null && at !== "box") ways.push("Cancel");
+        if (hasForm()) ways.push("Cancel");
         const way = oneOf(ways);
         did.push(way);
         if (way === "rest") {
@@ -787,18 +814,24 @@ describe("whatever one does in whatever order", () => {
               ),
             ),
           );
-        else if (way === "cross") {
+        else if (way === "a box") {
+          await press(button("Add a Box"));
+          asked = true;
+        } else if (way === "cross") {
           await press(button("Close"));
-          at = null;
+          opens(null);
         } else if (way === "Escape") {
           await act(async () => {
             fireEvent.keyDown(document.body, { key: "Escape" });
           });
-          at = null;
+          opens(null);
         } else if (way === "key") {
+          asked ||= !hasForm();
           await chooseF12();
           begun.add(at!);
         } else if (way === "leads") {
+          asked ||= !hasForm();
+          await newBox();
           await choose(LEADS, "Second");
           leads = true;
         } else if (way === "undo") {
@@ -809,26 +842,29 @@ describe("whatever one does in whatever order", () => {
           await press(button("Cancel"));
           begun.delete(at!);
           if (at === "rest") leads = false;
-          at = null;
+          opens(null);
         } else {
           // The program answers with the workflow as it is, without a box for
           // the key, so none opens.
+          await choose("Event", "tap");
+          if (!leads) await choose(LEADS, "a new state");
           await press(button("Add"));
           await pictureThere();
           undoes += 1;
           begun.delete("rest");
           leads = false;
-          at = null;
+          opens(null);
         }
         const waits = new Set([...begun, ...(leads ? ["rest"] : [])]);
-        const form = at !== null && at !== "box";
         const target = () =>
           field().getByRole("combobox", { name: LEADS }).textContent ?? "";
         expect({
           did: did.slice(-6),
           open: isOpen(),
-          key: form && field().queryAllByText("Key: F12").length > 0,
-          leads: at === "rest" && target().includes("Second"),
+          form: form() !== null,
+          key: form() !== null && field().queryAllByText("Key: F12").length > 0,
+          leads:
+            at === "rest" && form() !== null && target().includes("Second"),
           held: anyDraftHeld(),
           waiting: ["rest", "Letters", "Second"].filter((part) =>
             waiting()?.includes(part),
@@ -836,7 +872,8 @@ describe("whatever one does in whatever order", () => {
         }).toEqual({
           did: did.slice(-6),
           open: at !== null,
-          key: form && begun.has(at!),
+          form: hasForm(),
+          key: at !== null && begun.has(at),
           leads: at === "rest" && leads,
           held: waits.size > 0,
           waiting: ["rest", "Letters", "Second"].filter(
