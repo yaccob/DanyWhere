@@ -3477,6 +3477,14 @@
         "ask": "Deze wijziging vervangt een workflow die je zelf hebt gewijzigd, en je wijzigingen daarin gaan verloren. Het gaat om:",
         "yes": "Vervangen"
       },
+      "changesBoxes": {
+        "title": "Ook vakken in je workflow wijzigen?",
+        "ask": "Dit wijzigt ook vakken in een workflow die je zelf hebt gewijzigd:",
+        "changed": "gewijzigd: {{boxes}}",
+        "added": "nieuw: {{boxes}}",
+        "gone": "verwijderd: {{boxes}}",
+        "yes": "Wijzigen"
+      },
       "stays": {
         "title": "Wijzig dit in de workflow",
         "detail": "Deze wijziging past niet in een workflow die je zelf hebt gewijzigd, dus er is niets gewijzigd. Wijzig het daar, in het vak waar het om gaat. Het gaat om: {{layers}}.",

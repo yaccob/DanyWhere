@@ -3477,6 +3477,14 @@
         "ask": "Diese Änderung ersetzt einen Workflow, den du selbst geändert hast, und deine Änderungen daran gehen verloren. Betroffen:",
         "yes": "Ersetzen"
       },
+      "changesBoxes": {
+        "title": "Auch Kästen in deinem Workflow ändern?",
+        "ask": "Das ändert auch Kästen in einem Workflow, den du selbst geändert hast:",
+        "changed": "geändert: {{boxes}}",
+        "added": "neu: {{boxes}}",
+        "gone": "entfernt: {{boxes}}",
+        "yes": "Ändern"
+      },
       "stays": {
         "title": "Ändere das im Workflow",
         "detail": "Diese Änderung passt nicht in einen Workflow, den du selbst geändert hast. Deshalb wurde nichts geändert. Ändere es dort, in dem Kasten, um den es geht. Betroffen: {{layers}}.",
