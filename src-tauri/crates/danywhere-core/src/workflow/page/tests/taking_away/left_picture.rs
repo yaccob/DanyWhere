@@ -136,7 +136,8 @@ fn whatever_leaves_is_told(page: Page) {
         let own = |id: u32| {
             let mut out = all.iter().filter(|one| one.from == id).peekable();
             let same = |one: &EditableExit| one.on == "release" && one.keys == exit.keys;
-            let mut into = all.iter().filter(|one| one.to == id);
+            let into = |one: &&EditableExit| one.on != "command" && one.to == id;
+            let mut into = all.iter().filter(into);
             rests(&all, id)
                 && out.peek().is_some()
                 && out.all(same)
@@ -196,4 +197,67 @@ fn a_state_that_waits_for_the_same_key_behind_another_box_is_told() {
         assert_eq!(left.len(), 3, "{left:?}");
         assert_eq!(told_of(&done.told).0, left, "{:?}", done.told);
     });
+}
+
+/// The page with the user's keys as the defaults.
+fn with_the_user_s_keys() -> Page {
+    use crate::profiles::{ensure_profiles, ProfileValues};
+    let mut page = Page::new(KeyPlatform::Macos, LIBRARIES[0]);
+    let mut values = crate::workflow::tests::users_keys::users_keys();
+    values.workflow = None;
+    page.settings.default_values = None;
+    page.settings.profiles = Vec::new();
+    values.apply_to(&mut page.settings);
+    page.settings.default_values = Some(ProfileValues::from_settings(&page.settings));
+    ensure_profiles(&mut page.settings);
+    stored::settle(&mut page.settings, page.platform, None);
+    page
+}
+
+/// Another key for an end by a press: a state that waits for the new key's
+/// release takes the place of the one that waited for the old one's. No box
+/// went, so the page says that it is saved and no more, also where a command
+/// from outside still leads to the old one, which no picture shows.
+#[test]
+fn another_key_for_an_end_is_told_as_saved_and_no_more() {
+    const KEY: &str = "ctrl+alt+f9";
+    let mut pages = vec![("the user's".to_string(), with_the_user_s_keys())];
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            pages.push((
+                format!("{platform:?} {library:?}"),
+                Page::new(platform, library),
+            ));
+        }
+    }
+    let mut wrong = Vec::new();
+    for (name, mut page) in pages {
+        let exits = page.reads().exits;
+        let states = page.drawn_states();
+        let ends = exits.iter().filter(|exit| {
+            exit.on == "press" && exit.from != 0 && exit.to != 0 && rests(&exits, exit.to)
+        });
+        let mut played = 0;
+        for end in ends {
+            let done =
+                page.made(json!({ "op": "set_event", "exit": end.id, "on": "press", "keys": KEY }));
+            assert!(
+                page.drawn_states().len() >= states.len(),
+                "{name} {}",
+                end.id
+            );
+            if done.told != Told::Changed {
+                wrong.push(format!("{name}, {:?}: {:?}", end.keys, done.told));
+            }
+            page.made(done.undo.unwrap());
+            played += 1;
+        }
+        assert!(played > 0, "{name}: no end by a press");
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} told of more:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }

@@ -7,7 +7,7 @@
 //! leads there ([`ByCommand`]); and a circle that only waits for a release goes
 //! with the end before it. Where only the changed box led there, that is the
 //! release of its own key: it belongs to the box and isn't told
-//! ([`of_its_own_key`]).
+//! ([`of_its_own_key`]), also where a command leads there, which is no box.
 
 use std::collections::BTreeSet;
 
@@ -21,7 +21,7 @@ use crate::workflow::complete::changing::{puts_back, waits};
 use crate::workflow::complete::whole;
 use crate::workflow::diagram::diagram;
 use crate::workflow::edit::{ByCommand, Edit, Told};
-use crate::workflow::model::{Stored, Workflow, REST};
+use crate::workflow::model::{On, Stored, Workflow, REST};
 
 /// A workflow with what its picture shows of it.
 struct Shown {
@@ -118,7 +118,8 @@ pub(super) fn told(
 /// one of the exits `meant` names, and that nothing but those leads to: they are
 /// part of that exit's box. Another combination on the same main key is another
 /// box's (⌃⌥⇧Space beside ⌃Space), and one another box leads to is a state of
-/// its own.
+/// its own; a command from outside that leads there is no box, and no picture
+/// shows it.
 fn of_its_own_key(workflow: &Workflow, meant: &BTreeSet<&str>) -> BTreeSet<u32> {
     let exits = workflow.exits.iter();
     let changed = exits.filter(|exit| meant.contains(exit.id.as_str()));
@@ -127,7 +128,8 @@ fn of_its_own_key(workflow: &Workflow, meant: &BTreeSet<&str>) -> BTreeSet<u32> 
     let mut circles: BTreeSet<u32> = waits(workflow).into_iter().collect();
     circles.retain(|circle| {
         let mut out = workflow.exits_from(*circle);
-        let mut into = workflow.exits.iter().filter(|exit| exit.to == *circle);
+        let boxes = workflow.exits.iter().filter(|exit| exit.on != On::Command);
+        let mut into = boxes.filter(|exit| exit.to == *circle);
         out.all(|exit| exit.keys.as_deref().is_some_and(is_own))
             && into.all(|exit| meant.contains(exit.id.as_str()))
     });
