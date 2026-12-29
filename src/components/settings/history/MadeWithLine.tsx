@@ -94,7 +94,8 @@ export const MadeWithLine: React.FC<MadeWithLineProps> = ({
   const made = state === "made" ? madeWithOf(entry, shown) : null;
   // DanyWhere (V6): what the dictation's record adds, when it has one.
   const record = entry.dictation ?? null;
-  const ended = record?.end ? [endedWith(t, record.end, osType)] : [];
+  const end = record?.end ? endedWith(t, record.end, osType) : null;
+  const ended = end === null ? [] : [end];
 
   if (!made) {
     const head =
