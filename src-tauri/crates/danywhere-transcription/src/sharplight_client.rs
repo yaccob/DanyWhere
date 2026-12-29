@@ -472,7 +472,8 @@ struct Status {
     /// nothing asks about any more: [`ServerLink::when_reached_again`].
     reached_anew: bool,
     /// Why the server refused a dictation's last piece while its model
-    /// list answered (busy, a page in between, a token refused), and when:
+    /// list answered or got no answer (busy, a page in between, a token
+    /// refused), and when:
     /// what the end of that dictation says ([`ServerLink::refused_piece`]),
     /// until a piece goes through (also one sent while it was spoken), the
     /// next dictation begins ([`SharplightClient::before_use`]), an ask
@@ -536,9 +537,15 @@ impl Status {
         self.state.server_down()
     }
 
-    /// While the server answers, why it refused the last piece.
+    /// While the server answers, or isn't reached any more, why it refused
+    /// the last piece. Where it answers the link with a refusal of its own
+    /// (busy, the key), that is the newer word.
     fn refused_piece(&self) -> Option<ServerDown> {
-        matches!(self.state, LinkState::Connected(_))
+        let says_nothing_newer = match self.last_down() {
+            None => matches!(self.state, LinkState::Connected(_)),
+            Some(down) => down == ServerDown::Unreachable,
+        };
+        says_nothing_newer
             .then_some(self.piece_fault)
             .flatten()
             .map(|(fault, _)| fault)
@@ -1416,8 +1423,8 @@ impl ServerLink for SharplightClient {
         self.0.status.borrow().last_down()
     }
 
-    /// While the server answers, why it refused the last piece
-    /// ([`SharplightClient::piece_refused`]).
+    /// While the server answers or isn't reached any more, why it refused
+    /// the last piece ([`SharplightClient::piece_refused`]).
     fn refused_piece(&self) -> Option<ServerDown> {
         self.0.status.borrow().refused_piece()
     }

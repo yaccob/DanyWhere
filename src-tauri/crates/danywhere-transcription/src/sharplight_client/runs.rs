@@ -182,12 +182,20 @@ impl RunEngine for SharplightRuns {
                 ))
             })
             ;
-        let fault = *refused.lock().unwrap_or_else(PoisonError::into_inner);
+        // Escape while the piece waited to go out once more to a busy
+        // server: the person ended it, not the server.
+        let fault = refused
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .filter(|_| outcome != Err(RunError::Cancelled));
         if let Err(error) = &outcome {
             // An ended sign-in sends nothing too (`token_error`), but it is
-            // a refusal, not a lost server.
+            // a refusal, not a lost server. A busy server that left the
+            // piece sent once more without an answer is lost.
             let lost = matches!(error, RunError::Unreachable { .. })
-                && fault.is_none_or(|fault| fault == ServerDown::Unreachable);
+                && fault.is_none_or(|fault| {
+                    matches!(fault, ServerDown::Unreachable | ServerDown::Busy)
+                });
             if lost {
                 self.0.client.piece_lost();
             }
@@ -202,8 +210,10 @@ impl RunEngine for SharplightRuns {
                 self.0
                     .client
                     .piece_refused(fault, !request.only_there && !lost);
-                // Escape ends the wait.
-                if request.only_there {
+                // Escape ends the wait. A busy server that then left the
+                // piece without an answer has given its reason already, and
+                // the dictation waits for nothing more.
+                if request.only_there && !(lost && fault == ServerDown::Busy) {
                     let answered = self.0.client.reached_after_all();
                     let waited = self.0.client.wait_for(async move {
                         tokio::select! {

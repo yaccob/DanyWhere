@@ -58,10 +58,12 @@ pub trait ServerLink: Send + Sync {
         self.down()
     }
 
-    /// While the server answers, why it refused a dictation's last piece,
-    /// where the link keeps that (a Sharplight server's: busy, a page in
-    /// between, a token refused, until the next dictation begins at most):
-    /// what the end of that dictation and its notice say. Never what shows
+    /// While the server answers, or where the link's ask after the piece
+    /// didn't reach it, why it refused a dictation's last piece, where the
+    /// link keeps that (a Sharplight server's: busy, a page in between, a
+    /// token refused, until the next dictation begins at most): what the
+    /// end of that dictation and its notice say, before
+    /// [`ServerDown::Unreachable`] ([`why_no_text`]). Never what shows
     /// where the next dictation goes, which asks the server first all the
     /// same.
     fn refused_piece(&self) -> Option<ServerDown> {
@@ -106,6 +108,19 @@ pub trait ServerLink: Send + Sync {
     /// model list is known.
     fn speech_map(&self) -> Option<Arc<crate::speech_model_map::SpeechModelMap>> {
         None
+    }
+}
+
+/// Why the server behind `link` gave a dictation that just ended no text:
+/// why the link has it down, else why it refused the dictation's piece. A
+/// server that refused the piece was reached: where only the link's ask
+/// after it got no answer (a server under load, a connection that broke),
+/// the refusal is the reason, not that the server isn't reached. `None`
+/// where the link knows neither.
+pub fn why_no_text(link: &dyn ServerLink) -> Option<ServerDown> {
+    match link.last_down() {
+        None | Some(ServerDown::Unreachable) => link.refused_piece().or(link.last_down()),
+        down => down,
     }
 }
 
@@ -188,11 +203,11 @@ impl ServerRecognition {
     /// Why the server didn't take a dictation just now, as the link knows
     /// it and in the words a dictation without the model's files reads
     /// (`server_dictation::why`), a refused piece's reason included
-    /// ([`ServerLink::refused_piece`]): `Unknown` where the link knows it
+    /// ([`why_no_text`]): `Unknown` where the link knows it
     /// answering and nothing more (it failed a run, or doesn't offer the
     /// model).
     pub fn reason(&self) -> ServerNeeded {
-        match self.link.last_down().or_else(|| self.link.refused_piece()) {
+        match why_no_text(self.link.as_ref()) {
             Some(down) => why(Blocked::Down(down), (self.credential)()),
             None => ServerNeeded::Unknown,
         }
@@ -532,7 +547,8 @@ pub mod testing {
         offer: Option<Vec<OfferedModel>>,
         /// Why no session is open, once the link knows.
         down: Option<ServerDown>,
-        /// Why the server refused the last piece while a session is open.
+        /// Why the server refused the last piece, told while a session is
+        /// open or the server isn't reached.
         piece_refused: Option<ServerDown>,
         /// The server's map of its models (a Sharplight server's), told
         /// while a session is open.
@@ -579,8 +595,8 @@ pub mod testing {
             known.down = Some(why);
         }
 
-        /// The session stays open, and the server refused a dictation's
-        /// last piece for `why` ([`ServerLink::refused_piece`]); `None`: a piece
+        /// What the link says of the session stays, and the server refused
+        /// a dictation's last piece for `why` ([`ServerLink::refused_piece`]); `None`: a piece
         /// went through since.
         pub fn piece_refused(&self, why: Option<ServerDown>) {
             self.0
@@ -621,7 +637,9 @@ pub mod testing {
 
         fn refused_piece(&self) -> Option<ServerDown> {
             let known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            known.offer.as_ref().and(known.piece_refused)
+            (known.offer.is_some() || known.down == Some(ServerDown::Unreachable))
+                .then_some(known.piece_refused)
+                .flatten()
         }
 
         fn speech_map(&self) -> Option<Arc<SpeechModelMap>> {
