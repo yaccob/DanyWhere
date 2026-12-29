@@ -327,6 +327,7 @@ export const WorkflowSettings: React.FC = () => {
     onFieldEdit,
     undo,
     undoable,
+    undoEnded,
     exitAdded,
     leaveHalf,
     applyTemplate,
@@ -868,6 +869,7 @@ export const WorkflowSettings: React.FC = () => {
           <WorkflowBar
             os={os}
             undoable={editing?.editable ? undoable : null}
+            undoEnded={undoEnded}
             onUndo={() => {
               // On macOS a press of the mouse gives no button the keys.
               keepFocus();

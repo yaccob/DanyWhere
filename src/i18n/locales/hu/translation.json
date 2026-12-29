@@ -3695,6 +3695,11 @@
         "partOf": "Ide tartozik: {{box}}.",
         "savedBefore": "Mentve: {{box}}. Most add meg, mi következzen utána.",
         "goesWithRemoval": "A(z) „{{remove}}” ezt is eltávolítja: {{what}}."
+      },
+      "undo": {
+        "none": "Nincs mit visszavonni.",
+        "changed": "Ezt a munkafolyamatot legutóbb máshol módosították, például a gyorsbillentyűknél, az alapbeállításokban vagy itt: „{{mode}}”. Ezt a visszavonás nem állítja vissza.",
+        "startedOver": "A visszavonás nem hozza vissza a kiindulási ábra előtti munkafolyamatot. A(z) „{{previous}}” igen, itt: „{{template}}”."
       }
     }
   },

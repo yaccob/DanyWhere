@@ -3695,6 +3695,11 @@
         "partOf": "Ait olduğu yer: {{box}}.",
         "savedBefore": "Kaydedildi: {{box}}. Şimdi ardından ne geleceğini belirle.",
         "goesWithRemoval": "“{{remove}}” şunu da kaldırır: {{what}}."
+      },
+      "undo": {
+        "none": "Geri alınacak bir şey yok.",
+        "changed": "Bu iş akışı en son başka bir yerde değiştirildi; örneğin kısayollarda, temel ayarlarda veya “{{mode}}” altında. Geri al bunu geri döndürmez.",
+        "startedOver": "Geri al, başlangıç şemasından önceki iş akışını geri getiremez. “{{template}}” altındaki “{{previous}}” getirebilir."
       }
     }
   },

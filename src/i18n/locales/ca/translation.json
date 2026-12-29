@@ -3695,6 +3695,11 @@
         "partOf": "Pertany a {{box}}.",
         "savedBefore": "Desat: {{box}}. Ara digues què ve després.",
         "goesWithRemoval": "«{{remove}}» també elimina: {{what}}."
+      },
+      "undo": {
+        "none": "No hi ha res a desfer.",
+        "changed": "Aquest flux de treball s'ha canviat per última vegada en un altre lloc, per exemple a les dreceres, a la configuració bàsica o a «{{mode}}». Desfer no ho reverteix.",
+        "startedOver": "Desfer no pot recuperar el flux de treball d'abans de la imatge inicial. «{{previous}}», a «{{template}}», sí que pot."
       }
     }
   },

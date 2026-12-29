@@ -3695,6 +3695,11 @@
         "partOf": "Hører til {{box}}.",
         "savedBefore": "Gemt: {{box}}. Vælg nu, hvad der kommer bagefter.",
         "goesWithRemoval": "»{{remove}}« fjerner også: {{what}}."
+      },
+      "undo": {
+        "none": "Der er intet at fortryde.",
+        "changed": "Denne arbejdsgang blev sidst ændret et andet sted, f.eks. ved genvejene, i grundindstillingerne eller under “{{mode}}”. Det tager fortryd ikke tilbage.",
+        "startedOver": "Fortryd kan ikke bringe arbejdsgangen fra før startbilledet tilbage. Det kan “{{previous}}” under “{{template}}”."
       }
     }
   },

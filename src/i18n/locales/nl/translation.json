@@ -3695,6 +3695,11 @@
         "partOf": "Hoort bij {{box}}.",
         "savedBefore": "Opgeslagen: {{box}}. Bepaal nu wat daarna komt.",
         "goesWithRemoval": "„{{remove}}” verwijdert ook: {{what}}."
+      },
+      "undo": {
+        "none": "Er is niets om ongedaan te maken.",
+        "changed": "Deze workflow is het laatst ergens anders gewijzigd, bijvoorbeeld bij de sneltoetsen, in de basisinstellingen of onder ‘{{mode}}’. Ongedaan maken draait dat niet terug.",
+        "startedOver": "Ongedaan maken brengt de workflow van vóór het beginplaatje niet terug. ‘{{previous}}’ onder ‘{{template}}’ wel."
       }
     }
   },

@@ -3695,6 +3695,11 @@
         "partOf": "Hör till {{box}}.",
         "savedBefore": "Sparat: {{box}}. Välj nu vad som kommer sedan.",
         "goesWithRemoval": "”{{remove}}” tar också bort: {{what}}."
+      },
+      "undo": {
+        "none": "Det finns inget att ångra.",
+        "changed": "Arbetsflödet ändrades senast någon annanstans, till exempel bland kortkommandona, i grundinställningarna eller under ”{{mode}}”. Det tar ångra inte tillbaka.",
+        "startedOver": "Ångra kan inte få tillbaka arbetsflödet från före startbilden. Det kan ”{{previous}}” under ”{{template}}”."
       }
     }
   },

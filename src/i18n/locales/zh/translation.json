@@ -3695,6 +3695,11 @@
         "partOf": "属于{{box}}。",
         "savedBefore": "已保存：{{box}}。现在设定之后发生什么。",
         "goesWithRemoval": "“{{remove}}”还会移除：{{what}}。"
+      },
+      "undo": {
+        "none": "没有可撤销的更改。",
+        "changed": "此工作流最近一次是在别处更改的，例如快捷键、基本设置或“{{mode}}”。撤销不会恢复该更改。",
+        "startedOver": "撤销无法恢复初始图之前的工作流。“{{template}}”中的“{{previous}}”可以恢复。"
       }
     }
   },

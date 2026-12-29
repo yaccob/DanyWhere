@@ -3695,6 +3695,11 @@
         "partOf": "Pertenece a {{box}}.",
         "savedBefore": "Guardado: {{box}}. Ahora di qué viene después.",
         "goesWithRemoval": "«{{remove}}» también elimina: {{what}}."
+      },
+      "undo": {
+        "none": "No hay nada que deshacer.",
+        "changed": "Este flujo de trabajo se cambió por última vez en otro lugar, por ejemplo en los atajos, en la configuración básica o en «{{mode}}». Deshacer no revierte eso.",
+        "startedOver": "Deshacer no puede recuperar el flujo de trabajo anterior a la imagen inicial. «{{previous}}», en «{{template}}», sí puede."
       }
     }
   },

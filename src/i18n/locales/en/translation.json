@@ -3695,6 +3695,11 @@
         "partOf": "Belongs to {{box}}.",
         "savedBefore": "Saved: {{box}}. Now say what comes after it.",
         "goesWithRemoval": "“{{remove}}” also removes: {{what}}."
+      },
+      "undo": {
+        "none": "There is nothing to undo.",
+        "changed": "This workflow was last changed elsewhere, such as in the shortcuts, the defaults or “{{mode}}”. Undo doesn't take that back.",
+        "startedOver": "Undo can't bring back the workflow from before the starting picture. “{{previous}}” under “{{template}}” can."
       }
     }
   },
