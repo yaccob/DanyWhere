@@ -152,5 +152,7 @@ test("an empty new box doesn't say what a key does that isn't chosen yet", async
   await press(field().getByRole("button", { name: /Add a Box/ }));
   await settle();
   expect(field().getByTestId("workflow-add")).toBeTruthy();
-  expect(field().queryByTestId("only-leads-on") === null).toBe(true);
+  expect(screen.getByTestId("workflow-field").textContent).not.toContain(
+    "only leads on",
+  );
 });
