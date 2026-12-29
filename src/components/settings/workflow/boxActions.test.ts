@@ -22,7 +22,8 @@ import {
 } from "./boxActions";
 import { phaseOfCircle, type CirclePhase } from "./circleFacts";
 import { stepsOfBox } from "./sharedEnd";
-import { changingOf, hasAnEnd, NOTHING_CHOSEN } from "./stateExit";
+import { changingOf, NOTHING_CHOSEN } from "./stateExit";
+import { endsFrom } from "./testdata/afterEdit";
 import { stepsOf } from "./stepsOfExit";
 import {
   editedBy,
@@ -150,7 +151,8 @@ console.log(`${cases.length} cases, as the core has them`);
 // nowhere, the pretended program would refuse at rest while it is down.
 const endless = (of: WorkflowEditing) =>
   of.circles.filter(
-    (circle) => phaseOfCircle(of, circle) !== "idle" && !hasAnEnd(of, circle),
+    (circle) =>
+      phaseOfCircle(of, circle) !== "idle" && !endsFrom(of.exits, circle),
   );
 for (const [os, { exits }] of Object.entries({ macos, windows, linux })) {
   const factory = editedBy(NOTHING_YET, {

@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de travail",
-      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle touche seulement avec « Ajouter ».",
+      "description": "Ce que font vos touches, en un seul schéma : chaque cercle est un état, chaque boîte une touche qui fait avancer, et ce qui suit. Les modifications sont enregistrées aussitôt, une nouvelle touche et un nouvel état seulement avec « Ajouter ».",
       "none": "Ce profil n'existe plus.",
       "follows": "Ce profil suit le flux de travail des paramètres de base ; le schéma montre celui-ci.",
       "ownWorkflow": "Ce profil a son propre flux de travail ; le schéma le montre.",
@@ -3212,10 +3212,11 @@
           "templateApplied": "Le flux de travail est créé à partir du modèle. {{keys}} démarre une instruction dictée.",
           "broughtBack": "L'état précédent est rétabli ; « Annuler » revient en arrière.",
           "begunGone": "La touche commencée n'a pas été ajoutée : un autre flux de travail se trouve ici maintenant.",
-          "begunWent": "Commencé, pas ajouté et maintenant perdu : {{what}}."
+          "begunWent": "Commencé, pas ajouté et maintenant perdu : {{what}}.",
+          "nowAtRest": "DanyWhere est de nouveau au repos."
         },
         "newCircleWaits": "Le nouvel état n'est enregistré qu'avec son chemin de retour au repos : choisissez d'abord la touche pour cela.",
-        "commandsCount": "Commandes venues de l'extérieur ({{n}})",
+        "commandsCount": "Piloter depuis un autre programme ({{n}})",
         "holdForAll": "pour toutes",
         "holdForAllMs": "pour toutes ({{ms}} ms)",
         "holdOnlyHere": "ici seulement",
@@ -3263,7 +3264,7 @@
         "postProcessPlace": "Le post-traitement intervient une fois, juste après la reconnaissance du texte.",
         "postProcessNever": "Ce profil ne fait jamais de post-traitement. Activez d'abord le post-traitement pour lui.",
         "postProcessNeverInDefaults": "Le post-traitement est désactivé dans les paramètres de base. Activez-le d'abord.",
-        "deliveryNotCarriedOut": "Ces actions ne peuvent pas livrer le texte : une touche exige que le texte soit inséré, et le texte ne va qu'à un seul endroit.",
+        "deliveryNotCarriedOut": "Non enregistré : une des touches ne peut pas être pressée après le texte. « {{typeText}} » écrit une lettre.",
         "endStepsDiffer": "Cette fin part aussi d'autres états, et la fin de l'enregistrement exécute les mêmes actions pour toutes. Modifiez-les de la même façon."
       },
       "keyOfWorkflow": "Une touche du flux de travail utilise déjà ce raccourci",
@@ -3402,7 +3403,7 @@
           "noRecording": "Rien n'est enregistré ici, il n'y a donc pas de texte non plus.",
           "onlyToHold": "Cela n'est possible qu'au repos, avec une touche que vous maintenez.",
           "noInstructionKey": "Il faut une touche d'instruction, et aucune ne vaut ici.",
-          "passOnlyHeldBack": "Cela n'est possible que là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
+          "passOnlyHeldBack": "C'est réservé à une touche que DanyWhere retient jusqu'à ce qu'il soit clair si vous la maintenez, et seulement sur Mac.",
           "standsAlready": "Déjà dans cette boîte.",
           "commandHasNoKey": "Une commande extérieure n'a pas de touche.",
           "keyCannotBeSent": "Les touches de modification comme ⌘ ou Ctrl, les boutons de souris et Fn ne peuvent pas être envoyés.",
@@ -3417,8 +3418,6 @@
           "afterEnd": "Fonctionne seulement après la fin d'un enregistrement."
         },
         "text": "Texte",
-        "keyOf": "Touche : {{key}}",
-        "changeStepKey": "Changer la touche",
         "prompt": "Prompt",
         "promptMissing": "Prompt manquant",
         "sharedEnd": "C'est aussi la fin pour {{ways}} : les mêmes actions, le même prompt. Ce que vous y changez vaut aussi là-bas.",
@@ -3469,7 +3468,7 @@
           "insert": "Tout le texte dans l'application au premier plan.",
           "clipboard": "Tout le texte dans le presse-papiers.",
           "type_text": "Un texte fixe, ajouté après la dictée.",
-          "send_key": "Un appui de touche vers l'application au premier plan.",
+          "send_key": "Après le texte, presse une touche comme ↩ ou ⇥ dans l'application au premier plan, par exemple pour l'envoyer.",
           "pressed_key": "La touche qui a terminé l'enregistrement va une fois à l'application au premier plan, après le texte.",
           "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
         },
@@ -3486,7 +3485,9 @@
         "noEndThen": "Ensuite, aucune touche ne termine l'enregistrement dans {{circle}}. Le schéma le signale à cet endroit.",
         "endsElsewhere": "Ensuite, vous êtes dans {{circle}}, et non dans {{start}}. Dans {{circle}}, {{keys}} ne lance aucun enregistrement.",
         "leadsNow": "Enregistré. La touche mène maintenant à {{circle}}.",
-        "leadsNowTo": "Elle mène maintenant à {{circle}}."
+        "leadsNowTo": "Elle mène maintenant à {{circle}}.",
+        "keyProposed": "{{key}} n'est qu'une proposition.",
+        "keyOnlyThese": "Seules ces touches peuvent être pressées ici. « {{typeText}} » écrit une lettre."
       },
       "templates": {
         "heading": "Partir d'un modèle",
@@ -3594,12 +3595,6 @@
         "fix": "Ajoutez une touche qui y mène.",
         "missing": "Il manque une touche qui fasse sortir de {{state}}.",
         "from": "Aucune touche ne ramène au repos depuis {{state}}.",
-        "fromSeveral_zero": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "fromSeveral_one": "Aucune touche ne ramène au repos depuis {{count}} état.",
-        "fromSeveral_two": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "fromSeveral_few": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "fromSeveral_many": "Aucune touche ne ramène au repos depuis {{count}} états.",
-        "fromSeveral_other": "Aucune touche ne ramène au repos depuis {{count}} états.",
         "inside": "DanyWhere est ici en ce moment : {{state}}. « {{toRest}} », dans le menu de la barre système, permet d'en sortir."
       },
       "withoutEnd": {
@@ -3617,8 +3612,9 @@
         "eventIs": {
           "tap": "Appuyer sur la touche et la relâcher aussitôt.",
           "press": "Seulement l'appui, quand maintenir la touche et la relâcher doivent faire des choses différentes.",
-          "time": "La touche reste enfoncée jusqu'à la fin de la durée de maintien ; ensuite se produit ce que vous choisissez ici.",
-          "release": "La touche remonte."
+          "time": "La touche est enfoncée depuis assez longtemps pour compter comme maintenue (la durée de maintien) ; ensuite se produit ce que vous choisissez ici.",
+          "release": "La touche remonte.",
+          "hold": "L'appui démarre l'enregistrement, le relâchement le termine."
         },
         "whichKey": "Touche",
         "openBox": "Ouvrir cette boîte",
@@ -3649,7 +3645,9 @@
           "keyStillDown": "Non enregistré : {{keys}} est déjà enfoncée dans cet état, impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
           "keyAlreadyHeld": "Non enregistré : la durée de maintien de {{keys}} est déjà écoulée dans cet état. Il ne reste plus qu'à relâcher la touche.",
           "restWithKeyDown": "Non enregistré : le repos ne commence qu'une fois {{keys}} relâchée. Menez d'abord la sortie à un état où elle est relâchée."
-        }
+        },
+        "onTo": "Puis on continue vers",
+        "onward": "Une touche qui mène plus loin depuis là est ajoutée avec lui. Vous ajoutez ensuite les autres touches dans le nouvel état."
       },
       "addHere": {
         "hint": "Pointez un état et un « + » apparaît : il y ajoute une touche et ce qu'elle fait."
@@ -3688,10 +3686,18 @@
           "isUp": "La touche n'est pas enfoncée ici. Il faut d'abord appuyer dessus.",
           "holdFromUp": "La touche n'est pas encore enfoncée ici. Pour enregistrer pendant que vous la maintenez, choisissez « {{tap}} », lancez l'enregistrement sous « {{press}} » et terminez-le sous « {{release}} ».",
           "holdOver": "Le temps de maintien est déjà écoulé ici.",
-          "notTapped": "Un appui bref, c'est appuyer sur la touche et la relâcher aussitôt. Ici, autre chose peut se passer entre les deux, ou le relâchement n'a pas encore de boîte."
+          "notTapped": "Un appui bref, c'est appuyer sur la touche et la relâcher aussitôt. Ici, autre chose peut se passer entre les deux, ou le relâchement n'a pas encore de boîte.",
+          "holdRecording": "Un enregistrement est déjà en cours ici, le maintien n'en démarre donc aucun.",
+          "isHeld": "Ici, l'appui démarre l'enregistrement et le relâchement le termine. C'est un maintien."
         },
         "recordsThere": "Un enregistrement est en cours dans {{circle}}, mais pas après ces actions. La touche n'y mène donc pas.",
-        "recordsNoneThere": "Rien n'est enregistré dans {{circle}}, mais un enregistrement est en cours après ces actions. La touche n'y mène donc pas."
+        "recordsNoneThere": "Rien n'est enregistré dans {{circle}}, mais un enregistrement est en cours après ces actions. La touche n'y mène donc pas.",
+        "downAlready": "{{keys}} est déjà enfoncée ici, l'événement est donc maintenant « {{event}} ».",
+        "partOf": "Fait partie de {{box}}.",
+        "savedBefore": "Enregistré : {{box}}. Indiquez maintenant ce qui vient ensuite.",
+        "goesWithRemoval": "« {{remove}} » supprime aussi : {{what}}.",
+        "bothHalves": "appui et relâchement ensemble",
+        "endsOnlyHere": "{{keys}} termine l'enregistrement dans cet état seulement, pas dans les autres."
       },
       "onlyThisKey": {
         "start": "Le démarrage reste sur {{keys}}.",

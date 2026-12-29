@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Pracovní postup",
-      "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Změny se ukládají hned, nová klávesa až tlačítkem „Přidat“.",
+      "description": "Co dělají tvé klávesy, v jednom diagramu: každý kruh je stav, každé pole klávesa, která posouvá dál, a to, co následuje. Změny se ukládají hned, nová klávesa a nový stav až tlačítkem „Přidat“.",
       "none": "Tento profil už neexistuje.",
       "follows": "Tento profil se řídí pracovním postupem základního nastavení; diagram ukazuje ten.",
       "ownWorkflow": "Tento profil má vlastní pracovní postup; diagram ukazuje ten.",
@@ -3212,10 +3212,11 @@
           "templateApplied": "Pracovní postup je vytvořen ze šablony. {{keys}} spustí mluvený pokyn.",
           "broughtBack": "Předchozí stav je zpátky; tlačítko „Zpět“ to zruší.",
           "begunGone": "Rozpracovaná klávesa nebyla přidána: teď je tu jiný pracovní postup.",
-          "begunWent": "Rozpracováno, nepřidáno a teď pryč: {{what}}."
+          "begunWent": "Rozpracováno, nepřidáno a teď pryč: {{what}}.",
+          "nowAtRest": "DanyWhere je teď zase v klidu."
         },
         "newCircleWaits": "Nový stav se uloží jen spolu s cestou zpět do klidu: nejdřív pro ni zvol klávesu.",
-        "commandsCount": "Příkazy zvenčí ({{n}})",
+        "commandsCount": "Ovládání z jiného programu ({{n}})",
         "holdForAll": "pro všechny",
         "holdForAllMs": "pro všechny ({{ms}} ms)",
         "holdOnlyHere": "jen zde",
@@ -3263,7 +3264,7 @@
         "postProcessPlace": "Následné zpracování proběhne jednou, hned po rozpoznání textu.",
         "postProcessNever": "Tento profil nikdy nezpracovává následně. Nejprve pro něj zapněte následné zpracování.",
         "postProcessNeverInDefaults": "Následné zpracování je v základním nastavení vypnuté. Nejprve ho zapněte.",
-        "deliveryNotCarriedOut": "Těmito akcemi text nemůže dorazit: klávesa potřebuje vložený text a text jde jen na jedno místo.",
+        "deliveryNotCarriedOut": "Neuloženo: jednu z kláves nelze po textu stisknout. Písmeno napíše „{{typeText}}“.",
         "endStepsDiffer": "Tento konec vychází i z jiných stavů a konec nahrávky pro všechny provede stejné akce. Změňte je stejně."
       },
       "keyOfWorkflow": "Tuto zkratku už používá klávesa pracovního postupu",
@@ -3402,7 +3403,7 @@
           "noRecording": "Tady se nic nenahrává, takže není ani text.",
           "onlyToHold": "To jde jen v klidu, s klávesou, kterou držíš.",
           "noInstructionKey": "Potřebuje klávesu pro pokyn a tady žádná neplatí.",
-          "passOnlyHeldBack": "To jde jen tam, kde se zahazuje předem spuštěné nahrávání, a jen na Macu.",
+          "passOnlyHeldBack": "To je jen pro klávesu, kterou DanyWhere zadrží, dokud není jasné, jestli ji držíš, a jen na Macu.",
           "standsAlready": "V tomto poli už je.",
           "commandHasNoKey": "Příkaz zvenčí nemá žádnou klávesu.",
           "keyCannotBeSent": "Modifikátory jako ⌘ nebo Ctrl, tlačítka myši a Fn poslat nelze.",
@@ -3417,8 +3418,6 @@
           "afterEnd": "Jde jen po konci nahrávání."
         },
         "text": "Text",
-        "keyOf": "Klávesa: {{key}}",
-        "changeStepKey": "Změnit klávesu",
         "prompt": "Prompt",
         "promptMissing": "Prompt chybí",
         "sharedEnd": "Tohle je i konec pro {{ways}}: stejné akce, stejný prompt. Co na nich změníte, platí i tam.",
@@ -3469,7 +3468,7 @@
           "insert": "Celý text do aplikace v popředí.",
           "clipboard": "Celý text do schránky.",
           "type_text": "Přidá za diktát pevný text.",
-          "send_key": "Stisk klávesy do aplikace v popředí.",
+          "send_key": "Po textu stiskne v aplikaci v popředí klávesu jako ↩ nebo ⇥, třeba pro odeslání.",
           "pressed_key": "Klávesa, která ukončila nahrávání, jde jednou do aplikace v popředí, po textu.",
           "check_names": "Když se slovo podobá položce seznamů slov, celý text jde do jazykového modelu, který rozhodne, zda byla položka myšlena."
         },
@@ -3486,7 +3485,9 @@
         "noEndThen": "Potom žádná klávesa neukončí nahrávání v {{circle}}. Diagram na to tam upozorní.",
         "endsElsewhere": "Potom jsi v {{circle}}, ne v {{start}}. V {{circle}} {{keys}} žádné nahrávání nespustí.",
         "leadsNow": "Uloženo. Klávesa teď vede do {{circle}}.",
-        "leadsNowTo": "Teď vede do {{circle}}."
+        "leadsNowTo": "Teď vede do {{circle}}.",
+        "keyProposed": "{{key}} je jen návrh.",
+        "keyOnlyThese": "Tady lze stisknout jen tyto klávesy. Písmeno napíše „{{typeText}}“."
       },
       "templates": {
         "heading": "Začít ze šablony",
@@ -3594,12 +3595,6 @@
         "fix": "Přidej klávesu, která tam vede.",
         "missing": "Chybí klávesa, která vede odsud: {{state}}.",
         "from": "Zpět do klidu nevede žádná klávesa z: {{state}}.",
-        "fromSeveral_zero": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_one": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_two": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_few": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_many": "Z {{count}} stavu nevede žádná klávesa zpět do klidu.",
-        "fromSeveral_other": "Z {{count}} stavů nevede žádná klávesa zpět do klidu.",
         "inside": "DanyWhere je právě tady: {{state}}. „{{toRest}}“ v nabídce v oznamovací oblasti tě dostane ven."
       },
       "withoutEnd": {
@@ -3617,8 +3612,9 @@
         "eventIs": {
           "tap": "Stisknout klávesu a hned ji zase pustit.",
           "press": "Jen stisknutí, když se při podržení a při puštění má stát pokaždé něco jiného.",
-          "time": "Klávesa zůstane dole, dokud neuplyne doba podržení; pak se stane to, co tu vybereš.",
-          "release": "Klávesa jde zase nahoru."
+          "time": "Klávesa je dole dost dlouho, aby platila za podrženou (doba podržení); pak se stane to, co tu vybereš.",
+          "release": "Klávesa jde zase nahoru.",
+          "hold": "Stisknutí spustí nahrávání, puštění ho ukončí."
         },
         "whichKey": "Klávesa",
         "openBox": "Otevřít to pole",
@@ -3649,7 +3645,9 @@
           "keyStillDown": "Neuloženo: {{keys}} už je v tom stavu stisknutá a nejde tam stisknout znovu. Nejdřív se musí pustit.",
           "keyAlreadyHeld": "Neuloženo: doba držení {{keys}} už v tom stavu uplynula. Tam se dá už jen pustit.",
           "restWithKeyDown": "Neuloženo: klid začíná, až když se {{keys}} pustí. Veď výstup nejdřív do stavu, ve kterém se pustí."
-        }
+        },
+        "onTo": "Pak dál do",
+        "onward": "Spolu s ním se přidá klávesa, která odtud vede dál. Další klávesy přidáš potom v novém stavu."
       },
       "addHere": {
         "hint": "Ukaž na stav a objeví se „+“: přidá tam klávesu a to, co dělá."
@@ -3688,10 +3686,18 @@
           "isUp": "Klávesa tady není stisknutá. Nejdřív se musí stisknout.",
           "holdFromUp": "Klávesa tu ještě není stisknutá. Chceš-li nahrávat při držení, vyber „{{tap}}“, spusť nahrávání pod „{{press}}“ a ukonči ho pod „{{release}}“.",
           "holdOver": "Doba podržení tady už uplynula.",
-          "notTapped": "Klepnutí znamená klávesu stisknout a hned pustit. Tady se mezi tím může stát ještě něco jiného, nebo puštění zatím nemá pole."
+          "notTapped": "Klepnutí znamená klávesu stisknout a hned pustit. Tady se mezi tím může stát ještě něco jiného, nebo puštění zatím nemá pole.",
+          "holdRecording": "Tady už nahrávání běží, podržení tedy žádné nezačne.",
+          "isHeld": "Stisknutí tady nahrávání spustí a puštění ho ukončí. To je podržení."
         },
         "recordsThere": "V {{circle}} běží nahrávání, po těchto akcích ale ne. Klávesa tam proto nevede.",
-        "recordsNoneThere": "V {{circle}} se nic nenahrává, po těchto akcích ale ano. Klávesa tam proto nevede."
+        "recordsNoneThere": "V {{circle}} se nic nenahrává, po těchto akcích ale ano. Klávesa tam proto nevede.",
+        "downAlready": "{{keys}} už je tady stisknutá, proto je událost teď „{{event}}“.",
+        "partOf": "Patří k: {{box}}.",
+        "savedBefore": "Uloženo: {{box}}. Teď urči, co přijde potom.",
+        "goesWithRemoval": "„{{remove}}“ odstraní také: {{what}}.",
+        "bothHalves": "stisknutí a puštění dohromady",
+        "endsOnlyHere": "{{keys}} ukončí nahrávání jen v tomto stavu, ne v ostatních."
       },
       "onlyThisKey": {
         "start": "Začátek zůstává na {{keys}}.",

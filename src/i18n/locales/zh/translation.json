@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "工作流",
-      "description": "你的按键会做什么，用一张图表示：每个圆是一种状态，每个方框是一个推动状态的按键及其后续。更改会立即保存，新按键只有点“添加”才会保存。",
+      "description": "你的按键会做什么，用一张图表示：每个圆是一种状态，每个方框是一个推动状态的按键及其后续。更改会立即保存，新按键和新状态只有点“添加”才会保存。",
       "none": "此配置文件已不存在。",
       "follows": "此配置文件沿用基本设置的工作流；图中显示的是基本设置的工作流。",
       "ownWorkflow": "此配置文件有自己的工作流；图中显示的就是它。",
@@ -3212,10 +3212,11 @@
           "templateApplied": "已用模板创建工作流。{{keys}} 开始语音指令。",
           "broughtBack": "已恢复上一状态；“撤销”可取消此操作。",
           "begunGone": "刚才开始填写的按键没有添加：这里现在是另一个工作流。",
-          "begunWent": "已开始但未添加，现已丢失：{{what}}。"
+          "begunWent": "已开始但未添加，现已丢失：{{what}}。",
+          "nowAtRest": "DanyWhere 现在回到空闲状态。"
         },
         "newCircleWaits": "新状态只有连同它回到空闲的路径一起才会保存：请先为此选择按键。",
-        "commandsCount": "来自外部的命令（{{n}}）",
+        "commandsCount": "从其他程序控制（{{n}}）",
         "holdForAll": "用于全部",
         "holdForAllMs": "用于全部（{{ms}} 毫秒）",
         "holdOnlyHere": "仅此处",
@@ -3263,7 +3264,7 @@
         "postProcessPlace": "后处理只进行一次，紧接在文本识别之后。",
         "postProcessNever": "此配置文件从不进行后处理。请先为它开启后处理。",
         "postProcessNeverInDefaults": "基本设置中的后处理已关闭。请先开启。",
-        "deliveryNotCarriedOut": "这些操作无法送达文本：按键需要已插入的文本，而文本只能去一个地方。",
+        "deliveryNotCarriedOut": "未保存：其中一个键无法在文本之后按下。要写字母，请用“{{typeText}}”。",
         "endStepsDiffer": "这个结束也从其他状态出发，录音结束时对它们都执行同一组操作。请把它们改成一样。"
       },
       "keyOfWorkflow": "工作流中的一个按键已在使用此快捷键",
@@ -3402,7 +3403,7 @@
           "noRecording": "这里没有录音，因此也没有文本。",
           "onlyToHold": "这只能在静止状态下，用你按住的键进行。",
           "noInstructionKey": "需要一个指令键，而这里没有可用的。",
-          "passOnlyHeldBack": "这只能在舍弃提前开始的录音时进行，而且仅限 Mac。",
+          "passOnlyHeldBack": "这只适用于 DanyWhere 先拦住、直到确定你是否按住的键，而且仅限 Mac。",
           "standsAlready": "已在这个方框中。",
           "commandHasNoKey": "外部命令没有按键。",
           "keyCannotBeSent": "无法发送 ⌘ 或 Ctrl 等修饰键、鼠标按钮和 Fn。",
@@ -3417,8 +3418,6 @@
           "afterEnd": "仅在录音结束后可用。"
         },
         "text": "文本",
-        "keyOf": "按键：{{key}}",
-        "changeStepKey": "更改按键",
         "prompt": "提示词",
         "promptMissing": "提示词缺失",
         "sharedEnd": "这也是 {{ways}} 的结尾：操作相同，提示词也相同。在这里更改，那边也会随之更改。",
@@ -3469,7 +3468,7 @@
           "insert": "全部文本进入最前面的应用。",
           "clipboard": "全部文本进入剪贴板。",
           "type_text": "在听写之后附加固定文本。",
-          "send_key": "向最前面的应用发送一次按键。",
+          "send_key": "在文本之后，在最前面的应用中按 ↩ 或 ⇥ 之类的键，例如用于发送。",
           "pressed_key": "结束录音的那个键会在文本之后向最前面的应用发送一次。",
           "check_names": "当某个词与词表中的条目相似时，整段文本会发送给语言模型，由它判断是否指的是该条目。"
         },
@@ -3486,7 +3485,9 @@
         "noEndThen": "之后在{{circle}}中没有按键结束录音。图中会在那里发出警告。",
         "endsElsewhere": "之后你位于{{circle}}，而不是{{start}}。在{{circle}}中，{{keys}} 不会开始录音。",
         "leadsNow": "已保存。此按键现在通向{{circle}}。",
-        "leadsNowTo": "它现在通向{{circle}}。"
+        "leadsNowTo": "它现在通向{{circle}}。",
+        "keyProposed": "{{key}} 只是建议。",
+        "keyOnlyThese": "这里只能按这些键。要写字母，请用“{{typeText}}”。"
       },
       "templates": {
         "heading": "从模板开始",
@@ -3594,12 +3595,6 @@
         "fix": "添加一个通往空闲的按键。",
         "missing": "缺少一个离开{{state}}的按键。",
         "from": "从{{state}}没有按键能回到空闲。",
-        "fromSeveral_zero": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_one": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_two": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_few": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_many": "从 {{count}} 个状态没有按键能回到空闲。",
-        "fromSeveral_other": "从 {{count}} 个状态没有按键能回到空闲。",
         "inside": "DanyWhere 目前在这里：{{state}}。托盘菜单中的“{{toRest}}”可带你离开。"
       },
       "withoutEnd": {
@@ -3617,8 +3612,9 @@
         "eventIs": {
           "tap": "按下按键后立即松开。",
           "press": "仅指按下的动作，适用于按住和松开需要执行不同操作的情况。",
-          "time": "按键保持按下直到长按时间结束；然后执行你在这里选择的操作。",
-          "release": "按键重新弹起。"
+          "time": "按键按下的时间足够长，算作按住（长按时间）；然后执行你在这里选择的操作。",
+          "release": "按键重新弹起。",
+          "hold": "按下开始录音，松开结束录音。"
         },
         "whichKey": "按键",
         "openBox": "打开该方框",
@@ -3649,7 +3645,9 @@
           "keyStillDown": "未保存：{{keys}} 在那个状态中已经按下，无法在那里再次按下。必须先松开它。",
           "keyAlreadyHeld": "未保存：在那个状态中，{{keys}} 的按住时间已过。在那里只能松开它。",
           "restWithKeyDown": "未保存：松开 {{keys}} 之后才会进入空闲。请先让出口通向一个会松开它的状态。"
-        }
+        },
+        "onTo": "之后继续到",
+        "onward": "从那里继续前进的按键会随之添加。之后可在新状态中添加其他按键。"
       },
       "addHere": {
         "hint": "指向一个状态，就会出现“+”：它会在那里添加一个按键及其作用。"
@@ -3688,10 +3686,18 @@
           "isUp": "按键在这里没有按下。必须先按下它。",
           "holdFromUp": "这个按键在这里还没有按下。若要在按住时录音，请选择“{{tap}}”，在“{{press}}”下开始录音，并在“{{release}}”下结束。",
           "holdOver": "按住时间在这里已经结束。",
-          "notTapped": "轻按是指按下按键后立即松开。在这里，中间还可能发生其他事情，或者松开还没有方框。"
+          "notTapped": "轻按是指按下按键后立即松开。在这里，中间还可能发生其他事情，或者松开还没有方框。",
+          "holdRecording": "这里已经在录音，所以按住不会开始录音。",
+          "isHeld": "在这里按下开始录音，松开结束录音。这就是按住。"
         },
         "recordsThere": "{{circle}}中正在录音，但这些操作之后没有录音。因此按键不通向那里。",
-        "recordsNoneThere": "{{circle}}中不进行录音，但这些操作之后正在录音。因此按键不通向那里。"
+        "recordsNoneThere": "{{circle}}中不进行录音，但这些操作之后正在录音。因此按键不通向那里。",
+        "downAlready": "{{keys}} 在这里已经按下，所以事件现在是“{{event}}”。",
+        "partOf": "属于{{box}}。",
+        "savedBefore": "已保存：{{box}}。现在设定之后发生什么。",
+        "goesWithRemoval": "“{{remove}}”还会移除：{{what}}。",
+        "bothHalves": "按下与松开一起",
+        "endsOnlyHere": "{{keys}} 只在此状态中结束录音，在其他状态中不会。"
       },
       "onlyThisKey": {
         "start": "开始仍使用 {{keys}}。",

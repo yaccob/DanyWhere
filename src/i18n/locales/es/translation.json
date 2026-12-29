@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flujo de trabajo",
-      "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Los cambios se guardan al instante; una tecla nueva, solo con «Añadir».",
+      "description": "Lo que hacen tus teclas, en un solo diagrama: cada círculo es un estado, cada recuadro una tecla que avanza, y lo que sigue. Los cambios se guardan al instante; una tecla nueva y un estado nuevo, solo con «Añadir».",
       "none": "Este perfil ya no existe.",
       "follows": "Este perfil sigue el flujo de trabajo de la configuración básica; el diagrama muestra el de esta.",
       "ownWorkflow": "Este perfil tiene un flujo de trabajo propio; el diagrama lo muestra.",
@@ -3212,10 +3212,11 @@
           "templateApplied": "El flujo de trabajo se creó a partir de la plantilla. {{keys}} inicia una instrucción hablada.",
           "broughtBack": "El estado anterior ha vuelto; «Deshacer» lo revierte.",
           "begunGone": "La tecla que habías empezado no se añadió: ahora hay aquí otro flujo de trabajo.",
-          "begunWent": "Empezado, sin añadir y ya perdido: {{what}}."
+          "begunWent": "Empezado, sin añadir y ya perdido: {{what}}.",
+          "nowAtRest": "DanyWhere vuelve a estar en reposo."
         },
         "newCircleWaits": "El estado nuevo solo se guarda junto con su camino de vuelta al reposo: elige primero la tecla para ello.",
-        "commandsCount": "Comandos desde fuera ({{n}})",
+        "commandsCount": "Controlar desde otro programa ({{n}})",
         "holdForAll": "para todos",
         "holdForAllMs": "para todos ({{ms}} ms)",
         "holdOnlyHere": "solo aquí",
@@ -3263,7 +3264,7 @@
         "postProcessPlace": "El posprocesamiento ocurre una vez, justo después de reconocer el texto.",
         "postProcessNever": "Este perfil nunca posprocesa. Activa primero el posprocesamiento para él.",
         "postProcessNeverInDefaults": "El posprocesamiento está desactivado en la configuración básica. Actívalo primero.",
-        "deliveryNotCarriedOut": "Con estas acciones el texto no puede llegar: una tecla necesita el texto insertado, y el texto va a un solo lugar.",
+        "deliveryNotCarriedOut": "No guardado: una de las teclas no se puede pulsar después del texto. «{{typeText}}» escribe una letra.",
         "endStepsDiffer": "Este final también sale de otros estados, y el final de la grabación hace las mismas acciones para todos. Cámbialas igual."
       },
       "keyOfWorkflow": "Una tecla del flujo de trabajo ya usa este atajo",
@@ -3402,7 +3403,7 @@
           "noRecording": "Aquí no se graba nada, así que tampoco hay texto.",
           "onlyToHold": "Eso solo es posible en reposo, con una tecla que mantienes pulsada.",
           "noInstructionKey": "Necesita una tecla de instrucción, y aquí no vale ninguna.",
-          "passOnlyHeldBack": "Eso solo es posible donde se descarta una grabación iniciada de antemano, y solo en el Mac.",
+          "passOnlyHeldBack": "Eso es solo para una tecla que DanyWhere retiene hasta que está claro si la mantienes pulsada, y solo en el Mac.",
           "standsAlready": "Ya está en este recuadro.",
           "commandHasNoKey": "Un comando externo no tiene tecla.",
           "keyCannotBeSent": "Los modificadores como ⌘ o Ctrl, los botones del ratón y Fn no se pueden enviar.",
@@ -3417,8 +3418,6 @@
           "afterEnd": "Solo funciona después del final de una grabación."
         },
         "text": "Texto",
-        "keyOf": "Tecla: {{key}}",
-        "changeStepKey": "Cambiar la tecla",
         "prompt": "Prompt",
         "promptMissing": "Falta el prompt",
         "sharedEnd": "Este también es el final para {{ways}}: las mismas acciones, el mismo prompt. Lo que cambies en ellas vale también allí.",
@@ -3469,7 +3468,7 @@
           "insert": "Todo el texto en la aplicación de delante.",
           "clipboard": "Todo el texto al portapapeles.",
           "type_text": "Añade un texto fijo después del dictado.",
-          "send_key": "Una pulsación de tecla a la aplicación de delante.",
+          "send_key": "Después del texto pulsa una tecla como ↩ o ⇥ en la aplicación de delante, por ejemplo para enviarlo.",
           "pressed_key": "La tecla que terminó la grabación va una vez a la aplicación de delante, después del texto.",
           "check_names": "Cuando una palabra se parece a una entrada de las listas de palabras, todo el texto va a un modelo de lenguaje que decide si se quería decir esa entrada."
         },
@@ -3486,7 +3485,9 @@
         "noEndThen": "Después ninguna tecla termina la grabación en {{circle}}. El diagrama avisa de ello allí.",
         "endsElsewhere": "Después estás en {{circle}}, no en {{start}}. En {{circle}}, {{keys}} no inicia ninguna grabación.",
         "leadsNow": "Guardado. La tecla lleva ahora a {{circle}}.",
-        "leadsNowTo": "Ahora lleva a {{circle}}."
+        "leadsNowTo": "Ahora lleva a {{circle}}.",
+        "keyProposed": "{{key}} es solo una sugerencia.",
+        "keyOnlyThese": "Aquí solo se pueden pulsar estas teclas. «{{typeText}}» escribe una letra."
       },
       "templates": {
         "heading": "Empezar con una plantilla",
@@ -3594,12 +3595,6 @@
         "fix": "Añade una tecla que lleve allí.",
         "missing": "Falta una tecla que lleve fuera de {{state}}.",
         "from": "Desde {{state}} ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_zero": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_one": "Desde {{count}} estado ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_two": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_few": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_many": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
-        "fromSeveral_other": "Desde {{count}} estados ninguna tecla lleva de vuelta al reposo.",
         "inside": "DanyWhere está ahora aquí: {{state}}. «{{toRest}}», en el menú de la bandeja, te saca de ahí."
       },
       "withoutEnd": {
@@ -3617,8 +3612,9 @@
         "eventIs": {
           "tap": "Pulsar la tecla y soltarla enseguida.",
           "press": "Solo el momento de pulsar, cuando mantener la tecla pulsada y soltarla deben hacer cosas distintas.",
-          "time": "La tecla sigue pulsada hasta que acaba el tiempo de pulsación; entonces ocurre lo que elijas aquí.",
-          "release": "La tecla vuelve a subir."
+          "time": "La tecla lleva pulsada lo bastante para contar como mantenida (el tiempo de pulsación); entonces ocurre lo que elijas aquí.",
+          "release": "La tecla vuelve a subir.",
+          "hold": "Pulsar inicia la grabación, soltar la termina."
         },
         "whichKey": "Tecla",
         "openBox": "Abrir ese recuadro",
@@ -3649,7 +3645,9 @@
           "keyStillDown": "No guardado: {{keys}} ya está pulsada en ese estado y ahí no se puede volver a pulsar. Primero hay que soltarla.",
           "keyAlreadyHeld": "No guardado: el tiempo de pulsación de {{keys}} ya se ha cumplido en ese estado. Ahí solo se puede soltar.",
           "restWithKeyDown": "No guardado: el reposo no empieza hasta que se suelta {{keys}}. Lleva primero la salida a un estado en el que se suelte."
-        }
+        },
+        "onTo": "Después sigue a",
+        "onward": "Con él se añade una tecla que sigue desde allí. Las demás teclas las añades después en el estado nuevo."
       },
       "addHere": {
         "hint": "Apunta a un estado y aparece un «+»: añade ahí una tecla y lo que hace."
@@ -3688,10 +3686,18 @@
           "isUp": "La tecla no está pulsada aquí. Primero hay que pulsarla.",
           "holdFromUp": "La tecla todavía no está pulsada aquí. Para grabar mientras la mantienes pulsada, elige «{{tap}}», inicia la grabación en «{{press}}» y termínala en «{{release}}».",
           "holdOver": "Aquí ya ha pasado el tiempo de mantener pulsado.",
-          "notTapped": "Tocar es pulsar la tecla y soltarla enseguida. Aquí puede ocurrir algo más en medio, o soltar aún no tiene recuadro."
+          "notTapped": "Tocar es pulsar la tecla y soltarla enseguida. Aquí puede ocurrir algo más en medio, o soltar aún no tiene recuadro.",
+          "holdRecording": "Aquí ya hay una grabación en marcha; mantener pulsado no inicia ninguna.",
+          "isHeld": "Aquí pulsar inicia la grabación y soltar la termina. Eso es mantener pulsado."
         },
         "recordsThere": "En {{circle}} hay una grabación en curso, pero no después de estas acciones. Por eso la tecla no lleva allí.",
-        "recordsNoneThere": "En {{circle}} no se graba nada, pero después de estas acciones sí. Por eso la tecla no lleva allí."
+        "recordsNoneThere": "En {{circle}} no se graba nada, pero después de estas acciones sí. Por eso la tecla no lleva allí.",
+        "downAlready": "{{keys}} ya está pulsada aquí; por eso el evento es ahora «{{event}}».",
+        "partOf": "Pertenece a {{box}}.",
+        "savedBefore": "Guardado: {{box}}. Ahora di qué viene después.",
+        "goesWithRemoval": "«{{remove}}» también elimina: {{what}}.",
+        "bothHalves": "pulsar y soltar juntos",
+        "endsOnlyHere": "{{keys}} termina la grabación solo en este estado, no en los demás."
       },
       "onlyThisKey": {
         "start": "El inicio sigue con {{keys}}.",

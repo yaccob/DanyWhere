@@ -219,7 +219,7 @@ describe("the second window left without adding", () => {
     await secondWindow();
     await openBox("press F7");
     await settled();
-    expect(title()).toContain("tap F7");
+    expect(title()).toBe("“press F7” in rest (0)");
     await pressStays();
     expect(undoButton().disabled).toBe(true);
   });
@@ -350,7 +350,7 @@ describe("the second window filled in", () => {
     await pressAdded();
     await secondWindow();
     await press(button("Add"));
-    await until(() => title()?.includes("tap F9") ?? false);
+    await until(() => title()?.includes("release F9") ?? false);
     await settled();
     await escape();
     await settled();
@@ -367,7 +367,7 @@ describe("the second window filled in", () => {
     await pressAdded();
     await secondWindow();
     await press(button("Add"));
-    await until(() => title()?.includes("tap F9") ?? false);
+    await until(() => title()?.includes("release F9") ?? false);
     await settled();
     const both = stored;
     await openRest();
@@ -404,7 +404,10 @@ describe("why “Add” can't be pressed", () => {
   test("is said with the button: no key yet, one that is taken, what the program turns down", async () => {
     await show();
     await openRest();
-    expect([isGrey(), foot()]).toEqual([true, "No key chosen yetAddCancel"]);
+    expect([isGrey(), foot()]).toEqual([
+      true,
+      "Then it leads toa new stateChoose in the PictureNo key chosen yetAddCancel",
+    ]);
     await press(button("Choose Key"));
     await pressKeys("F7");
     expect(isGrey()).toBe(true);
@@ -419,7 +422,10 @@ describe("why “Add” can't be pressed", () => {
     await press(form().getByRole("button", { name: /^Change Key: / }));
     await pressKeys("F9");
     await settle();
-    expect([isGrey(), foot()]).toEqual([false, "AddCancel"]);
+    expect([isGrey(), foot()]).toEqual([
+      false,
+      "Then it leads toa new stateChoose in the PictureAddCancel",
+    ]);
   });
 
   test("and once in the form, not twice", async () => {

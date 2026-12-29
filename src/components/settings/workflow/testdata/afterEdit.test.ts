@@ -2,12 +2,12 @@
 // out for a workflow that isn't stored yet, held to what the program says of
 // stored ones (`WorkflowView.without_end`), in every workflow the tests of the
 // page have from it. Run with: bun
-// src/components/settings/workflow/afterEdit.test.ts
+// src/components/settings/workflow/testdata/afterEdit.test.ts
 import type { WorkflowEditing, WorkflowView } from "@/bindings";
 import { withoutEndIn } from "./afterEdit";
-import byHand from "./testdata/byHand.json";
-import deadEnds from "./testdata/deadEnds.json";
-import states from "./testdata/states.json";
+import byHand from "./byHand.json";
+import deadEnds from "./deadEnds.json";
+import states from "./states.json";
 
 interface Said {
   view: WorkflowView;

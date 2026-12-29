@@ -389,7 +389,7 @@ describe("a new exit begun and not added", () => {
     await show(LETTERS);
     await clickCircle("Letters");
     await press(
-      field().getByRole("button", { name: /^Commands from outside/ }),
+      field().getByRole("button", { name: /^Control from Another Program/ }),
     );
     await press(button("Add a Command"));
     const command = () => screen.getByTestId("workflow-add-command");
@@ -720,7 +720,7 @@ describe("numbers no circle had before", () => {
     }
     await clickCircle("Letters");
     await press(
-      field().getByRole("button", { name: /^Commands from outside/ }),
+      field().getByRole("button", { name: /^Control from Another Program/ }),
     );
     await press(button("Add a Command"));
     const command = () => screen.getByTestId("workflow-add-command");

@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Przepływ pracy",
-      "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Zmiany są zapisywane od razu, nowy klawisz dopiero przyciskiem „Dodaj”.",
+      "description": "Co robią twoje klawisze, na jednym diagramie: każde koło to stan, każde pole to klawisz, który przesuwa dalej, i to, co następuje. Zmiany są zapisywane od razu, nowy klawisz i nowy stan dopiero przyciskiem „Dodaj”.",
       "none": "Tego profilu już nie ma.",
       "follows": "Ten profil korzysta z przepływu pracy ustawień podstawowych; diagram pokazuje ten przepływ.",
       "ownWorkflow": "Ten profil ma własny przepływ pracy; diagram pokazuje ten przepływ.",
@@ -3212,10 +3212,11 @@
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",
           "broughtBack": "Poprzedni stan wrócił; „Cofnij” to odwoła.",
           "begunGone": "Rozpoczęty klawisz nie został dodany: jest tu teraz inny przepływ pracy.",
-          "begunWent": "Rozpoczęte, niedodane i teraz utracone: {{what}}."
+          "begunWent": "Rozpoczęte, niedodane i teraz utracone: {{what}}.",
+          "nowAtRest": "DanyWhere jest teraz znowu w spoczynku."
         },
         "newCircleWaits": "Nowy stan zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz do niej klawisz.",
-        "commandsCount": "Polecenia z zewnątrz ({{n}})",
+        "commandsCount": "Sterowanie z innego programu ({{n}})",
         "holdForAll": "dla wszystkich",
         "holdForAllMs": "dla wszystkich ({{ms}} ms)",
         "holdOnlyHere": "tylko tutaj",
@@ -3263,7 +3264,7 @@
         "postProcessPlace": "Przetwarzanie końcowe następuje raz, zaraz po rozpoznaniu tekstu.",
         "postProcessNever": "Ten profil nigdy nie przetwarza końcowo. Najpierw włącz dla niego przetwarzanie końcowe.",
         "postProcessNeverInDefaults": "Przetwarzanie końcowe jest wyłączone w ustawieniach podstawowych. Najpierw je włącz.",
-        "deliveryNotCarriedOut": "Tymi akcjami tekst nie może dotrzeć: klawisz wymaga wstawionego tekstu, a tekst trafia tylko w jedno miejsce.",
+        "deliveryNotCarriedOut": "Nie zapisano: jednego z klawiszy nie da się nacisnąć po tekście. Literę pisze „{{typeText}}”.",
         "endStepsDiffer": "To zakończenie wychodzi też z innych stanów, a koniec nagrania wykonuje dla wszystkich te same akcje. Zmień je tak samo."
       },
       "keyOfWorkflow": "Klawisz przepływu pracy już używa tego skrótu",
@@ -3402,7 +3403,7 @@
           "noRecording": "Tutaj nic nie jest nagrywane, więc nie ma też tekstu.",
           "onlyToHold": "To działa tylko w spoczynku, z klawiszem, który przytrzymujesz.",
           "noInstructionKey": "Wymaga klawisza instrukcji, a tu żaden nie obowiązuje.",
-          "passOnlyHeldBack": "To działa tylko tam, gdzie odrzucane jest nagranie rozpoczęte z wyprzedzeniem, i tylko na Macu.",
+          "passOnlyHeldBack": "To tylko dla klawisza, który DanyWhere wstrzymuje, aż będzie jasne, czy go przytrzymujesz, i tylko na Macu.",
           "standsAlready": "Jest już w tym polu.",
           "commandHasNoKey": "Polecenie z zewnątrz nie ma klawisza.",
           "keyCannotBeSent": "Modyfikatorów takich jak ⌘ czy Ctrl, przycisków myszy i Fn nie da się wysłać.",
@@ -3417,8 +3418,6 @@
           "afterEnd": "Działa tylko po końcu nagrania."
         },
         "text": "Tekst",
-        "keyOf": "Klawisz: {{key}}",
-        "changeStepKey": "Zmień klawisz",
         "prompt": "Prompt",
         "promptMissing": "Brak promptu",
         "sharedEnd": "To także zakończenie dla {{ways}}: te same akcje, ten sam prompt. Co w nich zmienisz, obowiązuje też tam.",
@@ -3469,7 +3468,7 @@
           "insert": "Cały tekst do aplikacji na wierzchu.",
           "clipboard": "Cały tekst do schowka.",
           "type_text": "Dodaje stały tekst po dyktowaniu.",
-          "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
+          "send_key": "Po tekście naciska klawisz taki jak ↩ lub ⇥ w aplikacji na wierzchu, na przykład żeby wysłać.",
           "pressed_key": "Klawisz, który zakończył nagranie, trafia raz do aplikacji na wierzchu, po tekście.",
           "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
         },
@@ -3486,7 +3485,9 @@
         "noEndThen": "Potem żaden klawisz nie kończy nagrania w {{circle}}. Diagram ostrzega tam o tym.",
         "endsElsewhere": "Potem jesteś w {{circle}}, a nie w {{start}}. W {{circle}} {{keys}} nie zaczyna nagrania.",
         "leadsNow": "Zapisano. Klawisz prowadzi teraz do {{circle}}.",
-        "leadsNowTo": "Prowadzi teraz do {{circle}}."
+        "leadsNowTo": "Prowadzi teraz do {{circle}}.",
+        "keyProposed": "{{key}} to tylko propozycja.",
+        "keyOnlyThese": "Tutaj można naciskać tylko te klawisze. Literę pisze „{{typeText}}”."
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3594,12 +3595,6 @@
         "fix": "Dodaj klawisz, który tam prowadzi.",
         "missing": "Brakuje klawisza, który stąd wyprowadza: {{state}}.",
         "from": "Do spoczynku nie prowadzi żaden klawisz stąd: {{state}}.",
-        "fromSeveral_zero": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_one": "Z {{count}} stanu żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_two": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_few": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_many": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
-        "fromSeveral_other": "Z {{count}} stanów żaden klawisz nie prowadzi z powrotem do spoczynku.",
         "inside": "DanyWhere jest teraz tutaj: {{state}}. „{{toRest}}” w menu w zasobniku wyprowadzi cię stamtąd."
       },
       "withoutEnd": {
@@ -3617,8 +3612,9 @@
         "eventIs": {
           "tap": "Naciśnięcie klawisza i puszczenie go od razu.",
           "press": "Samo naciśnięcie, gdy przytrzymanie i puszczenie klawisza mają robić co innego.",
-          "time": "Klawisz pozostaje wciśnięty, aż minie czas przytrzymania; wtedy dzieje się to, co tu wybierzesz.",
-          "release": "Klawisz wraca do góry."
+          "time": "Klawisz jest wciśnięty dość długo, by liczyć się jako przytrzymany (czas przytrzymania); wtedy dzieje się to, co tu wybierzesz.",
+          "release": "Klawisz wraca do góry.",
+          "hold": "Naciśnięcie zaczyna nagrywanie, puszczenie je kończy."
         },
         "whichKey": "Klawisz",
         "openBox": "Otwórz to pole",
@@ -3649,7 +3645,9 @@
           "keyStillDown": "Nie zapisano: {{keys}} jest już w tamtym stanie wciśnięty i nie da się go tam nacisnąć jeszcze raz. Najpierw trzeba go puścić.",
           "keyAlreadyHeld": "Nie zapisano: czas przytrzymania {{keys}} już w tamtym stanie minął. Tam można go już tylko puścić.",
           "restWithKeyDown": "Nie zapisano: spoczynek zaczyna się dopiero po puszczeniu {{keys}}. Poprowadź wyjście najpierw do stanu, w którym jest on puszczany."
-        }
+        },
+        "onTo": "Potem dalej do",
+        "onward": "Razem z nim dodawany jest klawisz, który prowadzi stamtąd dalej. Następne klawisze dodasz potem w nowym stanie."
       },
       "addHere": {
         "hint": "Wskaż stan, a pojawi się „+”: dodaje tam klawisz i to, co robi."
@@ -3688,10 +3686,18 @@
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
           "holdFromUp": "Klawisz nie jest tu jeszcze wciśnięty. Aby nagrywać podczas przytrzymywania, wybierz „{{tap}}”, rozpocznij nagranie w „{{press}}” i zakończ je w „{{release}}”.",
           "holdOver": "Czas przytrzymania już tu minął.",
-          "notTapped": "Stuknięcie to naciśnięcie klawisza i natychmiastowe puszczenie. Tutaj pomiędzy może się wydarzyć coś jeszcze albo puszczenie nie ma jeszcze pola."
+          "notTapped": "Stuknięcie to naciśnięcie klawisza i natychmiastowe puszczenie. Tutaj pomiędzy może się wydarzyć coś jeszcze albo puszczenie nie ma jeszcze pola.",
+          "holdRecording": "Tutaj już trwa nagrywanie, więc przytrzymanie żadnego nie zaczyna.",
+          "isHeld": "Tutaj naciśnięcie zaczyna nagrywanie, a puszczenie je kończy. To jest przytrzymanie."
         },
         "recordsThere": "W {{circle}} trwa nagranie, ale po tych akcjach nie. Dlatego klawisz tam nie prowadzi.",
-        "recordsNoneThere": "W {{circle}} nic się nie nagrywa, ale po tych akcjach tak. Dlatego klawisz tam nie prowadzi."
+        "recordsNoneThere": "W {{circle}} nic się nie nagrywa, ale po tych akcjach tak. Dlatego klawisz tam nie prowadzi.",
+        "downAlready": "{{keys}} jest tu już wciśnięty, dlatego zdarzenie to teraz „{{event}}”.",
+        "partOf": "Należy do: {{box}}.",
+        "savedBefore": "Zapisano: {{box}}. Teraz określ, co następuje potem.",
+        "goesWithRemoval": "„{{remove}}” usuwa także: {{what}}.",
+        "bothHalves": "naciśnięcie i puszczenie razem",
+        "endsOnlyHere": "{{keys}} kończy nagrywanie tylko w tym stanie, nie w innych."
       },
       "onlyThisKey": {
         "start": "Start pozostaje na {{keys}}.",

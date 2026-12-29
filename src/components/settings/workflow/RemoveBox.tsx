@@ -76,7 +76,10 @@ export const RemoveBox: React.FC<{
         )}
         {goes !== "" && (
           <p className="text-ink-2" data-testid="removal-goes-along">
-            {t("settings.workflow.box.goesWithIt", { what: goes })}
+            {t("settings.workflow.form.goesWithRemoval", {
+              remove,
+              what: goes,
+            })}
           </p>
         )}
         {unseen !== "" && (

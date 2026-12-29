@@ -11,7 +11,6 @@
  * with its way out, a tap too, which ends the recording that runs in it.
  */
 import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { endsFrom } from "./afterEdit";
 import { identicalPress, mainKeyOf } from "@/lib/keyPress";
 import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import {
@@ -30,6 +29,7 @@ import type { AddedExit } from "./NewCommandField";
 import {
   downAfter,
   eventsHere,
+  isBothHalves,
   keysDownAt,
   keysFor,
   missingAt,
@@ -148,6 +148,8 @@ export interface Asked {
   changed?: Changed;
   /** The page asks for a way back to rest here (`asksForRest`). */
   toRest?: boolean;
+  /** A recording runs here that no key ends (`endless.ts`). */
+  endless?: boolean;
   /** No key is proposed, also not the one that would end the recording. */
   noKey?: boolean;
 }
@@ -225,23 +227,18 @@ const pressedAt = (
   return "0";
 };
 
-/** Whether some box ends a recording in `circle` with its text, there or
- * further on while it runs, also where none runs there yet. */
-export const hasAnEnd = (
-  { exits }: Pick<WorkflowEditing, "exits">,
-  circle: number,
-): boolean => endsFrom(exits, circle);
-
 /** Where the page asks for the key that ends the recording which runs from now
  * on once the key of `box` is up, whether the box got the action that begins it
- * or that moved there; null where one ends it already, or nothing runs. */
+ * or that moved there; null where one ends it already, or nothing runs.
+ * `endless`: whether none does in a state then (`endless.ts`). */
 export const asksForEnd = (
   editing: WorkflowEditing,
   box: readonly EditableExit[],
   runs: CirclePhase,
+  endless: (circle: number) => boolean,
 ): AddedExit | null => {
   const { by, to } = followsOn(editing, box[0]);
-  if (runs === "idle" || hasAnEnd(editing, to)) return null;
+  if (runs === "idle" || !endless(to)) return null;
   return {
     from: by === box[0] ? box.map(({ from }) => from) : [by.from],
     on: by.on,
@@ -251,16 +248,14 @@ export const asksForEnd = (
   };
 };
 
-/** The key that led into the recording of `from`, to end it too where nothing
- * does yet; empty where it can't be pressed there. */
+/** The key that led into the recording of `from`, which nothing ends yet, to end
+ * it too; empty where it can't be pressed there. */
 const keyThatWouldEnd = (
   editing: WorkflowEditing,
   from: readonly number[],
   on: FormEvent,
 ): string => {
   const here = from[0] ?? 0;
-  if (phaseOfCircle(editing, here) === "idle" || hasAnEnd(editing, here))
-    return "";
   const keys = editing.exits.find(
     (exit) => exit.to === here && exit.from !== here && exit.on !== "command",
   )?.keys;
@@ -283,7 +278,7 @@ const exitOn = (
   editing.exits.find(
     (exit) =>
       from.includes(exit.from) &&
-      exit.on === (on === "tap" ? "press" : on) &&
+      exit.on === (isBothHalves(on) ? "press" : on) &&
       exit.keys !== null &&
       (exit.on === "press"
         ? identicalPress(exit.keys, keys)
@@ -297,6 +292,14 @@ export const restAndNewFirst = (circles: readonly number[]): string[] => [
   NEW,
   ...circles.filter((circle) => circle !== 0).map(String),
 ];
+
+/** How many of a list's first targets those two are, so that they stay in sight
+ * where it opens further down (`Dropdown`); none where it holds no others. */
+export const firstTargets = (targets: readonly { value: string }[]): number =>
+  Math.max(
+    0,
+    targets.findIndex(({ value }) => value !== "0" && value !== NEW),
+  );
 
 /** Where a key may lead that leaves `phase` running, out of `from`; back there
  * too where that is `ofUse`: for a box there is (`Changed`), once it does
@@ -314,7 +317,10 @@ const mayLeadTo = (
   );
 
 /** The states in which `phase` runs and no key is down. */
-const quietIn = (editing: WorkflowEditing, phase: CirclePhase): string[] =>
+export const quietIn = (
+  editing: WorkflowEditing,
+  phase: CirclePhase,
+): string[] =>
   circlesIn(editing, phase)
     .filter((circle) => surelyDownAt(editing, [circle]).length === 0)
     .map(String);
@@ -339,6 +345,18 @@ export const beginsElsewhere = (
   return start === back || begins ? null : start;
 };
 
+/** Whether a key pressed in the states `from` comes back with `to`: there, or
+ * where its way began. Else it goes on to a state nobody was in, and saying
+ * "back" of it was read as a mistake (three people, 2026-12-29). */
+export const comesBackTo = (
+  editing: WorkflowEditing,
+  from: readonly number[],
+  to: number,
+): boolean =>
+  to === 0 ||
+  from.includes(to) ||
+  pressedAt(editing, from[0] ?? 0) === String(to);
+
 /** Where a new state's way out may lead: where nothing is recorded and no
  * key is down. */
 export const waysBackTo = (editing: WorkflowEditing): string[] =>
@@ -351,7 +369,8 @@ export const waysBackTo = (editing: WorkflowEditing): string[] =>
  *   chosen that is down its release too, or its hold time where only that is
  *   left, since it can't be pressed again;
  * - where a recording runs its ordinary end, except as the hold time passes,
- *   else only to lead on;
+ *   else only to lead on; for a key held to talk to begin a recording as it
+ *   goes down and to end it as it is let go of;
  * - rest, where the page asks for a way back to it, nothing is recorded from
  *   then on and no key stays down, but not as a key held here is let go of,
  *   which is where one goes on;
@@ -371,12 +390,13 @@ export const filled = (
   form: StateExit,
   asked: Asked = {},
 ): Filled => {
-  const { changed, toRest = false, noKey = false } = asked;
+  const { changed, toRest = false, endless = false, noKey = false } = asked;
   const down = keysDownAt(editing, from);
   const surely = surelyDownAt(editing, from);
   const open = (on: "release" | "time", of = surely) =>
     keysFor(on, of).find((key) => !exitOn(editing, from, on, key.keys));
-  const may = eventsHere(down);
+  const runs = phaseOfCircle(editing, from[0] ?? 0);
+  const may = eventsHere(down, form.keys, runs);
   const held =
     form.on === "release" || form.on === "time" || form.keys === ""
       ? undefined
@@ -402,30 +422,39 @@ export const filled = (
   const possible = keysFor(on, down);
   const keys = box
     ? (box.keys ?? "")
-    : on === "tap" || on === "press"
-      ? form.keys || (noKey ? "" : keyThatWouldEnd(editing, from, on))
+    : on !== "release" && on !== "time"
+      ? form.keys ||
+        (endless && !noKey ? keyThatWouldEnd(editing, from, on) : "")
       : (
           held ??
           possible.find((key) => key.keys === form.keys) ??
           open(on) ??
           possible[0]
         ).keys;
-  const runs = phaseOfCircle(editing, from[0] ?? 0);
   const effects = effectsOf(editing, from);
   const { earlier_dictations: earlier } = editing.defaults;
   const does =
     changed?.does ??
     (form.own && doing(form.own, earlier)) ??
     effects.find((one) => one.id === form.does) ??
-    (on === "time" ? effects.find((one) => one.id === SWITCH)! : effects[0]);
+    (on === "time"
+      ? effects.find((one) => one.id === SWITCH)
+      : on === "hold"
+        ? effects.find(({ steps }) => steps[0]?.do === "start_recording")
+        : undefined) ??
+    effects[0];
   const between = phaseThrough(does.steps, runs);
   // What the release did goes once it doesn't fit the press any more.
-  const late = doing(
-    !box && on === "tap" && form.late && stands(form.late, between)
-      ? form.late
-      : [],
-    earlier,
-  );
+  const ends = on === "hold" ? endingsOf(editing, between)[0] : undefined;
+  const late =
+    form.late === null && ends
+      ? ends
+      : doing(
+          !box && isBothHalves(on) && form.late && stands(form.late, between)
+            ? form.late
+            : [],
+          earlier,
+        );
   const phase = phaseThrough(late.steps, between);
   const left = downAfter(surely, on, keys, [...does.steps, ...late.steps]);
   // Also the recording of a key held to talk, begun and ended by itself.
@@ -568,7 +597,8 @@ export const chosenOf = (
         does: "",
         own: null,
       }),
-    late: now.late.steps.length === 0 ? null : form.late,
+    // A key held to talk that does nothing as it is let go of was changed so.
+    late: now.late.steps.length === 0 && now.on !== "hold" ? null : form.late,
     to: without({ to: "" }).to === now.to ? "" : form.to,
     name: isNew ? form.name.trim() : "",
     backKeys: isNew ? form.backKeys : "",
@@ -653,10 +683,9 @@ export const addingOf = (
   if (!now.keys || impossible(editing, from, form, asked)) return null;
   const starts = from.map((circle) => ({ circle }));
   const to = target(now.to);
-  const edits =
-    now.on === "tap"
-      ? tapping(starts, now.keys, { new: 1 }, to, now.does, now.late)
-      : starts.map((start) => exit(start, now.on, now.keys, to, now.does));
+  const edits = isBothHalves(now.on)
+    ? tapping(starts, now.keys, { new: 1 }, to, now.does, now.late)
+    : starts.map((start) => exit(start, now.on, now.keys, to, now.does));
   if (now.to === NEW) edits.push(...newState(now, form.name));
   return several(edits);
 };

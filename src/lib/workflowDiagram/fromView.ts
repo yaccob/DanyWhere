@@ -11,6 +11,7 @@
  * box only where its key differs. These are the one place the steps
  * become words: a script that draws a pattern takes them from here.
  */
+import { recordingAfter } from "./recordings";
 import type {
   CircleName,
   PieceRuleView,
@@ -97,7 +98,7 @@ export function drawWords(view: WorkflowView, os: OSType, t: T): DrawWords {
 export const PRESSED_KEY = "pressed";
 
 /** A key a step sends ("Enter", "Shift+Enter") as the box names it. */
-function sentKey(key: string, os: OSType, t: T): string {
+export function sentKey(key: string, os: OSType, t: T): string {
   if (key === PRESSED_KEY) return t("settings.workflow.steps.pressedKey");
   const parts = key.split("+").map((part) => part.trim());
   const main = parts.pop() ?? "";
@@ -154,17 +155,19 @@ function piecesWords(
  */
 export type Phase = "rest" | "ahead" | "text" | "instruction";
 
-/** The phase each step leaves the recording in, where it changes it. */
-const PHASE_AFTER: Record<string, Phase> = {
-  start_recording: "text",
-  start_secret: "ahead",
-  reveal_recording: "text",
-  start_instruction: "instruction",
-  // Where nothing else starts after it, no recording runs any more: a key
-  // may lead to another circle than rest then.
-  stop_recording: "rest",
-  discard_recording: "rest",
+/** What the picture calls what the rules file has running. */
+const PHASES: Record<string, Phase> = {
+  none: "rest",
+  secret: "ahead",
+  text: "text",
+  instruction: "instruction",
 };
+
+/** The phase once `action` ran in `phase`. Where nothing else starts after a
+ * recording's end, none runs any more: a key may lead to another circle than
+ * rest then. */
+const phaseAfter = (phase: Phase, action: string): Phase =>
+  PHASES[recordingAfter(action) ?? ""] ?? phase;
 
 /**
  * The phase of each state, by walking from rest along the transitions:
@@ -184,7 +187,7 @@ export function phasesOf(view: WorkflowView): Phase[] {
       if (phases[transition.to] !== undefined) continue;
       let phase = from;
       for (const step of transition.steps)
-        phase = PHASE_AFTER[step.action] ?? phase;
+        phase = phaseAfter(phase, step.action);
       phases[transition.to] = phase;
       changed = true;
     }
@@ -319,7 +322,7 @@ export function actionsOfSteps(
     const does = doesOf(step);
     const along = withOf(step);
     if (step.action === "stop_recording") instructed = phase === "instruction";
-    phase = PHASE_AFTER[step.action] ?? phase;
+    phase = phaseAfter(phase, step.action);
     if (does !== null) return { does, with: along };
     // Its name, where the box says something of it all the same.
     return along.length
@@ -439,6 +442,11 @@ export function graphOf(
         t,
       );
       const lines = actions.map((action) => inOneLine(action, t));
+      const before = phases[transition.from];
+      const after = transition.steps.reduce(
+        (phase, step) => phaseAfter(phase, step.action),
+        before,
+      );
       const muted =
         transition.on === "press" &&
         transition.exit !== null &&
@@ -456,6 +464,10 @@ export function graphOf(
         muted,
         dead: deadTransitions.has(index),
         exit: transition.exit,
+        ...((before === "rest") !== (after === "rest") && {
+          recording:
+            before === "rest" ? ("begins" as const) : ("ends" as const),
+        }),
       };
     }),
   };

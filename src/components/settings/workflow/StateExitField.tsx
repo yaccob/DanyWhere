@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { phaseOfCircle } from "./circleFacts";
 import { circleName, stateOption } from "./circleNames";
+import { useEndless } from "./endless";
+import { bringAboveFeet } from "./fieldScroll";
 import type { Chosen } from "./followPicture";
 import { FormFoot } from "./FormFoot";
 import { HeldInstead } from "./HeldInstead";
@@ -15,7 +18,14 @@ import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
-import { eventsForNew, keysDownAt, keysFor } from "./possibleHere";
+import {
+  eventsForNew,
+  isAmong,
+  isBothHalves,
+  keysDownAt,
+  keysFor,
+  stillDown,
+} from "./possibleHere";
 import {
   addingOf,
   chosenOf,
@@ -24,6 +34,7 @@ import {
   impossible,
   NEW,
   NOTHING_CHOSEN,
+  quietIn,
   releaseForm,
   targetsOf,
   type Impossible,
@@ -47,6 +58,8 @@ export interface Releasing {
  * its press and its release at once, or pressed down, for one that does
  * something else while it is held. A new state no key is down in comes with
  * its way out; a recording started there says in the same form how it ends.
+ * Where it leads stands with "Add" and stays in sight with it (`FormFoot`),
+ * what a new state needs before it, at the end of what scrolls.
  * What is chosen and not added stays at the state until it is added or
  * cancelled (`newExitDrafts.ts`).
  */
@@ -92,7 +105,8 @@ export const StateExitField: React.FC<
   );
   const from = circle.circles;
   const atRest = from.includes(0);
-  const ask = { toRest, noKey };
+  const isEndless = useEndless()(null);
+  const ask = { toRest, noKey, endless: from.some(isEndless) };
   const fresh: StateExit =
     releasing === null ? NOTHING_CHOSEN : releaseForm(releasing);
   const chosen = (form: StateExit) => chosenOf(editing, from, form, ask);
@@ -144,7 +158,7 @@ export const StateExitField: React.FC<
       : null;
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
-  const choosesKey = on === "tap" || on === "press";
+  const choosesKey = isBothHalves(on) || on === "press";
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = () => setForm(fresh);
   const add = async () => {
@@ -152,7 +166,7 @@ export const StateExitField: React.FC<
     over();
     onAdded({
       from,
-      on: on === "tap" ? "press" : on,
+      on: isBothHalves(on) ? "press" : on,
       key: keys,
       // Its release is the next thing to add, at the state it leads to.
       thenState: isNew && now.down.length > 0,
@@ -167,9 +181,24 @@ export const StateExitField: React.FC<
   };
 
   const runs = phaseOfCircle(editing, from[0] ?? 0);
+  /** It ends the recording here, and one runs in other states too, where a key
+   * chosen for this one does nothing. */
+  const endsOnlyHere =
+    keys !== "" &&
+    runs !== "idle" &&
+    now.phase === "idle" &&
+    quietIn(editing, runs).some((other) => !from.includes(Number(other)));
   const target = t(
-    `settings.workflow.${on === "tap" ? "form.thenTo" : "edit.target"}`,
+    `settings.workflow.${isBothHalves(on) ? "form.thenTo" : "edit.target"}`,
   );
+  /** What a new state needs, brought into sight once one chooses that; where
+   * it is proposed, the form stays where one works in it. */
+  const newState = useRef<HTMLDivElement>(null);
+  const choseNew = useRef(false);
+  useEffect(() => {
+    if (isNew && choseNew.current) bringAboveFeet(newState.current);
+    choseNew.current = false;
+  }, [isNew]);
   const leads = (
     <>
       <LeadsTo
@@ -183,6 +212,7 @@ export const StateExitField: React.FC<
         selected={now.to}
         onSelect={(value) => {
           setMisfit(null);
+          choseNew.current = value === NEW;
           put({ to: value });
         }}
         onPick={() => onPicking(true)}
@@ -195,22 +225,11 @@ export const StateExitField: React.FC<
           )}
         </p>
       )}
-      {isNew && !(why && "keys" in why) && (
-        <NewStateForm
-          now={now}
-          form={form}
-          put={put}
-          editing={editing}
-          drawn={drawn}
-          os={os}
-          prompts={prompts}
-          onCapturing={onCapturing}
-        />
-      )}
     </>
   );
   const foot = (
     <FormFoot
+      leads={leads}
       reason={why ? JSON.stringify(why) : refused}
       says={
         <>
@@ -270,25 +289,32 @@ export const StateExitField: React.FC<
       onKey={(captured) =>
         put({
           keys: captured,
-          // What can happen to it is another matter than to the one before.
+          // What can happen to it is another matter than to the one before,
+          // but for what a key that is up can do too.
           on:
-            on === "press" || downHere.some((key) => key.keys === captured)
+            on === "press" ||
+            on === "hold" ||
+            downHere.some((key) => key.keys === captured)
               ? on
               : "",
         })
       }
-      events={eventsForNew(downHere, keys)}
+      events={eventsForNew(downHere, keys, runs)}
       on={on}
       onEvent={(value) =>
         put({
           on: value,
-          // A key that is up stays chosen for the other way to press it.
+          // The key stays, for what can happen to it; to one that is only
+          // proposed there may happen what the event is for another.
           keys:
-            choosesKey && (value === "tap" || value === "press") ? keys : "",
+            isAmong(downHere, keys) ===
+            (value === "time" || value === "release")
+              ? keys
+              : "",
           // Only a tap has two moments: what stands at the second one alone
           // goes to the one there is.
-          ...(on === "tap" &&
-            value !== "tap" &&
+          ...(isBothHalves(on) &&
+            !isBothHalves(value) &&
             now.does.steps.length === 0 &&
             now.late.steps.length > 0 && {
               does: "",
@@ -297,19 +323,56 @@ export const StateExitField: React.FC<
             }),
         })
       }
+      notes={
+        keys !== "" &&
+        form.keys === keys &&
+        form.on !== on &&
+        stillDown(downHere, keys) && (
+          <p role="status" data-testid="key-already-down">
+            {t("settings.workflow.form.downAlready", {
+              keys: formatKeyCombination(keys, os, t),
+              event: t(`settings.workflow.possible.events.${on}`),
+            })}
+          </p>
+        )
+      }
       taken={!atRest && choosesKey && !why}
       os={os}
       onCapturing={onCapturing}
       actions={
-        <NewActions
-          {...{ now, put, from, runs, editing, drawn, scope, os, prompts }}
-          parameters={editing.parameters}
-          valueWords={valueWords}
-          earlier={editing.defaults.earlier_dictations}
-          onCapturing={onCapturing}
-        />
+        <>
+          <NewActions
+            {...{ now, put, from, runs, editing, drawn, scope, os, prompts }}
+            parameters={editing.parameters}
+            valueWords={valueWords}
+            earlier={editing.defaults.earlier_dictations}
+          />
+          {endsOnlyHere && (
+            <p className="text-ink-2" data-testid="ends-only-here">
+              {t("settings.workflow.form.endsOnlyHere", {
+                keys: formatKeyCombination(keys, os, t),
+              })}
+            </p>
+          )}
+        </>
       }
-      leads={leads}
+      leads={
+        isNew &&
+        !(why && "keys" in why) && (
+          <NewStateForm
+            part={newState}
+            now={now}
+            from={from}
+            form={form}
+            put={put}
+            editing={editing}
+            drawn={drawn}
+            os={os}
+            prompts={prompts}
+            onCapturing={onCapturing}
+          />
+        )
+      }
       foot={foot}
     />
   );

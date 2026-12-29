@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flux de treball",
-      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Els canvis es desen a l'instant; una tecla nova, només amb «Afegeix».",
+      "description": "El que fan les teves tecles, en un sol diagrama: cada cercle és un estat, cada requadre una tecla que avança, i el que segueix. Els canvis es desen a l'instant; una tecla nova i un estat nou, només amb «Afegeix».",
       "none": "Aquest perfil ja no existeix.",
       "follows": "Aquest perfil segueix el flux de treball de la configuració bàsica; el diagrama mostra el d'aquesta.",
       "ownWorkflow": "Aquest perfil té un flux de treball propi; el diagrama el mostra.",
@@ -3212,10 +3212,11 @@
           "templateApplied": "El flux de treball s'ha fet a partir de la plantilla. {{keys}} inicia una instrucció dictada.",
           "broughtBack": "L'estat anterior ha tornat; «Desfés» ho reverteix.",
           "begunGone": "La tecla que havies començat no s'ha afegit: ara hi ha un altre flux de treball.",
-          "begunWent": "Començat, no afegit i ara perdut: {{what}}."
+          "begunWent": "Començat, no afegit i ara perdut: {{what}}.",
+          "nowAtRest": "DanyWhere torna a estar en repòs."
         },
         "newCircleWaits": "L'estat nou només es desa amb el seu camí de tornada al repòs: tria'n primer la tecla.",
-        "commandsCount": "Ordres externes ({{n}})",
+        "commandsCount": "Controla des d'un altre programa ({{n}})",
         "holdForAll": "per a tots",
         "holdForAllMs": "per a tots ({{ms}} ms)",
         "holdOnlyHere": "només aquí",
@@ -3263,7 +3264,7 @@
         "postProcessPlace": "El postprocessament es fa una vegada, just després de reconèixer el text.",
         "postProcessNever": "Aquest perfil no fa mai postprocessament. Activa primer el postprocessament per a ell.",
         "postProcessNeverInDefaults": "El postprocessament està desactivat a la configuració bàsica. Activeu-lo primer.",
-        "deliveryNotCarriedOut": "Amb aquestes accions el text no pot arribar: una tecla necessita el text inserit, i el text va a un sol lloc.",
+        "deliveryNotCarriedOut": "No s'ha desat: una de les tecles no es pot prémer després del text. «{{typeText}}» escriu una lletra.",
         "endStepsDiffer": "Aquest final també surt d'altres estats, i el final de la gravació fa les mateixes accions per a tots. Canvia-les igual."
       },
       "keyOfWorkflow": "Una tecla del flux de treball ja fa servir aquesta drecera",
@@ -3402,7 +3403,7 @@
           "noRecording": "Aquí no es grava res, de manera que tampoc no hi ha text.",
           "onlyToHold": "Això només és possible en repòs, amb una tecla que manteniu premuda.",
           "noInstructionKey": "Cal una tecla d'instrucció, i aquí no n'hi ha cap.",
-          "passOnlyHeldBack": "Això només és possible on es descarta una gravació començada per endavant, i només al Mac.",
+          "passOnlyHeldBack": "Això és només per a una tecla que DanyWhere reté fins que és clar si la mantens premuda, i només al Mac.",
           "standsAlready": "Ja és en aquest requadre.",
           "commandHasNoKey": "Una ordre externa no té tecla.",
           "keyCannotBeSent": "Les tecles modificadores com ⌘ o Ctrl, els botons del ratolí i Fn no es poden enviar.",
@@ -3417,8 +3418,6 @@
           "afterEnd": "Només funciona després del final d'una gravació."
         },
         "text": "Text",
-        "keyOf": "Tecla: {{key}}",
-        "changeStepKey": "Canvia la tecla",
         "prompt": "Indicació",
         "promptMissing": "Falta la indicació",
         "sharedEnd": "Aquest també és el final per a {{ways}}: les mateixes accions, la mateixa indicació. El que s'hi canviï també val allà.",
@@ -3469,7 +3468,7 @@
           "insert": "Tot el text a l'aplicació de davant.",
           "clipboard": "Tot el text al porta-retalls.",
           "type_text": "Afegeix un text fix després del dictat.",
-          "send_key": "Una pulsació de tecla a l'aplicació de davant.",
+          "send_key": "Després del text prem una tecla com ↩ o ⇥ a l'aplicació de davant, per exemple per enviar-lo.",
           "pressed_key": "La tecla que ha acabat la gravació va una vegada a l'aplicació de davant, després del text.",
           "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada."
         },
@@ -3486,7 +3485,9 @@
         "noEndThen": "Després cap tecla acaba la gravació en {{circle}}. El diagrama n'avisa allà.",
         "endsElsewhere": "Després ets a {{circle}}, no a {{start}}. A {{circle}}, {{keys}} no comença cap gravació.",
         "leadsNow": "Desat. Ara la tecla porta a {{circle}}.",
-        "leadsNowTo": "Ara porta a {{circle}}."
+        "leadsNowTo": "Ara porta a {{circle}}.",
+        "keyProposed": "{{key}} és només un suggeriment.",
+        "keyOnlyThese": "Aquí només es poden prémer aquestes tecles. «{{typeText}}» escriu una lletra."
       },
       "templates": {
         "heading": "Començar amb una plantilla",
@@ -3594,12 +3595,6 @@
         "fix": "Afegeix una tecla que hi porti.",
         "missing": "Falta una tecla que porti fora de {{state}}.",
         "from": "Des de {{state}} cap tecla no porta de tornada al repòs.",
-        "fromSeveral_zero": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "fromSeveral_one": "Des de {{count}} estat cap tecla no porta de tornada al repòs.",
-        "fromSeveral_two": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "fromSeveral_few": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "fromSeveral_many": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
-        "fromSeveral_other": "Des de {{count}} estats cap tecla no porta de tornada al repòs.",
         "inside": "Ara DanyWhere és aquí: {{state}}. «{{toRest}}», al menú de la safata, te'n treu."
       },
       "withoutEnd": {
@@ -3617,8 +3612,9 @@
         "eventIs": {
           "tap": "Prémer la tecla i deixar-la anar de seguida.",
           "press": "Només el moment de prémer, quan mantenir la tecla premuda i deixar-la anar han de fer coses diferents.",
-          "time": "La tecla es queda premuda fins que s'acaba el temps de manteniment; llavors passa el que trieu aquí.",
-          "release": "La tecla torna a pujar."
+          "time": "La tecla fa prou estona que està premuda per comptar com a mantinguda (el temps de manteniment); llavors passa el que tries aquí.",
+          "release": "La tecla torna a pujar.",
+          "hold": "Prémer inicia la gravació, deixar anar l'acaba."
         },
         "whichKey": "Tecla",
         "openBox": "Obre el requadre",
@@ -3649,7 +3645,9 @@
           "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
           "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
           "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar."
-        }
+        },
+        "onTo": "Després continua cap a",
+        "onward": "S'hi afegeix també una tecla que continua des d'allà. Les altres tecles les afegeixes després a l'estat nou."
       },
       "addHere": {
         "hint": "Assenyala un estat i apareix un «+»: hi afegeix una tecla i el que fa."
@@ -3688,10 +3686,18 @@
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
           "holdFromUp": "La tecla encara no està premuda aquí. Per gravar mentre la manteniu premuda, trieu «{{tap}}», comenceu la gravació a «{{press}}» i acabeu-la a «{{release}}».",
           "holdOver": "Aquí el temps de manteniment ja ha passat.",
-          "notTapped": "Tocar vol dir prémer la tecla i deixar-la anar de seguida. Aquí hi pot passar una altra cosa entremig, o deixar anar encara no té requadre."
+          "notTapped": "Tocar vol dir prémer la tecla i deixar-la anar de seguida. Aquí hi pot passar una altra cosa entremig, o deixar anar encara no té requadre.",
+          "holdRecording": "Aquí ja hi ha una gravació en marxa; mantenir premut no n'inicia cap.",
+          "isHeld": "Aquí prémer inicia la gravació i deixar anar l'acaba. Això és mantenir premut."
         },
         "recordsThere": "A {{circle}} hi ha una gravació en curs, però no després d'aquestes accions. Per això la tecla no hi porta.",
-        "recordsNoneThere": "A {{circle}} no es grava res, però després d'aquestes accions sí. Per això la tecla no hi porta."
+        "recordsNoneThere": "A {{circle}} no es grava res, però després d'aquestes accions sí. Per això la tecla no hi porta.",
+        "downAlready": "{{keys}} aquí ja està premuda; per això l'esdeveniment ara és «{{event}}».",
+        "partOf": "Pertany a {{box}}.",
+        "savedBefore": "Desat: {{box}}. Ara digues què ve després.",
+        "goesWithRemoval": "«{{remove}}» també elimina: {{what}}.",
+        "bothHalves": "prémer i deixar anar alhora",
+        "endsOnlyHere": "{{keys}} acaba la gravació només en aquest estat, no en els altres."
       },
       "onlyThisKey": {
         "start": "L’inici continua amb {{keys}}.",

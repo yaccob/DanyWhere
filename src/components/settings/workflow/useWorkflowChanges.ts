@@ -164,6 +164,8 @@ interface Asked {
   /** The boxes these exits are drawn as: how many, the key they are on, and
    * whether all there is is a start at rest. */
   boxesOf: (ids: string[]) => OnKey;
+  /** Whether the workflow is in another state than rest right now. */
+  elsewhere: boolean;
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
   /** Which opening of the field the page shows (`FieldOpening`). */
@@ -193,6 +195,7 @@ export const useWorkflowChanges = ({
   nameAlong,
   boxesOf,
   opening,
+  elsewhere,
 }: Asked) => {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
@@ -201,6 +204,8 @@ export const useWorkflowChanges = ({
   nameNow.current = nameAlong;
   const boxesNow = useRef(boxesOf);
   boxesNow.current = boxesOf;
+  const elsewhereNow = useRef(elsewhere);
+  elsewhereNow.current = elsewhere;
   const openingNow = useRef(opening);
   openingNow.current = opening;
   const [message, setMessage] = useState<Message | null>(null);
@@ -340,6 +345,8 @@ export const useWorkflowChanges = ({
         });
         if (beside === null) return false;
         const [named, on] = [nameNow.current, boxesNow.current];
+        // A workflow that is changed begins at rest again.
+        const wasElsewhere = elsewhereNow.current;
         /** Puts `all`, the key everywhere, beside what was `said` once the
          * program says that it would take it; else that stands alone. It
          * holds as long as an undo does, which the program sees to, so it
@@ -427,7 +434,13 @@ export const useWorkflowChanges = ({
             : (told.kind === "changed" && saved) ||
               toldSentence(told, t, language, named);
         const { text, end } = typeof says === "string" ? { text: says } : says;
-        const more = others && ` ${others}`;
+        const more = [
+          others,
+          wasElsewhere ? t("settings.workflow.edit.told.nowAtRest") : "",
+        ]
+          .filter(Boolean)
+          .map((one) => ` ${one}`)
+          .join("");
         const said = say(
           { text: text + more, end: end && end + more },
           false,

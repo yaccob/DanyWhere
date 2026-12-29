@@ -46,6 +46,8 @@ interface Props {
   /** The circles the page warns of, by their ids: each has a warning
    * triangle (`withoutEnd.ts`). */
   warned?: ReadonlySet<number>;
+  /** Why, by their ids: said as the pointer is on the triangle. */
+  why?: ReadonlyMap<number, string>;
 }
 
 const NONE: ReadonlySet<number> = new Set();
@@ -88,7 +90,7 @@ const Warning: React.FC<{ id: number; at: DrawnAt }> = ({ id, at }) => {
  * on or the last change changed gets none: it stays as it is while the rest recedes (`restAside.ts`).
  */
 export const PictureMarks: React.FC<Props> = React.memo(
-  ({ drawn, scale, takes, chosen, stand = null, warned = NONE }) => {
+  ({ drawn, scale, takes, chosen, stand = null, warned = NONE, why }) => {
     const line = (width: number) => ({
       fill: "none",
       strokeWidth: width,
@@ -152,7 +154,9 @@ export const PictureMarks: React.FC<Props> = React.memo(
               strokeWidth={1.4}
               data-state={id}
               data-warning=""
-            />
+            >
+              <title>{why?.get(id)}</title>
+            </path>
           ))}
         <g className="pointer-events-none">
           {takes === "circles" &&

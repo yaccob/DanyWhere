@@ -2,9 +2,11 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowCircleNow } from "@/bindings";
 import type { Drawn, DrawnCircle } from "@/lib/workflowDiagram/draw";
-import { drawnName } from "./circleNames";
+import { drawnName, quotedState } from "./circleNames";
 import type { Chosen } from "./followPicture";
 import { circleAt } from "./pictureWalk";
+import { leadsAsKeyGoesUp } from "./landing";
+import { listNamed } from "./listNamed";
 import { OneOf } from "./OneOf";
 import { WarningSign } from "./WarningSign";
 
@@ -29,10 +31,21 @@ export const DeadEndLine: React.FC<{
   quiet: boolean;
   onGo: (at: Chosen) => void;
 }> = ({ drawn, dead, goals, at, now, quiet, onGo }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (dead.length === 0) return null;
   const stands = circleAt(drawn, at)?.number ?? 0;
-  const next = goals.find(({ number }) => number > stands) ?? goals[0];
+  // A state that holds only while a key is down leads on to the one after it
+  // as the key goes up: counted too, a tap was two, and the number jumped by
+  // more than one had taken away.
+  const passed = (circle: DrawnCircle) =>
+    leadsAsKeyGoesUp(drawn, circle).some((to) =>
+      dead.some(({ number }) => number === to),
+    );
+  const quietOnes = dead.filter((circle) => !passed(circle));
+  const named = quietOnes.length > 0 ? quietOnes : dead;
+  const spoken = goals.filter((circle) => named.includes(circle));
+  const ways = spoken.length > 0 ? spoken : goals;
+  const next = ways.find(({ number }) => number > stands) ?? ways[0];
   const inside =
     now && dead.find(({ circles }) => circles.includes(now.circle));
   return (
@@ -44,13 +57,13 @@ export const DeadEndLine: React.FC<{
           className="cursor-pointer rounded text-start underline decoration-dotted underline-offset-2 hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
           onClick={() => onGo({ kind: "circle", id: next.id })}
         >
-          {dead.length === 1
-            ? t("settings.workflow.deadEnd.from", {
-                state: drawnName(dead[0].number, drawn, t, "from"),
-              })
-            : t("settings.workflow.deadEnd.fromSeveral", {
-                count: dead.length,
-              })}
+          {t("settings.workflow.deadEnd.from", {
+            state: listNamed(
+              named.map((circle) => quotedState(circle, t)),
+              t,
+              i18n.language,
+            ),
+          })}
         </button>
       </p>
       <div role="status">

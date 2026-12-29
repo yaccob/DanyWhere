@@ -54,6 +54,7 @@ import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
+import { Endless, endlessIn } from "./endless";
 import { isStart } from "./circleFacts";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { FieldOpening, useFormWaits } from "./newExitDrafts";
@@ -66,7 +67,8 @@ import {
 } from "./useBegunFields";
 import { OneOf } from "./OneOf";
 import { oneTapOf } from "./landing";
-import { boxEvent } from "./wayWords";
+import { boxAdded } from "./addedBranch";
+import { wayInWords } from "./circleNames";
 import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
@@ -147,6 +149,8 @@ export const WorkflowSettings: React.FC = () => {
   const [adding, setAdding] = useState(false);
   /** The key whose release that form is for, where it was asked for so. */
   const [releasing, setReleasing] = useState<Releasing | null>(null);
+  /** The exit that was added right before the form for the next one opened. */
+  const [cameFrom, setCameFrom] = useState<AddedExit | null>(null);
   /** What a button above the diagram opened. */
   const [panel, setPanel] = useState<Panel | null>(null);
   /** The value one looks for in the defaults. */
@@ -316,6 +320,12 @@ export const WorkflowSettings: React.FC = () => {
     opener.current = null;
     from?.focus({ preventScroll: from === picture.current });
   }, [setChosen]);
+  const isDefaults = scope.kind === "defaults";
+  const circleNow = useWorkflowCircleNow();
+  const recording = useRecordingNow();
+  // Where the workflow shown here is, while its keys are the ones that apply.
+  const nowHere =
+    circleNow?.layer === (isDefaults ? "default" : scope.id) ? circleNow : null;
   const {
     message,
     sayWent,
@@ -351,6 +361,7 @@ export const WorkflowSettings: React.FC = () => {
     nameAlong: (circles, exits) =>
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
     opening,
+    elsewhere: !!nowHere && nowHere.circle !== 0,
     boxesOf: (ids) => {
       const boxes = (drawn?.boxes ?? []).filter((box) =>
         box.exits.some((id) => ids.includes(id)),
@@ -390,6 +401,7 @@ export const WorkflowSettings: React.FC = () => {
     setClicked(from === null);
     setAdding(false);
     setReleasing(null);
+    setCameFrom(null);
     setOpenings((n) => n + 1);
     if (kept) setOpening(kept.opening);
     else if (!stays) newOpening();
@@ -419,7 +431,6 @@ export const WorkflowSettings: React.FC = () => {
     setReleasing(release);
   };
   const previous = usePreviousWorkflow(scope, read);
-  const isDefaults = scope.kind === "defaults";
   // What the buttons above the diagram have to open: a workflow this build
   // can't change has no template, only the state before.
   const canStart = !!editing && (editing.editable || previous !== null);
@@ -443,6 +454,24 @@ export const WorkflowSettings: React.FC = () => {
         : undefined,
     [drawn, inPicture?.view],
   );
+  const clickable = !!drawn && !!inPicture?.editing?.editable;
+  const why = useMemo(
+    () =>
+      new Map(
+        (drawn && inPicture?.view ? drawn.states : []).flatMap((state) => {
+          const says = warningSentence(
+            drawn!,
+            inPicture!.view!,
+            state,
+            t,
+            clickable,
+          );
+          return says ? [[state.id, says] as const] : [];
+        }),
+      ),
+    [drawn, inPicture?.view, clickable, t],
+  );
+  const endless = useMemo(() => endlessIn(inPicture?.view), [inPicture?.view]);
   const deadEnds = useMemo(
     () =>
       drawn && inPicture?.view ? deadEndsDrawn(drawn, inPicture.view) : [],
@@ -455,12 +484,6 @@ export const WorkflowSettings: React.FC = () => {
         : deadEnds,
     [drawn, inPicture?.view, deadEnds],
   );
-  const circleNow = useWorkflowCircleNow();
-  const recording = useRecordingNow();
-  // Where the workflow shown here is, while its keys are the ones that apply.
-  const nowHere =
-    circleNow?.layer === (isDefaults ? "default" : scope.id) ? circleNow : null;
-  const clickable = !!drawn && !!inPicture?.editing?.editable;
   // With the field goes the choice of a target: closed, opened at another
   // part, its part gone, the page turned to another profile or left; and with
   // its part what was begun in it. One the picture doesn't show for now, as it
@@ -550,11 +573,15 @@ export const WorkflowSettings: React.FC = () => {
     setPanel(next);
   };
   const onFound = (at: Chosen) => {
-    if (openAt) close();
-    leaveHalf();
-    goTo(at);
-    setFound((n) => n + 1);
     setPanel(null);
+    goTo(at);
+    // Its field is what one looks for it for (three people, 2026-12-29).
+    if (clickable) open(at, picture.current);
+    else {
+      if (openAt) close();
+      leaveHalf();
+    }
+    setFound((n) => n + 1);
   };
   // Once "Find" is closed and gave the focus back to where it was before.
   useEffect(() => {
@@ -645,27 +672,39 @@ export const WorkflowSettings: React.FC = () => {
     // With a key down its release is what comes next; the field at a
     // new box takes the focus as any other does.
     setAdding(exit.thenState === true);
+    setCameFrom(exit.thenState === true ? exit : null);
     setReleasing(exit.late ? { keys: exit.key, does: exit.late } : null);
     added(exit);
   };
+  /** The key a box belongs to, where it is one of its two halves. */
+  const tapped = box && oneTapOf(drawn!, box);
+  // The other half alone, where one had the form show that one.
+  const titled =
+    opened.alone && tapped
+      ? opened.alone === "release"
+        ? tapped.release
+        : tapped.first
+      : box;
+  const origin = tapped && wayInWords(drawn!, tapped.first, os, t);
+  /** The key saved just before, in the form for the next one: what the page
+   * says of it stands far away, above the diagram. */
+  const savedBox =
+    adding && circle && cameFrom ? boxAdded(drawn!, cameFrom) : undefined;
+  const before =
+    savedBox?.to === circle?.number &&
+    savedBox &&
+    wayInWords(drawn!, savedBox, os, t, true);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
       title={
         box
           ? t("settings.workflow.edit.boxIn", {
-              event: boxEvent(drawn!, box, os, t),
-              circle: drawnName(
-                oneTapOf(drawn!, box)?.first.from ?? box.from,
-                drawn!,
-                t,
-                "in",
-              ),
-            }) +
-            // Of a tap also which half was clicked.
-            (oneTapOf(drawn!, box)
-              ? ` – ${t(`settings.workflow.box.moments.${box.on}`)}`
-              : "")
+              // What one clicked, as it stands there; whose half it is says the
+              // line below.
+              event: titled!.event,
+              circle: drawnName(titled!.from, drawn!, t, "in"),
+            })
           : adding
             ? t("settings.workflow.edit.addFrom", {
                 circle: drawnName(circle!.number, drawn!, t, "in"),
@@ -687,6 +726,16 @@ export const WorkflowSettings: React.FC = () => {
       message={saidIn === "field" ? message : null}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
+      {origin && (
+        <p className="text-ink-2" data-testid="workflow-part-of">
+          {t("settings.workflow.form.partOf", { box: origin })}
+        </p>
+      )}
+      {before && (
+        <p role="status" data-testid="workflow-saved-before">
+          {t("settings.workflow.form.savedBefore", { box: before })}
+        </p>
+      )}
       <p className="text-xs text-ink-2" data-testid="workflow-layer">
         {t(
           `settings.workflow.layer.${isDefaults ? "defaults" : inPicture!.view!.follows_defaults ? "follows" : "own"}`,
@@ -919,6 +968,7 @@ export const WorkflowSettings: React.FC = () => {
               chosen={openAt}
               changed={changed}
               warned={warned}
+              why={why}
               focused={focused}
               stand={stand?.at ?? null}
               found={found}
@@ -926,7 +976,7 @@ export const WorkflowSettings: React.FC = () => {
               {...pictureKeys}
               field={
                 <FieldOpening.Provider value={opening}>
-                  {field}
+                  <Endless.Provider value={endless}>{field}</Endless.Provider>
                 </FieldOpening.Provider>
               }
               opened={`${openings} ${opened.steps.join(",")} ${opened.other.join(",")} ${opened.alone} ${opened.more} ${opened.commands.join(",")}`}

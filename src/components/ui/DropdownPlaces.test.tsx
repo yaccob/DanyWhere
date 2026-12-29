@@ -326,6 +326,10 @@ const PLACES: Record<string, { count: number; tested: string }> = {
     count: 3,
     tested: "components/settings/workflow/CircleCommands.test.tsx",
   },
+  "components/settings/workflow/SentKey.tsx": {
+    count: 1,
+    tested: "components/settings/workflow/whereTheyStumbled.test.tsx",
+  },
   "components/settings/workflow/StepDetails.tsx": {
     count: 2,
     tested: "components/settings/workflow/BoxField.test.tsx",

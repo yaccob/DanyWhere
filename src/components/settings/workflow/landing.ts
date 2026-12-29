@@ -90,6 +90,9 @@ export interface KeyWay extends Landing {
   /** The two are a tap, a press and its release; a key held past its hold
    * time has a release too, but isn't tapped. */
   tap: boolean;
+  /** Such a key is held to talk: its press begins a recording and its release
+   * ends it, so nobody calls it tapped. */
+  talks: boolean;
   /** Each of its boxes in the order they come, with what it does: nothing,
    * where one only leads on. */
   does: { on: Moves; box: DrawnBox; actions: DrawAction[] }[];
@@ -108,6 +111,10 @@ export const keyWayOf = (drawn: Drawn, box: DrawnBox): KeyWay => {
     first: box,
     release,
     tap: release !== undefined && box.on === "press",
+    talks:
+      box.on === "press" &&
+      box.recording === "begins" &&
+      release?.recording === "ends",
     does: [box, ...(release ? [release] : [])].map((half) => ({
       on: half.on,
       box: half,
@@ -117,6 +124,21 @@ export const keyWayOf = (drawn: Drawn, box: DrawnBox): KeyWay => {
     ...(release && box.to !== null && { whileDown: box.to }),
   };
 };
+
+/** Where the state `circle` of the picture leads as a key down in it goes up:
+ * one is in it only until then. Empty for a state no key is down in. */
+export const leadsAsKeyGoesUp = (
+  drawn: Drawn,
+  { number, held }: Pick<Drawn["states"][number], "number" | "held">,
+): (number | null)[] =>
+  held.length === 0
+    ? []
+    : drawn.boxes
+        .filter(
+          ({ from, on, to }) =>
+            on === "release" && from === number && to !== number,
+        )
+        .map(({ to }) => to);
 
 /** The taps `box` is a half of: one at most for a press, for a release one
  * for every press that leads to it, none where the two aren't a tap. */

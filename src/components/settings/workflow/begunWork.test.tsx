@@ -287,7 +287,7 @@ describe("begun on the page Workflow and not added", () => {
     await clickCircle(numbered(LETTERS));
     await chooseKey();
     await press(
-      field().getByRole("button", { name: /^Commands from outside/ }),
+      field().getByRole("button", { name: /^Control from Another Program/ }),
     );
     await press(button("Add a Command"));
     const command = () => screen.getByTestId("workflow-add-command");
@@ -330,7 +330,7 @@ describe("begun on the page Workflow and not added", () => {
     await show(WITH_STATE);
     await clickCircle(letters()!);
     await press(
-      field().getByRole("button", { name: /^Commands from outside/ }),
+      field().getByRole("button", { name: /^Control from Another Program/ }),
     );
     await press(button("Add a Command"));
     expect(told()).toEqual(NOTHING);

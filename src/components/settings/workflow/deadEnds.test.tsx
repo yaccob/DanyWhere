@@ -147,7 +147,7 @@ test("one is marked, and one line above the diagram names it, leads to it and op
   await show(shown);
   expect(marks()).toBe(1);
   expect(line().textContent).toBe(
-    `No key leads back to rest from state ${own(shown)} · English.`,
+    `No key leads back to rest from state ${own(shown)} (“English”).`,
   );
   expect(seen(line())).toBe(true);
   await press(line());
@@ -221,26 +221,32 @@ test("a state that has a way back proposes a new state as before", async () => {
 test("of several each press goes on to the next, and round again", async () => {
   await show(without(5, "w2"));
   expect(marks()).toBe(3);
-  expect(line().textContent).toBe("No key leads back to rest from 3 states.");
+  // One of the three is there only while a key is down, and leads to another.
+  expect(line().textContent).toMatch(
+    /^No key leads back to rest from state \d+ \(“Letters”\) and state \d+\.$/,
+  );
   const went: string[] = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     await press(line());
     expect(field()).toBe(`${HERE} ${FIX}`);
     went.push(/^State \d+/.exec(stands())![0]);
     await key("Escape");
   }
-  expect(new Set(went).size).toBe(3);
-  expect(went[3]).toBe(went[0]);
+  expect(new Set(went).size).toBe(2);
+  expect(went[2]).toBe(went[0]);
 });
 
 test("the sentence of where one stands says it to a screen reader alone, once, and so does the list", async () => {
   await show(without(1, "w2"));
   await press(screen.getByText("As a List"));
-  expect(document.body.textContent!.split(`${HERE} ${FIX}`)).toHaveLength(2);
+  // Beside what shows as the pointer is on a triangle, which nobody reads out.
+  const read = document.body.cloneNode(true) as HTMLElement;
+  for (const one of read.querySelectorAll("svg title")) one.remove();
+  expect(read.textContent!.split(`${HERE} ${FIX}`)).toHaveLength(2);
   await goTo(HERE);
   expect(stands().split(HERE)).toHaveLength(2);
-  const read = screen.getByTestId("workflow-stand").querySelector(".sr-only")!;
-  expect(read.textContent).toContain(`${HERE} ${FIX}`);
+  const said = screen.getByTestId("workflow-stand").querySelector(".sr-only")!;
+  expect(said.textContent).toContain(`${HERE} ${FIX}`);
 });
 
 test("a recording no key ends keeps its own sentence, said in no note beside the line", async () => {
@@ -510,7 +516,9 @@ test("where no exit to rest can be added, it says from which state one is missin
 
 test("the line above the diagram leads to the state where an exit can be added", async () => {
   await show(tapped());
-  expect(line().textContent).toBe("No key leads back to rest from 2 states.");
+  expect(line().textContent).toMatch(
+    /^No key leads back to rest from state \d+ \(“Dictate”\)\.$/,
+  );
   for (let i = 0; i < 2; i++) {
     await press(line());
     expect(field()).toBe(`${HERE} ${FIX}`);

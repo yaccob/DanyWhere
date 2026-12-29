@@ -27,6 +27,7 @@ import { hasBegun, useNewExitDraft } from "./newExitDrafts";
 import {
   downAfter,
   eventsForBox,
+  isBothHalves,
   keysDownAt,
   surelyDownAt,
   type FormEvent,
@@ -217,10 +218,11 @@ export const BoxField: React.FC<
         );
   // What can happen instead is that of the box one clicked.
   const [own] = whole ? partOf(box).exits : exits;
-  const on: FormEvent = whole ? "tap" : (own.on as FormEvent);
+  const talks = tap?.talks ?? false;
+  const on: FormEvent = !whole ? (own.on as FormEvent) : talks ? "hold" : "tap";
   const changeEvent = (to: FormEvent) => {
     const close = { ...opened, steps: [], other: [] };
-    if (to === "tap") return onOpened({ ...close, alone: null });
+    if (isBothHalves(to)) return onOpened({ ...close, alone: null });
     if (tap && (to === "press" || to === "release"))
       return onOpened({ ...close, alone: to });
     const changed = whole ? partOf(box).exits : exits;
@@ -325,7 +327,12 @@ export const BoxField: React.FC<
           keys,
         })
       }
-      events={eventsForBox(keysDownAt(editing, [own.from]), own, tap !== null)}
+      events={eventsForBox(
+        keysDownAt(editing, [own.from]),
+        own,
+        tap !== null,
+        talks,
+      )}
       on={on}
       onEvent={changeEvent}
       taken={first.on === "press" && first.from !== 0 && !!first.keys}
@@ -421,29 +428,16 @@ export const BoxField: React.FC<
       }
       foot={
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <RemoveBox
-              {...{ scope, editing, drawn, os, whole }}
-              // With its press goes the release nothing else leads to.
-              exits={removed}
-              runs={first.phase !== "idle"}
-              onRemove={() =>
-                void onEdit(removal(removed)).then((done) => {
-                  if (done) onClose();
-                })
-              }
-            />
-            {seldom.length > 0 && (
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-expanded={opened.more}
-                onClick={() => onOpened({ ...opened, more: !opened.more })}
-              >
-                {t("settings.workflow.edit.more")}
-              </Button>
-            )}
-          </div>
+          {seldom.length > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={opened.more}
+              onClick={() => onOpened({ ...opened, more: !opened.more })}
+            >
+              {t("settings.workflow.edit.more")}
+            </Button>
+          )}
           {opened.more && seldom.length > 0 && (
             <FieldSection testId="workflow-more">
               {seldom.map((part) => {
@@ -467,6 +461,20 @@ export const BoxField: React.FC<
               })}
             </FieldSection>
           )}
+          {/* Last, and not kept in sight: it would cover where the key leads. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <RemoveBox
+              {...{ scope, editing, drawn, os, whole }}
+              // With its press goes the release nothing else leads to.
+              exits={removed}
+              runs={first.phase !== "idle"}
+              onRemove={() =>
+                void onEdit(removal(removed)).then((done) => {
+                  if (done) onClose();
+                })
+              }
+            />
+          </div>
         </>
       }
     />

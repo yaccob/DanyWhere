@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flusso di lavoro",
-      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Le modifiche vengono salvate subito, un nuovo tasto solo con «Aggiungi».",
+      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Le modifiche vengono salvate subito, un nuovo tasto e un nuovo stato solo con «Aggiungi».",
       "none": "Questo profilo non esiste più.",
       "follows": "Questo profilo segue il flusso di lavoro delle impostazioni di base; il diagramma mostra quello.",
       "ownWorkflow": "Questo profilo ha un proprio flusso di lavoro; il diagramma mostra quello.",
@@ -3212,10 +3212,11 @@
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",
           "broughtBack": "Lo stato precedente è tornato; «Annulla modifica» lo revoca.",
           "begunGone": "Il tasto che avevi iniziato non è stato aggiunto: ora qui c'è un altro flusso di lavoro.",
-          "begunWent": "Iniziato, non aggiunto e ora perso: {{what}}."
+          "begunWent": "Iniziato, non aggiunto e ora perso: {{what}}.",
+          "nowAtRest": "DanyWhere ora è di nuovo a riposo."
         },
         "newCircleWaits": "Il nuovo stato viene salvato solo insieme al suo ritorno a riposo: scegli prima il tasto per farlo.",
-        "commandsCount": "Comandi dall'esterno ({{n}})",
+        "commandsCount": "Controlla da un altro programma ({{n}})",
         "holdForAll": "per tutti",
         "holdForAllMs": "per tutti ({{ms}} ms)",
         "holdOnlyHere": "solo qui",
@@ -3263,7 +3264,7 @@
         "postProcessPlace": "La post-elaborazione avviene una volta, subito dopo il riconoscimento del testo.",
         "postProcessNever": "Questo profilo non esegue mai la post-elaborazione. Attiva prima la post-elaborazione per esso.",
         "postProcessNeverInDefaults": "La post-elaborazione è disattivata nelle impostazioni di base. Attivala prima.",
-        "deliveryNotCarriedOut": "Con queste azioni il testo non può arrivare: un tasto richiede il testo inserito, e il testo va in un solo posto.",
+        "deliveryNotCarriedOut": "Non salvato: uno dei tasti non si può premere dopo il testo. «{{typeText}}» scrive una lettera.",
         "endStepsDiffer": "Questa fine parte anche da altri stati, e la fine della registrazione esegue le stesse azioni per tutte. Cambiale allo stesso modo."
       },
       "keyOfWorkflow": "Un tasto del flusso di lavoro usa già questa scorciatoia",
@@ -3402,7 +3403,7 @@
           "noRecording": "Qui non si registra nulla, quindi non c'è nemmeno un testo.",
           "onlyToHold": "È possibile solo a riposo, con un tasto che tieni premuto.",
           "noInstructionKey": "Serve un tasto di istruzione, e qui non ne vale nessuno.",
-          "passOnlyHeldBack": "È possibile solo dove si scarta una registrazione avviata in anticipo, e solo sul Mac.",
+          "passOnlyHeldBack": "È solo per un tasto che DanyWhere trattiene finché non è chiaro se lo tieni premuto, e solo sul Mac.",
           "standsAlready": "È già in questo riquadro.",
           "commandHasNoKey": "Un comando esterno non ha un tasto.",
           "keyCannotBeSent": "I tasti modificatori come ⌘ o Ctrl, i pulsanti del mouse e Fn non si possono inviare.",
@@ -3417,8 +3418,6 @@
           "afterEnd": "Funziona solo dopo la fine di una registrazione."
         },
         "text": "Testo",
-        "keyOf": "Tasto: {{key}}",
-        "changeStepKey": "Cambia il tasto",
         "prompt": "Prompt",
         "promptMissing": "Prompt mancante",
         "sharedEnd": "Questa è anche la conclusione per {{ways}}: le stesse azioni, lo stesso prompt. Ciò che vi cambi vale anche lì.",
@@ -3469,7 +3468,7 @@
           "insert": "Tutto il testo nell'app in primo piano.",
           "clipboard": "Tutto il testo negli appunti.",
           "type_text": "Aggiunge un testo fisso dopo la dettatura.",
-          "send_key": "Una pressione di tasto verso l'app in primo piano.",
+          "send_key": "Dopo il testo preme un tasto come ↩ o ⇥ nell'app in primo piano, per esempio per inviarlo.",
           "pressed_key": "Il tasto che ha terminato la registrazione va una volta all'app in primo piano, dopo il testo.",
           "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce."
         },
@@ -3486,7 +3485,9 @@
         "noEndThen": "Dopo, nessun tasto termina la registrazione in {{circle}}. Il diagramma lo segnala lì.",
         "endsElsewhere": "Dopo sei in {{circle}}, non in {{start}}. In {{circle}} {{keys}} non avvia alcuna registrazione.",
         "leadsNow": "Salvato. Il tasto ora porta a {{circle}}.",
-        "leadsNowTo": "Ora porta a {{circle}}."
+        "leadsNowTo": "Ora porta a {{circle}}.",
+        "keyProposed": "{{key}} è solo un suggerimento.",
+        "keyOnlyThese": "Qui si possono premere solo questi tasti. «{{typeText}}» scrive una lettera."
       },
       "templates": {
         "heading": "Inizia da un modello",
@@ -3594,12 +3595,6 @@
         "fix": "Aggiungi un tasto che porti lì.",
         "missing": "Manca un tasto che porti fuori da {{state}}.",
         "from": "Nessun tasto riporta a riposo da {{state}}.",
-        "fromSeveral_zero": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_one": "Nessun tasto riporta a riposo da {{count}} stato.",
-        "fromSeveral_two": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_few": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_many": "Nessun tasto riporta a riposo da {{count}} stati.",
-        "fromSeveral_other": "Nessun tasto riporta a riposo da {{count}} stati.",
         "inside": "DanyWhere ora è qui: {{state}}. «{{toRest}}», nel menu dell'area di notifica, ti fa uscire."
       },
       "withoutEnd": {
@@ -3617,8 +3612,9 @@
         "eventIs": {
           "tap": "Premere il tasto e rilasciarlo subito.",
           "press": "Solo il momento in cui si preme, quando tenere premuto il tasto e rilasciarlo devono fare cose diverse.",
-          "time": "Il tasto resta premuto finché non scade il tempo di pressione; poi succede ciò che scegli qui.",
-          "release": "Il tasto torna su."
+          "time": "Il tasto è premuto da abbastanza tempo per contare come tenuto premuto (il tempo di pressione); poi succede ciò che scegli qui.",
+          "release": "Il tasto torna su.",
+          "hold": "Premere avvia la registrazione, rilasciare la termina."
         },
         "whichKey": "Tasto",
         "openBox": "Apri quel riquadro",
@@ -3649,7 +3645,9 @@
           "keyStillDown": "Non salvato: {{keys}} è già premuto in quello stato e lì non si può premere di nuovo. Prima va rilasciato.",
           "keyAlreadyHeld": "Non salvato: il tempo di pressione di {{keys}} è già scaduto in quello stato. Lì si può solo rilasciare.",
           "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato."
-        }
+        },
+        "onTo": "Poi si prosegue verso",
+        "onward": "Insieme viene aggiunto un tasto che da lì porta avanti. Gli altri tasti li aggiungi dopo, nel nuovo stato."
       },
       "addHere": {
         "hint": "Punta su uno stato e appare un «+»: aggiunge lì un tasto e ciò che fa."
@@ -3688,10 +3686,18 @@
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",
           "holdFromUp": "Qui il tasto non è ancora premuto. Per registrare mentre lo tieni premuto, scegli «{{tap}}», avvia la registrazione sotto «{{press}}» e terminala sotto «{{release}}».",
           "holdOver": "Qui il tempo di pressione è già trascorso.",
-          "notTapped": "Toccare significa premere il tasto e rilasciarlo subito. Qui può succedere altro nel mezzo, oppure il rilascio non ha ancora un riquadro."
+          "notTapped": "Toccare significa premere il tasto e rilasciarlo subito. Qui può succedere altro nel mezzo, oppure il rilascio non ha ancora un riquadro.",
+          "holdRecording": "Qui è già in corso una registrazione, quindi tenere premuto non ne avvia un'altra.",
+          "isHeld": "Qui premere avvia la registrazione e rilasciare la termina. Questo è tenere premuto."
         },
         "recordsThere": "In {{circle}} è in corso una registrazione, ma non dopo queste azioni. Per questo il tasto non porta lì.",
-        "recordsNoneThere": "In {{circle}} non si registra nulla, ma dopo queste azioni sì. Per questo il tasto non porta lì."
+        "recordsNoneThere": "In {{circle}} non si registra nulla, ma dopo queste azioni sì. Per questo il tasto non porta lì.",
+        "downAlready": "{{keys}} è già premuto qui, perciò l'evento ora è «{{event}}».",
+        "partOf": "Fa parte di {{box}}.",
+        "savedBefore": "Salvato: {{box}}. Ora indica cosa viene dopo.",
+        "goesWithRemoval": "«{{remove}}» rimuove anche: {{what}}.",
+        "bothHalves": "premere e rilasciare insieme",
+        "endsOnlyHere": "{{keys}} termina la registrazione solo in questo stato, non negli altri."
       },
       "onlyThisKey": {
         "start": "L’avvio resta su {{keys}}.",

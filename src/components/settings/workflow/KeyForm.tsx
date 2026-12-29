@@ -6,7 +6,7 @@ import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { FieldSection } from "./FieldSection";
 import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
-import type { EventHere, FormEvent } from "./possibleHere";
+import { isBothHalves, type EventHere, type FormEvent } from "./possibleHere";
 import { TakesFromTyping } from "./TakesFromTyping";
 
 const P = "settings.workflow.possible";
@@ -26,7 +26,9 @@ export const halfTitle = (
  * (`StateExitField`), which is there only with "Add" (user, 2026-12-28): its
  * key, what happens to it, all of it, what can't be grey with why, its
  * actions, of a tap apart as it goes down and as it goes up, and where it
- * leads. `actions` are `ActionsPart`s, `foot` what one does with the key.
+ * leads. `actions` are `ActionsPart`s, `foot` what one does with the key; for
+ * a new one where it leads stands there too, and `leads` is what a new state
+ * it leads to needs, if any.
  */
 export const KeyForm: React.FC<{
   testId: string;
@@ -69,7 +71,8 @@ export const KeyForm: React.FC<{
   const named = (which: string) => formatKeyCombination(which, os, t);
   const options = events.map(({ on: value, cannot }) => ({
     value,
-    label: t(`${P}.events.${value}`),
+    // Both of its meanings have one name.
+    label: t(`${P}.events.${value === "hold" ? "time" : value}`),
     description: cannot
       ? t(`settings.workflow.form.cannot.${cannot}`, {
           keys: named(keys),
@@ -131,11 +134,17 @@ export const KeyForm: React.FC<{
           selectedValue={on}
           onSelect={(value) => value !== on && onEvent(value as FormEvent)}
         />
+        {/* The field is called by the box one clicked, which is one of them. */}
+        {isBothHalves(on) && (
+          <span className="text-ink-2">
+            {t("settings.workflow.form.bothHalves")}
+          </span>
+        )}
       </FormRow>
       {taken && <TakesFromTyping keys={keys} os={os} />}
       {notes}
       <FieldSection>{actions}</FieldSection>
-      <FieldSection>{leads}</FieldSection>
+      {leads && <FieldSection>{leads}</FieldSection>}
       {foot}
     </div>
   );

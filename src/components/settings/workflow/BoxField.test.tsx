@@ -594,7 +594,7 @@ describe("an end other keys reach too", () => {
     );
     await showWith([way("ctrl+space")]);
     expect(await saysAt("Add an action", "press a key")).toBe(
-      "The key is then pressed for ⌃ Space too.",
+      "Presses a key such as ↩ or ⇥ in the app in front after the text, for example to send it. The key is then pressed for ⌃ Space too.",
     );
     await showWith([way("ctrl+space")]);
     expect(await saysAt("Add an action", "insert")).toBe(

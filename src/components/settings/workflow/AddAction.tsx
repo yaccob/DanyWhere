@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type EditableExit, type WorkflowEditing } from "@/bindings";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import type { Scope } from "@/lib/profileScope";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
@@ -26,6 +26,7 @@ import {
   withoutEndInWords,
 } from "./circleNames";
 import { effectOptions, phaseShown } from "./effectWords";
+import { useEndless } from "./endless";
 import { bringIntoSight } from "./fieldScroll";
 import { FIELD_BUTTON, menuFor } from "./fieldStyle";
 import { FormFoot } from "./FormFoot";
@@ -53,7 +54,7 @@ import {
 } from "./stateExit";
 import { stepsOf, type Step } from "./stepsOfExit";
 import { surelyDownAt } from "./possibleHere";
-import { goesWith, useForeseen, type Went } from "./useForeseen";
+import { foresee, goesWith, useForeseen, type Went } from "./useForeseen";
 import { useRefusal } from "./useRefusal";
 import {
   listOf,
@@ -263,6 +264,7 @@ export const AddAction: React.FC<{
   onAdded,
   onCapturing,
 }) => {
+  const endless = useEndless();
   const list = useRef<HTMLDivElement>(null);
   const [form, setForm] = useNewExitDraft<StateExit>(
     half ? `action-${half}` : "action",
@@ -297,14 +299,17 @@ export const AddAction: React.FC<{
     if (phaseThrough(effect.steps, runs) === phaseThrough(steps, runs))
       return onSteps(effect.steps);
     const edit = several(doingNow({ exits, does: effect }));
-    const code = await commands
-      .checkWorkflowEdit(scope, edit as never)
-      // Making it then says what is wrong.
-      .catch(() => null);
-    if (code !== null) return put({ does: value });
+    // Where the program didn't say, making it then says what is wrong.
+    const then = await foresee(scope, edit);
+    if (typeof then === "string") return put({ does: value });
     // Where it leads stays. A recording nothing ends yet asks for the key that
     // does, at the state it goes on in once this one's is up.
-    const next = asksForEnd(editing, exits, phaseThrough(effect.steps, runs));
+    const next = asksForEnd(
+      editing,
+      exits,
+      phaseThrough(effect.steps, runs),
+      endless(then),
+    );
     if ((await onEdit(edit)) && next) onAdded(next);
   };
 
@@ -482,7 +487,7 @@ export const WhereItLeads: React.FC<{
       )}
       {to === NEW && (
         <NewStateForm
-          {...{ now, form, put, editing, drawn, os, prompts }}
+          {...{ now, from, form, put, editing, drawn, os, prompts }}
           onCapturing={capturing}
         />
       )}

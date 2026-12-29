@@ -131,11 +131,11 @@ test("the release that starts the recording is one click away, and so is the sta
   await openState(number);
   await press(button("on release: start text recording"));
   // The field shows the whole tap, that half of it marked.
-  expect(title()).toStartWith(`“tap Space” in state ${number} · Off – `);
+  expect(title()).toMatch(/^“release Space” in state \d+$/);
   expect(actionsPart().dataset.half).toBe("release");
   await openState(number);
   await press(button("Change “tap Space” in state " + number + " · Off"));
-  expect(title()).toStartWith(`“tap Space” in state ${number} · Off – `);
+  expect(title()).toBe(`“press Space” in state ${number} · Off`);
   expect(actionsPart().dataset.half).toBe("press");
   await openState(number);
   const [, then] = within(field()).getAllByRole("button", {
@@ -222,7 +222,7 @@ test("held past its hold time and let go of: the two moments of one key", async 
       ],
       [
         "release Ctrl+Alt+Space",
-        "only switches to state 5, text recording runs",
+        "only leads on to state 5, text recording runs",
       ],
     ].sort(),
   );

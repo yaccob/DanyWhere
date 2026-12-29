@@ -16,6 +16,7 @@ import { cannotWords } from "./cannotWords";
 import type { CirclePhase } from "./circleFacts";
 import { phaseShown } from "./effectWords";
 import { ActionsPart } from "./KeyForm";
+import { isBothHalves } from "./possibleHere";
 import { SentTwice } from "./SentTwice";
 import { sentTwiceByNew } from "./sharedEnd";
 import type { Filled, StateExit } from "./stateExit";
@@ -37,9 +38,8 @@ export const NewActions: React.FC<
     runs: CirclePhase;
     editing: WorkflowEditing;
     drawn: Drawn;
-    onCapturing: (capturing: boolean) => void;
   }
-> = ({ now, put, from, runs, editing, drawn, onCapturing, ...around }) => {
+> = ({ now, put, from, runs, editing, drawn, ...around }) => {
   const { does, late, between } = now;
   const setFirst = (steps: Step[]) => put({ does: "", own: steps });
   const choose = (chosen: Effect) =>
@@ -47,8 +47,8 @@ export const NewActions: React.FC<
       ? put({ does: chosen.id, own: null })
       : setFirst(chosen.steps);
   const setLate = (steps: Step[]) => put({ late: steps });
-  const common = { ...around, keys: now.keys, editing, drawn, onCapturing };
-  if (now.on !== "tap")
+  const common = { ...around, keys: now.keys, editing, drawn };
+  if (!isBothHalves(now.on))
     return (
       <Half
         {...common}
@@ -82,7 +82,7 @@ export const NewActions: React.FC<
         onSteps={setLate}
         onChoose={(chosen) => setLate(chosen.steps)}
         otherDoes={does.steps.length > 0}
-        onOther={() => put({ does: "", own: late.steps, late: null })}
+        onOther={() => put({ does: "", own: late.steps, late: [] })}
       />
     </div>
   );
@@ -111,7 +111,6 @@ const Half: React.FC<
     /** Whether the other half does something, and all actions go there. */
     otherDoes?: boolean;
     onOther?: () => void;
-    onCapturing: (capturing: boolean) => void;
   }
 > = ({
   half,
@@ -125,7 +124,6 @@ const Half: React.FC<
   onChoose,
   otherDoes = false,
   onOther,
-  onCapturing,
   ...around
 }) => {
   const { t } = useTranslation();
@@ -152,12 +150,14 @@ const Half: React.FC<
         cannotGo={(at) => without[at].cannot}
         why={why}
         onMove={(at, by) => {
+          setChosen(null);
           setOpened(opened.map(openedMoved(at, by)));
           onSteps(moved(steps, at, by));
         }}
         onRemove={(at) => {
           const { steps: next } = without[at];
           if (!next) return;
+          setChosen(null);
           setOpened(
             next.length < steps.length - 1
               ? []
@@ -166,14 +166,13 @@ const Half: React.FC<
           onSteps(next);
         }}
         onChange={async (at, step) => {
+          setChosen(null);
           onSteps(steps.map((one, i) => (i === at ? step : one)));
           return true;
         }}
         opened={opened}
         onOpened={setOpened}
         chosen={chosen}
-        captureId={(at, now) => `workflow-step:new:${half ?? ""}${at}:${now}`}
-        onCapturing={onCapturing}
       />
       {/* The key can be chosen after its action. */}
       {keys && steps.some(sendsPressed) && !canBeSent(keys) && (
@@ -202,13 +201,19 @@ const Half: React.FC<
             const stay = instead
               ? []
               : opened.map((o) => (o >= place ? o + 1 : o));
-            const text = picked.steps[place]?.do === "type_text" ? place : null;
-            setChosen(text);
+            // It asks for something at once: its text, or which key.
+            const added = picked.steps[place];
+            const asks =
+              added?.do === "type_text" ||
+              (!instead && added?.do === "send_key" && !sendsPressed(added))
+                ? place
+                : null;
+            setChosen(asks);
             setOpened([
               ...new Set([
                 ...stay,
                 ...postProcessAt(picked.steps),
-                ...(text === null ? [] : [text]),
+                ...(asks === null ? [] : [asks]),
               ]),
             ]);
             onChoose(picked);

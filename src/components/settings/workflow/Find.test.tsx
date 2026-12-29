@@ -343,7 +343,10 @@ test("a prompt a step names itself finds it, and a box that doesn't work here sa
   expect(entries().length).toBeGreaterThan(0);
 });
 
-test("arrows and Enter lead to a box: the keys are in the picture, it is marked and in sight, and no field opens", async () => {
+const fieldTitle = () =>
+  screen.getByTestId("workflow-field").getAttribute("aria-label");
+
+test("arrows and Enter lead to a box: the keys are in the picture, it is marked and in sight, and its field is open", async () => {
   await show("users-keys");
   for (let i = 0; i < 8; i++)
     await press(screen.getByRole("button", { name: "Larger" }));
@@ -368,7 +371,7 @@ test("arrows and Enter lead to a box: the keys are in the picture, it is marked 
   const [left, top] = [frame().scrollLeft, frame().scrollTop];
   await key("Enter");
   expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
-  expectSame(screen.queryByTestId("workflow-field"), null);
+  expect(screen.queryAllByTestId("workflow-box")).toHaveLength(1);
   expect(sentence()).toContain("Box ");
   expect([frame().scrollLeft, frame().scrollTop]).not.toEqual([left, top]);
   // The marked one is the one chosen, and lies in the frame.
@@ -456,7 +459,7 @@ test("a click leads there with the field open too, itself opened by a click", as
     fireEvent.pointerDown(document.querySelector("[data-finds]")!);
   });
   await press(document.querySelector("[data-finds]")!);
-  expect(screen.queryAllByTestId("workflow-field").length).toBe(0);
+  expect(fieldTitle()).toBe("State 3");
   // The keys are in the picture, which brings what they are at in sight.
   expect([panelOpen(), inPicture(), stands()]).toEqual([false, true, 1]);
   expect(sentence()?.startsWith("State 3:")).toBe(true);
@@ -480,7 +483,7 @@ test("the field open at another box closes, and what was typed in it is stored",
   await find("state 1");
   expect(JSON.stringify(callsOf("editWorkflow"))).toContain("450");
   await key("Enter");
-  expectSame(screen.queryByTestId("workflow-field"), null);
+  expect(fieldTitle()).toBe("State 1");
   expect(sentence()?.startsWith("State 1:")).toBe(true);
 });
 

@@ -3,11 +3,12 @@ import type {
   WorkflowEditing,
   WorkflowForeseen,
 } from "@/bindings";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
+import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { surelyDownAt } from "./possibleHere";
-import { boxEvent } from "./wayWords";
+import { oneTapOf } from "./landing";
+import { actionsInWords, boxEvent } from "./wayWords";
 import { commandAsTyped, type Along } from "./workflowEdits";
 
 /** Where a circle's name stands: alone, or after the words "leads to",
@@ -57,6 +58,19 @@ export const drawnName = (
         t,
         after,
       );
+
+/** `circle` in a sentence that says "from" of it, its name in quotation marks
+ * beside its number: one may be called "Off", which read as a word of the
+ * sentence. */
+export const quotedState = (
+  { number, name }: Pick<Drawn["states"][number], "number" | "name">,
+  t: T,
+): string => {
+  const numbered = t(NUMBERED.from, { n: number });
+  return name
+    ? `${numbered} (${t("settings.workflow.possible.quoted", { text: name })})`
+    : numbered;
+};
 
 const capitalized = (text: string) =>
   text.charAt(0).toLocaleUpperCase() + text.slice(1);
@@ -149,6 +163,29 @@ export const boxesInWords = (
     ),
   ),
 ];
+
+/** The key `box` belongs to, whole where it is a half of a tap, and the state
+ * it is pressed in; `acting`: with what it does. */
+export const wayInWords = (
+  drawn: Drawn,
+  box: DrawnBox,
+  os: OSType,
+  t: T,
+  acting = false,
+): string => {
+  const tap = oneTapOf(drawn, box);
+  const event = boxEvent(drawn, box, os, t);
+  const does = acting
+    ? actionsInWords(
+        (tap?.does ?? [box]).flatMap(({ actions }) => actions),
+        t,
+      )
+    : "";
+  return t("settings.workflow.edit.boxIn", {
+    event: does ? t("settings.workflow.edit.boxDoes", { event, does }) : event,
+    circle: drawnName(tap?.first.from ?? box.from, drawn, t, "in"),
+  });
+};
 
 /** The circles and exits the program says went with a change, in words by the
  * picture `drawn` before it: each state it showed, one that is there only

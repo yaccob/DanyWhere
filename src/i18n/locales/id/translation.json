@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Alur Kerja",
-      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Perubahan disimpan seketika, tombol baru hanya dengan “Tambah”.",
+      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Perubahan disimpan seketika, tombol baru dan keadaan baru hanya dengan “Tambah”.",
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
       "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",
@@ -3212,10 +3212,11 @@
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
           "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya.",
           "begunGone": "Tombol yang sudah dimulai tidak ditambahkan: sekarang ada alur kerja lain di sini.",
-          "begunWent": "Sudah dimulai, belum ditambahkan, dan kini hilang: {{what}}."
+          "begunWent": "Sudah dimulai, belum ditambahkan, dan kini hilang: {{what}}.",
+          "nowAtRest": "DanyWhere sekarang kembali diam."
         },
         "newCircleWaits": "Keadaan baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol untuk itu.",
-        "commandsCount": "Perintah dari luar ({{n}})",
+        "commandsCount": "Kendalikan dari program lain ({{n}})",
         "holdForAll": "untuk semua",
         "holdForAllMs": "untuk semua ({{ms}} ms)",
         "holdOnlyHere": "hanya di sini",
@@ -3263,7 +3264,7 @@
         "postProcessPlace": "Pascaproses terjadi sekali, tepat setelah teks dikenali.",
         "postProcessNever": "Profil ini tidak pernah melakukan pascaproses. Aktifkan dulu pascaproses untuknya.",
         "postProcessNeverInDefaults": "Pascaproses dimatikan di pengaturan dasar. Aktifkan dulu.",
-        "deliveryNotCarriedOut": "Dengan tindakan-tindakan ini teks tidak bisa sampai: sebuah tombol memerlukan teks yang disisipkan, dan teks hanya pergi ke satu tempat.",
+        "deliveryNotCarriedOut": "Tidak disimpan: salah satu tombol tidak bisa ditekan setelah teks. “{{typeText}}” menulis huruf.",
         "endStepsDiffer": "Akhir ini juga keluar dari keadaan lain, dan akhir rekaman menjalankan tindakan yang sama untuk semuanya. Ubah semuanya dengan cara yang sama."
       },
       "keyOfWorkflow": "Sebuah tombol alur kerja sudah memakai pintasan ini",
@@ -3402,7 +3403,7 @@
           "noRecording": "Tidak ada yang direkam di sini, jadi tidak ada teks juga.",
           "onlyToHold": "Itu hanya bisa saat istirahat, dengan tombol yang kamu tahan.",
           "noInstructionKey": "Perlu tombol instruksi, dan tidak ada yang berlaku di sini.",
-          "passOnlyHeldBack": "Itu hanya bisa saat rekaman yang dimulai lebih dulu dibuang, dan hanya di Mac.",
+          "passOnlyHeldBack": "Itu hanya untuk tombol yang ditahan DanyWhere sampai jelas apakah kamu menahannya, dan hanya di Mac.",
           "standsAlready": "Sudah ada di kotak ini.",
           "commandHasNoKey": "Perintah dari luar tidak punya tombol.",
           "keyCannotBeSent": "Tombol pengubah seperti ⌘ atau Ctrl, tombol tetikus, dan Fn tidak bisa dikirim.",
@@ -3417,8 +3418,6 @@
           "afterEnd": "Hanya bisa setelah akhir sebuah rekaman."
         },
         "text": "Teks",
-        "keyOf": "Tombol: {{key}}",
-        "changeStepKey": "Ubah tombol",
         "prompt": "Prompt",
         "promptMissing": "Prompt hilang",
         "sharedEnd": "Ini juga akhir untuk {{ways}}: tindakan yang sama, prompt yang sama. Yang Anda ubah di sini berlaku juga di sana.",
@@ -3469,7 +3468,7 @@
           "insert": "Seluruh teks ke aplikasi di depan.",
           "clipboard": "Seluruh teks ke papan klip.",
           "type_text": "Menambahkan teks tetap setelah dikte.",
-          "send_key": "Satu penekanan tombol ke aplikasi di depan.",
+          "send_key": "Menekan tombol seperti ↩ atau ⇥ di aplikasi di depan setelah teks, misalnya untuk mengirim.",
           "pressed_key": "Tombol yang mengakhiri rekaman dikirim sekali ke aplikasi di depan, setelah teks.",
           "check_names": "Bila sebuah kata mirip entri daftar kata, seluruh teks dikirim ke model bahasa yang memutuskan apakah entri itu yang dimaksud."
         },
@@ -3486,7 +3485,9 @@
         "noEndThen": "Setelah itu tidak ada tombol yang mengakhiri rekaman di {{circle}}. Diagram memperingatkannya di sana.",
         "endsElsewhere": "Setelah itu kamu berada di {{circle}}, bukan di {{start}}. Di {{circle}}, {{keys}} tidak memulai rekaman.",
         "leadsNow": "Tersimpan. Tombol ini sekarang menuju {{circle}}.",
-        "leadsNowTo": "Sekarang menuju {{circle}}."
+        "leadsNowTo": "Sekarang menuju {{circle}}.",
+        "keyProposed": "{{key}} hanya saran.",
+        "keyOnlyThese": "Hanya tombol ini yang bisa ditekan di sini. “{{typeText}}” menulis huruf."
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3594,12 +3595,6 @@
         "fix": "Tambahkan tombol yang menuju ke sana.",
         "missing": "Kurang satu tombol yang mengarah keluar dari {{state}}.",
         "from": "Dari {{state}} tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_zero": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_one": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_two": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_few": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_many": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
-        "fromSeveral_other": "Dari {{count}} keadaan tidak ada tombol yang membawa kembali ke diam.",
         "inside": "DanyWhere sedang di sini: {{state}}. “{{toRest}}” di menu baki membawamu keluar."
       },
       "withoutEnd": {
@@ -3617,8 +3612,9 @@
         "eventIs": {
           "tap": "Tekan tombol, lalu langsung lepas.",
           "press": "Hanya saat ditekan, jika menahan dan melepas tombol harus melakukan hal yang berbeda.",
-          "time": "Tombol tetap ditekan sampai waktu tahan habis; lalu terjadi apa yang kamu pilih di sini.",
-          "release": "Tombol naik kembali."
+          "time": "Tombol sudah cukup lama ditekan untuk dianggap ditahan (waktu tahan); lalu terjadi apa yang kamu pilih di sini.",
+          "release": "Tombol naik kembali.",
+          "hold": "Menekan memulai rekaman, melepas mengakhirinya."
         },
         "whichKey": "Tombol",
         "openBox": "Buka Kotak Itu",
@@ -3649,7 +3645,9 @@
           "keyStillDown": "Tidak disimpan: {{keys}} sudah ditekan dalam keadaan itu dan tidak bisa ditekan lagi di sana. Tombol itu harus dilepas dulu.",
           "keyAlreadyHeld": "Tidak disimpan: waktu tahan {{keys}} sudah habis dalam keadaan itu. Di sana tombol itu hanya bisa dilepas.",
           "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas."
-        }
+        },
+        "onTo": "Setelah itu lanjut ke",
+        "onward": "Tombol yang melanjutkan dari sana ikut ditambahkan. Tombol lain kamu tambahkan setelah itu di keadaan baru."
       },
       "addHere": {
         "hint": "Arahkan ke sebuah keadaan dan “+” akan muncul untuk menambahkan sebuah tombol di sana dan apa yang dilakukannya."
@@ -3688,10 +3686,18 @@
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
           "holdFromUp": "Tombol ini belum ditekan di sini. Untuk merekam selama kamu menahannya, pilih “{{tap}}”, mulai rekaman di bawah “{{press}}” dan akhiri di bawah “{{release}}”.",
           "holdOver": "Waktu tahan sudah lewat di sini.",
-          "notTapped": "Mengetuk berarti menekan tombol dan langsung melepasnya. Di sini hal lain bisa terjadi di antaranya, atau pelepasan belum punya kotak."
+          "notTapped": "Mengetuk berarti menekan tombol dan langsung melepasnya. Di sini hal lain bisa terjadi di antaranya, atau pelepasan belum punya kotak.",
+          "holdRecording": "Sudah ada rekaman yang berjalan di sini, jadi menahan tombol tidak memulai rekaman.",
+          "isHeld": "Di sini menekan memulai rekaman dan melepas mengakhirinya. Itulah menahan."
         },
         "recordsThere": "Rekaman berjalan di {{circle}}, tetapi tidak setelah tindakan ini. Karena itu tombol tidak menuju ke sana.",
-        "recordsNoneThere": "Tidak ada yang direkam di {{circle}}, tetapi setelah tindakan ini ada. Karena itu tombol tidak menuju ke sana."
+        "recordsNoneThere": "Tidak ada yang direkam di {{circle}}, tetapi setelah tindakan ini ada. Karena itu tombol tidak menuju ke sana.",
+        "downAlready": "{{keys}} sudah ditekan di sini, jadi peristiwanya sekarang “{{event}}”.",
+        "partOf": "Bagian dari {{box}}.",
+        "savedBefore": "Tersimpan: {{box}}. Sekarang tentukan apa yang terjadi setelahnya.",
+        "goesWithRemoval": "“{{remove}}” juga menghapus: {{what}}.",
+        "bothHalves": "menekan dan melepas sekaligus",
+        "endsOnlyHere": "{{keys}} mengakhiri rekaman hanya di keadaan ini, tidak di yang lain."
       },
       "onlyThisKey": {
         "start": "Awal tetap memakai {{keys}}.",

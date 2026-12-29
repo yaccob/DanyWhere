@@ -25,6 +25,13 @@ const BINDINGS: Record<AppendKey, string> = {
   ctrl_enter: "ctrl+enter",
 };
 
+/** A key press as a workflow's file has it: "Shift+Enter". */
+export const appendKeyStored = (key: AppendKey): string =>
+  BINDINGS[key]
+    .split("+")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("+");
+
 /**
  * A key press as the app shows shortcuts on `os`: "⌘↩" on the Mac,
  * "Strg+Eingabe" elsewhere in German.

@@ -6,6 +6,7 @@
  * choice of a step says what it does there, and the page says it again once
  * the change is saved.
  */
+import { listNamed } from "./listNamed";
 import { several } from "./workflowEdits";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { ownRunIn } from "@/lib/bidi";
@@ -31,7 +32,7 @@ import {
 } from "./workflowEdits";
 
 const B = "settings.workflow.box";
-/** How many ways are named; of more, one fewer and how many are left. */
+/** How many ways are named (`listNamed`). */
 const NAMED = 3;
 
 /** The steps whose adding reaches further than the text here: what the
@@ -83,14 +84,7 @@ export const otherWays = (
         : named(exit),
     );
   const ways = [...new Set(names)];
-  const shown =
-    ways.length > NAMED
-      ? [
-          ...ways.slice(0, NAMED - 1),
-          t(`${B}.sharedMore`, { n: ways.length - NAMED + 1 }),
-        ]
-      : ways;
-  return new Intl.ListFormat(language, { type: "conjunction" }).format(shown);
+  return listNamed(ways, t, language, NAMED);
 };
 
 /** A key at a state: one way to end a recording. */
@@ -167,12 +161,20 @@ export const sentTwiceByNew = (
 };
 
 /** What adding the step `action` does at the other `ways`. */
+const AFTER_TEXT = ["type_text", "send_key"];
+
 export const doesThere = (
   action: string,
   ways: string,
   t: T,
 ): string | undefined =>
-  ways && FAR[action] ? t(`${B}.${FAR[action].before}`, { ways }) : undefined;
+  [
+    // Two actions that write after the text: which does what.
+    AFTER_TEXT.includes(action) ? t(`${B}.does.${action}`) : "",
+    ways && FAR[action] ? t(`${B}.${FAR[action].before}`, { ways }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ") || undefined;
 
 /** What the page says once `edit`, one of the end of `exit`, is saved. */
 export const savedThere = (

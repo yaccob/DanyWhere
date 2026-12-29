@@ -23,7 +23,7 @@ import {
 import { endDrafts, holdsBegun, renumberDrafts } from "./newExitDrafts";
 import { partName, type BegunField } from "./useBegunFields";
 import type { AddedExit } from "./NewCommandField";
-import { addedBranch, type AddedBranch } from "./addedBranch";
+import { addedBranch, boxAdded, type AddedBranch } from "./addedBranch";
 import { atRest, standThere, type Stand } from "./pictureWalk";
 import { stepsNow, stepsOf, type Step } from "./stepsOfExit";
 import type { Moved } from "./WorkflowPicture";
@@ -375,16 +375,7 @@ export const useDrawnWorkflow = (
       const added = change?.added;
       let addedAt: Chosen | null = null;
       if (added && arrived) {
-        const box = drawn.boxes.find(
-          (box) =>
-            box.on === added.on &&
-            box.key === added.key &&
-            drawn.states.some(
-              (state) =>
-                state.number === box.from &&
-                state.circles.some((circle) => added.from.includes(circle)),
-            ),
-        );
+        const box = boxAdded(drawn, added);
         const state =
           added.thenState && drawn.states.find((one) => one.number === box?.to);
         if (state) next = addedAt = { kind: "circle", id: state.id };

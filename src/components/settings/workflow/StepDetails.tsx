@@ -9,12 +9,11 @@ import { useTranslation } from "react-i18next";
 import type { ParameterView } from "@/bindings";
 import { useDraft } from "@/hooks/useDraft";
 import { useIsLaptop } from "@/hooks/useIsLaptop";
-import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import type { OSType } from "@/lib/utils/keyboard";
 import { useModelStore } from "@/stores/modelStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
-import { AddKeyButton } from "../end-keys/AddKeyButton";
 import { useValueLabels } from "../profiles/scope/useValueLabels";
 import {
   DEFAULTS_ROWS,
@@ -31,6 +30,7 @@ import {
 } from "./WorkflowDefaults";
 import { EarlierDictations } from "./EarlierDictations";
 import { PREVIEW_FIELD, PreviewModelDownload } from "./PreviewModelDownload";
+import { SentKey } from "./SentKey";
 import {
   actionOf,
   ownOf,
@@ -55,9 +55,7 @@ const rowOf = (field: string): DefaultsRow =>
 
 interface Props {
   step: Step;
-  /** The step's name and where it stands, for a key's capture. */
   name: string;
-  captureId: (now: number) => string;
   /** Whether the step stays whatever one does: no way to take it away. */
   fixed: boolean;
   parameters: ParameterView[];
@@ -68,23 +66,21 @@ interface Props {
   os: OSType;
   /** Makes the change; true where it went in. */
   onChange: (step: Step) => Promise<boolean>;
-  onCapturing: (capturing: boolean) => void;
   /** It was only just chosen: the field of its text has the focus, all of it
-   * marked, so that what one types takes its place. */
+   * marked, so that what one types takes its place, or the list of the keys it
+   * can press. */
   chosen?: boolean;
 }
 
 export const StepDetails: React.FC<Props> = ({
   step,
   name,
-  captureId,
   fixed,
   parameters,
   values,
   earlier,
   os,
   onChange,
-  onCapturing,
   chosen = false,
 }) => {
   const textField = useRef<HTMLInputElement>(null);
@@ -180,20 +176,12 @@ export const StepDetails: React.FC<Props> = ({
         />
       )}
       {step.do === "send_key" && !sendsPressed(step) && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span>
-            {t(`${B}.keyOf`, {
-              key: formatKeyCombination(String(step.key ?? ""), os, t),
-            })}
-          </span>
-          <AddKeyButton
-            captureId={captureId}
-            label={t(`${B}.changeStepKey`)}
-            pressKeys={t("settings.workflow.edit.pressKeys")}
-            onAdd={(key) => void onChange({ ...step, key })}
-            onCapturingChange={onCapturing}
-          />
-        </div>
+        <SentKey
+          stored={String(step.key ?? "")}
+          os={os}
+          chosen={chosen}
+          onChange={(key) => void onChange({ ...step, key })}
+        />
       )}
       {WITH_PROMPT.has(step.do) && (
         <div className="flex flex-wrap items-center gap-2">

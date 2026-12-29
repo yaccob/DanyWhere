@@ -15,7 +15,14 @@ import { effectOptions } from "./effectWords";
 import { menuFor } from "./fieldStyle";
 import { FormRow } from "./FormRow";
 import { NewStatePart } from "./NewStatePart";
-import { waysBackTo, type Filled, type StateExit } from "./stateExit";
+import { isBothHalves } from "./possibleHere";
+import {
+  comesBackTo,
+  firstTargets,
+  waysBackTo,
+  type Filled,
+  type StateExit,
+} from "./stateExit";
 import { TakesFromTyping } from "./TakesFromTyping";
 
 const P = "settings.workflow.possible";
@@ -28,6 +35,8 @@ const P = "settings.workflow.possible";
  */
 export const NewStateForm: React.FC<{
   now: Filled;
+  /** The states the key that leads to it moves in. */
+  from: readonly number[];
   form: StateExit;
   put: (part: Partial<StateExit>) => void;
   editing: WorkflowEditing;
@@ -35,7 +44,19 @@ export const NewStateForm: React.FC<{
   os: OSType;
   prompts: { id: string; name: string }[];
   onCapturing: (capturing: boolean) => void;
-}> = ({ now, form, put, editing, drawn, os, prompts, onCapturing }) => {
+  part?: React.Ref<HTMLDivElement>;
+}> = ({
+  now,
+  from,
+  form,
+  put,
+  editing,
+  drawn,
+  os,
+  prompts,
+  onCapturing,
+  part,
+}) => {
   const { t } = useTranslation();
   const nameId = useId();
   const { on, keys, back } = now;
@@ -50,14 +71,20 @@ export const NewStateForm: React.FC<{
   const backs = waysBackTo(editing).map((value) =>
     stateOption(Number(value), drawn, t),
   );
+  const comesBack = comesBackTo(editing, from, Number(back.to));
+  const backLabel = t(`${P}.${comesBack ? "backTo" : "onTo"}`);
   return (
     <NewStatePart
+      part={part}
       why={
-        now.down.length === 0
-          ? on === "tap" && keys
-            ? t(`${P}.newAfterTap`, { keys: keyed(keys) })
-            : t(`${P}.newState`)
-          : t(`${P}.needsRelease`, { keys: now.down.map(keyed).join(", ") })
+        now.down.length > 0
+          ? t(`${P}.needsRelease`, { keys: now.down.map(keyed).join(", ") })
+          : !comesBack
+            ? // No way back: the state it leads on to may have none.
+              t(`${P}.onward`)
+            : isBothHalves(on) && keys
+              ? t(`${P}.newAfterTap`, { keys: keyed(keys) })
+              : t(`${P}.newState`)
       }
     >
       {now.phase === "idle" && (
@@ -109,10 +136,11 @@ export const NewStateForm: React.FC<{
               onChange={(along) => put({ backEarlier: along ? "on" : "off" })}
             />
           )}
-          <FormRow label={t(`${P}.backTo`)}>
+          <FormRow label={backLabel}>
             <Dropdown
-              ariaLabel={t(`${P}.backTo`)}
+              ariaLabel={backLabel}
               compact
+              pinned={firstTargets(backs)}
               options={backs}
               menuClassName={menuFor(backs)}
               selectedValue={back.to}

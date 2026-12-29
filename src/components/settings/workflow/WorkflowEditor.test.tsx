@@ -506,7 +506,7 @@ describe("changing the workflow", () => {
   test("a command into a new state says it waits for its way back, until it has one", async () => {
     await show();
     await addFromInList("state 1");
-    await press(screen.getByRole("button", { name: /^Commands from/ }));
+    await press(screen.getByRole("button", { name: /^Control from Another/ }));
     await press(screen.getByRole("button", { name: "Add a Command" }));
     const form = screen.getByTestId("workflow-add-command");
     await press(
@@ -758,7 +758,7 @@ describe("the sentences", () => {
       ["steps-not-carried-out:x3", /can't carry out these actions/],
       ["post-process-place:x3", /right after the text is recognized/],
       ["post-process-never:x3", /never post-processes/],
-      ["delivery-not-carried-out:x3", /can't deliver the text/],
+      ["delivery-not-carried-out:x3", /“append a text” writes a letter/],
       ["end-steps-differ:x3", /Change them alike/],
       ["exit-not-found:x3", /isn't there any more/],
       ["key-in-state:x3", /two things in one state/],

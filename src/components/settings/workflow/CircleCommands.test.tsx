@@ -203,7 +203,7 @@ const circleOne = (view: WorkflowView) => view.diagram.states[1].circle;
 
 const row = () => within(screen.getByTestId("workflow-commands"));
 const opener = (name: RegExp) => screen.getByRole("button", { name });
-const openRow = () => press(opener(/^Commands from outside \(/));
+const openRow = () => press(opener(/^Control from Another Program \(/));
 const choose = async (label: string | RegExp, option: string) => {
   await press(screen.getByRole("combobox", { name: label }));
   await press(screen.getByRole("option", { name: option }));
@@ -229,7 +229,7 @@ describe("the row in a circle's field", () => {
     await drawnThere();
     expect(screen.queryAllByText(/commands from outside/i).length).toBe(0);
     await clickCircle("0");
-    const button = opener(/^Commands from outside \(1\)/);
+    const button = opener(/^Control from Another Program \(1\)/);
     expect(button.getAttribute("aria-expanded")).toBe("false");
     const says =
       "Another program or a script can control DanyWhere here too, without a key.";
@@ -309,7 +309,7 @@ describe("the row in a circle's field", () => {
     expectSame(row().queryByRole("button", { name: "Add a Command" }), null);
   });
 
-  test("the form for a key at rest offers no event of a key that is down", async () => {
+  test("the form for a key at rest offers no event of a key that is down, but to hold one", async () => {
     await show(view, [START("c1", "toggle")]);
     await drawnThere();
     await clickCircle("0");
@@ -320,7 +320,7 @@ describe("the row in a circle's field", () => {
         .getAllByRole("option")
         .filter((one) => one.getAttribute("aria-disabled") !== "true")
         .map((one) => document.getElementById(`${one.id}-label`)!.textContent),
-    ).toEqual(["tap", "press down"]);
+    ).toEqual(["tap", "press down", "hold"]);
   });
 
   test("a refused change says why and leaves what is stored", async () => {
@@ -410,7 +410,7 @@ const ENDS_NOTHING = "A command from outside doesn't end the recording here.";
 const said = (): string => {
   const commands = screen.getByTestId("workflow-commands");
   const button = within(commands).getByRole("button", {
-    name: /^Commands from outside \(/,
+    name: /^Control from Another Program \(/,
   });
   const describing = document.getElementById(
     button.getAttribute("aria-describedby")!,
@@ -423,7 +423,7 @@ const said = (): string => {
 };
 const closed = () =>
   expect(
-    opener(/^Commands from outside \(/).getAttribute("aria-expanded"),
+    opener(/^Control from Another Program \(/).getAttribute("aria-expanded"),
   ).toBe("false");
 
 describe("the sentence under the closed row", () => {
@@ -531,7 +531,7 @@ describe("the sentence under the closed row", () => {
       closed();
       expect(said()).toBe(sentence);
       // It does stand for both.
-      expect(opener(/^Commands from outside \(/).textContent).toContain(
+      expect(opener(/^Control from Another Program \(/).textContent).toContain(
         `(${ending.length})`,
       );
     }
@@ -576,7 +576,7 @@ describe("circles the picture doesn't show", () => {
     await clickCircle("1");
     expectSame(screen.queryByTestId("workflow-commands-elsewhere"), null);
     await clickCircle("0");
-    expect(opener(/^Commands from outside \(1\)/)).toBeTruthy();
+    expect(opener(/^Control from Another Program \(1\)/)).toBeTruthy();
     await press(opener(/^Commands in states the picture doesn't show \(1\)/));
     const there = within(screen.getByTestId("workflow-commands-elsewhere"));
     expect(

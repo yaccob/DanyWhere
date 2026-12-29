@@ -336,7 +336,7 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
     "finish text recording": none,
     "discard the recording": none,
     "let the key through":
-      "That only works where a recording started ahead is discarded, and only on the Mac.",
+      "That is only for a key DanyWhere holds back until it is clear whether you hold it, and only on the Mac.",
     "post-process": none,
     "check names": none,
     insert: none,
@@ -653,7 +653,8 @@ describe("an action whose next state doesn't fit", () => {
     await openBox("release F8");
     await act1("start text recording");
     expect(
-      leads().getByRole("combobox", { name: "Back to" }).textContent,
+      leads().getByRole("combobox", { name: /^(Back to|After that on to)$/ })
+        .textContent,
     ).toContain("state 5");
     expect(goes()).toBeNull();
     await able();
@@ -670,7 +671,10 @@ describe("an action whose next state doesn't fit", () => {
     await show(ON);
     await openBox("release F8");
     await act1("start text recording");
-    await pick(leads().getByRole("combobox", { name: "Back to" }), "rest (0)");
+    await pick(
+      leads().getByRole("combobox", { name: /^(Back to|After that on to)$/ }),
+      "rest (0)",
+    );
     expect(goes()).toMatch(
       /^This will go with it: state 5 \(tap F8\) and state 6 \(release F8\)\.$/,
     );
@@ -699,7 +703,8 @@ describe("an action whose next state doesn't fit", () => {
     await openBox("release Space");
     await act1("start text recording");
     expect(
-      leads().getByRole("combobox", { name: "Back to" }).textContent,
+      leads().getByRole("combobox", { name: /^(Back to|After that on to)$/ })
+        .textContent,
     ).toContain("state 5");
     expect(goes()).toBeNull();
     await able();
@@ -715,7 +720,8 @@ describe("an action whose next state doesn't fit", () => {
     await openBox("press ⌥ Space");
     await act1("start text recording");
     expect(
-      leads().getByRole("combobox", { name: "Back to" }).textContent,
+      leads().getByRole("combobox", { name: /^(Back to|After that on to)$/ })
+        .textContent,
     ).toContain("Off");
     // The state its key is down in stays, with its release.
     expect(goes()).toBeNull();
@@ -1039,13 +1045,13 @@ test("from the press to letting go and back: two clicks each way, nothing goes, 
   // The box, the list, the moment.
   expect(clicks).toBe(3);
   expect(stored.exits.length).toBe(PLAN.exits.length);
-  expect(titleOf()).toStartWith("“tap Space” in state 2 · Off – ");
+  expect(titleOf()).toBe("“release Space” in state 4");
   expect(actionsPart().dataset.half).toBe("release");
   expect(applies().textContent).toBe("as the key is let go of");
   await pick(applies(), "as the key is pressed");
   expect(stored.exits).toEqual(PLAN.exits);
   expect(stored.names).toEqual(PLAN.names);
-  expect(titleOf()).toStartWith("“tap Space” in state 2 · Off – ");
+  expect(titleOf()).toBe("“press Space” in state 2 · Off");
   expect(actionsPart().dataset.half).toBe("press");
   expect(rawTextIn()).toEqual([]);
   // Each is one step of its own for Undo.

@@ -16,6 +16,7 @@ import type { EditableExit, WorkflowEditing } from "@/bindings";
 import { STEP as CHECK_NAMES } from "@/lib/checkNames";
 import { canBePressed } from "@/lib/keyPress";
 import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
+import { recordingAfter } from "@/lib/workflowDiagram/recordings";
 import rules from "../../../../src-tauri/crates/danywhere-core/src/workflow/workflow-rules.json";
 import { wayOfKey } from "./landing";
 import { endsOf, phaseOfCircle, type CirclePhase } from "./circleFacts";
@@ -114,7 +115,7 @@ export const phaseThrough = (
   from: CirclePhase,
 ): CirclePhase =>
   steps.reduce((phase, step) => {
-    const to = ruleOf(step)?.cases[0].changes.recording;
+    const to = recordingAfter(step.do);
     return to === undefined
       ? phase
       : to === "none"
