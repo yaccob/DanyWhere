@@ -78,8 +78,7 @@ export const KeyForm: React.FC<{
   const named = (which: string) => formatKeyCombination(which, os, t);
   const options = events.map(({ on: value, cannot }) => ({
     value,
-    // Both of its meanings have one name.
-    label: t(`${P}.events.${value === "hold" ? "time" : value}`),
+    label: t(`${P}.events.${value}`),
     description: cannot
       ? t(`settings.workflow.form.cannot.${cannot}`, {
           keys: named(keys),

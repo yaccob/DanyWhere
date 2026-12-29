@@ -717,7 +717,12 @@ export const WorkflowSettings: React.FC = () => {
             if (!isStill()) return;
             // What is missing now is said at the state the box was in.
             const at = circleNumbered(drawn!, box.from);
-            if (at) open({ kind: "circle", id: at.id }, picture.current, true);
+            if (at)
+              open(
+                { kind: "circle", id: at.id },
+                byMouse.current ? null : picture.current,
+                true,
+              );
             else close();
           }}
           onUndo={undoable ? () => void undo() : null}
