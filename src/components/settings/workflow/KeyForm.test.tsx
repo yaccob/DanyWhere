@@ -15,10 +15,18 @@ import {
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
-import { ADD_ACTION, doesNow, inActions, ONLY_LEADS } from "@/test/keyForm";
+import {
+  actionsPart,
+  ADD_ACTION,
+  doesNow,
+  inActions,
+  ONLY_LEADS,
+} from "@/test/keyForm";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
+import { placesOf } from "./entryPlaces";
+import { drawnOf, FACTORY } from "./testdata/factoryWorkflows";
 import {
   editedBy,
   editingOf,
@@ -27,6 +35,8 @@ import {
   viewOf,
   type Pretended,
 } from "./testdata/pretendCore";
+import { hasBegun } from "./newExitDrafts";
+import { NOTHING_CHOSEN, type StateExit } from "./stateExit";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
 
@@ -100,6 +110,7 @@ const show = async (workflow: Pretended) => {
     const next = editedBy(stored, edit as unknown as WorkflowEdit);
     return typeof next === "string" ? next : null;
   });
+  mockCommand("appendKeyOptions", async () => ["enter", "tab"]);
   mockCommand("foreseeWorkflowEdit", async (_scope, edit) =>
     foreseenBy(stored, edit as unknown as WorkflowEdit),
   );
@@ -187,6 +198,8 @@ const pick = async (from: HTMLElement, option: string | RegExp) => {
   );
   if (!found)
     throw new Error(`no ${option} among ${options.map(labelOf).join(", ")}`);
+  if (found.getAttribute("aria-disabled") === "true")
+    throw new Error(`${option} is grey: ${found.textContent}`);
   await press(found);
   await settle();
 };
@@ -196,6 +209,35 @@ const leadsTo = () => list("Leads to").textContent;
 /** The names on the list "+ Add an action", those that can be chosen. */
 const add = async (action: string | RegExp) =>
   pick(inActions().getByRole("combobox", { name: ADD_ACTION }), action);
+/** The × of the action that is called `name`. */
+const removes = async (name: string) => {
+  await press(
+    [...actionsPart().querySelectorAll("li")]
+      .find((row) => row.textContent?.includes(name))!
+      .querySelector("[data-removes]")!,
+  );
+  await settle();
+};
+/** The text the action asks for, typed and left. */
+const saysText = async (text: string) => {
+  const input = field().getByRole("textbox", { name: /text/i });
+  await act(async () => {
+    fireEvent.change(input, { target: { value: text } });
+    fireEvent.blur(input);
+  });
+  await settle();
+};
+/** The key the action asks for, chosen from its list. */
+const sends = async (key: string) => {
+  const row = field().getByTestId("action-lacks").closest("li")!;
+  await press(within(row as HTMLElement).getByRole("combobox"));
+  await press(
+    screen
+      .getAllByRole("option")
+      .find((one) => one.textContent?.includes(key))!,
+  );
+  await settle();
+};
 const optionNamed = async (from: HTMLElement, name: string) => {
   await press(from);
   const option = screen
@@ -298,6 +340,77 @@ describe("a box is one entry", () => {
     expect(leadsTo()).toBe("Choose…");
   });
 
+  test("the end built action by action, changed, taken away and built again: each click changes its box alone", async () => {
+    await show(HALF);
+    const before = ways();
+    const mine = () => ways().filter((way) => !before.includes(way));
+    const others = () => before.every((way) => ways().includes(way));
+    const END = "4 release space 2 stop_recording recognize";
+    await openBox("press Space");
+    await press(button("Add the Release"));
+    await add(/^finish text recording, .*History/);
+    await add("post-process");
+    await add("insert");
+    await add("append a text");
+    await saysText(" ");
+    await pick(list("Leads to"), /ON/);
+    expect(edits()).toBe(0);
+    await press(button("Add"));
+    await settle();
+    expect([edits(), mine(), others()]).toEqual([
+      1,
+      [`${END} post_process history insert type_text`],
+      true,
+    ]);
+
+    await removes("post-process");
+    expect([edits(), mine(), others()]).toEqual([
+      2,
+      [`${END} history insert type_text`],
+      true,
+    ]);
+
+    await add("press a key");
+    expect(field().getByTestId("action-lacks").textContent).toBe(
+      "Not saved yet: the key is missing.",
+    );
+    expect(edits()).toBe(2);
+    await sends("⇥");
+    expect([edits(), mine(), others()]).toEqual([
+      3,
+      [`${END} history insert type_text send_key`],
+      true,
+    ]);
+
+    await press(button("Delete Box"));
+    await settle();
+    expect([edits(), mine(), others()]).toEqual([4, [], true]);
+    // The field that opens then leaves standing what the page says of it.
+    expect(screen.getByTestId("workflow-message").textContent).toBe("Saved.");
+    await press(button("Add the Release"));
+    expect(doesNow()).toBe(ONLY_LEADS);
+    await add("finish text recording, insert");
+    await pick(list("Leads to"), /ON/);
+    await press(button("Add"));
+    await settle();
+    expect([edits(), mine(), others()]).toEqual([
+      5,
+      [`${END} history insert`],
+      true,
+    ]);
+
+    await openBox("press Space");
+    await press(button(/^Change Key \(Press and Release\)/));
+    await pressKeys("F8");
+    await settle();
+    expect(edits()).toBe(6);
+    expect(ways().filter((way) => way.includes(" f8 "))).toEqual([
+      "2 press f8 4 start_recording",
+      "4 release f8 2 stop_recording recognize history insert",
+    ]);
+    expect(ways().filter((way) => way.includes(" space "))).toEqual([]);
+  });
+
   test("the field shows the box that was clicked, not the other half of its tap", async () => {
     await show(PLAN);
     for (const [clicked, name, on, to] of [
@@ -323,8 +436,8 @@ describe("a box is one entry", () => {
   test("a box that is there leads to a new state at once: an empty one, and nothing else goes with it", async () => {
     await show(PLAN);
     const before = ways();
-    await openBox("release Space");
-    expect(leadsTo()).toMatch(/^state 5/);
+    await openBox("release ⌥ Space", 1);
+    expect(leadsTo()).toMatch(/^rest/);
     await pick(list("Leads to"), "a new state");
     expect(edits()).toBe(1);
     const now = ways();
@@ -332,6 +445,82 @@ describe("a box is one entry", () => {
     expect(field().queryByRole("button", { name: "Add" }) === null).toBe(true);
     await press(button("Undo"));
     await settle();
+    expect(ways()).toEqual(before);
+  });
+
+  test("a target with which a part of the workflow would go changes nothing before one says so", async () => {
+    await show(PLAN);
+    const before = ways();
+    await openBox("press Space");
+    await pick(list("Leads to"), "a new state");
+    expect([edits(), leadsTo()]).toEqual([0, "state 4"]);
+    const asked = () => within(field().getByTestId("target-not-changed"));
+    expect(
+      asked().getByText(
+        "Not changed yet: No key leads to a part of the workflow afterwards.",
+      ),
+    ).toBeTruthy();
+    const lead = asked().getByRole("button") as HTMLButtonElement;
+    expect(lead.textContent).toMatch(
+      /^Lead to a New State; This Goes with It: state 4 .*state 5 .*state 6/,
+    );
+    await press(lead);
+    await settle();
+    expect(edits()).toBe(1);
+    expect(ways().filter((way) => way.startsWith("2 press space"))).toEqual([
+      "2 press space 7 start_recording",
+    ]);
+    expect(ways().length).toBe(before.length - 3);
+    expect(field().queryByTestId("target-not-changed") === null).toBe(true);
+    await undo();
+    expect(ways()).toEqual(before);
+  });
+
+  test("a target in which the recording runs on: one button takes the end's actions away and leads there", async () => {
+    await show(PLAN);
+    const before = ways();
+    await openBox("press Space", 1);
+    expect(leadsTo()).toMatch(/^state 6/);
+    await pick(list("Leads to"), /^state 4/);
+    expect(edits()).toBe(0);
+    const asked = within(field().getByTestId("target-not-changed"));
+    expect(asked.getByTestId("workflow-misfit").textContent).toContain(
+      "A recording runs in state 4, but not after these actions.",
+    );
+    const lead = asked.getByRole("button") as HTMLButtonElement;
+    expect(lead.textContent).toMatch(
+      /^Remove “finish text recording”, “post-process”, “insert”,? and “Enter” and Lead to state 4; This Goes with It: state 6/,
+    );
+    await press(lead);
+    await settle();
+    expect(edits()).toBe(1);
+    expect(ways()).toContain("5 press space 4");
+    expect(rawTextIn()).toEqual([]);
+    await undo();
+    expect(ways()).toEqual(before);
+  });
+
+  test("the end of a recording can't go alone where the box leads out of it: one button names all that goes", async () => {
+    await show(PLAN);
+    const before = ways();
+    await openBox("press Space", 1);
+    await removes("finish text recording");
+    expect([edits(), ways()]).toEqual([0, before]);
+    const said = within(field().getByTestId("action-not-changed"));
+    expect(
+      said.getByText(
+        "Not changed: The box leads to state 6, and no recording runs there. Choose another target first.",
+      ),
+    ).toBeTruthy();
+    const remove = said.getByRole("button") as HTMLButtonElement;
+    expect(remove.textContent).toMatch(
+      /^Remove with “post-process”, “insert”,? and “Enter” and Lead to a New State; This Goes with It: state 6/,
+    );
+    await press(remove);
+    await settle();
+    expect(edits()).toBe(1);
+    expect(ways()).toContain("5 press space 7");
+    await undo();
     expect(ways()).toEqual(before);
   });
 
@@ -344,6 +533,67 @@ describe("a box is one entry", () => {
     expect(ways().filter((way) => way.includes(" f8 ")).length).toBe(2);
     expect(title()).toBe("“press F8” in state 2 · Off");
   });
+});
+
+test("an entry that stands at several places in the picture says so in its field", async () => {
+  const drawn = await drawnOf(FACTORY.macos, "macos");
+  const several = drawn.boxes.find(
+    ({ k, on }) => on === "press" && placesOf(drawn, k).length > 1,
+  )!;
+  const once = drawn.boxes.find(
+    ({ k, exits }) => exits.length > 0 && placesOf(drawn, k).length === 1,
+  )!;
+  const n = placesOf(drawn, several.k).length;
+  await show(FACTORY.macos);
+  const open = (k: number) =>
+    point(picture().querySelector(`svg [data-box="${k}"] rect`)!);
+  await open(once.k);
+  expect(field().queryByTestId("box-same-entry") === null).toBe(true);
+  await open(several.k);
+  expect(field().getByTestId("box-same-entry").textContent).toBe(
+    `The same entry stands in ${n} places in the picture.`,
+  );
+});
+
+test("“Add a Box” in the list opens the new box itself, as at the state", async () => {
+  await show(PLAN);
+  await press(screen.getByText("As a List"));
+  await press(
+    within(screen.getByTestId("workflow-list")).getByRole("button", {
+      name: "New box in state 2 · Off",
+    }),
+  );
+  expect(title()).toBe("New box in state 2 · Off");
+  expect([kept(), event(), leadsTo()]).toEqual([
+    "Not saved yet",
+    "Choose…",
+    "Choose…",
+  ]);
+});
+
+test("a command from outside into a new state adds that one entry, and the state is empty", async () => {
+  await show(PLAN);
+  const before = ways();
+  await openState("Off");
+  await press(button(/^Commands from/));
+  await press(button("Add a Command"));
+  await pick(list("Where the new exit leads"), "a new state");
+  await press(button("Add"));
+  await settle();
+  expect(edits()).toBe(1);
+  expect(ways().filter((way) => !before.includes(way))).toEqual([
+    "2 command toggle 7",
+  ]);
+});
+
+test("actions added to a new box and taken away again leave nothing begun", () => {
+  const begun = (part: Partial<StateExit>) =>
+    hasBegun({ ...NOTHING_CHOSEN, ...part }, NOTHING_CHOSEN);
+  expect([begun({}), begun({ own: [], late: [] })]).toEqual([false, false]);
+  expect([begun({ own: [{ do: "insert" }] }), begun({ to: "0" })]).toEqual([
+    true,
+    true,
+  ]);
 });
 
 describe("a new box", () => {
@@ -375,11 +625,11 @@ describe("a new box", () => {
   });
 
   test("an action without its key isn't left out: “Add” waits, and says what is missing", async () => {
-    await openNew();
-    await press(button("Choose Key"));
-    await pressKeys("F9");
-    await pick(list("Event"), "press down");
-    await pick(list("Leads to"), "a new state");
+    await show(HALF);
+    await openBox("press Space");
+    await press(button("Add the Release"));
+    await add("finish text recording, insert");
+    await pick(list("Leads to"), /ON/);
     expect(button("Add").disabled).toBe(false);
     await add("press a key");
     expect(button("Add").disabled).toBe(true);

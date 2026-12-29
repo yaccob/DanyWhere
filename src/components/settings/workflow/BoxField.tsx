@@ -20,6 +20,7 @@ import { HeldInstead } from "./HeldInstead";
 import { HoldTime } from "./HoldTime";
 import { KeyForm } from "./KeyForm";
 import { LeadsTo } from "./LeadsTo";
+import { asksFirst, OtherTarget } from "./OtherTarget";
 import { circleNumbered } from "./pictureWalk";
 import {
   downAfter,
@@ -29,8 +30,10 @@ import {
   type FormEvent,
 } from "./possibleHere";
 import { RemoveBox } from "./RemoveBox";
+import { SharedStateNote } from "./SharedStateNote";
 import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
+import { foresee } from "./useForeseen";
 import { WarningSign } from "./WarningSign";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
@@ -66,7 +69,8 @@ export interface Opened {
  * event, its actions and where it leads, in the form every key has (`KeyForm`).
  * Each change is stored at once and goes for this box alone (user, 2026-12-29:
  * a box is one entry of the file); one that leads to a new state makes that
- * state empty. Where the state it leads to waits for its key to be let go of
+ * state empty. Only a target with which more would change is asked first
+ * (`OtherTarget`). Where the state it leads to waits for its key to be let go of
  * and no box says what happens then, a button adds that one (`AddRelease`).
  * Last come its removal and Undo, and below "More" the name of the shortcut it
  * ends as, the steps that stand in no box and what becomes of the pieces at it.
@@ -118,11 +122,21 @@ export const BoxField: React.FC<
   const exit: EditableExit | undefined = exits[0];
   const ids = exits.map(({ id }) => id);
 
+  // A target that changes more than where the box leads: asked first.
+  const [asked, setAsked] = useState<string | null>(null);
+  useEffect(() => setAsked(null), [editing, box.k]);
   // The circle it couldn't lead to, to name one that will do.
   const [turnedDown, setTurnedDown] = useState<number | null>(null);
   const lead = async (to: string) => {
     const edit = leadingTo({ to, name: "" }, { exits });
     if (!edit) return;
+    setAsked(null);
+    if (asksFirst(editing, exits, to, await foresee(scope, edit))) {
+      setTurnedDown(null);
+      setAsked(to);
+      onPicking(false);
+      return;
+    }
     const done = await onEdit(edit);
     // Refused, the field says why, and another circle may do.
     setTurnedDown(done || to === NEW ? null : Number(to));
@@ -208,6 +222,11 @@ export const BoxField: React.FC<
       taken={exit.on === "press" && exit.from !== 0 && !!exit.keys}
       os={os}
       onCapturing={onCapturing}
+      keyNote={
+        exit.keys && (
+          <SharedStateNote {...{ scope, editing, drawn }} exits={ids} />
+        )
+      }
       notes={
         <>
           {places > 1 && (
@@ -243,6 +262,19 @@ export const BoxField: React.FC<
             }}
             onPick={() => onPicking(true)}
           />
+          {asked !== null && (
+            <OtherTarget
+              key={asked}
+              to={asked}
+              {...{ exits, editing, drawn, scope, os, prompts }}
+              onLead={(edit) =>
+                void onEdit(edit).then((done) => {
+                  if (done) setAsked(null);
+                })
+              }
+              onCancel={() => setAsked(null)}
+            />
+          )}
           {turnedDown !== null && exit.on === "press" && exit.keys && (
             <HeldInstead
               editing={editing}

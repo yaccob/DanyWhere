@@ -3226,7 +3226,9 @@
         "takesFromTyping": "Zolang deze toestand geldt, komt “{{keys}}” niet aan in andere apps.",
         "needsHeld": "In {{circle}} gaat de opname ervan uit dat {{keys}} ingedrukt blijft.",
         "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
-        "leadToFree": "Naar {{circle}} leiden"
+        "leadToFree": "Naar {{circle}} leiden",
+        "leadAndGoes": "{{lead}}; daarbij verdwijnt: {{what}}",
+        "notLedYet": "Nog niet gewijzigd: daarna leidt geen toets meer naar een deel van de workflow."
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
@@ -3387,7 +3389,6 @@
         "needsNone": "In {{circle}}, waar deze toets nu heen leidt, loopt een opname.",
         "replaces": "Vervangt: {{what}}.",
         "movesToo": "Verandert mee: {{what}}.",
-        "goesWithIt": "Hiermee verdwijnt: {{what}}.",
         "cannot": {
           "startsHere": "Dit vak start de opname alleen. Wat ermee gebeurt, bepalen de vakken erna.",
           "goesOnSpoken": "Hier gaat de opname verder met je gesproken instructie. Wat er met de tekst gebeurt, bepaalt het vak dat haar beëindigt.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Naar een nieuwe toestand leiden",
         "addAndLeadToNew": "Toevoegen en naar een nieuwe toestand leiden",
         "textMissing": "Nog niet opgeslagen: de tekst ontbreekt.",
-        "keyMissing": "Nog niet opgeslagen: de toets ontbreekt."
+        "keyMissing": "Nog niet opgeslagen: de toets ontbreekt.",
+        "removeAndLeadToNew": "Verwijderen en naar een nieuwe toestand leiden",
+        "removeWithAndLeadToNew": "Samen met {{what}} verwijderen en naar een nieuwe toestand leiden",
+        "removeAndLeadTo": "{{what}} verwijderen en naar {{circle}} leiden"
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
@@ -3697,7 +3701,8 @@
         "inProfiles": {
           "title": "Ook in deze profielen wijzigen?",
           "ask": "Deze profielen hebben een eigen workflow, maar krijgen de nieuwe toets ook:"
-        }
+        },
+        "shared": "Andere toetsen ({{n}}) leiden ook naar {{circle}}. Daar krijgt de nieuwe toets een eigen loslaten."
       }
     }
   },

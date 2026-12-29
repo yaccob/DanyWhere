@@ -3226,7 +3226,9 @@
         "takesFromTyping": "이 상태인 동안에는 “{{keys}}”이(가) 다른 앱에 전달되지 않습니다.",
         "needsHeld": "{{circle}}의 녹음은 {{keys}}을(를) 누르고 있는 것을 전제로 합니다.",
         "runsOnFree": "{{circle}}에서는 키를 누르고 있지 않아도 녹음이 계속됩니다.",
-        "leadToFree": "{{circle}}(으)로 연결"
+        "leadToFree": "{{circle}}(으)로 연결",
+        "leadAndGoes": "{{lead}}; 함께 사라지는 것: {{what}}",
+        "notLedYet": "아직 변경하지 않았습니다. 변경하면 워크플로의 일부로 이어지는 키가 없어집니다."
       },
       "refused": {
         "holdTime": "길게 누르는 시간은 {{min}}~{{max}} ms입니다.",
@@ -3387,7 +3389,6 @@
         "needsNone": "이 키가 지금 이어지는 {{circle}}에서는 녹음이 진행 중입니다.",
         "replaces": "대체 대상: {{what}}.",
         "movesToo": "함께 바뀝니다: {{what}}.",
-        "goesWithIt": "이와 함께 사라집니다: {{what}}.",
         "cannot": {
           "startsHere": "이 상자는 녹음을 시작하기만 합니다. 녹음을 어떻게 할지는 그다음 상자들이 정합니다.",
           "goesOnSpoken": "여기서는 녹음이 음성 지시로 이어집니다. 텍스트를 어떻게 할지는 녹음을 끝내는 상자가 정합니다.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "새 상태로 잇기",
         "addAndLeadToNew": "추가하고 새 상태로 잇기",
         "textMissing": "아직 저장되지 않았습니다. 텍스트가 없습니다.",
-        "keyMissing": "아직 저장되지 않았습니다. 키가 없습니다."
+        "keyMissing": "아직 저장되지 않았습니다. 키가 없습니다.",
+        "removeAndLeadToNew": "제거하고 새 상태로 잇기",
+        "removeWithAndLeadToNew": "{{what}}도 함께 제거하고 새 상태로 잇기",
+        "removeAndLeadTo": "{{what}} 제거하고 {{circle}}(으)로 연결"
       },
       "templates": {
         "heading": "템플릿으로 시작",
@@ -3697,7 +3701,8 @@
         "inProfiles": {
           "title": "이 프로필에서도 바꿀까요?",
           "ask": "이 프로필에는 자체 워크플로가 있지만 새 키가 함께 적용됩니다:"
-        }
+        },
+        "shared": "다른 키({{n}}개)도 {{circle}}(으)로 이어집니다. 그곳에 새 키만의 떼기가 추가됩니다."
       }
     }
   },

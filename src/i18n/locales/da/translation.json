@@ -3226,7 +3226,9 @@
         "takesFromTyping": "Så længe denne tilstand gælder, når “{{keys}}” ikke frem til andre apps.",
         "needsHeld": "I {{circle}} forudsætter optagelsen, at {{keys}} holdes nede.",
         "runsOnFree": "I {{circle}} kører den videre uden en tast holdt nede.",
-        "leadToFree": "Før til {{circle}}"
+        "leadToFree": "Før til {{circle}}",
+        "leadAndGoes": "{{lead}}; dermed forsvinder: {{what}}",
+        "notLedYet": "Ikke ændret endnu: Derefter fører ingen tast længere til en del af arbejdsgangen."
       },
       "refused": {
         "holdTime": "Holdetiden er fra {{min}} til {{max}} ms.",
@@ -3387,7 +3389,6 @@
         "needsNone": "I {{circle}}, som denne tast fører til nu, kører en optagelse.",
         "replaces": "Erstatter: {{what}}.",
         "movesToo": "Ændres også: {{what}}.",
-        "goesWithIt": "Dermed forsvinder: {{what}}.",
         "cannot": {
           "startsHere": "Denne boks starter kun optagelsen. Hvad der sker med den, bestemmer boksene efter den.",
           "goesOnSpoken": "Her fortsætter optagelsen med din talte instruktion. Hvad der sker med teksten, bestemmer boksen, der afslutter den.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Før til en ny tilstand",
         "addAndLeadToNew": "Tilføj og før til en ny tilstand",
         "textMissing": "Ikke gemt endnu: teksten mangler.",
-        "keyMissing": "Ikke gemt endnu: tasten mangler."
+        "keyMissing": "Ikke gemt endnu: tasten mangler.",
+        "removeAndLeadToNew": "Fjern og før til en ny tilstand",
+        "removeWithAndLeadToNew": "Fjern sammen med {{what}} og før til en ny tilstand",
+        "removeAndLeadTo": "Fjern {{what}} og før til {{circle}}"
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3697,7 +3701,8 @@
         "inProfiles": {
           "title": "Skift også i disse profiler?",
           "ask": "Disse profiler har deres egen arbejdsgang, men får også den nye tast:"
-        }
+        },
+        "shared": "Andre taster ({{n}}) fører også til {{circle}}. Dér får den nye tast sit eget slip."
       }
     }
   },

@@ -3226,7 +3226,9 @@
         "takesFromTyping": "Amíg ez az állapot érvényes, ez nem jut el más alkalmazásokhoz: „{{keys}}”.",
         "needsHeld": "Itt ({{circle}}) a felvétel azt feltételezi, hogy a(z) {{keys}} le van nyomva.",
         "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",
-        "leadToFree": "Vezessen ide: {{circle}}"
+        "leadToFree": "Vezessen ide: {{circle}}",
+        "leadAndGoes": "{{lead}}; ezzel eltűnik: {{what}}",
+        "notLedYet": "Még nem változott semmi: utána egyetlen billentyű sem vezet a munkafolyamat egy részéhez."
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
@@ -3387,7 +3389,6 @@
         "needsNone": "Itt felvétel fut, és most ide vezet ez a billentyű: {{circle}}.",
         "replaces": "Ezt váltja fel: {{what}}.",
         "movesToo": "Ez is megváltozik: {{what}}.",
-        "goesWithIt": "Ezzel együtt eltűnik: {{what}}.",
         "cannot": {
           "startsHere": "Ez a doboz még csak elindítja a felvételt. Hogy mi lesz vele, azt az utána következő dobozok döntik el.",
           "goesOnSpoken": "Itt a felvétel a kimondott utasítással folytatódik. Hogy mi lesz a szöveggel, azt a felvételt befejező doboz dönti el.",
@@ -3472,7 +3473,10 @@
         "leadToNew": "Vezessen új állapotba",
         "addAndLeadToNew": "Hozzáadás, és vezessen új állapotba",
         "textMissing": "Még nincs mentve: hiányzik a szöveg.",
-        "keyMissing": "Még nincs mentve: hiányzik a billentyű."
+        "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
+        "removeAndLeadToNew": "Eltávolítás, és vezessen új állapotba",
+        "removeWithAndLeadToNew": "Eltávolítás ezekkel együtt: {{what}}, és vezessen új állapotba",
+        "removeAndLeadTo": "{{what}} eltávolítása, és vezessen ide: {{circle}}"
       },
       "templates": {
         "heading": "Kezdés sablonból",
@@ -3697,7 +3701,8 @@
         "inProfiles": {
           "title": "Ezekben a profilokban is módosítod?",
           "ask": "Ezeknek a profiloknak saját munkafolyamatuk van, de az új billentyűt ezek is megkapják:"
-        }
+        },
+        "shared": "Más billentyűk ({{n}}) is ide vezetnek: {{circle}}. Ott az új billentyű saját felengedést kap."
       }
     }
   },
