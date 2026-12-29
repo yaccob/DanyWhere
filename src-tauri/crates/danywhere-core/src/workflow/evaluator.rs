@@ -890,8 +890,8 @@ impl Evaluator {
         self.take_by(answer, exit, &keys);
     }
 
-    /// The exit `find` finds at the place of `answer`; else, where the state
-    /// only waits for releases, the one where those lead: the keys down are
+    /// The exit `find` finds at the place of `answer`; else, where nothing is
+    /// recorded, the one where the releases of the keys down lead: they are
     /// let go of for it, the last one pressed first, each by the exit of its
     /// release.
     fn find_or_defer<'e>(
@@ -906,8 +906,7 @@ impl Evaluator {
         let mut ahead = answer.clone();
         loop {
             let place = &ahead.place;
-            let exits = self.ways_from(place.state).iter().map(|way| &way.exit);
-            if !rules().defers(on, self.recording(place.state), exits) {
+            if !rules().defers(on, self.recording(place.state)) {
                 return None;
             }
             let last = place.down.last()?.reported.clone();
