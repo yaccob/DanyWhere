@@ -1,0 +1,93 @@
+name: "Linux keys measure"
+
+# Which keys still reach another window under Linux while DanyWhere is
+# stopped (SIGSTOP) or was killed (SIGKILL), at rest and in the middle of a
+# recording, under Xorg and under sway, for each keyboard library a person
+# can choose. The keys come from a virtual keyboard (uinput) inside a small
+# virtual machine on the runner (scripts/ci/linux-keys-measure/).
+#
+# It builds nothing and judges nothing: it takes the deb an earlier run kept
+# (a Build Test keeps it for 30 days), or the released 0.11.1, and leaves a
+# table. Started by the push of its own branch; it knows no secret, and its token only reads.
+# Its logs are public.
+on:
+  push:
+    branches: [measure/885-linux-keys-1]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  measure:
+    name: "Keys, ${{ matrix.system }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["x11", "wayland", "wayland-x11window"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Get the deb
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES_RUN: 'released'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/packages" keys-measure
+          if [ "$PACKAGES_RUN" = released ]; then
+            curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/packages/released.deb" \
+              https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.11.1/DanyWhere_0.11.1_amd64.deb
+            echo "the released 0.11.1" | tee keys-measure/package.txt
+          else
+            gh run download "$PACKAGES_RUN" --repo "$GITHUB_REPOSITORY" \
+              --pattern '*-x86_64-unknown-linux-gnu' --dir "$RUNNER_TEMP/packages"
+            commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGES_RUN" --jq .head_sha)"
+            echo "run $PACKAGES_RUN, built from $commit" | tee keys-measure/package.txt
+          fi
+          mapfile -t found < <(find "$RUNNER_TEMP/packages" -type f -name '*.deb')
+          if [ "${#found[@]}" -ne 1 ]; then
+            echo "ERROR: expected exactly one deb, found ${#found[@]}" >&2
+            exit 1
+          fi
+          sha256sum "${found[0]}" | tee -a keys-measure/package.txt
+          echo "DEB=${found[0]}" >> "$GITHUB_ENV"
+
+      - name: Download the model and the recording
+        run: |
+          set -euo pipefail
+          bash scripts/ci/live-host-speech-fetch.sh "$RUNNER_TEMP/speech" jfk.wav
+          curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/speech/whisper-tiny.en-Q8_0.gguf" \
+            https://huggingface.co/handy-computer/whisper-tiny.en-gguf/resolve/becb8bcb804405dc97b380a523d9975888820986/whisper-tiny.en-Q8_0.gguf
+          echo "e8c9b73c06344307d8b346e07fbe93dd88d894627854bcff31523f1ce44394fa  $RUNNER_TEMP/speech/whisper-tiny.en-Q8_0.gguf" | sha256sum -c -
+
+      - name: Measure in a virtual machine
+        env:
+          MODEL_FILE: whisper-tiny.en-Q8_0.gguf
+          MODEL_ID: handy-computer/whisper-tiny.en-gguf/whisper-tiny.en-Q8_0.gguf
+          SYSTEM: ${{ matrix.system }}
+          ONLY: 'handy_keys_idle_(stop-keys|kill)$'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/linux-keys-measure/run-in-vm.sh "$DEB" "$RUNNER_TEMP/speech" keys-measure "^${SYSTEM}_.*${ONLY}"
+
+      - name: The table
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -f keys-measure/out/results.jsonl ]; then
+            python3 scripts/ci/linux-keys-measure/table.py keys-measure/out/results.jsonl | tee keys-measure/table.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Also after a failed run: the logs say why.
+      - name: Keep the logs and the table
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-keys-measure-${{ matrix.system }}
+          path: keys-measure
+          if-no-files-found: warn
+          retention-days: 30
