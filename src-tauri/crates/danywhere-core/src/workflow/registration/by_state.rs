@@ -120,26 +120,31 @@ impl KeysNow {
             found.put(KeyNow::only_down(keys));
         }
         let names = evaluator.press_names();
-        let mut add = |place: &Place, combo: &str| {
-            if let Some(exit) = evaluator.pressed_exit(place, combo, |_| false) {
+        let mut add = |place: &Place, combo: &str, drawn: bool| {
+            let exit = evaluator.pressed_exit(place, combo, |_| false);
+            // One nobody drew is taken from the app in front for what it does
+            // only: a box that ignores its key says nothing of that key with
+            // more modifiers.
+            let ignored = |exit: &&Exit| exit.steps.is_empty() && exit.to == exit.from;
+            if let Some(exit) = exit.filter(|exit| drawn || !ignored(exit)) {
                 found.put(KeyNow::of(evaluator, exit, combo));
             }
         };
         for name in &names {
-            add(place, name);
+            add(place, name, true);
         }
         for name in &names {
             let Some(exit) = evaluator.pressed_exit(place, name, |_| false) else {
                 continue;
             };
             for combo in with_more(name, &evaluator.modifiers_more(place, exit), platform) {
-                add(place, &combo);
+                add(place, &combo, false);
             }
         }
         for down in &place.down {
             let after = evaluator.let_go(place, &down.keys);
             for name in names.iter().filter(|name| same_key(name, &down.keys)) {
-                add(&after, name);
+                add(&after, name, true);
             }
         }
         // Nobody may have heard that key go up: then the press of whatever

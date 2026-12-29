@@ -141,6 +141,14 @@ fn expect(
     let taken = taken.and_then(|id| whole.exits.iter().find(|exit| exit.id == *id));
     let taken = taken.filter(|exit| exit.on == On::Press);
     let does = taken.is_some_and(|exit| exit.keys.as_deref() != Some(OTHER_KEY)) && !answer.to_app;
+    // One nobody drew that a box ignores as the key with fewer modifiers stays
+    // the app's in front.
+    let drawn = whole.exits.iter().any(|exit| {
+        let named = exit.keys.as_deref();
+        exit.on == On::Press && named.is_some_and(|named| identical_press(named, keys))
+    });
+    let ignores = taken.is_some_and(|exit| exit.steps.is_empty() && exit.to == exit.from);
+    let does = does && (drawn || !ignores);
     let from_rest = taken.is_some_and(|exit| exit.from == REST);
     let mac = (platform, library) == (KeyPlatform::Macos, HandyKeys);
     let types = from_rest && !has_typing_guard(keys);

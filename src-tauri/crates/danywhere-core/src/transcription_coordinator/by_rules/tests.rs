@@ -1386,6 +1386,40 @@ fn while_a_start_waits_the_keys_of_the_profile_in_front_are_registered() {
     assert_eq!(differ, 0);
 }
 
+/// A start waited, its key is down still and holds the recording that began,
+/// and only then an app of another profile comes to the front: what the keys do
+/// is what they do today.
+#[test]
+fn a_recording_that_waited_goes_on_in_the_profile_that_comes_to_the_front_then() {
+    const LINES: [&str; 8] = [
+        "+ctrl+space wait worked switch -ctrl+space",
+        "+ctrl+space worked switch wait -ctrl+space",
+        "+ctrl+space worked switch -ctrl+space",
+        "+ctrl+space wait worked switch return -ctrl+space",
+        "+ctrl+space wait worked switch space -ctrl+space",
+        "+ctrl+space wait worked switch tab -ctrl+space",
+        "+ctrl+space wait worked switch switch return -ctrl+space",
+        "+ctrl+space wait switch worked switch return -ctrl+space",
+    ];
+    let made = the_user_s_and_the_factory_s;
+    let differ = on_each("another profile then", made, |desk, found| {
+        let with = With {
+            busy: true,
+            ..KEYS_ALONE
+        };
+        for line in LINES {
+            let mut both = Both::at(desk, with);
+            let done = read(&format!("+ctrl+space wait -ctrl+space {line}"));
+            done.iter().for_each(|does| both.does(does));
+            found.sequences += 1;
+            if let Some(what) = both.differ() {
+                found.differs(format!("{line}: {what}"), &done);
+            }
+        }
+    });
+    assert_eq!(differ, 0);
+}
+
 /// A key holds the recording, and an app of another profile comes to the front:
 /// of the combinations on that key's main key those are taken that are today,
 /// so that Space, which only the profile before ends with, stays the app's.

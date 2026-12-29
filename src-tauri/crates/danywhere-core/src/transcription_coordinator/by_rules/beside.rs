@@ -169,6 +169,11 @@ impl Beside {
         }
     }
 
+    /// Whether a start waits: which app is in front as it begins matters.
+    pub(in super::super) fn waits(&self) -> bool {
+        self.on && self.rules.waits()
+    }
+
     /// This press may be the way out of the recording (`key_lock`).
     pub(in super::super) fn may_leave(&mut self, may: bool) {
         if self.on {

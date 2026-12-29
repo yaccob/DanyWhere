@@ -141,7 +141,9 @@ impl<R: EffectRunner> Control<R> {
             let kept = self.runner.workflow();
             let layer = self.runner.workflow_layer();
             let waits_for_a_key = matches!(command, Command::WorkflowChanged);
-            if waits_for_a_key && self.rules.records() {
+            // One that comes to the front while a start waits does so before
+            // its recording began, which the run has to know.
+            if waits_for_a_key && self.rules.records() && !self.rules.waits() {
                 self.ahead = Some((kept, layer));
             } else {
                 self.ahead = None;
