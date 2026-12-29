@@ -369,3 +369,273 @@ fn on_linux_a_box_that_would_leave_an_end_unheard_is_refused_and_every_box_goes(
         assert_eq!(kinds(desk.did()), DICTATED, "{}", at.name);
     });
 }
+
+// ---- A key that leads there and back ------------------------------------------
+
+const BY_HAND: [&str; 2] = ["ctrl+f9", "ctrl+f8"];
+
+fn added(from: Value, (on, keys): (&str, &str), to: Value, does: &Value, like: &Value) -> Value {
+    json!({ "op": "add_exit", "from": from, "on": on, "keys": keys, "to": to,
+        "steps": does, "like": like })
+}
+
+impl At {
+    /// The press that ends a recording the factory's own key began.
+    fn end(&self) -> EditableExit {
+        let start = match self.platform {
+            KeyPlatform::Linux => "ctrl+alt+space",
+            _ => "ctrl+space",
+        };
+        self.exit(self.free(start), "press", start)
+    }
+
+    fn add(&mut self, edits: &[Value]) {
+        let change = json!({ "op": "several", "edits": edits });
+        let made = self.try_make(&change);
+        self.settings = made.unwrap_or_else(|no| panic!("{}: {no}", self.name)).0;
+    }
+
+    /// Puts the box `exit` on `keys`: that press and the release that is its
+    /// own go there, by their ids `its`, and nothing else is another.
+    fn put_alone(&mut self, exit: &EditableExit, keys: &str, its: &[&str]) {
+        let told = |exit: EditableExit| (exit.id, exit.from, exit.on, exit.to, exit.ms, exit.steps);
+        let of = |at: &At| -> Vec<_> {
+            let exits = at.exits().into_iter();
+            exits.map(|exit| (exit.keys.clone(), told(exit))).collect()
+        };
+        let mut wanted = of(self);
+        for (its_keys, _) in wanted
+            .iter_mut()
+            .filter(|(_, told)| its.contains(&told.0.as_str()))
+        {
+            *its_keys = Some(keys.to_string());
+        }
+        self.put(exit, keys);
+        assert_eq!(of(self), wanted, "{}: {} on {keys}", self.name, exit.id);
+    }
+
+    /// The release of the key of `exit` in the state it leads to, where the
+    /// workflow waits for it before rest.
+    fn let_go_after(&self, exit: &EditableExit) -> Option<String> {
+        let mut exits = self.exits().into_iter();
+        let release = |of: &EditableExit| of.from == exit.to && of.on == "release";
+        exits
+            .find(|of| exit.to != REST && release(of) && of.keys == exit.keys)
+            .map(|of| of.id)
+    }
+
+    /// Puts each half of there and back, from `REST` by a press and back by one,
+    /// on another key alone, then the other half too, and plays each with the
+    /// key there and the key back.
+    fn halves(&mut self, play: impl Fn(&At, &str, &str)) {
+        let [old, new] = BY_HAND;
+        play(self, old, old);
+        let as_built = self.settings.clone();
+        for is_there_first in [true, false] {
+            self.settings = as_built.clone();
+            let there = self.exit(REST, "press", old);
+            let back = self.exit(there.to, "press", old);
+            let let_go = self.let_go_after(&back);
+            let mut of_back = vec![back.id.as_str()];
+            of_back.extend(let_go.as_deref());
+            let of_there = vec![there.id.as_str()];
+            if is_there_first {
+                self.put_alone(&there, new, &of_there);
+                play(self, new, old);
+                self.put_alone(&back, new, &of_back);
+            } else {
+                self.put_alone(&back, new, &of_back);
+                play(self, old, new);
+                self.put_alone(&there, new, &of_there);
+            }
+            play(self, new, new);
+        }
+    }
+}
+
+/// A key switches to a state and back: either of the two boxes gets another key
+/// alone, also once T dictates there. The key there still down as the other
+/// one leads back to rest does nothing more.
+#[test]
+fn a_key_there_and_back_gets_another_at_either_box() {
+    let everywhere = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
+    on_each(&everywhere, None, |at| {
+        let (end, nothing) = (at.end(), json!([]));
+        let (rest, state) = (json!({ "circle": REST }), json!({ "new": 0 }));
+        let (records, starts) = (json!({ "new": 1 }), json!([{ "do": "start_recording" }]));
+        let switch = ("press", BY_HAND[0]);
+        at.add(&[
+            added(rest.clone(), switch, state.clone(), &nothing, &Value::Null),
+            added(state, switch, rest, &nothing, &Value::Null),
+        ]);
+        let alone = at.settings.clone();
+        at.halves(|at, there, back| {
+            let name = format!("{}, there by {there}, back by {back}", at.name);
+            there_and_back(&mut at.desk(), (there, back), |_| (), &name);
+        });
+        at.settings = alone;
+        let state = json!({ "circle": at.exit(REST, "press", BY_HAND[0]).to });
+        at.add(&[
+            added(
+                state.clone(),
+                ("press", "t"),
+                records.clone(),
+                &starts,
+                &Value::Null,
+            ),
+            added(records, ("press", "t"), state, &end.steps, &json!(end.id)),
+        ]);
+        at.halves(|at, there, back| {
+            let name = format!("{}, there by {there}, back by {back}", at.name);
+            let mut desk = at.desk();
+            let dictates = |desk: &mut Desk| {
+                desk.tap("t");
+                assert!(desk.records(), "{name}");
+                desk.tap("t");
+                assert!(!desk.records(), "{name}");
+                assert_eq!(kinds(desk.did()), DICTATED, "{name}");
+            };
+            there_and_back(&mut desk, (there, back), dictates, &name);
+        });
+    });
+}
+
+/// Twice by the key `there` to a state, where `meanwhile` is done, and by the
+/// one `back` to rest, nothing recorded by either.
+fn there_and_back(
+    desk: &mut Desk,
+    (there, back): (&str, &str),
+    meanwhile: impl Fn(&mut Desk),
+    name: &str,
+) {
+    for round in 0..2 {
+        desk.tap(there);
+        let state = desk.circle();
+        assert_ne!(state, REST, "{name}, {round}");
+        meanwhile(desk);
+        assert_eq!(desk.circle(), state, "{name}, {round}: it stays");
+        desk.tap(back);
+        assert_eq!(desk.circle(), REST, "{name}, {round}");
+        if there != back {
+            desk.press(there);
+            assert_eq!(desk.circle(), state, "{name}, {round}: down");
+            desk.tap(back);
+            assert_eq!(desk.circle(), REST, "{name}, {round}: still down");
+            desk.release(there);
+            assert_eq!(desk.circle(), REST, "{name}, {round}: let go of");
+        }
+        assert_eq!(kinds(desk.did()), Vec::<String>::new(), "{name}, {round}");
+    }
+}
+
+/// The same where the key there starts a dictation and the one back ends it.
+#[test]
+fn a_key_that_dictates_there_and_back_gets_another_at_either_box() {
+    on_each(&WITH_KEYS_IN_A_RECORDING, None, |at| {
+        let (end, starts) = (at.end(), json!([{ "do": "start_recording" }]));
+        let (rest, state) = (json!({ "circle": REST }), json!({ "new": 0 }));
+        let key = ("press", BY_HAND[0]);
+        at.add(&[
+            added(rest.clone(), key, state.clone(), &starts, &Value::Null),
+            added(state, key, rest, &end.steps, &json!(end.id)),
+        ]);
+        at.halves(|at, there, back| {
+            let name = format!("{}, there by {there}, back by {back}", at.name);
+            let mut desk = at.desk();
+            for round in 0..2 {
+                desk.tap(there);
+                assert!(desk.records(), "{name}, {round}: {there} starts");
+                desk.tap(back);
+                assert!(!desk.records(), "{name}, {round}: {back} ends");
+                assert_eq!(kinds(desk.did()), DICTATED, "{name}, {round}");
+                assert_eq!(desk.circle(), REST, "{name}, {round}");
+            }
+        });
+    });
+}
+
+/// A key held records and its release ends; F10 ends it, too, while the key is
+/// down. Both boxes of the key go to another together, from either, and after
+/// F10 rest still waits for the release of both.
+#[test]
+fn a_key_that_records_while_held_is_let_go_of_before_rest_on_another_key_too() {
+    on_each(&WITH_KEYS_IN_A_RECORDING, None, |at| {
+        let (end, starts) = (at.end(), json!([{ "do": "start_recording" }]));
+        let (rest, state) = (json!({ "circle": REST }), json!({ "new": 0 }));
+        let ([old, new], other) = (BY_HAND, "ctrl+f10");
+        at.add(&[
+            added(
+                rest.clone(),
+                ("press", old),
+                state.clone(),
+                &starts,
+                &Value::Null,
+            ),
+            added(
+                state.clone(),
+                ("release", old),
+                rest.clone(),
+                &end.steps,
+                &json!(end.id),
+            ),
+            added(state, ("press", other), rest, &end.steps, &json!(end.id)),
+        ]);
+        let play = |at: &At, key: &str| {
+            let name = format!("{}, {key}", at.name);
+            let held = at.exit(REST, "press", key).to;
+            let ended = at.exit(held, "press", other).to;
+            let waits = at.exits().into_iter();
+            let waits = waits.filter(|exit| exit.from == ended && exit.on == "release");
+            let waits: Vec<_> = waits.map(|exit| exit.keys.unwrap()).collect();
+            match at.who {
+                DecidedBy::Rules => {
+                    assert_eq!(waits.len(), 2, "{name}: {waits:?}");
+                    assert!(waits.contains(&key.to_string()), "{name}: {waits:?}");
+                }
+                _ => assert_eq!(ended, REST, "{name}"),
+            }
+            let mut desk = at.desk();
+            for round in 0..2 {
+                desk.press(key);
+                desk.until(desk.now + 1_000);
+                assert!(desk.records(), "{name}, {round}: held");
+                desk.release(key);
+                assert!(!desk.records(), "{name}, {round}: let go of");
+                assert_eq!(kinds(desk.did()), DICTATED, "{name}, {round}");
+                assert_eq!(desk.circle(), REST, "{name}, {round}");
+
+                desk.press(key);
+                desk.until(desk.now + 1_000);
+                desk.tap(other);
+                assert!(!desk.records(), "{name}, {round}: {other} ends");
+                desk.release(key);
+                assert_eq!(desk.circle(), REST, "{name}, {round}: up");
+                assert_eq!(kinds(desk.did()), DICTATED, "{name}, {round}");
+            }
+            desk.reached();
+            let off = if key == old { new } else { old };
+            desk.tap(off);
+            assert_eq!(desk.reached(), [off], "{name}");
+        };
+        play(at, old);
+        let as_built = at.settings.clone();
+        for on in ["press", "release"] {
+            at.settings = as_built.clone();
+            let press = at.exit(REST, "press", old);
+            let changed = match on {
+                "press" => press,
+                _ => at.exit(press.to, on, old),
+            };
+            let of_the_key = |exit: &EditableExit| exit.keys.as_deref() == Some(old);
+            let its: Vec<String> = at
+                .exits()
+                .into_iter()
+                .filter(of_the_key)
+                .map(|e| e.id)
+                .collect();
+            let its: Vec<&str> = its.iter().map(String::as_str).collect();
+            at.put_alone(&changed, new, &its);
+            play(at, new);
+        }
+    });
+}

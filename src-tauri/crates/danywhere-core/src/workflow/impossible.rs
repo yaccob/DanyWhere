@@ -1,7 +1,8 @@
 //! What a workflow says that can't be: a key pressed that is down already,
 //! one held that was held already, and rest with a key down. Which event
 //! can happen to a key and what rest is, the rules say
-//! ([`super::rules`]); which keys are down where, the walk.
+//! ([`super::rules`]); which keys are down where, the walk, and so also that a
+//! key whose release nothing waits for any more counts as up.
 //!
 //! A workflow read from a file may have any of it and runs all the same;
 //! only a change that brings it is turned down ([`brought`]).
@@ -11,6 +12,7 @@ use super::keys::same_key;
 use super::keys_at::walks;
 use super::model::{On, Workflow, OTHER_KEY};
 use super::rules::{rules, KeyIs};
+use super::walk::Walk;
 
 /// The key is down on every way into the state the press leaves.
 const STILL_DOWN: &str = "key-still-down";
@@ -31,6 +33,10 @@ pub(super) struct Impossible {
 /// What of `workflow` can't be, in the order of its exits.
 pub(super) fn impossible(workflow: &Workflow) -> Vec<Impossible> {
     let walks = walks(workflow);
+    // Each of `walks` names its key also where nothing waits for it. The one
+    // that names none leaves such a key out, but knows none handed on to the
+    // app in front: a key is down at rest where both say so.
+    let waited_for = Walk::of(workflow).rest_with_key;
     let mut found = Vec::new();
     for exit in &workflow.exits {
         let mut say = |code: &'static str, keys: &str| {
@@ -57,8 +63,11 @@ pub(super) fn impossible(workflow: &Workflow) -> Vec<Impossible> {
             }
         }
         for (_, walk) in &walks {
-            for (_, named) in walk.rest_with_key.iter().filter(|(id, _)| *id == exit.id) {
-                say(REST_WITH_KEY, named);
+            for one in walk.rest_with_key.intersection(&waited_for) {
+                let (id, named) = one;
+                if *id == exit.id {
+                    say(REST_WITH_KEY, named);
+                }
             }
         }
     }
