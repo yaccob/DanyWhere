@@ -3,6 +3,10 @@
 //! workflow runs all the same: the picture warns at such a state, and "Back
 //! to Rest" in the tray's menu leads out of it, out of a recording Escape.
 //!
+//! An action taken from a box is the same: the recording it ended runs on, and
+//! the box, which then only leads on, leads where it runs
+//! ([`only_takes_actions`]).
+//!
 //! So a change that only takes away, or that brings an earlier state back, is
 //! never refused for a way it leaves missing. Everything else keeps the old
 //! rule ([`refused_by_the_checks`]): what is added or led elsewhere leaves
@@ -22,7 +26,7 @@ use std::collections::{BTreeSet, HashSet};
 use super::{check, prune, CheckContext, Edit, Problem, Refused};
 use crate::workflow::happening::happening;
 use crate::workflow::keys::same_key;
-use crate::workflow::model::{On, Workflow, REST};
+use crate::workflow::model::{Exit, On, Step, Workflow, REST};
 use crate::workflow::walk::Walk;
 
 /// Whether `edit` only takes boxes away.
@@ -32,6 +36,74 @@ pub(in crate::workflow) fn only_removes(edit: &Edit) -> bool {
         Edit::Several { edits } => edits.iter().all(only_removes),
         _ => false,
     }
+}
+
+/// Whether `edit` only takes actions from boxes of `workflow`: beside that a box
+/// that loses some, or a release that does nothing, may lead elsewhere, and
+/// what is added does nothing and stands in the place of such a box or lets go
+/// of its key.
+fn only_takes_actions(workflow: &Workflow, edit: &Edit) -> bool {
+    let mut parts = Vec::new();
+    flatten(edit, &mut parts);
+    let exit_of = |id: &str| workflow.exits.iter().find(|exit| exit.id == id);
+    let loses = |part: &&Edit| match part {
+        Edit::SetSteps { exit, steps } | Edit::SetStepsOfEnd { exit, steps } => {
+            exit_of(exit).is_some_and(|exit| is_less(steps, &exit.steps))
+        }
+        _ => false,
+    };
+    let losing: Vec<&Exit> = parts
+        .iter()
+        .copied()
+        .filter(|part| loses(part))
+        .chain(parts.iter().copied().filter(|part| only_removes(part)))
+        .filter_map(|part| match part {
+            Edit::SetSteps { exit, .. }
+            | Edit::SetStepsOfEnd { exit, .. }
+            | Edit::RemoveExit { exit } => exit_of(exit),
+            _ => None,
+        })
+        .collect();
+    let is_losing = |id: &str| losing.iter().any(|exit| exit.id == id);
+    !losing.is_empty()
+        && parts.iter().all(|part| match part {
+            Edit::RemoveExit { .. } => true,
+            Edit::SetSteps { .. } | Edit::SetStepsOfEnd { .. } => loses(part),
+            Edit::SetTarget { exit, .. } => {
+                is_losing(exit)
+                    || exit_of(exit)
+                        .is_some_and(|exit| exit.on == On::Release && exit.steps.is_empty())
+            }
+            Edit::AddExit {
+                on, keys, steps, ..
+            } => {
+                let same = |exit: &&Exit| match (&exit.keys, keys) {
+                    (Some(a), Some(b)) => same_key(a, b),
+                    _ => false,
+                };
+                steps.is_empty()
+                    && losing
+                        .iter()
+                        .any(|exit| same(exit) && (*on == exit.on || *on == On::Release))
+            }
+            _ => false,
+        })
+}
+
+fn flatten<'a>(edit: &'a Edit, parts: &mut Vec<&'a Edit>) {
+    match edit {
+        Edit::Several { edits } => edits.iter().for_each(|edit| flatten(edit, parts)),
+        one => parts.push(one),
+    }
+}
+
+/// Whether `steps` are `had` without some of them, in the same order.
+fn is_less(steps: &[Step], had: &[Step]) -> bool {
+    let mut rest = had.iter();
+    steps.len() < had.len()
+        && steps
+            .iter()
+            .all(|step| rest.any(|one| one.action == step.action))
 }
 
 /// Whether `problem` is only what is missing without being wrong: the
@@ -50,7 +122,10 @@ pub(super) fn refused_by_the_checks(
     along: bool,
     context: &CheckContext,
 ) -> Result<(), Refused> {
-    let lenient = along || only_removes(edit) || matches!(edit, Edit::Replace { .. });
+    let lenient = along
+        || only_removes(edit)
+        || only_takes_actions(workflow, edit)
+        || matches!(edit, Edit::Replace { .. });
     let counts = |problem: &Problem| problem.is_error() || (!lenient && is_missing(problem));
     let had: Vec<Problem> = check(workflow, context)
         .into_iter()

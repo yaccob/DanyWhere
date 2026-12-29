@@ -172,7 +172,9 @@ const rows = (): Row[] =>
       const cells = [...row.children];
       const text = (i: number) => cells[i].textContent!.trim();
       const opens = row.querySelector<HTMLElement>('[data-opens^="box"]')!;
-      const [lands, whileDown] = text(3).split(", while the key is down: ");
+      const [lands, whileDown] = text(3)
+        .replace(/\)$/, "")
+        .split(" (while the key is down: ");
       return {
         k: numberIn(opens.dataset.opens!),
         from: numberIn(text(0)),

@@ -3459,8 +3459,9 @@
         "removeConfirm": "Odstrani dejanje",
         "runsOnWithout": "Brez tega dejanja snemanje teče naprej. Tipka takrat vodi sem:",
         "noEndThen": "Potem nobena tipka ne konča snemanja v {{circle}}. Diagram tam na to opozori.",
-        "endsElsewhere": "Potem si v {{circle}}, ne v {{start}}: tam {{keys}} ne začne snemanja.",
-        "leadsNow": "Shranjeno. Tipka zdaj vodi v {{circle}}."
+        "endsElsewhere": "Potem si v {{circle}}, ne v {{start}}. V {{circle}} {{keys}} ne začne snemanja.",
+        "leadsNow": "Shranjeno. Tipka zdaj vodi v {{circle}}.",
+        "leadsNowTo": "Zdaj vodi v {{circle}}."
       },
       "templates": {
         "heading": "Začni s predlogo",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
           "isUp": "Tipka tukaj ni pritisnjena. Najprej jo je treba pritisniti.",
           "holdOver": "Čas držanja je tukaj že potekel.",
-          "notTapped": "Samo tam, kjer spustitev sledi neposredno temu enemu pritisku in vmes ni ničesar drugega."
-        }
+          "notTapped": "Kratek pritisk pomeni, da tipko pritisneš in jo takoj spustiš. Tukaj se lahko vmes zgodi še kaj drugega ali pa spustitev še nima okvira."
+        },
+        "recordsThere": "V {{circle}} teče snemanje, po teh dejanjih pa ne. Zato tipka ne vodi tja.",
+        "recordsNoneThere": "V {{circle}} se nič ne snema, po teh dejanjih pa se. Zato tipka ne vodi tja."
       }
     }
   },

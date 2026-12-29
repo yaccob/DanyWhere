@@ -1025,3 +1025,93 @@ fn a_key_the_keyboard_library_doesnt_take_is_refused() {
         }
     }
 }
+
+// ---- An action taken away ----------------------------------------------------
+
+fn steps_of(actions: &[&str]) -> Vec<Step> {
+    let steps = actions.iter().map(|action| json!({ "do": action }));
+    serde_json::from_value(serde_json::Value::Array(steps.collect())).unwrap()
+}
+
+fn added(from: Target, on: On, keys: &str, to: Target, actions: &[&str]) -> Edit {
+    Edit::AddExit {
+        from,
+        on,
+        keys: Some(keys.to_string()),
+        ms: None,
+        to,
+        steps: steps_of(actions),
+        like: None,
+    }
+}
+
+/// The user (2026-12-27) took boxes away from the last one back and was turned
+/// down, "because then nothing leads to rest any more". An action taken away
+/// comes to the same: the recording it ended runs on, and the diagram warns.
+#[test]
+fn the_action_that_ends_a_recording_goes_though_no_way_leads_to_rest_then() {
+    const ENDS: [&str; 4] = ["stop_recording", "recognize", "history", "insert"];
+    for platform in SYSTEMS {
+        for library in LIBRARIES {
+            let (mut made, checks) = made_on(platform, library);
+            let (new, rest) = (Target::New, Target::Circle(REST));
+            let tapped = Edit::Several {
+                edits: vec![
+                    added(rest, On::Press, "f9", new(1), &["start_recording"]),
+                    added(new(1), On::Release, "f9", new(0), &[]),
+                    added(new(0), On::Press, "f9", new(2), &ENDS),
+                    added(new(2), On::Release, "f9", rest, &[]),
+                ],
+            };
+            made.workflow = run(&made, &checks, tapped).unwrap().workflow;
+            let on_f9 = |workflow: &Workflow, on: On, ends: bool| {
+                exit_where(workflow, |exit| {
+                    exit.keys.as_deref() == Some("f9")
+                        && exit.on == on
+                        && exit
+                            .steps
+                            .iter()
+                            .any(|step| step.action == Action::StopRecording)
+                            == ends
+                })
+                .clone()
+            };
+            let end = on_f9(&made.workflow, On::Press, true);
+            let recording = Target::Circle(end.from);
+            let led = |steps: &[&str], release: &[&str]| Edit::Several {
+                edits: vec![
+                    Edit::SetStepsOfEnd {
+                        exit: end.id.clone(),
+                        steps: steps_of(steps),
+                    },
+                    Edit::SetTarget {
+                        exit: end.id.clone(),
+                        to: new(1),
+                    },
+                    added(new(1), On::Release, "f9", recording, release),
+                ],
+            };
+            let edited = run(&made, &checks, led(&[], &[])).unwrap();
+            let now = exit_where(&edited.workflow, |exit| exit.id == end.id);
+            assert!(now.steps.is_empty());
+            let missing = Problem::NoWayToRest { circle: end.from };
+            assert!(check(&edited.workflow, &checks).contains(&missing));
+
+            // What does something new, or only leads elsewhere, keeps the rule.
+            for edit in [
+                led(&["discard_recording", "start_recording"], &[]),
+                Edit::Several {
+                    edits: vec![
+                        added(recording, On::Press, "f8", new(0), &[]),
+                        added(new(0), On::Release, "f8", new(1), &[]),
+                        added(new(1), On::Press, "f8", new(2), &[]),
+                        added(new(2), On::Release, "f8", new(1), &[]),
+                    ],
+                },
+            ] {
+                let refused = run(&made, &checks, edit).unwrap_err();
+                assert_eq!(refused.code, "breaks:no-way-to-rest");
+            }
+        }
+    }
+}

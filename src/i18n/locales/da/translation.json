@@ -3459,8 +3459,9 @@
         "removeConfirm": "Fjern handling",
         "runsOnWithout": "Uden denne handling kører optagelsen videre. Tasten fører så hertil:",
         "noEndThen": "Derefter afslutter ingen tast optagelsen i {{circle}}. Diagrammet advarer om det dér.",
-        "endsElsewhere": "Derefter er du i {{circle}}, ikke i {{start}}: Dér starter {{keys}} ingen optagelse.",
-        "leadsNow": "Gemt. Tasten fører nu til {{circle}}."
+        "endsElsewhere": "Derefter er du i {{circle}}, ikke i {{start}}. I {{circle}} starter {{keys}} ingen optagelse.",
+        "leadsNow": "Gemt. Tasten fører nu til {{circle}}.",
+        "leadsNowTo": "Den fører nu til {{circle}}."
       },
       "templates": {
         "heading": "Start fra en skabelon",
@@ -3654,10 +3655,12 @@
         "sharedRelease": "At slippe er den samme boks for {{ways}}. Det, du ændrer i den, gælder også dér.",
         "cannot": {
           "alreadyDown": "{{keys}} er allerede nede her.",
-          "isUp": "Tasten er oppe her. Den skal trykkes ned først.",
+          "isUp": "Tasten er ikke trykket ned her. Den skal trykkes ned først.",
           "holdOver": "Holdetiden er allerede gået her.",
-          "notTapped": "Kun hvor tasten slippes lige efter dette ene tryk, uden noget andet imellem."
-        }
+          "notTapped": "At trykke kort er at trykke tasten ned og slippe den med det samme. Her kan der ske noget andet imellem, eller det at slippe har ingen boks endnu."
+        },
+        "recordsThere": "Der kører en optagelse i {{circle}}, men ikke efter disse handlinger. Derfor fører tasten ikke dertil.",
+        "recordsNoneThere": "Der optages intet i {{circle}}, men det gør der efter disse handlinger. Derfor fører tasten ikke dertil."
       }
     }
   },

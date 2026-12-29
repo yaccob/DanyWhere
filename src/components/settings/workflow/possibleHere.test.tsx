@@ -300,18 +300,13 @@ describe("what can happen to a key", () => {
     expect(await optionsOf(EVENT)).toEqual(["tap", "press down"]);
     await show(made([[0, "press", "f9", 1]], [[1, "Down"]]));
     await openAt("Down");
-    expect(await optionsOf(EVENT)).toEqual([
-      "tap",
-      "press down",
-      "hold",
-      "let go",
-    ]);
+    // The key it is about is down, and so isn't pressed.
+    expect(await optionsOf(EVENT)).toEqual(["hold", "let go"]);
     // It still needs its release, so that is what the form begins with.
     expect(chosen(EVENT)).toBe("let go");
     expect(form().getByText("Key: F9")).toBeTruthy();
     expect(
-      form().queryAllByRole("button", { name: /^(Choose|Change) .*Key/ })
-        .length,
+      form().queryAllByRole("button", { name: /^Choose .*Key/ }).length,
     ).toBe(1);
   });
 
@@ -409,7 +404,7 @@ describe("what can happen to a key", () => {
       ),
     );
     await openAt("Held");
-    expect(await optionsOf(EVENT)).toEqual(["tap", "press down", "let go"]);
+    expect(await optionsOf(EVENT)).toEqual(["let go"]);
   });
 
   test("a key that is down can only be held or let go of: “tap” and “press down” are grey, with why", async () => {
@@ -849,7 +844,7 @@ describe("where no key leads back to rest", () => {
     await openDead(HELD, 4);
     expect([chosen(EVENT), chosen(TARGET)]).toEqual(["let go", "a new state"]);
     expect(chosen("Back to")).toContain("Dictate");
-    for (const event of ["hold", "press down", "let go"]) {
+    for (const event of ["hold", "let go"]) {
       await choose(EVENT, event);
       expect([event, chosen(TARGET)]).toEqual([event, "a new state"]);
     }
@@ -869,10 +864,9 @@ describe("where no key leads back to rest", () => {
 
   test("the same with the keyboard, and once the key pressed again is let go of instead", async () => {
     await openDead(HELD, 4);
-    await choose(EVENT, "tap");
+    await key("F9");
+    expect(chosen(EVENT)).toBe("tap");
     await key("Space");
-    expect(says().length).toBe(1);
-    await click(form().getByRole("button", { name: "Take “let go”" }));
     expect([chosen(EVENT), chosen(TARGET)]).toEqual(["let go", "a new state"]);
     await openDead(HELD, 4);
     const pressed = async (...names: string[]) => {
@@ -882,8 +876,9 @@ describe("where no key leads back to rest", () => {
         });
     };
     list(EVENT).focus();
+    // Over what is grey to the first one that can be.
     await pressed("ArrowDown", "Home", "Enter");
-    expect(chosen(EVENT)).toBe("tap");
+    expect(chosen(EVENT)).toBe("hold");
     list(EVENT).focus();
     await pressed("ArrowDown", "End", "Enter");
     expect([chosen(EVENT), chosen(TARGET)]).toEqual(["let go", "a new state"]);
@@ -895,7 +890,7 @@ describe("where no key leads back to rest", () => {
       [1, "press", "f8", 2],
     ];
     await openDead(made(two), 2);
-    for (const event of ["tap", "press down", "hold", "let go"]) {
+    for (const event of ["hold", "let go"]) {
       await choose(EVENT, event);
       expect([event, chosen(TARGET)]).toEqual([event, "a new state"]);
     }
@@ -971,7 +966,7 @@ describe("where no key leads back to rest", () => {
     }
     await openDead(HELD, 4);
     await choose(TARGET, "rest (0)");
-    for (const event of ["tap", "let go"]) {
+    for (const event of ["hold", "let go"]) {
       await choose(EVENT, event);
       expect([event, chosen(TARGET)]).toEqual([event, "rest (0)"]);
     }
@@ -1160,8 +1155,8 @@ test("in German, with the user's keys", async () => {
   expect(screen.getAllByRole("option").map((one) => one.textContent)).toEqual([
     "antippenDrücken und gleich wieder loslassen.",
     "niederdrückenNur das Drücken, wenn beim Festhalten und beim Loslassen Verschiedenes geschehen soll.",
-    "festhaltenDie Taste ist hier oben. Sie muss zuerst gedrückt werden.",
-    "loslassenDie Taste ist hier oben. Sie muss zuerst gedrückt werden.",
+    "festhaltenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
+    "loslassenDie Taste ist hier nicht gedrückt. Sie muss zuerst gedrückt werden.",
   ]);
   expect(rawTextIn()).toEqual([]);
 });

@@ -1,10 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ValueWords } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { phaseOfCircle } from "./circleFacts";
-import { stateOption } from "./circleNames";
+import { circleName, stateOption } from "./circleNames";
 import type { Chosen } from "./followPicture";
 import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
@@ -82,15 +82,19 @@ export const StateExitField: React.FC<
   const put = (part: Partial<StateExit>) =>
     setForm((now) => ({ ...now, ...part }));
 
+  /** A state chosen in the picture that the actions don't fit. */
+  const [misfit, setMisfit] = useState<number | null>(null);
   useEffect(() => {
     onTarget(
       picking
         ? (to) => {
-            setForm((now) => ({
-              ...now,
-              ...effectInto(editing, from, now, to, { toRest }),
-              to: String(to),
-            }));
+            const does = effectInto(editing, from, form, to, { toRest });
+            const then = { ...form, ...does, to: String(to) };
+            // Where its actions don't fit the state, it leads where it led,
+            // and why is said.
+            const fits = filled(editing, from, then, { toRest }).to === then.to;
+            setMisfit(fits ? null : to);
+            if (fits) setForm(then);
             onPicking(false);
           }
         : null,
@@ -161,9 +165,20 @@ export const StateExitField: React.FC<
             : stateOption(Number(value), drawn, t),
         )}
         selected={now.to}
-        onSelect={(value) => put({ to: value })}
+        onSelect={(value) => {
+          setMisfit(null);
+          put({ to: value });
+        }}
         onPick={() => onPicking(true)}
       />
+      {misfit !== null && (
+        <p role="status" className="text-error" data-testid="workflow-misfit">
+          {t(
+            `settings.workflow.form.${phaseOfCircle(editing, misfit) === "idle" ? "recordsNoneThere" : "recordsThere"}`,
+            { circle: circleName(misfit, drawn, t, "in") },
+          )}
+        </p>
+      )}
       {isNew && !(why && "keys" in why) && (
         <NewStateForm
           now={now}
@@ -257,8 +272,16 @@ export const StateExitField: React.FC<
           // A key that is up stays chosen for the other way to press it.
           keys:
             choosesKey && (value === "tap" || value === "press") ? keys : "",
-          ...(!choosesKey && { does: "", own: null }),
-          late: null,
+          // Only a tap has two moments: what stands at the second one alone
+          // goes to the one there is.
+          ...(on === "tap" &&
+            value !== "tap" &&
+            now.does.steps.length === 0 &&
+            now.late.steps.length > 0 && {
+              does: "",
+              own: now.late.steps,
+              late: null,
+            }),
         })
       }
       taken={!atRest && choosesKey && !why}

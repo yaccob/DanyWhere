@@ -3459,8 +3459,9 @@
         "removeConfirm": "移除動作",
         "runsOnWithout": "沒有此動作，錄音會繼續。此按鍵隨後通向這裡：",
         "noEndThen": "之後在{{circle}}中沒有按鍵結束錄音。圖中會在那裡發出警告。",
-        "endsElsewhere": "之後你位於{{circle}}，而不是{{start}}：在那裡 {{keys}} 不會開始錄音。",
-        "leadsNow": "已儲存。此按鍵現在通向{{circle}}。"
+        "endsElsewhere": "之後你位於{{circle}}，而不是{{start}}。在{{circle}}中，{{keys}} 不會開始錄音。",
+        "leadsNow": "已儲存。此按鍵現在通向{{circle}}。",
+        "leadsNowTo": "它現在通向{{circle}}。"
       },
       "templates": {
         "heading": "從範本開始",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} 在這裡已經按下。",
           "isUp": "按鍵在這裡沒有按下。必須先按下它。",
           "holdOver": "按住時間在這裡已經結束。",
-          "notTapped": "只有放開緊接著這一次按下、中間沒有其他內容時才可以。"
-        }
+          "notTapped": "輕按是指按下按鍵後立即放開。在這裡，中間還可能發生其他事情，或者放開還沒有方框。"
+        },
+        "recordsThere": "{{circle}}中正在錄音，但這些動作之後沒有錄音。因此按鍵不通向那裡。",
+        "recordsNoneThere": "{{circle}}中不進行錄音，但這些動作之後正在錄音。因此按鍵不通向那裡。"
       }
     }
   },

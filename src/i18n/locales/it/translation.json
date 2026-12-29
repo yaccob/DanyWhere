@@ -3459,8 +3459,9 @@
         "removeConfirm": "Rimuovi azione",
         "runsOnWithout": "Senza questa azione la registrazione continua. Il tasto porta allora qui:",
         "noEndThen": "Dopo, nessun tasto termina la registrazione in {{circle}}. Il diagramma lo segnala lì.",
-        "endsElsewhere": "Dopo sei in {{circle}}, non in {{start}}: lì {{keys}} non avvia alcuna registrazione.",
-        "leadsNow": "Salvato. Il tasto ora porta a {{circle}}."
+        "endsElsewhere": "Dopo sei in {{circle}}, non in {{start}}. In {{circle}} {{keys}} non avvia alcuna registrazione.",
+        "leadsNow": "Salvato. Il tasto ora porta a {{circle}}.",
+        "leadsNowTo": "Ora porta a {{circle}}."
       },
       "templates": {
         "heading": "Inizia da un modello",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} è già premuto qui.",
           "isUp": "Il tasto qui non è premuto. Prima va premuto.",
           "holdOver": "Qui il tempo di pressione è già trascorso.",
-          "notTapped": "Solo dove il rilascio segue direttamente quell'unica pressione, senza altro in mezzo."
-        }
+          "notTapped": "Toccare significa premere il tasto e rilasciarlo subito. Qui può succedere altro nel mezzo, oppure il rilascio non ha ancora un riquadro."
+        },
+        "recordsThere": "In {{circle}} è in corso una registrazione, ma non dopo queste azioni. Per questo il tasto non porta lì.",
+        "recordsNoneThere": "In {{circle}} non si registra nulla, ma dopo queste azioni sì. Per questo il tasto non porta lì."
       }
     }
   },

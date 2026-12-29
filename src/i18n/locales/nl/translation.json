@@ -3459,8 +3459,9 @@
         "removeConfirm": "Actie verwijderen",
         "runsOnWithout": "Zonder deze actie loopt de opname door. De toets leidt dan hierheen:",
         "noEndThen": "Daarna beëindigt geen toets de opname in {{circle}}. Het diagram waarschuwt daar.",
-        "endsElsewhere": "Daarna ben je in {{circle}}, niet in {{start}}: daar start {{keys}} geen opname.",
-        "leadsNow": "Opgeslagen. De toets leidt nu naar {{circle}}."
+        "endsElsewhere": "Daarna ben je in {{circle}}, niet in {{start}}. In {{circle}} start {{keys}} geen opname.",
+        "leadsNow": "Opgeslagen. De toets leidt nu naar {{circle}}.",
+        "leadsNowTo": "Hij leidt nu naar {{circle}}."
       },
       "templates": {
         "heading": "Beginnen met een sjabloon",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
           "isUp": "De toets is hier niet ingedrukt. Hij moet eerst worden ingedrukt.",
           "holdOver": "De ingedrukthoudtijd is hier al voorbij.",
-          "notTapped": "Alleen waar het loslaten direct op die ene keer indrukken volgt, met niets anders ertussen."
-        }
+          "notTapped": "Tikken is de toets indrukken en meteen loslaten. Hier kan er tussendoor iets anders gebeuren, of het loslaten heeft nog geen vak."
+        },
+        "recordsThere": "In {{circle}} loopt een opname, maar na deze acties niet. Daarom leidt de toets daar niet heen.",
+        "recordsNoneThere": "In {{circle}} wordt niets opgenomen, maar na deze acties wel. Daarom leidt de toets daar niet heen."
       }
     }
   },

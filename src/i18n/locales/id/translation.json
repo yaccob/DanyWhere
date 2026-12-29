@@ -3459,8 +3459,9 @@
         "removeConfirm": "Hapus Tindakan",
         "runsOnWithout": "Tanpa tindakan ini rekaman terus berjalan. Tombol lalu menuju ke sini:",
         "noEndThen": "Setelah itu tidak ada tombol yang mengakhiri rekaman di {{circle}}. Diagram memperingatkannya di sana.",
-        "endsElsewhere": "Setelah itu kamu berada di {{circle}}, bukan di {{start}}: di sana {{keys}} tidak memulai rekaman.",
-        "leadsNow": "Tersimpan. Tombol ini sekarang menuju {{circle}}."
+        "endsElsewhere": "Setelah itu kamu berada di {{circle}}, bukan di {{start}}. Di {{circle}}, {{keys}} tidak memulai rekaman.",
+        "leadsNow": "Tersimpan. Tombol ini sekarang menuju {{circle}}.",
+        "leadsNowTo": "Sekarang menuju {{circle}}."
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
           "isUp": "Tombol ini tidak sedang ditekan di sini. Tombol harus ditekan dulu.",
           "holdOver": "Waktu tahan sudah lewat di sini.",
-          "notTapped": "Hanya jika pelepasan langsung mengikuti satu tekanan itu, tanpa apa pun di antaranya."
-        }
+          "notTapped": "Mengetuk berarti menekan tombol dan langsung melepasnya. Di sini hal lain bisa terjadi di antaranya, atau pelepasan belum punya kotak."
+        },
+        "recordsThere": "Rekaman berjalan di {{circle}}, tetapi tidak setelah tindakan ini. Karena itu tombol tidak menuju ke sana.",
+        "recordsNoneThere": "Tidak ada yang direkam di {{circle}}, tetapi setelah tindakan ini ada. Karena itu tombol tidak menuju ke sana."
       }
     }
   },

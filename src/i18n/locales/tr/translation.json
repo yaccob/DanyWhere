@@ -3459,8 +3459,9 @@
         "removeConfirm": "Eylemi Kaldır",
         "runsOnWithout": "Bu eylem olmadan kayıt sürer. Tuş o zaman buraya çıkar:",
         "noEndThen": "Bundan sonra {{circle}} içinde kaydı hiçbir tuş bitirmez. Şema orada bu konuda uyarır.",
-        "endsElsewhere": "Ardından {{start}} içinde değil, {{circle}} içindesin: orada {{keys}} kayıt başlatmaz.",
-        "leadsNow": "Kaydedildi. Tuşun şimdi çıktığı yer: {{circle}}."
+        "endsElsewhere": "Ardından {{start}} içinde değil, {{circle}} içindesin. {{circle}} içinde {{keys}} kayıt başlatmaz.",
+        "leadsNow": "Kaydedildi. Tuşun şimdi çıktığı yer: {{circle}}.",
+        "leadsNowTo": "Şimdi çıktığı yer: {{circle}}."
       },
       "templates": {
         "heading": "Bir şablonla başla",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} burada zaten basılı.",
           "isUp": "Tuş burada basılı değil. Önce basılması gerekir.",
           "holdOver": "Basılı tutma süresi burada zaten doldu.",
-          "notTapped": "Yalnızca bırakmanın o tek basıştan hemen sonra geldiği ve arada başka bir şey olmadığı yerde."
-        }
+          "notTapped": "Dokunma, tuşa basıp hemen bırakmaktır. Burada arada başka bir şey olabilir ya da bırakmanın henüz kutusu yok."
+        },
+        "recordsThere": "{{circle}} içinde bir kayıt sürüyor, bu eylemlerden sonra ise sürmüyor. Bu yüzden tuş oraya çıkmaz.",
+        "recordsNoneThere": "{{circle}} içinde kayıt yapılmıyor, bu eylemlerden sonra ise yapılıyor. Bu yüzden tuş oraya çıkmaz."
       }
     }
   },

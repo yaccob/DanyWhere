@@ -439,7 +439,7 @@ describe("an action whose next state doesn't fit", () => {
     expect(edits().length).toBe(0);
     expect(stored === BACK).toBe(true);
     expect(leads().getAllByRole("status")[0].textContent).toBe(
-      "After this action a recording runs, but not in the state this box leads to now. Choose another one for it.",
+      "Nothing is recorded in state 2 · Off, where this key leads now. This is where the recording runs instead:",
     );
     expect(leads().getByText("End with: tap F8")).toBeTruthy();
     expect(rawTextIn()).toEqual([]);
@@ -504,9 +504,7 @@ describe("an action whose next state doesn't fit", () => {
     await openBox("release F8");
     await act1("start text recording");
     await pick(leads().getByRole("combobox", { name: "Back to" }), "rest (0)");
-    expect(goes()).toMatch(
-      /^This will go with it: state 5 \(1 box\),? and state 6 \(1 box\)\.$/,
-    );
+    expect(goes()).toMatch(/^This will go with it: state 5 \(tap F8\)\.$/);
     expect(stored === ON).toBe(true);
 
     await show(RECORDS);
@@ -639,7 +637,7 @@ describe("an action whose next state doesn't fit", () => {
     await openBox("release F8");
     await act1("finish text recording, insert");
     expect(leads().getAllByRole("status")[0].textContent).toContain(
-      "After this action nothing is recorded any more",
+      "A recording runs in state 3 · Recording, where this key leads now.",
     );
     await until(
       () =>
@@ -745,13 +743,13 @@ test("a box added as a tap names the state one lands in, in its field alone, in 
     "state 1",
   );
   expect(listed("press ⌥ Space")[0]).toBe(
-    "state 2 · Off, while the key is down: state 1",
+    "state 2 · Off (while the key is down: state 1)",
   );
   expect(listed("press ⌥ Space")[1]).toBe(
-    "back to rest, while the key is down: state 3",
+    "back to rest (while the key is down: state 3)",
   );
   expect(screen.getByTestId("workflow-stand").textContent).toContain(
-    "Leads to state 2 · Off, while the key is down: state 1.",
+    "Leads to state 2 · Off (while the key is down: state 1).",
   );
   expect(rawTextIn()).toEqual([]);
 });
@@ -766,7 +764,7 @@ test("so does one whose key does something as it goes up; a key let go of leads 
   await openBox("press F9");
   expect(lands()).toBe("Then it leads to: rest (0)");
   expect(listed("press F9")).toEqual([
-    "back to rest, while the key is down: state 1",
+    "back to rest (while the key is down: state 1)",
   ]);
   // From its other half it is the same.
   await openBox("release F9");
@@ -792,7 +790,7 @@ test("where the hold time leads out of the state too, the box leads to that stat
   await openBox("hold F9");
   expect(lands()).toBe("Leads to: state 2");
   expect(listed("hold F9")).toEqual([
-    "state 3, while the key is down: state 2",
+    "state 3 (while the key is down: state 2)",
   ]);
 });
 
@@ -942,14 +940,12 @@ test("where the recording has its boxes, it is said first which of them go; the 
   await settle();
   expect(edits().length).toBe(0);
   expect(leads().getAllByRole("status")[0].textContent).toBe(
-    "Without this action the boxes after it have no recording any more. Choose where this box leads then.",
+    "Without this action nothing is recorded after it. The key then leads here:",
   );
   expect(
     leads().getByRole("combobox", { name: "Leads to" }).textContent,
   ).toContain("Off");
-  expect(said()).toMatch(
-    /^This will go with it: state 5 \(1 box\),? and state 6 \(1 box\)\.$/,
-  );
+  expect(said()).toMatch(/^This will go with it: state 5 \(tap Space\)\.$/);
   expect(rawTextIn()).toEqual([]);
   // Cancel leaves it, and gives the keyboard back.
   await click(leads().getByRole("button", { name: "Cancel" }));
@@ -1018,10 +1014,6 @@ test("what a box can't lose or can't do at another moment stands there grey, and
   if (!field().queryByRole("button", { name: "Remove “insert”" }))
     await point(boxes("release F9")[1].querySelector("rect")!);
   for (const [step, why] of [
-    [
-      "finish text recording",
-      "It belongs to this box and goes only with it (“Remove Key”).",
-    ],
     ["insert", "“press a key” needs it. Remove that first."],
   ]) {
     expect(remove(step).getAttribute("aria-disabled")).toBe("true");
@@ -1031,7 +1023,7 @@ test("what a box can't lose or can't do at another moment stands there grey, and
   expect(edits().length).toBe(0);
 });
 
-test("in a recording, an instruction's beginning goes only with its box, since the text's end stands there too", async () => {
+test("in a recording, an instruction's beginning goes with the text's end that stands there, and what then has no end is said", async () => {
   const CUT = "stop_recording recognize start_instruction";
   await show(
     made([
@@ -1054,17 +1046,17 @@ test("in a recording, an instruction's beginning goes only with its box, since t
   const was = stored;
   await openBox("press ⇥");
   const away = remove("start instruction recording");
-  expect(away.getAttribute("aria-disabled")).toBe("true");
+  // Nothing is refused for what comes of it (user, 2026-12-27).
+  expect(away.getAttribute("aria-disabled")).toBe("false");
   await click(away);
   await settle();
-  expect(screen.queryAllByTestId("action-leads").length).toBe(0);
-  expect(
-    field().getByText(
-      "It belongs to this box and goes only with it (“Remove Exit”).",
-    ),
-  ).toBeTruthy();
-  expect(stored === was).toBe(true);
+  expect(said()).toContain("“finish text recording”");
   expect(edits().length).toBe(0);
+  await confirmed("Remove Action");
+  expect(does(1, "press", "tab")[1]).toBe("");
+  await press(screen.getByRole("button", { name: "Undo" }));
+  await settle();
+  expect(stored.exits).toEqual(was.exits);
 });
 
 test("the question and its words in German", async () => {
@@ -1075,9 +1067,7 @@ test("the question and its words in German", async () => {
     field().getByRole("button", { name: "„Textaufnahme starten“ entfernen" }),
   );
   await settle();
-  expect(said()).toBe(
-    "Damit fällt weg: Zustand 5 (1 Kasten) und Zustand 6 (1 Kasten).",
-  );
+  expect(said()).toBe("Damit fällt weg: Zustand 5 (Leertaste antippen).");
   expect(
     leads().getByRole("button", { name: "Aktion entfernen" }),
   ).toBeTruthy();

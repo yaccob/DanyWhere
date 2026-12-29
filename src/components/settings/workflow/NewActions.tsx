@@ -37,15 +37,12 @@ export const NewActions: React.FC<
   }
 > = ({ now, put, from, runs, editing, drawn, onCapturing, ...around }) => {
   const { does, late, between } = now;
-  /** Other actions are another key: where it leads is proposed anew. */
-  const first = (part: Partial<StateExit>) =>
-    put({ to: "", backDoes: "", ...part });
-  const setFirst = (steps: Step[]) => first({ does: "", own: steps });
+  const setFirst = (steps: Step[]) => put({ does: "", own: steps });
   const choose = (chosen: Effect) =>
     effectsOf(editing, from).some(({ id }) => id === chosen.id)
-      ? first({ does: chosen.id, own: null })
+      ? put({ does: chosen.id, own: null })
       : setFirst(chosen.steps);
-  const setLate = (steps: Step[]) => first({ late: steps });
+  const setLate = (steps: Step[]) => put({ late: steps });
   const common = { ...around, keys: now.keys, editing, drawn, onCapturing };
   if (now.on !== "tap")
     return (
@@ -70,7 +67,7 @@ export const NewActions: React.FC<
         onSteps={setFirst}
         onChoose={choose}
         otherDoes={late.steps.length > 0}
-        onOther={() => first({ does: "", own: [], late: does.steps })}
+        onOther={() => put({ does: "", own: [], late: does.steps })}
       />
       <Half
         {...common}
@@ -81,7 +78,7 @@ export const NewActions: React.FC<
         onSteps={setLate}
         onChoose={(chosen) => setLate(chosen.steps)}
         otherDoes={does.steps.length > 0}
-        onOther={() => first({ does: "", own: late.steps, late: null })}
+        onOther={() => put({ does: "", own: late.steps, late: null })}
       />
     </div>
   );

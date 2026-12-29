@@ -38,7 +38,7 @@ import {
   TAP_ACTS_ON,
   type FormEvent,
 } from "./possibleHere";
-import { stepsOfBox } from "./sharedEnd";
+import { stepsOfBox, withoutSteps } from "./sharedEnd";
 import { stepsOf, type Step } from "./stepsOfExit";
 import {
   several,
@@ -506,8 +506,9 @@ export const effectInto = (
   const wanted = phaseOfCircle(editing, circle);
   const now = filled(editing, from, form, asked);
   const { does, own, late } = form;
-  if (now.phase === wanted)
-    return own ? { does, own, late } : { does: now.does.id, own, late };
+  // What the person put together stays, whether it fits or not.
+  if (own || late) return { does, own, late };
+  if (now.phase === wanted) return { does: now.does.id, own, late };
   const runs = phaseOfCircle(editing, from[0] ?? 0);
   const fits = effectsOf(editing, from).find(
     (one) => phaseThrough(one.steps, runs) === wanted,
@@ -635,28 +636,35 @@ export const addingOf = (
  * place of the box's. */
 export const doingNow = (
   { exits, does }: Changed,
+  editing: Pick<WorkflowEditing, "exits">,
   to?: WorkflowTarget,
 ): WorkflowEdit[] =>
-  does.like === null
-    ? [
-        stepsOfBox(exits, does.steps),
-        ...(to
-          ? exits.map(({ id }) => ({ op: "set_target" as const, exit: id, to }))
-          : []),
-      ]
-    : exits.flatMap((of): WorkflowEdit[] => [
-        {
-          op: "add_exit",
-          from: { circle: of.from },
-          on: of.on,
-          keys: of.keys,
-          ms: of.ms,
-          to: to ?? { circle: of.to },
-          steps: does.steps,
-          like: does.like,
-        },
-        { op: "remove_exit", exit: of.id },
-      ]);
+  does.steps.length === 0
+    ? withoutSteps(exits, editing, to)
+    : does.like === null
+      ? [
+          stepsOfBox(exits, does.steps),
+          ...(to
+            ? exits.map(({ id }) => ({
+                op: "set_target" as const,
+                exit: id,
+                to,
+              }))
+            : []),
+        ]
+      : exits.flatMap((of): WorkflowEdit[] => [
+          {
+            op: "add_exit",
+            from: { circle: of.from },
+            on: of.on,
+            keys: of.keys,
+            ms: of.ms,
+            to: to ?? { circle: of.to },
+            steps: does.steps,
+            like: does.like,
+          },
+          { op: "remove_exit", exit: of.id },
+        ]);
 
 /** `doingNow` with the box leading where `form` says; null where it can't. */
 export const changingOf = (
@@ -672,11 +680,14 @@ export const changingOf = (
   const kept = keptRelease(editing, changed);
   return several([
     ...(now.on !== "tap"
-      ? doingNow(does, to)
+      ? doingNow(does, editing, to)
       : kept
-        ? [...doingNow(does), { op: "set_target" as const, exit: kept.id, to }]
+        ? [
+            ...doingNow(does, editing),
+            { op: "set_target" as const, exit: kept.id, to },
+          ]
         : [
-            ...doingNow(does, { new: 1 }),
+            ...doingNow(does, editing, { new: 1 }),
             exit({ new: 1 }, "release", now.keys, to, null),
           ]),
     ...(now.to === NEW ? newState(now, form.name) : []),

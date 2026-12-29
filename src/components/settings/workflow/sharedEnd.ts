@@ -16,7 +16,11 @@ import { OTHER_KEY, type T } from "@/lib/workflowDiagram/fromView";
 import type { AllMoved } from "./boxActions";
 import { circleName } from "./circleNames";
 import { POST_PROCESS, stepsOf, type Step } from "./stepsOfExit";
-import { commandAsTyped, type WorkflowEdit } from "./workflowEdits";
+import {
+  commandAsTyped,
+  type WorkflowEdit,
+  type WorkflowTarget,
+} from "./workflowEdits";
 
 const B = "settings.workflow.box";
 /** How many ways are named; of more, one fewer and how many are left. */
@@ -128,34 +132,47 @@ export const stepsOfBox = (
       .map(({ id }) => ({ op: "set_steps_of_end", exit: id, steps })),
   );
 
-/** The change that gives the actions of one half of a tap to its other one
- * (`allAtOther`). A half whose end other boxes share leaves it by an exit of
- * its own, so that those keep theirs. */
-export const movingAll = (
-  { left, at, steps }: Extract<AllMoved, { cannot: null }>,
+/** The change that takes all actions from the exits of a box, which lead to
+ * `to` from then on where that is given. An exit whose end other boxes share
+ * leaves it by one of its own in its place, so that those keep theirs. */
+export const withoutSteps = (
+  box: readonly EditableExit[],
   editing: Pick<WorkflowEditing, "exits">,
-): WorkflowEdit => {
-  const shared = left.filter(
-    ({ end }) =>
-      end !== null &&
-      editing.exits.some((exit) => exit.end === end && !left.includes(exit)),
-  );
-  const own = left.filter((exit) => !shared.includes(exit));
-  return several([
-    ...shared.flatMap((of): WorkflowEdit[] => [
+  to?: WorkflowTarget,
+): WorkflowEdit[] => {
+  const isShared = ({ end }: EditableExit) =>
+    end !== null &&
+    editing.exits.some((exit) => exit.end === end && !box.includes(exit));
+  const own = box.filter((exit) => !isShared(exit));
+  return [
+    ...box.filter(isShared).flatMap((of): WorkflowEdit[] => [
       {
         op: "add_exit",
         from: { circle: of.from },
         on: of.on,
         keys: of.keys,
         ms: of.ms,
-        to: { circle: of.to },
+        to: to ?? { circle: of.to },
         steps: [],
         like: null,
       },
       { op: "remove_exit", exit: of.id },
     ]),
     ...(own.length ? [stepsOfBox(own, [])] : []),
+    ...(to
+      ? own.map(({ id }): WorkflowEdit => ({ op: "set_target", exit: id, to }))
+      : []),
+  ];
+};
+
+/** The change that gives the actions of one half of a tap to its other one
+ * (`allAtOther`), with what becomes of the pieces there. */
+export const movingAll = (
+  { left, at, steps }: Extract<AllMoved, { cannot: null }>,
+  editing: Pick<WorkflowEditing, "exits">,
+): WorkflowEdit =>
+  several([
+    ...withoutSteps(left, editing),
     stepsOfBox(at, steps),
     ...(left[0].pieces
       ? at.map(
@@ -167,4 +184,3 @@ export const movingAll = (
         )
       : []),
   ]);
-};

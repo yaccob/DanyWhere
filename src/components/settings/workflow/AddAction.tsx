@@ -240,7 +240,7 @@ export const AddAction: React.FC<{
     setForm(NOTHING_CHOSEN);
     if (phaseThrough(effect.steps, runs) === phaseThrough(steps, runs))
       return onSteps(effect.steps);
-    const edit = several(doingNow({ exits, does: effect }));
+    const edit = several(doingNow({ exits, does: effect }, editing));
     const code = await commands
       .checkWorkflowEdit(scope, edit as never)
       // Making it then says what is wrong.
@@ -290,10 +290,13 @@ export const AddAction: React.FC<{
 /** Asks where a box leads whose state doesn't fit what it does from now on,
  * since it gets an action (`with`) or one is taken away (`without`): first why
  * it doesn't, then the states that do, a new one among them, and what goes with
- * the change. The same asks for what a new state needs (`new`). */
+ * the change. Where a key is only to lead elsewhere (`new`) it asks for what a
+ * new state needs, and says what goes. */
 export const WhereItLeads: React.FC<{
   changed: Changed;
   asks?: "with" | "without" | "new";
+  /** The other actions that go with the one taken away, by their names. */
+  along?: readonly string[];
   form: StateExit;
   put: (part: Partial<StateExit>) => void;
   editing: WorkflowEditing;
@@ -307,6 +310,7 @@ export const WhereItLeads: React.FC<{
 }> = ({
   changed,
   asks = "with",
+  along = [],
   form,
   put,
   editing,
@@ -336,11 +340,12 @@ export const WhereItLeads: React.FC<{
       : "";
   /** What goes, each state with the keys it has, since its number alone says
    * nothing to a person. */
-  const goes = went
-    ? new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
-        goneInWords(went, editing.exits, drawn, os, t),
-      )
-    : "";
+  const goes = new Intl.ListFormat(i18n.language, {
+    type: "conjunction",
+  }).format([
+    ...along.map((text) => t("settings.workflow.possible.quoted", { text })),
+    ...(went ? goneInWords(went, editing.exits, drawn, os, t) : []),
+  ]);
   const unseen = inWords(edit && went && unseenWith(editing, edit, went));
   const endless = (edit && takesAway ? losingTheirEnd(editing.exits, edit) : [])
     // What goes needs no end.
@@ -486,7 +491,7 @@ export const WhereItLeads: React.FC<{
           {t(
             takesAway
               ? `${B}.removeConfirm`
-              : "settings.workflow.edit.addConfirm",
+              : `settings.workflow.edit.${asks === "new" && now.to !== NEW ? "change" : "addConfirm"}`,
           )}
         </Button>
         <Button variant="secondary" size="sm" onClick={onCancel}>

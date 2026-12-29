@@ -167,11 +167,11 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   const down = downFrom(n + 1, "f9");
   await key("ArrowRight");
   expect(sentence()).toBe(
-    `State ${english} · English: no recording runs, 1 box. Press Control+F9: leads back to rest, while the key is down: state ${down}.`,
+    `State ${english} · English: no recording runs, 1 box. Press Control+F9: leads back to rest (while the key is down: state ${down}).`,
   );
   await key("ArrowRight");
   expect(sentence()).toBe(
-    `Press Control+F9: nothing. Leads back to rest, while the key is down: state ${down}. Box 1 of 1 in state ${english} · English.`,
+    `Press Control+F9: nothing. Leads back to rest (while the key is down: state ${down}). Box 1 of 1 in state ${english} · English.`,
   );
   await key("ArrowRight");
   expect(sentence()).toStartWith(
@@ -221,7 +221,7 @@ test("a state's boxes are heard at its circle, what they do or where they lead",
     /^State \d+ · Letters: no recording runs, 3 boxes\. /,
   );
   for (const said of [
-    `Press Control+F8: leads back to rest, while the key is down: state ${downFrom(n, "f8")}.`,
+    `Press Control+F8: leads back to rest (while the key is down: state ${downFrom(n, "f8")}).`,
     "Press T: start text recording.",
     "Press E: start text recording.",
   ])

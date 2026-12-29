@@ -15,6 +15,7 @@ import { commands, type EditableExit, type WorkflowEditing } from "@/bindings";
 import type { DrawAction, Drawn } from "@/lib/workflowDiagram/draw";
 import { ActionMoment } from "./ActionMoment";
 import {
+  actionNames,
   ActionRows,
   openedMoved,
   useLayerValues,
@@ -39,16 +40,18 @@ import { movingAll, stepsOfBox } from "./sharedEnd";
 import {
   asksForEnd,
   changingOf,
+  doingNow,
   filled,
   followsOn,
   goesWith,
   NEW,
   NOTHING_CHOSEN,
   type StateExit,
+  unseenWith,
 } from "./stateExit";
 import { moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
 import type { AddedExit } from "./NewCommandField";
-import type { WorkflowEdit } from "./workflowEdits";
+import { several, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
 
@@ -75,6 +78,9 @@ interface Props extends ActionsAround {
   onAdded: (added: AddedExit) => void;
   onCapturing: (capturing: boolean) => void;
 }
+
+const isNothing = (went: { circles: number[]; exits: string[] }) =>
+  went.circles.length + went.exits.length === 0;
 
 /** What the rows of a box's actions need, those of the picture and the
  * others alike. */
@@ -171,7 +177,7 @@ export const BoxSteps: React.FC<Props> = ({
   onAdded,
   ...props
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { exits, editing, picture, scope, os, prompts, onEdit, onCapturing } =
     props;
   const { steps, runs, why, without, rearrange, goWithout, rows } =
@@ -185,11 +191,22 @@ export const BoxSteps: React.FC<Props> = ({
     (form) => hasBegun(form, NOTHING_CHOSEN),
   );
   const list = useRef<HTMLDivElement>(null);
+  /** The other actions that go with the one at `at`. */
+  const along = (at: number): string[] => {
+    const next = without[at].steps ?? [];
+    return actionNames(
+      steps.filter((step, i) => i !== at && !next.includes(step)),
+      phaseOf(exit),
+      props,
+      t,
+    );
+  };
   const remove = async (at: number) => {
     const { steps: next } = without[at];
     if (!next) return;
     setForm(NOTHING_CHOSEN);
-    const edit = stepsOfBox(exits, next);
+    const changed = { exits, does: effect(next, false) };
+    const edit = several(doingNow(changed, editing));
     // Something else runs then, or a recording has no end any more: that is
     // said first.
     const code =
@@ -201,7 +218,6 @@ export const BoxSteps: React.FC<Props> = ({
         : null;
     // Where nothing goes with it there is nothing to ask: it leads on where
     // the page would propose, and the page says so.
-    const changed = { exits, does: effect(next, false) };
     const from = exits.map((one) => one.from);
     const proposed =
       code === null ? null : changingOf(editing, from, NOTHING_CHOSEN, changed);
@@ -210,15 +226,32 @@ export const BoxSteps: React.FC<Props> = ({
     if (
       proposed &&
       to !== NEW &&
-      went?.circles.length === 0 &&
-      went.exits.length === 0 &&
+      went &&
+      isNothing(went) &&
+      isNothing(unseenWith(editing, proposed, went)) &&
       losingTheirEnd(editing.exits, proposed).length === 0
     )
       void onEdit(
         proposed,
-        t(`${B}.leadsNow`, {
-          circle: circleName(Number(to), picture, t, "to"),
-        }),
+        // The others that go are named, beside the way back.
+        [
+          along(at).length > 0
+            ? t("settings.workflow.edit.told.wentWith", {
+                what: new Intl.ListFormat(i18n.language, {
+                  type: "conjunction",
+                }).format(
+                  along(at).map((text) =>
+                    t("settings.workflow.possible.quoted", { text }),
+                  ),
+                ),
+              })
+            : "",
+          t(`${B}.${along(at).length > 0 ? "leadsNowTo" : "leadsNow"}`, {
+            circle: circleName(Number(to), picture, t, "to"),
+          }),
+        ]
+          .filter(Boolean)
+          .join(" "),
       );
     else if (code !== null) setForm({ ...NOTHING_CHOSEN, does: String(at) });
     else if (losingTheirEnd(editing.exits, edit).length > 0)
@@ -290,6 +323,7 @@ export const BoxSteps: React.FC<Props> = ({
                   <WhereItLeads
                     changed={{ exits, does: effect(next, false) }}
                     asks="without"
+                    along={along(at)}
                     form={form}
                     put={(part) => setForm((now) => ({ ...now, ...part }))}
                     editing={editing}

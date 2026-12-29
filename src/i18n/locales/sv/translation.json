@@ -3459,8 +3459,9 @@
         "removeConfirm": "Ta bort åtgärd",
         "runsOnWithout": "Utan den här åtgärden fortsätter inspelningen. Tangenten leder då hit:",
         "noEndThen": "Sedan avslutar ingen tangent inspelningen i {{circle}}. Diagrammet varnar för det där.",
-        "endsElsewhere": "Sedan är du i {{circle}}, inte i {{start}}: där startar {{keys}} ingen inspelning.",
-        "leadsNow": "Sparat. Tangenten leder nu till {{circle}}."
+        "endsElsewhere": "Sedan är du i {{circle}}, inte i {{start}}. I {{circle}} startar {{keys}} ingen inspelning.",
+        "leadsNow": "Sparat. Tangenten leder nu till {{circle}}.",
+        "leadsNowTo": "Den leder nu till {{circle}}."
       },
       "templates": {
         "heading": "Börja från en mall",
@@ -3654,10 +3655,12 @@
         "sharedRelease": "Att släppa är samma ruta för {{ways}}. Det du ändrar i den gäller även där.",
         "cannot": {
           "alreadyDown": "{{keys}} är redan nedtryckt här.",
-          "isUp": "Tangenten är uppe här. Den måste tryckas ned först.",
+          "isUp": "Tangenten är inte nedtryckt här. Den måste tryckas ned först.",
           "holdOver": "Hålltiden har redan gått ut här.",
-          "notTapped": "Bara där tangenten släpps direkt efter just den nedtryckningen, utan något annat emellan."
-        }
+          "notTapped": "Att trycka kort är att trycka ned tangenten och släppa den direkt. Här kan något annat hända däremellan, eller så har släppet ingen ruta ännu."
+        },
+        "recordsThere": "En inspelning pågår i {{circle}}, men inte efter de här åtgärderna. Därför leder tangenten inte dit.",
+        "recordsNoneThere": "Inget spelas in i {{circle}}, men efter de här åtgärderna pågår en inspelning. Därför leder tangenten inte dit."
       }
     }
   },

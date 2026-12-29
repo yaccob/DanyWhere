@@ -3459,8 +3459,9 @@
         "removeConfirm": "Elimina l'acció",
         "runsOnWithout": "Sense aquesta acció la gravació continua. Llavors la tecla porta aquí:",
         "noEndThen": "Després cap tecla acaba la gravació en {{circle}}. El diagrama n'avisa allà.",
-        "endsElsewhere": "Després ets a {{circle}}, no a {{start}}: allà {{keys}} no comença cap gravació.",
-        "leadsNow": "Desat. Ara la tecla porta a {{circle}}."
+        "endsElsewhere": "Després ets a {{circle}}, no a {{start}}. A {{circle}}, {{keys}} no comença cap gravació.",
+        "leadsNow": "Desat. Ara la tecla porta a {{circle}}.",
+        "leadsNowTo": "Ara porta a {{circle}}."
       },
       "templates": {
         "heading": "Començar amb una plantilla",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} aquí ja està premuda.",
           "isUp": "La tecla aquí no està premuda. Primer cal prémer-la.",
           "holdOver": "Aquí el temps de manteniment ja ha passat.",
-          "notTapped": "Només on deixar anar segueix directament aquesta única pulsació, sense res més entremig."
-        }
+          "notTapped": "Tocar vol dir prémer la tecla i deixar-la anar de seguida. Aquí hi pot passar una altra cosa entremig, o deixar anar encara no té requadre."
+        },
+        "recordsThere": "A {{circle}} hi ha una gravació en curs, però no després d'aquestes accions. Per això la tecla no hi porta.",
+        "recordsNoneThere": "A {{circle}} no es grava res, però després d'aquestes accions sí. Per això la tecla no hi porta."
       }
     }
   },

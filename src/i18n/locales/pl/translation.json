@@ -3459,8 +3459,9 @@
         "removeConfirm": "Usuń akcję",
         "runsOnWithout": "Bez tej akcji nagrywanie trwa dalej. Klawisz prowadzi wtedy tutaj:",
         "noEndThen": "Potem żaden klawisz nie kończy nagrania w {{circle}}. Diagram ostrzega tam o tym.",
-        "endsElsewhere": "Potem jesteś w {{circle}}, a nie w {{start}}: tam {{keys}} nie zaczyna nagrania.",
-        "leadsNow": "Zapisano. Klawisz prowadzi teraz do {{circle}}."
+        "endsElsewhere": "Potem jesteś w {{circle}}, a nie w {{start}}. W {{circle}} {{keys}} nie zaczyna nagrania.",
+        "leadsNow": "Zapisano. Klawisz prowadzi teraz do {{circle}}.",
+        "leadsNowTo": "Prowadzi teraz do {{circle}}."
       },
       "templates": {
         "heading": "Zacznij od szablonu",
@@ -3656,8 +3657,10 @@
           "alreadyDown": "{{keys}} jest tu już wciśnięty.",
           "isUp": "Klawisz nie jest tu wciśnięty. Najpierw trzeba go nacisnąć.",
           "holdOver": "Czas przytrzymania już tu minął.",
-          "notTapped": "Tylko tam, gdzie puszczenie następuje bezpośrednio po tym jednym naciśnięciu i nic innego nie ma pomiędzy."
-        }
+          "notTapped": "Stuknięcie to naciśnięcie klawisza i natychmiastowe puszczenie. Tutaj pomiędzy może się wydarzyć coś jeszcze albo puszczenie nie ma jeszcze pola."
+        },
+        "recordsThere": "W {{circle}} trwa nagranie, ale po tych akcjach nie. Dlatego klawisz tam nie prowadzi.",
+        "recordsNoneThere": "W {{circle}} nic się nie nagrywa, ale po tych akcjach tak. Dlatego klawisz tam nie prowadzi."
       }
     }
   },
