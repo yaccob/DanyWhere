@@ -3713,7 +3713,8 @@
         "inProfiles": {
           "title": "Changer aussi dans ces profils ?",
           "ask": "Ces profils ont leur propre flux de travail, mais reçoivent aussi la nouvelle touche :"
-        }
+        },
+        "shared": "D'autres touches ({{n}}) mènent aussi à {{circle}}. La nouvelle touche y reçoit son propre relâchement."
       }
     }
   },

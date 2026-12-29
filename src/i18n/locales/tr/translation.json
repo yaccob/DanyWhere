@@ -3713,7 +3713,8 @@
         "inProfiles": {
           "title": "Bu profillerde de değiştirilsin mi?",
           "ask": "Bu profillerin kendi iş akışı var, ama yeni tuşu onlar da alır:"
-        }
+        },
+        "shared": "Başka tuşlar ({{n}}) da {{circle}} götürür. Orada yeni tuş için ayrı bir bırakma eklenir."
       }
     }
   },

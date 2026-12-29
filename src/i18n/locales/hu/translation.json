@@ -3713,7 +3713,8 @@
         "inProfiles": {
           "title": "Ezekben a profilokban is módosítod?",
           "ask": "Ezeknek a profiloknak saját munkafolyamatuk van, de az új billentyűt ezek is megkapják:"
-        }
+        },
+        "shared": "Más billentyűk ({{n}}) is ide vezetnek: {{circle}}. Ott az új billentyű saját felengedést kap."
       }
     }
   },

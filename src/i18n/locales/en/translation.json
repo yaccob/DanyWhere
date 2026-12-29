@@ -3713,7 +3713,8 @@
         "inProfiles": {
           "title": "Change it in these profiles too?",
           "ask": "These profiles have a workflow of their own, but they get the new key too:"
-        }
+        },
+        "shared": "Other keys ({{n}}) lead to {{circle}} too. There the new key gets a release of its own."
       }
     }
   },

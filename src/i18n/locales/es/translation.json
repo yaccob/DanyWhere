@@ -3713,7 +3713,8 @@
         "inProfiles": {
           "title": "¿Cambiar también en estos perfiles?",
           "ask": "Estos perfiles tienen un flujo de trabajo propio, pero también reciben la nueva tecla:"
-        }
+        },
+        "shared": "Otras teclas ({{n}}) también llevan {{circle}}. Allí la tecla nueva recibe su propio «soltar»."
       }
     }
   },
