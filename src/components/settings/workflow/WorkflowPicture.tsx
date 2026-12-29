@@ -347,7 +347,8 @@ export const WorkflowPicture: React.FC<Props> = ({
    * larger than its frame. Null once the person chose its size. */
   const fittedAt = useRef<number | null>(1);
   const stageNow = useRef(stage);
-  /** It began where the person was before another page. */
+  /** It began where the person was before another page, and nothing was
+   * changed since. */
   const cameBack = useRef(false);
   const settled = useRef<Settled | null>(null);
   /** The views the larger sizes of the window left, by its size then, until
@@ -1037,6 +1038,7 @@ export const WorkflowPicture: React.FC<Props> = ({
       return;
     }
     fitted.current = false;
+    cameBack.current = false;
     const el = frame.current;
     const middle = {
       x: (el?.clientWidth ?? 0) / 2,

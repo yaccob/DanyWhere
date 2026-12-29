@@ -358,6 +358,28 @@ describe("a new key", () => {
     ]);
   });
 
+  test("stays held whichever key one chooses after that", async () => {
+    await show(PLAN);
+    await openState(2);
+    await pick(list("Event"), /^hold$/);
+    await press(button("Choose Key"));
+    await pressKeys("F9");
+    const held = () => [
+      list("Event").textContent,
+      doesNow("press"),
+      doesNow("release"),
+    ];
+    const asked = [
+      "hold",
+      "start text recording",
+      "finish text recording, insert",
+    ];
+    expect(held()).toEqual(asked);
+    await press(button(/^Change Key/));
+    await pressKeys("F10");
+    expect(held()).toEqual(asked);
+  });
+
   test("held, its actions can be changed as a tap's, and none comes back by itself", async () => {
     await show(PLAN);
     await openState(2);
