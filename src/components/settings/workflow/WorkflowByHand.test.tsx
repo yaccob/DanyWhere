@@ -575,7 +575,8 @@ const changing = async (change: () => Promise<void>) => {
 
 /** The field says of a key going up where nothing waits for it that it is no
  * exit: there is nothing to take away. */
-const isNoExit = () => field()?.textContent?.includes("isn't an exit") ?? false;
+const isNoExit = () =>
+  field()?.textContent?.includes("the key only goes up") ?? false;
 
 /** The box whose removal the program answered next, if one was. */
 const answered = async (): Promise<Row | undefined> => {

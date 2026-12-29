@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Post-Elaborazione",
-        "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha il passaggio «post-elabora». Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
-        "serverDescription": "Quando il server post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha il passaggio «post-elabora». Sempre: ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "description": "Quando una dettatura va al provider di post-elaborazione. Mai: nulla va a un provider e le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha il passaggio «post-elabora». Sempre: ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha il passaggio «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione.",
+        "serverDescription": "Quando il server post-elabora una dettatura. Mai: nessuna dettatura; le scorciatoie di istruzione non sono occupate. Su richiesta: una dettatura in cui è stata premuta una scorciatoia di istruzione o la cui fine nel flusso di lavoro ha il passaggio «post-elabora». Sempre: ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha il passaggio «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione.",
         "options": {
           "never": "Mai",
           "withInstructionKey": "Su richiesta",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nulla va a un provider e le scorciatoie di istruzione non sono occupate.",
           "withInstructionKey": "Una dettatura va al provider quando vi premi una scorciatoia di istruzione o quando la sua fine nel flusso di lavoro ha il passaggio «post-elabora».",
-          "always": "Ogni dettatura va al provider; una scorciatoia di istruzione aggiunge un'istruzione."
+          "always": "Ogni dettatura va al provider, tranne se la sua fine nel flusso di lavoro non ha il passaggio «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione."
         },
         "serverHints": {
           "never": "Il server non post-elabora alcuna dettatura e le scorciatoie di istruzione non sono occupate.",
           "withInstructionKey": "Il server post-elabora una dettatura quando vi premi una scorciatoia di istruzione o quando la sua fine nel flusso di lavoro ha il passaggio «post-elabora».",
-          "always": "Il server post-elabora ogni dettatura; una scorciatoia di istruzione aggiunge un'istruzione."
+          "always": "Il server post-elabora ogni dettatura, tranne se la sua fine nel flusso di lavoro non ha il passaggio «post-elabora»; una scorciatoia di istruzione aggiunge un'istruzione."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Modifica «{{event}}» {{circle}}",
         "boxIn": "«{{event}}» {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Questo riquadro è un tasto che viene rilasciato dove nulla lo attende; non è un'uscita a sé. Aggiungi invece un'uscita dal suo stato.",
+        "notAnExit": "Qui il tasto viene solo rilasciato e non succede altro. Il riquadro resta, perché ogni rilascio di un tasto viene disegnato.",
         "key": "Tasto: {{keys}}",
         "changeKey": "Cambia tasto",
         "chooseKey": "Scegli tasto",
@@ -3175,6 +3175,13 @@
         "picking": "Clicca il cerchio a cui deve portare; il cerchio 0 è il riposo.",
         "add": "Aggiungi un tasto",
         "addFrom": "Aggiungi un tasto {{circle}}",
+        "addAnother": "Aggiungi un altro tasto:",
+        "afterRelease": "dopo il rilascio ({{circle}})",
+        "whileDown": "finché il tasto è premuto ({{circle}})",
+        "whileDownOnly": "finché il tasto è premuto",
+        "removeState": "Rimuovi stato",
+        "removeStateHow": "Uno stato scompare quando nessun riquadro vi conduce più. Conducono qui:",
+        "removeStateRelease": "Se a condurre qui è un rilascio, il suo riquadro resta e un altro stato prende il posto di questo.",
         "addConfirm": "Aggiungi",
         "from": "Da dove",
         "does": "Fa",
@@ -3195,7 +3202,8 @@
           "undone": "Annullato.",
           "startedOver": "Il diagramma iniziale è tornato.",
           "templateApplied": "Il flusso di lavoro è creato dal modello. {{keys}} avvia un'istruzione parlata.",
-          "broughtBack": "Lo stato precedente è tornato; «Annulla modifica» lo revoca."
+          "broughtBack": "Lo stato precedente è tornato; «Annulla modifica» lo revoca.",
+          "begunGone": "Il tasto che avevi iniziato non è stato aggiunto: ora qui c'è un altro flusso di lavoro."
         },
         "newCircleWaits": "Il nuovo stato viene salvato solo insieme al suo ritorno a riposo: scegli prima il tasto per farlo.",
         "commandsCount": "Comandi dall'esterno ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Rimuovi tasto",
         "removeBox": "Rimuovi riquadro",
+        "removeEffect": "Rimuovi effetto",
+        "boxStays": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla.",
+        "boxStaysRunning": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla e la registrazione continua.",
+        "doAtRelease": "Fai qualcosa al rilascio…",
         "thenTo": "Poi porta a",
         "noAction": "Nessuna azione.",
         "allAtRelease": "Tutte le azioni solo al rilascio",

@@ -125,7 +125,7 @@ const rest = () => picture().querySelector('[data-state="0"] circle')!;
 /** ⌃F9 at rest to a state "English" and back, added in the field. */
 const addState = async () => {
   await click(rest());
-  // Opened, the circle may make the picture smaller; what is added doesn't.
+  // Opened, the circle may make the picture smaller already.
   const size = scale();
   await press(
     within(field()!).getAllByRole("button", { name: "Choose Key" })[0],
@@ -170,18 +170,15 @@ for (const [name, size, larger, tells] of [
     for (let i = 0; i < larger; i++)
       await press(screen.getByRole("button", { name: "Larger" }));
     const before = await addState();
-    expect(scale().toFixed(5)).toBe(before.toFixed(5));
+    // Made large, it gets as much smaller as the whole branch needs.
+    if (larger) expect(scale()).toBeLessThan(before);
+    else expect(scale().toFixed(5)).toBe(before.toFixed(5));
+    expect(scale()).toBeGreaterThan(larger ? 0.5 : 0);
     const added = branch();
     expect(added.length).toBe(4);
     expect(field() === null).toBe(false);
     const card = fieldLies();
-    // Made large, the whole branch may take more room than the frame has: its
-    // far end, where the key comes up again, is the first to be left out.
-    const near = added.filter(
-      (part) => !larger || !part.textContent!.includes("release ⌃F9"),
-    );
-    expect(near.length).toBe(larger ? 3 : 4);
-    const seen = near.map((part) => {
+    const seen = added.map((part) => {
       const at = lies(part);
       return {
         what: part.textContent!.trim(),
@@ -194,7 +191,7 @@ for (const [name, size, larger, tells] of [
       };
     });
     expect(seen).toEqual(
-      near.map((part) => ({
+      added.map((part) => ({
         what: part.textContent!.trim(),
         inFrame: true,
         covered: false,

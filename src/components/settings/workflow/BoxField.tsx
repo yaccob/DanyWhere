@@ -31,6 +31,7 @@ import {
   surelyDownAt,
   type FormEvent,
 } from "./possibleHere";
+import { RemoveBox } from "./RemoveBox";
 import { otherWays, savedThere } from "./sharedEnd";
 import {
   goesWith,
@@ -101,6 +102,9 @@ export const BoxField: React.FC<
     onOpened: (opened: Opened) => void;
     /** Opens the field at that circle to add an exit there. */
     onAdd: React.ComponentProps<typeof AddFromBox>["onAdd"];
+    /** Opens the form for a key where `box`, a release that is no exit yet, is
+     * let go of, with that release filled in. */
+    onAddRelease: (box: DrawnBox) => void;
     /** An action went in that leads to a new state with a key down: its
      * release is the next thing to add there. */
     onAdded: (added: AddedExit) => void;
@@ -123,6 +127,7 @@ export const BoxField: React.FC<
   opened,
   onOpened,
   onAdd,
+  onAddRelease,
   onAdded,
 }) => {
   const { t, i18n } = useTranslation();
@@ -192,7 +197,9 @@ export const BoxField: React.FC<
     return (
       <div className="space-y-2" data-testid="workflow-box">
         <p className="text-ink-2">{t("settings.workflow.edit.notAnExit")}</p>
-        <AddFromBox drawn={drawn} box={box} onAdd={onAdd} />
+        <Button variant="secondary" size="sm" onClick={() => onAddRelease(box)}>
+          {t("settings.workflow.form.doAtRelease")}
+        </Button>
       </div>
     );
 
@@ -290,6 +297,7 @@ export const BoxField: React.FC<
   const target = t(
     `settings.workflow.${whole ? "form.thenTo" : "edit.target"}`,
   );
+  const removed = parts[0].exits.map((exit) => exit.id);
   const asks = last.on === "release" && leading.to !== "";
   return (
     <KeyForm
@@ -401,20 +409,25 @@ export const BoxField: React.FC<
       foot={
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                void onEdit(
-                  // With its press goes the release nothing else leads to.
-                  removal(parts[0].exits.map((exit) => exit.id)),
-                ).then((done) => {
+            <RemoveBox
+              {...{ scope, editing, drawn, os, whole }}
+              // With its press goes the release nothing else leads to.
+              exits={removed}
+              own={
+                whole
+                  ? {
+                      exits: exits.map((exit) => exit.id),
+                      circles: exits.map((exit) => exit.from),
+                    }
+                  : undefined
+              }
+              runs={first.phase !== "idle"}
+              onRemove={() =>
+                void onEdit(removal(removed)).then((done) => {
                   if (done) onClose();
                 })
               }
-            >
-              {t(`settings.workflow.form.${whole ? "removeKey" : "removeBox"}`)}
-            </Button>
+            />
             {seldom.length > 0 && (
               <Button
                 variant="secondary"

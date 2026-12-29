@@ -34,7 +34,7 @@ import {
   useWorkflowGuard,
 } from "@/stores/workflowGuardStore";
 import type { Renamed } from "./followPicture";
-import { NEW_EXIT_DRAFTS } from "./newExitDrafts";
+import { isAnyBegun, NEW_EXIT_DRAFTS } from "./newExitDrafts";
 import { blockedSentence } from "./PreviousState";
 import type { useDrawnWorkflow } from "./useDrawnWorkflow";
 import {
@@ -162,7 +162,8 @@ export const useWorkflowChanges = ({
   }, []);
   /** The key added so far of which what comes next is still asked for, in a
    * window of its own: the undo of its first change. What is changed until
-   * that is answered goes on from it (`goesOn`). */
+   * that is answered goes on from it (`goesOn`), so that both are one step;
+   * left unanswered, the first change stays by itself. */
   const half = useRef<Undo | null>(null);
   /** The undo of the change that went in last; null where it left none. */
   const latest = useRef<Undo | null>(null);
@@ -207,8 +208,10 @@ export const useWorkflowChanges = ({
 
   // An undo puts the whole workflow of then back, with when a dictation was
   // post-processed: once that is stored otherwise, wherever it was chosen,
-  // none from before is left. One of the page's own changes may bring it
-  // along and leaves them; it is read before that one's turn is over.
+  // none from before is left. But a choice that has an undo of its own leaves
+  // them: that one is taken back first, and then all is as they left it. So
+  // does one of the page's own changes that brings it along. Either is read
+  // before the change that made it is over.
   useEffect(() => {
     const read = () =>
       scopeValues(
@@ -220,7 +223,13 @@ export const useWorkflowChanges = ({
       // One still on its way to the program may be refused.
       const asked = Object.values(now.shownValues).some((v) => !v.answered);
       if (asked || now.settings === before.settings) return;
-      if (read() !== stored && underWay.current === 0) setUndos(() => []);
+      const comesWithUndo = useWorkflowGuard
+        .getState()
+        .making.some((planned) =>
+          planned.some((change) => isMadeIn(change, scopeKey)),
+        );
+      if (read() !== stored && underWay.current === 0 && !comesWithUndo)
+        setUndos(() => []);
       stored = read();
     });
   }, [scopeKey, setUndos]);
@@ -397,43 +406,39 @@ export const useWorkflowChanges = ({
     if (!asksOn) half.current = null;
     else half.current ??= latest.current;
   };
-  /** The person left without saying what comes next: what was added of the
-   * key goes too. Not where that was on its way as they left: it went in. */
+  /** The person left without saying what comes next: what was said to be
+   * saved stays, and what is changed from now on is a step of its own. */
   const leaveHalf = () => {
-    if (!half.current) return;
-    const step = lastStep(undosNow.current);
-    if (!step.includes(half.current)) return;
-    // Said of the field left, not of the one opened instead.
-    const made = { opening: openingNow.current };
-    void inLine(async () => {
-      const last = undosNow.current[undosNow.current.length - 1];
-      if (layer.current === scopeKey && last !== step[step.length - 1]) return;
-      await takeBack(step, made);
-    });
+    half.current = null;
   };
-  // The page left, or turned to another layer, with the window open.
-  const latestLeave = useRef(leaveHalf);
-  useEffect(() => {
-    latestLeave.current = leaveHalf;
-  });
-  useEffect(() => () => latestLeave.current(), [scopeKey]);
   // A change beside the diagram, when a dictation is post-processed, that
   // went into this layer's changed workflow, or replaced it after the
   // question: undo brings the workflow back with the choice before.
-  const latestReplaced = useRef(() => {});
-  latestReplaced.current = () => {
-    close();
+  const latestReplaced = useRef((_: string[]) => {});
+  latestReplaced.current = (layers) => {
     setMessage(null);
+    const of: Scope = JSON.parse(scopeKey);
+    if (!layers.includes(of.kind === "profile" ? of.id : "default")) {
+      // The same circles and exits: what is open and begun goes on, and the
+      // picture to come calls them as they are then (`renumberDrafts`).
+      half.current = null;
+      unmark();
+      readAgain();
+      return;
+    }
+    const lost = isAnyBegun(placeOfScope(of));
+    close();
     replaced();
+    if (lost) say(t("settings.workflow.edit.told.begunGone"), false);
   };
   useEffect(
     () =>
       useWorkflowGuard.subscribe((now, before) => {
         if (now.replaced === null || now.replaced === before.replaced) return;
-        const { planned, undo } = now.replaced;
+        const { planned, undo, layers } = now.replaced;
         if (!planned.some((change) => isMadeIn(change, layer.current))) return;
         setUndos((entries) => [...entries, { replaced: undo }]);
-        latestReplaced.current();
+        latestReplaced.current(layers);
       }),
     [setUndos],
   );

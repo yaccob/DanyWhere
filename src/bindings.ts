@@ -1248,6 +1248,19 @@ async checkWorkflowEdit(scope: Scope, edit: JsonValue) : Promise<string | null> 
     return await TAURI_INVOKE("check_workflow_edit", { scope, edit });
 },
 /**
+ * DanyWhere: what `edit_workflow` would leave with `edit`, or the refusal's
+ * code; nothing is stored (`danywhere_core::workflow::page::foreseen`). Async
+ * and on a thread for blocking work, as `get_workflow_view` is.
+ */
+async foreseeWorkflowEdit(scope: Scope, edit: JsonValue) : Promise<Result<WorkflowForeseen, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("foresee_workflow_edit", { scope, edit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * DanyWhere: the circle without a recording the workflow whose keys apply
  * is in now, for a window that opens (`WorkflowCircleChanged` tells every
  * later change).
@@ -9687,6 +9700,15 @@ export type StartPage =
  */
 "last_shown"
 /**
+ * A state of the picture as it would be.
+ */
+export type StateForeseen = { circle: number; 
+/**
+ * The number it would be called by, where that isn't its circle's
+ * (`WorkflowState::number`).
+ */
+number: number | null }
+/**
  * What records in a state.
  */
 export type StatePhase = 
@@ -10858,6 +10880,24 @@ defaults: WorkflowDefaultsView; factory: WorkflowDefaultsView;
  * The values a step may hold its own of.
  */
 parameters: ParameterView[] }
+/**
+ * What a change would leave.
+ */
+export type WorkflowForeseen = { 
+/**
+ * What would be told of it: what goes along.
+ */
+told: Told; 
+/**
+ * Of the exits it takes away those whose box stays: a key that is down is
+ * let go of, and each release is drawn, also where nothing waits for it.
+ */
+stays: string[]; 
+/**
+ * The states in which a recording would run that no key ends with its
+ * text any more, though one does now, or that aren't there yet.
+ */
+without_end: StateForeseen[] }
 /**
  * A hint of the checks, with the exit and its key where it names one.
  */

@@ -33,7 +33,7 @@ setDefaultTimeout(60_000);
 afterEach(cleanup);
 
 const HERE = "No key leads back to rest from here.";
-const FIX = "Add an exit that leads there.";
+const FIX = "Add a key that leads there.";
 const INSIDE = "in the tray menu takes you out.";
 
 /** The circles of `view` the core finds, with the keys down there. */

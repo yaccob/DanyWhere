@@ -804,27 +804,31 @@ export const WorkflowPicture: React.FC<Props> = ({
     };
   };
 
-  /** What is seen with the chosen part, in the frame, the nearest first. */
-  const belonging = (): Rect[] => {
+  /** What is seen with the chosen part, in the frame, the nearest first: what
+   * leads straight out of it, or was just added with it (`must`), then what
+   * stands around it. */
+  const belonging = (): { must: Rect[]; all: Rect[] } => {
     const { direct, after } = leadsOutOf(drawn, chosen);
-    return [
+    const isNew = added?.drawn === drawn;
+    const must = [
       ...marksOfChosen(),
-      ...(added?.drawn === drawn
-        ? added.parts.slice(1).map(({ at }) => at)
-        : [...direct, ...after]
-      ).map(inFrame),
+      ...(isNew ? added.parts.slice(1).map(({ at }) => at) : direct).map(
+        inFrame,
+      ),
     ];
+    return {
+      must,
+      all: [...must, ...(isNew ? [...direct, ...after] : after).map(inFrame)],
+    };
   };
 
   /** Makes the picture as much smaller as shows all that leads straight out
-   * of the chosen part beside its field, around that part. */
+   * of the chosen part, or was added with it, beside its field, around that
+   * part. */
   const makeSmaller = () => {
-    if (added?.drawn === drawn) return;
     const at = atOf(drawn, chosen);
     const was = now.current;
     if (!at || !frame.current?.clientWidth || was.scale <= LEAST_READ) return;
-    const needs =
-      marksOfChosen().length + leadsOutOf(drawn, chosen).direct.length;
     const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
     /** The picture at `scale`, the middle of the part where it is. */
     const viewAt = (scale: number): View => ({
@@ -836,18 +840,15 @@ export const WorkflowPicture: React.FC<Props> = ({
     const showsAll = (scale: number): boolean => {
       now.current = viewAt(scale);
       const asked = sizes();
-      const belongs = belonging().map((r) => ({
+      const belongs = belonging().must.map((r) => ({
         ...r,
         y: r.y - (asked?.top ?? 0),
       }));
       now.current = was;
       return (
         !asked ||
-        placeField({
-          ...asked,
-          stays: "whole",
-          belongs: belongs.slice(0, needs),
-        }).shows >= needs
+        placeField({ ...asked, stays: "whole", belongs }).shows >=
+          belongs.length
       );
     };
     let { scale } = was;
@@ -925,7 +926,7 @@ export const WorkflowPicture: React.FC<Props> = ({
       makeRoom,
       belongs:
         anew && !narrow
-          ? belonging().map((r) => ({ ...r, y: r.y - from }))
+          ? belonging().all.map((r) => ({ ...r, y: r.y - from }))
           : undefined,
       spot: narrow ? spots.current.line : spots.current.field,
       parts: () =>

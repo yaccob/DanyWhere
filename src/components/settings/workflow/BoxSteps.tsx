@@ -11,7 +11,7 @@
  */
 import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type EditableExit, type WorkflowEditing } from "@/bindings";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { DrawAction, Drawn } from "@/lib/workflowDiagram/draw";
 import { ActionMoment } from "./ActionMoment";
 import {
@@ -22,7 +22,6 @@ import {
   type ActionsAround,
 } from "./ActionRows";
 import { AddAction, WhereItLeads } from "./AddAction";
-import { losingTheirEnd } from "./afterEdit";
 import { AllAtOther } from "./AllAtOther";
 import {
   allAtOther,
@@ -51,9 +50,14 @@ import {
 } from "./stateExit";
 import { moved, phaseOf, stepsOf, type Step } from "./stepsOfExit";
 import type { AddedExit } from "./NewCommandField";
+import { foresee } from "./useForeseen";
 import { several, type WorkflowEdit } from "./workflowEdits";
 
 const B = "settings.workflow.box";
+
+/** Whether a recording would run on in some state no key ends it in. */
+const leavesNoEnd = (foreseen: Awaited<ReturnType<typeof foresee>>): boolean =>
+  typeof foreseen === "object" && (foreseen?.without_end.length ?? 0) > 0;
 
 interface Props extends ActionsAround {
   /** Every exit the box stands for: a change goes for all. */
@@ -209,12 +213,11 @@ export const BoxSteps: React.FC<Props> = ({
     const edit = several(doingNow(changed));
     // Something else runs then, or a recording has no end any more: that is
     // said first.
+    const alone = await foresee(scope, edit);
     const code =
-      phaseThrough(next, runs) !== phaseThrough(steps, runs)
-        ? await commands
-            .checkWorkflowEdit(scope, edit as never)
-            // Making it then says what is wrong.
-            .catch(() => null)
+      phaseThrough(next, runs) !== phaseThrough(steps, runs) &&
+      typeof alone === "string"
+        ? alone
         : null;
     // Where nothing goes with it there is nothing to ask: it leads on where
     // the page would propose, and the page says so.
@@ -229,7 +232,7 @@ export const BoxSteps: React.FC<Props> = ({
       went &&
       isNothing(went) &&
       isNothing(unseenWith(editing, proposed, went)) &&
-      losingTheirEnd(editing.exits, proposed).length === 0
+      !leavesNoEnd(await foresee(scope, proposed))
     )
       void onEdit(
         proposed,
@@ -254,7 +257,7 @@ export const BoxSteps: React.FC<Props> = ({
           .join(" "),
       );
     else if (code !== null) setForm({ ...NOTHING_CHOSEN, does: String(at) });
-    else if (losingTheirEnd(editing.exits, edit).length > 0)
+    else if (leavesNoEnd(alone))
       setForm({
         ...NOTHING_CHOSEN,
         does: String(at),

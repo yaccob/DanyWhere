@@ -67,8 +67,9 @@ export const partsOf = (
  * DanyWhere: what leads straight out of the chosen box or circle and so is
  * seen with it, the nearest first (`direct`): of a circle its boxes and the
  * circles they lead to, of a box its circle. And what is worth seeing too where
- * there is room (`after`): the release of a key that surely follows there, and
- * where one is then.
+ * there is room (`after`): the release of a key that surely follows there and
+ * where one is then, and what stands around it, which one goes on to from here:
+ * the circle a box leaves with its other boxes, the boxes that lead to a circle.
  */
 export const leadsOutOf = (
   drawn: Drawn,
@@ -102,10 +103,24 @@ export const leadsOutOf = (
         ),
       ),
     ],
-    after: nearest(
-      ways.flatMap(({ release, to }) =>
-        release ? [release.at, ...seen(to)] : [],
+    after: [
+      ...nearest(
+        ways.flatMap(({ release, to }) =>
+          release ? [release.at, ...seen(to)] : [],
+        ),
       ),
-    ),
+      ...nearest(
+        box
+          ? [
+              ...seen(box.from),
+              ...drawn.boxes
+                .filter((one) => one.from === box.from && one !== box)
+                .map((one) => one.at),
+            ]
+          : drawn.boxes
+              .filter((one) => (one.to ?? 0) === circle?.number)
+              .flatMap((one) => [one.at, ...seen(one.from)]),
+      ),
+    ],
   };
 };

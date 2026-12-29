@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Pós-Processamento",
-        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
-        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado; um atalho de instrução acrescenta uma instrução.",
+        "description": "Quando um ditado vai para o provedor de pós-processamento. Nunca: nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado, exceto se o fim dele no fluxo de trabalho não tem o passo “pós-processar”; um atalho de instrução acrescenta uma instrução.",
+        "serverDescription": "Quando o servidor pós-processa um ditado. Nunca: nenhum ditado, e os atalhos de instrução não ficam ocupados. Quando solicitado: um ditado em que foi pressionado um atalho de instrução ou cujo fim no fluxo de trabalho tem o passo “pós-processar”. Sempre: cada ditado, exceto se o fim dele no fluxo de trabalho não tem o passo “pós-processar”; um atalho de instrução acrescenta uma instrução.",
         "options": {
           "never": "Nunca",
           "withInstructionKey": "Quando solicitado",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nada é enviado a um provedor, e os atalhos de instrução não ficam ocupados.",
           "withInstructionKey": "Um ditado vai para o provedor quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem o passo “pós-processar”.",
-          "always": "Cada ditado vai para o provedor; um atalho de instrução acrescenta uma instrução."
+          "always": "Cada ditado vai para o provedor, exceto se o fim dele no fluxo de trabalho não tem o passo “pós-processar”; um atalho de instrução acrescenta uma instrução."
         },
         "serverHints": {
           "never": "O servidor não pós-processa nenhum ditado, e os atalhos de instrução não ficam ocupados.",
           "withInstructionKey": "O servidor pós-processa um ditado quando você pressiona nele um atalho de instrução ou quando o fim dele no fluxo de trabalho tem o passo “pós-processar”.",
-          "always": "O servidor pós-processa cada ditado; um atalho de instrução acrescenta uma instrução."
+          "always": "O servidor pós-processa cada ditado, exceto se o fim dele no fluxo de trabalho não tem o passo “pós-processar”; um atalho de instrução acrescenta uma instrução."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Alterar “{{event}}” {{circle}}",
         "boxIn": "“{{event}}” {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Esta caixa é uma tecla sendo solta onde nada a espera; ela não é uma saída própria. Em vez disso, adicione uma saída a partir do estado dela.",
+        "notAnExit": "Aqui a tecla só é solta e nada mais acontece. A caixa fica, porque toda vez que uma tecla é solta isso é desenhado.",
         "key": "Tecla: {{keys}}",
         "changeKey": "Alterar tecla",
         "chooseKey": "Escolher tecla",
@@ -3175,6 +3175,13 @@
         "picking": "Clique no círculo para onde ela deve levar; o círculo 0 é o repouso.",
         "add": "Adicionar uma tecla",
         "addFrom": "Adicionar uma tecla {{circle}}",
+        "addAnother": "Adicionar outra tecla:",
+        "afterRelease": "depois de soltar ({{circle}})",
+        "whileDown": "enquanto a tecla está pressionada ({{circle}})",
+        "whileDownOnly": "enquanto a tecla está pressionada",
+        "removeState": "Remover estado",
+        "removeStateHow": "Um estado some quando nenhuma caixa leva mais a ele. Levam até aqui:",
+        "removeStateRelease": "Se é soltar uma tecla que leva até aqui, a caixa dela fica, e outro estado toma o lugar deste.",
         "addConfirm": "Adicionar",
         "from": "De onde",
         "does": "Faz",
@@ -3195,7 +3202,8 @@
           "undone": "Desfeito.",
           "startedOver": "O diagrama inicial voltou.",
           "templateApplied": "O fluxo de trabalho foi criado a partir do modelo. {{keys}} inicia uma instrução falada.",
-          "broughtBack": "O estado anterior voltou; “Desfazer” reverte isso."
+          "broughtBack": "O estado anterior voltou; “Desfazer” reverte isso.",
+          "begunGone": "A tecla que você tinha começado não foi adicionada: agora há outro fluxo de trabalho aqui."
         },
         "newCircleWaits": "O novo estado só é salvo junto com o seu caminho de volta ao repouso: escolha primeiro a tecla para isso.",
         "commandsCount": "Comandos de fora ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Remover tecla",
         "removeBox": "Remover caixa",
+        "removeEffect": "Remover efeito",
+        "boxStays": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada.",
+        "boxStaysRunning": "“{{remove}}” deixa a caixa no lugar, porque toda vez que uma tecla é solta isso é desenhado. Depois ela não faz mais nada, e a gravação continua.",
+        "doAtRelease": "Fazer algo ao soltar…",
         "thenTo": "Depois leva a",
         "noAction": "Nenhuma ação.",
         "allAtRelease": "Todas as ações só ao soltar",

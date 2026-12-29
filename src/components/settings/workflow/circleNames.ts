@@ -1,7 +1,12 @@
-import type { EditableExit } from "@/bindings";
+import type {
+  EditableExit,
+  WorkflowEditing,
+  WorkflowForeseen,
+} from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
+import { surelyDownAt } from "./possibleHere";
 import { boxEvent } from "./wayWords";
 import { commandAsTyped, type Along } from "./workflowEdits";
 
@@ -189,6 +194,32 @@ export const goneInWords = (
     ...named,
     ...[...new Set(boxes)].map((text) =>
       t("settings.workflow.possible.quoted", { text }),
+    ),
+  ];
+};
+
+/** The states in which no key would end the recording any more, as the program
+ * foresees it, after the word "in". Of those a key is down in only where there
+ * is no other: they lead on to another one of them. */
+export const withoutEndInWords = (
+  foreseen: WorkflowForeseen | null,
+  editing: WorkflowEditing,
+  drawn: Drawn,
+  t: T,
+): string[] => {
+  const all = foreseen?.without_end ?? [];
+  const quiet = all.filter(
+    ({ circle }) => surelyDownAt(editing, [circle]).length === 0,
+  );
+  const isDrawn = (circle: number) =>
+    drawn.states.some(({ circles }) => circles.includes(circle));
+  return [
+    ...new Set(
+      (quiet.length > 0 ? quiet : all).map(({ circle, number }) =>
+        number === null && isDrawn(circle)
+          ? circleName(circle, drawn, t, "in")
+          : drawnName(number ?? circle, drawn, t, "in"),
+      ),
     ),
   ];
 };

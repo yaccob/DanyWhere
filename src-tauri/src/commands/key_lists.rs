@@ -136,6 +136,12 @@ pub fn get_key_test_reason(
     )
 }
 
+/// Whether the run by the rules decides the dictations.
+fn goes_by_rules(app: &AppHandle) -> bool {
+    app.try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+        .is_some_and(|coordinator| coordinator.goes_by_rules())
+}
+
 /// DanyWhere: what the page "Workflow" shows of the defaults' or a
 /// profile's keys, only to look at (`danywhere_core::workflow::view`);
 /// `None` for a profile that isn't there, an error where the thread that
@@ -150,9 +156,7 @@ pub async fn get_workflow_view(
 ) -> Result<Option<danywhere_core::workflow::view::WorkflowView>, String> {
     let settings = crate::settings_store::get_settings(&app);
     let wayland = crate::app_ports::key_test::wayland();
-    let by_rules = app
-        .try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
-        .is_some_and(|coordinator| coordinator.goes_by_rules());
+    let by_rules = goes_by_rules(&app);
     tauri::async_runtime::spawn_blocking(move || {
         danywhere_core::workflow::view::view_by(
             &settings,
@@ -263,6 +267,33 @@ pub async fn check_workflow_edit(
     })
     .await
     .unwrap_or_default()
+}
+
+/// DanyWhere: what `edit_workflow` would leave with `edit`, or the refusal's
+/// code; nothing is stored (`danywhere_core::workflow::page::foreseen`). Async
+/// and on a thread for blocking work, as `get_workflow_view` is.
+#[tauri::command]
+#[specta::specta]
+pub async fn foresee_workflow_edit(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+    edit: serde_json::Value,
+) -> Result<danywhere_core::workflow::page::WorkflowForeseen, String> {
+    let settings = crate::settings_store::get_settings(&app);
+    let wayland = crate::app_ports::key_test::wayland();
+    let by_rules = goes_by_rules(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        danywhere_core::workflow::page::foreseen(
+            &settings,
+            &scope,
+            &edit,
+            system_platform(),
+            wayland,
+            by_rules,
+        )
+    })
+    .await
+    .map_err(|error| format!("what the change leaves wasn't worked out: {error}"))?
 }
 
 /// DanyWhere: the starting picture of the defaults' or a profile's

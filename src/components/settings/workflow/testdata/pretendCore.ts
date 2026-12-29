@@ -11,13 +11,16 @@ import type {
   JsonValue,
   KeyDownAt,
   KeysAt,
+  Result,
   StateWithoutRest,
   WorkflowEditing,
+  WorkflowForeseen,
   WorkflowMoves,
   WorkflowTransition,
   WorkflowView,
 } from "@/bindings";
 import { mainKeyOf } from "@/lib/keyPress";
+import { withoutEndIn } from "../afterEdit";
 import { phaseThrough, stands } from "../boxActions";
 import { phaseOfCircle, type CirclePhase } from "../circleFacts";
 import { hasAnEnd } from "../stateExit";
@@ -537,5 +540,26 @@ export const editedBy = (
     names: names.filter((name) =>
       places.some((place) => place.circle === name.circle),
     ),
+  };
+};
+
+/** What the program foresees of `edit`: refused with a code, or the states it
+ * leaves without an end; nothing of what goes along. */
+export const foreseenBy = (
+  workflow: Pretended,
+  edit: WorkflowEdit,
+): Result<WorkflowForeseen, string> => {
+  const next = editedBy(workflow, edit);
+  if (typeof next === "string") return { status: "error", error: next };
+  const had = withoutEndIn(workflow.exits);
+  return {
+    status: "ok",
+    data: {
+      told: { kind: "changed" },
+      stays: [],
+      without_end: withoutEndIn(next.exits)
+        .filter((circle) => !had.includes(circle))
+        .map((circle) => ({ circle, number: null })),
+    },
   };
 };

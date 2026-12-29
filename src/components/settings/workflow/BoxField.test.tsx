@@ -147,6 +147,7 @@ const Field = ({
       scope={DEFAULTS_SCOPE}
       os={os}
       onAdd={() => {}}
+      onAddRelease={() => {}}
       onAdded={() => {}}
       onEdit={async (edit) => {
         edits.push(edit);

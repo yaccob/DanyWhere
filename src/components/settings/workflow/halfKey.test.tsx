@@ -1,6 +1,8 @@
 // DanyWhere: a key added on the page "Workflow" in two windows, its press and
-// then what happens as it is let go of, is one change: the second window left
-// without adding takes the press back too, and "Undo" takes back both at once.
+// then what happens as it is let go of: "Undo" takes back both at once. What
+// was said to be saved stays saved, however the second window is left without
+// adding; the picture then warns of what is missing, and "Undo" takes the press
+// back in one click.
 // The program's side is `pretendCore.ts`, which here turns an undo down as the
 // program does once the workflow is otherwise than the change left it.
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -173,35 +175,52 @@ const WAYS: [string, () => Promise<unknown>][] = [
   ["a click beside everything", () => click(picture())],
 ];
 
+/** The press alone is there, the picture warns at its state, and one "Undo"
+ * brings back exactly what was before. */
+const pressStays = async (then = BEFORE) => {
+  await settled();
+  expect(stored.exits.length).toBe(then.exits.length + 1);
+  expect(
+    screen.getByTestId("workflow-marks").querySelectorAll("[data-warned]")
+      .length,
+  ).toBeGreaterThan(0);
+  expect(undoButton().disabled).toBe(false);
+  await press(undoButton());
+  await until(() => stored.exits.length === then.exits.length);
+  await settled();
+  expect(stored).toEqual(then);
+};
+
 describe("the second window left without adding", () => {
   for (const [name, leave] of WAYS)
-    test(`by ${name}: all is as before the first click, and Undo has nothing`, async () => {
+    test(`by ${name}: what was saved stays, and one Undo gives exactly the beginning`, async () => {
       await show();
       const words = picture().textContent;
       expect(undoButton().disabled).toBe(true);
       await pressAdded();
       await secondWindow();
-      expect(stored.exits.length).toBe(3);
+      const added = stored;
+      expect(added.exits.length).toBe(3);
       await leave();
-      await until(() => stored.exits.length === 2);
       await settled();
-      expect(stored).toEqual(BEFORE);
-      expect(picture().textContent).toBe(words);
       expect(title()).toBe(null);
+      expect(stored).toEqual(added);
+      expect(asked()).toBe(1);
+      expect(boxOf("press F9") === undefined).toBe(false);
+      await pressStays();
+      expect(picture().textContent).toBe(words);
       expect(undoButton().disabled).toBe(true);
-      // By the undo there is: one change made, one taken back.
       expect(asked()).toBe(2);
     });
 
-  test("by opening another part: that one is open, and the press is gone", async () => {
+  test("by opening another part: that one is open, and the press stays", async () => {
     await show();
     await pressAdded();
     await secondWindow();
     await openBox("press F7");
-    await until(() => stored.exits.length === 2);
     await settled();
-    expect(stored).toEqual(BEFORE);
     expect(title()).toContain("tap F7");
+    await pressStays();
     expect(undoButton().disabled).toBe(true);
   });
 
@@ -209,12 +228,14 @@ describe("the second window left without adding", () => {
     await show();
     await pressAdded();
     await secondWindow();
+    const added = stored;
     cleanup();
     await settled();
-    expect(stored).toEqual(BEFORE);
+    expect(stored).toEqual(added);
+    expect(asked()).toBe(1);
   });
 
-  test("a change before it stays, with its Undo", async () => {
+  test("a change before it stays, and each has its own Undo", async () => {
     await show();
     await openRest();
     await press(button("Choose Key"));
@@ -227,16 +248,33 @@ describe("the second window left without adding", () => {
     await pressAdded();
     await secondWindow();
     await press(button("Cancel"));
-    await until(() => stored.exits.length === then.exits.length);
-    await settled();
-    expect(stored).toEqual(then);
+    await pressStays(then);
     await press(undoButton());
     await settled();
     expect(stored).toEqual(BEFORE);
     expect(undoButton().disabled).toBe(true);
   });
 
-  test("a third window takes back the two before it", async () => {
+  test("a change after it is a step of its own", async () => {
+    await show();
+    await pressAdded();
+    await secondWindow();
+    await escape();
+    await settled();
+    const added = stored;
+    await openRest();
+    await press(button("Choose Key"));
+    await pressKeys("F8");
+    await press(button("Add"));
+    await until(() => boxOf("press F8") !== undefined);
+    await settled();
+    await press(undoButton());
+    await settled();
+    expect(stored).toEqual(added);
+    await pressStays();
+  });
+
+  test("a third window left keeps the two before it, which one Undo takes back", async () => {
     await show();
     await pressAdded();
     await secondWindow();
@@ -251,13 +289,16 @@ describe("the second window left without adding", () => {
     await settled();
     expect(stored.exits.length).toBe(4);
     await press(button("Cancel"));
+    await settled();
+    expect(stored.exits.length).toBe(4);
+    await press(undoButton());
     await until(() => stored.exits.length === 2);
     await settled();
     expect(stored).toEqual(BEFORE);
     expect(undoButton().disabled).toBe(true);
   });
 
-  test("what the program turned down in it stays to be put right, and Cancel still takes back the press", async () => {
+  test("what the program turned down in it stays to be put right, and Cancel keeps the press", async () => {
     await show();
     await pressAdded();
     await secondWindow();
@@ -267,8 +308,7 @@ describe("the second window left without adding", () => {
     expect(title()).toContain("Add a key in state");
     expect(stored.exits.length).toBe(3);
     await press(button("Cancel"));
-    await until(() => stored.exits.length === 2);
-    await settled();
+    await pressStays();
     expect(undoButton().disabled).toBe(true);
   });
 });

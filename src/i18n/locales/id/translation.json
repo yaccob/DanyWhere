@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Pascaproses",
-        "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
-        "serverDescription": "Kapan server melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte; pintasan instruksi menambahkan instruksi.",
+        "description": "Kapan dikte dikirim ke penyedia pascaproses. Tidak pernah: tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte, kecuali jika akhirnya di alur kerja tidak memiliki langkah \"pascaproses\"; pintasan instruksi menambahkan instruksi.",
+        "serverDescription": "Kapan server melakukan pascaproses pada dikte. Tidak pernah: tidak ada dikte, dan pintasan instruksi tidak dipakai. Sesuai permintaan: dikte yang di dalamnya pintasan instruksi ditekan, atau yang akhirnya di alur kerja memiliki langkah \"pascaproses\". Selalu: setiap dikte, kecuali jika akhirnya di alur kerja tidak memiliki langkah \"pascaproses\"; pintasan instruksi menambahkan instruksi.",
         "options": {
           "never": "Tidak pernah",
           "withInstructionKey": "Sesuai permintaan",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Tidak ada yang dikirim ke penyedia, dan pintasan instruksi tidak dipakai.",
           "withInstructionKey": "Dikte dikirim ke penyedia jika Anda menekan pintasan instruksi di dalamnya, atau jika akhirnya di alur kerja memiliki langkah \"pascaproses\".",
-          "always": "Setiap dikte dikirim ke penyedia; pintasan instruksi menambahkan instruksi."
+          "always": "Setiap dikte dikirim ke penyedia, kecuali jika akhirnya di alur kerja tidak memiliki langkah \"pascaproses\"; pintasan instruksi menambahkan instruksi."
         },
         "serverHints": {
           "never": "Server tidak melakukan pascaproses pada dikte mana pun, dan pintasan instruksi tidak dipakai.",
           "withInstructionKey": "Server melakukan pascaproses pada dikte jika Anda menekan pintasan instruksi di dalamnya, atau jika akhirnya di alur kerja memiliki langkah \"pascaproses\".",
-          "always": "Server melakukan pascaproses pada setiap dikte; pintasan instruksi menambahkan instruksi."
+          "always": "Server melakukan pascaproses pada setiap dikte, kecuali jika akhirnya di alur kerja tidak memiliki langkah \"pascaproses\"; pintasan instruksi menambahkan instruksi."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Ubah “{{event}}” di {{circle}}",
         "boxIn": "“{{event}}” di {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Kotak ini adalah tombol yang dilepas di tempat yang tidak menunggunya; ini bukan jalur keluar tersendiri. Tambahkan saja jalur keluar dari keadaannya.",
+        "notAnExit": "Di sini tombol hanya dilepas dan tidak ada hal lain yang terjadi. Kotak tetap ada karena setiap pelepasan tombol digambar.",
         "key": "Tombol: {{keys}}",
         "changeKey": "Ubah Tombol",
         "chooseKey": "Pilih Tombol",
@@ -3175,6 +3175,13 @@
         "picking": "Klik lingkaran tujuannya; lingkaran 0 adalah diam.",
         "add": "Tambah Tombol",
         "addFrom": "Tambah Tombol di {{circle}}",
+        "addAnother": "Tambahkan tombol lain:",
+        "afterRelease": "setelah dilepas ({{circle}})",
+        "whileDown": "selama tombol ditekan ({{circle}})",
+        "whileDownOnly": "selama tombol ditekan",
+        "removeState": "Hapus Keadaan",
+        "removeStateHow": "Sebuah keadaan hilang begitu tidak ada kotak yang menuju ke sana. Yang menuju ke sini:",
+        "removeStateRelease": "Jika pelepasan tombol menuju ke sini, kotaknya tetap ada, dan keadaan lain menggantikan yang ini.",
         "addConfirm": "Tambah",
         "from": "Dari",
         "does": "Melakukan",
@@ -3195,7 +3202,8 @@
           "undone": "Dibatalkan.",
           "startedOver": "Gambar awal kembali.",
           "templateApplied": "Alur kerja dibuat dari templat. {{keys}} memulai instruksi lisan.",
-          "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya."
+          "broughtBack": "Keadaan sebelumnya sudah kembali; “Urungkan” membatalkannya.",
+          "begunGone": "Tombol yang sudah dimulai tidak ditambahkan: sekarang ada alur kerja lain di sini."
         },
         "newCircleWaits": "Keadaan baru hanya disimpan bersama jalur kembalinya ke diam: pilih dulu tombol untuk itu.",
         "commandsCount": "Perintah dari luar ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Hapus Tombol",
         "removeBox": "Hapus Kotak",
+        "removeEffect": "Hapus Efek",
+        "boxStays": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa.",
+        "boxStaysRunning": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa, dan rekaman berlanjut.",
+        "doAtRelease": "Lakukan Sesuatu saat Dilepas…",
         "thenTo": "Setelah itu menuju",
         "noAction": "Tidak ada tindakan.",
         "allAtRelease": "Semua Tindakan Hanya saat Dilepas",

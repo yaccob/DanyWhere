@@ -105,15 +105,3 @@ export const withoutEndIn = (ways: readonly Way[]): number[] => {
     phase !== "idle" && !endsFrom(ways, circle, phases) ? [circle] : [],
   );
 };
-
-/** The states of the workflow whose recording no key ends any more once `edit`
- * is made, though one does now. */
-export const losingTheirEnd = (
-  exits: EditableExit[],
-  edit: WorkflowEdit,
-): number[] => {
-  const now = withoutEndIn(exits);
-  return withoutEndIn(waysAfter(exits, edit)).filter(
-    (circle) => circle > 0 && !now.includes(circle),
-  );
-};

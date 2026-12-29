@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Xử lý sau",
-        "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa bước “xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
-        "serverDescription": "Khi nào máy chủ xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa bước “xử lý sau”. Luôn luôn: mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "description": "Khi nào bản đọc chính tả được gửi đến nhà cung cấp xử lý sau. Không bao giờ: không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa bước “xử lý sau”. Luôn luôn: mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa bước “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn.",
+        "serverDescription": "Khi nào máy chủ xử lý sau bản đọc chính tả. Không bao giờ: không bản đọc chính tả nào; các phím tắt hướng dẫn không được chiếm. Khi yêu cầu: bản đọc chính tả có nhấn phím tắt hướng dẫn, hoặc có phần kết thúc trong quy trình chứa bước “xử lý sau”. Luôn luôn: mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa bước “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn.",
         "options": {
           "never": "Không bao giờ",
           "withInstructionKey": "Khi yêu cầu",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Không có gì được gửi đến nhà cung cấp và các phím tắt hướng dẫn không được chiếm.",
           "withInstructionKey": "Bản đọc chính tả được gửi đến nhà cung cấp khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc khi phần kết thúc của nó trong quy trình chứa bước “xử lý sau”.",
-          "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp; phím tắt hướng dẫn thêm một hướng dẫn."
+          "always": "Mọi bản đọc chính tả đều được gửi đến nhà cung cấp, trừ bản có phần kết thúc trong quy trình không chứa bước “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn."
         },
         "serverHints": {
           "never": "Máy chủ không xử lý sau bản đọc chính tả nào và các phím tắt hướng dẫn không được chiếm.",
           "withInstructionKey": "Máy chủ xử lý sau bản đọc chính tả khi bạn nhấn phím tắt hướng dẫn trong đó, hoặc khi phần kết thúc của nó trong quy trình chứa bước “xử lý sau”.",
-          "always": "Máy chủ xử lý sau mọi bản đọc chính tả; phím tắt hướng dẫn thêm một hướng dẫn."
+          "always": "Máy chủ xử lý sau mọi bản đọc chính tả, trừ bản có phần kết thúc trong quy trình không chứa bước “xử lý sau”; phím tắt hướng dẫn thêm một hướng dẫn."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Thay đổi “{{event}}” trong {{circle}}",
         "boxIn": "“{{event}}” trong {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Ô này là một phím được nhả ra ở nơi không có gì chờ nó; nó không phải là một lối ra riêng. Hãy thêm một lối ra từ trạng thái của nó.",
+        "notAnExit": "Ở đây phím chỉ được nhả ra, không có gì khác xảy ra. Ô vẫn còn, vì mỗi lần nhả phím đều được vẽ.",
         "key": "Phím: {{keys}}",
         "changeKey": "Đổi phím",
         "chooseKey": "Chọn phím",
@@ -3175,6 +3175,13 @@
         "picking": "Nhấp vào vòng tròn mà nó sẽ dẫn đến; vòng tròn 0 là nghỉ.",
         "add": "Thêm phím",
         "addFrom": "Thêm phím trong {{circle}}",
+        "addAnother": "Thêm một phím khác:",
+        "afterRelease": "sau khi nhả phím ({{circle}})",
+        "whileDown": "khi phím đang được nhấn ({{circle}})",
+        "whileDownOnly": "khi phím đang được nhấn",
+        "removeState": "Xóa trạng thái",
+        "removeStateHow": "Một trạng thái biến mất khi không còn ô nào dẫn đến nó. Dẫn đến đây:",
+        "removeStateRelease": "Nếu việc nhả phím dẫn đến đây, ô của nó vẫn còn và một trạng thái khác thay cho trạng thái này.",
         "addConfirm": "Thêm",
         "from": "Từ",
         "does": "Làm",
@@ -3195,7 +3202,8 @@
           "undone": "Đã hoàn tác.",
           "startedOver": "Sơ đồ ban đầu đã trở lại.",
           "templateApplied": "Quy trình đã được tạo từ mẫu. {{keys}} bắt đầu một chỉ dẫn bằng giọng nói.",
-          "broughtBack": "Trạng thái trước đã trở lại; “Hoàn tác” sẽ bỏ việc đó."
+          "broughtBack": "Trạng thái trước đã trở lại; “Hoàn tác” sẽ bỏ việc đó.",
+          "begunGone": "Phím bạn đang làm dở chưa được thêm: giờ ở đây là một quy trình khác."
         },
         "newCircleWaits": "Trạng thái mới chỉ được lưu cùng với đường quay về nghỉ của nó: hãy chọn phím cho đường đó trước.",
         "commandsCount": "Lệnh từ bên ngoài ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Xóa phím",
         "removeBox": "Xóa ô",
+        "removeEffect": "Xóa tác dụng",
+        "boxStays": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa.",
+        "boxStaysRunning": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa, và bản ghi vẫn tiếp tục.",
+        "doAtRelease": "Làm gì đó khi nhả phím…",
         "thenTo": "Sau đó dẫn đến",
         "noAction": "Không có hành động.",
         "allAtRelease": "Mọi hành động chỉ khi nhả phím",

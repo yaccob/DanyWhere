@@ -1774,8 +1774,8 @@
       },
       "mode": {
         "title": "Postproces",
-        "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
-        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie; skrót instrukcji dodaje instrukcję.",
+        "description": "Kiedy dyktowanie trafia do dostawcy postprocesu. Nigdy: nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie, chyba że jego koniec w przepływie pracy nie ma kroku „przetwórz końcowo”; skrót instrukcji dodaje instrukcję.",
+        "serverDescription": "Kiedy serwer wykonuje postproces dyktowania. Nigdy: żadne dyktowanie, a skróty instrukcji nie są zajęte. Na żądanie: dyktowanie, w którym naciśnięto skrót instrukcji, albo którego koniec w przepływie pracy ma krok „przetwórz końcowo”. Zawsze: każde dyktowanie, chyba że jego koniec w przepływie pracy nie ma kroku „przetwórz końcowo”; skrót instrukcji dodaje instrukcję.",
         "options": {
           "never": "Nigdy",
           "withInstructionKey": "Na żądanie",
@@ -1784,12 +1784,12 @@
         "hints": {
           "never": "Nic nie trafia do dostawcy, a skróty instrukcji nie są zajęte.",
           "withInstructionKey": "Dyktowanie trafia do dostawcy, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma krok „przetwórz końcowo”.",
-          "always": "Każde dyktowanie trafia do dostawcy; skrót instrukcji dodaje instrukcję."
+          "always": "Każde dyktowanie trafia do dostawcy, chyba że jego koniec w przepływie pracy nie ma kroku „przetwórz końcowo”; skrót instrukcji dodaje instrukcję."
         },
         "serverHints": {
           "never": "Serwer nie wykonuje postprocesu żadnego dyktowania, a skróty instrukcji nie są zajęte.",
           "withInstructionKey": "Serwer wykonuje postproces dyktowania, gdy naciśniesz w nim skrót instrukcji albo gdy jego koniec w przepływie pracy ma krok „przetwórz końcowo”.",
-          "always": "Serwer wykonuje postproces każdego dyktowania; skrót instrukcji dodaje instrukcję."
+          "always": "Serwer wykonuje postproces każdego dyktowania, chyba że jego koniec w przepływie pracy nie ma kroku „przetwórz końcowo”; skrót instrukcji dodaje instrukcję."
         }
       },
       "setup": {
@@ -3140,7 +3140,7 @@
         "changeBox": "Zmień „{{event}}” w {{circle}}",
         "boxIn": "„{{event}}” w {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "To pole to klawisz puszczany tam, gdzie nic na to nie czeka; nie jest osobnym wyjściem. Dodaj zamiast tego wyjście z jego stanu.",
+        "notAnExit": "Tutaj klawisz jest tylko puszczany i nic więcej się nie dzieje. Pole zostaje, bo każde puszczenie klawisza jest rysowane.",
         "key": "Klawisz: {{keys}}",
         "changeKey": "Zmień klawisz",
         "chooseKey": "Wybierz klawisz",
@@ -3175,6 +3175,13 @@
         "picking": "Kliknij koło, do którego ma prowadzić; koło 0 to spoczynek.",
         "add": "Dodaj klawisz",
         "addFrom": "Dodaj klawisz w {{circle}}",
+        "addAnother": "Dodaj kolejny klawisz:",
+        "afterRelease": "po puszczeniu ({{circle}})",
+        "whileDown": "dopóki klawisz jest wciśnięty ({{circle}})",
+        "whileDownOnly": "dopóki klawisz jest wciśnięty",
+        "removeState": "Usuń stan",
+        "removeStateHow": "Stan znika, gdy nie prowadzi już do niego żadne pole. Tu prowadzą:",
+        "removeStateRelease": "Jeśli prowadzi tu puszczenie klawisza, jego pole zostaje, a miejsce tego stanu zajmuje inny.",
         "addConfirm": "Dodaj",
         "from": "Ze",
         "does": "Robi",
@@ -3195,7 +3202,8 @@
           "undone": "Cofnięto.",
           "startedOver": "Diagram początkowy wrócił.",
           "templateApplied": "Przepływ pracy utworzono z szablonu. {{keys}} rozpoczyna mówioną instrukcję.",
-          "broughtBack": "Poprzedni stan wrócił; „Cofnij” to odwoła."
+          "broughtBack": "Poprzedni stan wrócił; „Cofnij” to odwoła.",
+          "begunGone": "Rozpoczęty klawisz nie został dodany: jest tu teraz inny przepływ pracy."
         },
         "newCircleWaits": "Nowy stan zapisuje się tylko razem z drogą powrotną do spoczynku: najpierw wybierz do niej klawisz.",
         "commandsCount": "Polecenia z zewnątrz ({{n}})",
@@ -3649,6 +3657,10 @@
       "form": {
         "removeKey": "Usuń klawisz",
         "removeBox": "Usuń pole",
+        "removeEffect": "Usuń działanie",
+        "boxStays": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi.",
+        "boxStaysRunning": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi, a nagranie trwa dalej.",
+        "doAtRelease": "Zrób coś przy puszczeniu…",
         "thenTo": "Potem prowadzi do",
         "noAction": "Brak akcji.",
         "allAtRelease": "Wszystkie akcje dopiero przy puszczeniu",

@@ -1,6 +1,7 @@
 //! The page "Workflow" changing a layer's workflow (W10): what it reads of
 //! the stored workflow to offer its changes ([`editing`]), a change as the
-//! window hands it over ([`edit`]), the starting picture ([`start_over`])
+//! window hands it over ([`edit`]) and what it would leave ([`foreseen()`]),
+//! the starting picture ([`start_over`])
 //! and the previous state ([`previous`]). Each only reads and hands on: the operations and
 //! their checks are [`super::edit`], storing them [`super::stored`]; a
 //! later form of the picture calls the same functions.
@@ -487,8 +488,11 @@ pub fn undo_template(settings: &mut AppSettings, undo: &Value) -> Result<(), Str
     Ok(())
 }
 
+mod foreseen;
 mod left_picture;
 pub mod previous;
+
+pub use foreseen::{foreseen, StateForeseen, WorkflowForeseen};
 
 #[cfg(test)]
 mod tests;

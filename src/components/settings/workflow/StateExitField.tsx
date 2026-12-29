@@ -43,6 +43,8 @@ export const StateExitField: React.FC<
   NewExitProps & {
     /** The page asks for a way back to rest here, so it is proposed. */
     toRest: boolean;
+    /** Opened to add the release of this key; null: for any key. */
+    releasing?: string | null;
     valueWords?: ValueWords;
     /** Closes the field without an exit added; `onClose`: once one was. */
     onCancel: () => void;
@@ -65,6 +67,7 @@ export const StateExitField: React.FC<
   onAdded,
   onOpen,
   toRest,
+  releasing = null,
   valueWords,
 }) => {
   const { t } = useTranslation();
@@ -73,11 +76,15 @@ export const StateExitField: React.FC<
   );
   const from = circle.circles;
   const atRest = from.includes(0);
+  const fresh: StateExit =
+    releasing === null
+      ? NOTHING_CHOSEN
+      : { ...NOTHING_CHOSEN, on: "release", keys: releasing };
+  const chosen = (form: StateExit) => chosenOf(editing, from, form, { toRest });
   const [form, setForm] = useNewExitDraft<StateExit>(
     isIdle(editing, circle) ? "state" : "key",
-    NOTHING_CHOSEN,
-    (form) =>
-      hasBegun(chosenOf(editing, from, form, { toRest }), NOTHING_CHOSEN),
+    fresh,
+    (form) => hasBegun(chosen(form), chosen(fresh)),
   );
   const put = (part: Partial<StateExit>) =>
     setForm((now) => ({ ...now, ...part }));
@@ -130,7 +137,7 @@ export const StateExitField: React.FC<
   const choosesKey = on === "tap" || on === "press";
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = (close: () => void) => {
-    setForm(NOTHING_CHOSEN);
+    setForm(fresh);
     close();
   };
   const add = async () => {

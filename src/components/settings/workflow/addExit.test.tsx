@@ -257,16 +257,19 @@ test("the field at a box leads on to a new exit of the state it leads to, and wh
   }
 });
 
-test("the box of a key going up that is no exit says to add one, and has the button for it", async () => {
+test("the box of a key going up that is no exit says why it is there, and has the button to give it something to do", async () => {
   const view = (stored as unknown as Record<string, WorkflowView>)[
     "one-start-key"
   ];
   await show({ view, editing: editingOfView(view) });
   await click(box("release"));
-  expect(field()!.textContent).toContain("isn't an exit of its own");
-  expect(addButtons().map((one) => one.textContent)).toEqual([
-    "Add a key in state 2",
-  ]);
+  expect(field()!.textContent).toContain("Here the key only goes up");
+  expect(addButtons().length).toBe(0);
+  expect(
+    within(field()!).queryByRole("button", {
+      name: "Do Something at the Release…",
+    }) === null,
+  ).toBe(false);
 });
 
 test("the sentence above the diagram says both: what a click changes and what the “+” adds", async () => {
