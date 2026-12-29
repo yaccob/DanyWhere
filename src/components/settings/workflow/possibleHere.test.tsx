@@ -326,9 +326,9 @@ describe("what can happen to a key", () => {
       await settle();
       expect(says()).toEqual([]);
       expect(addButton().disabled).toBe(false);
+      // Held down it isn't: the state chosen stays, and why it can't be is said.
       await choose(EVENT, "press down");
-      expect(addButton().disabled).toBe(false);
-      await choose(TARGET, "state 2 · Dictate");
+      expect(chosen(TARGET)).toBe("state 2 · Dictate");
       await settle();
       expect(says()).toEqual([
         "Rest begins only once F9 is let go of too. Lead to a new state first and add the letting go there.",
@@ -829,9 +829,10 @@ describe("where no key leads back to rest", () => {
       expect([event, chosen(TARGET)]).toEqual([event, "a new state"]);
     }
     await add();
-    expect(ways().at(-3)!.slice(0, 3)).toEqual([4, "release", "space"]);
-    expect(stored.exits.at(-3)!.to).not.toBe(0);
-    expect(ways().at(-1)!.slice(1)).toEqual(["release", "space", 2, ""]);
+    const [letGo, , back] = ways().slice(-3);
+    expect(letGo.slice(0, 3)).toEqual([4, "release", "space"]);
+    expect(letGo[3]).not.toBe(0);
+    expect(back.slice(1)).toEqual(["release", "space", 2, ""]);
     // Where no key is down, it is rest.
     await openDead(DEAD, "Dictate");
     expect([chosen(EVENT), chosen(TARGET)]).toEqual(["tap", "rest (0)"]);
@@ -915,6 +916,40 @@ describe("where no key leads back to rest", () => {
     await choose("Does", "only switch to another state");
     expect(chosen(TARGET)).toBe("a new state");
     expect(chosen("Back to")).toContain("Dictate");
+  });
+
+  test("a recording begun there ends where its key was pressed, as one begun in a box there is", async () => {
+    // Let go of, or tapped where no key is down.
+    await openDead(HELD, 4);
+    await choose("Does", "start text recording");
+    expect([chosen(EVENT), chosen(TARGET)]).toEqual(["let go", "a new state"]);
+    expect(chosen("Back to")).toContain("Dictate");
+    await add();
+    const [{ to: recording }, { to: ends }] = stored.exits.slice(-3);
+    expect(ways().slice(-3)).toEqual([
+      [4, "release", "space", recording, STARTS],
+      [recording, "press", "space", ends, ENDS],
+      [ends, "release", "space", 2, ""],
+    ]);
+    await openDead(DEAD, "Dictate");
+    await key("Space");
+    await choose("Does", "start text recording");
+    expect(chosen("Back to")).toContain("Dictate");
+  });
+
+  test("where it leads, once chosen, stays as another event is", async () => {
+    await openDead(DEAD, "Dictate");
+    await choose(TARGET, "a new state");
+    for (const event of ["press down", "tap"]) {
+      await choose(EVENT, event);
+      expect([event, chosen(TARGET)]).toEqual([event, "a new state"]);
+    }
+    await openDead(HELD, 4);
+    await choose(TARGET, "rest (0)");
+    for (const event of ["tap", "let go"]) {
+      await choose(EVENT, event);
+      expect([event, chosen(TARGET)]).toEqual([event, "rest (0)"]);
+    }
   });
 });
 

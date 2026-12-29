@@ -184,7 +184,6 @@ export const StateExitField: React.FC<
                   : "",
               does: choosesKey ? form.does : "",
               earlier: "",
-              to: "",
             })
           }
         />

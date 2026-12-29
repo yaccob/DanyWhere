@@ -300,8 +300,9 @@ export const waysBackTo = (editing: WorkflowEditing): string[] =>
  * - the release of a key that is down and has none yet, else a tap;
  * - where a recording runs its ordinary end, except as the hold time passes,
  *   else only to lead on;
- * - rest, where the page asks for a way back to it and no key stays down, but
- *   not as a key held here is let go of, which is where one goes on;
+ * - rest, where the page asks for a way back to it, nothing is recorded from
+ *   then on and no key stays down, but not as a key held here is let go of,
+ *   which is where one goes on;
  * - after a recording's end a state there is, else a new one, everywhere: an exit that
  *   leads where another one already does is chosen, not come by unseen;
  * - a recording's end where the key that led to it was pressed (`pressedAt`),
@@ -360,8 +361,9 @@ export const filled = (
   const left = downAfter(surely, on, keys);
   const ended = runs !== "idle" && phase === "idle";
   /** Whether it is rest that is asked for: not as a key held here is let go
-   * of, one goes on from there. */
-  const rests = toRest && on !== "release";
+   * of, one goes on from there; nor for a recording that runs from now on,
+   * which ends where its key was pressed. */
+  const rests = toRest && on !== "release" && phase === "idle";
   /** Where it goes on: at rest, where that is asked for; with what followed
    * the box so far, whatever it leads to by now, so that nothing goes; else
    * where its key was pressed. */
@@ -378,8 +380,7 @@ export const filled = (
   const onlyLeads = !!box && phase === runs;
   const to = targets.includes(form.to)
     ? form.to
-    : (ended || onlyLeads || (rests && targets.includes("0"))) &&
-        left.length === 0
+    : (ended || onlyLeads || rests) && left.length === 0
       ? goesOnAt(targets, phase)
       : NEW;
   const endings = endingsOf(editing, phase);
