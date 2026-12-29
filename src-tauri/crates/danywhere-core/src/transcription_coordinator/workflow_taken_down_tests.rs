@@ -559,7 +559,10 @@ impl Keyboard {
 
     /// The keys down for the run.
     pub(super) fn down_for_the_run(&self) -> Vec<String> {
-        self.state.follow.standing().held
+        match &self.desk {
+            Some(desk) => desk.held(),
+            None => self.state.follow.standing().held,
+        }
     }
 
     /// Whether a recording runs, and whether it shows.
