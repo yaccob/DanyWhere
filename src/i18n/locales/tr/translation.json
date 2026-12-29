@@ -3476,6 +3476,14 @@
         "ask": "Bu değişiklik, kendiniz değiştirdiğiniz bir iş akışının yerine yenisini koyar ve ondaki değişiklikleriniz kaybolur. Etkilenen:",
         "yes": "Yenisini koy"
       },
+      "changesBoxes": {
+        "title": "İş akışınızdaki kutular da değiştirilsin mi?",
+        "ask": "Bu, kendiniz değiştirdiğiniz bir iş akışındaki kutuları da değiştirir:",
+        "changed": "değişen: {{boxes}}",
+        "added": "yeni: {{boxes}}",
+        "gone": "kaldırılan: {{boxes}}",
+        "yes": "Değiştir"
+      },
       "stays": {
         "title": "Bunu iş akışında değiştir",
         "detail": "Bu değişiklik, kendiniz değiştirdiğiniz bir iş akışına uymadığı için hiçbir şey değiştirilmedi. Orada, ilgili kutuda değiştir. Etkilenen: {{layers}}.",

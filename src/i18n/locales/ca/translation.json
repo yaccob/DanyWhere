@@ -3476,6 +3476,14 @@
         "ask": "Aquest canvi substitueix un flux de treball que heu modificat vós mateix, i se'n perden les modificacions. Afecta:",
         "yes": "Substitueix"
       },
+      "changesBoxes": {
+        "title": "Voleu canviar també requadres del vostre flux de treball?",
+        "ask": "Això també canvia requadres d'un flux de treball que heu canviat vosaltres mateixos:",
+        "changed": "canviats: {{boxes}}",
+        "added": "nous: {{boxes}}",
+        "gone": "eliminats: {{boxes}}",
+        "yes": "Canvia"
+      },
       "stays": {
         "title": "Canvieu-ho al flux de treball",
         "detail": "Aquest canvi no encaixa en un flux de treball que heu modificat vós mateix, per això no s'ha canviat res. Canvieu-ho allà, al requadre que correspongui. Afecta: {{layers}}.",

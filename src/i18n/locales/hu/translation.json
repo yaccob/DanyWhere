@@ -3476,6 +3476,14 @@
         "ask": "Ez a változtatás lecserél egy munkafolyamatot, amelyet te magad módosítottál, és a módosításaid elvesznek. Érintett:",
         "yes": "Csere"
       },
+      "changesBoxes": {
+        "title": "A munkafolyamat dobozai is változzanak?",
+        "ask": "Ez egy olyan munkafolyamat dobozait is megváltoztatja, amelyet te magad módosítottál:",
+        "changed": "módosul: {{boxes}}",
+        "added": "új: {{boxes}}",
+        "gone": "törlődik: {{boxes}}",
+        "yes": "Módosítás"
+      },
       "stays": {
         "title": "Módosítsd ezt a munkafolyamatban",
         "detail": "Ez a változtatás nem illik bele egy általad módosított munkafolyamatba, ezért semmi sem változott. Módosítsd ott, abban a dobozban, amelyről szó van. Érintett: {{layers}}.",

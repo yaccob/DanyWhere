@@ -3476,6 +3476,14 @@
         "ask": "Esta alteração substitui um fluxo de trabalho que você mesmo alterou, e as suas alterações nele são perdidas. Afeta:",
         "yes": "Substituir"
       },
+      "changesBoxes": {
+        "title": "Alterar também caixas do seu fluxo de trabalho?",
+        "ask": "Isto também altera caixas de um fluxo de trabalho que você mesmo alterou:",
+        "changed": "alteradas: {{boxes}}",
+        "added": "novas: {{boxes}}",
+        "gone": "removidas: {{boxes}}",
+        "yes": "Alterar"
+      },
       "stays": {
         "title": "Altere isto no fluxo de trabalho",
         "detail": "Esta alteração não se encaixa em um fluxo de trabalho que você mesmo alterou, por isso nada foi alterado. Altere lá, na caixa correspondente. Afeta: {{layers}}.",

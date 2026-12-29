@@ -3476,6 +3476,14 @@
         "ask": "Este cambio reemplaza un flujo de trabajo que has modificado tú, y tus modificaciones se pierden. Afecta a:",
         "yes": "Reemplazar"
       },
+      "changesBoxes": {
+        "title": "¿Cambiar también recuadros de tu flujo de trabajo?",
+        "ask": "Esto también cambia recuadros de un flujo de trabajo que cambiaste tú:",
+        "changed": "cambiados: {{boxes}}",
+        "added": "nuevos: {{boxes}}",
+        "gone": "eliminados: {{boxes}}",
+        "yes": "Cambiar"
+      },
       "stays": {
         "title": "Cámbialo en el flujo de trabajo",
         "detail": "Este cambio no encaja en un flujo de trabajo que has modificado tú, así que no se ha cambiado nada. Cámbialo allí, en el recuadro correspondiente. Afecta a: {{layers}}.",
