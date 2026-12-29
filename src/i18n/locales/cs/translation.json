@@ -3659,7 +3659,6 @@
       "form": {
         "removeBox": "Smazat pole",
         "removalEndless": "Po „{{remove}}“ žádná klávesa neukončí nahrávání {{circle}}.",
-        "changesAlso": "„{{change}}“: {{keys}} se změní i tady: {{circles}}.",
         "boxStays": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá.",
         "boxStaysRunning": "„{{remove}}“ pole ponechá, protože každé puštění klávesy se kreslí. Pole pak už nic nedělá a nahrávání běží dál.",
         "thenTo": "Potom vede do",
@@ -3694,6 +3693,17 @@
         "none": "Není co vracet zpět.",
         "changed": "Tento pracovní postup byl naposledy změněn jinde, například u zkratek, v základním nastavení nebo v části „{{mode}}“. To Zpět nevrací.",
         "startedOver": "Zpět nevrátí pracovní postup z doby před výchozím obrazem. „{{previous}}“ v nabídce „{{template}}“ ano."
+      },
+      "onlyThisKey": {
+        "start": "Začátek zůstává na {{keys}}.",
+        "others_zero": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_one": "{{keys}} zůstává u {{count}} dalšího pole.",
+        "others_two": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_few": "{{keys}} zůstává u {{count}} dalších polí.",
+        "others_many": "{{keys}} zůstává u {{count}} dalšího pole.",
+        "others_other": "{{keys}} zůstává u {{count}} dalších polí.",
+        "thereToo": "Změnit i tam",
+        "there": "Neuloženo: v tomto stavu už tuto klávesu má {{box}}."
       }
     }
   },

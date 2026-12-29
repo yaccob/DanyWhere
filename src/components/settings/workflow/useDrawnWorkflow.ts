@@ -213,6 +213,10 @@ export const useDrawnWorkflow = (
       ? { drawn: shown.drawn, chosen, renamed, round: null, undoes }
       : null;
   }, []);
+  /** The program said which boxes the change put on another key. */
+  const renamedAs = useCallback((renamed: Renamed) => {
+    if (pending.current) pending.current.renamed = renamed;
+  }, []);
   /** It was refused: nothing changes. */
   const refuse = useCallback(() => {
     pending.current = null;
@@ -522,6 +526,7 @@ export const useDrawnWorkflow = (
     standAtChosen,
     behind,
     begin,
+    renamedAs,
     refuse,
     added,
     unmark,

@@ -52,9 +52,6 @@ import { foresee, goesWith } from "./useForeseen";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
-/** How many states are named in which another key changes a box too. */
-const STATES_NAMED = 5;
-
 /** What the field of a box or a circle takes from the page. */
 export interface FieldProps {
   editing: WorkflowEditing;
@@ -240,11 +237,14 @@ export const BoxField: React.FC<
       </div>
     );
 
-  // Its key changes wherever it is one; at rest a letter alone could never
-  // be typed again.
-  const atRest = editing.exits.some(
-    (exit) => exit.from === 0 && exit.keys === first.keys,
-  );
+  // At rest a letter alone could never be typed again; a hold time and a
+  // release change the press they belong to, which may be one there.
+  const atRest =
+    first.on === "press"
+      ? first.from === 0
+      : editing.exits.some(
+          (exit) => exit.from === 0 && exit.keys === first.keys,
+        );
   // What can happen instead is that of the box one clicked.
   const [own] = whole ? partOf(box).exits : exits;
   const talks = tap?.talks ?? false;
@@ -319,43 +319,6 @@ export const BoxField: React.FC<
         })
       : null;
 
-  /** Its other presses, which another key goes for too. */
-  const alsoPressed = [
-    ...new Set(
-      drawn.boxes
-        .filter(
-          (one) =>
-            one.on === "press" &&
-            one !== parts[0].box &&
-            one.exits.some((id) =>
-              editing.exits.some(
-                (exit) => exit.id === id && exit.keys === first.keys,
-              ),
-            ),
-        )
-        .map((one) => drawnName(one.from, drawn, t, "in")),
-    ),
-  ];
-  const keyNote =
-    first.keys && alsoPressed.length > 0
-      ? t("settings.workflow.form.changesAlso", {
-          change: t("settings.workflow.edit.changeKey"),
-          keys: formatKeyCombination(first.keys, os, t),
-          circles: new Intl.ListFormat(i18n.language, {
-            type: "conjunction",
-          }).format([
-            ...alsoPressed.slice(0, STATES_NAMED),
-            ...(alsoPressed.length > STATES_NAMED
-              ? [
-                  t("settings.workflow.box.sharedMore", {
-                    n: String(alsoPressed.length - STATES_NAMED),
-                  }),
-                ]
-              : []),
-          ]),
-        })
-      : null;
-
   const stepsAround = {
     editing,
     picture: drawn,
@@ -406,7 +369,11 @@ export const BoxField: React.FC<
           : undefined
       }
       onKey={(keys) =>
-        void onEdit({ op: "rename_key", from: first.keys!, to: keys })
+        void onEdit({
+          op: "change_key",
+          exits: parts[0].exits.map((exit) => exit.id),
+          keys,
+        })
       }
       events={eventsForBox(
         keysDownAt(editing, [own.from]),
@@ -419,7 +386,6 @@ export const BoxField: React.FC<
       taken={first.on === "press" && first.from !== 0 && !!first.keys}
       os={os}
       onCapturing={onCapturing}
-      keyNote={keyNote}
       notes={
         <>
           {notes.map((note) => (

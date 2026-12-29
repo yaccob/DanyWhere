@@ -3659,7 +3659,6 @@
       "form": {
         "removeBox": "刪除方框",
         "removalEndless": "「{{remove}}」之後，在{{circle}}中沒有按鍵結束錄音。",
-        "changesAlso": "「{{change}}」：{{keys}} 在這裡也會改變：{{circles}}。",
         "boxStays": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作。",
         "boxStaysRunning": "「{{remove}}」會保留方框，因為每次放開按鍵都會畫出來。之後它不再執行任何動作，錄音會繼續。",
         "thenTo": "之後通向",
@@ -3694,6 +3693,17 @@
         "none": "沒有可復原的變更。",
         "changed": "此工作流程最近一次是在別處變更的，例如快速鍵、基本設定或「{{mode}}」。復原不會還原該變更。",
         "startedOver": "復原無法恢復起始圖之前的工作流程。「{{template}}」中的「{{previous}}」可以還原。"
+      },
+      "onlyThisKey": {
+        "start": "開始仍使用 {{keys}}。",
+        "others_zero": "另外 {{count}} 個方框仍使用 {{keys}}。",
+        "others_one": "另外 {{count}} 個方框仍使用 {{keys}}。",
+        "others_two": "另外 {{count}} 個方框仍使用 {{keys}}。",
+        "others_few": "另外 {{count}} 個方框仍使用 {{keys}}。",
+        "others_many": "另外 {{count}} 個方框仍使用 {{keys}}。",
+        "others_other": "另外 {{count}} 個方框仍使用 {{keys}}。",
+        "thereToo": "那裡也更改",
+        "there": "未儲存：在此狀態中，{{box}} 已使用該按鍵。"
       }
     }
   },

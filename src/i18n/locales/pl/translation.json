@@ -3659,7 +3659,6 @@
       "form": {
         "removeBox": "Usuń pole",
         "removalEndless": "Po „{{remove}}” żaden klawisz nie kończy nagrania w {{circle}}.",
-        "changesAlso": "„{{change}}”: {{keys}} zmienia się też tutaj: {{circles}}.",
         "boxStays": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi.",
         "boxStaysRunning": "„{{remove}}” pozostawia pole, bo każde puszczenie klawisza jest rysowane. Nic już wtedy nie robi, a nagranie trwa dalej.",
         "thenTo": "Potem prowadzi do",
@@ -3694,6 +3693,17 @@
         "none": "Nie ma nic do cofnięcia.",
         "changed": "Ten przepływ pracy został ostatnio zmieniony gdzie indziej, na przykład w skrótach, w ustawieniach podstawowych lub w „{{mode}}”. Cofnięcie tego nie odwraca.",
         "startedOver": "Cofnięcie nie przywróci przepływu pracy sprzed diagramu początkowego. Potrafi to „{{previous}}” w „{{template}}”."
+      },
+      "onlyThisKey": {
+        "start": "Start pozostaje na {{keys}}.",
+        "others_zero": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_one": "{{keys}} pozostaje w {{count}} innym polu.",
+        "others_two": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_few": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_many": "{{keys}} pozostaje w {{count}} innych polach.",
+        "others_other": "{{keys}} pozostaje w {{count}} innego pola.",
+        "thereToo": "Zmień też tam",
+        "there": "Nie zapisano: w tym stanie {{box}} ma już ten klawisz."
       }
     }
   },

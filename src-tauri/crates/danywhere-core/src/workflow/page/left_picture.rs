@@ -13,10 +13,11 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use super::{puts_back, values_of};
+use super::values_of;
 use crate::profile_layers::Scope;
 use crate::settings::AppSettings;
-use crate::workflow::complete::{changing::waits, whole};
+use crate::workflow::complete::changing::{puts_back, waits};
+use crate::workflow::complete::whole;
 use crate::workflow::diagram::diagram;
 use crate::workflow::edit::{ByCommand, Edit, Told};
 use crate::workflow::keys::same_key;
@@ -146,6 +147,7 @@ pub(super) fn touched<'a>(edit: &'a Edit, exits: &mut BTreeSet<&'a str>) {
         | Edit::RemoveExit { exit } => {
             exits.insert(exit);
         }
+        Edit::ChangeKey { exits: boxes, .. } => exits.extend(boxes.iter().map(String::as_str)),
         Edit::Several { edits } => {
             for edit in edits {
                 touched(edit, exits);

@@ -227,7 +227,7 @@ pub fn waits(workflow: &Workflow) -> Vec<u32> {
 /// Whether `edit` is an undo, or holds one.
 pub(in crate::workflow) fn puts_back(edit: &Edit) -> bool {
     match edit {
-        Edit::Replace { .. } => true,
+        Edit::Replace { .. } | Edit::RenameInstead { .. } => true,
         Edit::Several { edits } => edits.iter().any(puts_back),
         _ => false,
     }
@@ -313,7 +313,16 @@ fn drawn_at(workflow: &Workflow, edit: &Edit, circles: &mut BTreeSet<u32>) {
                 drawn_at(workflow, edit, circles);
             }
         }
+        // A press leaves no circle that waits; what else is named so belongs
+        // to none (`edit::key_of_box`).
+        Edit::ChangeKey { exits, .. } => {
+            let mut changed = workflow.exits.iter();
+            while let Some(exit) = changed.find(|exit| exits.contains(&exit.id)) {
+                at(&Target::Circle(exit.from));
+            }
+        }
         Edit::RenameKey { .. }
+        | Edit::RenameInstead { .. }
         | Edit::SetHoldMs { .. }
         | Edit::SetEarlierDictations { .. }
         | Edit::SetDefaultPieces { .. }

@@ -3659,7 +3659,6 @@
       "form": {
         "removeBox": "Supprimer la boîte",
         "removalEndless": "Après « {{remove}} », aucune touche ne termine l'enregistrement dans {{circle}}.",
-        "changesAlso": "« {{change}} » : {{keys}} change aussi ici : {{circles}}.",
         "boxStays": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien.",
         "boxStaysRunning": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien, et l'enregistrement continue.",
         "thenTo": "Ensuite, elle mène à",
@@ -3694,6 +3693,17 @@
         "none": "Il n'y a rien à annuler.",
         "changed": "Ce workflow a été modifié en dernier ailleurs, par exemple dans les raccourcis, les paramètres de base ou « {{mode}} ». L'annulation ne revient pas là-dessus.",
         "startedOver": "L'annulation ne peut pas rétablir le workflow d'avant le schéma de départ. « {{previous}} » sous « {{template}} » le peut."
+      },
+      "onlyThisKey": {
+        "start": "Le démarrage reste sur {{keys}}.",
+        "others_zero": "{{keys}} reste sur {{count}} autres boîtes.",
+        "others_one": "{{keys}} reste sur {{count}} autre boîte.",
+        "others_two": "{{keys}} reste sur {{count}} autres boîtes.",
+        "others_few": "{{keys}} reste sur {{count}} autres boîtes.",
+        "others_many": "{{keys}} reste sur {{count}} autres boîtes.",
+        "others_other": "{{keys}} reste sur {{count}} autres boîtes.",
+        "thereToo": "Changer là aussi",
+        "there": "Non enregistré : dans cet état, {{box}} a déjà cette touche."
       }
     }
   },

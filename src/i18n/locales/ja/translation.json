@@ -3659,7 +3659,6 @@
       "form": {
         "removeBox": "四角を削除",
         "removalEndless": "「{{remove}}」の後は、{{circle}}の録音を終えるキーがなくなります。",
-        "changesAlso": "「{{change}}」：{{keys}} はここでも変わります：{{circles}}。",
         "boxStays": "「{{remove}}」を押しても四角は残ります。キーを離す操作は必ず図に描かれるためです。その後、この四角は何もしません。",
         "boxStaysRunning": "「{{remove}}」を押しても四角は残ります。キーを離す操作は必ず図に描かれるためです。その後、この四角は何もせず、録音は続きます。",
         "thenTo": "その後の行き先",
@@ -3694,6 +3693,17 @@
         "none": "元に戻す変更はありません。",
         "changed": "このワークフローは最後に別の場所（ショートカット、基本設定、「{{mode}}」など）で変更されました。その変更は「元に戻す」では戻せません。",
         "startedOver": "初期の図に戻す前のワークフローは「元に戻す」では復元できません。「{{template}}」の「{{previous}}」なら復元できます。"
+      },
+      "onlyThisKey": {
+        "start": "開始は {{keys}} のままです。",
+        "others_zero": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_one": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_two": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_few": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_many": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "others_other": "ほかの {{count}} 個の四角は {{keys}} のままです。",
+        "thereToo": "そこも変更",
+        "there": "保存されませんでした: この状態では {{box}} がすでにそのキーを使っています。"
       }
     }
   },
