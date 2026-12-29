@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Flusso di lavoro",
-      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Le modifiche vengono salvate subito, un nuovo tasto e un nuovo stato solo con «Aggiungi».",
+      "description": "Che cosa fanno i tuoi tasti, in un unico diagramma: ogni cerchio è uno stato, ogni riquadro un tasto che fa avanzare, e ciò che segue. Le modifiche vengono salvate subito, un nuovo riquadro solo con «Aggiungi».",
       "none": "Questo profilo non esiste più.",
       "follows": "Questo profilo segue il flusso di lavoro delle impostazioni di base; il diagramma mostra quello.",
       "ownWorkflow": "Questo profilo ha un proprio flusso di lavoro; il diagramma mostra quello.",
@@ -3450,8 +3450,8 @@
           "release": "al rilascio del tasto"
         },
         "keyOnlyThese": "Qui si possono premere solo questi tasti. «{{typeText}}» scrive una lettera.",
-        "noRecordingThere": "Nessuna modifica: il riquadro porta a {{circle}}, e lì non è in corso alcuna registrazione. Scegli prima un’altra destinazione.",
-        "recordingThere": "Nessuna modifica: il riquadro porta a {{circle}}, e lì è in corso una registrazione. Scegli prima un’altra destinazione.",
+        "noRecordingThere": "Nessuna modifica: il riquadro porta {{circle}}, e lì non è in corso alcuna registrazione. Scegli prima un'altra destinazione.",
+        "recordingThere": "Nessuna modifica: il riquadro porta {{circle}}, e lì è in corso una registrazione. Scegli prima un'altra destinazione.",
         "leadToNew": "Porta a un nuovo stato",
         "addAndLeadToNew": "Aggiungi e porta a un nuovo stato",
         "textMissing": "Non ancora salvato: manca il testo.",
@@ -3664,7 +3664,7 @@
         "startedOver": "Annulla non può riportare il workflow precedente al diagramma iniziale. «{{previous}}» in «{{template}}» sì."
       },
       "onlyThisKey": {
-        "start": "L’avvio resta su {{keys}}.",
+        "start": "L'avvio resta su {{keys}}.",
         "others_zero": "{{keys}} resta su altri {{count}} riquadri.",
         "others_one": "{{keys}} resta su {{count}} altro riquadro.",
         "others_two": "{{keys}} resta su altri {{count}} riquadri.",

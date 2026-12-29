@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Arbetsflöde",
-      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Ändringar sparas direkt, en ny tangent och ett nytt tillstånd först med ”Lägg till”.",
+      "description": "Vad dina tangenter gör, i ett enda diagram: varje cirkel är ett tillstånd, varje ruta en tangent som för vidare, och det som följer. Ändringar sparas direkt, en ny ruta först med ”Lägg till”.",
       "none": "Den här profilen finns inte längre.",
       "follows": "Den här profilen följer grundinställningarnas arbetsflöde; diagrammet visar deras.",
       "ownWorkflow": "Den här profilen har ett eget arbetsflöde; diagrammet visar det.",

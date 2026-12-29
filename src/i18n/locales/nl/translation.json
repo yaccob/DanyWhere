@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Wijzigingen worden meteen opgeslagen, een nieuwe toets en een nieuwe toestand pas met „Toevoegen”.",
+      "description": "Wat je toetsen doen, in één diagram: elke cirkel is een toestand, elk vak een toets die verder brengt, en wat erop volgt. Wijzigingen worden meteen opgeslagen, een nieuw vak pas met „Toevoegen”.",
       "none": "Dit profiel bestaat niet meer.",
       "follows": "Dit profiel volgt de workflow van de basisinstellingen; het diagram toont die.",
       "ownWorkflow": "Dit profiel heeft een eigen workflow; het diagram toont die.",

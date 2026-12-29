@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Quy trình",
-      "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Thay đổi được lưu ngay, phím mới và trạng thái mới chỉ được lưu khi nhấn “Thêm”.",
+      "description": "Các phím của bạn làm gì, trong một sơ đồ: mỗi vòng tròn là một trạng thái, mỗi ô là một phím đưa đi tiếp, cùng những gì theo sau. Thay đổi được lưu ngay, ô mới chỉ được lưu khi nhấn “Thêm”.",
       "none": "Hồ sơ này không còn nữa.",
       "follows": "Hồ sơ này theo quy trình của cài đặt cơ bản; sơ đồ hiển thị quy trình đó.",
       "ownWorkflow": "Hồ sơ này có quy trình riêng; sơ đồ hiển thị quy trình đó.",

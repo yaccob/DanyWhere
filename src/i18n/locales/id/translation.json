@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Alur Kerja",
-      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Perubahan disimpan seketika, tombol baru dan keadaan baru hanya dengan “Tambah”.",
+      "description": "Apa yang dilakukan tombolmu, dalam satu diagram: setiap lingkaran adalah keadaan, setiap kotak adalah tombol yang memindahkan, beserta kelanjutannya. Perubahan disimpan seketika, kotak baru hanya dengan “Tambah”.",
       "none": "Profil ini sudah tidak ada.",
       "follows": "Profil ini mengikuti alur kerja pengaturan dasar; diagram menampilkan alur kerja itu.",
       "ownWorkflow": "Profil ini punya alur kerja sendiri; diagram menampilkannya.",

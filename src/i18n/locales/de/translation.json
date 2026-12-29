@@ -2957,7 +2957,7 @@
     },
     "workflow": {
       "title": "Workflow",
-      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Änderungen werden sofort gespeichert, eine neue Taste und ein neuer Zustand erst mit „Hinzufügen“.",
+      "description": "Was deine Tasten tun, als ein Diagramm: jeder Kreis ein Zustand, jeder Kasten eine Taste, die sich bewegt, und was folgt. Änderungen werden sofort gespeichert, ein neuer Kasten erst mit „Hinzufügen“.",
       "none": "Dieses Profil gibt es nicht mehr.",
       "follows": "Dieses Profil folgt dem Workflow der Grundeinstellungen; das Diagramm zeigt deren.",
       "ownWorkflow": "Dieses Profil hat einen eigenen Workflow; das Diagramm zeigt ihn.",
