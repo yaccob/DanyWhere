@@ -3147,7 +3147,6 @@
         "changeBox": "Ubah “{{event}}” di {{circle}}",
         "boxIn": "“{{event}}” di {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Di sini tombol hanya dilepas dan tidak ada hal lain yang terjadi. Kotak tetap ada karena setiap pelepasan tombol digambar.",
         "key": "Tombol: {{keys}}",
         "changeKey": "Ubah Tombol",
         "chooseKey": "Pilih Tombol",
@@ -3178,7 +3177,6 @@
         "removeState": "Hapus Keadaan",
         "removeStateHow": "Sebuah keadaan hilang begitu tidak bisa lagi dicapai dari keadaan diam. Yang menuju ke sini:",
         "showBox": "Tampilkan: {{box}}",
-        "removeStateRelease": "Jika pelepasan tombol menuju ke sini, hapus kotak tempat tombol itu ditekan: pelepasannya saja selalu tetap ada di diagram.",
         "addConfirm": "Tambah",
         "does": "Melakukan",
         "command": "Perintah",
@@ -3664,8 +3662,7 @@
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
         "changeKeyBoth": "Ubah Tombol (Tekan dan Lepas)",
-        "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar.",
-        "boxLeft": "Setelah \"{{remove}}\", di diagram tersisa pelepasan tombol yang kosong dan tidak melakukan apa-apa."
+        "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar."
       },
       "undo": {
         "none": "Tidak ada yang dapat diurungkan.",

@@ -283,7 +283,13 @@ const KeyRow: React.FC<
         from={first.from}
         target={target}
         acts={lines.length > 0}
-        isDown={first.on !== "release" && !release && !!target?.held.length}
+        isDown={
+          first.on !== "release" &&
+          !release &&
+          !!target &&
+          (target.held.length > 0 ||
+            drawn.missing.some(({ from }) => from === target.number))
+        }
         drawn={drawn}
         editing={editing}
         onOpen={onOpen}

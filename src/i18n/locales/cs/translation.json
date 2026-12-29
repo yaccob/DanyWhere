@@ -3147,7 +3147,6 @@
         "changeBox": "Změnit „{{event}}“ {{circle}}",
         "boxIn": "„{{event}}“ {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Tady se klávesa jen pustí a nic dalšího se nestane. Pole zůstává, protože každé puštění klávesy se kreslí.",
         "key": "Klávesa: {{keys}}",
         "changeKey": "Změnit klávesu",
         "chooseKey": "Vybrat klávesu",
@@ -3178,7 +3177,6 @@
         "removeState": "Odebrat stav",
         "removeStateHow": "Stav zmizí, jakmile se k němu z klidu už nedá dostat. Sem vedou:",
         "showBox": "Zobrazit: {{box}}",
-        "removeStateRelease": "Vede-li sem puštění klávesy, odeber pole, ve kterém se tiskne: puštění zůstává v diagramu vždy.",
         "addConfirm": "Přidat",
         "does": "Provede",
         "command": "Příkaz",
@@ -3664,8 +3662,7 @@
         "notSaved": "Zatím neuloženo",
         "savedAtOnce": "Uloženo. Změny platí okamžitě.",
         "changeKeyBoth": "Změnit klávesu (stisknutí a puštění)",
-        "sameEntry": "Místa v diagramu se stejným záznamem: {{n}}.",
-        "boxLeft": "Po „{{remove}}“ zůstane v diagramu prázdné puštění klávesy, které nic nedělá."
+        "sameEntry": "Místa v diagramu se stejným záznamem: {{n}}."
       },
       "undo": {
         "none": "Není co vracet zpět.",

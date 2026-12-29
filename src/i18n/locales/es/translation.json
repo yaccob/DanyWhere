@@ -3147,7 +3147,6 @@
         "changeBox": "Cambiar «{{event}}» en {{circle}}",
         "boxIn": "«{{event}}» en {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Aquí la tecla solo se suelta y no ocurre nada más. El recuadro se queda, porque cada vez que se suelta una tecla se dibuja.",
         "key": "Tecla: {{keys}}",
         "changeKey": "Cambiar tecla",
         "chooseKey": "Elegir tecla",
@@ -3178,7 +3177,6 @@
         "removeState": "Quitar estado",
         "removeStateHow": "Un estado desaparece cuando ya no se puede llegar a él desde el reposo. Llevan aquí:",
         "showBox": "Mostrar: {{box}}",
-        "removeStateRelease": "Si lo que lleva aquí es soltar una tecla, quita el recuadro en el que se pulsa: el de soltarla siempre se queda en el diagrama.",
         "addConfirm": "Añadir",
         "does": "Hace",
         "command": "Comando",
@@ -3664,8 +3662,7 @@
         "notSaved": "Aún sin guardar",
         "savedAtOnce": "Guardado. Los cambios se aplican al momento.",
         "changeKeyBoth": "Cambiar tecla (pulsar y soltar)",
-        "sameEntry": "La misma entrada está en {{n}} lugares del diagrama.",
-        "boxLeft": "Después de «{{remove}}» queda en el diagrama un recuadro vacío al soltar la tecla, que no hace nada."
+        "sameEntry": "La misma entrada está en {{n}} lugares del diagrama."
       },
       "undo": {
         "none": "No hay nada que deshacer.",

@@ -45,7 +45,7 @@ const nameOf = (n: number, drawn: Drawn, t: T) =>
   n === 0 ? t("settings.workflow.list.rest") : drawnName(n, drawn, t);
 
 /** That a box leads to the circle `to`, null for rest. */
-export const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
+const leadsSentence = (to: number | null, drawn: Drawn, t: T): string =>
   to === null
     ? t("settings.workflow.stand.leadsToRest")
     : t("settings.workflow.stand.leadsTo", {

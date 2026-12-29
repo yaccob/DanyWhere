@@ -1,6 +1,8 @@
 //! The workflow unfolded by the keys down, as the page draws it.
 
-use super::super::diagram::{diagram, WorkflowDiagram, WorkflowMoves, WorkflowTransition};
+use super::super::diagram::{
+    diagram, WorkflowDiagram, WorkflowMissingEnd, WorkflowMoves, WorkflowTransition,
+};
 use super::super::*;
 use super::{ending, exit};
 
@@ -127,7 +129,7 @@ fn a_press_that_does_nothing_and_a_command_from_outside_are_not_drawn() {
 }
 
 #[test]
-fn a_key_its_circle_waits_for_no_release_of_goes_up_all_the_same() {
+fn a_key_its_circle_waits_for_no_release_of_is_a_place_and_no_state_of_its_own() {
     let mut workflow = Workflow::new(300);
     workflow.exits = vec![
         exit(
@@ -144,19 +146,17 @@ fn a_key_its_circle_waits_for_no_release_of_goes_up_all_the_same() {
     assert_eq!(
         sorted(lines(&diagram)),
         sorted(vec![
-            "0[] press ctrl+space -> 1[ctrl+space]: start_recording".to_string(),
-            "1[ctrl+space] press return -> rest: stop_recording · recognize · history · insert"
-                .to_string(),
-            "1[ctrl+space] release ctrl+space -> 1[]: ".to_string(),
+            "0[] press ctrl+space -> 1[]: start_recording".to_string(),
             "1[] press return -> rest: stop_recording · recognize · history · insert".to_string(),
         ])
     );
-    let up = diagram
-        .transitions
-        .iter()
-        .find(|transition| transition.on == WorkflowMoves::Release)
-        .unwrap();
-    assert_eq!(up.exit, None);
+    let place = WorkflowMissingEnd {
+        from: 1,
+        keys: "ctrl+space".to_string(),
+        main_key: "space".to_string(),
+        without_end: false,
+    };
+    assert_eq!(diagram.missing_ends, [place]);
 }
 
 #[test]
@@ -592,6 +592,26 @@ fn spell(seen: &(u32, Vec<String>)) -> String {
     format!("{}[{}]", seen.0, seen.1.join(" "))
 }
 
+/// Whether the state `at` of the drawing shows what is `seen` of a run: its
+/// circle, with every key down it names and beside them only those that may be
+/// up already or down still, whose release is there as a box or as a place.
+fn shows(diagram: &WorkflowDiagram, at: u32, seen: &(u32, Vec<String>)) -> bool {
+    let (circle, held) = drawn_seen(diagram, Some(at));
+    let boxes = diagram.transitions.iter();
+    let boxes = boxes.filter(|way| way.from == at && way.on == WorkflowMoves::Release);
+    let places = diagram.missing_ends.iter().filter(|place| place.from == at);
+    let loose: Vec<&String> = boxes
+        .map(|way| &way.keys)
+        .chain(places.map(|place| &place.keys))
+        .collect();
+    circle == seen.0
+        && held.iter().all(|keys| seen.1.contains(keys))
+        && seen
+            .1
+            .iter()
+            .all(|keys| held.contains(keys) || loose.iter().any(|loose| same_key(loose, keys)))
+}
+
 fn drawn_seen(diagram: &WorkflowDiagram, to: Option<u32>) -> (u32, Vec<String>) {
     match to {
         None => (REST, Vec::new()),
@@ -676,13 +696,28 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
     let mut said: HashSet<String> = HashSet::new();
     let mut seen: HashSet<(u32, String)> = HashSet::new();
     let mut todo = VecDeque::from([(0u32, Played::rest())]);
+    // A state may show several sets of keys down: a box of it is right where
+    // one of them takes it.
+    let mut sets: HashMap<u32, HashSet<(u32, Vec<String>)>> = HashMap::new();
+    let mut taken_at: HashSet<(u32, usize)> = HashSet::new();
+    let mut failed: Vec<(u32, usize, String)> = Vec::new();
     while let Some((at, played)) = todo.pop_front() {
         if !seen.insert((at, played.key())) {
             continue;
         }
         assert!(seen.len() <= MOST_PAIRS, "too many runs to compare");
         reached[at as usize] = true;
-        for transition in &ways[at as usize] {
+        sets.entry(at).or_default().insert(played.seen());
+        for place in diagram.missing_ends.iter().filter(|one| one.from == at) {
+            let mut down = played.followed();
+            let Some(up) = down.find(|held| same_key(&held.named, &place.keys)) else {
+                continue;
+            };
+            let (ran, after) = play(rules, &played, &[Ev::Release(up.keys.clone())]);
+            assert!(ran.taken.is_empty(), "{}: a place has an exit", place.keys);
+            todo.push_back((at, next(after)));
+        }
+        for (index, transition) in ways[at as usize].iter().enumerate() {
             let line = |what: String| {
                 let to = match transition.to {
                     None => "rest".to_string(),
@@ -735,7 +770,7 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                     WorkflowMoves::Time => "the run has no hold time of it running",
                     _ => "the run has no such key down",
                 };
-                say(&mut found.drawn_not_run, &mut said, line(what.to_string()));
+                failed.push((at, index, line(what.to_string())));
                 continue;
             }
             let expected: Vec<&str> = transition.exit.iter().map(String::as_str).collect();
@@ -755,13 +790,13 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                     .as_deref()
                     .and_then(exit_of)
                     .is_some_and(|exit| !steps_alike(&transition.steps, exit))
-                    || (transition.exit.is_none() && !transition.steps.is_empty())
+                    || transition.exit.is_none()
                 {
                     Some("other steps than the exit's".to_string())
                 } else {
                     let lands = match transition.to {
                         None => after.position.circle == REST,
-                        Some(to) => after.seen() == drawn_seen(diagram, Some(to)),
+                        Some(to) => shows(diagram, to, &after.seen()),
                     };
                     (!lands).then(|| {
                         format!(
@@ -782,14 +817,17 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                 }
             }
             match (right, transition.to) {
-                (None, _) => say(
-                    &mut found.drawn_not_run,
-                    &mut said,
-                    line(first_wrong.unwrap_or_default()),
-                ),
-                (Some(after), Some(to)) => todo.push_back((to, next(after))),
-                (Some(_), None) => {}
+                (None, _) => failed.push((at, index, line(first_wrong.unwrap_or_default()))),
+                (Some(after), to) => {
+                    taken_at.insert((at, index));
+                    todo.extend(to.map(|to| (to, next(after))));
+                }
             }
+        }
+    }
+    for (at, index, line) in failed {
+        if sets[&at].len() == 1 || !taken_at.contains(&(at, index)) {
+            say(&mut found.drawn_not_run, &mut said, line);
         }
     }
     for (at, reached) in reached.iter().enumerate() {
@@ -829,49 +867,16 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                     // A press that does nothing isn't drawn.
                     continue;
                 }
-                // Its end is missing: said there, and nothing is drawn behind it,
-                // since no exit is taken there.
-                let up = |keys: &String| !after.seen().1.contains(keys);
-                let mut missing = diagram.missing_ends.iter();
-                if missing.any(|end| end.from == at && up(&end.keys)) {
-                    let behind = next(after.clone());
-                    for events in self::events(rules, &behind) {
-                        let (on, _) = play(rules, &behind, &events);
-                        let nothing = |exit: &&Exit| {
-                            exit.on == On::Press && exit.to == exit.from && exit.steps.is_empty()
-                        };
-                        if on.refused.is_none() && !on.taken.iter().all(nothing) {
-                            say(
-                                &mut found.run_not_drawn,
-                                &mut said,
-                                format!(
-                                    "{} {what}, {}: hidden behind a missing end",
-                                    spell(&played.seen()),
-                                    spell_events(&events)
-                                ),
-                            );
-                        }
-                    }
-                    continue;
-                }
-                // A key went up where its circle waits for no release.
-                let drawn = ways[at as usize].iter().find(|transition| {
-                    transition.on == WorkflowMoves::Release
-                        && transition.exit.is_none()
-                        && drawn_seen(diagram, transition.to) == after.seen()
-                });
-                match drawn.and_then(|transition| transition.to) {
-                    Some(to) => todo.push_back((to, next(after))),
-                    None if drawn.is_some() => {}
-                    None => say(
+                // A key went up where its circle waits for no release: a place
+                // of the same state.
+                if shows(diagram, at, &after.seen()) {
+                    todo.push_back((at, next(after)));
+                } else {
+                    say(
                         &mut found.run_not_drawn,
                         &mut said,
-                        format!(
-                            "{} {what} -> {}: not drawn",
-                            spell(&played.seen()),
-                            spell(&after.seen())
-                        ),
-                    ),
+                        format!("{} {what}: no place", spell(&played.seen())),
+                    );
                 }
                 continue;
             }
@@ -924,7 +929,7 @@ fn against_run(workflow: &Workflow, diagram: &WorkflowDiagram) -> Found {
                     line("drawn to rest".to_string()),
                 ),
                 Some(_) if after.position.circle == REST => {}
-                Some(to) if drawn_seen(diagram, Some(to)) == after.seen() => {
+                Some(to) if shows(diagram, to, &after.seen()) => {
                     todo.push_back((to, next(after)));
                 }
                 Some(to) => say(

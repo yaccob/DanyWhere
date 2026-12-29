@@ -3147,7 +3147,6 @@
         "changeBox": "Thay đổi “{{event}}” trong {{circle}}",
         "boxIn": "“{{event}}” trong {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Ở đây phím chỉ được nhả ra, không có gì khác xảy ra. Ô vẫn còn, vì mỗi lần nhả phím đều được vẽ.",
         "key": "Phím: {{keys}}",
         "changeKey": "Đổi phím",
         "chooseKey": "Chọn phím",
@@ -3178,7 +3177,6 @@
         "removeState": "Xóa trạng thái",
         "removeStateHow": "Một trạng thái biến mất khi không còn đến được nó từ trạng thái nghỉ. Dẫn đến đây:",
         "showBox": "Hiện: {{box}}",
-        "removeStateRelease": "Nếu việc nhả một phím dẫn đến đây, hãy xóa ô mà phím đó được nhấn: riêng việc nhả phím luôn còn trong sơ đồ.",
         "addConfirm": "Thêm",
         "does": "Làm",
         "command": "Lệnh",
@@ -3664,8 +3662,7 @@
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
         "changeKeyBoth": "Đổi phím (nhấn và nhả)",
-        "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ.",
-        "boxLeft": "Sau “{{remove}}”, trong sơ đồ còn lại một lần nhả phím trống, không làm gì cả."
+        "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ."
       },
       "undo": {
         "none": "Không có gì để hoàn tác.",
