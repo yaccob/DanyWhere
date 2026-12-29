@@ -11,6 +11,7 @@ export const LeadsTo: React.FC<{
   label?: string;
   ariaLabel: string;
   options: { value: string; label: string; description?: string }[];
+  /** Empty while none is chosen. */
   selected: string;
   onSelect: (value: string) => void;
   /** None where the picture can't be asked. */
@@ -27,6 +28,7 @@ export const LeadsTo: React.FC<{
         ariaLabel={ariaLabel}
         compact
         options={options}
+        placeholder={t("settings.workflow.form.choose")}
         pinned={firstTargets(options)}
         menuClassName={menuFor(options)}
         selectedValue={selected}

@@ -23,7 +23,6 @@ import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import { chosenOf, NOTHING_CHOSEN } from "./stateExit";
 import { WorkflowSettings } from "./WorkflowSettings";
 import states from "./testdata/states.json";
 import { keysUp } from "./testdata/stateWorkflows";
@@ -236,23 +235,6 @@ describe("begun on the page Workflow and not added", () => {
     expect(told()).toEqual(HELD);
   });
 
-  test("nor does the way back of a new state that is no longer chosen", () => {
-    const { editing } = STATES[WITH_STATE];
-    const form = {
-      ...NOTHING_CHOSEN,
-      keys: "ctrl+f7",
-      backKeys: "ctrl+f6",
-      name: "Inner",
-    };
-    const chosen = (to: string) =>
-      chosenOf(editing, [LETTERS], { ...form, to });
-    expect(chosen("")).toEqual(form);
-    expect(chosen("0")).toEqual({
-      ...NOTHING_CHOSEN,
-      keys: "ctrl+f7",
-      to: "0",
-    });
-  });
 
   test("while the picture can't be drawn or its circles aren't known, it still counts", async () => {
     for (const fails of ["editing", "picture"]) {

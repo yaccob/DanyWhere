@@ -66,7 +66,6 @@ import {
 } from "./useBegunFields";
 import { OneOf } from "./OneOf";
 import { oneTapOf } from "./landing";
-import { boxAdded } from "./addedBranch";
 import { wayInWords } from "./circleNames";
 import { circleNumbered } from "./pictureWalk";
 import { usePreviousWorkflow } from "./PreviousState";
@@ -83,7 +82,6 @@ import { StartingPoints } from "./StartingPoints";
 import { DeadEndLine } from "./DeadEndLine";
 import {
   circlesWarnedOf,
-  asksForRest,
   deadEndsDrawn,
   mendable,
   warningSentence,
@@ -148,8 +146,6 @@ export const WorkflowSettings: React.FC = () => {
   const [adding, setAdding] = useState(false);
   /** The key whose release that form is for, where it was asked for so. */
   const [releasing, setReleasing] = useState<Releasing | null>(null);
-  /** The exit that was added right before the form for the next one opened. */
-  const [cameFrom, setCameFrom] = useState<AddedExit | null>(null);
   /** What a button above the diagram opened. */
   const [panel, setPanel] = useState<Panel | null>(null);
   /** The value one looks for in the defaults. */
@@ -328,8 +324,6 @@ export const WorkflowSettings: React.FC = () => {
     undo,
     undoable,
     undoEnded,
-    exitAdded,
-    leaveHalf,
     applyTemplate,
     restorePrevious,
     startOver,
@@ -361,7 +355,7 @@ export const WorkflowSettings: React.FC = () => {
     drawn,
     editing: shown?.editing ?? null,
     picture: { chosen, begunFields, setBegunFields, begunFieldsNow, lost },
-    open: { opening, opened, releasing },
+    open: { opening, opened },
     sayWent,
   });
   keepBegun.current = begunAt.keep;
@@ -369,10 +363,8 @@ export const WorkflowSettings: React.FC = () => {
    * added in it. */
   const dismiss = () => {
     close();
-    leaveHalf();
   };
   const open = (next: Chosen, from: HTMLElement | null) => {
-    if (!isSame(next, openAt)) leaveHalf();
     const stays = isOneField(drawn, next, openAt);
     if (!stays) keepBegun.current();
     const kept = stays ? null : begunAt.takeUp(next);
@@ -381,7 +373,6 @@ export const WorkflowSettings: React.FC = () => {
     setClicked(from === null);
     setAdding(false);
     setReleasing(null);
-    setCameFrom(null);
     setOpenings((n) => n + 1);
     if (kept) setOpening(kept.opening);
     else if (!stays) newOpening();
@@ -528,19 +519,21 @@ export const WorkflowSettings: React.FC = () => {
   const box = clickable ? boxOf(drawn, chosen) : undefined;
   const circle = clickable ? circleOf(drawn, chosen) : undefined;
   const openAt = box || circle ? chosen : null;
-  const restAsked = !!circle && asksForRest(drawn!, inPicture!.view!, circle);
   /** An exit begun in the field, which ends what was said of the change
    * before it. */
   const begun = useFormWaits(place, opening);
+  /** The field holds the form of a new box: opened for one, or for a state at
+   * which one is begun. */
+  const adds = adding || (!!circle && begun && waitsForKey(place, opening));
   useLayoutEffect(() => {
     if (begun) quiet();
   }, [begun, quiet]);
   // What came of a change is said once: over the page while something is
   // open there, at the commands in the picture's place, in the field it was
   // made in, else above the diagram. There too while the field holds an exit
-  // that waits for "Add", the one it was opened for, the one the page asks for
-  // or one begun: "Saved." below that one would be read as its own.
-  const waits = adding || restAsked || begun;
+  // that waits for "Add", the one it was opened for or one begun: "Saved."
+  // below that one would be read as its own.
+  const waits = adds || begun;
   const saidIn = openPanel
     ? "panel"
     : message?.inCommands
@@ -565,7 +558,6 @@ export const WorkflowSettings: React.FC = () => {
   };
   const onFound = (at: Chosen) => {
     if (openAt) close();
-    leaveHalf();
     goTo(at);
     setFound((n) => n + 1);
     setPanel(null);
@@ -646,35 +638,25 @@ export const WorkflowSettings: React.FC = () => {
     !!nowHere &&
     circle.circles.includes(nowHere.circle) &&
     deadEnds.some(({ id }) => id === circle.id);
-  /** An exit went in at the field: its new box, or the state it leads to,
-   * is what opens next. */
+  /** An exit went in at the field: its new box is what opens next. */
   const exitIn = (exit: AddedExit) => {
-    exitAdded(exit.thenState === true && !exit.whole);
-    if (!isStill()) return leaveHalf();
-    begunAt.releaseOver();
+    if (!isStill()) return;
     // What else is begun in the field stays there, not at what opens next.
     if (keepBegun.current()) newOpening();
     setClicked(false);
     setOpened(CLOSED);
-    // With a key down its release is what comes next; the field at a
-    // new box takes the focus as any other does.
-    setAdding(exit.thenState === true);
-    setCameFrom(exit.thenState === true ? exit : null);
-    setReleasing(exit.late ? { keys: exit.key, does: exit.late } : null);
+    setAdding(false);
+    setReleasing(null);
     added(exit);
   };
+  /** Opens a new box at a state: the one where `release` is let go of, or an
+   * empty one. */
+  const newBoxAt = (at: { id: number }, release: Releasing | null) =>
+    openToAdd({ kind: "circle", id: at.id }, false, release);
   /** The key a box belongs to, where it is one of its two halves. */
   const theirs = openAt?.kind === "box" ? openAt.theirs : undefined;
   const tapped = box && oneTapOf(drawn!, box, theirs);
   const origin = tapped && wayInWords(drawn!, tapped.first, os, t);
-  /** The key saved just before, in the form for the next one: what the page
-   * says of it stands far away, above the diagram. */
-  const savedBox =
-    adding && circle && cameFrom ? boxAdded(drawn!, cameFrom) : undefined;
-  const before =
-    savedBox?.to === circle?.number &&
-    savedBox &&
-    wayInWords(drawn!, savedBox, os, t, true);
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -686,12 +668,13 @@ export const WorkflowSettings: React.FC = () => {
               event: box.event,
               circle: drawnName(box.from, drawn!, t, "in"),
             })
-          : adding
+          : adds
             ? t("settings.workflow.edit.addFrom", {
                 circle: drawnName(circle!.number, drawn!, t, "in"),
               })
             : drawnTitle(circle!.number, drawn!, t)
       }
+      draft={adds}
       onClose={dismiss}
       line={
         picking
@@ -707,14 +690,14 @@ export const WorkflowSettings: React.FC = () => {
       message={saidIn === "field" ? message : null}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
+      {(adds || !!box?.exits.length) && (
+        <p className="font-semibold text-ink-2" data-testid="workflow-kept">
+          {t(`settings.workflow.form.${adds ? "notSaved" : "savedAtOnce"}`)}
+        </p>
+      )}
       {origin && (
         <p className="text-ink-2" data-testid="workflow-part-of">
           {t("settings.workflow.form.partOf", { box: origin })}
-        </p>
-      )}
-      {before && (
-        <p role="status" data-testid="workflow-saved-before">
-          {t("settings.workflow.form.savedBefore", { box: before })}
         </p>
       )}
       <p className="text-xs text-ink-2" data-testid="workflow-layer">
@@ -756,10 +739,10 @@ export const WorkflowSettings: React.FC = () => {
           prompts={inPicture!.view!.prompts}
           valueWords={valueWords}
           warning={warningSentence(drawn!, inPicture!.view!, circle!, t, true)}
-          toRest={restAsked}
           stuck={stuck}
-          adding={adding}
+          adding={adds}
           releasing={releasing}
+          onAdd={(release) => newBoxAt(circle!, release)}
           onOpen={(at) => {
             setStand({ at, came: [] });
             open(at, byMouse.current ? null : picture.current);
@@ -768,7 +751,6 @@ export const WorkflowSettings: React.FC = () => {
           onCommandsOpen={(commands) => setOpened({ ...opened, commands })}
           onCancel={() => {
             if (!isStill()) return;
-            begunAt.releaseOver();
             dismiss();
           }}
           onAdded={exitIn}

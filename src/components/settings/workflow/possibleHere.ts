@@ -18,7 +18,7 @@ import type { Step } from "./stepsOfExit";
 export type FormEvent = "tap" | "press" | "hold" | "time" | "release";
 
 /** Whether `on` is a key's press and its release at once. */
-export const isBothHalves = (on: FormEvent): boolean =>
+export const isBothHalves = (on: FormEvent | ""): boolean =>
   on === "tap" || on === "hold";
 
 /** Where a tapped key does what it does, as the workflow's rules have it. */
@@ -76,17 +76,6 @@ export const keysFor = (on: string, down: readonly KeyDownAt[]): KeyDownAt[] =>
       ? down.filter((key) => !key.held)
       : [];
 
-/** What can happen where `down` are down and `runs` runs. */
-export const eventsHere = (
-  down: readonly KeyDownAt[],
-  runs: CirclePhase,
-): FormEvent[] => [
-  "tap",
-  "press",
-  ...(runs === "idle" ? (["hold"] as const) : []),
-  ...(["time", "release"] as const).filter((on) => keysFor(on, down).length),
-];
-
 /** The key that is down there and so isn't to be pressed as `keys`. One that
  * is down as the state is come to counts too where no exit waits for its
  * release yet, though it could go up and be pressed again: letting go of it is
@@ -116,6 +105,25 @@ export const missingAt = (
           sameKey(key, of),
       ),
   );
+
+/** The keys that may be let go of in `circles` where no box says what happens
+ * then, as they are written. */
+export const releasesMissing = (
+  editing: Keys & Pick<WorkflowEditing, "exits">,
+  circles: readonly number[],
+): string[] =>
+  keysDownAt(editing, circles)
+    .filter(
+      (key) =>
+        !editing.exits.some(
+          ({ from, on, keys }) =>
+            circles.includes(from) &&
+            on === "release" &&
+            keys !== null &&
+            sameKey(key, keys),
+        ),
+    )
+    .map((key) => key.keys);
 
 /** The steps that move the key they name up, by the rules: one handed on to
  * the app in front is the workflow's no more. */
@@ -180,16 +188,16 @@ const inOrder = (
 ];
 
 /** What can happen to a new key where `down` are down, all of it: `keys` is
- * the one chosen, empty for none. Without one that is down it is another key's
- * hold time or release that the form then means. One that is up can be held to
- * talk, where nothing is recorded yet (`runs`). */
+ * the one chosen; empty for none, and then what can happen to any. One that is
+ * up can be held to talk, where nothing is recorded yet (`runs`). */
 export const eventsForNew = (
   down: readonly KeyDownAt[],
   keys: string,
   runs: CirclePhase,
 ): EventHere[] => {
+  const those = keys ? down.filter((key) => sameKey(key, keys)) : down;
   const pressed = keys && stillDown(down, keys) ? "alreadyDown" : null;
-  const timed = keysFor("time", down).length > 0;
+  const timed = keysFor("time", those).length > 0;
   return inOrder(timed || pressed ? "time" : "hold", {
     tap: pressed,
     press: pressed,
@@ -200,7 +208,7 @@ export const eventsForNew = (
         : runs === "idle"
           ? null
           : "holdRecording",
-    release: down.length ? null : "isUp",
+    release: those.length ? null : "isUp",
   });
 };
 

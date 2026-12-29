@@ -21,7 +21,7 @@ import { setOsType } from "@/test/tauri-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { effectsOfCommand } from "./boxActions";
-import { eventsHere, keysDownAt } from "./possibleHere";
+import { eventsForNew, keysDownAt } from "./possibleHere";
 import { filled, impossible, NOTHING_CHOSEN } from "./stateExit";
 import type { WorkflowEdit } from "./workflowEdits";
 import { WorkflowSettings } from "./WorkflowSettings";
@@ -227,7 +227,7 @@ test("the user's example: ⌥ Space tapped, and only then the space bar dictates
   await openAt(0);
   await key("AltLeft", "Space");
   await act(async () => {
-    fireEvent.change(form().getByLabelText("Name of the new state"), {
+    fireEvent.change(form().getByLabelText("Name (optional)"), {
       target: { value: "Dictate" },
     });
   });
@@ -998,7 +998,7 @@ test("a click on a circle opens the state with its name; its “+” opens the f
     "State 2 · Dictate",
   );
   // Two names in one field, each with its own label.
-  expect(field().getByLabelText("Name of the new state")).toBeTruthy();
+  expect(field().getByLabelText("Name (optional)")).toBeTruthy();
   await click(
     picture().parentElement!.querySelector<HTMLElement>(
       '[aria-label="Add a key in state 2 · Dictate"]',
@@ -1193,7 +1193,7 @@ test("a state that takes a key for held is named, with the one that doesn't a pr
   expect(ways()[9].slice(1, 4)).toEqual(["release", "space", 5]);
 });
 
-test("a key that is down on some ways only, as in an older workflow, is neither proposed nor in the way", () => {
+test("a key that is down on some ways only, as in an older workflow, isn't in the way", () => {
   const editing = editingOf(
     made([
       [0, "press", "f9", 1, [STARTS]],
@@ -1213,14 +1213,13 @@ test("a key that is down on some ways only, as in an older workflow, is neither 
     ...one,
     down: one.circle === 0 || one.circle === 2 ? [sometimes] : one.down,
   }));
-  const form = { ...NOTHING_CHOSEN, keys: "f8" };
-  const now = filled(editing, [2], form);
-  expect([now.on, now.down, now.to]).toEqual(["tap", [], "0"]);
+  const form = { ...NOTHING_CHOSEN, keys: "f8", on: "tap" as const, to: "0" };
+  expect(filled(editing, [2], form).down).toEqual([]);
   expect(impossible(editing, [2], form)).toBe(null);
   // At rest every key is up.
-  expect(eventsHere(keysDownAt(editing, [0]), "idle")).toEqual([
-    "tap",
-    "press",
-    "hold",
-  ]);
+  expect(
+    eventsForNew(keysDownAt(editing, [0]), "", "idle").flatMap((one) =>
+      one.cannot === null ? [one.on] : [],
+    ),
+  ).toEqual(["tap", "press", "hold"]);
 });

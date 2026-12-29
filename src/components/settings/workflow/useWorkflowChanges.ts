@@ -141,13 +141,6 @@ export const useWorkflowChanges = ({
   const { done, ended } = useWorkflowSteps((state) =>
     historyOf(state, scopeKey),
   );
-  /** The key added so far of which what comes next is still asked for, in a
-   * window of its own: the undo of its first change. What is changed until
-   * that is answered goes on from it (`goesOn`), so that both are one step;
-   * left unanswered, the first change stays by itself. */
-  const half = useRef<WorkflowChange | null>(null);
-  /** The undo of the change that went in last; null where it left none. */
-  const latest = useRef<WorkflowChange | null>(null);
   /** A change came while the one before it was still being made, and wasn't:
    * the page says so, also beside what comes of the one before. */
   const tooSoon = useRef<{ made: MadeAt; at: number } | null>(null);
@@ -178,7 +171,6 @@ export const useWorkflowChanges = ({
   useEffect(() => {
     layer.current = scopeKey;
     tooSoon.current = null;
-    half.current = null;
     setMessage(null);
     useWorkflowSteps.setState({ shown: scopeKey });
     return () => useWorkflowSteps.setState({ shown: null });
@@ -269,9 +261,7 @@ export const useWorkflowChanges = ({
                           to: renamed.from,
                         },
                       }),
-                  goesOn: here && half.current !== null,
                 };
-          if (here) latest.current = entry;
           if (entry) addStep(scopeKey, entry);
         }
         if (!here) return true;
@@ -326,7 +316,6 @@ export const useWorkflowChanges = ({
   /** Takes the changes of one step back, the newest first: each undo goes in
    * only where the workflow stands as its change left it. */
   const takeBack = async (step: WorkflowChange[], made: MadeAt) => {
-    if (half.current && step.includes(half.current)) half.current = null;
     for (const one of [...step].reverse()) {
       const done =
         "replaced" in one
@@ -349,17 +338,6 @@ export const useWorkflowChanges = ({
     });
   };
 
-  /** A change of the form of a new exit went in: `asksOn`, the page asks for
-   * what comes next with the same key, else the key is whole. */
-  const exitAdded = (asksOn: boolean) => {
-    if (!asksOn) half.current = null;
-    else half.current ??= latest.current;
-  };
-  /** The person left without saying what comes next: what was said to be
-   * saved stays, and what is changed from now on is a step of its own. */
-  const leaveHalf = () => {
-    half.current = null;
-  };
   // A change beside the diagram, when a dictation is post-processed, that
   // went into this layer's changed workflow, or replaced it after the
   // question: undo brings the workflow back with the choice before.
@@ -370,7 +348,6 @@ export const useWorkflowChanges = ({
     if (!layers.includes(of.kind === "profile" ? of.id : "default")) {
       // The same circles and exits: what is open and begun goes on, and the
       // picture to come calls them as they are then (`renumberDrafts`).
-      half.current = null;
       unmark();
       readAgain();
       return;
@@ -413,7 +390,6 @@ export const useWorkflowChanges = ({
     const lost = isAnyBegun(placeOfScope(JSON.parse(scopeKey)));
     forgetBegun();
     forgetDrafts(JSON.parse(scopeKey), "workflow", NEW_EXIT_DRAFTS);
-    half.current = null;
     unmark();
     readAgain();
     return lost;
@@ -565,8 +541,6 @@ export const useWorkflowChanges = ({
     /** Why there is nothing to take back, where something else ended the
      * steps: "Undo" pressed all the same says it. */
     undoEnded: ended,
-    exitAdded,
-    leaveHalf,
     applyTemplate: (template: Template) =>
       inLine(() => applyTemplate(template)),
     restorePrevious: (previous: PreviousWorkflow) =>

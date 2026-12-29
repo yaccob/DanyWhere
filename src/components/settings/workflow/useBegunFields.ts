@@ -19,9 +19,7 @@ import type { Opened } from "./BoxField";
 import { drawnName } from "./circleNames";
 import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { oneTapOf } from "./landing";
-import { endDrafts, holdsBegun, isIdle, keepProposed } from "./newExitDrafts";
-import type { Releasing } from "./StateExitField";
-import { releaseForm } from "./stateExit";
+import { endDrafts, holdsBegun } from "./newExitDrafts";
 import type { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { boxEvent } from "./wayWords";
 
@@ -77,8 +75,6 @@ export const isOneField = (
 interface OpenField {
   opening: number;
   opened: Opened;
-  /** The release it was opened to add, with what was chosen for it before. */
-  releasing: Releasing | null;
 }
 
 interface Asked {
@@ -119,17 +115,9 @@ export const useBegunFields = ({
   /** The field closes: what is begun in it stays at its part. True where
    * something was. */
   const keep = useCallback((): boolean => {
-    const { chosen, drawn, editing, open } = now.current;
+    const { chosen, open } = now.current;
     if (!chosen) return false;
-    const { opening, opened, releasing } = open;
-    const circle = circleOf(drawn, chosen);
-    if (releasing?.does && circle && editing)
-      keepProposed(
-        place,
-        opening,
-        isIdle(editing, circle) ? "state" : "key",
-        releaseForm(releasing),
-      );
+    const { opening, opened } = open;
     if (!holdsBegun(place, opening)) return false;
     setBegunFields([
       ...begunFieldsNow.current.filter((one) => one.opening !== opening),
@@ -137,12 +125,6 @@ export const useBegunFields = ({
     ]);
     return true;
   }, [place, setBegunFields, begunFieldsNow]);
-
-  /** The release the field was opened for is cancelled or added: nothing of
-   * it stays. */
-  const releaseOver = useCallback(() => {
-    now.current.open = { ...now.current.open, releasing: null };
-  }, []);
 
   /** The field opens at `at`: what was begun there is open again. */
   const takeUp = useCallback(
@@ -208,7 +190,7 @@ export const useBegunFields = ({
     () => begunFields.filter(({ opening }) => holdsBegun(place, opening)),
     [begunFields, drafts, place],
   );
-  return { waiting, keep, takeUp, releaseOver, isGone };
+  return { waiting, keep, takeUp, isGone };
 };
 
 /** Whether the form for a new key is what waits in the field opened as

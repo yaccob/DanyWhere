@@ -4,8 +4,7 @@ import type { WorkflowEditing } from "@/bindings";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { ActionRows, openedMoved, type ActionsAround } from "./ActionRows";
 import { AddToNew } from "./AddAction";
-import { AllAtOther } from "./AllAtOther";
-import { effectsOf, removing, type Effect, type Cannot } from "./boxActions";
+import { effectsOf, removing, type Effect } from "./boxActions";
 import { cannotWords } from "./cannotWords";
 import type { CirclePhase } from "./circleFacts";
 import { phaseShown } from "./effectWords";
@@ -62,8 +61,6 @@ export const NewActions: React.FC<
         steps={does.steps}
         onSteps={setFirst}
         onChoose={choose}
-        otherDoes={late.steps.length > 0}
-        onOther={() => put({ does: "", own: [], late: does.steps })}
       />
       <Half
         {...common}
@@ -73,8 +70,6 @@ export const NewActions: React.FC<
         steps={late.steps}
         onSteps={setLate}
         onChoose={(chosen) => setLate(chosen.steps)}
-        otherDoes={does.steps.length > 0}
-        onOther={() => put({ does: "", own: late.steps, late: [] })}
       />
     </div>
   );
@@ -99,9 +94,6 @@ const Half: React.FC<
     drawn: Drawn;
     onSteps: (steps: Step[]) => void;
     onChoose: (does: Effect) => void;
-    /** Whether the other half does something, and all actions go there. */
-    otherDoes?: boolean;
-    onOther?: () => void;
   }
 > = ({
   half,
@@ -113,8 +105,6 @@ const Half: React.FC<
   drawn,
   onSteps,
   onChoose,
-  otherDoes = false,
-  onOther,
   ...around
 }) => {
   const { t } = useTranslation();
@@ -123,7 +113,6 @@ const Half: React.FC<
   const [chosen, setChosen] = useState<number | null>(null);
   const { why } = cannotWords({ runs, editing, drawn, scope, os, t });
   const without = steps.map((_, at) => removing(steps, at, runs));
-  const busy: Cannot = { because: "busyHalf" };
   return (
     <ActionsPart half={half}>
       {steps.length === 0 && (
@@ -164,16 +153,6 @@ const Half: React.FC<
         onOpened={setOpened}
         chosen={chosen}
       />
-      {half && onOther && steps.length > 0 && (
-        <AllAtOther
-          half={half}
-          why={otherDoes ? why(busy) : null}
-          onMove={() => {
-            setOpened([]);
-            onOther();
-          }}
-        />
-      )}
       <div className="mt-1 flex">
         <AddToNew
           {...{ from, steps, runs, keys, editing, drawn, scope, os, prompts }}

@@ -1,5 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
+import { Button } from "../../ui/Button";
+import { AddRelease } from "./AddRelease";
 import { BackToRest } from "./BackToRest";
 import { BoxesToState } from "./BoxesToState";
 import { CircleCommands, type CommandRow } from "./CircleCommands";
@@ -19,7 +22,7 @@ const NOTHING = () => {};
  * DanyWhere: what the field at a circle holds: that no key ends a recording
  * there with its text, where none does, and then one `FieldSection` each: the
  * keys it has (`KeysOfState`; not while one is being added), its name (rest has none of its own; opened to add an exit the field holds no
- * renaming), a new exit from it on a key
+ * renaming), the button for a new box from it, whose form then takes its place
  * (`StateExitField`), how the state goes (`BoxesToState`; first of all where
  * no key is left in it), and last the
  * commands from outside (`CircleCommands`).
@@ -28,8 +31,6 @@ export const CircleField: React.FC<
   NewExitProps & {
     /** What the page warns of here (`warningSentence`); null: nothing. */
     warning: string | null;
-    /** It asks for an exit that leads back to rest (`asksForRest`). */
-    toRest: boolean;
     /** The workflow is in this state and no key leads out of it: the way back
      * to rest stands here. */
     stuck: boolean;
@@ -37,6 +38,8 @@ export const CircleField: React.FC<
     adding: boolean;
     /** That exit is the release of a key (`StateExitField`). */
     releasing?: Releasing | null;
+    /** Opens a new box here (`null`), or the one where that key is let go of. */
+    onAdd: (release: Releasing | null) => void;
     /** Closes the field without an exit added (`StateExitField`). */
     onCancel: () => void;
     /** Opens another part of the picture in the place of this one. */
@@ -48,10 +51,10 @@ export const CircleField: React.FC<
   }
 > = ({
   warning,
-  toRest,
   stuck,
   adding,
   releasing = null,
+  onAdd,
   onCancel,
   onOpen,
   prompts,
@@ -93,6 +96,13 @@ export const CircleField: React.FC<
           <WarningSign /> {warning}
         </p>
       )}
+      {!adding && (
+        <AddRelease
+          {...{ circle, editing }}
+          os={props.os}
+          onAddRelease={(_, keys) => onAdd({ keys })}
+        />
+      )}
       {stuck && <BackToRest />}
       {bare && goes}
       {!adding && (
@@ -116,22 +126,30 @@ export const CircleField: React.FC<
           />
         </FieldSection>
       )}
-      <FieldSection
-        title={adding ? undefined : t("settings.workflow.edit.add")}
-      >
-        <ReadyToFill now={adding}>
-          <StateExitField
-            {...props}
-            {...pickingFor("key")}
-            toRest={toRest}
-            noKey={bare}
-            releasing={releasing}
-            valueWords={valueWords}
-            onCancel={onCancel}
-            onOpen={onOpen}
-          />
-        </ReadyToFill>
-      </FieldSection>
+      {adding ? (
+        <FieldSection>
+          <ReadyToFill now>
+            <StateExitField
+              {...props}
+              {...pickingFor("key")}
+              releasing={releasing}
+              valueWords={valueWords}
+              onCancel={onCancel}
+              onOpen={onOpen}
+            />
+          </ReadyToFill>
+        </FieldSection>
+      ) : (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="flex max-w-full items-center gap-1 text-start"
+          onClick={() => onAdd(null)}
+        >
+          <Plus className="size-3.5 shrink-0" aria-hidden="true" />
+          {t("settings.workflow.edit.add")}
+        </Button>
+      )}
       {!bare && goes}
       <CircleCommands
         {...props}

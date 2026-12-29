@@ -183,7 +183,7 @@ export const BoxSteps: React.FC<Props> = ({
   ...props
 }) => {
   const { t, i18n } = useTranslation();
-  const { exits, editing, picture, scope, os, prompts, onEdit, onCapturing } =
+  const { exits, editing, picture, scope, os, prompts, onEdit } =
     props;
   const { steps, runs, why, without, rearrange, goWithout, rows } =
     useBoxRows(props);
@@ -389,8 +389,6 @@ export const BoxSteps: React.FC<Props> = ({
                     drawn={picture}
                     scope={scope}
                     os={os}
-                    prompts={prompts}
-                    onCapturing={onCapturing}
                     onAdd={async (edit, thenState) => {
                       if (!(await onEdit(edit))) return;
                       setForm(NOTHING_CHOSEN);
@@ -468,7 +466,6 @@ export const BoxSteps: React.FC<Props> = ({
         }}
         onEdit={onEdit}
         onAdded={onAdded}
-        onCapturing={onCapturing}
       />
     </ActionsPart>
   );
