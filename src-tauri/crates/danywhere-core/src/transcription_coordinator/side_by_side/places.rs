@@ -72,6 +72,7 @@ const OF_THE_RULES: &[Played] = &[
     Played("unanswered/edit while none", f9_and_t, "0 press ctrl+f9, 60 release ctrl+f9, 500 workflow changed, 1000 press t, 1060 release t", AsPlayed),
     Played("unanswered/edit while secret, text, instruction", f9_and_t, "0 press $key, 500 workflow changed, 1000 release $key, 1500 finished", AsPlayed),
     Played("deferred", f9_and_t, "0 press $key, 60 release $key, 1000 press $key, 1040 press ctrl+f9, 1100 release $key, 1160 release ctrl+f9, 2000 finished", AsPlayed),
+    Played("over", hold_runs_on, "0 press ctrl+x, 1000 release ctrl+x, 1500 press ctrl+space, 1560 release ctrl+space, 2000 finished, 3000 press ctrl+x, 4000 release ctrl+x, 4500 press ctrl+space, 4560 release ctrl+space, 5000 finished", AsPlayed),
     Played("queue", starts_at_release, "0 press $key, 60 release $key, 1000 press $key, 1060 release $key, 1200 press ctrl+f8, 1260 release ctrl+f8, 2000 finished", Otherwise("the start is lost, and the workflow stays in the state that waits for the release: no key does anything any more")),
     Played("commands/toggle", as_new, "0 command toggle, 1000 command toggle, 1500 finished", AsPlayed),
     Played("commands/toggle_post_process", as_new, "0 command toggle_post_process, 1000 command toggle_post_process, 1500 finished", AsPlayed),

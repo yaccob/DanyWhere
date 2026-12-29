@@ -885,6 +885,7 @@ pub(super) fn meant(
         one("33", &users, "return held, and another combination on it", "0 press return, 1000 release return, 1500 finished"),
         one("34", &users, "a start key right after the release of the one that waited", "0 press return, 700 release return, 1000 press return, 1700 release return, 1715 press ctrl+space, 1760 release ctrl+space, 2200 press shift+return, 2260 release shift+return, 3000 finished, 4000 press ctrl+return, 4060 release ctrl+return, 5000 finished"),
         one("28", &waits_for_a_release(platform, library), "a key of the state behind, before the first is up", "0 press ctrl+f9, 500 press ctrl+f8, 560 release ctrl+f8, 1000 release ctrl+f9, 1500 press $key, 1560 release $key, 2000 finished"),
+        one("35", &while_down(platform, library), "a start while the key is down that keeps the state", "0 press ctrl+f9, 500 press $key, 560 release $key, 1000 release ctrl+f9, 1500 press $key, 1560 release $key, 2000 finished"),
         one("29", &new, "a command ends it while the key is down, and another app", "0 press $key, 500 command toggle, 700 profile other keys, 1000 release $key, 1500 finished"),
         // Only there no key of the user's ends a recording that a service began.
         one("30", &of_linux, "begun by a service, and ended by its key", "0 service starts one, 1000 service ends it, 1500 finished"),

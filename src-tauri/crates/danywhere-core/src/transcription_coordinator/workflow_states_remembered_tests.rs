@@ -462,21 +462,24 @@ fn a_remembered_press_of_a_held_box_ends_as_drawn_however_short() {
 
 /// A key pressed in the other profile means nothing in this one, whose
 /// keys apply again for the first time while a press waits there: letting
-/// go of it leads out of no circle here.
+/// go of it leads out of no circle here. Drawn while nothing waited before
+/// rest yet, as the coordinator plays it: today rest has no release.
 #[test]
 fn a_key_of_a_press_that_waits_leads_nowhere_in_a_workflow_it_wasnt_pressed_in() {
     everywhere(|platform, library, name| {
         if library == KeyboardImplementation::None {
             return;
         }
-        let own = vec![Edit::SetHoldMs { ms: 700 }];
-        let settings = edited(&factory(platform, library), WORK, own, platform);
-        let key = known(&settings, platform).key;
-        let edits = vec![
-            exit(REST_, On::Release, &key, TWO),
-            exit(TWO, On::Press, SWITCH, REST_),
-        ];
-        let settings = edited(&settings, DEFAULT_PROFILE_ID, edits, platform);
+        let (settings, key) = app::worked_out(false, || {
+            let own = vec![Edit::SetHoldMs { ms: 700 }];
+            let settings = edited(&factory(platform, library), WORK, own, platform);
+            let key = known(&settings, platform).key;
+            let edits = vec![
+                exit(REST_, On::Release, &key, TWO),
+                exit(TWO, On::Press, SWITCH, REST_),
+            ];
+            (edited(&settings, DEFAULT_PROFILE_ID, edits, platform), key)
+        });
         let mut desk = Desk::new(&settings, platform, library);
         desk.profile(Some(WORK));
         desk.busy = true;

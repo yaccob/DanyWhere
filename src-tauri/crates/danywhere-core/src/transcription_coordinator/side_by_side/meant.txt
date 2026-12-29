@@ -365,6 +365,21 @@ a key of the state behind, before the first is up, waits-for-a-release on macos 
   2000 finished                  => nothing
 
 
+# 35. a state in which nothing is recorded, while the key is down whose release leads on
+# today: a key without a box there is the app's in front, and a command does nothing
+# then:  both do what they do once that key is up, whatever other boxes the state has
+
+a start while the key is down that keeps the state, while-down on macos with handy-keys
+  from part 2
+     0 press ctrl+f9             => [nothing, in "While F9 is down"]; keys: ctrl+f8 ctrl+f9
+   500 press ctrl+space          => the app gets ctrl+space
+   560 release ctrl+space        => nothing
+  1000 release ctrl+f9           => [nothing]; keys: ctrl+f9 ctrl+space
+  1500 press ctrl+space          => records the text; [records, held]; keys: ctrl+f9 ctrl+space ctrl+tab escape tab
+  1560 release ctrl+space        => [records]
+  2000 finished                  => nothing
+
+
 # 29. a key that ended a dictation, or was down as it ended, until its release is heard
 # today: it is the app's in front again at once, where the workflow has no use for it
 # then:  it stays taken until it goes up, or the app would get its repeats

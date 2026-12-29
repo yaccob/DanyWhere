@@ -973,9 +973,33 @@ fn the_state_a_held_key_keeps_is_shown_while_it_is_down() {
         let shown: Vec<bool> = shown.collect();
         assert_eq!(shown, [true, false], "{name}: {words:?}");
     }
-    // Longer ones are the next test's.
-    let while_held = on_the_defaults(while_held);
-    assert_eq!(compare(3, KEYS_ALONE, while_held), 0);
+    // Longer ones are the next test's. A start key without a box in that state
+    // begins its dictation there: 35 of `side_by_side/meant.rs`, at once and
+    // once the key was held a while, and nothing else is otherwise.
+    let begins = r#"did: the coordinator [], the rules ["start_recording"]"#;
+    let apart = on_each(
+        "up to 3 long",
+        on_the_defaults(while_held),
+        |desk, found| {
+            every(desk, &keys_of(desk), 3, KEYS_ALONE, found);
+            let kept = desk.shared.app().kept();
+            let starts = kept.made.workflow.exits.iter().filter(|exit| {
+                let mut steps = exit.steps.iter();
+                let records = steps.any(|step| step.action == Action::StartRecording);
+                exit.from == REST && exit.on == On::Press && records
+            });
+            let starts: Vec<Does> = starts
+                .filter_map(|exit| exit.keys.as_deref().map(down))
+                .collect();
+            let (times, shortest) = found.differ.remove(begins).expect("a start key begins one");
+            assert_eq!(times, 2 * starts.len(), "{starts:?}");
+            let [Does::Press(first), start] = &shortest[..] else {
+                panic!("{shortest:?}");
+            };
+            assert!(first == KEPT && starts.contains(start), "{shortest:?}");
+        },
+    );
+    assert_eq!(apart, 0);
 }
 
 /// That key let go of and pressed again while the recording runs holds the
