@@ -3224,7 +3224,9 @@
         "takesFromTyping": "כל עוד המצב הזה חל, „{{keys}}” לא מגיע ליישומים אחרים.",
         "needsHeld": "ב{{circle}} ההקלטה מניחה ש-{{keys}} מוחזק לחוץ.",
         "runsOnFree": "ב{{circle}} היא ממשיכה בלי מקש לחוץ.",
-        "leadToFree": "להוביל אל {{circle}}"
+        "leadToFree": "להוביל אל {{circle}}",
+        "leadAndGoes": "{{lead}}; יחד עם זה נעלם: {{what}}",
+        "notLedYet": "עדיין לא השתנה דבר: לאחר מכן אף מקש לא יוביל לחלק מתהליך העבודה."
       },
       "refused": {
         "holdTime": "זמן ההחזקה הוא בין {{min}} ל-{{max}} אלפיות שנייה.",
@@ -3381,7 +3383,6 @@
         "down": "הזזת “{{step}}” למטה",
         "addStep": "הוספת פעולה",
         "replaces": "מחליף את: {{what}}.",
-        "goesWithIt": "יחד עם זה יימחק: {{what}}.",
         "cannot": {
           "startsHere": "התיבה הזו רק מתחילה את ההקלטה. מה קורה איתה קובעות התיבות שאחריה.",
           "goesOnSpoken": "כאן ההקלטה ממשיכה עם ההוראה המדוברת. מה קורה עם הטקסט קובעת התיבה שמסיימת אותה.",
@@ -3455,7 +3456,10 @@
         "leadToNew": "הובלה למצב חדש",
         "addAndLeadToNew": "הוספה והובלה למצב חדש",
         "textMissing": "עדיין לא נשמר: חסר הטקסט.",
-        "keyMissing": "עדיין לא נשמר: חסר המקש."
+        "keyMissing": "עדיין לא נשמר: חסר המקש.",
+        "removeAndLeadToNew": "הסרה והובלה למצב חדש",
+        "removeWithAndLeadToNew": "הסרה יחד עם {{what}} והובלה למצב חדש",
+        "removeAndLeadTo": "הסרת {{what}} והובלה אל {{circle}}"
       },
       "templates": {
         "heading": "התחלה מתבנית",

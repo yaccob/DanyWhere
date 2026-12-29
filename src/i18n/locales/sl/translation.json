@@ -3224,7 +3224,9 @@
         "takesFromTyping": "Dokler to stanje velja, »{{keys}}« ne pride do drugih aplikacij.",
         "needsHeld": "V {{circle}} snemanje predpostavlja, da držiš {{keys}}.",
         "runsOnFree": "V {{circle}} teče naprej brez držane tipke.",
-        "leadToFree": "Vodi v {{circle}}"
+        "leadToFree": "Vodi v {{circle}}",
+        "leadAndGoes": "{{lead}}; s tem izgine: {{what}}",
+        "notLedYet": "Še nič ni spremenjeno: potem do dela tega poteka dela ne vodi nobena tipka več."
       },
       "refused": {
         "holdTime": "Čas držanja je od {{min}} do {{max}} ms.",
@@ -3381,7 +3383,6 @@
         "down": "Premakni „{{step}}“ navzdol",
         "addStep": "Dodaj dejanje",
         "replaces": "Nadomesti: {{what}}.",
-        "goesWithIt": "S tem izgine: {{what}}.",
         "cannot": {
           "startsHere": "Ta okvir snemanje šele začne. Kaj bo z njim, določijo okviri za njim.",
           "goesOnSpoken": "Tu se snemanje nadaljuje z izgovorjenim navodilom. Kaj bo z besedilom, določi okvir, ki ga konča.",
@@ -3455,7 +3456,10 @@
         "leadToNew": "Vodi v novo stanje",
         "addAndLeadToNew": "Dodaj in vodi v novo stanje",
         "textMissing": "Še ni shranjeno: manjka besedilo.",
-        "keyMissing": "Še ni shranjeno: manjka tipka."
+        "keyMissing": "Še ni shranjeno: manjka tipka.",
+        "removeAndLeadToNew": "Odstrani in vodi v novo stanje",
+        "removeWithAndLeadToNew": "Odstrani skupaj z dejanji {{what}} in vodi v novo stanje",
+        "removeAndLeadTo": "Odstrani {{what}} in vodi v {{circle}}"
       },
       "templates": {
         "heading": "Začni s predlogo",

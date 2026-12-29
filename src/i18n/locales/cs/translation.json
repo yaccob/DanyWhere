@@ -3224,7 +3224,9 @@
         "takesFromTyping": "Dokud tento stav platí, „{{keys}}“ se do ostatních aplikací nedostane.",
         "needsHeld": "Nahrávání {{circle}} předpokládá, že je {{keys}} podržena.",
         "runsOnFree": "Bez podržené klávesy běží dál {{circle}}.",
-        "leadToFree": "Vést do {{circle}}"
+        "leadToFree": "Vést do {{circle}}",
+        "leadAndGoes": "{{lead}}; přitom zmizí: {{what}}",
+        "notLedYet": "Zatím beze změny: k části pracovního postupu by pak nevedla žádná klávesa."
       },
       "refused": {
         "holdTime": "Doba držení je {{min}} až {{max}} ms.",
@@ -3381,7 +3383,6 @@
         "down": "Posunout „{{step}}“ dolů",
         "addStep": "Přidat akci",
         "replaces": "Nahrazuje: {{what}}.",
-        "goesWithIt": "Tím zmizí: {{what}}.",
         "cannot": {
           "startsHere": "Toto pole nahrávání teprve spouští. Co se s ním stane, určují pole za ním.",
           "goesOnSpoken": "Nahrávání tu pokračuje mluveným pokynem. Co se stane s textem, určuje pole, které ho ukončí.",
@@ -3455,7 +3456,10 @@
         "leadToNew": "Vést do nového stavu",
         "addAndLeadToNew": "Přidat a vést do nového stavu",
         "textMissing": "Zatím neuloženo: chybí text.",
-        "keyMissing": "Zatím neuloženo: chybí klávesa."
+        "keyMissing": "Zatím neuloženo: chybí klávesa.",
+        "removeAndLeadToNew": "Odstranit a vést do nového stavu",
+        "removeWithAndLeadToNew": "Odstranit i s {{what}} a vést do nového stavu",
+        "removeAndLeadTo": "Odstranit {{what}} a vést do {{circle}}"
       },
       "templates": {
         "heading": "Začít ze šablony",

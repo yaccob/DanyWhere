@@ -3224,7 +3224,9 @@
         "takesFromTyping": "この状態の間は「{{keys}}」はほかのアプリに届きません。",
         "needsHeld": "{{circle}} の録音は、{{keys}} を押し続けていることを前提とします。",
         "runsOnFree": "{{circle}} では、キーを押し続けなくても録音が続きます。",
-        "leadToFree": "{{circle}} へ進む"
+        "leadToFree": "{{circle}} へ進む",
+        "leadAndGoes": "{{lead}}（同時になくなるもの: {{what}}）",
+        "notLedYet": "まだ変更していません。変更すると、ワークフローの一部へ進むキーがなくなります。"
       },
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",
@@ -3381,7 +3383,6 @@
         "down": "「{{step}}」を下へ",
         "addStep": "アクションを追加",
         "replaces": "置き換え対象：{{what}}。",
-        "goesWithIt": "これに伴い、次がなくなります: {{what}}。",
         "cannot": {
           "startsHere": "この四角は録音を始めるだけです。録音をどうするかは、このあとの四角で決まります。",
           "goesOnSpoken": "ここでは録音が音声の指示へ続きます。テキストをどうするかは、録音を終える四角で決まります。",
@@ -3455,7 +3456,10 @@
         "leadToNew": "新しい状態へ進める",
         "addAndLeadToNew": "追加して新しい状態へ進める",
         "textMissing": "まだ保存されていません。テキストがありません。",
-        "keyMissing": "まだ保存されていません。キーが選ばれていません。"
+        "keyMissing": "まだ保存されていません。キーが選ばれていません。",
+        "removeAndLeadToNew": "削除して新しい状態へ進める",
+        "removeWithAndLeadToNew": "{{what}}と一緒に削除して新しい状態へ進める",
+        "removeAndLeadTo": "{{what}}を削除して {{circle}} へ進む"
       },
       "templates": {
         "heading": "テンプレートから始める",
