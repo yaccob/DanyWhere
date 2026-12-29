@@ -3679,6 +3679,14 @@
         "shared": "D'autres touches ({{n}}) mènent aussi à {{circle}}. La nouvelle touche y reçoit son propre relâchement.",
         "handingOn": "Les cases suivantes qui laissent passer {{keys}} ({{n}}) laisseront passer la nouvelle touche.",
         "pressedAt": "Cette touche est enfoncée à {{n}} endroits. Changez-la là où elle est enfoncée."
+      },
+      "sharedRelease": {
+        "says": "{{n}} boîtes passent par ce relâchement. Ce que vous changez ici vaut pour toutes.",
+        "own": "Relâchement propre seulement après {{box}}",
+        "only": "Seulement après {{box}}",
+        "all": "Pour les {{n}} boîtes",
+        "ask": "Rien n'est encore changé : pour quoi « {{change}} » doit-il valoir ?",
+        "noRest": "Après « {{all}} » : {{what}} Aucune dictée ne commence alors après ces boîtes, tant que vous n'avez pas choisi « {{toRest}} » dans le menu de la zone de notification."
       }
     }
   },

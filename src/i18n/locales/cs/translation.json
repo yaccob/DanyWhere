@@ -3679,6 +3679,14 @@
         "shared": "Do {{circle}} vedou i další klávesy ({{n}}). Nová klávesa tam dostane vlastní puštění.",
         "handingOn": "Pole za ním, která pouštějí {{keys}} dál ({{n}}), pak pustí dál novou klávesu.",
         "pressedAt": "Tato klávesa se stiskne na více místech ({{n}}). Změňte ji tam, kde se stiskne."
+      },
+      "sharedRelease": {
+        "says": "Přes toto uvolnění vede více polí ({{n}}). Co zde změníte, platí pro všechna.",
+        "own": "Vlastní uvolnění jen po {{box}}",
+        "only": "Jen po {{box}}",
+        "all": "Pro všechna pole ({{n}})",
+        "ask": "Zatím se nic nezměnilo: pro co má platit „{{change}}“?",
+        "noRest": "Po „{{all}}“: {{what}} Po těchto polích pak nezačne žádné diktování, dokud v nabídce v oznamovací oblasti nezvolíte „{{toRest}}“."
       }
     }
   },

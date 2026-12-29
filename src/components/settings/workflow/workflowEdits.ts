@@ -47,7 +47,11 @@ export type WorkflowEdit =
       };
     }
   | { op: "set_circle_name"; circle: WorkflowTarget; name: string | null }
-  | { op: "several"; edits: WorkflowEdit[] };
+  | { op: "several"; edits: WorkflowEdit[] }
+  /** The entries `ways`, which lead to one state, get a state of their own that
+   * does what that one does, and `edit` is made there; it names the exits of the
+   * state they shared, and the program carries it over (`own_state.rs`). */
+  | { op: "own_state"; ways: string[]; edit: WorkflowEdit | null };
 
 /** Several changes as one, which undo takes back as one. */
 export const several = (edits: WorkflowEdit[]): WorkflowEdit =>

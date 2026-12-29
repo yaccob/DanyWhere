@@ -14,20 +14,22 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { circleName, drawnName } from "./circleNames";
 import { useForeseen } from "./useForeseen";
+import type { WorkflowEdit } from "./workflowEdits";
+
+/** Another key for the box `exits`, whichever. */
+export const otherKeyOf = (
+  exits: readonly { id: string; keys: string | null }[],
+): WorkflowEdit | null =>
+  exits[0]?.keys
+    ? { op: "change_key", exits: exits.map((exit) => exit.id), keys: "" }
+    : null;
 
 /** What another key for the box `exits` would do; `null` until it is known. */
 export const useOtherKey = (
   scope: Scope,
   editing: WorkflowEditing,
   exits: readonly { id: string; keys: string | null }[],
-): WorkflowForeseen | null =>
-  useForeseen(
-    scope,
-    editing,
-    exits[0]?.keys
-      ? { op: "change_key", exits: exits.map((exit) => exit.id), keys: "" }
-      : null,
-  );
+): WorkflowForeseen | null => useForeseen(scope, editing, otherKeyOf(exits));
 
 export const SharedStateNote: React.FC<{
   drawn: Drawn;

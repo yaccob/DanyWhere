@@ -3679,6 +3679,14 @@
         "shared": "Do {{circle}} prowadzą też inne klawisze ({{n}}). Nowy klawisz dostaje tam własne puszczenie.",
         "handingOn": "Pola za nim, które przepuszczają {{keys}} ({{n}}), przepuszczą potem nowy klawisz.",
         "pressedAt": "Ten klawisz jest naciskany w kilku miejscach ({{n}}). Zmień go tam, gdzie jest naciskany."
+      },
+      "sharedRelease": {
+        "says": "Przez to puszczenie prowadzi kilka pól ({{n}}). To, co tu zmienisz, dotyczy wszystkich.",
+        "own": "Własne puszczenie tylko po {{box}}",
+        "only": "Tylko po {{box}}",
+        "all": "Dla wszystkich pól ({{n}})",
+        "ask": "Nic jeszcze nie zmieniono: czego ma dotyczyć „{{change}}”?",
+        "noRest": "Po „{{all}}”: {{what}} Po tych polach nie rozpocznie się wtedy żadne dyktowanie, dopóki w menu w zasobniku nie wybierzesz „{{toRest}}”."
       }
     }
   },
