@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Následné zpracování proběhne jednou, hned po rozpoznání textu.",
         "postProcessNever": "Tento profil nikdy nezpracovává následně. Nejprve pro něj zapněte následné zpracování.",
         "postProcessNeverInDefaults": "Následné zpracování je v základním nastavení vypnuté. Nejprve ho zapněte.",
-        "deliveryNotCarriedOut": "Neuloženo: jednu z kláves nelze po textu stisknout. Písmeno napíše „{{typeText}}“.",
+        "keyNotPressed": "Neuloženo: DanyWhere nedokáže stisknout jednu z kláves, které následují po textu. Vyber jinou.",
+        "keyWithoutInsert": "Neuloženo: Klávesa se stiskne, jen když je text vložený. Přidej před ni „{{insert}}“.",
+        "twoDeliveries": "Neuloženo: Text jde jen na jedno místo, vložený nebo do schránky. Jedno z toho odeber.",
         "endStepsDiffer": "Tento konec vychází i z jiných stavů a konec nahrávky pro všechny provede stejné akce. Změňte je stejně."
       },
       "keyOfWorkflow": "Tuto zkratku už používá klávesa pracovního postupu",

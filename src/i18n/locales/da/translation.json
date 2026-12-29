@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Efterbehandling sker én gang, lige efter at teksten er genkendt.",
         "postProcessNever": "Denne profil efterbehandler aldrig. Slå først efterbehandling til for den.",
         "postProcessNeverInDefaults": "Efterbehandling er slået fra i grundindstillingerne. Slå den først til.",
-        "deliveryNotCarriedOut": "Ikke gemt: En af tasterne kan ikke trykkes efter teksten. »{{typeText}}« skriver et bogstav.",
+        "keyNotPressed": "Ikke gemt: DanyWhere kan ikke trykke på en af de taster, der kommer efter teksten. Vælg en anden.",
+        "keyWithoutInsert": "Ikke gemt: En tast trykkes kun, når teksten er indsat. Tilføj »{{insert}}« før den.",
+        "twoDeliveries": "Ikke gemt: Teksten går kun ét sted hen, indsat eller i udklipsholderen. Fjern en af dem.",
         "endStepsDiffer": "Denne afslutning går også ud fra andre tilstande, og optagelsens afslutning udfører de samme handlinger for dem alle. Ændr dem ens."
       },
       "keyOfWorkflow": "En tast i arbejdsgangen bruger allerede denne genvej",

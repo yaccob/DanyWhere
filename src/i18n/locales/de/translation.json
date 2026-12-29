@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Nachbearbeiten kommt einmal, direkt nachdem der Text erkannt ist.",
         "postProcessNever": "Dieses Profil bearbeitet nie nach. Schalte die Nachbearbeitung zuerst für es ein.",
         "postProcessNeverInDefaults": "In den Grundeinstellungen ist die Nachbearbeitung ausgeschaltet. Schalte sie zuerst ein.",
-        "deliveryNotCarriedOut": "Nicht gespeichert: Eine der Tasten lässt sich nach dem Text nicht drücken. Einen Buchstaben schreibt „{{typeText}}“.",
+        "keyNotPressed": "Nicht gespeichert: Eine der Tasten, die nach dem Text kommen, kann DanyWhere nicht drücken. Wähl eine andere.",
+        "keyWithoutInsert": "Nicht gespeichert: Eine Taste wird nur gedrückt, wenn der Text eingefügt ist. Füg davor „{{insert}}“ hinzu.",
+        "twoDeliveries": "Nicht gespeichert: Der Text geht nur an einen Ort, eingefügt oder in die Zwischenablage. Nimm eines davon weg.",
         "endStepsDiffer": "Dieses Ende geht auch von anderen Zuständen aus, und das Ende der Aufnahme führt für alle dieselben Aktionen aus. Ändere sie gleich."
       },
       "keyOfWorkflow": "Eine Taste des Workflows verwendet diese Tastenkombination schon",

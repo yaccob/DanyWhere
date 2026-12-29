@@ -3262,7 +3262,9 @@
         "postProcessPlace": "El posprocesamiento ocurre una vez, justo después de reconocer el texto.",
         "postProcessNever": "Este perfil nunca posprocesa. Activa primero el posprocesamiento para él.",
         "postProcessNeverInDefaults": "El posprocesamiento está desactivado en la configuración básica. Actívalo primero.",
-        "deliveryNotCarriedOut": "No guardado: una de las teclas no se puede pulsar después del texto. «{{typeText}}» escribe una letra.",
+        "keyNotPressed": "No guardado: DanyWhere no puede pulsar una de las teclas que vienen después del texto. Elige otra.",
+        "keyWithoutInsert": "No guardado: una tecla solo se pulsa cuando el texto ya está insertado. Añade «{{insert}}» antes.",
+        "twoDeliveries": "No guardado: el texto va a un solo lugar, insertado o al portapapeles. Quita uno de los dos.",
         "endStepsDiffer": "Este final también sale de otros estados, y el final de la grabación hace las mismas acciones para todos. Cámbialas igual."
       },
       "keyOfWorkflow": "Una tecla del flujo de trabajo ya usa este atajo",

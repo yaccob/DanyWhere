@@ -3262,7 +3262,9 @@
         "postProcessPlace": "Naknadna obdelava pride enkrat, takoj ko je besedilo prepoznano.",
         "postProcessNever": "Ta profil nikoli ne obdeluje naknadno. Najprej zanj vklopite naknadno obdelavo.",
         "postProcessNeverInDefaults": "Naknadna obdelava je v osnovnih nastavitvah izklopljena. Najprej jo vklopite.",
-        "deliveryNotCarriedOut": "Ni shranjeno: ene od tipk po besedilu ni mogoče pritisniti. Črko zapiše »{{typeText}}«.",
+        "keyNotPressed": "Ni shranjeno: DanyWhere ne more pritisniti ene od tipk za besedilom. Izberi drugo.",
+        "keyWithoutInsert": "Ni shranjeno: tipka se pritisne šele, ko je besedilo vstavljeno. Pred njo dodaj »{{insert}}«.",
+        "twoDeliveries": "Ni shranjeno: besedilo gre samo na eno mesto, vstavljeno ali v odložišče. Eno od tega odstrani.",
         "endStepsDiffer": "Ta konec izhaja tudi iz drugih stanj, konec snemanja pa za vse izvede ista dejanja. Spremenite jih enako."
       },
       "keyOfWorkflow": "Tipka delovnega toka že uporablja to bližnjico",
