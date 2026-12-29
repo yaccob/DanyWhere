@@ -3686,15 +3686,21 @@
           "title": "也在這些設定檔中變更？",
           "ask": "這些設定檔有自己的工作流程，但也會使用新的按鍵："
         },
-        "shared": "其他按鍵（{{n}} 個）也通向{{circle}}。那裡會為新按鍵另加一個放開。",
+        "shared": "其他路徑也通向{{circle}}，共 {{what}}。那裡會為新按鍵另加一個放開。",
         "handingOn": "後面放行 {{keys}} 的方塊（{{n}} 個）之後會放行新按鍵。",
         "pressedAt": "這個按鍵在 {{n}} 處被按下。請在按下的地方更改。"
       },
       "sharedRelease": {
-        "says": "有 {{n}} 個方框經過這個放開動作。在這裡的更改對全部生效。",
+        "says": "有 {{what}}經過這個放開動作。在這裡的更改對全部生效。",
+        "commands_zero": "{{count}} 個來自外部的指令",
+        "commands_one": "{{count}} 個來自外部的指令",
+        "commands_two": "{{count}} 個來自外部的指令",
+        "commands_few": "{{count}} 個來自外部的指令",
+        "commands_many": "{{count}} 個來自外部的指令",
+        "commands_other": "{{count}} 個來自外部的指令",
         "own": "僅在{{box}}之後使用單獨的放開動作",
         "only": "僅在{{box}}之後",
-        "all": "對全部 {{n}} 個方框",
+        "all": "對全部：{{what}}",
         "ask": "尚未更改：「{{change}}」要對哪些生效？",
         "noRest": "選擇「{{all}}」後：{{what}}這樣一來，在系統匣選單中選擇「{{toRest}}」之前，這些方框之後不會開始聽寫。"
       }
