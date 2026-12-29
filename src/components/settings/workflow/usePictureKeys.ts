@@ -4,7 +4,8 @@
  * arrows and Home go from part to part (`pictureWalk.ts`), Enter opens the
  * field there, N the one for a new box (as the "+" at the circle does), ⌫ or
  * Delete takes the box away; where others would go with it, it opens the field,
- * which names them at its button (`RemoveBox`).
+ * which names them at its button (`RemoveBox`), and so it does at a release
+ * several boxes lead to, where that button asks which is meant.
  * F opens "Find" (`FindPart`), which with ⌘ or Ctrl stays History's.
  * While a target is chosen the arrows go over the circles and Enter takes
  * one. Moving and sizing the picture stays the picture's
@@ -33,6 +34,7 @@ import {
   type Stand,
   type Step,
 } from "./pictureWalk";
+import { isShared, waysToRelease } from "./sharedWays";
 import { removal, type WorkflowEdit } from "./workflowEdits";
 
 const STEPS: Record<string, Step> = {
@@ -89,12 +91,18 @@ export const usePictureKeys = ({
   const there = box ? null : circleOf(drawn, at);
 
   const remove = async (
+    drawn: Drawn,
     editing: WorkflowEditing,
     from: Stand,
     ids: string[],
   ) => {
     const edit = removal(ids);
-    if (await takesMore(scope, editing, edit)) onOpen(from.at);
+    const exit = editing.exits.find(({ id }) => ids.includes(id));
+    if (
+      isShared(waysToRelease(drawn, editing, exit)) ||
+      (await takesMore(scope, editing, edit))
+    )
+      onOpen(from.at);
     else await onEdit(edit);
   };
 
@@ -134,7 +142,7 @@ export const usePictureKeys = ({
         .filter((id) => box.exits.includes(id));
       // A key going up where nothing waits for it is no exit: its field
       // says so.
-      if (editing && ids.length > 0) void remove(editing, stand, ids);
+      if (editing && ids.length > 0) void remove(drawn, editing, stand, ids);
       else onOpen(stand.at);
     }
     return true;

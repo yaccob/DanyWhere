@@ -3683,15 +3683,21 @@
           "title": "Vols canviar-ho també en aquests perfils?",
           "ask": "Aquests perfils tenen un flux de treball propi, però també rebran la tecla nova:"
         },
-        "shared": "Altres tecles ({{n}}) també porten {{circle}}. Allà la tecla nova rep el seu propi «deixar anar».",
+        "shared": "Altres camins també porten {{circle}}, en total {{what}}. Allà la tecla nova rep el seu propi «deixar anar».",
         "handingOn": "Les caselles de darrere que deixen passar {{keys}} ({{n}}) deixaran passar la tecla nova.",
         "pressedAt": "Aquesta tecla es prem en {{n}} llocs. Canvia-la allà on es prem."
       },
       "sharedRelease": {
-        "says": "Per aquest deixar anar passen {{n}} requadres. El que canviïs aquí val per a tots.",
+        "says": "Per aquest deixar anar passen {{what}}. El que canviïs aquí val per a tots.",
+        "commands_zero": "{{count}} ordres externes",
+        "commands_one": "{{count}} ordre externa",
+        "commands_two": "{{count}} ordres externes",
+        "commands_few": "{{count}} ordres externes",
+        "commands_many": "{{count}} ordres externes",
+        "commands_other": "{{count}} ordres externes",
         "own": "Deixar anar propi només després de {{box}}",
         "only": "Només després de {{box}}",
-        "all": "Per a tots els {{n}} requadres",
+        "all": "Per a tots: {{what}}",
         "ask": "Encara no s'ha canviat res: per a què ha de valer «{{change}}»?",
         "noRest": "Després de «{{all}}»: {{what}} Aleshores, després d'aquests requadres no comença cap dictat fins que triïs «{{toRest}}» al menú de la safata."
       }

@@ -3683,15 +3683,21 @@
           "title": "Změnit i v těchto profilech?",
           "ask": "Tyto profily mají vlastní pracovní postup, ale novou klávesu dostanou také:"
         },
-        "shared": "Do {{circle}} vedou i další klávesy ({{n}}). Nová klávesa tam dostane vlastní puštění.",
+        "shared": "Do {{circle}} vedou i další cesty, celkem {{what}}. Nová klávesa tam dostane vlastní puštění.",
         "handingOn": "Pole za ním, která pouštějí {{keys}} dál ({{n}}), pak pustí dál novou klávesu.",
         "pressedAt": "Tato klávesa se stiskne na více místech ({{n}}). Změňte ji tam, kde se stiskne."
       },
       "sharedRelease": {
-        "says": "Přes toto uvolnění vede více polí ({{n}}). Co zde změníte, platí pro všechna.",
+        "says": "Přes toto uvolnění vede: {{what}}. Co zde změníte, platí pro vše.",
+        "commands_zero": "{{count}} příkazů zvenčí",
+        "commands_one": "{{count}} příkaz zvenčí",
+        "commands_two": "{{count}} příkazy zvenčí",
+        "commands_few": "{{count}} příkazy zvenčí",
+        "commands_many": "{{count}} příkazu zvenčí",
+        "commands_other": "{{count}} příkazů zvenčí",
         "own": "Vlastní uvolnění jen po {{box}}",
         "only": "Jen po {{box}}",
-        "all": "Pro všechna pole ({{n}})",
+        "all": "Pro vše: {{what}}",
         "ask": "Zatím se nic nezměnilo: pro co má platit „{{change}}“?",
         "noRest": "Po „{{all}}“: {{what}} Po těchto polích pak nezačne žádné diktování, dokud v nabídce v oznamovací oblasti nezvolíte „{{toRest}}“."
       }

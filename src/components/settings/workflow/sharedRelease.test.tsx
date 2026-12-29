@@ -4,6 +4,7 @@
 import {
   afterEach,
   beforeEach,
+  describe,
   expect,
   setDefaultTimeout,
   test,
@@ -20,6 +21,8 @@ import { err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
+import { rawTextIn } from "@/test/visible";
+import { drawnOf, FACTORY } from "./testdata/factoryWorkflows";
 import {
   editedBy,
   editingOf,
@@ -65,7 +68,7 @@ const SHARED = made([
   [3, "press", "enter", 9],
   [9, "release", "enter", 0],
 ]);
-const FOR_ALL = /^For All 2 Boxes/;
+const FOR_ALL = /^For All: 2 boxes$/;
 const ONLY = /^Only after “.*” in state/;
 const OWN = /^Own Release Only after/;
 
@@ -111,20 +114,22 @@ const ways = () =>
     .sort();
 /** Clicks the `n`th box that says `event`. */
 const openBox = async (event: string, n = 0) => {
-  const at = [
+  const boxes = [
     ...screen
       .getByTestId("workflow-picture")
       .querySelectorAll("svg [data-box]"),
-  ]
-    .filter((one) =>
-      [...one.querySelectorAll("text")]
-        .map((line) => line.textContent)
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .startsWith(event),
-    )
-    [n].querySelector("rect")!;
+  ].filter((one) =>
+    [...one.querySelectorAll("text")]
+      .map((line) => line.textContent)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .startsWith(event),
+  );
+  await openAt(boxes[n]);
+};
+const openAt = async (box: Element) => {
+  const at = box.querySelector("rect")!;
   await act(async () => {
     const where = { button: 0, clientX: 10, clientY: 10 };
     fireEvent.pointerDown(at, where);
@@ -238,7 +243,7 @@ test("Delete Box asks for which box, and says what comes of all", async () => {
   expect(sent).toEqual([]);
   expect(ways()).toEqual(before);
   expect(says("leaves-no-way-to-rest")).toMatch(
-    /For All 2 Boxes.*No key leads back to rest.*no dictation starts/,
+    /For All: 2 boxes.*No key leads back to rest.*no dictation starts/,
   );
   await act(async () => {
     fireEvent.keyDown(document.body, { key: "Escape" });
@@ -261,6 +266,33 @@ test("Delete Box asks for which box, and says what comes of all", async () => {
   expect(ways()).toContain("9 release enter 0");
   expect(intoOwn()).toEqual(["10", "9"]);
 });
+
+for (const name of ["Backspace", "Delete"])
+  test(`${name} in the picture asks there too`, async () => {
+    await show(SHARED);
+    // The mouse takes the mark there, Escape leaves the form.
+    await openBox("release ↩");
+    const key = async (name: string) => {
+      await act(async () => {
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+          key: name,
+        });
+      });
+      await settle();
+    };
+    await key("Escape");
+    await act(async () => screen.getByTestId("workflow-picture").focus());
+    const before = ways();
+    await key(name);
+    expect(sent).toEqual([]);
+    expect(ways()).toEqual(before);
+    expect(title()).toMatch(/release ↩/);
+    expect(says("shared-release")).toStartWith("2 boxes lead through");
+    await press(buttons(/^Delete Box$/)[0]);
+    await settle();
+    expect(sent).toEqual([]);
+    expect(buttons(FOR_ALL)).toHaveLength(1);
+  });
 
 test("of many boxes six have their button at once", async () => {
   const states = [2, 3, 4, 5, 6, 7, 8];
@@ -286,4 +318,214 @@ test("of many boxes six have their button at once", async () => {
   await press(buttons(/^Show All$/)[0]);
   expect(buttons(OWN)).toHaveLength(7);
   expect(buttons(/^Show All$/)).toHaveLength(0);
+});
+
+/** `workflow` with commands from outside, each from one state to another. */
+const withCommands = (
+  workflow: Pretended,
+  commands: [from: number, keys: string, to: number][],
+): Pretended => ({
+  ...workflow,
+  exits: [
+    ...workflow.exits,
+    ...commands.map(([from, keys, to], nr) => ({
+      ...workflow.exits[0],
+      id: `command-${nr}`,
+      from,
+      on: "command",
+      keys,
+      to,
+      steps: [],
+    })),
+  ],
+});
+const LEAD = /^(.*) leads? through this release\. What you change here/;
+/** What the field says leads through the release: how many boxes and commands. */
+const counted = (text: string | null) => {
+  const what = LEAD.exec(text ?? "")?.[1] ?? "";
+  const nr = (of: RegExp) => Number(of.exec(what)?.[1] ?? 0);
+  return { boxes: nr(/(\d+) box/), commands: nr(/(\d+) command/) };
+};
+const showAll = async () => {
+  for (const one of buttons(/^Show All$/)) await press(one);
+};
+
+describe("everywhere stands the same number, that of the boxes one can choose", () => {
+  // Return is pressed in three states; into state 10 lead the hold time that
+  // two of them share, and the third press.
+  const HELD = made([
+    [0, "press", "f1", 1],
+    [1, "release", "f1", 2],
+    [2, "press", "f2", 4],
+    [4, "release", "f2", 3],
+    [3, "press", "f3", 5],
+    [5, "release", "f3", 6],
+    [2, "press", "enter", 9],
+    [3, "press", "enter", 9],
+    [9, "release", "enter", 0],
+    [9, "time", "enter", 10],
+    [6, "press", "enter", 10],
+    [10, "release", "enter", 2],
+  ]);
+  const count = async (n: number) => {
+    await openBox("release ↩", n);
+    return {
+      ...counted(says("shared-release")),
+      buttons: buttons(OWN).length,
+    };
+  };
+
+  test("not how often the key is pressed", async () => {
+    await show(HELD);
+    const both = [await count(0), await count(1)];
+    expect(both).toEqual([
+      { boxes: 2, commands: 0, buttons: 2 },
+      { boxes: 2, commands: 0, buttons: 2 },
+    ]);
+  });
+
+  test("commands from outside stand behind it, in the text, on the button and in the question", async () => {
+    await show(
+      withCommands(SHARED, [
+        [2, "stop", 9],
+        [3, "stop", 9],
+        [3, "cancel", 9],
+        [3, "toggle", 0],
+      ]),
+    );
+    await openBox("release ↩");
+    const all = "2 boxes and 3 commands from outside";
+    expect(says("shared-release")).toStartWith(
+      `${all} lead through this release. What you change here goes for all of them.`,
+    );
+    expect(buttons(OWN)).toHaveLength(2);
+    await press(buttons(/^Delete Box$/)[0]);
+    await settle();
+    expect(buttons(ONLY)).toHaveLength(2);
+    expect(buttons(/^For All/).map((one) => one.textContent)).toEqual([
+      `For All: ${all}`,
+    ]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("one command is one", async () => {
+    await show(withCommands(SHARED, [[2, "stop", 9]]));
+    await openBox("release ↩");
+    expect(says("shared-release")).toStartWith(
+      "2 boxes and 1 command from outside lead through this release.",
+    );
+  });
+
+  test("one box and commands are said, and nothing is asked", async () => {
+    await show(
+      withCommands(SHARED, [
+        [2, "stop", 4],
+        [3, "stop", 4],
+      ]),
+    );
+    await openBox("release F2");
+    expect(says("shared-release")).toBe(
+      "1 box and 2 commands from outside lead through this release. What you change here goes for all of them.",
+    );
+    expect(buttons(OWN)).toHaveLength(0);
+    await leadToNew();
+    expect(says("shared-release-asked")).toBeNull();
+    expect(sent.map(({ op }) => op)).toEqual(["set_target"]);
+  });
+
+  test("a key that is let go of there too has its own ways", async () => {
+    // Into state 9 lead Return and F4, each with its own release.
+    await show(
+      made([
+        [0, "press", "f1", 1],
+        [1, "release", "f1", 2],
+        [2, "press", "f2", 4],
+        [4, "release", "f2", 3],
+        [2, "press", "enter", 9],
+        [3, "press", "enter", 9],
+        [2, "press", "f4", 9],
+        [9, "release", "enter", 0],
+        [9, "release", "f4", 3],
+      ]),
+    );
+    expect(await count(0)).toEqual({ boxes: 2, commands: 0, buttons: 2 });
+    await openBox("release F4");
+    expect(says("shared-release")).toBeNull();
+  });
+
+  test("the box before it says the same", async () => {
+    await show(
+      withCommands(SHARED, [
+        [2, "stop", 9],
+        [3, "stop", 9],
+      ]),
+    );
+    // The program says where the new key is let go of beside others.
+    mockCommand("foreseeWorkflowEdit", async (_scope, edit) => {
+      const said = foreseenBy(stored, edit as unknown as WorkflowEdit);
+      if (said.status === "error") return said;
+      const state = { circle: 9, number: null };
+      return ok({ ...said.data, shared: [{ state, others: 12 }] });
+    });
+    await openBox("press ↩");
+    expect(says("key-shared-state")).toMatch(
+      /^Other ways lead to state \d+ too, 2 boxes and 2 commands from outside in all\. There the new key gets a release of its own\.$/,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  for (const os of ["macos", "windows", "linux"] as const)
+    test(`at every release of the factory's workflow for ${os}`, async () => {
+      setOsType(os);
+      await show(FACTORY[os]);
+      const drawn = await drawnOf(stored, os);
+      const seen = [];
+      for (const { id, from, keys } of stored.exits.filter(
+        ({ on }) => on === "release",
+      )) {
+        const box = drawn.boxes.find(({ exits }) => exits.includes(id));
+        if (!box) continue;
+        await openAt(
+          screen
+            .getByTestId("workflow-picture")
+            .querySelector(`svg [data-box="${box.k}"]`)!,
+        );
+        await showAll();
+        const said = counted(says("shared-release"));
+        const own = buttons(OWN).length;
+        const into = stored.exits.filter(
+          (exit) => exit.to === from && exit.from !== from,
+        );
+        const commands = into.filter(({ on }) => on === "command").length;
+        const at = `${keys} in ${from}`;
+        // As many as have a button; one alone has none, and is said only where
+        // commands lead there too.
+        expect([at, said.boxes]).toEqual([
+          at,
+          own > 0 ? own : commands > 0 ? 1 : 0,
+        ]);
+        expect([at, own === 1]).toEqual([at, false]);
+        expect([at, said.commands]).toEqual([
+          at,
+          said.boxes > 0 ? commands : 0,
+        ]);
+        // Never more than the file has.
+        expect(said.boxes).toBeLessThanOrEqual(into.length - commands);
+        if (own === 0) continue;
+        await press(buttons(/^Delete Box$/)[0]);
+        await settle();
+        await showAll();
+        const text = LEAD.exec(says("shared-release")!)![1];
+        expect([at, buttons(ONLY).length]).toEqual([at, own]);
+        expect(
+          buttons(/^For All/).map((one) => one.textContent?.split(/ [–—] /)[0]),
+        ).toEqual([`For All: ${text}`]);
+        seen.push(at);
+        await act(async () => {
+          fireEvent.keyDown(document.body, { key: "Escape" });
+        });
+        await settle();
+      }
+      expect(seen.length).toBeGreaterThan(0);
+    });
 });

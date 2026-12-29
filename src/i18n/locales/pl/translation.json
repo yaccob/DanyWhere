@@ -3683,15 +3683,21 @@
           "title": "Zmienić też w tych profilach?",
           "ask": "Te profile mają własny przepływ pracy, ale także otrzymają nowy klawisz:"
         },
-        "shared": "Do {{circle}} prowadzą też inne klawisze ({{n}}). Nowy klawisz dostaje tam własne puszczenie.",
+        "shared": "Do {{circle}} prowadzą też inne drogi, razem {{what}}. Nowy klawisz dostaje tam własne puszczenie.",
         "handingOn": "Pola za nim, które przepuszczają {{keys}} ({{n}}), przepuszczą potem nowy klawisz.",
         "pressedAt": "Ten klawisz jest naciskany w kilku miejscach ({{n}}). Zmień go tam, gdzie jest naciskany."
       },
       "sharedRelease": {
-        "says": "Przez to puszczenie prowadzi kilka pól ({{n}}). To, co tu zmienisz, dotyczy wszystkich.",
+        "says": "Przez to puszczenie prowadzą: {{what}}. To, co tu zmienisz, dotyczy wszystkich.",
+        "commands_zero": "{{count}} poleceń z zewnątrz",
+        "commands_one": "{{count}} polecenie z zewnątrz",
+        "commands_two": "{{count}} polecenia z zewnątrz",
+        "commands_few": "{{count}} polecenia z zewnątrz",
+        "commands_many": "{{count}} poleceń z zewnątrz",
+        "commands_other": "{{count}} polecenia z zewnątrz",
         "own": "Własne puszczenie tylko po {{box}}",
         "only": "Tylko po {{box}}",
-        "all": "Dla wszystkich pól ({{n}})",
+        "all": "Dla wszystkich: {{what}}",
         "ask": "Nic jeszcze nie zmieniono: czego ma dotyczyć „{{change}}”?",
         "noRest": "Po „{{all}}”: {{what}} Po tych polach nie rozpocznie się wtedy żadne dyktowanie, dopóki w menu w zasobniku nie wybierzesz „{{toRest}}”."
       }

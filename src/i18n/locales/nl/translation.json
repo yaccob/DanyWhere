@@ -3683,15 +3683,21 @@
           "title": "Ook in deze profielen wijzigen?",
           "ask": "Deze profielen hebben een eigen workflow, maar krijgen de nieuwe toets ook:"
         },
-        "shared": "Andere toetsen ({{n}}) leiden ook naar {{circle}}. Daar krijgt de nieuwe toets een eigen loslaten.",
+        "shared": "Andere wegen leiden ook naar {{circle}}, in totaal {{what}}. Daar krijgt de nieuwe toets een eigen loslaten.",
         "handingOn": "Vakken erachter die {{keys}} doorlaten ({{n}}), laten dan de nieuwe toets door.",
         "pressedAt": "Deze toets wordt op {{n}} plaatsen ingedrukt. Wijzig hem waar hij wordt ingedrukt."
       },
       "sharedRelease": {
-        "says": "{{n}} vakken lopen via dit loslaten. Wat je hier wijzigt, geldt voor allemaal.",
+        "says": "{{what}} lopen via dit loslaten. Wat je hier wijzigt, geldt voor allemaal.",
+        "commands_zero": "{{count}} opdrachten van buiten",
+        "commands_one": "{{count}} opdracht van buiten",
+        "commands_two": "{{count}} opdrachten van buiten",
+        "commands_few": "{{count}} opdrachten van buiten",
+        "commands_many": "{{count}} opdrachten van buiten",
+        "commands_other": "{{count}} opdrachten van buiten",
         "own": "Eigen loslaten alleen na {{box}}",
         "only": "Alleen na {{box}}",
-        "all": "Voor alle {{n}} vakken",
+        "all": "Voor allemaal: {{what}}",
         "ask": "Nog niets gewijzigd: waarvoor moet „{{change}}” gelden?",
         "noRest": "Na „{{all}}”: {{what}} Dan begint er na deze vakken geen dictaat meer tot je in het systeemvakmenu „{{toRest}}” kiest."
       }

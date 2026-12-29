@@ -3683,15 +3683,21 @@
           "title": "Changer aussi dans ces profils ?",
           "ask": "Ces profils ont leur propre flux de travail, mais reçoivent aussi la nouvelle touche :"
         },
-        "shared": "D'autres touches ({{n}}) mènent aussi à {{circle}}. La nouvelle touche y reçoit son propre relâchement.",
+        "shared": "D'autres chemins mènent aussi à {{circle}}, en tout {{what}}. La nouvelle touche y reçoit son propre relâchement.",
         "handingOn": "Les cases suivantes qui laissent passer {{keys}} ({{n}}) laisseront passer la nouvelle touche.",
         "pressedAt": "Cette touche est enfoncée à {{n}} endroits. Changez-la là où elle est enfoncée."
       },
       "sharedRelease": {
-        "says": "{{n}} boîtes passent par ce relâchement. Ce que vous changez ici vaut pour toutes.",
+        "says": "{{what}} passent par ce relâchement. Ce que vous changez ici vaut pour toutes.",
+        "commands_zero": "{{count}} commandes venues de l'extérieur",
+        "commands_one": "{{count}} commande venue de l'extérieur",
+        "commands_two": "{{count}} commandes venues de l'extérieur",
+        "commands_few": "{{count}} commandes venues de l'extérieur",
+        "commands_many": "{{count}} commandes venues de l'extérieur",
+        "commands_other": "{{count}} commandes venues de l'extérieur",
         "own": "Relâchement propre seulement après {{box}}",
         "only": "Seulement après {{box}}",
-        "all": "Pour les {{n}} boîtes",
+        "all": "Pour toutes : {{what}}",
         "ask": "Rien n'est encore changé : pour quoi « {{change}} » doit-il valoir ?",
         "noRest": "Après « {{all}} » : {{what}} Aucune dictée ne commence alors après ces boîtes, tant que vous n'avez pas choisi « {{toRest}} » dans le menu de la zone de notification."
       }

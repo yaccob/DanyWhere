@@ -136,6 +136,19 @@ const open = async (name: string) => {
       parameters: hands.parameters!,
     };
   });
+  // What a change takes along the page says once it is made; here the program
+  // foresees nothing beside it.
+  mockCommand("foreseeWorkflowEdit", async () =>
+    ok({
+      told: { kind: "changed" as const },
+      stays: [],
+      stays_to: [],
+      without_end: [],
+      shared: [],
+      handing_on: 0,
+      pressed_at: 0,
+    }),
+  );
   mockCommand("editWorkflow", async (_scope, edit) => answer(edit));
   await renderPage(<WorkflowSettings />, {
     settings: settingsWith({}),
@@ -383,6 +396,14 @@ interface Way {
   close(): Promise<void>;
 }
 
+/** The field is open at a release several boxes lead to: with the mouse and
+ * with the keyboard alike the page asks which of them is meant. */
+const isForSeveral = () =>
+  [...(field()?.querySelectorAll("button") ?? [])].some((one) =>
+    one.textContent?.startsWith("Own Release Only after "),
+  );
+const FOR_ALL = /^For All: /;
+
 const byKeys: Way = {
   name: "the keyboard",
   async begin() {
@@ -400,6 +421,11 @@ const byKeys: Way = {
   async remove(k) {
     await goTo({ kind: "box", k });
     await key("Backspace");
+    if (!isForSeveral()) return;
+    await this.button("Delete Box");
+    await this.button(FOR_ALL);
+    // The field is gone with its box: Tab leads on to the picture.
+    await this.begin();
   },
   async undo() {
     await key("z", { code: "KeyZ", metaKey: true });
@@ -497,7 +523,9 @@ const byMouse: Way = {
   async remove(k) {
     await click(mark({ kind: "box", k }));
     if (isNoExit()) return;
+    const asks = isForSeveral();
     await press(named("button", "Delete Box"));
+    if (asks) await this.button(FOR_ALL);
   },
   async undo() {
     await press(screen.getAllByRole("button", { name: "Undo" })[0]);
