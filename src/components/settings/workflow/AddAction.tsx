@@ -26,7 +26,9 @@ import {
   withoutEndInWords,
 } from "./circleNames";
 import { effectOptions, phaseShown } from "./effectWords";
+import { bringIntoSight } from "./fieldScroll";
 import { FIELD_BUTTON, menuFor } from "./fieldStyle";
+import { FormFoot } from "./FormFoot";
 import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
 import { LeadsTo } from "./LeadsTo";
@@ -421,6 +423,13 @@ export const WhereItLeads: React.FC<{
       listens ? cancelOnEscape(window, () => cancel.current()) : undefined,
     [listens],
   );
+  const asked = useRef<HTMLDivElement>(null);
+  useEffect(() => bringIntoSight(asked.current), []);
+  const refused =
+    !why && code !== null
+      ? refusalSentence(code, t, scope.kind === "defaults", os)
+      : null;
+  const said = why ? [why] : [refused, goes, unseen, ...endless];
   const capturing = (now: boolean) => {
     onCapturing(now);
     if (now) setListens(false);
@@ -428,6 +437,7 @@ export const WhereItLeads: React.FC<{
   };
   return (
     <div
+      ref={asked}
       role="group"
       aria-label={t("settings.workflow.edit.target")}
       data-testid="action-leads"
@@ -491,45 +501,57 @@ export const WhereItLeads: React.FC<{
           })}
         </p>
       )}
-      <ImpossibleHere
-        why={why}
-        os={os}
-        onInstead={put}
-        toBox={() => undefined}
-      />
-      {why?.kind === "needsHeld" && (
-        <HeldInstead
-          {...{ editing, drawn, os }}
-          circle={Number(to)}
-          down={now.down}
-          onInstead={(free) => put({ to: String(free) })}
-        />
-      )}
-      {!why && code !== null && (
-        <p role="status" className="text-error" data-testid="workflow-refused">
-          {refusalSentence(code, t, scope.kind === "defaults", os)}
-        </p>
-      )}
-      {goes !== "" && !why && (
-        <p role="status" data-testid="action-goes-along">
-          {t(`${B}.goesWithIt`, { what: goes })}
-        </p>
-      )}
-      {unseen !== "" && !why && (
-        <p role="status" data-testid="action-leaves-picture">
-          {t("settings.workflow.edit.told.onlyByCommand", { what: unseen })}
-        </p>
-      )}
-      {endless.length > 0 && !why && (
-        <p role="status" data-testid="action-leaves-no-end">
-          {t(`${B}.noEndThen`, {
-            circle: new Intl.ListFormat(i18n.language, {
-              type: "conjunction",
-            }).format(endless),
-          })}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
+      <FormFoot
+        reason={said.some(Boolean) ? JSON.stringify(said) : null}
+        says={
+          <>
+            <ImpossibleHere
+              why={why}
+              os={os}
+              onInstead={put}
+              toBox={() => undefined}
+            />
+            {why?.kind === "needsHeld" && (
+              <HeldInstead
+                {...{ editing, drawn, os }}
+                circle={Number(to)}
+                down={now.down}
+                onInstead={(free) => put({ to: String(free) })}
+              />
+            )}
+            {refused !== null && (
+              <p
+                role="status"
+                className="text-error"
+                data-testid="workflow-refused"
+              >
+                {refused}
+              </p>
+            )}
+            {goes !== "" && !why && (
+              <p role="status" data-testid="action-goes-along">
+                {t(`${B}.goesWithIt`, { what: goes })}
+              </p>
+            )}
+            {unseen !== "" && !why && (
+              <p role="status" data-testid="action-leaves-picture">
+                {t("settings.workflow.edit.told.onlyByCommand", {
+                  what: unseen,
+                })}
+              </p>
+            )}
+            {endless.length > 0 && !why && (
+              <p role="status" data-testid="action-leaves-no-end">
+                {t(`${B}.noEndThen`, {
+                  circle: new Intl.ListFormat(i18n.language, {
+                    type: "conjunction",
+                  }).format(endless),
+                })}
+              </p>
+            )}
+          </>
+        }
+      >
         <Button
           size="sm"
           disabled={!edit || why !== null || code !== null}
@@ -546,7 +568,7 @@ export const WhereItLeads: React.FC<{
         <Button variant="secondary" size="sm" onClick={onCancel}>
           {t("settings.workflow.edit.cancel")}
         </Button>
-      </div>
+      </FormFoot>
     </div>
   );
 };

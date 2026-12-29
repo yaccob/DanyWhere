@@ -14,6 +14,7 @@ import {
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
+import { withSizes } from "@/test/layout";
 import {
   ADD_ACTION,
   actionsPart,
@@ -752,4 +753,89 @@ test("a new state beside one no key leads out of either is a state of its own, a
   await press(button("Add"));
   await settle();
   expect(ways().slice(-1)).toEqual(["3 release f9 0"]);
+});
+
+// Three people new to it led a key to a new state and took it for done: "Add"
+// lay below what they saw of the form (2026-12-29).
+describe("what adds is in sight wherever a form asks", () => {
+  /** The foot that stays in sight, with its two buttons in it. */
+  const footOf = (adds: string) => {
+    const foot = button(adds).closest("[data-form-foot]");
+    expect(foot !== null).toBe(true);
+    expect(button("Cancel").closest("[data-form-foot]") === foot).toBe(true);
+    return foot!;
+  };
+  const body = () => document.querySelector<HTMLElement>("[data-field-body]")!;
+  const toNewState = async () => {
+    await show(PLAN);
+    await openBox("press Space", 1);
+    await pick(list(LEADS), "a new state");
+  };
+
+  test("for a new key, a key that is there, its actions and a command alike", async () => {
+    await show(PLAN);
+    await openState("5");
+    const foot = footOf("Add").className;
+    const around = footOf("Add").parentElement!.className;
+    await press(button("Cancel"));
+
+    await openBox("press Space", 1);
+    await pick(list(LEADS), "a new state");
+    expect(footOf("Add").className).toBe(foot);
+    expect(footOf("Add").parentElement!.className).toBe(around);
+    // It ends the question, before all that comes after it.
+    expect(screen.getByTestId("action-leads").contains(footOf("Add"))).toBe(
+      true,
+    );
+    await press(button("Cancel"));
+
+    await press(button("Remove “finish text recording”"));
+    await settle();
+    expect(footOf("Remove Action").className).toBe(foot);
+    await press(button("Cancel"));
+
+    await openState("Off");
+    await press(button(/^Commands from outside/));
+    await press(button("Add a Command"));
+    const command = within(screen.getByTestId("workflow-add-command"));
+    const add = command.getByRole("button", { name: "Add" });
+    expect(add.closest("[data-form-foot]")?.className).toBe(foot);
+  });
+
+  test("with what goes along with it", async () => {
+    await show(PLAN);
+    await openBox("press ⌥ Space");
+    await pick(list(LEADS), "rest (0)");
+    const around = footOf("Change").parentElement!;
+    expect(around.contains(screen.getByTestId("action-goes-along"))).toBe(true);
+  });
+
+  test("the question comes into sight as it is asked, as far as it fits below the list it follows", async () => {
+    for (const [height, scrolled] of [
+      [100, 90],
+      [200, 190],
+      [600, 254],
+    ]) {
+      withSizes({
+        "[data-field-body]": { top: 0, height: 300 },
+        "[data-testid=action-leads]": {
+          top: () => 290 - body().scrollTop,
+          height,
+        },
+      });
+      await toNewState();
+      expect(body().scrollTop).toBe(scrolled);
+    }
+  });
+
+  test("a field one types into comes to a stop above it, however high it is", async () => {
+    withSizes({ "[data-form-foot]": { offsetHeight: 120 } });
+    await show(PLAN);
+    await openBox("press Space", 1);
+    body().style.paddingBottom = "8px";
+    await pick(list(LEADS), "a new state");
+    expect(body().style.scrollPaddingBottom).toBe("132px");
+    await press(button("Cancel"));
+    expect(body().style.scrollPaddingBottom).toBe("");
+  });
 });
