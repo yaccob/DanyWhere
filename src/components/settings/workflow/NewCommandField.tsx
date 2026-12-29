@@ -90,7 +90,8 @@ export const NewCommandField: React.FC<NewExitProps> = ({
   const model =
     commands[0] ??
     there.find((exit) => exit.end !== null && leadsTo(editing, exit) === 0);
-  const as = model && stepsOf(model).length ? like(editing, model) : undefined;
+  const as =
+    model && stepsOf(model).length ? like(editing, model, true) : undefined;
   const effects = once([
     ...(as ? [as] : []),
     ...effectsOfCommand(editing, from),

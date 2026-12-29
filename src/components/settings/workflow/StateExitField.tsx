@@ -21,6 +21,7 @@ import {
   addingOf,
   filled,
   impossible,
+  lacking,
   misfit,
   NEW,
   NOTHING_CHOSEN,
@@ -130,6 +131,7 @@ export const StateExitField: React.FC<
   const events = eventsForNew(downHere, keys, runs);
   const cannot = events.find((event) => event.on === on)?.cannot ?? null;
   const unfit = misfit(editing, now);
+  const lacks = lacking(now);
   const choosesKey = isBothHalves(on) || on === "press";
   const addable =
     edit !== null && cannot === null && why === null && refused === null;
@@ -203,6 +205,11 @@ export const StateExitField: React.FC<
               {t("settings.workflow.form.stillMissing", {
                 what: quotedList(missing, t, i18n.language),
               })}
+            </p>
+          )}
+          {lacks !== null && (
+            <p role="status" data-testid="workflow-action-lacks">
+              {t(`settings.workflow.box.${lacks}Missing`)}
             </p>
           )}
           <ImpossibleHere why={why} os={os} onInstead={put} toBox={toBox} />

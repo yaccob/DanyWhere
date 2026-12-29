@@ -227,21 +227,21 @@ const inField = () => saysIn(screen.queryByTestId("workflow-field"));
 const above = () => saysIn(screen.getByTestId("workflow-messages"));
 
 describe("a form that waits for “Add”", () => {
-  /** The space bar's box gets a recording, and the page asks for its end. */
+  /** The space bar's box gets a recording, and its end is to be added. */
   const askedForEnd = async () => {
     await show();
     await openBox("release Space");
     await act1("start text recording");
-    await until(() => title()?.startsWith("Add a key") ?? false);
+    // The state it leads to has no key yet; the person opens it for one.
+    await openState("5");
+    await begin();
   };
 
-  test("doesn't say of itself that the action before it is saved: that stands above the diagram", async () => {
+  test("doesn't say of itself that the action before it is saved", async () => {
     await askedForEnd();
     expect(button("Add")).toBeTruthy();
-    expect([inField(), above()]).toEqual([null, "Saved."]);
-    // Said once, and to a screen reader too.
-    const said = screen.getAllByTestId("workflow-message");
-    expect(said.map((one) => one.getAttribute("role"))).toEqual(["status"]);
+    // It was said in the field of that box, which is closed.
+    expect([inField(), above()]).toEqual([null, null]);
     expect(
       screen.getAllByRole("button", { name: "Undo" })[0].hasAttribute("disabled"),
     ).toBe(false);
@@ -250,7 +250,7 @@ describe("a form that waits for “Add”", () => {
   test("added at once after it, the second says so in the field of its own box", async () => {
     await askedForEnd();
     await press(button("Add"));
-    await until(() => title() !== null && !title()!.startsWith("Add a key"));
+    await until(() => screen.queryByTestId("workflow-box") !== null);
     expect(field().getByTestId("workflow-box")).toBeTruthy();
     expect([inField(), above()]).toEqual(["Saved.", null]);
   });
