@@ -45,14 +45,15 @@ const dead = (view: WorkflowView) =>
 
 test("a workflow whose states all lead back has none", () => {
   for (const { view } of STATES) expect(dead(view)).toEqual([]);
-  // One start key, and no key that ends its recording.
+  // One start key, and no key that ends its recording: the state there is one,
+  // with that key down and up.
   const { "one-start-key": noEnd, ...others } = views as unknown as Record<
     string,
     WorkflowView | null
   >;
   for (const view of Object.values(others))
     if (view?.diagram) expect(dead(view)).toEqual([]);
-  expect(dead(noEnd!)).toEqual(["1 ctrl+space"]);
+  expect(dead(noEnd!)).toEqual(["1"]);
 });
 
 interface Shown {

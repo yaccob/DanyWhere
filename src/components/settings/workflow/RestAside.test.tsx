@@ -120,6 +120,7 @@ const leave = () =>
     fireEvent.pointerLeave(frame());
   });
 const boxes = () => [...picture().querySelectorAll("[data-box]")];
+const places = () => [...picture().querySelectorAll("[data-place]")];
 const circles = () => [...picture().querySelectorAll("[data-state]")];
 const inBox = (box: Element): Point => {
   const rect = box.querySelector("rect")!;
@@ -153,7 +154,7 @@ const joinsNow = () => {
   const nameOf = (at: Point) => {
     const circle = circles().find((one) => touches(one, at));
     if (circle) return `circle ${circle.getAttribute("data-state")}`;
-    const box = boxes().find((one) => {
+    const box = [...boxes(), ...places()].find((one) => {
       const rect = one.querySelector("rect")!;
       const [x, y] = [n(rect, "x"), n(rect, "y")];
       return (
@@ -164,7 +165,8 @@ const joinsNow = () => {
         at[1] < y + n(rect, "height") + 0.7
       );
     })!;
-    return `box ${box.getAttribute("data-box")}`;
+    const place = box.getAttribute("data-place");
+    return place ? `place ${place}` : `box ${box.getAttribute("data-box")}`;
   };
   // Rest is the leftmost circle.
   const [first] = circles().sort((a, b) => inCircle(a)[0] - inCircle(b)[0]);
@@ -172,9 +174,9 @@ const joinsNow = () => {
   const joins = wayEnds().map(({ at }) => {
     const from = nameOf(at[0]);
     const to = nameOf(at[at.length - 1]);
-    const line = to.startsWith("box ")
-      ? to.replace("box", "into")
-      : from.replace("box", "out of");
+    const line = to.startsWith("circle ")
+      ? from.replace("box", "out of")
+      : to.replace(/^(box|place)/, "into");
     return { from, to, line };
   });
   // A box without a line on leads back to rest, in a ball.
