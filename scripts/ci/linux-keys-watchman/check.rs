@@ -333,6 +333,8 @@ impl<'a> Standstill<'a> {
             other => panic!("{other}"),
         }
         seize(&seized);
+        // kill() returns before every thread stands still; a key typed at once could still be read by the app.
+        sleep(ms(100));
         Standstill { how, pid, seized }
     }
     fn end(self, watchman: Option<i32>) {
