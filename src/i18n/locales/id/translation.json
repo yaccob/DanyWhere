@@ -2994,7 +2994,8 @@
         "hold": "tahan {{key}}",
         "tap": "ketuk {{key}}",
         "otherKey": "tekan tombol lain",
-        "busy": "Menggambar diagram …"
+        "busy": "Menggambar diagram …",
+        "missingEnd": "Belum ada akhir"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Belum tersimpan: tombolnya belum ada.",
         "removeAndLeadToNew": "Hapus dan Arahkan ke Status Baru",
         "removeWithAndLeadToNew": "Hapus bersama {{what}} dan Arahkan ke Status Baru",
-        "removeAndLeadTo": "Hapus {{what}} dan Arahkan ke {{circle}}"
+        "removeAndLeadTo": "Hapus {{what}} dan Arahkan ke {{circle}}",
+        "alwaysAlong": "Selalu termasuk: {{what}}"
       },
       "templates": {
         "heading": "Mulai dari Templat",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Hapus Kotak",
         "removalEndless": "Setelah \"{{remove}}\", tidak ada tombol yang mengakhiri rekaman di {{circle}}.",
-        "boxStays": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa.",
-        "boxStaysRunning": "\"{{remove}}\" membiarkan kotaknya, karena setiap pelepasan tombol digambar. Setelah itu kotak tidak melakukan apa-apa, dan rekaman berlanjut.",
         "noAction": "Tidak ada tindakan.",
         "cannot": {
           "alreadyDown": "{{keys}} sudah ditekan di sini.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Belum disimpan",
         "savedAtOnce": "Tersimpan. Perubahan langsung berlaku.",
         "changeKeyBoth": "Ubah Tombol (Tekan dan Lepas)",
-        "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar."
+        "sameEntry": "Entri yang sama ada di {{n}} tempat dalam gambar.",
+        "boxLeft": "Setelah \"{{remove}}\", di diagram tersisa pelepasan tombol yang kosong dan tidak melakukan apa-apa."
       },
       "undo": {
         "none": "Tidak ada yang dapat diurungkan.",

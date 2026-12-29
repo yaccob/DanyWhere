@@ -2994,7 +2994,8 @@
         "hold": "{{key}} 길게 누르기",
         "tap": "{{key}} 탭하기",
         "otherKey": "다른 키 누르기",
-        "busy": "다이어그램을 그리는 중 …"
+        "busy": "다이어그램을 그리는 중 …",
+        "missingEnd": "끝이 없음"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "아직 저장되지 않았습니다. 키가 없습니다.",
         "removeAndLeadToNew": "제거하고 새 상태로 잇기",
         "removeWithAndLeadToNew": "{{what}}도 함께 제거하고 새 상태로 잇기",
-        "removeAndLeadTo": "{{what}} 제거하고 {{circle}}(으)로 잇기"
+        "removeAndLeadTo": "{{what}} 제거하고 {{circle}}(으)로 잇기",
+        "alwaysAlong": "항상 포함됨: {{what}}"
       },
       "templates": {
         "heading": "템플릿으로 시작",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "상자 삭제",
         "removalEndless": "'{{remove}}' 뒤에는 {{circle}}에서 녹음을 끝내는 키가 없습니다.",
-        "boxStays": "'{{remove}}'를 눌러도 상자는 남습니다. 키를 떼는 동작은 항상 그려지기 때문입니다. 그 뒤에는 아무 동작도 하지 않습니다.",
-        "boxStaysRunning": "'{{remove}}'를 눌러도 상자는 남습니다. 키를 떼는 동작은 항상 그려지기 때문입니다. 그 뒤에는 아무 동작도 하지 않으며 녹음은 계속됩니다.",
         "noAction": "동작 없음.",
         "cannot": {
           "alreadyDown": "여기서는 {{keys}}이(가) 이미 눌려 있습니다.",
@@ -3652,7 +3652,8 @@
         "notSaved": "아직 저장되지 않음",
         "savedAtOnce": "저장했습니다. 변경 사항은 바로 적용됩니다.",
         "changeKeyBoth": "키 변경(누르기와 떼기)",
-        "sameEntry": "같은 항목이 다이어그램의 {{n}}곳에 있습니다."
+        "sameEntry": "같은 항목이 다이어그램의 {{n}}곳에 있습니다.",
+        "boxLeft": "'{{remove}}' 뒤에도 키를 떼는 빈 동작이 다이어그램에 남지만 아무 일도 하지 않습니다."
       },
       "undo": {
         "none": "실행 취소할 변경이 없습니다.",

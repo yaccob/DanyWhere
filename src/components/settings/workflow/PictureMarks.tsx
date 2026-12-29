@@ -148,6 +148,21 @@ export const PictureMarks: React.FC<Props> = React.memo(
               />
             ),
         )}
+        {/* A click on the place of a missing end opens the box for it. */}
+        {takes === "all" &&
+          drawn.missing.map(({ k, at, text }) => (
+            <Shape
+              key={`m${k}`}
+              at={at}
+              round={false}
+              className={hit}
+              strokeWidth={1.5}
+              vectorEffect="non-scaling-stroke"
+              data-missing={k}
+            >
+              <title>{text}</title>
+            </Shape>
+          ))}
         {/* A click on a triangle is one on its circle, over whatever box or
             circle it reaches; as wide as it is seen, with its edge. */}
         {takes !== "none" &&

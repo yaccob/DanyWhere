@@ -93,6 +93,7 @@ fn picture(circles: u32, ways: &[(u32, Option<u32>)]) -> (Workflow, WorkflowDiag
     let diagram = WorkflowDiagram {
         states,
         transitions,
+        missing_ends: Vec::new(),
     };
     (workflow, diagram)
 }

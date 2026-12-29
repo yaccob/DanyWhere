@@ -2994,7 +2994,8 @@
         "hold": "giữ {{key}}",
         "tap": "nhấn nhanh {{key}}",
         "otherKey": "nhấn phím khác",
-        "busy": "Đang vẽ sơ đồ …"
+        "busy": "Đang vẽ sơ đồ …",
+        "missingEnd": "Thiếu phần kết thúc"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Chưa lưu: còn thiếu phím.",
         "removeAndLeadToNew": "Xóa và dẫn đến trạng thái mới",
         "removeWithAndLeadToNew": "Xóa cùng với {{what}} và dẫn đến trạng thái mới",
-        "removeAndLeadTo": "Xóa {{what}} và dẫn đến {{circle}}"
+        "removeAndLeadTo": "Xóa {{what}} và dẫn đến {{circle}}",
+        "alwaysAlong": "Luôn đi kèm: {{what}}"
       },
       "templates": {
         "heading": "Bắt đầu từ mẫu",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Xóa ô",
         "removalEndless": "Sau “{{remove}}”, không phím nào kết thúc bản ghi trong {{circle}}.",
-        "boxStays": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa.",
-        "boxStaysRunning": "“{{remove}}” để ô lại, vì mỗi lần nhả phím đều được vẽ. Sau đó ô không làm gì nữa, và bản ghi vẫn tiếp tục.",
         "noAction": "Không có hành động.",
         "cannot": {
           "alreadyDown": "{{keys}} đang được nhấn sẵn ở đây.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Chưa lưu",
         "savedAtOnce": "Đã lưu. Thay đổi có hiệu lực ngay.",
         "changeKeyBoth": "Đổi phím (nhấn và nhả)",
-        "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ."
+        "sameEntry": "Cùng một mục nằm ở {{n}} chỗ trong sơ đồ.",
+        "boxLeft": "Sau “{{remove}}”, trong sơ đồ còn lại một lần nhả phím trống, không làm gì cả."
       },
       "undo": {
         "none": "Không có gì để hoàn tác.",

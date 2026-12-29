@@ -924,6 +924,10 @@ export const WorkflowSettings: React.FC = () => {
               label={t("settings.workflow.picture.label")}
               takes={takes}
               onPick={onPick}
+              onMissing={({ from, key }) => {
+                const at = drawn?.states.find(({ number }) => number === from);
+                if (at) newBoxAt(at, { keys: key });
+              }}
               onAdd={(at) => openToAdd(at, true)}
               chosen={openAt}
               changed={changed}

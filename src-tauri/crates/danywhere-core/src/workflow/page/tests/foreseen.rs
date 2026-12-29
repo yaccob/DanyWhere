@@ -65,13 +65,13 @@ fn endless(view: &WorkflowView) -> BTreeSet<u32> {
 }
 
 #[test]
-fn a_release_that_alone_ends_a_recording_stays_and_leaves_it_without_an_end() {
+fn a_release_that_alone_ends_a_recording_leaves_the_place_of_a_missing_end() {
     for platform in SYSTEMS {
         for library in LIBRARIES {
             let page = while_down(platform, library);
             let (exit, circle) = exit_on(&page, "release", KEY);
             let said = foresees(&page, platform, &removes(&exit)).unwrap();
-            assert_eq!(said.stays, [exit], "{platform:?} {library:?}");
+            assert_eq!(said.stays, [""; 0], "{platform:?} {library:?}");
             assert_eq!(said.told, Told::Changed, "{platform:?} {library:?}");
             let circles: BTreeSet<u32> = said.without_end.iter().map(|one| one.circle).collect();
             assert_eq!(circles, [circle].into(), "{platform:?} {library:?}");
