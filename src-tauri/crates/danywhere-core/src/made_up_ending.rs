@@ -22,11 +22,59 @@
 //! sounds long enough at the end, a knock too, keeps it.
 
 use crate::recognition::LastPiece;
+use crate::speech_pace::CHARS_PER_SECOND;
+
+/// The rate of the samples a recording is counted in.
+const SAMPLE_RATE: usize = 16_000;
+
+/// The recording's loudness is looked at in steps of 20 ms.
+const STEP: usize = SAMPLE_RATE / 50;
+
+/// How much earlier than the model says the last piece may begin, in
+/// milliseconds.
+const EARLIER_MS: u64 = 100;
+
+/// How much louder than the recording's floor something to be heard is, in
+/// decibels. The floor is as loud as its quietest twentieth.
+const ABOVE_FLOOR: f32 = 12.0;
+
+/// The deepest floor under the recording's speech, in decibels, for a
+/// microphone that mutes the quiet: what is far under any speech is quiet
+/// beside silence too.
+const DEEPEST_FLOOR: f32 = 60.0;
 
 /// `text` without its made-up last piece, `last`, heard in `samples`
 /// (16 kHz); `None` where the text stays as it is.
-pub fn text_before<'a>(_text: &'a str, _last: &LastPiece, _samples: &[f32]) -> Option<&'a str> {
-    None
+pub fn text_before<'a>(text: &'a str, last: &LastPiece, samples: &[f32]) -> Option<&'a str> {
+    let ending = last.text.trim();
+    if ending.is_empty() {
+        return None;
+    }
+    let before = text.trim_end().strip_suffix(ending)?.trim_end();
+    let said_in = audible_seconds(samples, last.start_ms.saturating_sub(EARLIER_MS));
+    let made_up = ending.chars().count() as f64 > CHARS_PER_SECOND * said_in;
+    (made_up && !before.trim_start().is_empty()).then_some(before)
+}
+
+/// How many seconds of `samples` from `from_ms` on are to be heard.
+fn audible_seconds(samples: &[f32], from_ms: u64) -> f64 {
+    let levels: Vec<f32> = samples.chunks(STEP).map(level).collect();
+    let mut sorted = levels.clone();
+    sorted.sort_unstable_by(f32::total_cmp);
+    let Some(top) = sorted.len().checked_sub(1) else {
+        return 0.0;
+    };
+    let (quietest, speech) = (sorted[top / 20], sorted[top * 9 / 10]);
+    let audible = quietest.max(speech - DEEPEST_FLOOR) + ABOVE_FLOOR;
+    let from = usize::try_from(from_ms / 20).unwrap_or(usize::MAX);
+    let steps = levels.iter().skip(from).filter(|level| **level > audible);
+    steps.count() as f64 * STEP as f64 / SAMPLE_RATE as f64
+}
+
+/// The loudness of `samples` in decibels under full scale.
+fn level(samples: &[f32]) -> f32 {
+    let power = samples.iter().map(|sample| sample * sample).sum::<f32>() / samples.len() as f32;
+    10.0 * (power + 1e-10).log10()
 }
 
 #[cfg(test)]

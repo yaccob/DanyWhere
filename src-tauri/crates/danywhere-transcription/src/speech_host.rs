@@ -313,7 +313,12 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
             // Passed on as it is, its whitespace included.
             text: text("text")?,
             language: text("language").filter(|language| !language.is_empty()),
-            last: None,
+            last: value.get("last").and_then(|last| {
+                Some(LastPiece {
+                    text: last.get("text")?.as_str()?.to_string(),
+                    start_ms: last.get("start_ms")?.as_u64()?,
+                })
+            }),
         },
         "language" => HostEvent::Language {
             run: run?,
