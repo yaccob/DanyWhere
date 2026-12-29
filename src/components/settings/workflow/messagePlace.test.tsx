@@ -285,7 +285,7 @@ describe("a form that waits for “Add”", () => {
 
   test("says itself why it wasn't added, and that goes once another one is begun", async () => {
     await askedForEnd();
-    refuses = "key-already-held:f9";
+    refuses = "breaks:key-twice";
     await addIt();
     await settle();
     expect(inField()).toMatch(/^Not saved: /);

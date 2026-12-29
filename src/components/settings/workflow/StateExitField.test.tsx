@@ -424,41 +424,16 @@ describe("a state on the page", () => {
     const n = at("another key");
     await show(n);
     await clickBox("press Ctrl+F9");
-    await press(button("Change Key (Press and Release): Ctrl+F9"));
+    await press(button("Change Key: Ctrl+F9"));
     await pressKeys("ControlLeft", "F8");
     expect(edits()).toEqual([change(n)]);
     // The key back is on the old one still, and so is its box.
     await drawn(() => boxesOn("press Ctrl+F8") === 1);
     expect(boxesOn("press Ctrl+F9")).toBe(1);
     await clickBox("press Ctrl+F9");
-    await press(button("Change Key (Press and Release): Ctrl+F9"));
+    await press(button("Change Key: Ctrl+F9"));
     await pressKeys("ControlLeft", "F8");
     expect(edits()).toEqual([change(n), change(n + 1)]);
-  });
-
-  test("a circle clicked in the picture is where it leads, the actions stay, and why it can't is said", async () => {
-    const n = at("a dictation in the branch there is");
-    await show(n);
-    await clickCircle("Letters");
-    await newBox();
-    await key("KeyE");
-    await choose(EVENT, /^press down/);
-    await press(button("Choose in the Picture"));
-    // Whichever recording's circle: none is started by what is chosen.
-    const recording = [...svg().querySelectorAll("[data-state]")].find(
-      (one) =>
-        one.getAttribute("data-state") !== "0" &&
-        !textOf(one).includes("Letters"),
-    )!;
-    await clickOn(recording.querySelector("circle")!);
-    expect(doesNow()).toBe(ONLY_LEADS);
-    expect(field().getByTestId("workflow-misfit").textContent).toContain(
-      "A recording runs in",
-    );
-    expect(canAdd()).toBe(false);
-    await chooseDoes("start text recording");
-    expect(field().queryByTestId("workflow-misfit") === null).toBe(true);
-    expect(edits()).toEqual([]);
   });
 
   test("its way in is taken away with the box at rest, and Undo brings it back", async () => {

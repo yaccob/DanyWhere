@@ -3217,20 +3217,12 @@
         "needsHeld": "In {{circle}} setzt die Aufnahme voraus, dass {{keys}} gehalten wird.",
         "runsOnFree": "In {{circle}} läuft sie ohne gehaltene Taste weiter.",
         "leadToFree": "Zu {{circle}} führen",
-        "leadAndGoes": "{{lead}}; dabei verschwindet: {{what}}",
-        "notLedYet": "Noch nicht geändert: Zu einem Teil des Workflows führt danach keine Taste mehr.",
         "emptyState": "leer"
       },
       "refused": {
         "holdTime": "Die Haltezeit liegt zwischen {{min}} und {{max}} ms.",
         "breaks": {
           "keyTwice": "Nicht gespeichert: Diese Taste würde dann in einem Zustand zwei Dinge tun.",
-          "releaseWithoutPress": "Nicht gespeichert: Eine Taste würde dort losgelassen, wo sie nicht gedrückt sein kann.",
-          "timeWhereNoneRuns": "Nicht gespeichert: Dort ist keine Taste gehalten, also kann keine Haltezeit laufen.",
-          "noWayToRest": "Nicht gespeichert: Von einem Zustand führte dann kein Weg mehr in die Ruhe zurück.",
-          "recordingLeftRunning": "Nicht gespeichert: Eine Aufnahme bliebe ohne Möglichkeit zum Beenden am Laufen.",
-          "stepNeeds": "Nicht gespeichert: Eine Aktion würde dort laufen, wo fehlt, was sie braucht.",
-          "phaseConflict": "Nicht gespeichert: Auf zwei Wegen in einen Zustand liefe danach nicht dieselbe Aufnahme, etwa einmal eine und einmal keine.",
           "missingKey": "Nicht gespeichert: Der Ausgang braucht eine Taste.",
           "unreadableKey": "Nicht gespeichert: DanyWhere kann diese Taste nicht lesen.",
           "checkNamesPlace": "Nicht gespeichert: Namen werden einmal geprüft, direkt nach dem Erkennen.",
@@ -3444,15 +3436,9 @@
           "release": "beim Loslassen"
         },
         "keyOnlyThese": "Nur diese Tasten lassen sich hier drücken. Einen Buchstaben schreibt „{{typeText}}“.",
-        "noRecordingThere": "Nicht geändert: Der Kasten führt zu {{circle}}, und dort läuft keine Aufnahme. Wähle zuerst ein anderes Ziel.",
-        "recordingThere": "Nicht geändert: Der Kasten führt zu {{circle}}, und dort läuft eine Aufnahme. Wähle zuerst ein anderes Ziel.",
         "leadToNew": "Zu einem neuen Zustand führen",
-        "addAndLeadToNew": "Hinzufügen und zu einem neuen Zustand führen",
         "textMissing": "Noch nicht gespeichert: Text fehlt.",
         "keyMissing": "Noch nicht gespeichert: Taste fehlt.",
-        "removeAndLeadToNew": "Entfernen und zu einem neuen Zustand führen",
-        "removeWithAndLeadToNew": "Mit {{what}} entfernen und zu einem neuen Zustand führen",
-        "removeAndLeadTo": "{{what}} entfernen und zu {{circle}} führen",
         "alwaysAlong": "Dazu gehört immer: {{what}}",
         "moreSettings": "Weitere Einstellungen für diese Taste …",
         "othersNeedIt": "Nicht geändert: Ohne „{{action}}“ können diese Aktionen nicht laufen: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Taste",
         "openBox": "Diesen Kasten öffnen",
         "taken": "{{keys}} hat in diesem Zustand dafür schon einen Kasten. Nimm eine andere Taste oder ändere diesen Kasten.",
-        "restPress": "Die Ruhe beginnt erst, wenn {{keys}} wieder oben ist. Bei „antippen“ gehört das Loslassen dazu.",
-        "restPressInstead": "„antippen“ nehmen",
-        "restKeys": "Die Ruhe beginnt erst, wenn auch {{keys}} losgelassen ist. Führe zuerst zu einem neuen Zustand und füge dort das Loslassen hinzu.",
-        "restKeysInstead": "Zu einem neuen Zustand führen",
         "textOnlyHistory": "nur in den Verlauf",
         "earlier": "mit früheren Diktaten",
         "asThere": "Wie bei „{{exit}}“ in {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Name gespeichert.",
         "rest": "Ruhe",
         "quoted": "„{{text}}“",
-        "removedWith": "Gespeichert. Mit verschwunden, weil es nicht mehr vorkommen kann: {{exits}}. „Rückgängig“ bringt es zurück.",
-        "refused": {
-          "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
-          "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
-          "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird.",
-          "pressUnseen": "Nicht geändert: In Zustand {{n}} ist noch „{{press}}“ gespeichert. Es steht nicht im Diagramm, weil es bisher nie vorkommen konnte. Mit der neuen Taste käme es vor und führte in die Ruhe, während noch eine Taste gedrückt ist. Öffne Zustand {{n}} und entferne es dort."
-        }
+        "removedWith": "Gespeichert. Mit verschwunden, weil es nicht mehr vorkommen kann: {{exits}}. „Rückgängig“ bringt es zurück."
       },
       "addHere": {
         "hint": "Zeig auf einen Zustand, und ein „+“ erscheint: Es fügt dort einen Kasten hinzu."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Kasten löschen",
-        "removalEndless": "Nach „{{remove}}“ beendet keine Taste mehr die Aufnahme in {{circle}}.",
         "noAction": "Keine Aktion.",
         "cannot": {
           "alreadyDown": "{{keys}} ist hier schon unten.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Hier läuft schon eine Aufnahme, beim Festhalten beginnt also keine.",
           "twoBoxes": "Das sind zwei Kästen: drücken und loslassen."
         },
-        "recordsThere": "In {{circle}} läuft eine Aufnahme, nach diesen Aktionen aber keine. Deshalb führt die Taste nicht dorthin.",
-        "recordsNoneThere": "In {{circle}} läuft keine Aufnahme, nach diesen Aktionen aber schon. Deshalb führt die Taste nicht dorthin.",
-        "goesWithRemoval": "„{{remove}}“ nimmt auch weg: {{what}}.",
         "addRelease": "Loslassen dazu anlegen",
         "noEndIn": "In {{circle}} fehlt ein Ende.",
         "stillMissing": "Noch zu wählen: {{what}}.",
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
-        "changeKeyBoth": "Taste ändern (Drücken und Loslassen)",
         "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Diese Profile haben einen eigenen Workflow, bekommen die neue Taste aber auch:"
         },
         "shared": "In {{circle}} führen auch andere Wege, insgesamt {{what}}. Für die neue Taste kommt dort ein eigenes Loslassen dazu.",
-        "handingOn": "Kästen dahinter, die {{keys}} durchlassen ({{n}}), lassen dann die neue Taste durch.",
         "pressedAt": "Diese Taste wird an {{n}} Stellen gedrückt. Ändere sie am Drücken."
       },
       "sharedRelease": {
@@ -3698,8 +3668,17 @@
         "own": "Eigenes Loslassen nur nach {{box}}",
         "only": "Nur nach {{box}}",
         "all": "Für alle: {{what}}",
-        "ask": "Noch nicht geändert: Wofür soll „{{change}}“ gelten?",
-        "noRest": "Nach „{{all}}“: {{what}} Dann beginnt nach diesen Kästen kein Diktat mehr, bis du im Tray-Menü „{{toRest}}“ wählst."
+        "ask": "Noch nicht geändert: Wofür soll „{{change}}“ gelten?"
+      },
+      "notRunning": {
+        "runs": "Läuft.",
+        "says": "Läuft noch nicht: {{why}}",
+        "short": "(läuft noch nicht)",
+        "release": "Es fehlt „{{release}}“ in {{circle}}.",
+        "endOfRecording": "In der Ruhe liefe die Aufnahme weiter. Es fehlt eine Aktion, die sie abschließt oder verwirft.",
+        "wayToRest": "Von {{circle}} führt kein Weg zurück in die Ruhe.",
+        "recording": "„{{action}}“ geht hier nicht, weil keine Aufnahme läuft.",
+        "neverHappens": "Kommt hier nie vor."
       }
     }
   },

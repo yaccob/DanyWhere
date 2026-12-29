@@ -556,38 +556,6 @@ describe("a box is one entry", () => {
     expect(why).not.toMatch(/“[^”]*“/);
   });
 
-  test("an empty state goes without a question once its box leads elsewhere, and is named; one with a name is asked for", async () => {
-    await show(PLAN);
-    const before = ways();
-    await openBox("release ⌥ Space", 1);
-    await pick(list("Leads to"), "a new state");
-    await pick(list("Leads to"), /^rest/);
-    expect(field().queryByTestId("box-asked-first") === null).toBe(true);
-    expect(edits()).toBe(2);
-    expect(ways()).toEqual(before);
-    expect(below()).toMatch(
-      /^Saved\. Gone with it: state \d+ \(empty\)\. Undo brings it back\.$/,
-    );
-    cleanup();
-
-    const { id } = PLAN.exits.filter(
-      ({ on, keys }) => on === "release" && keys === "alt+space",
-    )[1];
-    const named = editedBy(PLAN, {
-      op: "several",
-      edits: [
-        { op: "set_target", exit: id, to: { new: 0 } },
-        { op: "set_circle_name", circle: { new: 0 }, name: "Mine" },
-      ],
-    });
-    if (typeof named === "string") throw new Error(named);
-    await show(named);
-    await openBox("release ⌥ Space", 1);
-    await pick(list("Leads to"), /^rest/);
-    expect(field().getByTestId("box-asked-first")).toBeTruthy();
-    expect(edits()).toBe(0);
-  });
-
   test("once a box is deleted, the form of its state has Undo", async () => {
     await show(PLAN);
     const before = ways();
@@ -615,114 +583,6 @@ describe("a box is one entry", () => {
       await openBox(event);
       expect(field().queryAllByTestId("workflow-takes-letter").length).toBe(0);
     }
-  });
-
-  test("a target with which a part of the workflow would go changes nothing before one says so", async () => {
-    await show(PLAN);
-    const before = ways();
-    await openBox("press Space");
-    await pick(list("Leads to"), "a new state");
-    expect([edits(), leadsTo()]).toEqual([0, "state 4"]);
-    const asked = () => within(field().getByTestId("box-asked-first"));
-    expect(
-      asked().getByText(
-        "Not changed yet: No key leads to a part of the workflow afterwards.",
-      ),
-    ).toBeTruthy();
-    const lead = asked().getByRole("button") as HTMLButtonElement;
-    expect(lead.textContent).toMatch(
-      /^Lead to a New State; This Goes with It: state 4 .*state 5 .*state 6/,
-    );
-    await press(lead);
-    await settle();
-    expect(edits()).toBe(1);
-    expect(ways().filter((way) => way.startsWith("2 press space"))).toEqual([
-      "2 press space 7 start_recording",
-    ]);
-    expect(ways().length).toBe(before.length - 3);
-    expect(field().queryByTestId("box-asked-first") === null).toBe(true);
-    await undo();
-    expect(ways()).toEqual(before);
-  });
-
-  test("an event with which another box could never happen changes nothing before one says so", async () => {
-    await show(
-      made([
-        [0, "press", "space", 1],
-        [1, "time", "space", 2, STARTS],
-        [2, "release", "space", 0, ENDS],
-      ]),
-    );
-    const before = ways();
-    await openBox("hold");
-    await pick(list("Event"), "let go");
-    expect([edits(), ways()]).toEqual([0, before]);
-    // Nothing would end the recording then: said before too.
-    expect(field().getByTestId("action-leaves-no-end").textContent).toContain(
-      "After “Event: let go” no key ends the recording in state 2.",
-    );
-    const change = within(field().getByTestId("box-asked-first")).getByRole(
-      "button",
-    );
-    expect(change.textContent).toMatch(
-      /^Event: let go; This Goes with It: .*release Space/,
-    );
-    await press(change);
-    await settle();
-    expect([edits(), ways()]).toEqual([
-      1,
-      ["0 press space 1", "1 release space 2 start_recording"],
-    ]);
-    await undo();
-    expect(ways()).toEqual(before);
-  });
-
-  test("a target in which the recording runs on: one button takes the end's actions away and leads there", async () => {
-    await show(PLAN);
-    const before = ways();
-    await openBox("press Space", 1);
-    expect(leadsTo()).toMatch(/^state 6/);
-    await pick(list("Leads to"), /^state 4/);
-    expect(edits()).toBe(0);
-    const asked = within(field().getByTestId("box-asked-first"));
-    expect(asked.getByTestId("workflow-misfit").textContent).toContain(
-      "A recording runs in state 4, but not after these actions.",
-    );
-    const lead = asked.getByRole("button") as HTMLButtonElement;
-    expect(lead.textContent).toMatch(
-      /^Remove “finish text recording”, “post-process”, “insert”,? and “Enter” and Lead to state 4; This Goes with It: state 6/,
-    );
-    await press(lead);
-    await settle();
-    expect(edits()).toBe(1);
-    expect(ways()).toContain("5 press space 4");
-    expect(rawTextIn()).toEqual([]);
-    await undo();
-    expect(ways()).toEqual(before);
-  });
-
-  test("the end of a recording can't go alone where the box leads out of it: one button names all that goes", async () => {
-    await show(PLAN);
-    const before = ways();
-    await openBox("press Space", 1);
-    await removes("finish text recording");
-    expect([edits(), ways()]).toEqual([0, before]);
-    const said = within(field().getByTestId("action-not-changed"));
-    expect(
-      said.getByText(
-        "Not changed: The box leads to state 6, and no recording runs there. Choose another target first.",
-      ),
-    ).toBeTruthy();
-    const remove = said.getByRole("button") as HTMLButtonElement;
-    expect(remove.textContent).toMatch(
-      /^Remove with “post-process”, “insert”,? and “Enter” and Lead to a New State; This Goes with It: state 6/,
-    );
-    await press(remove);
-    await settle();
-    expect(edits()).toBe(1);
-    expect(ways()).toContain("5 press space 7");
-    await undo();
-    expect(ways()).toEqual(before);
   });
 
   test("another key goes for the press and the release, and the button says so", async () => {
@@ -928,29 +788,6 @@ describe("a new box", () => {
       "isn't pressed here",
     );
     expect(button("Add").disabled).toBe(true);
-    expect(edits()).toBe(0);
-  });
-
-  test("a state chosen in the picture never replaces the actions: it says why it doesn't fit", async () => {
-    await openNew();
-    await press(button("Choose Key"));
-    await pressKeys("F9");
-    await pick(list("Event"), "tap");
-    await press(button("Choose in the Picture"));
-    await point(
-      [...picture().querySelectorAll("svg [data-state]")]
-        .find((one) => textOf(one).startsWith("5"))!
-        .querySelector("circle")!,
-    );
-    expect(leadsTo()).toMatch(/^state 5/);
-    expect(field().getByTestId("workflow-misfit")).toBeTruthy();
-    expect(button("Add").disabled).toBe(true);
-    await pick(
-      inActions("press").getByRole("combobox", { name: ADD_ACTION }),
-      "start text recording",
-    );
-    expect(field().queryByTestId("workflow-misfit") === null).toBe(true);
-    expect(button("Add").disabled).toBe(false);
     expect(edits()).toBe(0);
   });
 });

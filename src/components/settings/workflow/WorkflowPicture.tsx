@@ -169,6 +169,8 @@ interface Props {
   warned?: ReadonlySet<number>;
   /** Why, by their ids. */
   why?: ReadonlyMap<number, string>;
+  /** What the boxes that don't run lack, by their index (`PictureMarks`). */
+  stopped?: ReadonlyMap<number, string>;
   /** The part of the picture the keyboard is at in the list below: its ways
    * stay while the rest recedes, unless the pointer is on another. */
   focused?: Meant | null;
@@ -304,6 +306,7 @@ export const WorkflowPicture: React.FC<Props> = ({
   changed = NONE,
   warned = NONE,
   why,
+  stopped,
   focused = null,
   stand = null,
   found = 0,
@@ -1828,6 +1831,7 @@ export const WorkflowPicture: React.FC<Props> = ({
                 takes={takes}
                 chosen={chosen}
                 why={why}
+                stopped={stopped}
                 warned={warned}
                 stand={framed}
               />

@@ -16,10 +16,14 @@ export const AddRelease: React.FC<{
   circle: DrawnCircle;
   editing: WorkflowEditing;
   os: OSType;
+  /** Only for these keys. */
+  keys?: readonly string[];
+  /** Whether the button names its key beside the only one. */
+  named?: boolean;
   onAddRelease: (circle: DrawnCircle, keys: string) => void;
-}> = ({ circle, editing, os, onAddRelease }) => {
+}> = ({ circle, editing, os, keys: only, named = false, onAddRelease }) => {
   const { t } = useTranslation();
-  const missing = releasesMissing(editing, circle.circles);
+  const missing = only ?? releasesMissing(editing, circle.circles);
   if (missing.length === 0) return null;
   const text = t("settings.workflow.form.addRelease");
   return (
@@ -31,7 +35,7 @@ export const AddRelease: React.FC<{
           size="sm"
           onClick={() => onAddRelease(circle, keys)}
         >
-          {missing.length > 1
+          {named || missing.length > 1
             ? `${text}: ${formatKeyCombination(keys, os, t)}`
             : text}
         </Button>

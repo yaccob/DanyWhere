@@ -217,8 +217,6 @@ test("another target for all of them is the change as it was", async () => {
   await show(SHARED);
   await openBox("release ↩");
   await leadToNew();
-  // Nobody comes back to rest there, for any of them.
-  expect(says("leaves-no-way-to-rest")).toContain("No key leads back to rest");
   await press(buttons(FOR_ALL)[0]);
   await settle();
   expect(sent.map(({ op }) => op)).toEqual(["set_target"]);
@@ -234,7 +232,7 @@ test("a release of one box is changed without a question", async () => {
   expect(sent.map(({ op }) => op)).toEqual(["set_target"]);
 });
 
-test("Delete Box asks for which box, and says what comes of all", async () => {
+test("Delete Box asks for which box", async () => {
   await show(SHARED);
   await openBox("release ↩");
   const before = ways();
@@ -242,9 +240,6 @@ test("Delete Box asks for which box, and says what comes of all", async () => {
   await settle();
   expect(sent).toEqual([]);
   expect(ways()).toEqual(before);
-  expect(says("leaves-no-way-to-rest")).toMatch(
-    /For All: 2 boxes.*No key leads back to rest.*no dictation starts/,
-  );
   await act(async () => {
     fireEvent.keyDown(document.body, { key: "Escape" });
   });
@@ -451,27 +446,6 @@ describe("everywhere stands the same number, that of the boxes one can choose", 
     expect(await count(0)).toEqual({ boxes: 2, commands: 0, buttons: 2 });
     await openBox("release F4");
     expect(says("shared-release")).toBeNull();
-  });
-
-  test("the box before it says the same", async () => {
-    await show(
-      withCommands(SHARED, [
-        [2, "stop", 9],
-        [3, "stop", 9],
-      ]),
-    );
-    // The program says where the new key is let go of beside others.
-    mockCommand("foreseeWorkflowEdit", async (_scope, edit) => {
-      const said = foreseenBy(stored, edit as unknown as WorkflowEdit);
-      if (said.status === "error") return said;
-      const state = { circle: 9, number: null };
-      return ok({ ...said.data, shared: [{ state, others: 12 }] });
-    });
-    await openBox("press ↩");
-    expect(says("key-shared-state")).toMatch(
-      /^Other ways lead to state \d+ too, 2 boxes and 2 commands from outside in all\. There the new key gets a release of its own\.$/,
-    );
-    expect(rawTextIn()).toEqual([]);
   });
 
   for (const os of ["macos", "windows", "linux"] as const)
