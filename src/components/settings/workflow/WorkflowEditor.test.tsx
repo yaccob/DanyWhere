@@ -780,7 +780,7 @@ describe("the sentences", () => {
       ["key-not-pressed:x3", /can't press one of the keys/],
       ["key-without-insert:x3", /only pressed once the text is in.*“insert”/],
       ["two-deliveries:x3", /only one place/],
-      ["end-steps-differ:x3", /Change them alike/],
+      ["command-actions:x3", /actions of this command can't be changed/],
       ["exit-not-found:x3", /isn't there any more/],
       ["key-in-state:x3", /two things in one state/],
       ["circle-not-found:9", /isn't there any more/],

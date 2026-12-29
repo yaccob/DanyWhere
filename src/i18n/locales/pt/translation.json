@@ -3251,10 +3251,10 @@
         "postProcessPlace": "O pós-processamento acontece uma vez, logo após o texto ser reconhecido.",
         "postProcessNever": "Este perfil nunca faz pós-processamento. Ative primeiro o pós-processamento para ele.",
         "postProcessNeverInDefaults": "O pós-processamento está desativado nas configurações básicas. Ative-o primeiro.",
-        "endStepsDiffer": "Este fim também sai de outros estados, e o fim da gravação executa as mesmas ações para todos. Altere-as da mesma forma.",
         "keyNotPressed": "Não salvo: o DanyWhere não consegue pressionar uma das teclas depois do texto. Escolha outra.",
         "keyWithoutInsert": "Não salvo: uma tecla só é pressionada depois que o texto é inserido. Adicione “{{insert}}” antes dela.",
-        "twoDeliveries": "Não salvo: o texto vai para um só lugar, inserido ou na área de transferência. Retire um dos dois."
+        "twoDeliveries": "Não salvo: o texto vai para um só lugar, inserido ou na área de transferência. Retire um dos dois.",
+        "commandActions": "As ações deste comando não podem ser alteradas aqui: um comando externo termina uma gravação com as ações do fim a que pertence nas configurações."
       },
       "keyOfWorkflow": "Uma tecla do fluxo de trabalho já usa este atalho",
       "keyOfWorkflowIn": "Uma tecla do fluxo de trabalho de “{{profile}}” já usa este atalho",
