@@ -322,6 +322,12 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
         main_keys: down.map(({ keys }) => mainName(keys)),
       })),
       transitions,
+      missing_ends: drawn.flatMap(({ circle, down }, from) =>
+        phaseOfCircle(editing, circle) === "idle" ||
+        exits.some((exit) => exit.from === circle && exit.on !== "command")
+          ? []
+          : down.map(({ keys }) => ({ from, keys, main_key: mainName(keys) })),
+      ),
     },
     exit_pieces: [],
     hints: [],

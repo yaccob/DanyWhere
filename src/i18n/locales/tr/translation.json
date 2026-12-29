@@ -2994,7 +2994,8 @@
         "hold": "{{key}} tuşunu basılı tut",
         "tap": "{{key}} tuşuna dokun",
         "otherKey": "başka bir tuşa bas",
-        "busy": "Şema çiziliyor …"
+        "busy": "Şema çiziliyor …",
+        "missingEnd": "Bitiş eksik"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
         "removeAndLeadToNew": "Kaldır ve Yeni Bir Duruma Götür",
         "removeWithAndLeadToNew": "{{what}} ile Birlikte Kaldır ve Yeni Bir Duruma Götür",
-        "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} Götür"
+        "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} Götür",
+        "alwaysAlong": "Buna her zaman dahildir: {{what}}"
       },
       "templates": {
         "heading": "Bir şablonla başla",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Kutuyu Sil",
         "removalEndless": "\"{{remove}}\" sonrasında kaydı hiçbir tuş bitirmez: {{circle}}.",
-        "boxStays": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz.",
-        "boxStaysRunning": "\"{{remove}}\" kutuyu yerinde bırakır, çünkü bir tuşun her bırakılışı çizilir. Kutu artık hiçbir şey yapmaz ve kayıt sürer.",
         "noAction": "Eylem yok.",
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Henüz kaydedilmedi",
         "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
         "changeKeyBoth": "Tuşu Değiştir (Basma ve Bırakma)",
-        "sameEntry": "Aynı kayıt şemada {{n}} yerde duruyor."
+        "sameEntry": "Aynı kayıt şemada {{n}} yerde duruyor.",
+        "boxLeft": "\"{{remove}}\" sonrasında diyagramda tuşun boş bir bırakılışı kalır; hiçbir şey yapmaz."
       },
       "undo": {
         "none": "Geri alınacak bir şey yok.",

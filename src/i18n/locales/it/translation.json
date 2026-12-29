@@ -2994,7 +2994,8 @@
         "hold": "tieni premuto {{key}}",
         "tap": "tocca {{key}}",
         "otherKey": "premi un altro tasto",
-        "busy": "Disegno del diagramma …"
+        "busy": "Disegno del diagramma …",
+        "missingEnd": "Manca la fine"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Non ancora salvato: manca il tasto.",
         "removeAndLeadToNew": "Rimuovi e porta a un nuovo stato",
         "removeWithAndLeadToNew": "Rimuovi insieme a {{what}} e porta a un nuovo stato",
-        "removeAndLeadTo": "Rimuovi {{what}} e porta {{circle}}"
+        "removeAndLeadTo": "Rimuovi {{what}} e porta {{circle}}",
+        "alwaysAlong": "Ne fa sempre parte: {{what}}"
       },
       "templates": {
         "heading": "Inizia da un modello",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Elimina riquadro",
         "removalEndless": "Dopo «{{remove}}» nessun tasto termina la registrazione {{circle}}.",
-        "boxStays": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla.",
-        "boxStaysRunning": "«{{remove}}» lascia il riquadro, perché ogni rilascio di un tasto viene disegnato. Dopo non fa più nulla e la registrazione continua.",
         "noAction": "Nessuna azione.",
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Non ancora salvato",
         "savedAtOnce": "Salvato. Le modifiche valgono subito.",
         "changeKeyBoth": "Cambia tasto (premere e rilasciare)",
-        "sameEntry": "La stessa voce si trova in {{n}} punti del diagramma."
+        "sameEntry": "La stessa voce si trova in {{n}} punti del diagramma.",
+        "boxLeft": "Dopo «{{remove}}» nel diagramma resta un rilascio vuoto del tasto, che non fa nulla."
       },
       "undo": {
         "none": "Non c'è nulla da annullare.",

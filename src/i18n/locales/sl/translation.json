@@ -2994,7 +2994,8 @@
         "hold": "pridrži {{key}}",
         "tap": "na kratko pritisni {{key}}",
         "otherKey": "pritisni drugo tipko",
-        "busy": "Rišem diagram …"
+        "busy": "Rišem diagram …",
+        "missingEnd": "Manjka konec"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Še ni shranjeno: manjka tipka.",
         "removeAndLeadToNew": "Odstrani in vodi v novo stanje",
         "removeWithAndLeadToNew": "Odstrani skupaj z dejanji {{what}} in vodi v novo stanje",
-        "removeAndLeadTo": "Odstrani {{what}} in vodi v {{circle}}"
+        "removeAndLeadTo": "Odstrani {{what}} in vodi v {{circle}}",
+        "alwaysAlong": "K temu vedno spada: {{what}}"
       },
       "templates": {
         "heading": "Začni s predlogo",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Izbriši okvir",
         "removalEndless": "Po »{{remove}}« nobena tipka ne konča snemanja v {{circle}}.",
-        "boxStays": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več.",
-        "boxStaysRunning": "»{{remove}}« pusti okvir na mestu, saj je vsaka spustitev tipke narisana. Potem ne naredi ničesar več, snemanje pa teče naprej.",
         "noAction": "Brez dejanja.",
         "cannot": {
           "alreadyDown": "{{keys}} je tukaj že pritisnjena.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Še ni shranjeno",
         "savedAtOnce": "Shranjeno. Spremembe veljajo takoj.",
         "changeKeyBoth": "Spremeni tipko (pritisk in spustitev)",
-        "sameEntry": "Mesta na sliki z istim vnosom: {{n}}."
+        "sameEntry": "Mesta na sliki z istim vnosom: {{n}}.",
+        "boxLeft": "Po »{{remove}}« v diagramu ostane prazna spustitev tipke, ki ne naredi ničesar."
       },
       "undo": {
         "none": "Ničesar ni za razveljaviti.",

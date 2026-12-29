@@ -2994,7 +2994,8 @@
         "hold": "maintenir {{key}}",
         "tap": "appuyer brièvement sur {{key}}",
         "otherKey": "appuyer sur une autre touche",
-        "busy": "Dessin du schéma …"
+        "busy": "Dessin du schéma …",
+        "missingEnd": "Fin manquante"
       },
       "steps": {
         "separator": ", ",
@@ -3452,7 +3453,8 @@
         "keyMissing": "Pas encore enregistré : il manque la touche.",
         "removeAndLeadToNew": "Supprimer et mener à un nouvel état",
         "removeWithAndLeadToNew": "Supprimer avec {{what}} et mener à un nouvel état",
-        "removeAndLeadTo": "Supprimer {{what}} et mener à {{circle}}"
+        "removeAndLeadTo": "Supprimer {{what}} et mener à {{circle}}",
+        "alwaysAlong": "En fait toujours partie : {{what}}"
       },
       "templates": {
         "heading": "Partir d'un modèle",
@@ -3631,8 +3633,6 @@
       "form": {
         "removeBox": "Supprimer la boîte",
         "removalEndless": "Après « {{remove}} », aucune touche ne termine l'enregistrement dans {{circle}}.",
-        "boxStays": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien.",
-        "boxStaysRunning": "« {{remove}} » laisse la boîte en place, car chaque relâchement de touche est dessiné. Elle ne fait alors plus rien, et l'enregistrement continue.",
         "noAction": "Aucune action.",
         "cannot": {
           "alreadyDown": "{{keys}} est déjà enfoncée ici.",
@@ -3652,7 +3652,8 @@
         "notSaved": "Pas encore enregistré",
         "savedAtOnce": "Enregistré. Les modifications s'appliquent aussitôt.",
         "changeKeyBoth": "Changer la touche (appui et relâchement)",
-        "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma."
+        "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma.",
+        "boxLeft": "Après « {{remove}} », il reste dans le diagramme un relâchement vide de la touche, qui ne fait rien."
       },
       "undo": {
         "none": "Il n'y a rien à annuler.",

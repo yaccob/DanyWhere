@@ -73,6 +73,7 @@ const DRAWN: Drawn = {
   circles: [],
   boxes: [],
   states: [],
+  missing: [],
   problems: [],
   heads: { line: "", dead: "" },
   lines: [],
