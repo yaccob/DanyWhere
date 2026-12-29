@@ -397,12 +397,8 @@ describe("the second window filled in", () => {
 });
 
 describe("why “Add” can't be pressed", () => {
-  /** What stands with the buttons, which stay in sight, below where the key
-   * leads. */
-  const foot = () =>
-    (button("Add").closest(".sticky")!.textContent ?? "")
-      .split("Choose in the Picture")
-      .pop();
+  /** What stands with the buttons, which stay in sight. */
+  const foot = () => button("Add").closest(".sticky")!.textContent ?? "";
   const isGrey = () => (button("Add") as HTMLButtonElement).disabled;
 
   test("is said with the button: no key yet, one that is taken, what the program turns down", async () => {
