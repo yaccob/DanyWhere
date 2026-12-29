@@ -20,7 +20,7 @@ import { HeldInstead } from "./HeldInstead";
 import { HoldTime } from "./HoldTime";
 import { KeyForm } from "./KeyForm";
 import { LeadsTo } from "./LeadsTo";
-import { AskedFirst, asksFirst, OtherTarget, takesAway } from "./OtherTarget";
+import { AskedFirst, asksFirst, OtherTarget, takesMore } from "./OtherTarget";
 import { circleNumbered } from "./pictureWalk";
 import {
   downAfter,
@@ -217,7 +217,7 @@ export const BoxField: React.FC<
   const chooseEvent = async (to: FormEvent) => {
     setAskedOn(null);
     const edit = eventEdit(to);
-    if (takesAway(editing, await foresee(scope, edit))) setAskedOn(to);
+    if (await takesMore(scope, editing, edit)) setAskedOn(to);
     else changeEvent(edit);
   };
   const remove = async () => {
