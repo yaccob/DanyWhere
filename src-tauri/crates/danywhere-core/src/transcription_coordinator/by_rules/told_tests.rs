@@ -8,12 +8,14 @@ use std::sync::Arc;
 
 use super::super::side_by_side::today::Told as Key;
 use super::super::today::HOLD_MS;
+use super::super::workflow_states::app::worked_out;
 use super::*;
 use crate::key_reports::GRACE_MS;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::complete::testing;
+use crate::workflow::complete::whole;
 use crate::workflow::edit::Target;
-use crate::workflow::{CircleChange, Followed, Kept};
+use crate::workflow::{CircleChange, Followed, Kept, Workflow};
 
 /// One thing the app is told or asked to do ([`EffectRunner`]).
 #[derive(Debug, Clone)]
@@ -107,12 +109,20 @@ impl Word {
     }
 }
 
+/// `workflow` without what completing it for the rules made, as the
+/// coordinator reads the same file.
+fn as_drawn(workflow: &Workflow) -> Workflow {
+    worked_out(false, || whole(workflow))
+}
+
 impl PartialEq for Word {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
-            // Two desks may have read the same workflow each for itself.
+            // Two desks may have read the same workflow each for itself, and
+            // the coordinator's has no states that only wait for a release.
             (Self::Followed(Some(a)), Self::Followed(Some(b))) => {
-                a.layer == b.layer && a.kept.made.workflow == b.kept.made.workflow
+                let (one, other) = (&a.kept.made.workflow, &b.kept.made.workflow);
+                a.layer == b.layer && (one == other || as_drawn(one) == as_drawn(other))
             }
             (Self::Followed(a), Self::Followed(b)) => a.is_none() == b.is_none(),
             (a, b) => a.kind() == b.kind() && a.said() == b.said(),
