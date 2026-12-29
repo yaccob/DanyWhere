@@ -371,6 +371,19 @@ export const WorkflowSettings: React.FC = () => {
   const dismiss = () => {
     close();
   };
+  /** How often the field went on to another part by what was pressed in it:
+   * it stays where it is on the screen (`WorkflowPicture`). */
+  const [goesOn, setGoesOn] = useState(0);
+  const goOn = () => setGoesOn((n) => n + 1);
+  /** The picture a box was added in, whose own isn't there yet. */
+  const [addedIn, setAddedIn] = useState<typeof drawn>(null);
+  const waitsForBox = drawn !== null && addedIn === drawn;
+  const drawnNow = useRef(drawn);
+  drawnNow.current = drawn;
+  // "Add", which had the focus, went with the form of the new box.
+  useLayoutEffect(() => {
+    if (waitsForBox) keepFocus();
+  }, [waitsForBox, keepFocus]);
   /** `stillSays`: the field opens by the change just made, and what the page
    * says of that stays. */
   const open = (next: Chosen, from: HTMLElement | null, stillSays = false) => {
@@ -380,6 +393,7 @@ export const WorkflowSettings: React.FC = () => {
     opener.current = from;
     setByList(from !== null);
     setClicked(from === null);
+    setAddedIn(null);
     setAdding(false);
     setReleasing(null);
     setOpenings((n) => n + 1);
@@ -647,6 +661,8 @@ export const WorkflowSettings: React.FC = () => {
   /** An exit went in at the field: its new box is what opens next. */
   const exitIn = (exit: AddedExit) => {
     if (!isStill()) return;
+    goOn();
+    setAddedIn(drawnNow.current);
     // What else is begun in the field stays there, not at what opens next.
     if (keepBegun.current()) newOpening();
     setClicked(false);
@@ -657,8 +673,10 @@ export const WorkflowSettings: React.FC = () => {
   };
   /** Opens a new box at a state: the one where `release` is let go of, or an
    * empty one. */
-  const newBoxAt = (at: { id: number }, release: Releasing | null) =>
+  const newBoxAt = (at: { id: number }, release: Releasing | null) => {
+    goOn();
     openToAdd({ kind: "circle", id: at.id }, false, release);
+  };
   const field = (box || circle) && (
     <WorkflowField
       key={openings}
@@ -687,7 +705,7 @@ export const WorkflowSettings: React.FC = () => {
       }
       // What lies over the page has Escape first.
       capturing={capturing || openPanel !== null}
-      takesFocus={byList && !adding}
+      takesFocus={byList && !adding && !waitsForBox}
       message={saidIn === "field" ? message : null}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >
@@ -730,6 +748,7 @@ export const WorkflowSettings: React.FC = () => {
               if (!isStill()) return;
               // What is missing now is said at the state the box was in.
               const at = circleNumbered(drawn!, box.from);
+              goOn();
               if (at)
                 open(
                   { kind: "circle", id: at.id },
@@ -968,6 +987,8 @@ export const WorkflowSettings: React.FC = () => {
               narrow={picking}
               bring={!clicked}
               added={addedNow}
+              goesOn={goesOn}
+              waits={waitsForBox}
             />
           )}
           {drawn && (

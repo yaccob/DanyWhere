@@ -617,20 +617,137 @@ export const placeField = (asked: Asked): Placed => {
   );
 };
 
+/** Where somebody put the field, from its box's corner; `high`: the most
+ * height it has there, where it stayed as its box became another. */
+export interface Pin {
+  x: number;
+  y: number;
+  high?: number;
+}
+
 /** Where a field lies that somebody moved: `from` its box's corner as they
  * left it, inside the frame. */
 export const placePinned = (
   box: Rect,
-  from: { x: number; y: number },
+  from: Pin,
   field: Size,
   frame: Size,
 ): { left: number; top: number; maxHeight: number } => {
-  const height = Math.min(field.height, frame.height - 2 * EDGE);
+  const maxHeight = Math.min(from.high ?? Infinity, frame.height - 2 * EDGE);
+  const height = Math.min(field.height, maxHeight);
   return {
     left: clamp(box.x + from.x, EDGE, frame.width - EDGE - field.width),
     top: clamp(box.y + from.y, EDGE, frame.height - EDGE - height),
-    maxHeight: frame.height - 2 * EDGE,
+    maxHeight,
   };
+};
+
+const isWithin = (rect: Rect, frame: Size): boolean =>
+  rect.x >= 0 &&
+  rect.y >= 0 &&
+  rect.x + rect.width <= frame.width &&
+  rect.y + rect.height <= frame.height;
+
+/** Whether the box is wholly in sight and the field at `rect` keeps clear of
+ * it; the part of a pixel the diagram's corner was rounded by apart. */
+export const isClear = (rect: Rect, box: Rect, frame: Size): boolean =>
+  isWithin(box, frame) &&
+  overlap(rect, {
+    x: box.x - GAP + 1,
+    y: box.y - GAP + 1,
+    width: box.width + 2 * GAP - 2,
+    height: box.height + 2 * GAP - 2,
+  }) === 0;
+
+/** The moves that bring `room` wholly in sight on each side of `rect` that
+ * has as much. */
+const movesBeside = (room: Rect, rect: Rect, frame: Size) => {
+  const right = frame.width - EDGE - room.width;
+  const bottom = frame.height - EDGE - room.height;
+  return (
+    [
+      [EDGE, rect.x - GAP - room.width, EDGE, bottom],
+      [rect.x + rect.width + GAP, right, EDGE, bottom],
+      [EDGE, right, EDGE, rect.y - GAP - room.height],
+      [EDGE, right, rect.y + rect.height + GAP, bottom],
+    ] as const
+  )
+    .filter(([left, right, top, low]) => left <= right && top <= low)
+    .map(([left, right, top, low]) => ({
+      // The diagram's corner lies at a whole pixel.
+      dx: Math.round(into(room.x, left, right)),
+      dy: Math.round(into(room.y, top, low)),
+    }));
+};
+
+/** The place of a field that stays on the screen while the diagram is drawn
+ * again, or its part of it becomes another: `lies` is where it is, of which
+ * its corner stays. The diagram moves only where the part, or what `belongs`
+ * to it, would lie under the field or out of the frame, and as little as it
+ * must; the field gets lower before that. `clears`: the part is to be seen
+ * so; else, as where somebody moved it out of sight or the field over it,
+ * nothing moves. Null where the frame has no room for the two. */
+export const stayPut = ({
+  box,
+  field,
+  frame,
+  lies,
+  belongs = [],
+  clears,
+}: {
+  box: Rect;
+  field: Size;
+  frame: Size;
+  lies: { x: number; y: number; height: number };
+  belongs?: Rect[];
+  clears: boolean;
+}): Placed | null => {
+  const bottom = frame.height - EDGE;
+  const long = Math.min(field.height, frame.height - 2 * EDGE);
+  // With less than one can work with below its corner it goes up for that.
+  const y = Math.min(lies.y, bottom - Math.min(long, LEAST));
+  const whole = Math.min(long, bottom - y);
+  const rects = [whole, Math.min(whole, lies.height), Math.min(whole, LEAST)]
+    .filter((height, i, all) => all.indexOf(height) === i)
+    .map((height): Rect => ({ x: lies.x, y, width: field.width, height }));
+  const put = (rect: Rect, dx = 0, dy = 0, shows = 0): Placed => {
+    const there = { ...box, x: box.x + dx, y: box.y + dy };
+    const high = rect.height;
+    return {
+      spot:
+        overlap(rect, there) > 0
+          ? { side: OVER, gap: y - there.y, along: rect.x - there.x, high }
+          : { ...spotOf(rect, there), ...(high < long && { high }) },
+      left: rect.x,
+      top: y,
+      maxHeight: high < long ? high : bottom - y,
+      covers: false,
+      shows,
+      dx,
+      dy,
+    };
+  };
+  if (!clears)
+    return put(rects.find((rect) => !hides(rect, box, frame)) ?? rects[0]);
+  for (let n = belongs.length; n >= 0; n--) {
+    const along = belongs.slice(0, n);
+    const free = rects.find(
+      (rect) =>
+        isClear(rect, box, frame) &&
+        along.every((one) => isWithin(one, frame) && !overlap(rect, one)),
+    );
+    if (free) return put(free, 0, 0, n);
+    const room = roomOf([box, ...along]);
+    for (const rect of rects) {
+      const moves = movesBeside(room, rect, frame);
+      if (!moves.length) continue;
+      const far = ({ dx, dy }: { dx: number; dy: number }) =>
+        Math.abs(dx) + Math.abs(dy);
+      const { dx, dy } = moves.reduce((a, b) => (far(b) < far(a) ? b : a));
+      return put(rect, dx, dy, n);
+    }
+  }
+  return null;
 };
 
 /** The room added around the picture, so that its corner can lie at `x`,
