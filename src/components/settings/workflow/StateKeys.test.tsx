@@ -107,16 +107,29 @@ const onNow = () => {
   const label = on instanceof HTMLInputElement ? on.labels?.[0] : null;
   return (label ?? on).getAttribute("aria-label") ?? (label ?? on).textContent;
 };
-/** Tab until one is on `name`. */
-const tabTo = async (name: string | RegExp) => {
+/** Tab until one is on `name`; with Shift in `init` back to it. */
+const tabTo = async (name: string | RegExp, init: KeyboardEventInit = {}) => {
   const seen: (string | null)[] = [onNow()];
   const there = () =>
     typeof name === "string" ? onNow() === name : name.test(onNow() ?? "");
   for (let i = 0; i < 40 && !there(); i++) {
-    await key("Tab");
+    await key("Tab", init);
     seen.push(onNow());
   }
   expect([there(), there() ? [] : seen]).toEqual([true, []]);
+};
+/** Tab to the list `name`, and on it to `label`, which Enter takes. */
+const choose = async (name: string, label: string) => {
+  await tabTo(name);
+  await key("Enter");
+  const on = () =>
+    document.getElementById(
+      `${document.activeElement!.getAttribute("aria-activedescendant")}-label`,
+    )?.textContent;
+  await key("Home");
+  for (let i = 0; i < 40 && on() !== label; i++) await key("ArrowDown");
+  expect(on()).toBe(label);
+  await key("Enter");
 };
 const type = async (text: string) => {
   await act(async () => {
@@ -134,7 +147,7 @@ const walkTo = async (starts: string) => {
   expect([there, there ? [] : heard]).toEqual([true, []]);
 };
 
-test("a state is added by keyboard alone: N, the key, its name, Add; the keyboard goes on from there and hears the state", async () => {
+test("a state is added by keyboard alone: N, the key, its event, a new state, its name, Add; the keyboard goes on from there and hears the state", async () => {
   const n = at("a key that switches, and back");
   await show(n);
   expect(sentence()).toStartWith("Rest (0)");
@@ -142,15 +155,15 @@ test("a state is added by keyboard alone: N, the key, its name, Add; the keyboar
   await tabTo("Choose Key");
   await key("Enter");
   await pressKeys("ControlLeft", "F9");
-  await tabTo("Name (optional)");
+  await choose("Event", "tap");
+  await choose("Leads to", "a new state");
+  await tabTo("Name (optional)", { shiftKey: true });
   await type("English");
   await tabTo("Add");
   await key("Enter");
-  // A tap in, a tap out and the name.
+  // A tap in and the name; the way out is a box of its own.
   const { edits: made } = edits()[0] as { edits: { op: string }[] };
   expect(made.map(({ op }) => op)).toEqual([
-    "add_exit",
-    "add_exit",
     "add_exit",
     "add_exit",
     "set_circle_name",
