@@ -472,11 +472,12 @@ fn a_key_of_a_press_that_waits_leads_nowhere_in_a_workflow_it_wasnt_pressed_in()
         let own = vec![Edit::SetHoldMs { ms: 700 }];
         let settings = edited(&factory(platform, library), WORK, own, platform);
         let key = known(&settings, platform).key;
-        // Every release of the key before rest leads to another state.
+        // Every release of the key that leads to rest leads to another state.
         let there = exits(&settings, platform);
         let waits = |circle: u32| crate::workflow::complete::testing::rests(&there, circle);
         let releases = there.iter().filter(|exit| {
-            exit.on == On::Release && waits(exit.from) && exit.keys.as_ref() == Some(&key)
+            let to_rest = exit.to == REST && waits(exit.from);
+            exit.on == On::Release && to_rest && exit.keys.as_ref() == Some(&key)
         });
         let mut edits: Vec<Edit> = releases
             .map(|release| Edit::SetTarget {
