@@ -3147,7 +3147,6 @@
         "changeBox": "Ändra ”{{event}}” i {{circle}}",
         "boxIn": "”{{event}}” i {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Här släpps tangenten bara, och inget annat händer. Rutan står kvar, eftersom det ritas varje gång en tangent släpps.",
         "key": "Tangent: {{keys}}",
         "changeKey": "Ändra tangent",
         "chooseKey": "Välj tangent",
@@ -3178,7 +3177,6 @@
         "removeState": "Ta bort tillstånd",
         "removeStateHow": "Ett tillstånd försvinner när det inte längre går att nå från vila. Hit leder:",
         "showBox": "Visa: {{box}}",
-        "removeStateRelease": "Om det som leder hit är att en tangent släpps tar du bort rutan där den trycks ned: att den släpps står alltid kvar i diagrammet.",
         "addConfirm": "Lägg till",
         "does": "Gör",
         "command": "Kommando",
@@ -3664,8 +3662,7 @@
         "notSaved": "Inte sparat än",
         "savedAtOnce": "Sparat. Ändringar gäller direkt.",
         "changeKeyBoth": "Ändra tangent (tryck ned och släpp)",
-        "sameEntry": "Samma post finns på {{n}} ställen i bilden.",
-        "boxLeft": "Efter ”{{remove}}” blir ett tomt släpp av tangenten kvar i diagrammet, som inte gör något."
+        "sameEntry": "Samma post finns på {{n}} ställen i bilden."
       },
       "undo": {
         "none": "Det finns inget att ångra.",

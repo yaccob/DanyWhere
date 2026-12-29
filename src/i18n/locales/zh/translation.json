@@ -3147,7 +3147,6 @@
         "changeBox": "更改 {{circle}} 中的“{{event}}”",
         "boxIn": "{{circle}} 中的“{{event}}”",
         "boxDoes": "{{event}}：{{does}}",
-        "notAnExit": "这里只是松开按键，不会发生其他事情。方框会保留，因为每次松开按键都会画出来。",
         "key": "按键：{{keys}}",
         "changeKey": "更改按键",
         "chooseKey": "选择按键",
@@ -3178,7 +3177,6 @@
         "removeState": "移除状态",
         "removeStateHow": "一旦无法再从空闲到达某个状态，它就会消失。通向这里的有：",
         "showBox": "显示：{{box}}",
-        "removeStateRelease": "如果是松开按键通向这里，请移除按下该按键的方框：单独的松开始终保留在图中。",
         "addConfirm": "添加",
         "does": "执行",
         "command": "命令",
@@ -3664,8 +3662,7 @@
         "notSaved": "尚未保存",
         "savedAtOnce": "已保存。更改立即生效。",
         "changeKeyBoth": "更改按键(按下和松开)",
-        "sameEntry": "同一条目在图表中出现在 {{n}} 处。",
-        "boxLeft": "“{{remove}}”之后，图中会留下一个空的松开按键操作，它不执行任何操作。"
+        "sameEntry": "同一条目在图表中出现在 {{n}} 处。"
       },
       "undo": {
         "none": "没有可撤销的更改。",

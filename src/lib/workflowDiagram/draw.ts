@@ -108,10 +108,10 @@ export interface DrawTransition {
   exit?: string | null;
   /** It begins a recording where none runs, or ends the one that runs. */
   recording?: "begins" | "ends";
-  /** No way out but the place of one that isn't there: a release that would
-   * have to end a recording nothing ends. Drawn as an empty, dashed place,
-   * with nothing behind it. */
-  missing?: true;
+  /** No way out but the place of a release nothing is stored for, drawn empty
+   * and dashed with nothing behind it: `end` where a recording has no end for
+   * want of it, in the warning's colour, else `release`. */
+  missing?: "end" | "release";
 }
 
 export interface Graph {
@@ -674,7 +674,7 @@ function withLines(all: readonly string[]): string[] {
  * is done with below it, else its text on one line, else none. */
 function lowerLines(b: DrawTransition): LowerLine[] {
   const plain = (text: string) => ({ text, indent: 0 });
-  if (b.missing) return [plain((b as Box).event!)];
+  if (b.missing) return b.missing === "end" ? [plain((b as Box).event!)] : [];
   if (b.actions?.length)
     return b.actions.flatMap((action) => [
       plain(BULLET + action.does),
@@ -686,7 +686,7 @@ function lowerLines(b: DrawTransition): LowerLine[] {
 
 /** The line a box begins with: its event, or that an end is missing. */
 const headOf = (b: Box, words?: DrawWords): string =>
-  (b.missing && words?.missing) || b.event!;
+  (b.missing === "end" && words?.missing) || b.event!;
 
 /** The longest line of a circle's name, in characters: a longer name goes on
  * below. */
@@ -1078,7 +1078,7 @@ export interface DrawnCircle {
   at: DrawnAt;
 }
 
-/** The place of a missing end: no box, nothing is stored for it. */
+/** The place of a missing release: no box, nothing is stored for it. */
 export interface DrawnMissing {
   /** The circle it is missing at, by its number in the picture. */
   from: number;
@@ -1300,9 +1300,9 @@ function render(
     const box = boxes.get(Number(LN.id.slice(1, -1)));
     const [stroke, dash, head] = box?.dead
       ? [palette.mutedInk, DASHED, "g"]
-      : box?.missing
+      : box?.missing === "end"
         ? [palette.missing, DASHED, "m"]
-        : [palette.line, "", "a"];
+        : [palette.line, box?.missing ? DASHED : "", "a"];
     parts.push(
       `<path d="${LN.path}" fill="none" stroke="${stroke}" stroke-width="1.2"${dash} marker-end="url(#${head})"/>`,
     );
@@ -1354,10 +1354,12 @@ function render(
       // An empty place is no box: no fill, no line under its first words.
       const empty = !!b.missing;
       const fill = empty ? "none" : grey ? palette.mutedFill : palette.boxFill;
-      const own = empty ? palette.missing : palette.ink;
+      const warns = b.missing === "end";
+      const own = warns ? palette.missing : palette.ink;
       const ink = grey ? palette.mutedInk : own;
       const dash = grey || empty ? DASHED : "";
-      const edge = empty ? palette.missing : palette.boxStroke;
+      const placed = empty ? palette.line : palette.boxStroke;
+      const edge = warns ? palette.missing : placed;
       const stroke = grey ? palette.mutedInk : edge;
       parts.push(
         `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${fill}" stroke="${stroke}" stroke-width="1"${empty ? ` rx="6"` : ""}${dash}/>`,
@@ -1569,7 +1571,10 @@ async function drawLaidOut(
       .map((b) => ({
         from: numbered(b.from),
         key: b.key,
-        text: `${headOf(b, input.words)}: ${b.event!}`,
+        text:
+          b.missing === "end"
+            ? `${headOf(b, input.words)}: ${b.event!}`
+            : b.event!,
         k: b.k!,
         at: place(`b${b.k}`, b.bw, b.bh),
       })),

@@ -3147,7 +3147,6 @@
         "changeBox": "Modifica «{{event}}» {{circle}}",
         "boxIn": "«{{event}}» {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Qui il tasto viene solo rilasciato e non succede altro. Il riquadro resta, perché ogni rilascio di un tasto viene disegnato.",
         "key": "Tasto: {{keys}}",
         "changeKey": "Cambia tasto",
         "chooseKey": "Scegli tasto",
@@ -3178,7 +3177,6 @@
         "removeState": "Rimuovi stato",
         "removeStateHow": "Uno stato scompare quando non lo si può più raggiungere dal riposo. Conducono qui:",
         "showBox": "Mostra: {{box}}",
-        "removeStateRelease": "Se a condurre qui è il rilascio di un tasto, rimuovi il riquadro in cui viene premuto: il solo rilascio resta sempre nel diagramma.",
         "addConfirm": "Aggiungi",
         "does": "Fa",
         "command": "Comando",
@@ -3664,8 +3662,7 @@
         "notSaved": "Non ancora salvato",
         "savedAtOnce": "Salvato. Le modifiche valgono subito.",
         "changeKeyBoth": "Cambia tasto (premere e rilasciare)",
-        "sameEntry": "La stessa voce si trova in {{n}} punti del diagramma.",
-        "boxLeft": "Dopo «{{remove}}» nel diagramma resta un rilascio vuoto del tasto, che non fa nulla."
+        "sameEntry": "La stessa voce si trova in {{n}} punti del diagramma."
       },
       "undo": {
         "none": "Non c'è nulla da annullare.",

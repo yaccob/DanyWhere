@@ -71,7 +71,6 @@ fn a_release_that_alone_ends_a_recording_leaves_the_place_of_a_missing_end() {
             let page = while_down(platform, library);
             let (exit, circle) = exit_on(&page, "release", KEY);
             let said = foresees(&page, platform, &removes(&exit)).unwrap();
-            assert_eq!(said.stays, [""; 0], "{platform:?} {library:?}");
             assert_eq!(said.told, Told::Changed, "{platform:?} {library:?}");
             let circles: BTreeSet<u32> = said.without_end.iter().map(|one| one.circle).collect();
             assert_eq!(circles, [circle].into(), "{platform:?} {library:?}");
@@ -92,11 +91,6 @@ fn where_another_release_ends_it_none_loses_its_end() {
                 adds(new, "release", KEY, json!({ "circle": 0 }), &ENDS),
             ]}));
             let said = foresees(&page, platform, &removes(&first)).unwrap();
-            assert_eq!(said.stays, [first], "{platform:?} {library:?}");
-            // It leads to the same state with the key up, a state of its own.
-            let to: Vec<u32> = said.stays_to.iter().map(|one| one.circle).collect();
-            assert_eq!(to, [circle], "{platform:?} {library:?}");
-            assert!(said.stays_to[0].number.is_some(), "{said:?}");
             assert!(
                 said.without_end.iter().all(|one| one.circle == circle),
                 "{platform:?} {library:?}: {said:?}"
@@ -114,7 +108,6 @@ fn a_press_goes_with_its_box() {
             // The state it leads to, which the release leaves.
             let (_, circle) = exit_on(&page, "release", KEY);
             let said = foresees(&page, platform, &removes(&exit)).unwrap();
-            assert_eq!(said.stays, [""; 0], "{platform:?} {library:?}");
             assert_eq!(said.without_end, [], "{platform:?} {library:?}");
             let Told::RemovedWith { circles, .. } = said.told else {
                 panic!("{platform:?} {library:?}: {:?}", said.told);
@@ -192,11 +185,10 @@ fn a_change_that_is_refused_says_why_and_nothing_is_changed() {
 }
 
 /// Every box of every factory: what is said before is what is told after, the
-/// box said to stay is drawn and does nothing, and each state newly warned of
-/// was named.
+/// state newly warned of was named.
 #[test]
 fn what_is_said_before_is_what_the_picture_shows_after() {
-    let (mut stayed, mut ended) = (0, 0);
+    let mut ended = 0;
     for platform in SYSTEMS {
         for library in LIBRARIES {
             let mut page = Page::new(platform, library);
@@ -208,30 +200,14 @@ fn what_is_said_before_is_what_the_picture_shows_after() {
                 let done = page.made(removes(&exit.id));
                 let is = view(&page.settings, &DEFAULTS, platform, false).unwrap();
                 assert_eq!(said.told, done.told, "{at}");
-                let drawn = is.diagram.transitions.iter().any(|way| {
-                    way.exit.is_none()
-                        && way.steps.is_empty()
-                        && Some(&way.keys) == exit.keys.as_ref()
-                        && is.diagram.states[way.from as usize].circle == exit.from
-                });
-                let stays = exit.on == "release" && drawn;
-                assert_eq!(said.stays, exit_if(stays, &exit.id), "{at}");
                 let named: BTreeSet<u32> = said.without_end.iter().map(|one| one.circle).collect();
                 let news: BTreeSet<u32> =
                     endless(&is).difference(&endless(&was)).copied().collect();
                 assert_eq!(named, news, "{at}");
-                stayed += usize::from(stays);
                 ended += news.len();
                 page.made(done.undo.expect("its undo"));
             }
         }
     }
-    assert!(
-        stayed > 0 && ended > 0,
-        "{stayed} stay, {ended} lose their end"
-    );
-}
-
-fn exit_if(stays: bool, id: &str) -> Vec<String> {
-    stays.then(|| id.to_string()).into_iter().collect()
+    assert!(ended > 0, "none loses its end");
 }

@@ -6,7 +6,6 @@ import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { Button } from "../../ui/Button";
 import { withoutEndInWords } from "./circleNames";
 import { FormFoot } from "./FormFoot";
-import { leadsSentence } from "./pictureSentence";
 import { useAlongWords } from "./useAlongWords";
 import { WarningSign } from "./WarningSign";
 import { removal } from "./workflowEdits";
@@ -36,7 +35,6 @@ export const RemoveBox: React.FC<{
     { scope, editing, drawn, os },
     removal([...exits]),
   );
-  const stays = (foreseen?.stays.length ?? 0) > 0;
   const remove = t("settings.workflow.form.removeBox");
   const list = (words: string[]) =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(words);
@@ -47,16 +45,6 @@ export const RemoveBox: React.FC<{
       says={
         // Each names the button, or it would speak of what is already so.
         <div id={says} role="status" className="space-y-1 empty:hidden">
-          {stays && (
-            <p className="text-ink-2" data-testid="removal-stays">
-              {[
-                t("settings.workflow.form.boxLeft", { remove }),
-                ...(foreseen?.stays_to ?? []).map(({ circle, number }) =>
-                  leadsSentence(number ?? circle, drawn, t),
-                ),
-              ].join(" ")}
-            </p>
-          )}
           {goes !== "" && (
             <p className="text-ink-2" data-testid="removal-goes-along">
               {t("settings.workflow.form.goesWithRemoval", {

@@ -3147,7 +3147,6 @@
         "changeBox": "Canvia «{{event}}» a {{circle}}",
         "boxIn": "«{{event}}» a {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Aquí la tecla només es deixa anar i no passa res més. El requadre es queda, perquè cada vegada que es deixa anar una tecla es dibuixa.",
         "key": "Tecla: {{keys}}",
         "changeKey": "Canvia la tecla",
         "chooseKey": "Tria la tecla",
@@ -3178,7 +3177,6 @@
         "removeState": "Elimina l'estat",
         "removeStateHow": "Un estat desapareix quan ja no s'hi pot arribar des del repòs. Porten aquí:",
         "showBox": "Mostra: {{box}}",
-        "removeStateRelease": "Si hi porta el fet de deixar anar una tecla, elimina el requadre on es prem: el de deixar-la anar sempre es queda al diagrama.",
         "addConfirm": "Afegeix",
         "does": "Fa",
         "command": "Ordre",
@@ -3664,8 +3662,7 @@
         "notSaved": "Encara no s'ha desat",
         "savedAtOnce": "Desat. Els canvis s'apliquen de seguida.",
         "changeKeyBoth": "Canvia la tecla (prémer i deixar anar)",
-        "sameEntry": "Llocs del diagrama amb aquesta mateixa entrada: {{n}}.",
-        "boxLeft": "Després de «{{remove}}» queda al diagrama un requadre buit quan es deixa anar la tecla, que no fa res."
+        "sameEntry": "Llocs del diagrama amb aquesta mateixa entrada: {{n}}."
       },
       "undo": {
         "none": "No hi ha res a desfer.",

@@ -3147,7 +3147,6 @@
         "changeBox": "„{{event}}“ in {{circle}} ändern",
         "boxIn": "„{{event}}“ in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Hier geht die Taste nur wieder hoch, sonst geschieht nichts. Der Kasten bleibt stehen, weil jedes Loslassen gezeichnet wird.",
         "key": "Taste: {{keys}}",
         "changeKey": "Taste ändern",
         "chooseKey": "Taste wählen",
@@ -3178,7 +3177,6 @@
         "removeState": "Zustand entfernen",
         "removeStateHow": "Ein Zustand verschwindet, sobald du von der Ruhe aus nicht mehr zu ihm kommst. Hierher führen:",
         "showBox": "Zeigen: {{box}}",
-        "removeStateRelease": "Führt das Loslassen einer Taste hierher, entferne den Kasten, in dem sie gedrückt wird: Das Loslassen allein bleibt immer im Diagramm stehen.",
         "addConfirm": "Hinzufügen",
         "does": "Bewirkt",
         "command": "Befehl",
@@ -3664,8 +3662,7 @@
         "notSaved": "Noch nicht gespeichert",
         "savedAtOnce": "Gespeichert. Änderungen gelten sofort.",
         "changeKeyBoth": "Taste ändern (Drücken und Loslassen)",
-        "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild.",
-        "boxLeft": "Nach „{{remove}}“ bleibt im Diagramm ein leeres Loslassen, das nichts tut."
+        "sameEntry": "Derselbe Eintrag steht an {{n}} Stellen im Bild."
       },
       "undo": {
         "none": "Es gibt nichts rückgängig zu machen.",

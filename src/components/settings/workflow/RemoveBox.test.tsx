@@ -11,7 +11,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import type { WorkflowForeseen, WorkflowView } from "@/bindings";
+import type { WorkflowForeseen } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -70,44 +70,8 @@ const LET_GO = made([
   [2, "release", "ctrl+space", 0, ENDS],
 ]);
 
-/** `view` with the release of each key that is down, as the program draws it
- * where nothing waits for it. */
-const withReleases = (view: WorkflowView): WorkflowView => {
-  const { states, transitions } = structuredClone(view.diagram);
-  view.diagram.states.forEach(({ circle, held, main_keys }, from) =>
-    held.forEach((keys, at) => {
-      const known = transitions.some(
-        (way) =>
-          way.from === from &&
-          way.on === "release" &&
-          way.main_key === main_keys[at],
-      );
-      if (known) return;
-      const to = states.push({
-        circle,
-        number: 9,
-        held: held.filter((_, i) => i !== at),
-        main_keys: main_keys.filter((_, i) => i !== at),
-      } as WorkflowView["diagram"]["states"][number]);
-      transitions.push({
-        from,
-        on: "release",
-        keys,
-        main_key: main_keys[at],
-        modifiers: [],
-        to: to - 1,
-        exit: null,
-        steps: [],
-      });
-    }),
-  );
-  return { ...view, diagram: { states, transitions, missing_ends: [] } };
-};
-
 const NOTHING: WorkflowForeseen = {
   told: { kind: "changed" },
-  stays: [],
-  stays_to: [],
   without_end: [],
   shared: [],
   handing_on: 0,
@@ -120,9 +84,7 @@ const show = async (
 ) => {
   setOsType("macos");
   edits = callsOf("editWorkflow").length;
-  mockCommand("getWorkflowView", async () =>
-    ok(withReleases(viewOf(workflow))),
-  );
+  mockCommand("getWorkflowView", async () => ok(viewOf(workflow)));
   mockCommand("getWorkflowEditing", async () => editingOf(workflow));
   mockCommand("checkWorkflowEdit", async () => null);
   mockCommand("foreseeWorkflowEdit", async () =>
@@ -167,18 +129,14 @@ const releaseOf = (workflow: Pretended, from: number) =>
   workflow.exits.find((exit) => exit.from === from && exit.on === "release")!
     .id;
 
-describe("a release whose box stays", () => {
-  test("says so before the press, with the recording that goes on and the state without an end", async () => {
+describe("a release", () => {
+  test("says before the press which state is left without an end", async () => {
     const exit = releaseOf(HELD, 1);
     await show(HELD, {
       ...NOTHING,
-      stays: [exit],
       without_end: [{ circle: 1, number: null }],
     });
     await openBox("release");
-    expect(said("removal-stays")).toBe(
-      "After “Delete Box” an empty release of the key stays in the diagram, which does nothing.",
-    );
     expect(said("removal-leaves-no-end")).toContain(
       "After “Delete Box” no key ends the recording in state 1.",
     );
@@ -194,7 +152,6 @@ describe("a release whose box stays", () => {
   test("names a state that isn't in the picture yet by its number to come", async () => {
     await show(HELD, {
       ...NOTHING,
-      stays: [releaseOf(HELD, 2)],
       without_end: [{ circle: 2, number: 8 }],
     });
     await openBox("release", 1);
@@ -202,9 +159,8 @@ describe("a release whose box stays", () => {
   });
 
   test("where another key still ends the recording warns of nothing", async () => {
-    await show(HELD, { ...NOTHING, stays: [releaseOf(HELD, 1)] });
+    await show(HELD, NOTHING);
     await openBox("release");
-    expect(said("removal-stays")).not.toBe(null);
     expect(said("removal-leaves-no-end")).toBe(null);
   });
 });
@@ -223,7 +179,6 @@ describe("a box that goes", () => {
     await openBox("hold");
     expect(button("Delete Box") === null).toBe(false);
     expect(said("removal-goes-along")).toContain("state 2");
-    expect(said("removal-stays")).toBe(null);
   });
 
   test("with nothing to say, or refused beforehand, has its button alone", async () => {
@@ -233,7 +188,6 @@ describe("a box that goes", () => {
       await openBox("hold");
       expect(button("Delete Box") === null).toBe(false);
       for (const id of [
-        "removal-stays",
         "removal-goes-along",
         "removal-leaves-picture",
         "removal-leaves-no-end",
@@ -243,13 +197,18 @@ describe("a box that goes", () => {
   });
 });
 
-test("a release that does nothing says why its box stands there, and leads to the form of the box that is missing", async () => {
+test("where a release is missing its place opens the form of the box for it", async () => {
   await show(LET_GO, NOTHING);
-  await openBox("release");
-  expect(field().getByTestId("workflow-box").textContent).toContain(
-    "Here the key only goes up, and nothing else happens. The box stays, since every release of a key is drawn.",
-  );
-  await press(button("Add the Release")!);
+  const places = document.querySelectorAll("svg [data-place]");
+  expect(places).toHaveLength(1);
+  // Another way leads on from there: no end is missing.
+  expect(places[0].textContent).not.toContain("Missing end");
+  const area = document.querySelector("[data-missing]")!;
+  await act(async () => {
+    const where = { button: 0, clientX: 10, clientY: 10 };
+    fireEvent.pointerDown(area, where);
+    fireEvent.pointerUp(area, where);
+  });
   await settle();
   expect(screen.getByTestId("workflow-field").getAttribute("aria-label")).toBe(
     "New box in state 1",

@@ -101,8 +101,6 @@ const withReleases = (view: WorkflowView): WorkflowView => {
 
 const NOTHING: WorkflowForeseen = {
   told: { kind: "changed" },
-  stays: [],
-  stays_to: [],
   without_end: [],
   shared: [],
   handing_on: 0,

@@ -81,6 +81,7 @@ fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
             let started = shown(&page, platform);
             let missing = (vec![state], vec![KEY.to_string()]);
             assert_eq!(of_circle(&started.diagram, state), missing, "{at}");
+            assert!(started.diagram.missing_ends[0].without_end, "{at}");
             let warned = started.without_end.iter();
             let warned: Vec<u32> = warned
                 .map(|end| started.diagram.states[end.state as usize].circle)
@@ -113,16 +114,15 @@ fn a_state_without_an_end_is_there_once_and_keeps_its_number() {
             let next = json!({ "new": 0 });
             page.made(adds(circle(state), "press", OTHER, next, &[]));
             let on = shown(&page, platform).diagram;
-            let down = (state, vec![KEY.to_string()]);
-            assert_eq!(called(&on).get(&down), Some(&state), "{at}");
+            assert_eq!(of_circle(&on, state), missing, "{at}");
             assert_eq!(exit_on(&page, "press", OTHER).to, state + 1, "{at}");
             keeps(&first, &called(&on), &at);
         }
     }
 }
 
-/// Where the state has another way that ends the recording, the release is
-/// drawn as before, and no end is missing.
+/// Where the state has another way that ends the recording, the release is a
+/// place too, but no end is missing.
 #[test]
 fn where_another_key_ends_it_no_end_is_missing() {
     for platform in SYSTEMS {
@@ -136,12 +136,9 @@ fn where_another_key_ends_it_no_end_is_missing() {
             ]}));
             let state = exit_on(&page, "press", KEY).to;
             let picture = shown(&page, platform).diagram;
-            assert_eq!(of_circle(&picture, state).1, [""; 0], "{at}");
-            let up = picture.transitions.iter().find(|way| {
-                way.exit.is_none() && picture.states[way.from as usize].circle == state
-            });
-            let to = &picture.states[up.expect("its release").to.unwrap() as usize];
-            assert_eq!((to.circle, to.held.len()), (state, 0), "{at}");
+            let place = (vec![state], vec![KEY.to_string()]);
+            assert_eq!(of_circle(&picture, state), place, "{at}");
+            assert!(!picture.missing_ends[0].without_end, "{at}");
         }
     }
 }

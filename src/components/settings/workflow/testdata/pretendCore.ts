@@ -285,6 +285,57 @@ const withoutRest = (
   });
 };
 
+/** Whether `circle` has a box for letting go of `keys`. */
+const letsGo = (exits: EditableExit[], circle: number, keys: string) =>
+  exits.some(
+    (exit) =>
+      exit.from === circle &&
+      exit.on === "release" &&
+      same(exit.keys ?? "", keys),
+  );
+
+/** Of each place in `drawn` the first it is drawn as one with (`as_one` in
+ * `workflow/diagram.rs`): the same with a key up whose release isn't there, and
+ * where the same box of two such places leads. */
+const asOne = (
+  exits: EditableExit[],
+  drawn: Place[],
+  indexOf: (place: Place) => number,
+): number[] => {
+  const first = drawn.map((_, at) => at);
+  const join = (a: number, b: number) => {
+    const [low, high] = [first[a], first[b]].sort((x, y) => x - y);
+    if (low === high || low < 0 || high === undefined) return false;
+    first.forEach((of, at) => {
+      if (of === high) first[at] = low;
+    });
+    return true;
+  };
+  drawn.forEach((place, at) => {
+    for (const { keys } of place.down) {
+      if (letsGo(exits, place.circle, keys)) continue;
+      const down = place.down.filter((key) => key.keys !== keys);
+      const up = indexOf({ ...place, down });
+      if (up >= 0) join(at, up);
+    }
+  });
+  for (let again = true; again; ) {
+    again = false;
+    for (const exit of exits.filter(({ on }) => on !== "command")) {
+      const leads = new Map<number, number>();
+      drawn.forEach((place, at) => {
+        const next = exit.from === place.circle ? stepTo(exit, place) : null;
+        const to = next && next.circle !== 0 ? indexOf(next) : -1;
+        if (to < 0) return;
+        const before = leads.get(first[at]);
+        if (before === undefined) leads.set(first[at], to);
+        else if (join(before, to)) again = true;
+      });
+    }
+  }
+  return first;
+};
+
 /** What the page reads of `workflow` to draw it. */
 export const viewOf = ({ exits }: Pretended): WorkflowView => {
   // The hold time alone tells no two states of a circle apart.
@@ -303,7 +354,9 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     const down = place.down.map(({ keys }) => ({ keys, held: false }));
     return at.get(nameOf({ ...place, down })) ?? -1;
   };
-  const transitions: WorkflowTransition[] = drawn.flatMap((place, from) =>
+  const one = asOne(exits, drawn, indexOf);
+  const shown = drawn.map((_, at) => at).filter((at) => one[at] === at);
+  const ways: WorkflowTransition[] = drawn.flatMap((place, from) =>
     exits.flatMap((exit) => {
       const next =
         exit.from === place.circle && exit.on !== "command"
@@ -331,23 +384,50 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
       ];
     }),
   );
+  const known = new Set<string>();
+  const transitions = ways
+    .map((way) => ({
+      ...way,
+      from: shown.indexOf(one[way.from]),
+      to: way.to === null ? null : shown.indexOf(one[way.to]),
+    }))
+    .filter((way) => {
+      const name = JSON.stringify([way.from, way.exit, way.to]);
+      return !known.has(name) && !!known.add(name);
+    });
+  const states = shown.map((at) => {
+    const alike = drawn.filter((_, other) => one[other] === at);
+    const down = drawn[at].down.filter(({ keys }) =>
+      alike.every((other) => other.down.some((key) => key.keys === keys)),
+    );
+    const { circle } = drawn[at];
+    const loose = [
+      ...new Set(alike.flatMap((place) => place.down.map(({ keys }) => keys))),
+    ];
+    const missing = loose.filter((keys) => !letsGo(exits, circle, keys));
+    return { circle, down, missing };
+  });
   const editing = editingOf({ exits, names: [] });
   return {
     follows_defaults: false,
     hold_ms: 300,
     pieces: PIECES,
     diagram: {
-      states: drawn.map(({ circle, down }) => ({
+      states: states.map(({ circle, down }) => ({
         circle,
         held: down.map(({ keys }) => keys),
         main_keys: down.map(({ keys }) => mainName(keys)),
       })),
       transitions,
-      missing_ends: drawn.flatMap(({ circle, down }, from) =>
-        phaseOfCircle(editing, circle) === "idle" ||
-        exits.some((exit) => exit.from === circle && exit.on !== "command")
-          ? []
-          : down.map(({ keys }) => ({ from, keys, main_key: mainName(keys) })),
+      missing_ends: states.flatMap(({ circle, missing }, from) =>
+        missing.map((keys) => ({
+          from,
+          keys,
+          main_key: mainName(keys),
+          without_end:
+            phaseOfCircle(editing, circle) !== "idle" &&
+            !transitions.some((way) => way.from === from),
+        })),
       ),
     },
     exit_pieces: [],
@@ -359,13 +439,13 @@ export const viewOf = ({ exits }: Pretended): WorkflowView => {
     left_out: [],
     cancel_keys: "escape",
     keys_unheard: null,
-    without_end: drawn.flatMap(({ circle }, state) =>
+    without_end: states.flatMap(({ circle }, state) =>
       phaseOfCircle(editing, circle) === "idle" ||
       endsFrom(editing.exits, circle)
         ? []
         : [{ state, commands: [] }],
     ),
-    no_way_to_rest: withoutRest(drawn, transitions),
+    no_way_to_rest: withoutRest(states, transitions),
   } as unknown as WorkflowView;
 };
 
@@ -1103,8 +1183,6 @@ export const foreseenBy = (
       return { status: "error", error: next };
     const told = { kind: "unchanged" as const };
     const none = {
-      stays: [],
-      stays_to: [],
       without_end: [],
       shared: [],
       handing_on: 0,
@@ -1117,8 +1195,6 @@ export const foreseenBy = (
     status: "ok",
     data: {
       told: toldOf(workflow, next, edit),
-      stays: [],
-      stays_to: [],
       without_end: withoutEndIn(next.exits)
         .filter((circle) => !had.includes(circle))
         .map((circle) => ({ circle, number: null })),

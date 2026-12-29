@@ -3147,7 +3147,6 @@
         "changeBox": "變更 {{circle}} 中的「{{event}}」",
         "boxIn": "{{circle}} 中的「{{event}}」",
         "boxDoes": "{{event}}：{{does}}",
-        "notAnExit": "這裡只是放開按鍵，不會發生其他事情。方框會保留，因為每次放開按鍵都會畫出來。",
         "key": "按鍵：{{keys}}",
         "changeKey": "變更按鍵",
         "chooseKey": "選擇按鍵",
@@ -3178,7 +3177,6 @@
         "removeState": "移除狀態",
         "removeStateHow": "一旦無法再從閒置到達某個狀態，它就會消失。通向這裡的有：",
         "showBox": "顯示：{{box}}",
-        "removeStateRelease": "如果是放開按鍵通向這裡，請移除按下該按鍵的方框：單獨的放開始終保留在圖中。",
         "addConfirm": "新增",
         "does": "執行",
         "command": "指令",
@@ -3664,8 +3662,7 @@
         "notSaved": "尚未儲存",
         "savedAtOnce": "已儲存。變更立即生效。",
         "changeKeyBoth": "變更按鍵(按下和放開)",
-        "sameEntry": "同一個項目在圖表中出現在 {{n}} 處。",
-        "boxLeft": "「{{remove}}」之後，圖中會留下一個空的放開按鍵動作，它不執行任何動作。"
+        "sameEntry": "同一個項目在圖表中出現在 {{n}} 處。"
       },
       "undo": {
         "none": "沒有可復原的變更。",

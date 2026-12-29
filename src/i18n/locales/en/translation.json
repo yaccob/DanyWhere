@@ -3147,7 +3147,6 @@
         "changeBox": "Change “{{event}}” in {{circle}}",
         "boxIn": "“{{event}}” in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Here the key only goes up, and nothing else happens. The box stays, since every release of a key is drawn.",
         "key": "Key: {{keys}}",
         "changeKey": "Change Key",
         "chooseKey": "Choose Key",
@@ -3178,7 +3177,6 @@
         "removeState": "Remove State",
         "removeStateHow": "A state goes once you can no longer get to it from rest. These lead here:",
         "showBox": "Show: {{box}}",
-        "removeStateRelease": "Where letting go of a key leads here, remove the box in which that key is pressed: the release alone always stays in the diagram.",
         "addConfirm": "Add",
         "does": "Does",
         "command": "Command",
@@ -3664,8 +3662,7 @@
         "notSaved": "Not saved yet",
         "savedAtOnce": "Saved. Changes apply at once.",
         "changeKeyBoth": "Change Key (Press and Release)",
-        "sameEntry": "The same entry stands in {{n}} places in the picture.",
-        "boxLeft": "After “{{remove}}” an empty release of the key stays in the diagram, which does nothing."
+        "sameEntry": "The same entry stands in {{n}} places in the picture."
       },
       "undo": {
         "none": "There is nothing to undo.",

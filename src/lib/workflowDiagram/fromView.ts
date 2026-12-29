@@ -411,19 +411,19 @@ export function graphOf(
   const phases = phasesOf(view);
   const named = namedStates(view.diagram.states, names);
   const missing = (view.diagram.missing_ends ?? []).map(
-    ({ from, keys }): LinedTransition => ({
+    ({ from, keys, without_end }): LinedTransition => ({
       from,
       on: "release",
       key: keys,
       other: false,
       to: null,
-      sig: "missing",
+      sig: without_end ? "missing end" : "missing release",
       text: "",
       steps: [],
       actions: [],
       muted: false,
       dead: deadStates.has(from),
-      missing: true,
+      missing: without_end ? "end" : "release",
     }),
   );
   const ways = view.diagram.transitions.map((transition, index) => {
