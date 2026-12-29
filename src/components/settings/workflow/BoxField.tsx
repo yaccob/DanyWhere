@@ -48,6 +48,7 @@ import {
   targetsOf,
   type StateExit,
 } from "./stateExit";
+import { SharedStateNote } from "./SharedStateNote";
 import { foresee, goesWith } from "./useForeseen";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
@@ -381,6 +382,11 @@ export const BoxField: React.FC<
       taken={first.on === "press" && first.from !== 0 && !!first.keys}
       os={os}
       onCapturing={onCapturing}
+      keyNote={
+        first.keys && (
+          <SharedStateNote {...{ scope, editing, drawn }} exits={removed} />
+        )
+      }
       notes={
         <>
           {notes.map((note) => (

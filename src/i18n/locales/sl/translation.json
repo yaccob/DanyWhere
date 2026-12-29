@@ -3713,7 +3713,8 @@
         "inProfiles": {
           "title": "Spremeniti tudi v teh profilih?",
           "ask": "Ti profili imajo svoj potek dela, vendar novo tipko dobijo tudi oni:"
-        }
+        },
+        "shared": "Tudi druge tipke ({{n}}) vodijo v {{circle}}. Tam nova tipka dobi svojo spustitev."
       }
     }
   },
