@@ -10,6 +10,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use danywhere_core::key_combo::accelerator::{accelerator, cannot_take};
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
+use danywhere_core::workflow::decide::{said_id, said_keys, Said};
 use danywhere_platform::hotkey_time;
 
 use super::backend::ShortcutBackend;
@@ -65,7 +66,8 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
     if let Err(e) = danywhere_core::key_combo::rules::check_for_tauri(&binding.current_binding) {
         warn!(
             "register_tauri_shortcut validation error for binding '{}': {}",
-            binding.current_binding, e
+            said_keys(binding),
+            e
         );
         return Err(e);
     }
@@ -84,7 +86,8 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
     {
         debug!(
             "Not registering '{}' ({}) as a system shortcut: {refusal}",
-            binding.id, binding.current_binding
+            said_id(&binding.id),
+            said_keys(binding)
         );
         return Err(refusal.to_string());
     }
@@ -95,11 +98,8 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
         &binding.current_binding,
         danywhere_core::append_text::KeyPlatform::current(),
     ) {
-        let error_msg = format!(
-            "The system's shortcuts can't take '{}'",
-            binding.current_binding
-        );
-        warn!("Not registering '{}': {error_msg}", binding.id);
+        let error_msg = format!("The system's shortcuts can't take '{}'", said_keys(binding));
+        warn!("Not registering '{}': {error_msg}", said_id(&binding.id));
         return Err(error_msg);
     }
 
@@ -107,10 +107,7 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
     let shortcut = match accelerator(&binding.current_binding).parse::<Shortcut>() {
         Ok(s) => s,
         Err(e) => {
-            let error_msg = format!(
-                "Failed to parse shortcut '{}': {}",
-                binding.current_binding, e
-            );
+            let error_msg = format!("Failed to parse shortcut '{}': {}", said_keys(binding), e);
             error!("register_tauri_shortcut parse error: {}", error_msg);
             return Err(error_msg);
         }
@@ -118,7 +115,7 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
 
     // Prevent duplicate registrations that would silently shadow one another
     if app.global_shortcut().is_registered(shortcut) {
-        let error_msg = format!("Shortcut '{}' is already in use", binding.current_binding);
+        let error_msg = format!("Shortcut '{}' is already in use", said_keys(binding));
         warn!("register_tauri_shortcut duplicate error: {}", error_msg);
         return Err(error_msg);
     }
@@ -141,7 +138,8 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
                 let at = hotkey_time::time_of(Instant::now(), age);
                 debug!(
                     "tauri global-shortcut event: binding={}, shortcut={}, state={:?}, heard of after {age:?}",
-                    binding_id_for_closure, shortcut_string, event.state
+                    said_id(&binding_id_for_closure),
+                    Said::of(&binding_id_for_closure, &shortcut_string), event.state
                 );
                 handle_shortcut_event(
                     app_handle,
@@ -156,7 +154,8 @@ fn register_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), S
         .map_err(|e| {
             let error_msg = format!(
                 "Couldn't register shortcut '{}': {}",
-                binding.current_binding, e
+                said_keys(binding),
+            e
             );
             error!("register_tauri_shortcut registration error: {}", error_msg);
             error_msg
@@ -172,7 +171,8 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
         Err(e) => {
             let error_msg = format!(
                 "Failed to parse shortcut '{}' for unregistration: {}",
-                binding.current_binding, e
+                said_keys(binding),
+                e
             );
             error!("unregister_tauri_shortcut parse error: {}", error_msg);
             return Err(error_msg);
@@ -182,7 +182,8 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
     app.global_shortcut().unregister(shortcut).map_err(|e| {
         let error_msg = format!(
             "Failed to unregister shortcut '{}': {}",
-            binding.current_binding, e
+            said_keys(binding),
+            e
         );
         error!("unregister_tauri_shortcut error: {}", error_msg);
         error_msg

@@ -444,6 +444,21 @@ pub fn view_by(
             .map(|(exit, keys)| (exit.to_string(), keys.to_string()))
             .collect(),
     };
+    let others_unheard = match keys_unheard {
+        Some(_) => None,
+        None => super::any_other_key::unheard(&made.workflow, platform, drawn_with),
+    };
+    let others_unheard: Vec<WorkflowHint> = others_unheard
+        .into_iter()
+        .flat_map(|(why, exits)| exits.into_iter().map(move |exit| (why, exit)))
+        .map(|(why, exit)| WorkflowHint {
+            code: why.to_string(),
+            error: false,
+            exit: Some(exit.to_string()),
+            keys: Some(OTHER_KEY.to_string()),
+            command: None,
+        })
+        .collect();
     let keys_heard = keys_unheard.is_none();
     let without_end =
         super::without_end::warned(&made, &diagram, &heard, keys_heard, &unreached_states);
@@ -534,6 +549,7 @@ pub fn view_by(
                 command: None,
             }),
     );
+    hints.extend(others_unheard);
     let defaults = workflow.default_pieces();
     let exit_pieces = workflow
         .exits

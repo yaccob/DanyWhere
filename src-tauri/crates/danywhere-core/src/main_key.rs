@@ -41,12 +41,22 @@ mod tests;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use crate::key_combo::registration::has_typing_guard;
 use crate::key_combo::{Hotkey, Key};
 
 /// Whether a key is down now, as the system holds it.
 pub trait KeyState: Send + Sync {
     /// Whether `key` is down now; `None` where this system can't say.
     fn down(&self, key: Key) -> Option<bool>;
+}
+
+/// `combination` for the log: one with neither ⌃, ⌥ nor ⌘ may be typed as any
+/// other key while a recording runs, and no line says which was.
+fn for_the_log(combination: &Hotkey) -> String {
+    match has_typing_guard(&combination.to_string()) {
+        true => combination.to_string(),
+        false => "a key that types".to_string(),
+    }
 }
 
 /// What hands a release on, with the moment it counts as happened.
@@ -140,6 +150,14 @@ impl MainKeyReleases {
         self.keys.as_ref().and_then(|keys| keys.down(key))
     }
 
+    /// Whether the main key of `combination` is read as up: its release came
+    /// while nobody could hear it, or it isn't down at all. Not where it can't
+    /// be read.
+    pub fn is_up(&self, combination: &str) -> bool {
+        let main = combination.parse::<Hotkey>().ok().and_then(|keys| keys.key);
+        main.and_then(|main| self.down(main)) == Some(false)
+    }
+
     /// The release of `combination` reported at `at`: handed on now with
     /// `at`, or held back until its main key goes up. One reported again
     /// while it is held back goes once. The release of a press that went
@@ -204,7 +222,10 @@ impl MainKeyReleases {
         if self.down(main) != Some(true) {
             return release(at);
         }
-        log::debug!("The release of {combination} waits for its main key to go up");
+        log::debug!(
+            "The release of {} waits for its main key to go up",
+            for_the_log(&combination)
+        );
         let start = {
             let mut waiting = self.waiting();
             waiting.owners.push(Owner {
@@ -250,8 +271,9 @@ impl MainKeyReleases {
             }
             Some(owner) => {
                 log::debug!(
-                    "A press of {combination} while {} holds its main key goes nowhere",
-                    owner.combination
+                    "A press of {} while {} holds its main key goes nowhere",
+                    for_the_log(&bound),
+                    for_the_log(&owner.combination)
                 );
                 if !waiting
                     .swallowed

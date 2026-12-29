@@ -25,6 +25,43 @@ pub(super) enum Step {
     LookAtOffer,
 }
 
+/// What of `command` is left for a step: nothing of a question whether this
+/// thread goes on, which is answered here, nor of a press that came too late
+/// ([`EffectRunner::came_too_late`]).
+pub(super) fn still_to_do(runner: &mut impl EffectRunner, command: Command) -> Option<Command> {
+    let pressed = match &command {
+        Command::Input(input) if input.is_pressed && input.external.is_none() => {
+            Some((&input.hotkey_string, input.received_at))
+        }
+        Command::EndKey {
+            key,
+            is_pressed: true,
+            received_at,
+            ..
+        }
+        | Command::InstructionKey {
+            key,
+            is_pressed: true,
+            received_at,
+            ..
+        } => Some((key, *received_at)),
+        Command::CancelKey { keys, at } => Some((keys, *at)),
+        _ => None,
+    };
+    if pressed.is_some_and(|(keys, at)| runner.came_too_late(keys, at)) {
+        warn!("A key pressed before the keys were given back does nothing any more");
+        return None;
+    }
+    match command {
+        Command::Answer(answer) => {
+            answer();
+            None
+        }
+        Command::CancelKey { .. } => Some(Command::Cancel),
+        command => Some(command),
+    }
+}
+
 /// Serialises all transcription lifecycle events through a single thread
 /// to eliminate race conditions between keyboard shortcuts, signals, and
 /// the async transcribe-paste pipeline. The thread is a thin shell: it
@@ -64,13 +101,19 @@ impl TranscriptionCoordinator {
             loop {
                 let step = if let Some((deadline, due)) = state.next_deadline() {
                     match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                        Ok(cmd) => Step::Command(cmd),
+                        Ok(cmd) => match still_to_do(&mut runner, cmd) {
+                            Some(cmd) => Step::Command(cmd),
+                            None => continue,
+                        },
                         Err(mpsc::RecvTimeoutError::Timeout) => due,
                         Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     }
                 } else {
                     match rx.recv() {
-                        Ok(cmd) => Step::Command(cmd),
+                        Ok(cmd) => match still_to_do(&mut runner, cmd) {
+                            Some(cmd) => Step::Command(cmd),
+                            None => continue,
+                        },
                         Err(_) => break,
                     }
                 };
@@ -194,6 +237,31 @@ impl TranscriptionCoordinator {
     /// ([`EffectRunner::cancel`]).
     pub fn cancel(&self) {
         if self.tx.send(Command::Cancel).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: [`Self::cancel`] by the cancel shortcut `keys`, pressed at
+    /// `at`.
+    pub fn cancel_pressed(&self, keys: &str, at: Instant) {
+        let keys = keys.to_string();
+        if self.tx.send(Command::CancelKey { keys, at }).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: has the coordinator's thread run `answer` after everything
+    /// it was told before (`key_lease::Way::ask`); never waits.
+    pub fn ask(&self, answer: crate::key_lease::Answer) {
+        if self.tx.send(Command::Answer(answer)).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// DanyWhere: the keys given back to the app in front are about to be
+    /// taken again: one that is down now is no press.
+    pub fn keys_back(&self) {
+        if self.tx.send(Command::KeysBack).is_err() {
             warn!("Transcription coordinator channel closed");
         }
     }

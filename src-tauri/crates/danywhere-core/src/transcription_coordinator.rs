@@ -1,4 +1,5 @@
 use crate::end_keys::EndChoice;
+use crate::key_combo::Key;
 use crate::start_keys::Roles;
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
@@ -263,6 +264,9 @@ enum Effect {
     Stop {
         /// The binding whose recording is stopped.
         binding_id: String,
+        /// The key that ended it: its box's; where the end presses that very
+        /// key (`workflow::PRESSED_KEY`) and its box is the one for any other
+        /// key, the one that was pressed. Never logged.
         hotkey_string: String,
         /// DanyWhere: how the recording ends (`end_keys`): the hold
         /// shortcut's values when it was released, else the end shortcut
@@ -364,6 +368,17 @@ enum Command {
     /// DanyWhere: another workflow applies: the profile whose keys apply
     /// changed, or its workflow, though no key moved.
     WorkflowChanged,
+    /// DanyWhere: whoever looks after the keys taken asks whether this thread
+    /// goes on (`key_lease`): it runs the answer, and nothing else comes of it.
+    Answer(crate::key_lease::Answer),
+    /// DanyWhere: the keys given back meanwhile are listened to again.
+    KeysBack,
+    /// DanyWhere: the cancel shortcut `keys` was pressed at `at`: a
+    /// [`Command::Cancel`], but for one of before the keys were given back.
+    CancelKey {
+        keys: String,
+        at: Instant,
+    },
     /// DanyWhere: an instruction key's edge (`instruction_keys`), stamped
     /// when it was observed, as a key's edge is.
     InstructionKey {
@@ -1378,7 +1393,9 @@ impl CoordinatorState {
 pub trait EffectRunner: Send + 'static {
     /// Start recording for `binding_id`; whether it began.
     fn start(&mut self, binding_id: &str, hotkey: &str) -> bool;
-    /// Stop the recording of `binding_id`, ending it with `end`.
+    /// Stop the recording of `binding_id`, ending it with `end`; `hotkey` is
+    /// the key that did, as far as the workflow names one. It may be one a
+    /// person typed, so it goes into no log.
     fn stop(&mut self, binding_id: &str, hotkey: &str, end: &EndChoice);
     /// Drop the recording of `binding_id`, as a cancel would, without a
     /// transcription (a hold shortcut alone released before the threshold).
@@ -1528,6 +1545,19 @@ pub trait EffectRunner: Send + 'static {
     /// `None`: not said.
     fn records(&mut self) -> Option<bool> {
         None
+    }
+
+    /// DanyWhere: those of `keys` that are down now, as the system holds them,
+    /// whoever hears them; `None`: it can't say.
+    fn keys_down(&mut self, _keys: &[Key]) -> Option<Vec<Key>> {
+        None
+    }
+
+    /// DanyWhere: whether a press of `keys` at `at` is one of before the keys
+    /// were given back to the app in front, since somebody hung
+    /// (`key_lease::KeyLease::came_too_late`): it does nothing any more.
+    fn came_too_late(&mut self, _keys: &str, _at: Instant) -> bool {
+        false
     }
 
     /// DanyWhere: whether any key comes to DanyWhere on this computer; where
@@ -1736,8 +1766,11 @@ fn take_step(
             }
         }
         Command::ToRest => state.on_to_rest(),
-        // The run follows it already, as every edge.
-        Command::WorkflowChanged => {}
+        // The run follows it already, as every edge; nor does this one listen
+        // to any other key.
+        Command::WorkflowChanged | Command::KeysBack => {}
+        // Done before it comes here ([`handle::still_to_do`]).
+        Command::Answer(_) | Command::CancelKey { .. } => {}
         Command::InstructionKey {
             instruction_id,
             key,
@@ -1862,8 +1895,8 @@ use external::External;
 mod follow;
 mod from_rest;
 mod handle;
-use handle::Step;
 pub use handle::TranscriptionCoordinator;
+use handle::{still_to_do, Step};
 mod if_let_go;
 pub use if_let_go::KeysNow;
 mod insert_offer;

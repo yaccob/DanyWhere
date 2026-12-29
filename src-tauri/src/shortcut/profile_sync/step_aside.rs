@@ -10,6 +10,7 @@ use tauri::AppHandle;
 
 use super::{app_work, asked, lock, pass, Following, ShortcutWork, FOLLOWING, WAIT_LIMIT};
 use crate::shortcut::backend::ShortcutBackend;
+use danywhere_core::workflow::decide::{said_id, Said};
 
 /// DanyWhere: takes off the shortcuts registered now that would hear `key`,
 /// for the moment of a key of DanyWhere's (`shortcut::step_aside`); waits
@@ -171,12 +172,21 @@ pub(super) fn once_more_if_failed(
     if failed.is_empty() {
         return failed;
     }
-    log::warn!("Shortcuts not back after a key of DanyWhere's, trying again: {failed:?}");
+    let said = said_failures(&failed);
+    log::warn!("Shortcuts not back after a key of DanyWhere's, trying again: {said:?}");
     let still = sync();
     if !still.is_empty() {
-        log::error!("Shortcuts still not back after a key of DanyWhere's: {still:?}");
+        let said = said_failures(&still);
+        log::error!("Shortcuts still not back after a key of DanyWhere's: {said:?}");
     }
     still
+}
+
+/// The bindings that `failed` to register, each with its error, as they may be
+/// written.
+fn said_failures(failed: &[(String, String)]) -> Vec<(Said, Said)> {
+    let said = |(id, error): &(String, String)| (said_id(id), Said::of(id, error));
+    failed.iter().map(said).collect()
 }
 
 #[cfg(test)]

@@ -2986,7 +2986,7 @@
         "press": "按下 {{key}}",
         "release": "放開 {{key}}",
         "hold": "按住 {{key}}",
-        "otherKey": "按下另一個鍵",
+        "otherKey": "按下任意其他鍵",
         "busy": "正在繪製圖表 …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "段落",
         "newLine": "換行",
         "typeText": "「{{text}}」",
+        "pressedKey": "按下的鍵",
         "unknown": "未知動作 {{name}}",
         "textAlong": "帶文字片段",
         "textNotAlong": "不帶文字片段",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "需要一個指令鍵，而這裡沒有可用的。",
           "passOnlyHeldBack": "只能用在捨棄提前開始的錄音時，而且僅限 Mac。",
           "standsAlready": "已在這個方框中。",
+          "commandHasNoKey": "外部指令沒有按鍵。",
+          "keyCannotBeSent": "無法傳送此鍵：只有修飾鍵、滑鼠按鈕或 Fn。",
           "takeAwayFirst": "不能與「{{action}}」同時使用。請先移除它。",
           "addFirst": "需要先有「{{action}}」。",
           "wholeBox": "它屬於這個方框，只會隨方框一起消失（「{{remove}}」）。",
@@ -3429,6 +3432,7 @@
           "clipboard": "到剪貼簿",
           "type_text": "附加文字",
           "send_key": "按下一個鍵",
+          "pressed_key": "隨後傳送按下的鍵",
           "check_names": "檢查名稱"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "全部文字進入剪貼簿。",
           "type_text": "附加的一段文字。",
           "send_key": "向最前面的應用程式傳送一次按鍵。",
+          "pressed_key": "結束錄音的那個鍵會在文字之後向最前面的應用程式傳送一次。",
           "check_names": "當某個詞與詞彙表中的項目相似時，整段文字會傳送給語言模型，由它判斷是否指的是該項目。"
         },
         "applies": "生效時機",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "未儲存：{{keys}} 在那個狀態中已經按下，無法在那裡再按一次。必須先放開它。",
           "keyAlreadyHeld": "未儲存：在那個狀態中，{{keys}} 的按住時間已過。在那裡只能放開它。",
           "restWithKeyDown": "未儲存：放開 {{keys}} 之後才會進入閒置。請先讓出口通往一個會放開它的狀態。"
+        },
+        "anyOther": {
+          "name": "任意其他鍵",
+          "means": "例如 E、{{enter}} 或 {{left}}：在此沒有自己方框的每個鍵，與 {{shift}} 一起也算，但與 {{others}} 一起的不算，{{never}} 也不算。它不會被輸入。",
+          "onlyTap": "任意其他鍵只能輕按：DanyWhere 不知道它何時放開。",
+          "onlyRecording": "任意其他鍵只能用於正在錄音且有顯示的狀態。在其他狀態下，你將無法再輸入任何內容。",
+          "taken": "任意其他鍵在此狀態中已有方框。",
+          "between": "在此按住這個鍵與輕按的作用不同。任意其他鍵只能輕按。",
+          "notThroughSystem": "當 {{way}} 設為「{{system}}」時，任意其他鍵不起作用：如果 DanyWhere 當掉，你的鍵盤會一直被佔用。選擇「{{read}}」即可使用。",
+          "notOnLinux": "任意其他鍵在 Linux 上尚不可用：如果 DanyWhere 停住不動，在它結束之前你的整個鍵盤都會失靈。"
         }
       },
       "addHere": {

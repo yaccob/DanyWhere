@@ -2986,7 +2986,7 @@
         "press": "premi {{key}}",
         "release": "rilascia {{key}}",
         "hold": "tieni premuto {{key}}",
-        "otherKey": "premi un altro tasto",
+        "otherKey": "premi un qualsiasi altro tasto",
         "busy": "Disegno del diagramma …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "paragrafo",
         "newLine": "a capo",
         "typeText": "«{{text}}»",
+        "pressedKey": "il tasto premuto",
         "unknown": "azione sconosciuta {{name}}",
         "textAlong": "con pezzi di testo",
         "textNotAlong": "senza pezzi di testo",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Serve un tasto di istruzione, e qui non ne vale nessuno.",
           "passOnlyHeldBack": "Solo dove si scarta una registrazione avviata in anticipo, e solo sul Mac.",
           "standsAlready": "È già in questo riquadro.",
+          "commandHasNoKey": "Un comando esterno non ha un tasto.",
+          "keyCannotBeSent": "Questo tasto non si può inviare: solo tasti modificatori, un pulsante del mouse o Fn.",
           "takeAwayFirst": "Non va insieme a «{{action}}». Rimuovi prima quello.",
           "addFirst": "Prima serve «{{action}}».",
           "wholeBox": "Fa parte di questo riquadro e sparisce solo con esso («{{remove}}»).",
@@ -3429,6 +3432,7 @@
           "clipboard": "negli appunti",
           "type_text": "aggiungi un testo",
           "send_key": "premi un tasto",
+          "pressed_key": "invia poi il tasto premuto",
           "check_names": "controlla i nomi"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Tutto il testo negli appunti.",
           "type_text": "Un testo aggiunto.",
           "send_key": "Una pressione di tasto verso l'app in primo piano.",
+          "pressed_key": "Il tasto che ha terminato la registrazione va una volta all'app in primo piano, dopo il testo.",
           "check_names": "Quando una parola somiglia a una voce degli elenchi di parole, tutto il testo va a un modello linguistico che decide se si intendeva quella voce."
         },
         "applies": "Vale",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "Non salvato: {{keys}} è già premuto in quello stato e lì non si può premere di nuovo. Prima va rilasciato.",
           "keyAlreadyHeld": "Non salvato: il tempo di pressione di {{keys}} è già scaduto in quello stato. Lì si può solo rilasciare.",
           "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato."
+        },
+        "anyOther": {
+          "name": "un qualsiasi altro tasto",
+          "means": "Per esempio E, {{enter}} o {{left}}: ogni tasto senza un riquadro proprio qui, anche con {{shift}}, ma nessuno con {{others}} e non {{never}}. Non viene scritto.",
+          "onlyTap": "Un qualsiasi altro tasto si può solo toccare: DanyWhere non sa quando viene rilasciato.",
+          "onlyRecording": "Un qualsiasi altro tasto funziona solo in uno stato con una registrazione in corso e visibile. Altrove non potresti più scrivere nulla.",
+          "taken": "Un qualsiasi altro tasto ha già il suo riquadro in questo stato.",
+          "between": "Tenuto premuto, qui questo tasto fa altro rispetto a quando lo tocchi. Un qualsiasi altro tasto si può solo toccare.",
+          "notThroughSystem": "Un qualsiasi altro tasto non fa nulla finché {{way}} è su «{{system}}»: se DanyWhere si bloccasse, la tastiera resterebbe bloccata. Scegli «{{read}}» per usarlo.",
+          "notOnLinux": "Un qualsiasi altro tasto non si può ancora usare su Linux: se DanyWhere restasse fermo, tutta la tastiera sarebbe morta fino alla sua chiusura."
         }
       },
       "addHere": {

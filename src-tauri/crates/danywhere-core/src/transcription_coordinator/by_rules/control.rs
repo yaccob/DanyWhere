@@ -45,6 +45,9 @@ pub(in super::super) struct Control<R> {
     /// at the next key's edge, but what is offered goes by it.
     ahead: Option<(Option<Arc<Kept>>, Option<String>)>,
     now: Instant,
+    /// A recording is about to begin, but its microphone isn't open yet, which
+    /// may take seconds: no other key is taken from the app in front.
+    opens: bool,
     /// The number of the offer that stands, and of the last one.
     pub(in super::super) offer: Option<u32>,
     last_offer: u32,
@@ -70,6 +73,13 @@ pub(in super::super) fn run(
                 Ok(command) => Some(command),
                 Err(_) => break,
             },
+        };
+        let command = match command {
+            Some(command) => match still_to_do(&mut control.runner, command) {
+                Some(command) => Some(command),
+                None => continue,
+            },
+            None => None,
         };
         let now = Instant::now();
         if catch_unwind(AssertUnwindSafe(|| control.take(command, now))).is_err() {
@@ -98,6 +108,7 @@ impl<R: EffectRunner> Control<R> {
             closes: false,
             ahead: None,
             now: Instant::now(),
+            opens: false,
             offer: None,
             last_offer: 0,
         }
@@ -164,6 +175,7 @@ impl<R: EffectRunner> Control<R> {
                 return;
             }
             Command::FlowStep(step) if self.rules.at_work() => self.step = *step,
+            Command::KeysBack => self.rules.listens_anew(now),
             _ => {}
         }
         let shows = self.hears(heard, at, Some(&command));
@@ -180,7 +192,11 @@ impl<R: EffectRunner> Control<R> {
         self.tell_refused(&heard);
         let to_rest = matches!(heard, Heard::ToRest);
         let recorded = self.rules.records();
+        self.reads_the_keys();
         let effects = self.rules.hears(heard, at);
+        // Before their registration is asked for: what is down now was down
+        // before anybody listens to it.
+        self.reads_the_keys();
         let why = match to_rest {
             true => CircleChange::ToRest,
             // What a key going up leads on while it still records is the
@@ -200,11 +216,20 @@ impl<R: EffectRunner> Control<R> {
         shows
     }
 
+    /// Asks the system which keys are down, where the run wants to know.
+    fn reads_the_keys(&mut self) {
+        if let Some(keys) = self.rules.keys_to_read(self.now) {
+            let down = self.runner.keys_down(&keys);
+            self.rules.read_as_down(down, self.now);
+        }
+    }
+
     /// Carries `effects` out, and what follows where one fails; whether
     /// something began to show.
     fn carries_out(&mut self, effects: Vec<Effect>, at: Instant, why: CircleChange) -> bool {
         let mut effects: VecDeque<Effect> = effects.into();
         let mut shows = false;
+        self.opens = effects.iter().any(begins);
         while let Some(effect) = effects.pop_front() {
             // What is registered follows the keys down, so they are told
             // before a start or an end changes what is wanted.
@@ -215,7 +240,18 @@ impl<R: EffectRunner> Control<R> {
                 effects.extend(self.rules.hears(failed, at));
             }
         }
+        if std::mem::take(&mut self.opens) {
+            self.opened();
+        }
         shows
+    }
+
+    /// The microphone is open, or didn't open: whoever is told next what is
+    /// registered takes any other key too. One that went down meanwhile went to
+    /// the app in front and is no press here.
+    fn opened(&mut self) {
+        self.rules.listens_anew(self.now);
+        self.reads_the_keys();
     }
 
     /// The net against the microphone itself, whatever the parts believe:
@@ -431,7 +467,10 @@ impl<R: EffectRunner> Control<R> {
     fn publish_standing(&mut self, why: CircleChange) {
         let (circles, held) = self.rules.stands();
         // What is registered is for the next key.
-        let keys = self.met_by_the_next_key().needs();
+        let mut keys = self.met_by_the_next_key().needs();
+        if let Some(keys) = keys.as_mut().filter(|_| self.opens) {
+            keys.now = keys.now.clone().without_others();
+        }
         let before = self.standing.why;
         let mut standing = Standing::now(circles, held, before).with_keys(keys);
         if standing != self.standing {
@@ -483,6 +522,7 @@ impl<R: EffectRunner> Control<R> {
         self.rules = self.rules.anew();
         self.locked = false;
         self.holds_audio = false;
+        self.opens = false;
         self.instruction_key = None;
         self.refused = None;
         self.cancelled = false;
@@ -500,6 +540,15 @@ impl<R: EffectRunner> Control<R> {
             self.reported.forget();
         }
     }
+}
+
+/// Whether carrying `effect` out begins a recording that shows, for which a
+/// microphone opens or a model is looked for.
+fn begins(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::Start { .. } | Effect::StartInstruction { .. } | Effect::Reveal { .. }
+    )
 }
 
 /// Whether the workflow whose keys apply is asked for with `command`.

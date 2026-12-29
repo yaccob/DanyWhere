@@ -14,6 +14,7 @@ use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::main_key::MainKeyReleases;
 use danywhere_core::own_keys::{Edge, Heard, Release};
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
+use danywhere_core::workflow::decide::{said_id, Said};
 
 /// Handle a shortcut event from either implementation.
 ///
@@ -123,6 +124,16 @@ fn release_with_main_key(
     );
 }
 
+/// DanyWhere: the key of `binding`, whose press went to the coordinator, went
+/// up while nobody could hear it.
+pub(super) fn released_unheard(
+    app: &AppHandle,
+    binding: &danywhere_core::settings::ShortcutBinding,
+) {
+    let keys = &binding.current_binding;
+    hand_on_shortcut_event(app, &binding.id, keys, false, Instant::now());
+}
+
 /// [`handle_shortcut_event`] for an edge that is the person's.
 fn hand_on_shortcut_event(
     app: &AppHandle,
@@ -192,7 +203,9 @@ fn hand_on_shortcut_event(
     let Some(action) = ACTION_MAP.get(binding_id) else {
         warn!(
             "No action defined in ACTION_MAP for shortcut ID '{}'. Shortcut: '{}', Pressed: {}",
-            binding_id, hotkey_string, is_pressed
+            said_id(binding_id),
+            Said::of(binding_id, hotkey_string),
+            is_pressed
         );
         return;
     };
@@ -201,7 +214,7 @@ fn hand_on_shortcut_event(
     if binding_id == "cancel" {
         let audio_manager = app.state::<Arc<AudioRecordingManager>>();
         if audio_manager.is_recording() && is_pressed {
-            action.start(app, binding_id, hotkey_string);
+            crate::app_ports::cancel::cancel_pressed(app, hotkey_string, at);
         }
         return;
     }

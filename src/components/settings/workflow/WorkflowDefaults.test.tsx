@@ -49,6 +49,7 @@ const editingWith = (
   changed: false,
   hold_ms,
   own_entries: 0,
+  others_unheard: null,
   circles: [0],
   circle_names: [],
   keys_at: [],

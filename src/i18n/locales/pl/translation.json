@@ -2986,7 +2986,7 @@
         "press": "naciśnij {{key}}",
         "release": "puść {{key}}",
         "hold": "przytrzymaj {{key}}",
-        "otherKey": "naciśnij inny klawisz",
+        "otherKey": "naciśnij dowolny inny klawisz",
         "busy": "Rysowanie diagramu …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "akapit",
         "newLine": "nowy wiersz",
         "typeText": "„{{text}}”",
+        "pressedKey": "naciśnięty klawisz",
         "unknown": "nieznana akcja {{name}}",
         "textAlong": "z kawałkami tekstu",
         "textNotAlong": "bez kawałków tekstu",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Wymaga klawisza instrukcji, a tu żaden nie obowiązuje.",
           "passOnlyHeldBack": "Tylko tam, gdzie odrzucane jest nagranie rozpoczęte z wyprzedzeniem, i tylko na Macu.",
           "standsAlready": "Jest już w tym polu.",
+          "commandHasNoKey": "Polecenie z zewnątrz nie ma klawisza.",
+          "keyCannotBeSent": "Tego klawisza nie da się wysłać: same modyfikatory, przycisk myszy lub Fn.",
           "takeAwayFirst": "Nie łączy się z „{{action}}”. Najpierw to usuń.",
           "addFirst": "Najpierw potrzebuje „{{action}}”.",
           "wholeBox": "Należy do tego pola i znika tylko razem z nim („{{remove}}”).",
@@ -3429,6 +3432,7 @@
           "clipboard": "do schowka",
           "type_text": "dołącz tekst",
           "send_key": "naciśnij klawisz",
+          "pressed_key": "wyślij potem naciśnięty klawisz",
           "check_names": "sprawdź nazwy"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Cały tekst do schowka.",
           "type_text": "Dołączony tekst.",
           "send_key": "Naciśnięcie klawisza w aplikacji na wierzchu.",
+          "pressed_key": "Klawisz, który zakończył nagranie, trafia raz do aplikacji na wierzchu, po tekście.",
           "check_names": "Gdy słowo przypomina wpis z list słów, cały tekst trafia do modelu językowego, który rozstrzyga, czy chodziło o ten wpis."
         },
         "applies": "Działa",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "Nie zapisano: {{keys}} jest już w tamtym stanie wciśnięty i nie da się go tam nacisnąć jeszcze raz. Najpierw trzeba go puścić.",
           "keyAlreadyHeld": "Nie zapisano: czas przytrzymania {{keys}} już w tamtym stanie minął. Tam można go już tylko puścić.",
           "restWithKeyDown": "Nie zapisano: spoczynek zaczyna się dopiero po puszczeniu {{keys}}. Poprowadź wyjście najpierw do stanu, w którym jest on puszczany."
+        },
+        "anyOther": {
+          "name": "dowolny inny klawisz",
+          "means": "Na przykład E, {{enter}} lub {{left}}: każdy klawisz, który nie ma tu własnego pola, także z {{shift}}, ale żaden z {{others}} i nie {{never}}. Nie zostaje wpisany.",
+          "onlyTap": "Dowolny inny klawisz można tylko krótko nacisnąć: DanyWhere nie wie, kiedy zostaje puszczony.",
+          "onlyRecording": "Dowolny inny klawisz działa tylko w stanie, w którym trwa widoczne nagrywanie. Gdzie indziej nie dałoby się już nic pisać.",
+          "taken": "Dowolny inny klawisz ma już swoje pole w tym stanie.",
+          "between": "Przytrzymany ten klawisz robi tu coś innego niż stuknięty. Dowolny inny klawisz można tylko stuknąć.",
+          "notThroughSystem": "Dowolny inny klawisz nic nie robi, dopóki {{way}} ma wartość „{{system}}”: gdyby DanyWhere się zawiesił, klawiatura pozostałaby zablokowana. Wybierz „{{read}}”, aby go używać.",
+          "notOnLinux": "Dowolnego innego klawisza nie można jeszcze używać w systemie Linux: gdyby DanyWhere stanął, cała klawiatura byłaby martwa aż do jego zamknięcia."
         }
       },
       "addHere": {

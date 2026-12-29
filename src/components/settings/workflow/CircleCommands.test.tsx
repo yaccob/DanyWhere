@@ -92,6 +92,7 @@ const editingOf = (
     changed: false,
     hold_ms: view.hold_ms,
     own_entries: 0,
+    others_unheard: null,
     circles: [...new Set([0, ...all.flatMap(({ from, to }) => [from, to])])],
     circle_names: [],
     keys_at: [],

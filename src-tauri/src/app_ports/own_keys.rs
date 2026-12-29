@@ -171,7 +171,8 @@ fn notice_for(why: &Why) -> Notice {
 /// DanyWhere's `key` came back as a shortcut's press after all, which took
 /// it from the application.
 pub fn taken(app: &AppHandle, key: AppendKey, binding_id: &str) {
-    log::warn!("{key:?}, which DanyWhere sent, was taken by the shortcut '{binding_id}'");
+    let by = danywhere_core::workflow::decide::said_id(binding_id);
+    log::warn!("{key:?}, which DanyWhere sent, was taken by the shortcut '{by}'");
     tell_not_sent(app, Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys));
 }
 

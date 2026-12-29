@@ -27,6 +27,7 @@ pub(crate) mod door;
 mod handler;
 pub mod handy_keys;
 pub mod input_method_keys;
+pub(crate) mod lease;
 mod lifecycle;
 pub mod profile_sync;
 pub mod tauri_impl;
@@ -152,6 +153,21 @@ fn reconcile_cancel_shortcut(app: &AppHandle) {
             &mut registered,
         );
     }
+}
+
+/// DanyWhere: the keys `given_back` to the app in front (`lease`) are taken
+/// anew: on the shortcuts' thread, Escape is registered as the recording wants
+/// it now, also where it wasn't among them, since none was meanwhile. Linux
+/// registers none.
+fn cancel_after_giving_back(app: &AppHandle, given_back: &[ShortcutBinding]) {
+    #[cfg(target_os = "linux")]
+    let _ = given_back;
+    #[cfg(not(target_os = "linux"))]
+    {
+        let state = cancel_registered(app);
+        lifecycle::forget_cancel(given_back, &mut state.pass());
+    }
+    reconcile_cancel_shortcut(app);
 }
 
 /// DanyWhere: takes Escape off for the moment of a key of DanyWhere's it

@@ -68,6 +68,7 @@ export const editingOfView = ({
     circles,
     circle_names: [],
     keys_at: [],
+    others_unheard: null,
     exits: [...exits.values(), ...commands],
     defaults: factory,
     factory,

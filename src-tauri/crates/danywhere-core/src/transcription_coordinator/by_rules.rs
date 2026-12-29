@@ -26,7 +26,7 @@ use log::{debug, info};
 
 use super::*;
 use crate::key_reports::{
-    Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS,
+    Again, Down, KeyEvent, KeyOn, KeyReports, LostRelease, Repeat, Report, What, GRACE_MS, QUIET_MS,
 };
 use crate::workflow::complete::complete;
 use crate::workflow::decide::{of_exit_in, own_binding, Decision};
@@ -34,14 +34,16 @@ use crate::workflow::evaluator::{Act, Answer, Evaluator, Happening, NextHold, Pl
 use crate::workflow::orders::{
     Actions, DictationNr, Meets, Order, Orders, Recorder, Recording, Source,
 };
-use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On};
+use crate::workflow::{from_lists, without_recording, Action, Exit, Kept, Made, On, OTHER_KEY};
 
 pub(super) mod beside;
 pub(super) mod control;
 pub(super) mod decided_by;
+mod held_before;
 mod late;
 mod lost;
 use super::clock::RunClock;
+use held_before::Others;
 use late::Past;
 
 mod outside;
@@ -152,7 +154,11 @@ impl Heard {
             Command::ProcessingFinishedOf(session) => (Self::Worked(Some(*session)), None),
             Command::Inserting => (Self::Inserting, None),
             Command::Inserted => (Self::Inserted, None),
-            Command::FlowStep(_) | Command::WorkflowChanged => (Self::Nothing, None),
+            Command::CancelKey { .. } => (Self::Cancel, None),
+            Command::FlowStep(_)
+            | Command::WorkflowChanged
+            | Command::Answer(_)
+            | Command::KeysBack => (Self::Nothing, None),
         }
     }
 }
@@ -281,6 +287,9 @@ pub(super) struct ByRules {
     now_ms: u64,
     /// How often the net caught something ([`outside`]).
     pub(super) torn: u32,
+    /// Any other key is listened to where the run is; none where its state has
+    /// no box for one ([`held_before`]).
+    others: Option<Others>,
     /// What was heard since a key that is down went down ([`late`]).
     past: Option<Arc<Past>>,
 }
@@ -309,6 +318,7 @@ impl Default for ByRules {
             clock: RunClock::default(),
             now_ms: 0,
             torn: 0,
+            others: None,
             past: None,
         }
     }
@@ -324,7 +334,12 @@ impl ByRules {
         }
         let mut effects = Vec::new();
         match heard {
-            Heard::Key { keys, what } => {
+            Heard::Key { keys, mut what } => {
+                if let What::Down(down) = &mut what {
+                    if self.is_held_before(&keys) {
+                        down.repeat = Repeat::HeldBefore;
+                    }
+                }
                 if let What::Down(down) = what {
                     // Also as part of another combination, which the library
                     // may not hold back.
@@ -356,6 +371,7 @@ impl ByRules {
         }
         self.way_out = false;
         self.applies(None);
+        self.listens_to_others();
         effects
     }
 
@@ -370,7 +386,11 @@ impl ByRules {
                 .is_some_and(|answer| !answer.acts.is_empty());
             next.at_ms + if does { 0 } else { GRACE_MS }
         });
-        let due = released.into_iter().chain(held).min()?;
+        let due = released
+            .into_iter()
+            .chain(held)
+            .chain(self.next_read())
+            .min()?;
         self.clock.at(due)
     }
 
@@ -716,6 +736,18 @@ impl ByRules {
                 },
             };
             actions.steps = acts.iter().map(|act| act.step.clone()).collect();
+            // An exit for any other key names none: the one that was pressed
+            // goes along where its end presses it, and nowhere else.
+            let pressed = pressed(event).filter(|_| {
+                actions.from.keys.as_deref().map(str::trim) == Some(OTHER_KEY)
+                    && actions
+                        .steps
+                        .iter()
+                        .any(|step| step.presses_the_pressed_key())
+            });
+            if let Some(keys) = pressed {
+                actions.from.keys = Some(ready.evaluator.as_meant(&self.place, keys));
+            }
             self.asked_in = self.ready.clone();
             orders.extend(self.orders.take(actions));
         }

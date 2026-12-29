@@ -10857,7 +10857,12 @@ defaults: WorkflowDefaultsView; factory: WorkflowDefaultsView;
 /**
  * The values a step may hold its own of.
  */
-parameters: ParameterView[] }
+parameters: ParameterView[]; 
+/**
+ * Why any other key ([`OTHER_KEY`]) does nothing on this computer with the
+ * keyboard library in use, by its code (`any_other_key::why_unheard`).
+ */
+others_unheard: string | null }
 /**
  * A hint of the checks, with the exit and its key where it names one.
  */

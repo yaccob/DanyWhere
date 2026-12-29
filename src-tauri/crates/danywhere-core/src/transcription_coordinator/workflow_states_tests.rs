@@ -41,6 +41,10 @@ impl Shared {
     pub(super) fn of(app: App) -> Self {
         Self(Arc::new(Mutex::new(app)))
     }
+    /// The same one, for a thread of its own.
+    pub(super) fn same(&self) -> Self {
+        Self(Arc::clone(&self.0))
+    }
     pub(super) fn app(&self) -> std::sync::MutexGuard<'_, App> {
         self.0.lock().unwrap()
     }
@@ -56,6 +60,15 @@ impl Shared {
     }
     /// A start: whether the microphone opens.
     pub(super) fn opens(&self, what: &str) -> bool {
+        let takes = {
+            let mut app = self.app();
+            let ids = app.registered.keys();
+            let others = ids.filter(|id| crate::workflow::decide::is_binding_of_other(id));
+            let others = others.count();
+            app.others_as_it_opens.push(others);
+            app.opens_within
+        };
+        std::thread::sleep(takes);
         self.did(what.to_string());
         let opens = self.app().opens;
         if !opens {
@@ -177,7 +190,14 @@ impl Desk {
             all.find(is_it).cloned()
         };
         match registered {
-            Some(binding) => self.edge(&binding, combo, true),
+            Some(binding) => {
+                self.edge(&binding, combo, true);
+                // Heard now, its release is reported too.
+                let mut down = self.down.iter_mut();
+                if let Some(down) = down.find(|down| down.combo == combo) {
+                    down.binding.get_or_insert(binding);
+                }
+            }
             None => self.reached.push(combo.to_string()),
         }
     }
@@ -373,6 +393,7 @@ impl Desk {
         };
         let held_back_for = binding.as_ref();
         let held_back_for = held_back_for.and_then(|one| self.shared.app().holds_back(one));
+        self.shared.app().down.push(combo.to_string());
         self.down.push(Down {
             held_back_for,
             handed_on: false,
@@ -406,6 +427,7 @@ impl Desk {
             .iter()
             .rposition(|down| down.combo == combo)
             .unwrap_or_else(|| panic!("{combo} isn't down"));
+        self.shared.app().down.retain(|down| down != combo);
         let binding = self.binding_of(combo);
         if let Some(binding) = binding {
             // The library reports a release only of what is still registered.

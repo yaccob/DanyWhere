@@ -1390,6 +1390,9 @@ pub fn run(cli_args: CliArgs) {
         // thread at a time.
         .manage(app_ports::problem_report::DevicesRead::default())
         .setup(move |app| {
+            // DanyWhere: the keys taken from typing are only on loan
+            // (`shortcut::lease`).
+            app.manage(shortcut::lease::for_app(app.handle()));
             // DanyWhere, Linux: the system's facts for the settings' defaults
             // (see the start of `run`), first of all here, where GTK can say
             // whether the overlay shows through the layer shell. A one-shot

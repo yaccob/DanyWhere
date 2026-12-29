@@ -13,6 +13,7 @@ use tauri::AppHandle;
 
 use danywhere_core::settings;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
+use danywhere_core::workflow::decide::said_id;
 use danywhere_core::workflow::registration::by_state::How;
 
 /// A way of registering global shortcuts. Each backend holds what it needs
@@ -97,6 +98,8 @@ pub(crate) fn for_implementation(
         }
         KeyboardImplementation::None => Box::new(NoShortcuts),
     };
+    // DanyWhere: the keys handy-keys takes are only on loan (`lease`).
+    let backend = super::lease::wrap(app, backend);
     // DanyWhere: a debug build's door follows what is registered
     // (`door`); without the door, the backend as it is.
     #[cfg(debug_assertions)]
@@ -167,7 +170,7 @@ pub(crate) fn register_once_more_if_given_up(
 ) -> Result<(), String> {
     match backend.register_as(binding, how) {
         Err(e) if super::handy_keys::gave_up(&e) => {
-            log::warn!("{}: {e}; trying once more", binding.id);
+            log::warn!("{}: {e}; trying once more", said_id(&binding.id));
             backend.register_as(binding, how)
         }
         result => result,

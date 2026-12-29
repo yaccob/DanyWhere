@@ -2986,7 +2986,7 @@
         "press": "按下 {{key}}",
         "release": "松开 {{key}}",
         "hold": "按住 {{key}}",
-        "otherKey": "按下另一个键",
+        "otherKey": "按下任意其他键",
         "busy": "正在绘制图表 …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "段落",
         "newLine": "换行",
         "typeText": "“{{text}}”",
+        "pressedKey": "按下的键",
         "unknown": "未知操作 {{name}}",
         "textAlong": "带文本片段",
         "textNotAlong": "不带文本片段",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "需要一个指令键，而这里没有可用的。",
           "passOnlyHeldBack": "只能用在舍弃提前开始的录音时，而且仅限 Mac。",
           "standsAlready": "已在这个方框中。",
+          "commandHasNoKey": "外部命令没有按键。",
+          "keyCannotBeSent": "无法发送此键：只有修饰键、鼠标按钮或 Fn。",
           "takeAwayFirst": "不能与“{{action}}”同时使用。请先移除它。",
           "addFirst": "需要先有“{{action}}”。",
           "wholeBox": "它属于这个方框，只会随方框一起消失（“{{remove}}”）。",
@@ -3429,6 +3432,7 @@
           "clipboard": "到剪贴板",
           "type_text": "追加文本",
           "send_key": "按下一个键",
+          "pressed_key": "随后发送按下的键",
           "check_names": "检查名称"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "全部文本进入剪贴板。",
           "type_text": "追加的一段文本。",
           "send_key": "向最前面的应用发送一次按键。",
+          "pressed_key": "结束录音的那个键会在文本之后向最前面的应用发送一次。",
           "check_names": "当某个词与词表中的条目相似时，整段文本会发送给语言模型，由它判断是否指的是该条目。"
         },
         "applies": "生效时机",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "未保存：{{keys}} 在那个状态中已经按下，无法在那里再次按下。必须先松开它。",
           "keyAlreadyHeld": "未保存：在那个状态中，{{keys}} 的按住时间已过。在那里只能松开它。",
           "restWithKeyDown": "未保存：松开 {{keys}} 之后才会进入空闲。请先让出口通向一个会松开它的状态。"
+        },
+        "anyOther": {
+          "name": "任意其他键",
+          "means": "例如 E、{{enter}} 或 {{left}}：在此没有自己方框的每个键，与 {{shift}} 一起也算，但与 {{others}} 一起的不算，{{never}} 也不算。它不会被输入。",
+          "onlyTap": "任意其他键只能轻按：DanyWhere 不知道它何时松开。",
+          "onlyRecording": "任意其他键只能用于正在录音且有显示的状态。在其他状态下，你将无法再输入任何内容。",
+          "taken": "任意其他键在此状态中已有方框。",
+          "between": "在此按住这个键与轻按的作用不同。任意其他键只能轻按。",
+          "notThroughSystem": "当 {{way}} 设为“{{system}}”时，任意其他键不起作用：如果 DanyWhere 卡死，你的键盘会一直被占用。选择“{{read}}”即可使用。",
+          "notOnLinux": "任意其他键在 Linux 上尚不可用：如果 DanyWhere 停住不动，在它结束之前你的整个键盘都会失灵。"
         }
       },
       "addHere": {

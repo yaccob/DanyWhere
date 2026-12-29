@@ -1,12 +1,15 @@
 //! What a workflow says that can't be: a key pressed that is down already,
-//! one held that was held already, and rest with a key down. Which event
-//! can happen to a key and what rest is, the rules say
+//! one held that was held already, rest with a key down, and any other key
+//! where none may be ([`super::any_other_key`]). Which event can happen to a
+//! key and what rest is, the rules say
 //! ([`super::rules`]); which keys are down where, the walk.
 //!
 //! A workflow read from a file may have any of it and runs all the same;
 //! only a change that brings it is turned down ([`brought`]).
 
+use super::any_other_key;
 use super::edit::Edit;
+use super::evaluator::Evaluator;
 use super::keys::same_key;
 use super::keys_at::walks;
 use super::model::{On, Workflow, OTHER_KEY};
@@ -19,6 +22,8 @@ const STILL_DOWN: &str = "key-still-down";
 const ALREADY_HELD: &str = "key-already-held";
 /// The exit leads to rest with the key down on some way.
 const REST_WITH_KEY: &str = "rest-with-key-down";
+/// The exit is one of any other key where nobody could type any more.
+const OTHER_NOT_HERE: &str = "other-key-not-here";
 
 /// One exit that can't be as it is, and the key that keeps it from that.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,6 +36,7 @@ pub(super) struct Impossible {
 /// What of `workflow` can't be, in the order of its exits.
 pub(super) fn impossible(workflow: &Workflow) -> Vec<Impossible> {
     let walks = walks(workflow);
+    let evaluator = Evaluator::of(workflow);
     let mut found = Vec::new();
     for exit in &workflow.exits {
         let mut say = |code: &'static str, keys: &str| {
@@ -41,6 +47,9 @@ pub(super) fn impossible(workflow: &Workflow) -> Vec<Impossible> {
             })
         };
         let keys = exit.keys.as_deref().map(str::trim).unwrap_or_default();
+        if any_other_key::is_misplaced(exit, evaluator.records(exit.from)) {
+            say(OTHER_NOT_HERE, keys);
+        }
         let code = match exit.on {
             On::Press if keys != OTHER_KEY => Some(STILL_DOWN),
             On::Time => Some(ALREADY_HELD),

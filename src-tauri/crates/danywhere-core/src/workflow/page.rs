@@ -14,7 +14,7 @@ use super::edit::taken_away::only_removes;
 use super::edit::{Edit, Told};
 use super::from_lists::Origin;
 use super::keys_at::{keys_at, KeysAt};
-use super::model::{On, Stored, Workflow};
+use super::model::{On, Stored, Workflow, OTHER_KEY};
 use super::stored::{self, since, Source};
 use super::view::PiecesView;
 use crate::append_text::KeyPlatform;
@@ -151,6 +151,9 @@ pub struct WorkflowEditing {
     pub factory: WorkflowDefaultsView,
     /// The values a step may hold its own of.
     pub parameters: Vec<ParameterView>,
+    /// Why any other key ([`OTHER_KEY`]) does nothing on this computer with the
+    /// keyboard library in use, by its code (`any_other_key::why_unheard`).
+    pub others_unheard: Option<String>,
 }
 
 /// The layer id of `scope`.
@@ -223,6 +226,9 @@ pub fn editing(
                 .collect(),
         })
         .collect();
+    let library = stored::library_stored_for(settings, platform);
+    let why = super::any_other_key::why_unheard(platform, library);
+    let others_unheard = why.map(str::to_string);
     let Some(Stored::Known(workflow)) = read else {
         return Some(WorkflowEditing {
             editable: false,
@@ -237,6 +243,7 @@ pub fn editing(
             defaults: factory.clone(),
             factory,
             parameters,
+            others_unheard,
         });
     };
     let changed = !values.workflow.as_ref().is_some_and(stored::lossless);
@@ -245,7 +252,7 @@ pub fn editing(
         &values,
         settings.hold_threshold_ms,
         platform,
-        stored::library_stored_for(settings, platform),
+        library,
     );
     let groups = super::edit::of_end::end_groups(&workflow, &lists);
     let origins = super::edit::origins_of(&workflow, &lists);
@@ -304,6 +311,7 @@ pub fn editing(
         defaults: WorkflowDefaultsView::of(&workflow),
         factory,
         parameters,
+        others_unheard,
     })
 }
 
@@ -311,7 +319,9 @@ pub fn editing(
 /// (`Edit` in its JSON form); refused with the refusal's code, nothing
 /// changed: `edit::apply`'s, or `end-not-on-linux:<keys>` where it would
 /// bring an end that never ends a recording on `platform`
-/// ([`brings_an_unheard_end`]), or `since::CHANGED_SINCE` for an undo that
+/// ([`brings_an_unheard_end`]), or `any_other_key::why_unheard` with `:other` where it
+/// would bring a box of any other key that does nothing here
+/// ([`brings_an_unheard_other`]), or `since::CHANGED_SINCE` for an undo that
 /// would write over what changed since. Called under
 /// `update_settings`' lock.
 ///
@@ -345,6 +355,9 @@ fn change(
     let mut next = settings.clone();
     let done = stored::edit_layer(&mut next, layer_id(scope), &edit, platform)
         .map_err(|refused| refused.code)?;
+    if let Some(code) = brings_an_unheard_other(settings, &next, scope, &edit, platform) {
+        return Err(format!("{code}:{OTHER_KEY}"));
+    }
     if let Some(keys) = brings_an_unheard_end(settings, &next, scope, &edit, platform) {
         return Err(format!("{}:{keys}", super::view::END_NOT_ON_LINUX));
     }
@@ -366,6 +379,31 @@ fn puts_back(edit: &Edit) -> bool {
         Edit::Several { edits } => edits.iter().any(puts_back),
         _ => false,
     }
+}
+
+/// Whether `edit` brought a box of any other key into `scope`'s workflow, from
+/// `before` to `after`, that does nothing on this computer, and why
+/// (`any_other_key::unheard`), by the rules of [`brings_an_unheard_end`].
+fn brings_an_unheard_other(
+    before: &AppSettings,
+    after: &AppSettings,
+    scope: &Scope,
+    edit: &Edit,
+    platform: KeyPlatform,
+) -> Option<&'static str> {
+    if matches!(edit, Edit::Replace { .. }) || only_removes(edit) {
+        return None;
+    }
+    let unheard = |settings: &AppSettings| {
+        let library = stored::library_stored_for(settings, platform);
+        let (_, made) = super::view::that_runs(settings, scope, platform)?;
+        let (why, boxes) = super::any_other_key::unheard(&made.workflow, platform, library)?;
+        Some((why, boxes.len()))
+    };
+    let had = unheard(before).map_or(0, |(_, boxes)| boxes);
+    unheard(after)
+        .filter(|(_, has)| *has > had)
+        .map(|(why, _)| why)
 }
 
 /// The key of an end `edit` brought into `scope`'s workflow, from `before`

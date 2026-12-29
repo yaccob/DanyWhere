@@ -2986,7 +2986,7 @@
         "press": "press {{key}}",
         "release": "release {{key}}",
         "hold": "hold {{key}}",
-        "otherKey": "press another key",
+        "otherKey": "press any other key",
         "busy": "Drawing the diagram …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "paragraph",
         "newLine": "new line",
         "typeText": "“{{text}}”",
+        "pressedKey": "the pressed key",
         "unknown": "unknown action {{name}}",
         "textAlong": "with text pieces",
         "textNotAlong": "without text pieces",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Needs an instruction shortcut, and none applies here.",
           "passOnlyHeldBack": "Only where a recording started ahead is discarded, and only on the Mac.",
           "standsAlready": "Already in this box.",
+          "commandHasNoKey": "A command from outside has no key.",
+          "keyCannotBeSent": "This key can't be sent: only modifiers, a mouse button or Fn.",
           "takeAwayFirst": "Doesn't go with “{{action}}”. Remove that first.",
           "addFirst": "Needs “{{action}}” first.",
           "wholeBox": "It belongs to this box and goes only with it (“{{remove}}”).",
@@ -3429,6 +3432,7 @@
           "clipboard": "to the clipboard",
           "type_text": "append a text",
           "send_key": "press a key",
+          "pressed_key": "send the pressed key after it",
           "check_names": "check names"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "The whole text onto the clipboard.",
           "type_text": "An appended text.",
           "send_key": "A key press to the app in front.",
+          "pressed_key": "The key that ended the recording goes to the app in front, once, after the text.",
           "check_names": "When a word resembles an entry in your word lists, the whole text goes to a language model that decides whether the entry was meant."
         },
         "applies": "Applies",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
           "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
           "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of."
+        },
+        "anyOther": {
+          "name": "any other key",
+          "means": "For example E, {{enter}} or {{left}}: every key without a box of its own here, also with {{shift}}, but none with {{others}} and not {{never}}. It isn't typed.",
+          "onlyTap": "Any other key can only be tapped: DanyWhere doesn't hear when it is let go of.",
+          "onlyRecording": "Any other key works only in a state where a recording runs and shows. Elsewhere you couldn't type anything any more.",
+          "taken": "Any other key already has its box in this state.",
+          "between": "Held down, this key does something else here than tapped. Any other key can only be tapped.",
+          "notThroughSystem": "Any other key does nothing while {{way}} is on “{{system}}”: if DanyWhere hung, your keyboard would stay blocked. Choose “{{read}}” to use it.",
+          "notOnLinux": "Any other key can't be used on Linux yet: if DanyWhere stood still, your whole keyboard would stay dead until it ended."
         }
       },
       "addHere": {

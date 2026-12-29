@@ -2986,7 +2986,7 @@
         "press": "tryk på {{key}}",
         "release": "slip {{key}}",
         "hold": "hold {{key}} nede",
-        "otherKey": "tryk på en anden tast",
+        "otherKey": "tryk på en hvilken som helst anden tast",
         "busy": "Tegner diagrammet …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "afsnit",
         "newLine": "ny linje",
         "typeText": "»{{text}}«",
+        "pressedKey": "den trykkede tast",
         "unknown": "ukendt handling {{name}}",
         "textAlong": "med tekstbrikker",
         "textNotAlong": "uden tekstbrikker",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Kræver en instruktionstast, og her gælder ingen.",
           "passOnlyHeldBack": "Kun hvor en optagelse, der er startet på forhånd, kasseres, og kun på Mac.",
           "standsAlready": "Står allerede i denne boks.",
+          "commandHasNoKey": "En kommando udefra har ingen tast.",
+          "keyCannotBeSent": "Denne tast kan ikke sendes: kun ændringstaster, en museknap eller Fn.",
           "takeAwayFirst": "Går ikke sammen med »{{action}}«. Fjern det først.",
           "addFirst": "Kræver først »{{action}}«.",
           "wholeBox": "Hører til denne boks og forsvinder kun med den (»{{remove}}«).",
@@ -3429,6 +3432,7 @@
           "clipboard": "til udklipsholderen",
           "type_text": "føj en tekst til",
           "send_key": "tryk på en tast",
+          "pressed_key": "send den trykkede tast bagefter",
           "check_names": "tjek navne"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Hele teksten på udklipsholderen.",
           "type_text": "En tilføjet tekst.",
           "send_key": "Et tastetryk til appen forrest.",
+          "pressed_key": "Tasten, der afsluttede optagelsen, går én gang til appen forrest, efter teksten.",
           "check_names": "Når et ord ligner en post i ordlisterne, går hele teksten til en sprogmodel, der afgør, om posten var ment."
         },
         "applies": "Gælder",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "Ikke gemt: {{keys}} er allerede nede i den tilstand og kan ikke trykkes ned igen dér. Den skal slippes først.",
           "keyAlreadyHeld": "Ikke gemt: Holdetiden for {{keys}} er allerede gået i den tilstand. Dér kan den kun slippes.",
           "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes."
+        },
+        "anyOther": {
+          "name": "en hvilken som helst anden tast",
+          "means": "For eksempel E, {{enter}} eller {{left}}: enhver tast uden sin egen boks her, også med {{shift}}, men ingen med {{others}} og ikke {{never}}. Den skrives ikke.",
+          "onlyTap": "En hvilken som helst anden tast kan kun trykkes kort: DanyWhere hører ikke, når den slippes.",
+          "onlyRecording": "En hvilken som helst anden tast virker kun i en tilstand, hvor en synlig optagelse er i gang. Andre steder kunne du ikke skrive noget mere.",
+          "taken": "En hvilken som helst anden tast har allerede sin boks i denne tilstand.",
+          "between": "Holdt nede gør denne tast noget andet her end ved et kort tryk. En hvilken som helst anden tast kan kun trykkes kort.",
+          "notThroughSystem": "En hvilken som helst anden tast gør intet, så længe {{way}} står på »{{system}}«: Hvis DanyWhere hang, ville dit tastatur forblive blokeret. Vælg »{{read}}« for at bruge den.",
+          "notOnLinux": "En hvilken som helst anden tast kan endnu ikke bruges på Linux: Hvis DanyWhere gik i stå, ville hele dit tastatur være dødt, indtil det blev lukket."
         }
       },
       "addHere": {

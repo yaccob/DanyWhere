@@ -722,3 +722,31 @@ fn a_release_that_breaks_off_on_the_thread_leaves_the_next_one_looked_after() {
     let (name, _) = rx.recv_timeout(Duration::from_secs(5)).expect("handed on");
     assert_eq!(name, "ctrl+return");
 }
+
+/// A release nobody heard, since another app held the keyboard for itself: the
+/// key is read as up. One still down isn't, nor one that can't be read.
+#[test]
+fn a_key_whose_release_nobody_heard_is_read_as_up() {
+    let keys = Arc::new(FakeKeys::default());
+    let gate = gate(&keys);
+    keys.press(Key::A);
+    assert!(!gate.is_up("shift+a"));
+    keys.lift(Key::A);
+    assert!(gate.is_up("shift+a"));
+    keys.lose(Key::A);
+    assert!(!gate.is_up("shift+a"));
+    assert!(!gate.is_up("shift"), "modifiers alone have no main key");
+    assert!(
+        !MainKeyReleases::by_hand(None).is_up("a"),
+        "nothing is read"
+    );
+}
+
+#[test]
+fn the_log_names_no_key_that_types() {
+    let named = |keys: &str| for_the_log(&keys.parse().unwrap());
+    for keys in ["q", "shift+q", "return", "fn+left"] {
+        assert_eq!(named(keys), "a key that types");
+    }
+    assert!(named("ctrl+q").to_lowercase().contains('q'));
+}

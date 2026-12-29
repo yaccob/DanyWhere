@@ -136,6 +136,7 @@ const show = async (editable = true, os: "macos" | "windows" = "macos") => {
         changed: false,
         hold_ms: view.hold_ms,
         own_entries: 0,
+        others_unheard: null,
         defaults: FACTORY,
         factory: FACTORY,
         parameters: [],

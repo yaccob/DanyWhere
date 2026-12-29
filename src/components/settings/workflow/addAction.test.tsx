@@ -328,6 +328,7 @@ test("where nothing is recorded: what a new box there can do, and all else grey 
     "to the clipboard": none,
     "append a text": none,
     "press a key": none,
+    [PRESSED]: none,
   });
 });
 
@@ -366,6 +367,7 @@ test("a second action at the same box: beside an end the text goes on, beside a 
     "post-process",
     "append a text",
     "press a key",
+    "send the pressed key after it",
   ]);
   expect(end.cannot).toMatchObject({
     insert: "Already in this box.",
@@ -375,6 +377,65 @@ test("a second action at the same box: beside an end the text goes on, beside a 
   });
   await act1("press a key");
   expect(does(3, "press", "f9")).toEqual([5, `${INSERTS} send_key`]);
+});
+
+const PRESSED = "send the pressed key after it";
+const pressedAt = (workflow: Pretended, from: number, keys: string) =>
+  workflow.exits.find((exit) => exit.from === from && exit.keys === keys)
+    ?.steps;
+
+test("the key that ends the recording follows the text, once, and stays after it", async () => {
+  await show(RECORDS);
+  await openBox("press F8");
+  expect((await offered()).cannot[PRESSED]).toBe(
+    "Needs “finish text recording” first.",
+  );
+  await point(boxes("press F9")[1].querySelector("rect")!);
+  await act1(PRESSED);
+  expect(pressedAt(stored, 3, "f9")).toEqual([
+    ...steps(INSERTS),
+    { do: "send_key", key: "pressed" },
+  ] as never);
+  const { can, cannot } = await offered();
+  expect(cannot[PRESSED]).toBe("Already in this box.");
+  expect(can).toContain("press a key");
+  // The picture and the list call it by what it is, and it can't be moved
+  // before the text.
+  expect(boxes("press F9")[1].textContent).toContain("the pressed key");
+  expect(field().getByText(/the pressed key/)).toBeTruthy();
+  expect(
+    field().queryByRole("button", { name: "Move “the pressed key” up" }) ===
+      null,
+  ).toBe(true);
+  expect(rawTextIn()).toEqual([]);
+  // The text it follows can't go before it does.
+  await press(remove("insert"));
+  expect(
+    field().getByText("“the pressed key” needs it. Remove that first."),
+  ).toBeTruthy();
+  await press(remove("the pressed key"));
+  expect(pressedAt(stored, 3, "f9")).toEqual(steps(INSERTS) as never);
+});
+
+test("why the key that ended it can't follow, where it can't", () => {
+  const editing = editingOf(RECORDS);
+  const why = (keys: string, byCommand = false) =>
+    offersAt(editing, [3], steps(INSERTS), { keys, byCommand }).find(
+      ({ action }) => action === "pressed_key",
+    )?.cannot?.because ?? null;
+  for (const keys of [
+    "m",
+    "left",
+    "ctrl+shift+return",
+    "other",
+    "f9",
+    "fn+left",
+    "fn+f5",
+  ])
+    expect([keys, why(keys)]).toEqual([keys, null]);
+  for (const keys of ["ctrl+shift", "option_right", "mousex1", "fn+m"])
+    expect([keys, why(keys)]).toEqual([keys, "keyCannotBeSent"]);
+  expect(why("toggle", true)).toBe("commandHasNoKey");
 });
 
 test("at “hold” too, and in a recording started ahead", async () => {
@@ -680,6 +741,7 @@ test("a box there is can do all a new one could at its place, and nothing is lef
         "clipboard",
         "type_text",
         "send_key",
+        "pressed_key",
       ])
         expect([action, all.has(action)]).toEqual([action, true]);
     }

@@ -47,6 +47,7 @@ use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_lock::Does;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::Standing;
+use danywhere_core::workflow::decide::{is_binding_of_other, said_id, said_keys};
 use danywhere_core::workflow::keys_at::StatePhase;
 use danywhere_core::workflow::registration::by_state::{self, How, KeysNow};
 use danywhere_core::workflow::registration::At;
@@ -676,8 +677,8 @@ impl Following {
         log::debug!(
             "Shortcuts for {}: unregistering {:?}, registering {:?}",
             target.label,
-            plan.unregister.iter().map(|b| &b.id).collect::<Vec<_>>(),
-            plan.register.iter().map(|b| &b.id).collect::<Vec<_>>()
+            danywhere_core::workflow::decide::for_the_log(&plan.unregister),
+            danywhere_core::workflow::decide::for_the_log(&plan.register)
         );
         // By the rules a key pressed right after another may already mean
         // something: what stands in nobody's way is registered first.
@@ -692,7 +693,7 @@ impl Following {
         let mut failed = self.register(backend, &first, &how);
         // One that is gone already (a backend switch) fails harmlessly.
         unregister_all(backend, &plan.unregister, |binding, err| {
-            log::debug!("Unregistering {}: {err}", binding.id)
+            log::debug!("Unregistering {}: {err}", said_id(&binding.id))
         });
         for binding in &plan.unregister {
             self.registered.remove(&binding.id);
@@ -713,17 +714,24 @@ impl Following {
         let how = |id: &String| how.get(id).copied().unwrap_or_default();
         let as_said = |binding: &ShortcutBinding| how(&binding.id);
         let report = register_all_as(backend, bindings, as_said, |binding, err| {
+            // One key fewer that counts as any other; the system keeps some, and
+            // no line says which.
+            if is_binding_of_other(&binding.id) {
+                return;
+            }
             log::warn!(
                 "Couldn't register {} ({}): {err}",
-                binding.id,
-                binding.current_binding
+                said_id(&binding.id),
+                said_keys(binding)
             )
         });
         for binding in report.registered {
             self.how.insert(binding.id.clone(), how(&binding.id));
             self.registered.insert(binding.id.clone(), binding);
         }
+        // Nor is one of those worth another pass at once.
         let failed = report.failed.into_iter();
+        let failed = failed.filter(|(binding, _)| !is_binding_of_other(&binding.id));
         failed.map(|(binding, err)| (binding.id, err)).collect()
     }
 
@@ -771,7 +779,7 @@ impl Following {
                     })
                 }
                 Err(err) => {
-                    taken.refused = Some(format!("{}: {err}", binding.id));
+                    taken.refused = Some(format!("{}: {err}", said_id(&binding.id)));
                     break;
                 }
             }
@@ -793,6 +801,25 @@ impl Following {
         self.registered.values().any(hears)
     }
 
+    /// Those registered as any other key that are among `held`, the
+    /// combinations down.
+    fn others_held(&self, held: &[String]) -> Vec<ShortcutBinding> {
+        let others = self
+            .registered
+            .values()
+            .filter(|one| is_binding_of_other(&one.id));
+        heard_down(others, held).into_iter().cloned().collect()
+    }
+
+    /// Forgets `given_back`, which are off without a pass (`lease`): the next
+    /// one registers those still wanted.
+    fn forget(&mut self, given_back: &[ShortcutBinding]) {
+        for binding in given_back {
+            self.registered.remove(&binding.id);
+            self.how.remove(&binding.id);
+        }
+    }
+
     /// DanyWhere: the next pass registers what [`Following::take_off`]
     /// took off, where it is still wanted.
     pub fn put_back(&mut self) {
@@ -805,7 +832,7 @@ impl Following {
         self.suspended = true;
         let suspended = self.take_all();
         unregister_all(backend, &suspended, |binding, err| {
-            log::debug!("Suspending {}: {err}", binding.id)
+            log::debug!("Suspending {}: {err}", said_id(&binding.id))
         });
     }
 
@@ -885,6 +912,66 @@ pub fn sync_now(app: &AppHandle) {
     in_order(&work, &FOLLOWING, "follow the profile", move |following| {
         pass(&app, following);
     });
+}
+
+/// macOS's Secure Input began or ended, and what handy-keys missed meanwhile it
+/// never tells: a key taken as any other key that counts as down and is read as
+/// up is let go of, so that none stays taken from the app in front.
+pub fn let_go_of_others_missed(app: &AppHandle) {
+    let work = app_work(app);
+    let app = app.clone();
+    in_order(
+        &work,
+        &FOLLOWING,
+        "let go of missed keys",
+        move |following| {
+            let held = kept_workflows(&app).standing().held;
+            let Some(keys) = app.try_state::<danywhere_core::main_key::MainKeyReleases>() else {
+                return;
+            };
+            for one in lock(following).others_held(&held) {
+                if keys.is_up(&one.current_binding) {
+                    super::handler::released_unheard(&app, &one);
+                }
+            }
+        },
+    );
+}
+
+/// The keys `given_back` to the app in front while somebody hung (`lease`) are
+/// taken anew, those still wanted. One whose press was heard and that went up
+/// meanwhile, which nobody could hear, is let go of first.
+pub fn taken_anew(app: &AppHandle, given_back: Vec<ShortcutBinding>) {
+    let work = app_work(app);
+    let app = app.clone();
+    in_order(&work, &FOLLOWING, "take the keys anew", move |following| {
+        let held = kept_workflows(&app).standing().held;
+        for one in heard_down(&given_back, &held) {
+            if !danywhere_platform::keys_down::is_down(&one.current_binding) {
+                super::handler::released_unheard(&app, one);
+            }
+        }
+        if let Some(coordinator) =
+            app.try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+        {
+            coordinator.keys_back();
+        }
+        lock(following).forget(&given_back);
+        super::cancel_after_giving_back(&app, &given_back);
+        pass(&app, following);
+    });
+}
+
+/// Those of `bindings` that are among `held`, the combinations down.
+fn heard_down<'a>(
+    bindings: impl IntoIterator<Item = &'a ShortcutBinding>,
+    held: &[String],
+) -> Vec<&'a ShortcutBinding> {
+    let is_held = |one: &&ShortcutBinding| {
+        let mut held = held.iter();
+        held.any(|keys| danywhere_core::key_sides::same_press(keys, &one.current_binding))
+    };
+    bindings.into_iter().filter(is_held).collect()
 }
 
 /// Runs `pass`, without a line in the log below Warn where a key may have
@@ -1158,6 +1245,7 @@ pub fn resume_in_order(app: &AppHandle) {
         move |following| {
             lock(following).resume();
             for (id, e) in pass(&app, following) {
+                let id = said_id(&id);
                 log::debug!("Resuming the shortcuts: could not register '{id}': {e}");
             }
         },

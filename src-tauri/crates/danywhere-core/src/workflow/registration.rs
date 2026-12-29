@@ -731,9 +731,19 @@ pub(super) fn ends_never_heard(
             _ => same_key(start, keys),
         })
     };
+    // Any other key is none at rest: it ends nothing here either. Where none
+    // is heard at all, that is the reason (`any_other_key::why_unheard`).
+    let hears = super::any_other_key::why_unheard(platform, library).is_none();
+    let others = made.workflow.exits.iter().filter(|exit| {
+        hears
+            && exit.on == On::Press
+            && exit.keys.as_deref() == Some(OTHER_KEY)
+            && matches!(made.origins.get(&exit.id), Some(super::Origin::Ends(_)))
+    });
     ends(made)
         .filter(|(exit, keys)| library_takes(keys, library) && !at_rest(exit, keys))
         .map(|(exit, keys)| (exit.id.as_str(), keys))
+        .chain(others.map(|exit| (exit.id.as_str(), OTHER_KEY)))
         .collect()
 }
 

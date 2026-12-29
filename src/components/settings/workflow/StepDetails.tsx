@@ -30,7 +30,13 @@ import {
   type Values,
 } from "./WorkflowDefaults";
 import { PREVIEW_FIELD, PreviewModelDownload } from "./PreviewModelDownload";
-import { ownOf, POST_PROCESS, type Step } from "./stepsOfExit";
+import {
+  actionOf,
+  ownOf,
+  POST_PROCESS,
+  sendsPressed,
+  type Step,
+} from "./stepsOfExit";
 
 const B = "settings.workflow.box";
 
@@ -126,7 +132,7 @@ export const StepDetails: React.FC<Props> = ({
       ? [{ value: prompt, label: t(`${B}.promptMissing`) }]
       : []),
   ];
-  const does = t(`${B}.does.${step.do}`, { defaultValue: "" });
+  const does = t(`${B}.does.${actionOf(step)}`, { defaultValue: "" });
 
   return (
     <div className="space-y-2 ps-4 pb-1" data-testid="step-details">
@@ -158,7 +164,7 @@ export const StepDetails: React.FC<Props> = ({
           }}
         />
       )}
-      {step.do === "send_key" && (
+      {step.do === "send_key" && !sendsPressed(step) && (
         <div className="flex flex-wrap items-center gap-2">
           <span>
             {t(`${B}.keyOf`, {

@@ -77,6 +77,14 @@ impl Part {
         crate::append_text::compose(&self.typed, &self.keys, platform)
     }
 
+    /// [`Self::value`] as History keeps it: a key a person pressed stays out
+    /// ([`AppendKey::Pressed`]).
+    pub fn recorded(&self, platform: KeyPlatform) -> String {
+        let mut keys = self.keys.clone();
+        keys.retain(|key| !matches!(key, AppendKey::Pressed(_)));
+        crate::append_text::compose(&self.typed, &keys, platform)
+    }
+
     /// What the part types and presses after the text.
     pub fn append(&self) -> Append {
         Append {
@@ -155,6 +163,9 @@ pub enum Refused {
     /// The text inserted twice, or inserted and put on the clipboard
     /// (`Need::InsertOrClipboard`).
     TwoDeliveries,
+    /// The key that ended the recording pressed before the text is in, or
+    /// twice (`Need::Inserted`, `Need::Once`).
+    PressedKeyPlace,
 }
 
 /// The key `name` stands for (`Enter`, `Shift+Enter`, `Cmd+Enter`, as
@@ -168,13 +179,24 @@ fn key_of(name: &str) -> Option<AppendKey> {
 }
 
 /// The parts of `steps`, an exit's steps; the steps that don't deliver
-/// (stop, recognize, post-process, History, …) are left to the flow.
+/// (stop, recognize, post-process, History, …) are left to the flow. Whoever
+/// knows the key that ended the recording asks [`plan_after`].
 pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
+    plan_after(steps, None)
+}
+
+/// [`plan`] of a recording the key `pressed` ended, which a step that
+/// presses that very key ([`PRESSED_KEY`](crate::workflow::PRESSED_KEY))
+/// sends. Where none ended it (a command from outside, a service, the
+/// overlay's button) or DanyWhere can't press it, the text goes in all the
+/// same, and no key follows.
+pub fn plan_after(steps: &[Step], pressed: Option<AppendKey>) -> Result<Plan, Refused> {
     let inserts = steps.iter().any(|step| step.action == Action::Insert);
     let clipboard = steps.iter().any(|step| step.action == Action::Clipboard);
     let mut parts = Vec::new();
     let mut part = Part::default();
     let mut delivered = false;
+    let mut presses = false;
     for step in steps {
         match &step.action {
             Action::Insert | Action::Clipboard => {
@@ -204,6 +226,13 @@ pub fn plan(steps: &[Step]) -> Result<Plan, Refused> {
             Action::SendKey => {
                 if !inserts || clipboard {
                     return Err(Refused::KeyWithoutInsert);
+                }
+                if step.presses_the_pressed_key() {
+                    if !delivered || std::mem::replace(&mut presses, true) {
+                        return Err(Refused::PressedKeyPlace);
+                    }
+                    part.keys.extend(pressed);
+                    continue;
                 }
                 let name = step.key.as_deref().unwrap_or_default();
                 part.keys

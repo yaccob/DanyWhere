@@ -18,7 +18,7 @@
 //   below Warn is logged at all: a warning says something went wrong, never
 //   which key was typed or when. A new `debug!` there fails here.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -108,6 +108,113 @@ for (const [file, names] of Object.entries(WAY)) {
   assert.ok(
     guard >= 0 && guard < events.indexOf(lines[0]),
     "the report is logged only behind tapped_key_log::key_event_logged",
+  );
+}
+
+// A key taken as any other key is one a person types. Its binding's number, its
+// name and what went wrong with it would each say which one, so everything
+// written about a binding of the shortcuts goes through `decide::Said`, whose
+// `Display` and `Debug` give none of them away: in a line of the log, and in an
+// error, which somebody else may log.
+{
+  const SHORTCUTS = "src-tauri/src/shortcut";
+  /** Not these: the door of a debug build, whose keys no person types. */
+  const LEFT_OUT = /(?:^|\/)(?:door|tests?)(?:\/|\.rs$)|_tests\.rs$/;
+  const files = [
+    ...readdirSync(join(ROOT, SHORTCUTS), { recursive: true, encoding: "utf8" })
+      .map((name) => name.replaceAll("\\", "/"))
+      .filter((name) => name.endsWith(".rs") && !LEFT_OUT.test(name))
+      .map((name) => `${SHORTCUTS}/${name}`),
+    "src-tauri/src/app_ports/own_keys.rs",
+  ];
+  const MACRO = /\b(?:debug|info|warn|error|trace|format)!\s*\(/g;
+  const SAID = /\b(?:said_id|said_keys|Said::of)\s*\(/;
+  const RAW =
+    /\bbinding\.id\b|\bbinding_id\w*|\bcurrent_binding\b|\bhotkey_string\b|\bshortcut_string\b|\{(?:failed|still):\?\}/;
+  /** Of these every one is a binding registered at rest or one a person
+   * records, never any other key. */
+  const NEVER_OTHER: [string, RegExp][] = [
+    ["backend.rs", /is invalid for/],
+    ["lifecycle.rs", /during init|during switch|for \{:\?\}/],
+    ["mod.rs", /goes to the app in front, not to DanyWhere/],
+    ["input_method_keys.rs", /end\.binding_id/],
+  ];
+  const callAt = (source: string, open: number): string => {
+    let depth = 0;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === "(") depth++;
+      if (source[i] === ")" && --depth === 0) return source.slice(open, i + 1);
+    }
+    return source.slice(open);
+  };
+  /** `code` without what goes through `Said`. */
+  const withoutSaid = (code: string): string => {
+    let left = code;
+    for (let at = SAID.exec(left); at; at = SAID.exec(left)) {
+      const open = at.index + at[0].length - 1;
+      const call = callAt(left, open);
+      left = left.slice(0, at.index) + left.slice(open + call.length);
+    }
+    return left;
+  };
+  /** The lines and errors of `source` that write a binding as it is. */
+  const givenAway = (source: string): string[] => {
+    const code = withoutSaid(
+      source
+        .split(/\n#\[cfg\(test\)\]\n(?:pub\(crate\) )?mod \w+ \{/)[0]
+        .replace(/\/\/.*$/gm, ""),
+    );
+    return [...code.matchAll(MACRO)].flatMap((found) => {
+      const said = callAt(code, found.index + found[0].length - 1);
+      // Or there is no line at all of such a one.
+      const before = code.slice(Math.max(0, found.index - 500), found.index);
+      const none = /(?:let other = |if !)is_binding_of_other\(/.test(before);
+      return RAW.test(said) && !none ? [said.replace(/\s+/g, " ")] : [];
+    });
+  };
+  // The rule finds what it is meant to find.
+  assert.equal(
+    givenAway(
+      'log::debug!("Unregistering {}: {err}", binding.id);\n' +
+        'warn!("{binding_id} counts as let go of");\n' +
+        "Err(format!(\"'{}' is taken\", binding.current_binding));\n" +
+        'warn!("again: {failed:?}");\n' +
+        'warn!("{} ({})", said_id(&binding.id), said_keys(binding));',
+    ).length,
+    4,
+  );
+  const found = files.flatMap((file) =>
+    givenAway(read(file))
+      .filter(
+        (line) =>
+          !NEVER_OTHER.some(
+            ([name, says]) => file.endsWith(`/${name}`) && says.test(line),
+          ),
+      )
+      .map((line) => `${file}: ${line}`),
+  );
+  assert.deepEqual(
+    found,
+    [],
+    "a binding is written without said_id, said_keys or Said::of",
+  );
+  // What a backend answers is an error whoever asked may log.
+  const lease = read(`${SHORTCUTS}/lease.rs`);
+  for (const name of ["register_as", "unregister_noting"])
+    assert.ok(
+      bodyOf(lease, name).includes("map_err(|error| said(binding, error))"),
+      `${name} hands on what the backend says of any other key`,
+    );
+  assert.ok(
+    bodyOf(read(`${SHORTCUTS}/backend.rs`), "for_implementation").includes(
+      "lease::wrap(app, backend)",
+    ),
+    "every backend answers through it",
+  );
+  const sync = read(`${SHORTCUTS}/profile_sync.rs`);
+  assert.ok(
+    bodyOf(sync, "sync").includes("decide::for_the_log(&plan.register)"),
+    "a pass says of the other keys how many",
   );
 }
 

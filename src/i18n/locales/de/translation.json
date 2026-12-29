@@ -2986,7 +2986,7 @@
         "press": "{{key}} drücken",
         "release": "{{key}} loslassen",
         "hold": "{{key}} festhalten",
-        "otherKey": "andere Taste drücken",
+        "otherKey": "irgendeine andere Taste drücken",
         "busy": "Das Diagramm wird gezeichnet …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "Absatz",
         "newLine": "neue Zeile",
         "typeText": "„{{text}}“",
+        "pressedKey": "die gedrückte Taste",
         "unknown": "unbekannte Aktion {{name}}",
         "textAlong": "mit Textbausteinen",
         "textNotAlong": "ohne Textbausteine",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Braucht eine Anweisungs-Taste, und hier gilt keine.",
           "passOnlyHeldBack": "Nur wo eine im Voraus gestartete Aufnahme verworfen wird, und nur auf dem Mac.",
           "standsAlready": "Steht schon in diesem Kasten.",
+          "commandHasNoKey": "Ein Befehl von außen hat keine Taste.",
+          "keyCannotBeSent": "Diese Taste lässt sich nicht schicken: nur Umschalttasten wie ⌘ oder Strg, eine Maustaste oder Fn.",
           "takeAwayFirst": "Geht nicht zusammen mit „{{action}}“. Entferne das zuerst.",
           "addFirst": "Braucht zuerst „{{action}}“.",
           "wholeBox": "Gehört fest zu diesem Kasten und verschwindet nur mit ihm („{{remove}}“).",
@@ -3429,6 +3432,7 @@
           "clipboard": "in die Zwischenablage",
           "type_text": "Text anhängen",
           "send_key": "Taste drücken",
+          "pressed_key": "gedrückte Taste nachschicken",
           "check_names": "Namen prüfen"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Der ganze Text in die Zwischenablage.",
           "type_text": "Ein angehängter Text.",
           "send_key": "Ein Tastendruck an die App vorne.",
+          "pressed_key": "Die Taste, die die Aufnahme beendet hat, geht einmal an die App vorne, nach dem Text.",
           "check_names": "Ähnelt ein Wort einem Eintrag deiner Wortlisten, geht der ganze Text an ein Sprachmodell, das entscheidet, ob der Eintrag gemeint war."
         },
         "applies": "Gilt",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "Nicht gespeichert: {{keys}} ist in dem Zustand schon unten und lässt sich dort nicht noch einmal drücken. Zuerst muss sie losgelassen werden.",
           "keyAlreadyHeld": "Nicht gespeichert: Die Haltezeit von {{keys}} ist in dem Zustand schon abgelaufen. Dort lässt sie sich nur noch loslassen.",
           "restWithKeyDown": "Nicht gespeichert: Die Ruhe beginnt erst, wenn {{keys}} losgelassen ist. Führe zuerst zu einem Zustand, in dem sie losgelassen wird."
+        },
+        "anyOther": {
+          "name": "irgendeine andere Taste",
+          "means": "Zum Beispiel E, {{enter}} oder {{left}}: jede Taste, die hier keinen eigenen Kasten hat, auch mit {{shift}}, aber keine mit {{others}} und nicht {{never}}. Getippt wird sie dabei nicht.",
+          "onlyTap": "Irgendeine andere Taste lässt sich nur antippen: DanyWhere erfährt nicht, wann sie losgelassen wird.",
+          "onlyRecording": "Irgendeine andere Taste geht nur in einem Zustand, in dem sichtbar aufgenommen wird. Sonst könntest du dort nichts mehr tippen.",
+          "taken": "Irgendeine andere Taste hat in diesem Zustand schon ihren Kasten.",
+          "between": "Diese Taste tut hier beim Festhalten etwas anderes als beim Antippen. Irgendeine andere Taste lässt sich nur antippen.",
+          "notThroughSystem": "Irgendeine andere Taste bewirkt nichts, solange {{way}} auf „{{system}}“ steht: Hängt DanyWhere einmal, bliebe deine Tastatur blockiert. Mit „{{read}}“ geht sie.",
+          "notOnLinux": "Irgendeine andere Taste geht unter Linux noch nicht: Bliebe DanyWhere stehen, wäre deine ganze Tastatur tot, bis es beendet ist."
         }
       },
       "addHere": {

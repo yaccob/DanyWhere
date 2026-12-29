@@ -460,3 +460,68 @@ fn a_text_redone_for_another_profile_goes_in_as_that_profile_s_changed_exit_says
     assert_eq!(pasted.len(), 1, "{pasted:?}");
     assert_eq!(pasted[0].1, "{Enter}");
 }
+
+// ---- The key that ended the recording follows the text -----------------------
+
+/// The exit of the plain end presses the key that ended the recording.
+fn pressing_its_key() -> DictationSnapshot {
+    let (url, _requests) = llm_server(vec![]);
+    ended_through(
+        with_end(post_process_settings(&url), PLAIN, "", false),
+        EndChoice::Key(PLAIN.to_string()),
+        |steps| {
+            steps.push(Step::with_key(
+                Action::SendKey,
+                danywhere_core::workflow::PRESSED_KEY,
+            ))
+        },
+    )
+}
+
+/// The keys the paste presses after its text, read as the platform reads them.
+fn keys_after(events: &[Event]) -> Vec<Vec<danywhere_core::append_text::AppendKey>> {
+    let pasted = pastes(events).into_iter();
+    pasted
+        .map(|(_, append)| danywhere_core::append_text::for_value(&append).keys)
+        .collect()
+}
+
+#[test]
+fn the_key_that_ended_it_goes_with_the_paste_once() {
+    use danywhere_core::append_text::AppendKey;
+    for key in ["m", "left", "return", "shift+return", "ctrl+f7"] {
+        let ports = FakePorts::new(Script::default());
+        finish(&ports, pressing_its_key().ended_by(key));
+        let events = ports.take_events();
+        let pressed = AppendKey::pressed(key).expect("a key");
+        assert_eq!(keys_after(&events), [vec![pressed]], "{key}");
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event, Event::PressKeys(_))));
+    }
+}
+
+#[test]
+fn a_command_s_end_an_empty_and_a_cancelled_recording_press_no_key() {
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, pressing_its_key().ended_by("toggle"));
+    assert_eq!(keys_after(&ports.take_events()), [vec![]]);
+    for script in [
+        Script {
+            recording: None,
+            ..Script::default()
+        },
+        Script {
+            cancel_at: Some(CancelAt::PasteThread),
+            ..Script::default()
+        },
+    ] {
+        let ports = FakePorts::new(script);
+        finish(&ports, pressing_its_key().ended_by("m"));
+        let events = ports.take_events();
+        assert_eq!(pastes(&events), Vec::<(String, String)>::new());
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event, Event::PressKeys(_))));
+    }
+}

@@ -163,6 +163,7 @@ describe("a field typed in while another page is asked for", () => {
       changed: false,
       hold_ms: 300,
       own_entries: 0,
+      others_unheard: null,
       circles: [0],
       circle_names: [],
       keys_at: [],

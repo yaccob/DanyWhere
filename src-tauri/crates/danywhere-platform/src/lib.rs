@@ -36,6 +36,7 @@ pub mod key_state;
 pub mod keyboard_signs;
 pub mod keyboards;
 pub mod keymap;
+pub mod keys_down;
 #[cfg(target_os = "macos")]
 mod mac_layout;
 pub mod menu_quit;

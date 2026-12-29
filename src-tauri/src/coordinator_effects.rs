@@ -5,6 +5,7 @@
 //! keeps the state machine and its thread and needs no app.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use log::{debug, warn};
 use tauri::{AppHandle, Manager};
@@ -14,6 +15,8 @@ use crate::app_events::RecordingStateEvent;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::dictation_start::{SecretStart, StartOutcome};
 use danywhere_core::end_keys::EndChoice;
+use danywhere_core::key_combo::Key;
+use danywhere_core::key_lease::KeyLease;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::start_keys::Roles;
 use danywhere_core::transcription_coordinator::{
@@ -403,6 +406,15 @@ impl EffectRunner for AppEffects {
 
     fn insert_offered(&mut self, offer: Option<u32>, binding_id: &str, before: bool) {
         crate::app_ports::offered_recording::told(&self.app, offer, binding_id, before);
+    }
+
+    fn keys_down(&mut self, keys: &[Key]) -> Option<Vec<Key>> {
+        danywhere_platform::keys_down::keys_down(keys)
+    }
+
+    fn came_too_late(&mut self, keys: &str, at: Instant) -> bool {
+        let lease = self.app.try_state::<KeyLease>();
+        lease.is_some_and(|lease| lease.came_too_late(keys, at))
     }
 
     /// DanyWhere: none on Wayland with the system's shortcuts, as the page

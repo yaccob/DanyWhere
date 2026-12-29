@@ -108,6 +108,7 @@ impl SecureInputHost for AppSide {
 
     fn publish(&self, status: SecureInputStatus, recording: bool) {
         super::key_lock::keys_changed(&self.0, &status, recording);
+        crate::shortcut::profile_sync::let_go_of_others_missed(&self.0);
         self.0.send(CoreEvent::SecureInput(status));
     }
 

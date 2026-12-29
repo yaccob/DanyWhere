@@ -2986,7 +2986,7 @@
         "press": "prem {{key}}",
         "release": "deixa anar {{key}}",
         "hold": "mantén premut {{key}}",
-        "otherKey": "prem una altra tecla",
+        "otherKey": "prem qualsevol altra tecla",
         "busy": "Dibuixant el diagrama …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "paràgraf",
         "newLine": "línia nova",
         "typeText": "«{{text}}»",
+        "pressedKey": "la tecla premuda",
         "unknown": "acció desconeguda {{name}}",
         "textAlong": "amb peces de text",
         "textNotAlong": "sense peces de text",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Cal una tecla d'instrucció, i aquí no n'hi ha cap.",
           "passOnlyHeldBack": "Només on es descarta una gravació començada per endavant, i només al Mac.",
           "standsAlready": "Ja és en aquest requadre.",
+          "commandHasNoKey": "Una ordre externa no té tecla.",
+          "keyCannotBeSent": "Aquesta tecla no es pot enviar: només modificadors, un botó del ratolí o Fn.",
           "takeAwayFirst": "No va amb «{{action}}». Primer traieu això.",
           "addFirst": "Primer cal «{{action}}».",
           "wholeBox": "Forma part d'aquest requadre i només desapareix amb ell («{{remove}}»).",
@@ -3429,6 +3432,7 @@
           "clipboard": "al porta-retalls",
           "type_text": "afegeix un text",
           "send_key": "prem una tecla",
+          "pressed_key": "envia després la tecla premuda",
           "check_names": "comprova els noms"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Tot el text al porta-retalls.",
           "type_text": "Un text afegit.",
           "send_key": "Una pulsació de tecla a l'aplicació de davant.",
+          "pressed_key": "La tecla que ha acabat la gravació va una vegada a l'aplicació de davant, després del text.",
           "check_names": "Quan una paraula s'assembla a una entrada de les llistes de paraules, tot el text va a un model de llenguatge que decideix si es volia dir aquella entrada."
         },
         "applies": "S'aplica",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
           "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
           "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar."
+        },
+        "anyOther": {
+          "name": "qualsevol altra tecla",
+          "means": "Per exemple E, {{enter}} o {{left}}: tota tecla sense requadre propi aquí, també amb {{shift}}, però cap amb {{others}} ni {{never}}. No s'escriu.",
+          "onlyTap": "Qualsevol altra tecla només es pot tocar: el DanyWhere no sap quan es deixa anar.",
+          "onlyRecording": "Qualsevol altra tecla només funciona en un estat amb un enregistrament en curs i visible. Als altres ja no podries escriure res.",
+          "taken": "Qualsevol altra tecla ja té el seu requadre en aquest estat.",
+          "between": "Mantinguda, aquesta tecla fa aquí una cosa diferent que en tocar-la. Qualsevol altra tecla només es pot tocar.",
+          "notThroughSystem": "Qualsevol altra tecla no fa res mentre {{way}} estigui en «{{system}}»: si DanyWhere es pengés, el teclat quedaria bloquejat. Tria «{{read}}» per fer-la servir.",
+          "notOnLinux": "Qualsevol altra tecla encara no es pot fer servir a Linux: si DanyWhere s'aturés, tot el teclat quedaria mort fins que es tanqués."
         }
       },
       "addHere": {

@@ -53,6 +53,7 @@ const EDITING: WorkflowEditing = {
   changed: true,
   hold_ms: 300,
   own_entries: 0,
+  others_unheard: null,
   circles: [0],
   circle_names: [],
   keys_at: [],

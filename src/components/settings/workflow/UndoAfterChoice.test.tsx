@@ -84,6 +84,7 @@ const EDITING: WorkflowEditing = {
   changed: false,
   hold_ms: VIEW.hold_ms,
   own_entries: 0,
+  others_unheard: null,
   circles: [...new Set([0, ...EXITS.flatMap(({ from, to }) => [from, to])])],
   circle_names: [],
   keys_at: [],

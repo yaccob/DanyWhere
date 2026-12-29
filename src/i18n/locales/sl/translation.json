@@ -2986,7 +2986,7 @@
         "press": "pritisni {{key}}",
         "release": "spusti {{key}}",
         "hold": "pridrži {{key}}",
-        "otherKey": "pritisni drugo tipko",
+        "otherKey": "pritisni katero koli drugo tipko",
         "busy": "Rišem diagram …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "odstavek",
         "newLine": "nova vrstica",
         "typeText": "„{{text}}“",
+        "pressedKey": "pritisnjena tipka",
         "unknown": "neznano dejanje {{name}}",
         "textAlong": "s koščki besedila",
         "textNotAlong": "brez koščkov besedila",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Potrebuje tipko za navodilo, tu pa ne velja nobena.",
           "passOnlyHeldBack": "Samo tam, kjer se zavrže vnaprej začeto snemanje, in samo na Macu.",
           "standsAlready": "Je že v tem okviru.",
+          "commandHasNoKey": "Zunanji ukaz nima tipke.",
+          "keyCannotBeSent": "Te tipke ni mogoče poslati: samo modifikatorji, gumb miške ali Fn.",
           "takeAwayFirst": "Ne gre skupaj z „{{action}}“. Najprej to odstranite.",
           "addFirst": "Najprej potrebuje „{{action}}“.",
           "wholeBox": "Spada k temu okviru in izgine samo z njim („{{remove}}“).",
@@ -3429,6 +3432,7 @@
           "clipboard": "v odložišče",
           "type_text": "dodaj besedilo",
           "send_key": "pritisni tipko",
+          "pressed_key": "nato pošlji pritisnjeno tipko",
           "check_names": "preveri imena"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Vse besedilo v odložišče.",
           "type_text": "Dodano besedilo.",
           "send_key": "Pritisk tipke v aplikaciji v ospredju.",
+          "pressed_key": "Tipka, ki je končala snemanje, gre enkrat v aplikacijo v ospredju, za besedilom.",
           "check_names": "Ko je beseda podobna vnosu s seznamov besed, gre celotno besedilo k jezikovnemu modelu, ki odloči, ali je bil mišljen ta vnos."
         },
         "applies": "Velja",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "Ni shranjeno: {{keys}} je v tistem stanju že pritisnjena in je tam ni mogoče pritisniti še enkrat. Najprej jo je treba spustiti.",
           "keyAlreadyHeld": "Ni shranjeno: čas držanja tipke {{keys}} je v tistem stanju že minil. Tam jo je mogoče samo še spustiti.",
           "restWithKeyDown": "Ni shranjeno: mirovanje se začne šele, ko je {{keys}} spuščena. Izhod najprej spelji v stanje, v katerem se spusti."
+        },
+        "anyOther": {
+          "name": "katera koli druga tipka",
+          "means": "Na primer E, {{enter}} ali {{left}}: vsaka tipka, ki tu nima svojega okvirja, tudi s {{shift}}, vendar nobena z {{others}} in ne {{never}}. Ne natipka se.",
+          "onlyTap": "Katero koli drugo tipko je mogoče le na kratko pritisniti: DanyWhere ne izve, kdaj jo spustiš.",
+          "onlyRecording": "Katera koli druga tipka deluje le v stanju, v katerem vidno teče snemanje. Drugje ne bi mogel ničesar več natipkati.",
+          "taken": "Katera koli druga tipka v tem stanju že ima svoj okvir.",
+          "between": "Pridržana ta tipka tu naredi nekaj drugega kot ob kratkem pritisku. Katero koli drugo tipko je mogoče le na kratko pritisniti.",
+          "notThroughSystem": "Katera koli druga tipka ne naredi ničesar, dokler je {{way}} nastavljeno na »{{system}}«: če bi DanyWhere zamrznil, bi tipkovnica ostala blokirana. Za uporabo izberite »{{read}}«.",
+          "notOnLinux": "Katere koli druge tipke v Linuxu še ni mogoče uporabiti: če bi DanyWhere obstal, bi bila celotna tipkovnica mrtva, dokler se ne konča."
         }
       },
       "addHere": {

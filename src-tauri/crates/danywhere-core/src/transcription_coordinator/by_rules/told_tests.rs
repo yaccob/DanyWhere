@@ -9,6 +9,7 @@ use std::sync::Arc;
 use super::super::side_by_side::today::Told as Key;
 use super::super::today::HOLD_MS;
 use super::*;
+use crate::key_combo;
 use crate::key_reports::GRACE_MS;
 use crate::settings::KeyboardImplementation;
 use crate::workflow::complete::testing;
@@ -453,8 +454,24 @@ impl Shared {
 
 /// The app behind the coordinator's thread.
 impl EffectRunner for Shared {
+    fn keys_down(&mut self, keys: &[key_combo::Key]) -> Option<Vec<key_combo::Key>> {
+        let app = self.app();
+        let main = |combo: &String| {
+            combo
+                .parse::<key_combo::Hotkey>()
+                .ok()
+                .and_then(|keys| keys.key)
+        };
+        let down: Vec<key_combo::Key> = app.down.iter().filter_map(main).collect();
+        let read = keys.iter().filter(|key| down.contains(key)).copied();
+        app.says_down.then(|| read.collect())
+    }
     fn start(&mut self, _binding_id: &str, hotkey: &str) -> bool {
         self.begins("start_recording", hotkey)
+    }
+    fn came_too_late(&mut self, keys: &str, at: Instant) -> bool {
+        let lease = self.app().lease.clone();
+        lease.is_some_and(|lease| lease.came_too_late(keys, at))
     }
     fn start_instruction(&mut self, _binding_id: &str, hotkey: &str) -> bool {
         self.begins("start_instruction", hotkey)
@@ -470,8 +487,9 @@ impl EffectRunner for Shared {
         self.did("reveal_recording".into());
         true
     }
-    fn stop(&mut self, _binding_id: &str, _hotkey: &str, end: &EndChoice) {
+    fn stop(&mut self, _binding_id: &str, hotkey: &str, end: &EndChoice) {
         self.app().lets_go();
+        self.app().ended_with.push(hotkey.to_string());
         self.did(format!("stop_recording as {end:?}"));
     }
     fn discard(&mut self, _binding_id: &str) {

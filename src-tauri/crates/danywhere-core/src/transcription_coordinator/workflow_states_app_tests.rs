@@ -68,8 +68,19 @@ pub struct App {
     /// Whether the microphone opens.
     pub opens: bool,
     pub did: Vec<String>,
+    /// The key each recording was stopped with, as the app is told it.
+    pub ended_with: Vec<String>,
     /// The bindings each pass took off and registered.
     pub passes: Vec<(Vec<String>, Vec<String>)>,
+    /// The keys a person holds down, and whether the system says which.
+    pub down: Vec<String>,
+    pub says_down: bool,
+    /// Who looks after the keys taken, where a test has it.
+    pub lease: Option<crate::key_lease::KeyLease>,
+    /// How long the microphone takes to open, on the clock of a thread, and how
+    /// many keys were taken as any other key each time it began to.
+    pub opens_within: std::time::Duration,
+    pub others_as_it_opens: Vec<usize>,
     /// The thread's next question or deed of this name panics.
     pub breaks: Option<&'static str>,
     /// Everything it was told, each at its moment (`by_rules/told_tests.rs`).
@@ -103,7 +114,13 @@ impl App {
             by_lists: false,
             opens: true,
             did: Vec::new(),
+            ended_with: Vec::new(),
             passes: Vec::new(),
+            down: Vec::new(),
+            says_down: true,
+            lease: None,
+            opens_within: std::time::Duration::ZERO,
+            others_as_it_opens: Vec::new(),
             breaks: None,
             told: Default::default(),
         };
@@ -275,12 +292,21 @@ impl App {
             |id: &&String| keys_of(&self.registered, id) != keys_of(&wanted, id) || !same_how(id);
         let off: Vec<String> = self.registered.keys().filter(differs).cloned().collect();
         let on: Vec<String> = wanted.keys().filter(differs).cloned().collect();
+        let mut wanted = wanted;
+        if let Some(lease) = &self.lease {
+            let now = std::time::Instant::now();
+            off.iter().for_each(|id| lease.gives_up(id, now));
+            wanted.retain(|id, one| !on.contains(id) || lease.takes(one, now));
+        }
         if !off.is_empty() || !on.is_empty() {
             self.passes.push((off, on));
         }
         self.registered = wanted;
         self.how = now;
-        for one in self.registered.values() {
+        // On a thread that is looked after this would take too long: hundreds of
+        // keys, each read against each.
+        let read = self.registered.values().filter(|_| self.lease.is_none());
+        for one in read {
             let twice = self
                 .registered
                 .values()

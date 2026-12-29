@@ -406,6 +406,13 @@ fn register_start_bindings_with(
     stored_resets
 }
 
+/// The cancel shortcut isn't `registered` any more where it is among the keys
+/// `given_back` to the app in front (`lease`).
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+pub(crate) fn forget_cancel(given_back: &[ShortcutBinding], registered: &mut bool) {
+    *registered &= !given_back.iter().any(|one| one.id == "cancel");
+}
+
 /// One pass of the cancel shortcut's reconciliation
 /// (`reconcile_cancel_shortcut`): registers `cancel` while `requested` and
 /// not `registered`, unregisters it in the opposite case; `registered`

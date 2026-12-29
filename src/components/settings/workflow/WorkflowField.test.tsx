@@ -106,6 +106,7 @@ const editingOf = (view: WorkflowView): WorkflowEditing => {
     circles: [...new Set([0, ...all.flatMap((e) => [e.from, e.to])])],
     circle_names: [],
     keys_at: [],
+    others_unheard: null,
     exits: all,
     defaults: FACTORY,
     factory: FACTORY,

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { formatKeyCombination } from "@/lib/utils/keyboard";
+import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { AddKeyButton } from "../end-keys/AddKeyButton";
+import { isOther, keyInWords, whyNotOther } from "./anyOtherKey";
 import { effectsOf } from "./boxActions";
 import { phaseOfCircle } from "./circleFacts";
 import { stateOption } from "./circleNames";
@@ -18,6 +19,7 @@ import { ImpossibleHere } from "./ImpossibleHere";
 import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
+import { OtherKeyChoice } from "./OtherKeyChoice";
 import { NewStateForm } from "./NewStateForm";
 import { eventsHere, keysDownAt, keysFor } from "./possibleHere";
 import {
@@ -130,7 +132,7 @@ export const StateExitField: React.FC<
   const isNew = now.to === NEW;
   const downHere = keysDownAt(editing, from);
   const choosesKey = on === "tap" || on === "press";
-  const keyed = (which: string) => formatKeyCombination(which, os, t);
+  const keyed = (which: string) => keyInWords(which, os, t);
   const told = { editing, drawn, os, t, prompts };
   /** Cancelled or added, the draft is over: the next exit begins afresh. */
   const over = (close: () => void) => {
@@ -157,7 +159,13 @@ export const StateExitField: React.FC<
   const events = eventsHere(downHere).map((value) => ({
     value,
     label: t(`${P}.events.${value}`),
-    description: t(`${P}.eventIs.${value}`),
+    // Pressed down, any other key would have to be heard going up.
+    disabled: value === "press" && isOther(keys),
+    description: t(
+      value === "press" && isOther(keys)
+        ? `${P}.anyOther.onlyTap`
+        : `${P}.eventIs.${value}`,
+    ),
   }));
   const effects = effectOptions(
     effectsOf(editing, from),
@@ -205,13 +213,19 @@ export const StateExitField: React.FC<
               `${atRest ? "workflow" : "workflow_state"}:new:${at}`
             }
             label={t(
-              keys
+              keys && !isOther(keys)
                 ? "settings.workflow.edit.chooseOtherKey"
                 : "settings.workflow.edit.chooseKey",
             )}
             pressKeys={t("settings.workflow.edit.pressKeys")}
             onAdd={(captured) => put({ keys: captured })}
             onCapturingChange={onCapturing}
+          />
+          <OtherKeyChoice
+            os={os}
+            chosen={isOther(keys)}
+            why={whyNotOther(editing, from, on)}
+            onChoose={() => put({ keys: OTHER_KEY })}
           />
         </FormRow>
       ) : keysFor(on, downHere).length === 1 ? (
@@ -258,7 +272,7 @@ export const StateExitField: React.FC<
         onSelect={(value) => put({ to: value })}
         onPick={() => onPicking(true)}
       />
-      {!isNew && on === "tap" && keys !== "" && !why && (
+      {!isNew && on === "tap" && keys !== "" && !isOther(keys) && !why && (
         <p className="text-ink-2">{t(`${P}.tapped`, { keys: keyed(keys) })}</p>
       )}
       {isNew && !(why && "keys" in why) && (

@@ -148,6 +148,9 @@ pub enum Repeat {
     Yes,
     /// It is a press for sure: this way reports no repeats.
     No,
+    /// The key was down before anybody listened to it, and is held on: no
+    /// press, and neither is what comes of it until it is up.
+    HeldBefore,
     /// Nothing says so: a repeat where the key is down, else a press.
     Unknown,
 }
@@ -756,6 +759,9 @@ impl KeyReports {
             if down.repeat == Repeat::Yes {
                 return Press::Nothing;
             }
+            if down.repeat == Repeat::HeldBefore {
+                return Press::Bounce(at_ms);
+            }
             let mut lately = self.lately.iter();
             let bounced = lately.find(|key| {
                 let bounces = match self.is_noticed(key.since_ms, key.up_ms, at_ms) {
@@ -788,7 +794,8 @@ impl KeyReports {
         }
         // Read and found down before this press was handed in: held on.
         let bounces = bounces(key.since_ms + BOUNCE_MS);
-        if down.repeat == Repeat::Yes || key.unheard || bounces {
+        let marked = matches!(down.repeat, Repeat::Yes | Repeat::HeldBefore);
+        if marked || key.unheard || bounces {
             return Press::Nothing;
         }
         if down.repeat == Repeat::Unknown {

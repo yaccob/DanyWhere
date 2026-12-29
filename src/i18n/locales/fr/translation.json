@@ -2986,7 +2986,7 @@
         "press": "appuyer sur {{key}}",
         "release": "relâcher {{key}}",
         "hold": "maintenir {{key}}",
-        "otherKey": "appuyer sur une autre touche",
+        "otherKey": "appuyer sur n'importe quelle autre touche",
         "busy": "Dessin du schéma …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "paragraphe",
         "newLine": "nouvelle ligne",
         "typeText": "« {{text}} »",
+        "pressedKey": "la touche pressée",
         "unknown": "action inconnue {{name}}",
         "textAlong": "avec les morceaux de texte",
         "textNotAlong": "sans les morceaux de texte",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Il faut une touche d'instruction, et aucune ne vaut ici.",
           "passOnlyHeldBack": "Seulement là où un enregistrement lancé d'avance est écarté, et seulement sur Mac.",
           "standsAlready": "Déjà dans cette boîte.",
+          "commandHasNoKey": "Une commande extérieure n'a pas de touche.",
+          "keyCannotBeSent": "Cette touche ne peut pas être envoyée : seulement des touches de modification, un bouton de souris ou Fn.",
           "takeAwayFirst": "Ne va pas avec « {{action}} ». Supprimez d'abord cela.",
           "addFirst": "Il faut d'abord « {{action}} ».",
           "wholeBox": "Elle fait partie de cette boîte et ne disparaît qu'avec elle (« {{remove}} »).",
@@ -3429,6 +3432,7 @@
           "clipboard": "dans le presse-papiers",
           "type_text": "ajouter un texte",
           "send_key": "appuyer sur une touche",
+          "pressed_key": "envoyer ensuite la touche pressée",
           "check_names": "vérifier les noms"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Tout le texte dans le presse-papiers.",
           "type_text": "Un texte ajouté.",
           "send_key": "Un appui de touche vers l'application au premier plan.",
+          "pressed_key": "La touche qui a terminé l'enregistrement va une fois à l'application au premier plan, après le texte.",
           "check_names": "Quand un mot ressemble à une entrée des listes de mots, tout le texte part vers un modèle de langage qui décide si l'entrée était voulue."
         },
         "applies": "S'applique",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "Non enregistré : {{keys}} est déjà enfoncée dans cet état, impossible d'appuyer dessus une nouvelle fois. Il faut d'abord la relâcher.",
           "keyAlreadyHeld": "Non enregistré : la durée de maintien de {{keys}} est déjà écoulée dans cet état. Il ne reste plus qu'à relâcher la touche.",
           "restWithKeyDown": "Non enregistré : le repos ne commence qu'une fois {{keys}} relâchée. Menez d'abord la sortie à un état où elle est relâchée."
+        },
+        "anyOther": {
+          "name": "n'importe quelle autre touche",
+          "means": "Par exemple E, {{enter}} ou {{left}} : toute touche sans boîte à elle ici, aussi avec {{shift}}, mais aucune avec {{others}}, ni {{never}}. Elle n'est pas saisie.",
+          "onlyTap": "N'importe quelle autre touche ne peut qu'être tapée brièvement : DanyWhere ne sait pas quand elle est relâchée.",
+          "onlyRecording": "N'importe quelle autre touche ne fonctionne que dans un état où un enregistrement est en cours et visible. Ailleurs, vous ne pourriez plus rien taper.",
+          "taken": "N'importe quelle autre touche a déjà sa boîte dans cet état.",
+          "between": "Maintenue, cette touche fait ici autre chose qu'avec un appui bref. N'importe quelle autre touche ne permet qu'un appui bref.",
+          "notThroughSystem": "N'importe quelle autre touche ne fait rien tant que {{way}} est sur « {{system}} » : si DanyWhere se bloquait, votre clavier resterait bloqué. Choisissez « {{read}} » pour l'utiliser.",
+          "notOnLinux": "N'importe quelle autre touche n'est pas encore utilisable sous Linux : si DanyWhere restait figé, tout votre clavier serait mort jusqu'à ce qu'il se termine."
         }
       },
       "addHere": {

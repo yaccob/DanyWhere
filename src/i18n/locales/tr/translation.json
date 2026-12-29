@@ -2986,7 +2986,7 @@
         "press": "{{key}} tuşuna bas",
         "release": "{{key}} tuşunu bırak",
         "hold": "{{key}} tuşunu basılı tut",
-        "otherKey": "başka bir tuşa bas",
+        "otherKey": "başka herhangi bir tuşa bas",
         "busy": "Şema çiziliyor …"
       },
       "steps": {
@@ -3012,6 +3012,7 @@
         "paragraph": "paragraf",
         "newLine": "yeni satır",
         "typeText": "“{{text}}”",
+        "pressedKey": "basılan tuş",
         "unknown": "bilinmeyen eylem {{name}}",
         "textAlong": "metin parçalarıyla",
         "textNotAlong": "metin parçaları olmadan",
@@ -3387,6 +3388,8 @@
           "noInstructionKey": "Bir talimat tuşu gerekir, burada ise hiçbiri geçerli değil.",
           "passOnlyHeldBack": "Yalnızca önceden başlatılmış bir kaydın atıldığı yerde ve yalnızca Mac'te.",
           "standsAlready": "Zaten bu kutuda.",
+          "commandHasNoKey": "Dışarıdan gelen bir komutun tuşu yoktur.",
+          "keyCannotBeSent": "Bu tuş gönderilemez: yalnızca değiştirici tuşlar, bir fare düğmesi veya Fn.",
           "takeAwayFirst": "“{{action}}” ile birlikte olmaz. Önce onu kaldırın.",
           "addFirst": "Önce “{{action}}” gerekir.",
           "wholeBox": "Bu kutuya aittir ve yalnızca onunla birlikte silinir (“{{remove}}”).",
@@ -3429,6 +3432,7 @@
           "clipboard": "panoya",
           "type_text": "bir metin ekle",
           "send_key": "bir tuşa bas",
+          "pressed_key": "basılan tuşu ardından gönder",
           "check_names": "adları denetle"
         },
         "does": {
@@ -3447,6 +3451,7 @@
           "clipboard": "Metnin tamamı panoya.",
           "type_text": "Eklenen bir metin.",
           "send_key": "Öndeki uygulamaya bir tuş basışı.",
+          "pressed_key": "Kaydı bitiren tuş, metinden sonra bir kez öndeki uygulamaya gider.",
           "check_names": "Bir sözcük sözcük listelerindeki bir girdiye benzediğinde, tüm metin o girdinin kastedilip kastedilmediğine karar veren bir dil modeline gider."
         },
         "applies": "Geçerli olduğu an",
@@ -3623,6 +3628,16 @@
           "keyStillDown": "Kaydedilmedi: {{keys}} o durumda zaten basılı; orada bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
           "keyAlreadyHeld": "Kaydedilmedi: {{keys}} için basılı tutma süresi o durumda çoktan doldu. Orada yalnızca bırakılabilir.",
           "restWithKeyDown": "Kaydedilmedi: bekleme ancak {{keys}} bırakılınca başlar. Çıkışı önce tuşun bırakıldığı bir duruma götür."
+        },
+        "anyOther": {
+          "name": "başka herhangi bir tuş",
+          "means": "Örneğin E, {{enter}} veya {{left}}: burada kendi kutusu olmayan her tuş, {{shift}} ile de, ama {{others}} ile hiçbiri ve {{never}} değil. Tuş yazılmaz.",
+          "onlyTap": "Başka herhangi bir tuşa yalnızca kısaca basılabilir: DanyWhere ne zaman bırakıldığını algılamaz.",
+          "onlyRecording": "Başka herhangi bir tuş yalnızca kaydın görünür şekilde sürdüğü bir durumda çalışır. Diğerlerinde artık hiçbir şey yazamazdın.",
+          "taken": "Başka herhangi bir tuşun bu durumda zaten bir kutusu var.",
+          "between": "Bu tuş burada basılı tutulduğunda, dokunulduğundan farklı bir şey yapar. Başka herhangi bir tuşa yalnızca dokunulabilir.",
+          "notThroughSystem": "{{way}} “{{system}}” olarak ayarlıyken başka herhangi bir tuş hiçbir şey yapmaz: DanyWhere donarsa klavyeniz kilitli kalırdı. Kullanmak için “{{read}}” seçeneğini seçin.",
+          "notOnLinux": "Başka herhangi bir tuş Linux'ta henüz kullanılamaz: DanyWhere durup kalırsa, kapanana kadar tüm klavyeniz ölü kalırdı."
         }
       },
       "addHere": {

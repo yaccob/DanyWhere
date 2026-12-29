@@ -26,6 +26,17 @@ pub fn cancel_current_operation(app: &AppHandle) {
     }
 }
 
+/// [`cancel_current_operation`] by the cancel shortcut `keys`, pressed at `at`:
+/// nothing where the keys were given back to the app in front since
+/// (`key_lease`).
+pub fn cancel_pressed(app: &AppHandle, keys: &str, at: std::time::Instant) {
+    info!("Initiating operation cancellation...");
+    match app.try_state::<TranscriptionCoordinator>() {
+        Some(coordinator) => coordinator.cancel_pressed(keys, at),
+        None => info!("No coordinator yet: nothing to cancel"),
+    }
+}
+
 /// Stops the recording and its transcription, and returns the app to
 /// idle. Runs on the coordinator's thread only.
 pub fn clean_up(app: &AppHandle, how: CleanUp) {

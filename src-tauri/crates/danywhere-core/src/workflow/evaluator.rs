@@ -646,6 +646,39 @@ impl Evaluator {
         exit.filter(|exit| !is_other(exit) && !self.hands_on.contains(&exit.id))
     }
 
+    /// `keys`, pressed at `place`, without the modifiers still down there from
+    /// an earlier combination (`which_exit`): the key a person meant.
+    pub fn as_meant(&self, place: &Place, keys: &str) -> String {
+        let Ok(mut hotkey) = keys.trim().parse::<crate::key_combo::Hotkey>() else {
+            return keys.to_string();
+        };
+        let reported = self.read(keys).map_or(0, |keys| keys.modifiers());
+        let mut place = place.clone();
+        place.modifiers &= reported;
+        let before = self.modifiers_from_before(&place, false);
+        hotkey.modifiers.remove(super::keys::of_kinds(before));
+        hotkey.to_string()
+    }
+
+    /// The exit for any other key of the state at `place`, while a recording
+    /// shows there; `None` where it has none.
+    pub fn other_exit(&self, place: &Place) -> Option<&Exit> {
+        let shows = matches!(
+            self.recording(place.state),
+            Recording::Text | Recording::Instruction
+        );
+        let mut ways = self.ways_from(place.state).iter().map(|way| &way.exit);
+        ways.find(|exit| shows && exit.on == On::Press && is_other(exit))
+    }
+
+    /// Whether a press of `keys` takes the exit for any other key at `place`.
+    pub fn is_other_at(&self, place: &Place, keys: &str) -> bool {
+        !place.down.iter().any(|down| self.is_down(down, keys))
+            && self
+                .press_takes(&mut Answer::nothing_at(place), keys, &|_| false)
+                .is_some_and(is_other)
+    }
+
     /// Where the release of `keys`, one of those down, leads from `place`.
     pub fn let_go(&self, place: &Place, keys: &str) -> Place {
         let mut answer = Answer::nothing_at(place);

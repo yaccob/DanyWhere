@@ -193,6 +193,34 @@ pub enum Key {
     MouseX2,
 }
 
+impl Key {
+    /// Every key there is, in the order of the names above.
+    #[rustfmt::skip]
+    pub const ALL: &'static [Self] = &[
+        Self::A, Self::B, Self::C, Self::D, Self::E, Self::F,
+        Self::G, Self::H, Self::I, Self::J, Self::K, Self::L,
+        Self::M, Self::N, Self::O, Self::P, Self::Q, Self::R,
+        Self::S, Self::T, Self::U, Self::V, Self::W, Self::X,
+        Self::Y, Self::Z, Self::Num0, Self::Num1, Self::Num2, Self::Num3,
+        Self::Num4, Self::Num5, Self::Num6, Self::Num7, Self::Num8, Self::Num9,
+        Self::PlayPause, Self::Stop, Self::PrevTrack, Self::NextTrack, Self::F1, Self::F2,
+        Self::F3, Self::F4, Self::F5, Self::F6, Self::F7, Self::F8,
+        Self::F9, Self::F10, Self::F11, Self::F12, Self::F13, Self::F14,
+        Self::F15, Self::F16, Self::F17, Self::F18, Self::F19, Self::F20,
+        Self::F21, Self::F22, Self::F23, Self::F24, Self::Space, Self::Return,
+        Self::Tab, Self::Escape, Self::Delete, Self::ForwardDelete, Self::Insert, Self::Pause,
+        Self::Home, Self::End, Self::PageUp, Self::PageDown, Self::LeftArrow, Self::RightArrow,
+        Self::UpArrow, Self::DownArrow, Self::Minus, Self::Equal, Self::LeftBracket, Self::RightBracket,
+        Self::Backslash, Self::Semicolon, Self::Quote, Self::Comma, Self::Period, Self::Slash,
+        Self::Grave, Self::Section, Self::JisYen, Self::JisUnderscore, Self::JisEisu, Self::JisKana,
+        Self::Keypad0, Self::Keypad1, Self::Keypad2, Self::Keypad3, Self::Keypad4, Self::Keypad5,
+        Self::Keypad6, Self::Keypad7, Self::Keypad8, Self::Keypad9, Self::KeypadDecimal, Self::KeypadMultiply,
+        Self::KeypadPlus, Self::KeypadClear, Self::KeypadDivide, Self::KeypadEnter, Self::KeypadMinus, Self::KeypadEquals,
+        Self::KeypadComma, Self::CapsLock, Self::ScrollLock, Self::NumLock, Self::PrintScreen, Self::ContextMenu,
+        Self::Dictation, Self::MouseLeft, Self::MouseRight, Self::MouseMiddle, Self::MouseX1, Self::MouseX2,
+    ];
+}
+
 impl fmt::Display for Key {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -641,5 +669,11 @@ mod tests {
         assert_eq!("break".parse::<Key>().unwrap(), Key::Pause);
         // "playpause" must keep parsing as the media key, not Pause
         assert_eq!("playpause".parse::<Key>().unwrap(), Key::PlayPause);
+    }
+
+    #[test]
+    fn all_keys_are_every_one_in_its_place() {
+        let places = Key::ALL.iter().map(|key| *key as usize);
+        assert!(places.eq(0..=Key::MouseX2 as usize));
     }
 }

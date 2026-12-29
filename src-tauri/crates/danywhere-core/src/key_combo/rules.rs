@@ -78,47 +78,56 @@ pub fn heard_under_secure_input(combination: &str) -> bool {
             || !hotkey.key.is_some_and(types_a_character))
 }
 
+/// Whether macOS reports `key` with fn although nobody holds it
+/// (`kCGEventFlagMaskSecondaryFn`): the arrows, the keys around them and the
+/// function keys. handy-keys compares fn exactly, so there F5 is heard as
+/// `fn+f5` alone, which is what recording a shortcut stores
+/// (`key_sides::recorded`).
+pub fn carries_fn_on_macos(key: Key) -> bool {
+    use Key::*;
+    is_function_key(key)
+        || matches!(
+            key,
+            LeftArrow | RightArrow | UpArrow | DownArrow | Home | End | PageUp | PageDown
+        )
+        || matches!(key, ForwardDelete | Insert)
+}
+
+/// Whether `key` counts as any other key in a workflow while a recording
+/// shows: one that writes, edits or moves the cursor, or a function key. Not
+/// Escape, which cancels, nor a media, lock or mouse key.
+pub fn may_be_any_other(key: Key) -> bool {
+    use Key::*;
+    types_a_character(key)
+        || carries_fn_on_macos(key)
+        || matches!(
+            key,
+            Space | Return | Tab | Delete | KeypadEnter | KeypadClear
+        )
+}
+
 /// Whether a tap of `combination` on macOS may be a person typing: no
 /// Control and no Command, and no function key. Space, Return, ⌫ and the
 /// arrows count too, and so does Option, with which a key types there (⌥L
 /// is "@" on a German keyboard). One that doesn't read counts as typed.
 pub fn may_be_typed_on_macos(combination: &str) -> bool {
-    use Key::*;
     let Ok(hotkey) = combination.parse::<Hotkey>() else {
         return true;
     };
-    let function_key = matches!(
-        hotkey.key,
-        Some(
-            F1 | F2
-                | F3
-                | F4
-                | F5
-                | F6
-                | F7
-                | F8
-                | F9
-                | F10
-                | F11
-                | F12
-                | F13
-                | F14
-                | F15
-                | F16
-                | F17
-                | F18
-                | F19
-                | F20
-                | F21
-                | F22
-                | F23
-                | F24
-        )
-    );
-    !function_key
+    !hotkey.key.is_some_and(is_function_key)
         && !hotkey
             .modifiers
             .intersects(Modifiers::CTRL | Modifiers::CMD)
+}
+
+#[rustfmt::skip]
+fn is_function_key(key: Key) -> bool {
+    use Key::*;
+    matches!(
+        key,
+        F1 | F2 | F3 | F4 | F5 | F6 | F7 | F8 | F9 | F10 | F11 | F12 | F13 | F14 | F15 | F16
+            | F17 | F18 | F19 | F20 | F21 | F22 | F23 | F24
+    )
 }
 
 /// Whether `key` types a character one sees: a letter, a digit, a sign.

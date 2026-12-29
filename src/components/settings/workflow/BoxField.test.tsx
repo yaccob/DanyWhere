@@ -133,6 +133,7 @@ const Field = ({
         changed: false,
         hold_ms: 400,
         own_entries: 0,
+        others_unheard: null,
         circles: [0, 4],
         circle_names: [],
         keys_at: [],

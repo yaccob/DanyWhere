@@ -13,7 +13,7 @@ use crate::own_keys_out::TextWay;
 use crate::tool_lookup::is_installed;
 use crate::typing_tool_failure::typing_tool_failure;
 use crate::utils::{is_gnome_wayland, is_kde_wayland, is_wayland};
-use danywhere_core::append_text::AppendKey;
+use danywhere_core::append_text::{AppendKey, PressedKey};
 use danywhere_core::own_keys::KeyWay;
 use danywhere_core::settings::{PasteMethod, TypingTool};
 use log::info;
@@ -22,7 +22,8 @@ use std::process::Command;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-pub(crate) mod run;
+pub(crate) mod pressed_key;
+mod run;
 use run::Ran;
 
 #[cfg(test)]
@@ -156,6 +157,9 @@ pub(crate) enum ChordKey {
     Insert,
     Return,
     Tab,
+    /// The key that ended a recording, with its own modifiers
+    /// (`AppendKey::Pressed`): [`pressed_key`] writes it for each tool.
+    Pressed(PressedKey),
 }
 
 /// A key press with its modifiers, pressed in their order and released in
@@ -181,6 +185,9 @@ impl Chord {
     /// Its modifiers as the shortcuts name them: the left ones.
     pub(crate) fn held_modifiers(&self) -> danywhere_core::key_combo::Modifiers {
         use danywhere_core::key_combo::Modifiers;
+        if let ChordKey::Pressed(key) = self.key {
+            return key.combination().modifiers;
+        }
         self.modifiers
             .iter()
             .fold(Modifiers::empty(), |all, modifier| {
@@ -200,6 +207,7 @@ impl Chord {
             AppendKey::ShiftEnter => (&[Modifier::Shift], ChordKey::Return),
             AppendKey::CtrlEnter => (&[Modifier::Ctrl], ChordKey::Return),
             AppendKey::CmdEnter => (&[Modifier::Super], ChordKey::Return),
+            AppendKey::Pressed(key) => (&[], ChordKey::Pressed(key)),
         };
         Chord { modifiers, key }
     }
@@ -294,7 +302,11 @@ impl Tools {
     ) -> Result<(), WayFailure> {
         match way {
             KeyWay::Wtype => {
-                let ran = self.run_key(self.command("wtype").args(wtype_args(chord)), None)?;
+                let args = match chord.key {
+                    ChordKey::Pressed(key) => pressed_key::wtype_args(key)?,
+                    _ => wtype_args(chord),
+                };
+                let ran = self.run_key(self.command("wtype").args(args), None)?;
                 ended_well(ran, "wtype", |output| {
                     format!("wtype failed: {}", String::from_utf8_lossy(&output.stderr))
                 })
@@ -513,6 +525,7 @@ pub(crate) fn wtype_args(chord: Chord) -> Vec<&'static str> {
         ChordKey::Insert => "Insert",
         ChordKey::Return => "Return",
         ChordKey::Tab => "Tab",
+        ChordKey::Pressed(key) => return pressed_key::wtype_args(key).unwrap_or_default(),
     };
     let mut args = Vec::new();
     for modifier in chord.modifiers {
@@ -558,6 +571,9 @@ fn joined(
 /// dotool's command for `chord`: `key` with Linux key names and the
 /// modifiers `ctrl`, `shift`, `super` (dotool(1)), one line.
 pub(crate) fn dotool_line(chord: Chord) -> String {
+    if let ChordKey::Pressed(key) = chord.key {
+        return pressed_key::dotool_line(key);
+    }
     let chord = joined(
         chord,
         |modifier| match modifier {
@@ -570,6 +586,8 @@ pub(crate) fn dotool_line(chord: Chord) -> String {
             ChordKey::Insert => "insert",
             ChordKey::Return => "enter",
             ChordKey::Tab => "tab",
+            // Written above.
+            ChordKey::Pressed(_) => "",
         },
     );
     format!("key {chord}\n")
@@ -581,6 +599,9 @@ pub(crate) fn dotool_line(chord: Chord) -> String {
 /// that this code can rely on (an unknown name may type its first letter),
 /// so a chord with it is refused there and goes the next way.
 pub(crate) fn ydotool_args(chord: Chord, syntax: YdotoolKeySyntax) -> Result<Vec<String>, String> {
+    if let ChordKey::Pressed(key) = chord.key {
+        return pressed_key::ydotool_args(key, syntax);
+    }
     match syntax {
         YdotoolKeySyntax::Symbolic => {
             if chord.modifiers.contains(&Modifier::Super) {
@@ -599,6 +620,8 @@ pub(crate) fn ydotool_args(chord: Chord, syntax: YdotoolKeySyntax) -> Result<Vec
                     ChordKey::Insert => "insert",
                     ChordKey::Return => "enter",
                     ChordKey::Tab => "tab",
+                    // Written above.
+                    ChordKey::Pressed(_) => "",
                 },
             );
             Ok(vec!["key".to_string(), chord])
@@ -614,6 +637,7 @@ pub(crate) fn ydotool_args(chord: Chord, syntax: YdotoolKeySyntax) -> Result<Vec
                 ChordKey::Insert => 110,
                 ChordKey::Return => 28,
                 ChordKey::Tab => 15,
+                ChordKey::Pressed(_) => return Err("written above".into()),
             };
             let mut args = vec!["key".to_string()];
             args.extend(chord.modifiers.iter().map(|m| format!("{}:1", code(m))));
@@ -643,6 +667,9 @@ pub(crate) fn xdotool_args(chord: Chord, clear_modifiers: bool) -> Vec<String> {
 
 /// xdotool's keysyms of `chord`, its modifiers first.
 fn xdotool_names(chord: Chord) -> Vec<String> {
+    if let ChordKey::Pressed(key) = chord.key {
+        return pressed_key::xdotool_names(key);
+    }
     chord
         .modifiers
         .iter()
@@ -656,6 +683,8 @@ fn xdotool_names(chord: Chord) -> Vec<String> {
             ChordKey::Insert => "Insert",
             ChordKey::Return => "Return",
             ChordKey::Tab => "Tab",
+            // Written above.
+            ChordKey::Pressed(_) => "",
         }])
         .map(str::to_string)
         .collect()

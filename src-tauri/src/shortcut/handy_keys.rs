@@ -48,6 +48,7 @@ use danywhere_core::own_keys::OwnKeys;
 use danywhere_core::settings;
 use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 use danywhere_core::transcription_coordinator::TapThroughPhase;
+use danywhere_core::workflow::decide::{is_binding_of_other, said_id, said_keys, Said};
 use danywhere_core::workflow::registration::by_state::How;
 
 use super::backend::{ShortcutBackend, Unregistered};
@@ -55,11 +56,98 @@ use super::handler::{handle_shortcut_event, handle_tap_through_event};
 
 /// DanyWhere: a hotkey registered with the manager, under the binding it
 /// stands for.
+#[derive(Clone)]
 struct Registered {
     binding_id: String,
     hotkey_string: String,
     /// Registered tap-through (its press may reach the app).
     tap_through: bool,
+}
+
+/// DanyWhere: the manager with what is registered with it. The manager's
+/// thread hears it and carries the commands out; it holds none of it while a
+/// shortcut's action runs, so that whoever looks after the keys taken can give
+/// them back though that thread hangs (`super::lease`).
+struct Hotkeys {
+    manager: HotkeyManager,
+    /// By the binding's id.
+    ids: HashMap<String, HotkeyId>,
+    registered: HashMap<HotkeyId, Registered>,
+}
+
+/// What a thread hears, such as [`Hotkeys`], gone with that thread: a key nobody
+/// hears is taken from nobody.
+struct Heard<T>(Arc<Mutex<Option<T>>>);
+
+type SharedHotkeys = Heard<Hotkeys>;
+
+impl<T> Clone for Heard<T> {
+    fn clone(&self) -> Self {
+        Self(Arc::clone(&self.0))
+    }
+}
+
+/// How long giving the keys back waits for whoever asks the library something.
+const GIVES_BACK_WITHIN: Duration = Duration::from_millis(300);
+
+impl SharedHotkeys {
+    fn of(manager: HotkeyManager) -> Self {
+        Self::new(Hotkeys {
+            manager,
+            ids: HashMap::new(),
+            registered: HashMap::new(),
+        })
+    }
+}
+
+impl<T> Heard<T> {
+    fn new(heard: T) -> Self {
+        Self(Arc::new(Mutex::new(Some(heard))))
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<T>> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Runs `work` with them, only for as long as the library takes.
+    fn with<R>(&self, work: impl FnOnce(&mut T) -> R) -> Option<R> {
+        self.lock().as_mut().map(work)
+    }
+
+    /// [`Self::with`], but where somebody else has them for longer than `limit`
+    /// nothing is done; whether it was. True too where they are gone.
+    fn with_within(&self, limit: Duration, work: impl FnOnce(&mut T)) -> bool {
+        use std::sync::TryLockError;
+        let until = Instant::now() + limit;
+        loop {
+            let mut heard = match self.0.try_lock() {
+                Ok(heard) => heard,
+                Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+                Err(TryLockError::WouldBlock) if Instant::now() < until => {
+                    thread::sleep(Duration::from_millis(5));
+                    continue;
+                }
+                Err(TryLockError::WouldBlock) => return false,
+            };
+            if let Some(heard) = heard.as_mut() {
+                work(heard);
+            }
+            return true;
+        }
+    }
+}
+
+/// While the thread runs that hears them; at its end, however it ends, the
+/// library lets go of every key.
+struct HeardBy(SharedHotkeys);
+
+impl Drop for HeardBy {
+    fn drop(&mut self) {
+        let gone = self.0.lock().take();
+        drop(gone);
+    }
 }
 
 /// Commands that can be sent to the hotkey manager thread
@@ -87,6 +175,8 @@ pub(crate) enum ManagerCommand {
         /// thread ([`answer_unregister`]).
         done: WhenDone,
     },
+    /// DanyWhere: whether this thread goes on (`super::lease`).
+    Answer(danywhere_core::key_lease::Answer),
     Shutdown,
 }
 
@@ -254,6 +344,8 @@ pub struct HandyKeysState {
     app: AppHandle,
     /// Channel to send commands to the manager thread (wrapped in Mutex for Sync)
     command_sender: Mutex<Sender<ManagerCommand>>,
+    /// DanyWhere: the manager itself, for giving keys back past its thread.
+    hotkeys: SharedHotkeys,
     /// Handle to the manager thread (wrapped in Mutex for Sync, allows proper join on drop)
     thread_handle: Mutex<Option<JoinHandle<()>>>,
     /// Recording listener for UI key capture (only active during recording)
@@ -317,13 +409,16 @@ impl HandyKeysState {
                 format!("Failed to create HotkeyManager: {e}"),
             )
         })?;
+        let hotkeys = SharedHotkeys::of(manager);
+        let heard = hotkeys.clone();
         let thread_handle = thread::spawn(move || {
-            Self::manager_thread(cmd_rx, app_clone, manager);
+            Self::manager_thread(cmd_rx, app_clone, heard);
         });
 
         Ok(Self {
             app,
             command_sender: Mutex::new(cmd_tx),
+            hotkeys,
             thread_handle: Mutex::new(Some(thread_handle)),
             recording_listener: Mutex::new(None),
             is_recording: AtomicBool::new(false),
@@ -332,36 +427,50 @@ impl HandyKeysState {
         })
     }
 
-    /// The main manager thread - owns the HotkeyManager and processes commands
-    fn manager_thread(cmd_rx: Receiver<ManagerCommand>, app: AppHandle, manager: HotkeyManager) {
+    /// The main manager thread - hears the HotkeyManager and processes commands
+    fn manager_thread(cmd_rx: Receiver<ManagerCommand>, app: AppHandle, hotkeys: SharedHotkeys) {
         info!("handy-keys manager thread started");
         // DanyWhere: the ledger hears how far this thread handed on what
         // handy-keys reported, until it ends (`report_waiting`).
         let _heard = HeardThroughQueue(app.clone());
 
-        // Maps binding IDs to HotkeyIds and hotkey strings
-        let mut binding_to_hotkey: HashMap<String, HotkeyId> = HashMap::new();
-        let mut hotkey_to_binding: HashMap<HotkeyId, Registered> = HashMap::new();
+        let _taken = HeardBy(hotkeys.clone());
 
         loop {
             // Check for hotkey events (non-blocking)
             let own = own_keys_of(&app);
             report_waiting(
-                || manager.try_recv(),
-                |event| {
-                    if let Some(registered) = hotkey_to_binding.get(&event.id) {
+                || {
+                    let next = hotkeys.with(|hotkeys| {
+                        let event = hotkeys.manager.try_recv()?;
+                        Some((event, hotkeys.registered.get(&event.id).cloned()))
+                    });
+                    next.flatten()
+                },
+                |(event, registered)| {
+                    if let Some(registered) = registered {
                         // DanyWhere: a tap-through key's press and tap are a key
                         // typed as such until its hold; they leave no line
                         // (`tapped_key_log`).
-                        if danywhere_core::tapped_key_log::key_event_logged(
-                            registered
-                                .tap_through
-                                .then(|| tap_through_phase(event.state)),
-                        ) {
+                        // Nor does one taken only as any other key.
+                        let other = is_binding_of_other(&registered.binding_id);
+                        if !other
+                            && danywhere_core::tapped_key_log::key_event_logged(
+                                registered
+                                    .tap_through
+                                    .then(|| tap_through_phase(event.state)),
+                            )
+                        {
                             debug!(
                                 "handy-keys event: binding={}, hotkey={}, state={:?}",
                                 registered.binding_id, registered.hotkey_string, event.state
                             );
+                        }
+                        // One pressed before it was given back means nothing.
+                        let given_back = event.state == HotkeyState::Pressed
+                            && super::lease::is_off(&app, &registered.binding_id);
+                        if given_back {
+                            return;
                         }
                         if registered.tap_through {
                             handle_tap_through_event(
@@ -397,41 +506,30 @@ impl HandyKeysState {
                         tap_through,
                         response,
                     } => {
-                        let result = Self::do_register(
-                            &manager,
-                            &mut binding_to_hotkey,
-                            &mut hotkey_to_binding,
-                            &binding_id,
-                            &hotkey_string,
-                            tap_through,
-                        );
-                        let _ = response.send(result);
+                        let result = hotkeys.with(|hotkeys| {
+                            Self::do_register(hotkeys, &binding_id, &hotkey_string, tap_through)
+                        });
+                        let _ = response.send(result.unwrap_or(Ok(())));
                     }
                     ManagerCommand::SetHoldTime(hold_time) => {
-                        Self::re_register_tap_through(
-                            &manager,
-                            &mut binding_to_hotkey,
-                            &mut hotkey_to_binding,
-                            hold_time,
-                        );
+                        hotkeys.with(|hotkeys| Self::re_register_tap_through(hotkeys, hold_time));
                     }
                     ManagerCommand::SetTapThroughPaused(paused) => {
                         debug!("handy-keys tap-through paused: {paused}");
-                        manager.set_tap_through_paused(paused);
+                        hotkeys.with(|hotkeys| hotkeys.manager.set_tap_through_paused(paused));
                     }
-                    ManagerCommand::Sluice(op) => Self::sluice_op(&manager, op),
+                    ManagerCommand::Sluice(op) => {
+                        hotkeys.with(|hotkeys| Self::sluice_op(&hotkeys.manager, op));
+                    }
+                    ManagerCommand::Answer(answer) => answer(),
                     ManagerCommand::Unregister {
                         binding_id,
                         response,
                         done,
                     } => {
-                        let result = Self::do_unregister(
-                            &manager,
-                            &mut binding_to_hotkey,
-                            &mut hotkey_to_binding,
-                            &binding_id,
-                        );
-                        answer_unregister(result, response, done);
+                        let result =
+                            hotkeys.with(|hotkeys| Self::do_unregister(hotkeys, &binding_id));
+                        answer_unregister(result.unwrap_or(Ok(())), response, done);
                     }
                     ManagerCommand::Shutdown => {
                         info!("handy-keys manager thread shutting down");
@@ -512,25 +610,26 @@ impl HandyKeysState {
 
     /// Register a hotkey
     fn do_register(
-        manager: &HotkeyManager,
-        binding_to_hotkey: &mut HashMap<String, HotkeyId>,
-        hotkey_to_binding: &mut HashMap<HotkeyId, Registered>,
+        hotkeys: &mut Hotkeys,
         binding_id: &str,
         hotkey_string: &str,
         tap_through: Option<Duration>,
     ) -> Result<(), String> {
-        let hotkey: Hotkey = hotkey_string
-            .parse()
-            .map_err(|e| format!("Failed to parse hotkey '{}': {}", hotkey_string, e))?;
+        let hotkey: Hotkey = hotkey_string.parse().map_err(|e| {
+            let said = Said::of(binding_id, hotkey_string);
+            format!("Failed to parse hotkey '{said}': {e}")
+        })?;
 
         let id = match tap_through {
-            Some(hold_time) => manager.register_tap_through(hotkey, hold_time),
-            None => manager.register(hotkey),
+            Some(hold_time) => hotkeys.manager.register_tap_through(hotkey, hold_time),
+            None => hotkeys.manager.register(hotkey),
         }
-        .map_err(|e| format!("Failed to register hotkey: {}", e))?;
+        .map_err(|e| {
+            Said::of(binding_id, &format!("Failed to register hotkey: {e}")).to_string()
+        })?;
 
-        binding_to_hotkey.insert(binding_id.to_string(), id);
-        hotkey_to_binding.insert(
+        hotkeys.ids.insert(binding_id.to_string(), id);
+        hotkeys.registered.insert(
             id,
             Registered {
                 binding_id: binding_id.to_string(),
@@ -543,13 +642,9 @@ impl HandyKeysState {
 
     /// DanyWhere: registers every tap-through hotkey again with the new
     /// `hold_time` (the library keeps the one given at registration).
-    fn re_register_tap_through(
-        manager: &HotkeyManager,
-        binding_to_hotkey: &mut HashMap<String, HotkeyId>,
-        hotkey_to_binding: &mut HashMap<HotkeyId, Registered>,
-        hold_time: Duration,
-    ) {
-        let tapping: Vec<(String, String)> = hotkey_to_binding
+    fn re_register_tap_through(hotkeys: &mut Hotkeys, hold_time: Duration) {
+        let tapping: Vec<(String, String)> = hotkeys
+            .registered
             .values()
             .filter(|registered| registered.tap_through)
             .map(|registered| {
@@ -560,36 +655,23 @@ impl HandyKeysState {
             })
             .collect();
         for (binding_id, hotkey_string) in tapping {
-            let result =
-                Self::do_unregister(manager, binding_to_hotkey, hotkey_to_binding, &binding_id)
-                    .and_then(|()| {
-                        Self::do_register(
-                            manager,
-                            binding_to_hotkey,
-                            hotkey_to_binding,
-                            &binding_id,
-                            &hotkey_string,
-                            Some(hold_time),
-                        )
-                    });
+            let result = Self::do_unregister(hotkeys, &binding_id).and_then(|()| {
+                Self::do_register(hotkeys, &binding_id, &hotkey_string, Some(hold_time))
+            });
             if let Err(e) = result {
-                error!("Couldn't register '{binding_id}' again with hold time {hold_time:?}: {e}");
+                let said = said_id(&binding_id);
+                error!("Couldn't register '{said}' again with hold time {hold_time:?}: {e}");
             }
         }
     }
 
     /// Unregister a hotkey
-    fn do_unregister(
-        manager: &HotkeyManager,
-        binding_to_hotkey: &mut HashMap<String, HotkeyId>,
-        hotkey_to_binding: &mut HashMap<HotkeyId, Registered>,
-        binding_id: &str,
-    ) -> Result<(), String> {
-        if let Some(id) = binding_to_hotkey.remove(binding_id) {
-            manager
-                .unregister(id)
-                .map_err(|e| format!("Failed to unregister hotkey: {}", e))?;
-            hotkey_to_binding.remove(&id);
+    fn do_unregister(hotkeys: &mut Hotkeys, binding_id: &str) -> Result<(), String> {
+        if let Some(id) = hotkeys.ids.remove(binding_id) {
+            hotkeys.manager.unregister(id).map_err(|e| {
+                Said::of(binding_id, &format!("Failed to unregister hotkey: {e}")).to_string()
+            })?;
+            hotkeys.registered.remove(&id);
         }
         Ok(())
     }
@@ -780,7 +862,8 @@ pub(crate) fn held_back_for(
     if let Some(refusal) = registration.refusal() {
         debug!(
             "Not registering '{}' ({}): {refusal}",
-            binding.id, binding.current_binding
+            said_id(&binding.id),
+            said_keys(binding)
         );
         return Err(refusal.to_string());
     }
@@ -846,12 +929,16 @@ pub(crate) fn register_through(
             response: tx,
         })
         .map_err(|_| "Failed to send register command")?;
-    let answer = manager_answer(&rx, limit, &format!("register {binding_id}"));
+    let said = said_id(binding_id);
+    let answer = manager_answer(&rx, limit, &format!("register {said}"));
     if answer.is_ok() {
         let held_back = tap_through.map_or_else(String::new, |hold_time| {
             format!(" (tap-through, hold time {hold_time:?})")
         });
-        debug!("Registered handy-keys shortcut: {binding_id} -> {hotkey_string}{held_back}");
+        // Of the keys taken as any other key `profile_sync` says how many.
+        if !is_binding_of_other(binding_id) {
+            debug!("Registered handy-keys shortcut: {binding_id} -> {hotkey_string}{held_back}");
+        }
     }
     if matches!(&answer, Err(e) if gave_up(e)) {
         let (tx, _not_waited_for) = mpsc::channel();
@@ -865,9 +952,7 @@ pub(crate) fn register_through(
             })
             .is_ok()
         {
-            warn!(
-                "handy-keys: letting go of {binding_id} again once its late registration is done"
-            );
+            warn!("handy-keys: letting go of {said} again once its late registration is done");
         }
     }
     answer
@@ -898,15 +983,18 @@ pub(crate) fn unregister_through(
             done: done.clone(),
         })
         .map_err(|_| "Failed to send unregister command")?;
-    match manager_answer(&rx, limit, &format!("unregister {binding_id}")) {
+    let said = said_id(binding_id);
+    match manager_answer(&rx, limit, &format!("unregister {said}")) {
         Err(e) if gave_up(&e) => {
-            warn!("handy-keys: {binding_id} counts as let go of, its release is on its way");
+            warn!("handy-keys: {said} counts as let go of, its release is on its way");
             Ok(Unregistered::OnItsWay(Box::new(move |then| {
                 done.then(then)
             })))
         }
         answer => answer.map(|()| {
-            debug!("Unregistered handy-keys shortcut: {binding_id}");
+            if !is_binding_of_other(binding_id) {
+                debug!("Unregistered handy-keys shortcut: {binding_id}");
+            }
             Unregistered::Off
         }),
     }
@@ -1039,6 +1127,32 @@ fn tell_through(sender: &Mutex<Sender<ManagerCommand>>, command: ManagerCommand)
         }
         Err(_) => warn!("Failed to lock command_sender"),
     }
+}
+
+/// DanyWhere: has the manager's thread run `answer` after what it was told
+/// before; without a running manager it is run at once.
+pub(crate) fn ask(app: &AppHandle, answer: danywhere_core::key_lease::Answer) {
+    match app.try_state::<HandyKeysState>() {
+        Some(state) => state.tell(ManagerCommand::Answer(answer)),
+        None => answer(),
+    }
+}
+
+/// DanyWhere: gives the keys of `bindings` back to the app in front, on the
+/// caller's thread and past the manager's (`super::lease`); whether they are
+/// off. Not where that thread hangs in the middle of a call to the library
+/// ([`GIVES_BACK_WITHIN`]), which only the library itself could get past. Those
+/// not registered are off already.
+pub(crate) fn let_go_now(app: &AppHandle, bindings: &[ShortcutBinding]) -> bool {
+    let Some(state) = app.try_state::<HandyKeysState>() else {
+        return true;
+    };
+    state.hotkeys.with_within(GIVES_BACK_WITHIN, |hotkeys| {
+        for binding in bindings {
+            // One the library doesn't know is off too.
+            let _ = HandyKeysState::do_unregister(hotkeys, &binding.id);
+        }
+    })
 }
 
 /// DanyWhere: whether a recording shows, so tap-through pauses meanwhile
@@ -1209,6 +1323,34 @@ pub(crate) fn failure_kind(error: &handy_keys::Error) -> ShortcutsFailureKind {
 mod tests {
     use super::*;
     use std::str::FromStr;
+
+    /// The thread that hears the library hangs in the middle of a call to it:
+    /// whoever gives the keys back isn't held up by it, and says so.
+    #[test]
+    fn giving_back_doesnt_wait_for_a_call_that_hangs() {
+        let heard = Heard::new(0);
+        let (goes_on, waits) = mpsc::channel::<()>();
+        let (says, said) = mpsc::channel();
+        let hangs = {
+            let heard = heard.clone();
+            thread::spawn(move || {
+                heard.with(|_| {
+                    says.send(()).unwrap();
+                    let _ = waits.recv();
+                })
+            })
+        };
+        said.recv().unwrap();
+        let limit = Duration::from_millis(50);
+        assert!(!heard.with_within(limit, |calls| *calls += 1));
+        drop(goes_on);
+        hangs.join().unwrap();
+        assert!(heard.with_within(limit, |calls| *calls += 1));
+        assert_eq!(heard.with(|calls| *calls), Some(1));
+        // Nobody hears them any more: they are off.
+        heard.lock().take();
+        assert!(heard.with_within(limit, |calls| *calls += 1));
+    }
 
     /// DanyWhere: a keyboard the system keeps from handy-keys is the
     /// person's to grant (Accessibility or Input Monitoring on macOS, the

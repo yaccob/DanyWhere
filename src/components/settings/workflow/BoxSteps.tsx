@@ -49,6 +49,7 @@ import { stepsOfBox } from "./sharedEnd";
 import { NOTHING_CHOSEN, type StateExit } from "./stateExit";
 import { StepDetails } from "./StepDetails";
 import {
+  actionOf,
   asDrawn,
   CHECK_NAMES,
   moved,
@@ -194,7 +195,7 @@ export const BoxSteps: React.FC<Props> = ({
         own.with.every((word, i) => one.with[i] === word),
     );
     if (there) taken.add(there);
-    const name = own?.does ?? actionName(step.do);
+    const name = own?.does ?? actionName(actionOf(step));
     return [{ step, at, name, more: (there ?? own)?.with ?? [] }];
   });
   // What the box says beside its steps: what becomes of its pieces.
@@ -286,7 +287,7 @@ export const BoxSteps: React.FC<Props> = ({
           <p role="status" className="ps-4 pb-1 text-ink-2">
             {why(cannot, (action) => {
               // As the line it stands in calls it.
-              const other = steps.findIndex((one) => one.do === action);
+              const other = steps.findIndex((one) => actionOf(one) === action);
               return actions[other]?.does;
             })}
           </p>
@@ -339,7 +340,7 @@ export const BoxSteps: React.FC<Props> = ({
         {isOpen && (
           <StepDetails
             step={step}
-            name={actionName(step.do)}
+            name={actionName(actionOf(step))}
             captureId={(now) => `workflow-step:${exit.id}:${at}:${now}`}
             fixed={!removable(at)}
             parameters={parameters}
