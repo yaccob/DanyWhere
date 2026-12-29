@@ -308,9 +308,7 @@ test("Enter opens the field with the keyboard in it, Escape leads back to the bo
   await settle();
   expect(inField()).toBe(true);
   const button = document.activeElement!;
-  expect(button.getAttribute("aria-label")).toBe(
-    "Change Key (Press and Release): ⌃ Space",
-  );
+  expect(button.getAttribute("aria-label")).toBe("Change Key: ⌃ Space");
   expect(await key("Enter", { repeat: true })).toBe(false);
   expect(document.activeElement === button).toBe(true);
   await key("Escape");
@@ -374,7 +372,7 @@ for (const [name, os, undo] of [
 test("a box that can't go says why and stays; a circle has nothing to take away", async () => {
   await show();
   const tap = await toTap();
-  refuses = "breaks:no-way-to-rest";
+  refuses = "breaks:key-twice";
   await key("Backspace");
   expect(screen.getByTestId("workflow-message").textContent).toMatch(
     /^Not saved: /,
@@ -741,7 +739,7 @@ test("on macOS, whose windows skip buttons for Tab, the page goes to each contro
   for (let i = 0; i < 3 && !sentence()!.startsWith("Hold "); i++)
     await key("ArrowDown");
   await key("Enter");
-  expect(onNow()).toBe("Change Key (Press and Release): ⌃ Space");
+  expect(onNow()).toBe("Change Key: ⌃ Space");
   // Of the two choices the one that holds is the stop, as in any window;
   // what is typed in the number replaces it.
   expect(await tabs(3)).toEqual(["Event", "Hold time (ms)", "for all"]);

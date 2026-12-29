@@ -767,10 +767,6 @@ describe("the sentences", () => {
     const codes: [string, RegExp][] = [
       ["hold-time-out-of-range:50-3000", /50 to 3000 ms/],
       ["breaks:key-twice", /two things in one state/],
-      ["breaks:no-way-to-rest", /no way would lead back to rest/],
-      ["breaks:release-without-press", /released where it can't be down/],
-      ["breaks:time-where-none-runs", /no hold time can run/],
-      ["breaks:recording-left-running", /left running/],
       ["unnamed:w1", /has to do what one of the existing keys does/],
       ["key-not-taken:w1", /can't register that key/],
       [

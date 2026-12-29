@@ -56,7 +56,6 @@ import { boxOf, circleOf, isSame, type Chosen } from "./followPicture";
 import { CircleField } from "./CircleField";
 import { FindPart } from "./FindPart";
 import { commandsOf, CommandRows } from "./CommandRows";
-import { Endless, endlessIn } from "./endless";
 import { isStart } from "./circleFacts";
 import { alongInWords, drawnName, drawnTitle } from "./circleNames";
 import { FieldOpening, useFormWaits } from "./newExitDrafts";
@@ -69,7 +68,6 @@ import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { usePictureKeys } from "./usePictureKeys";
 import { leaveField } from "@/lib/fieldSaves";
-import { unseenPressOf } from "./unseenPress";
 import { useWorkflowChanges } from "./useWorkflowChanges";
 import { exitEvent } from "./wayWords";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
@@ -351,10 +349,6 @@ export const WorkflowSettings: React.FC = () => {
     nameAlong: (circles, exits) =>
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
     opening,
-    unseenOf: (ids) => {
-      const found = editing && drawn && unseenPressOf(editing, drawn, ids);
-      return found && { n: found.n, press: exitEvent(found.press, os, t) };
-    },
     boxesOf: (ids) => {
       const boxes = (drawn?.boxes ?? []).filter((box) =>
         box.exits.some((id) => ids.includes(id)),
@@ -494,7 +488,6 @@ export const WorkflowSettings: React.FC = () => {
       ),
     [drawn, os, t],
   );
-  const endless = useMemo(() => endlessIn(inPicture?.view), [inPicture?.view]);
   const deadEnds = useMemo(
     () =>
       drawn && inPicture?.view ? deadEndsDrawn(drawn, inPicture.view) : [],
@@ -941,32 +934,32 @@ export const WorkflowSettings: React.FC = () => {
             }}
           />
           <KeepsHeight still={!!field} className="space-y-3 empty:hidden">
-          {view && (
-            <WorkflowMessages
-              states={states}
-              notes={notes}
-              clickable={clickable}
-              begun={begunLine}
-              message={saidIn === "above" ? message : null}
-              drawing={!!drawn && !field && drawing}
-            />
-          )}
-          {drawn && (
-            <DeadEndLine
-              drawn={drawn}
-              dead={deadEnds}
-              goals={goals}
-              at={stand?.at ?? null}
-              // A recording runs in another state than the one it came from.
-              now={recording ? null : nowHere}
-              quiet={!!field}
-              onGo={(at) => {
-                if (!clickable) return onFound(at);
-                goTo(at);
-                open(at, picture.current);
-              }}
-            />
-          )}
+            {view && (
+              <WorkflowMessages
+                states={states}
+                notes={notes}
+                clickable={clickable}
+                begun={begunLine}
+                message={saidIn === "above" ? message : null}
+                drawing={!!drawn && !field && drawing}
+              />
+            )}
+            {drawn && (
+              <DeadEndLine
+                drawn={drawn}
+                dead={deadEnds}
+                goals={goals}
+                at={stand?.at ?? null}
+                // A recording runs in another state than the one it came from.
+                now={recording ? null : nowHere}
+                quiet={!!field}
+                onGo={(at) => {
+                  if (!clickable) return onFound(at);
+                  goTo(at);
+                  open(at, picture.current);
+                }}
+              />
+            )}
           </KeepsHeight>
           {/* Without a picture no circle opens a field, so the commands, which
               may be the only way to dictate, stand in its place. */}
@@ -1018,7 +1011,7 @@ export const WorkflowSettings: React.FC = () => {
               {...pictureKeys}
               field={
                 <FieldOpening.Provider value={opening}>
-                  <Endless.Provider value={endless}>{field}</Endless.Provider>
+                  {field}
                 </FieldOpening.Provider>
               }
               opened={`${openings} ${opened.steps.join(",")} ${opened.more} ${opened.commands.join(",")}`}

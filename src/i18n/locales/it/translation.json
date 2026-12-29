@@ -3217,20 +3217,12 @@
         "needsHeld": "La registrazione {{circle}} presuppone che {{keys}} sia tenuto premuto.",
         "runsOnFree": "Senza alcun tasto tenuto premuto continua {{circle}}.",
         "leadToFree": "Porta {{circle}}",
-        "leadAndGoes": "{{lead}}; così scompare: {{what}}",
-        "notLedYet": "Ancora nessuna modifica: dopo, nessun tasto porterà più a una parte del flusso di lavoro.",
         "emptyState": "vuoto"
       },
       "refused": {
         "holdTime": "Il tempo di pressione va da {{min}} a {{max}} ms.",
         "breaks": {
           "keyTwice": "Non salvato: quel tasto farebbe due cose in uno stato.",
-          "releaseWithoutPress": "Non salvato: un tasto verrebbe rilasciato dove non può essere premuto.",
-          "timeWhereNoneRuns": "Non salvato: lì non è premuto alcun tasto, quindi non può scorrere alcun tempo di pressione.",
-          "noWayToRest": "Non salvato: da uno stato nessun percorso riporterebbe a riposo.",
-          "recordingLeftRunning": "Non salvato: una registrazione resterebbe in corso senza modo di terminarla.",
-          "stepNeeds": "Non salvato: un'azione verrebbe eseguita dove manca ciò che gli serve.",
-          "phaseConflict": "Non salvato: due percorsi verso uno stesso stato non lascerebbero in corso la stessa registrazione, per esempio uno sì e l'altro nessuna.",
           "missingKey": "Non salvato: l'uscita ha bisogno di un tasto.",
           "unreadableKey": "Non salvato: DanyWhere non riesce a leggere quel tasto.",
           "checkNamesPlace": "Non salvato: i nomi si controllano una volta, subito dopo il riconoscimento del testo.",
@@ -3444,15 +3436,9 @@
           "release": "al rilascio del tasto"
         },
         "keyOnlyThese": "Qui si possono premere solo questi tasti. «{{typeText}}» scrive una lettera.",
-        "noRecordingThere": "Nessuna modifica: il riquadro porta {{circle}}, e lì non è in corso alcuna registrazione. Scegli prima un'altra destinazione.",
-        "recordingThere": "Nessuna modifica: il riquadro porta {{circle}}, e lì è in corso una registrazione. Scegli prima un'altra destinazione.",
         "leadToNew": "Porta a un nuovo stato",
-        "addAndLeadToNew": "Aggiungi e porta a un nuovo stato",
         "textMissing": "Non ancora salvato: manca il testo.",
         "keyMissing": "Non ancora salvato: manca il tasto.",
-        "removeAndLeadToNew": "Rimuovi e porta a un nuovo stato",
-        "removeWithAndLeadToNew": "Rimuovi insieme a {{what}} e porta a un nuovo stato",
-        "removeAndLeadTo": "Rimuovi {{what}} e porta {{circle}}",
         "alwaysAlong": "Ne fa sempre parte: {{what}}",
         "moreSettings": "Altre impostazioni per questo tasto…",
         "othersNeedIt": "Nessuna modifica: senza «{{action}}», queste azioni non possono essere eseguite: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Tasto",
         "openBox": "Apri quel riquadro",
         "taken": "{{keys}} ha già un riquadro per questo in questo stato. Scegli un altro tasto o modifica quel riquadro.",
-        "restPress": "Il riposo inizia solo quando {{keys}} è stato rilasciato. Con «toccare» il rilascio è compreso.",
-        "restPressInstead": "Usa «toccare»",
-        "restKeys": "Il riposo inizia solo quando anche {{keys}} è stato rilasciato. Porta prima l'uscita a un nuovo stato e aggiungi lì il rilascio.",
-        "restKeysInstead": "Porta a un nuovo stato",
         "textOnlyHistory": "solo nella cronologia",
         "earlier": "con le dettature precedenti",
         "asThere": "Come per «{{exit}}» {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Nome salvato.",
         "rest": "Riposo",
         "quoted": "«{{text}}»",
-        "removedWith": "Salvato. È sparito anche ciò che non può più succedere: {{exits}}. «Annulla modifica» lo ripristina.",
-        "refused": {
-          "keyStillDown": "Non salvato: {{keys}} è già premuto in quello stato e lì non si può premere di nuovo. Prima va rilasciato.",
-          "keyAlreadyHeld": "Non salvato: il tempo di pressione di {{keys}} è già scaduto in quello stato. Lì si può solo rilasciare.",
-          "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato.",
-          "pressUnseen": "Non modificato: nello stato {{n}} è ancora salvato «{{press}}». Non è nel diagramma perché finora non poteva mai succedere. Con il nuovo tasto potrebbe succedere e porterebbe al riposo mentre un tasto è ancora premuto. Apri lo stato {{n}} e rimuovilo lì."
-        }
+        "removedWith": "Salvato. È sparito anche ciò che non può più succedere: {{exits}}. «Annulla modifica» lo ripristina."
       },
       "addHere": {
         "hint": "Punta su uno stato e appare un «+»: aggiunge lì un riquadro."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Elimina riquadro",
-        "removalEndless": "Dopo «{{remove}}» nessun tasto termina la registrazione {{circle}}.",
         "noAction": "Nessuna azione.",
         "cannot": {
           "alreadyDown": "{{keys}} è già premuto qui.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Qui è già in corso una registrazione, quindi tenere premuto non ne avvia un'altra.",
           "twoBoxes": "Sono due riquadri: premere e rilasciare."
         },
-        "recordsThere": "In {{circle}} è in corso una registrazione, ma non dopo queste azioni. Per questo il tasto non porta lì.",
-        "recordsNoneThere": "In {{circle}} non si registra nulla, ma dopo queste azioni sì. Per questo il tasto non porta lì.",
-        "goesWithRemoval": "«{{remove}}» rimuove anche: {{what}}.",
         "addRelease": "Aggiungi il rilascio",
         "noEndIn": "Manca una fine {{circle}}.",
         "stillMissing": "Ancora da scegliere: {{what}}.",
         "notSaved": "Non ancora salvato",
         "savedAtOnce": "Salvato. Le modifiche valgono subito.",
-        "changeKeyBoth": "Cambia tasto (premere e rilasciare)",
         "sameEntry": "La stessa voce si trova in {{n}} punti del diagramma."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Questi profili hanno un proprio flusso di lavoro, ma ricevono anch'essi il nuovo tasto:"
         },
         "shared": "Anche altre vie portano {{circle}}, in tutto {{what}}. Lì il nuovo tasto riceve un rilascio proprio.",
-        "handingOn": "I riquadri successivi che lasciano passare {{keys}} ({{n}}) lasceranno passare il nuovo tasto.",
         "pressedAt": "Questo tasto viene premuto in {{n}} punti. Cambialo dove viene premuto."
       },
       "sharedRelease": {
@@ -3698,8 +3668,7 @@
         "own": "Rilascio proprio solo dopo {{box}}",
         "only": "Solo dopo {{box}}",
         "all": "Per tutti: {{what}}",
-        "ask": "Non è ancora cambiato nulla: per che cosa deve valere «{{change}}»?",
-        "noRest": "Dopo «{{all}}»: {{what}} Allora dopo questi riquadri non inizia più alcuna dettatura finché non scegli «{{toRest}}» nel menu della barra."
+        "ask": "Non è ancora cambiato nulla: per che cosa deve valere «{{change}}»?"
       },
       "notRunning": {
         "runs": "Runs.",
@@ -3709,14 +3678,7 @@
         "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here.",
-        "stops_zero": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_one": "After “{{change}}”, {{count}} box no longer runs: {{what}}.",
-        "stops_two": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_few": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_many": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_other": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "more": "{{n}} more"
+        "neverHappens": "It never happens here."
       }
     }
   },

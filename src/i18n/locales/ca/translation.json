@@ -3217,20 +3217,12 @@
         "needsHeld": "A {{circle}} l'enregistrament suposa que {{keys}} es manté premuda.",
         "runsOnFree": "A {{circle}} continua sense cap tecla premuda.",
         "leadToFree": "Porta {{circle}}",
-        "leadAndGoes": "{{lead}}; amb això desapareix: {{what}}",
-        "notLedYet": "Encara no s'ha canviat res: després, cap tecla no portarà a una part del flux de treball.",
         "emptyState": "buit"
       },
       "refused": {
         "holdTime": "El temps de manteniment va de {{min}} a {{max}} ms.",
         "breaks": {
           "keyTwice": "No desat: aquesta tecla faria dues coses en un estat.",
-          "releaseWithoutPress": "No desat: es deixaria anar una tecla on no pot estar premuda.",
-          "timeWhereNoneRuns": "No desat: allà no es manté cap tecla, així que no hi pot córrer cap temps de manteniment.",
-          "noWayToRest": "No desat: des d'un estat cap camí no tornaria al repòs.",
-          "recordingLeftRunning": "No desat: un enregistrament quedaria en marxa sense cap manera d'acabar-lo.",
-          "stepNeeds": "No desat: una acció s'executaria on falta el que necessita.",
-          "phaseConflict": "No desat: dos camins cap a un mateix estat no deixarien en marxa el mateix enregistrament, per exemple un sí i l'altre cap.",
           "missingKey": "No desat: la sortida necessita una tecla.",
           "unreadableKey": "No desat: DanyWhere no pot llegir aquesta tecla.",
           "checkNamesPlace": "No desat: els noms es comproven un cop, just després de reconèixer el text.",
@@ -3444,15 +3436,9 @@
           "release": "en deixar anar la tecla"
         },
         "keyOnlyThese": "Aquí només es poden prémer aquestes tecles. «{{typeText}}» escriu una lletra.",
-        "noRecordingThere": "No s'ha canviat res: el requadre porta {{circle}}, i allà no hi ha cap gravació en curs. Tria primer una altra destinació.",
-        "recordingThere": "No s'ha canviat res: el requadre porta {{circle}}, i allà hi ha una gravació en curs. Tria primer una altra destinació.",
         "leadToNew": "Porta a un estat nou",
-        "addAndLeadToNew": "Afegeix i porta a un estat nou",
         "textMissing": "Encara no s'ha desat: falta el text.",
         "keyMissing": "Encara no s'ha desat: falta la tecla.",
-        "removeAndLeadToNew": "Elimina i porta a un estat nou",
-        "removeWithAndLeadToNew": "Elimina juntament amb {{what}} i porta a un estat nou",
-        "removeAndLeadTo": "Elimina {{what}} i porta {{circle}}",
         "alwaysAlong": "Sempre en forma part: {{what}}",
         "moreSettings": "Més ajustos per a aquesta tecla…",
         "othersNeedIt": "No s'ha canviat res: sense «{{action}}», aquestes accions no es poden executar: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Tecla",
         "openBox": "Obre el requadre",
         "taken": "{{keys}} ja té un requadre per a això en aquest estat. Tria una altra tecla o canvia aquell requadre.",
-        "restPress": "El repòs no comença fins que es deixa anar {{keys}}. Amb «tocar», deixar-la anar ja hi va inclòs.",
-        "restPressInstead": "Tria «tocar»",
-        "restKeys": "El repòs no comença fins que també es deixa anar {{keys}}. Porta primer la sortida a un estat nou i afegeix-hi l'acció de deixar anar.",
-        "restKeysInstead": "Porta a un estat nou",
         "textOnlyHistory": "només a l'historial",
         "earlier": "amb dictats anteriors",
         "asThere": "Com a «{{exit}}» a {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Nom desat.",
         "rest": "Repòs",
         "quoted": "«{{text}}»",
-        "removedWith": "Desat. Amb això ha desaparegut el que ja no pot passar: {{exits}}. «Desfés» ho recupera.",
-        "refused": {
-          "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
-          "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
-          "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar.",
-          "pressUnseen": "No canviat: a l'estat {{n}} encara hi ha desat «{{press}}». No és al diagrama perquè fins ara no podia passar mai. Amb la tecla nova podria passar i portaria al repòs mentre encara hi ha una tecla premuda. Obre l'estat {{n}} i elimina-ho allà."
-        }
+        "removedWith": "Desat. Amb això ha desaparegut el que ja no pot passar: {{exits}}. «Desfés» ho recupera."
       },
       "addHere": {
         "hint": "Assenyala un estat i apareix un «+»: hi afegeix un requadre."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Suprimeix el requadre",
-        "removalEndless": "Després de «{{remove}}», cap tecla acaba la gravació en {{circle}}.",
         "noAction": "Cap acció.",
         "cannot": {
           "alreadyDown": "{{keys}} aquí ja està premuda.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Aquí ja hi ha una gravació en marxa; mantenir premut no n'inicia cap.",
           "twoBoxes": "Són dos requadres: prémer i deixar anar."
         },
-        "recordsThere": "A {{circle}} hi ha una gravació en curs, però no després d'aquestes accions. Per això la tecla no hi porta.",
-        "recordsNoneThere": "A {{circle}} no es grava res, però després d'aquestes accions sí. Per això la tecla no hi porta.",
-        "goesWithRemoval": "«{{remove}}» també elimina: {{what}}.",
         "addRelease": "Afegeix el moment de deixar anar",
         "noEndIn": "Falta un final a {{circle}}.",
         "stillMissing": "Encara cal triar: {{what}}.",
         "notSaved": "Encara no s'ha desat",
         "savedAtOnce": "Desat. Els canvis s'apliquen de seguida.",
-        "changeKeyBoth": "Canvia la tecla (prémer i deixar anar)",
         "sameEntry": "Llocs del diagrama amb aquesta mateixa entrada: {{n}}."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Aquests perfils tenen un flux de treball propi, però també rebran la tecla nova:"
         },
         "shared": "Altres camins també porten {{circle}}, en total {{what}}. Allà la tecla nova rep el seu propi «deixar anar».",
-        "handingOn": "Les caselles de darrere que deixen passar {{keys}} ({{n}}) deixaran passar la tecla nova.",
         "pressedAt": "Aquesta tecla es prem en {{n}} llocs. Canvia-la allà on es prem."
       },
       "sharedRelease": {
@@ -3698,8 +3668,7 @@
         "own": "Deixar anar propi només després de {{box}}",
         "only": "Només després de {{box}}",
         "all": "Per a tots: {{what}}",
-        "ask": "Encara no s'ha canviat res: per a què ha de valer «{{change}}»?",
-        "noRest": "Després de «{{all}}»: {{what}} Aleshores, després d'aquests requadres no comença cap dictat fins que triïs «{{toRest}}» al menú de la safata."
+        "ask": "Encara no s'ha canviat res: per a què ha de valer «{{change}}»?"
       },
       "notRunning": {
         "runs": "Runs.",
@@ -3709,14 +3678,7 @@
         "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here.",
-        "stops_zero": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_one": "After “{{change}}”, {{count}} box no longer runs: {{what}}.",
-        "stops_two": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_few": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_many": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_other": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "more": "{{n}} more"
+        "neverHappens": "It never happens here."
       }
     }
   },

@@ -9,7 +9,6 @@ import { stateOption } from "./circleNames";
 import { bringAboveFeet } from "./fieldScroll";
 import type { Chosen } from "./followPicture";
 import { FormFoot } from "./FormFoot";
-import { HeldInstead } from "./HeldInstead";
 import { ImpossibleHere } from "./ImpossibleHere";
 import { KeyForm } from "./KeyForm";
 import { NewActions } from "./NewActions";
@@ -17,7 +16,6 @@ import { hasBegun, isIdle, useNewExitDraft } from "./newExitDrafts";
 import type { NewExitProps } from "./NewCommandField";
 import { LeadsTo } from "./LeadsTo";
 import { NewStateForm } from "./NewStateForm";
-import { AskedFirst, Unfit, useAskedFirst } from "./OtherTarget";
 import {
   eventsForNew,
   isBothHalves,
@@ -29,7 +27,6 @@ import {
   filled,
   impossible,
   lacking,
-  misfit,
   NEW,
   NOTHING_CHOSEN,
   releaseForm,
@@ -52,8 +49,7 @@ export interface Releasing {
  * another, and "Add" goes once key, event and target are chosen (user,
  * 2026-12-29). A key that is up is tapped, which makes its press and its
  * release at once, or pressed down, for one that does something else while it
- * is held. A new state is empty but for its name. Where another box would go
- * with the new one, "Add" asks first and names it (`useAskedFirst`).
+ * is held. A new state is empty but for its name.
  * Where it leads stands with "Add" and stays in sight with it (`FormFoot`).
  * What is chosen and not added stays at the state until it is added or
  * cancelled (`newExitDrafts.ts`).
@@ -121,16 +117,7 @@ export const StateExitField: React.FC<
   const edit = addingOf(editing, from, added ?? form);
   // Whatever the lists offer, the program has the last word, before one adds.
   const code = useRefusal(scope, edit);
-  // A key that stays down where nothing lets go of it can go to a new state.
-  const stays =
-    now.to !== "" &&
-    now.to !== NEW &&
-    now.down.length > 0 &&
-    code !== null &&
-    RESTLESS.test(code);
-  const why: Impossible | null =
-    impossible(editing, from, form) ??
-    (stays ? { kind: "restKeys", keys: now.down } : null);
+  const why: Impossible | null = impossible(editing, from, form);
   const refused =
     why === null && code !== null
       ? refusalSentence(code, t, scope.kind === "defaults", os)
@@ -140,7 +127,6 @@ export const StateExitField: React.FC<
   const runs = phaseOfCircle(editing, from[0] ?? 0);
   const events = eventsForNew(downHere, keys, runs);
   const cannot = events.find((event) => event.on === on)?.cannot ?? null;
-  const unfit = misfit(editing, now);
   const lacks = lacking(now);
   const choosesKey = isBothHalves(on) || on === "press";
   const addable =
@@ -158,13 +144,6 @@ export const StateExitField: React.FC<
       key: keys,
     });
   };
-
-  const { asked, change, cancel } = useAskedFirst(
-    scope,
-    editing,
-    addable ? edit : null,
-    () => void add(),
-  );
 
   const toBox = (exit: string) => {
     const box = drawn.boxes.find(({ exits }) => exits.includes(exit));
@@ -202,7 +181,6 @@ export const StateExitField: React.FC<
         }}
         onPick={() => onPicking(true)}
       />
-      {unfit !== null && <Unfit circle={unfit} {...{ editing, drawn }} />}
     </>
   );
   const foot = (
@@ -223,17 +201,7 @@ export const StateExitField: React.FC<
               {t(`settings.workflow.box.${lacks}Missing`)}
             </p>
           )}
-          <ImpossibleHere why={why} os={os} onInstead={put} toBox={toBox} />
-          {why?.kind === "needsHeld" && (
-            <HeldInstead
-              editing={editing}
-              drawn={drawn}
-              os={os}
-              circle={Number(now.to)}
-              down={now.down}
-              onInstead={(free) => put({ to: String(free) })}
-            />
-          )}
+          <ImpossibleHere why={why} os={os} toBox={toBox} />
           {refused !== null && (
             <p
               role="status"
@@ -243,22 +211,12 @@ export const StateExitField: React.FC<
               {refused}
             </p>
           )}
-          {asked && (
-            <AskedFirst
-              {...{ editing, drawn, scope, os, edit }}
-              does={t("settings.workflow.edit.addConfirm")}
-              onDo={() => void add()}
-              onCancel={cancel}
-            />
-          )}
         </>
       }
     >
-      {!asked && (
-        <Button size="sm" disabled={!addable} onClick={() => void change()}>
-          {t("settings.workflow.edit.addConfirm")}
-        </Button>
-      )}
+      <Button size="sm" disabled={!addable} onClick={() => void add()}>
+        {t("settings.workflow.edit.addConfirm")}
+      </Button>
       <Button
         variant="secondary"
         size="sm"
@@ -309,8 +267,5 @@ export const StateExitField: React.FC<
     />
   );
 };
-
-/** The refusals of a way on which a key stays down for good. */
-const RESTLESS = /^(rest-with-key-down:|breaks:.*no-way-to-rest)/;
 
 const NO_PROMPTS: { id: string; name: string }[] = [];

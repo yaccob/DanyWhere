@@ -791,7 +791,7 @@ bothWays(
       [records, 4],
     ]) {
       await changeAt(way, { from, event: "press Space" }, async () => {
-        await way.button("Change Key (Press and Release): Space");
+        await way.button("Change Key: Space");
         await pressKeys("ControlLeft", "KeyM");
       });
       const there = rows().filter(({ event }) => event.includes("⌃M"));

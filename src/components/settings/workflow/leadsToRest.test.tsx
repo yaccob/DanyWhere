@@ -1,10 +1,8 @@
 // DanyWhere: an end whose key goes up before rest is still an end that leads
 // to rest: a new command is proposed to do as it.
 import { expect, test } from "bun:test";
-import type { EditableExit, WorkflowEditing } from "@/bindings";
-import { OTHER_KEY } from "@/lib/workflowDiagram/fromView";
+import type { EditableExit } from "@/bindings";
 import { canBeLedTo, leadsTo } from "./circleFacts";
-import { restCannot } from "./stateExit";
 
 const exit = (id: string, from: number, on: string, to: number, does = "") =>
   ({
@@ -39,14 +37,4 @@ test("no exit is led to such a state on purpose, only the one that leads there n
   const editing = { exits: [STARTS, ENDS, GOES_UP], circles: [0, 1, 2] };
   expect(canBeLedTo(editing)).toEqual([0, 1]);
   expect(canBeLedTo(editing, ENDS.to)).toEqual([0, 1, 2]);
-});
-
-test("a press leaves its key down, so its box can't lead to rest; any other key is never down by one", () => {
-  const editing = {
-    exits: [STARTS],
-    keys_at: [],
-  } as unknown as WorkflowEditing;
-  const why = (keys: string) => restCannot(editing, [{ ...STARTS, keys }]);
-  expect(why("f9")).toEqual({ kind: "restKeys", keys: ["f9"] });
-  expect(why(OTHER_KEY)).toBe(null);
 });

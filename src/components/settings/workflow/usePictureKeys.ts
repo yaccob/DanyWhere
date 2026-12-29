@@ -24,7 +24,6 @@ import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
 import { says } from "@/lib/windowKeys";
 import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { boxOf, circleOf, type Chosen } from "./followPicture";
-import { takesMore } from "./OtherTarget";
 import { doingThere, standSentence } from "./pictureSentence";
 import { warningSentence } from "./withoutEnd";
 import {
@@ -98,11 +97,7 @@ export const usePictureKeys = ({
   ) => {
     const edit = removal(ids);
     const exit = editing.exits.find(({ id }) => ids.includes(id));
-    if (
-      isShared(waysToRelease(drawn, editing, exit)) ||
-      (await takesMore(scope, editing, edit))
-    )
-      onOpen(from.at);
+    if (isShared(waysToRelease(drawn, editing, exit))) onOpen(from.at);
     else await onEdit(edit);
   };
 

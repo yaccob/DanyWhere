@@ -3217,20 +3217,12 @@
         "needsHeld": "{{circle}} kayıt, {{keys}} tuşunun basılı tutulduğunu varsayar.",
         "runsOnFree": "{{circle}} basılı tutulan tuş olmadan sürer.",
         "leadToFree": "{{circle}} götür",
-        "leadAndGoes": "{{lead}}; bununla birlikte kaybolur: {{what}}",
-        "notLedYet": "Henüz değişiklik yapılmadı: Bundan sonra iş akışının bir bölümüne hiçbir tuş götürmez.",
         "emptyState": "boş"
       },
       "refused": {
         "holdTime": "Basılı tutma süresi {{min}} ile {{max}} ms arasındadır.",
         "breaks": {
           "keyTwice": "Kaydedilmedi: o tuş bir durumda iki şey yapardı.",
-          "releaseWithoutPress": "Kaydedilmedi: bir tuş, basılı olamayacağı yerde bırakılırdı.",
-          "timeWhereNoneRuns": "Kaydedilmedi: orada hiçbir tuş basılı tutulmuyor, bu yüzden basılı tutma süresi işleyemez.",
-          "noWayToRest": "Kaydedilmedi: bir durumdan beklemeye dönen hiçbir yol kalmazdı.",
-          "recordingLeftRunning": "Kaydedilmedi: bir kayıt, bitirmenin yolu olmadan açık kalırdı.",
-          "stepNeeds": "Kaydedilmedi: bir eylem, ihtiyaç duyduğu şeyin olmadığı yerde çalışırdı.",
-          "phaseConflict": "Kaydedilmedi: aynı duruma giden iki yoldan sonra aynı kayıt sürmezdi, örneğin birinden sonra kayıt sürerken diğerinden sonra sürmezdi.",
           "missingKey": "Kaydedilmedi: çıkış bir tuş ister.",
           "unreadableKey": "Kaydedilmedi: DanyWhere o tuşu okuyamıyor.",
           "checkNamesPlace": "Kaydedilmedi: adlar bir kez, metin tanındıktan hemen sonra denetlenir.",
@@ -3444,15 +3436,9 @@
           "release": "tuş bırakılınca"
         },
         "keyOnlyThese": "Burada yalnızca bu tuşlara basılabilir. Bir harfi “{{typeText}}” yazar.",
-        "noRecordingThere": "Değişiklik yapılmadı. Kutu {{circle}} çıkar, orada ise kayıt sürmüyor. Önce başka bir hedef seç.",
-        "recordingThere": "Değişiklik yapılmadı. Kutu {{circle}} çıkar, orada ise bir kayıt sürüyor. Önce başka bir hedef seç.",
         "leadToNew": "Yeni Bir Duruma Götür",
-        "addAndLeadToNew": "Ekle ve Yeni Bir Duruma Götür",
         "textMissing": "Henüz kaydedilmedi: metin eksik.",
         "keyMissing": "Henüz kaydedilmedi: tuş eksik.",
-        "removeAndLeadToNew": "Kaldır ve Yeni Bir Duruma Götür",
-        "removeWithAndLeadToNew": "{{what}} ile Birlikte Kaldır ve Yeni Bir Duruma Götür",
-        "removeAndLeadTo": "{{what}} Kaldır ve {{circle}} Götür",
         "alwaysAlong": "Buna her zaman dahildir: {{what}}",
         "moreSettings": "Bu Tuş için Diğer Ayarlar…",
         "othersNeedIt": "Değişiklik yapılmadı. “{{action}}” olmadan bu eylemler çalışamaz: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Tuş",
         "openBox": "O Kutuyu Aç",
         "taken": "{{keys}} için bu durumda zaten böyle bir kutu var. Başka bir tuş seç ya da o kutuyu değiştir.",
-        "restPress": "Bekleme ancak {{keys}} bırakılınca başlar. “dokunma” bırakmayı da içerir.",
-        "restPressInstead": "“dokunma” seç",
-        "restKeys": "Bekleme ancak {{keys}} de bırakılınca başlar. Çıkışı önce yeni bir duruma götür ve bırakmayı orada ekle.",
-        "restKeysInstead": "Yeni Bir Duruma Götür",
         "textOnlyHistory": "yalnızca geçmişe",
         "earlier": "önceki diktelerle",
         "asThere": "{{circle}} “{{exit}}” için olduğu gibi",
@@ -3614,13 +3596,7 @@
         "nameStored": "Ad kaydedildi.",
         "rest": "Bekleme",
         "quoted": "“{{text}}”",
-        "removedWith": "Kaydedildi. Artık gerçekleşemeyecek olanlar da gitti: {{exits}}. “Geri Al” onları geri getirir.",
-        "refused": {
-          "keyStillDown": "Kaydedilmedi: {{keys}} o durumda zaten basılı; orada bu tuşa yeniden basılamaz. Önce bırakılması gerekir.",
-          "keyAlreadyHeld": "Kaydedilmedi: {{keys}} için basılı tutma süresi o durumda çoktan doldu. Orada yalnızca bırakılabilir.",
-          "restWithKeyDown": "Kaydedilmedi: bekleme ancak {{keys}} bırakılınca başlar. Çıkışı önce tuşun bırakıldığı bir duruma götür.",
-          "pressUnseen": "Değiştirilmedi: {{n}}. durumda “{{press}}” hâlâ kayıtlı. Şimdiye kadar hiç gerçekleşemediği için diyagramda yok. Yeni tuşla gerçekleşebilir ve bir tuş hâlâ basılıyken beklemeye götürürdü. {{n}}. durumu aç ve onu orada kaldır."
-        }
+        "removedWith": "Kaydedildi. Artık gerçekleşemeyecek olanlar da gitti: {{exits}}. “Geri Al” onları geri getirir."
       },
       "addHere": {
         "hint": "Bir durumun üzerine gel, bir “+” belirir: oraya bir kutu ekler."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Kutuyu Sil",
-        "removalEndless": "\"{{remove}}\" sonrasında kaydı hiçbir tuş bitirmez: {{circle}}.",
         "noAction": "Eylem yok.",
         "cannot": {
           "alreadyDown": "{{keys}} burada zaten basılı.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Burada zaten bir kayıt sürüyor, bu yüzden basılı tutmak kayıt başlatmaz.",
           "twoBoxes": "Bunlar iki kutu: basma ve bırakma."
         },
-        "recordsThere": "{{circle}} içinde bir kayıt sürüyor, bu eylemlerden sonra ise sürmüyor. Bu yüzden tuş oraya çıkmaz.",
-        "recordsNoneThere": "{{circle}} içinde kayıt yapılmıyor, bu eylemlerden sonra ise yapılıyor. Bu yüzden tuş oraya çıkmaz.",
-        "goesWithRemoval": "“{{remove}}” şunu da kaldırır: {{what}}.",
         "addRelease": "Bırakmayı Ekle",
         "noEndIn": "Bitiş eksik: {{circle}}.",
         "stillMissing": "Henüz seçilecekler: {{what}}.",
         "notSaved": "Henüz kaydedilmedi",
         "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
-        "changeKeyBoth": "Tuşu Değiştir (Basma ve Bırakma)",
         "sameEntry": "Aynı kayıt şemada {{n}} yerde duruyor."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Bu profillerin kendi iş akışı var, ama yeni tuşu onlar da alır:"
         },
         "shared": "Başka yollar da {{circle}} götürür, toplam {{what}}. Orada yeni tuş için ayrı bir bırakma eklenir.",
-        "handingOn": "Arkasındaki, {{keys}} tuşunu geçiren kutular ({{n}}) bundan sonra yeni tuşu geçirir.",
         "pressedAt": "Bu tuşa {{n}} yerde basılıyor. Basıldığı yerde değiştirin."
       },
       "sharedRelease": {
@@ -3698,8 +3668,7 @@
         "own": "Yalnızca şundan sonra kendi bırakması: {{box}}",
         "only": "Yalnızca şundan sonra: {{box}}",
         "all": "Hepsi İçin: {{what}}",
-        "ask": "Henüz bir şey değişmedi: “{{change}}” ne için geçerli olsun?",
-        "noRest": "“{{all}}” sonrasında: {{what}} O zaman tepsi menüsünde “{{toRest}}” seçilene kadar bu kutulardan sonra dikte başlamaz."
+        "ask": "Henüz bir şey değişmedi: “{{change}}” ne için geçerli olsun?"
       },
       "notRunning": {
         "runs": "Runs.",
@@ -3709,14 +3678,7 @@
         "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here.",
-        "stops_zero": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_one": "After “{{change}}”, {{count}} box no longer runs: {{what}}.",
-        "stops_two": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_few": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_many": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_other": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "more": "{{n}} more"
+        "neverHappens": "It never happens here."
       }
     }
   },

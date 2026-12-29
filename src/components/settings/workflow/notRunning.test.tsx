@@ -2,7 +2,14 @@
 // the core): the picture tells it from one that runs and marks it, its form and
 // its state's say what is missing, and what is missing is drawn only by a press.
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { Lacks, WorkflowEditing, WorkflowView } from "@/bindings";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
@@ -48,7 +55,12 @@ const RELEASE: Lacks = {
 const marks = () => screen.getByTestId("workflow-marks");
 const signs = () => [...marks().querySelectorAll("[data-stopped]")];
 const open = async (part: string) => {
-  await press(marks().querySelector(part) as unknown as HTMLElement);
+  const at = marks().querySelector(part)!;
+  const where = { button: 0, clientX: 10, clientY: 10 };
+  await act(async () => {
+    fireEvent.pointerDown(at, where);
+    fireEvent.pointerUp(at, where);
+  });
   await settle();
 };
 const openStopped = () =>
@@ -142,31 +154,6 @@ test("the state says it once at each box of its that doesn't run", async () => {
   expect(said[0].textContent).toContain("Doesn’t run yet: “release");
 });
 
-test("what would stop running stands at the button before one presses it", async () => {
-  const other = transitions[1];
-  mockCommand("foreseeWorkflowEdit", async () =>
-    ok({
-      told: { kind: "changed" as const },
-      without_end: [],
-      shared: [],
-      handing_on: 0,
-      pressed_at: 0,
-      not_running: [START, other].map(({ exit }) => ({
-        id: exit!,
-        state: 0,
-        down: [],
-        lacks: [RELEASE],
-      })),
-    }),
-  );
-  await show([RELEASE]);
-  await openStopped();
-  // The box that goes itself isn't one of them.
-  expect(field().getByTestId("change-stops-boxes").textContent!.trim()).toMatch(
-    /^After “.+”, 1 box no longer runs: “press .+” in rest \(0\)\.$/i,
-  );
-});
-
 test("the sentence has the same room whether the box runs or not", async () => {
   await show([RELEASE]);
   await openStopped();
@@ -185,6 +172,8 @@ test("what stands above the diagram keeps its height while a field is open", () 
     HTMLElement.prototype,
     "offsetHeight",
   );
+  const LINE = "one";
+  const MORE = "one and a line more";
   let high = 24;
   Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
     configurable: true,
@@ -192,19 +181,21 @@ test("what stands above the diagram keeps its height while a field is open", () 
   });
   try {
     const { container, rerender } = render(
-      <KeepsHeight still={false}>one</KeepsHeight>,
+      <KeepsHeight still={false}>{LINE}</KeepsHeight>,
     );
-    const height = () => (container.firstElementChild as HTMLElement).style.height;
+    const height = () =>
+      (container.firstElementChild as HTMLElement).style.height;
     expect(height()).toBe("");
-    rerender(<KeepsHeight still>one</KeepsHeight>);
+    rerender(<KeepsHeight still>{LINE}</KeepsHeight>);
     expect(height()).toBe("24px");
     high = 48;
-    rerender(<KeepsHeight still>one and a line more</KeepsHeight>);
+    rerender(<KeepsHeight still>{MORE}</KeepsHeight>);
     expect(height()).toBe("24px");
-    rerender(<KeepsHeight still={false}>one and a line more</KeepsHeight>);
+    rerender(<KeepsHeight still={false}>{MORE}</KeepsHeight>);
     expect(height()).toBe("");
   } finally {
     if (own) Object.defineProperty(HTMLElement.prototype, "offsetHeight", own);
-    else delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
+    else
+      delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
   }
 });
