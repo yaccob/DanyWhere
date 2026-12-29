@@ -728,12 +728,7 @@ impl<'w> Ways<'w> {
                     own.as_ref()
                         .is_some_and(|own| self.keys(name).same_key(own))
                 };
-                state.held = state
-                    .held
-                    .iter()
-                    .filter(|(name, _)| is_own(name))
-                    .cloned()
-                    .collect();
+                state.held.retain(|(name, _)| is_own(name));
                 continue;
             }
             let name = found.map(|(name, _)| name.to_string());

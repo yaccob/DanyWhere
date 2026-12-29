@@ -54,10 +54,7 @@ fn says(exit: &Exit) -> (&[Step], &Option<PiecesOverride>) {
 }
 
 /// The exits of `now` that do something else than in `before`, or are new.
-fn saying_otherwise<'a>(
-    before: &'a Workflow,
-    now: &'a Workflow,
-) -> impl Iterator<Item = &'a Exit> {
+fn saying_otherwise<'a>(before: &'a Workflow, now: &'a Workflow) -> impl Iterator<Item = &'a Exit> {
     now.exits.iter().filter(|exit| {
         let mut had = before.exits.iter();
         let had = had.find(|other| other.id == exit.id);
@@ -105,9 +102,10 @@ pub(super) fn untie(before: &Workflow, now: &mut Workflow, lists: &Made) {
         alone.extra.remove(LIKE);
         let ends = own_end::of(&alone, &without_recording(now)).is_some();
         let groups = end_groups(now, lists);
-        let differs = now.exits.iter().any(|other| {
-            groups.get(&other.id) == groups.get(&id) && says(other) != says(&alone)
-        });
+        let differs = now
+            .exits
+            .iter()
+            .any(|other| groups.get(&other.id) == groups.get(&id) && says(other) != says(&alone));
         if ends && !differs {
             continue;
         }

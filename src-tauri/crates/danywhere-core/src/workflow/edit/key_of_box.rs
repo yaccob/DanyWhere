@@ -308,8 +308,6 @@ struct Way {
     /// The states other ways come to with the old key down.
     others_on_old: BTreeSet<u32>,
     others_take: BTreeSet<usize>,
-    /// The walk was cut off: what isn't found may come all the same.
-    cut: bool,
 }
 
 impl Way {
@@ -326,10 +324,7 @@ impl Way {
             held.any(|held| held.same_key(key))
         };
         let holds = |state: &WalkState| state.keys().contains(&marked.name.as_str());
-        let mut way = Self {
-            cut: !walk.cut.is_empty(),
-            ..Self::default()
-        };
+        let mut way = Self::default();
         let mut seen = BTreeSet::from([(0, false)]);
         let mut open = VecDeque::from([(0, false)]);
         while let Some((at, on_it)) = open.pop_front() {
