@@ -96,7 +96,9 @@ pub fn foreseen(
     let told = if is_open(edit) {
         let on = |key: &str| {
             let exits = was.made.workflow.exits.iter();
-            exits.filter_map(|exit| exit.keys.as_deref()).any(|keys| same_key(keys, key))
+            exits
+                .filter_map(|exit| exit.keys.as_deref())
+                .any(|keys| same_key(keys, key))
         };
         let mut told = Err("no-key".to_string());
         for key in ANY.into_iter().filter(|key| !on(key)) {
