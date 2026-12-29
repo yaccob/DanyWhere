@@ -111,6 +111,37 @@ fn every_box_of_the_factory_and_of_every_template_runs() {
     seen.all_run("factory and templates", 100);
 }
 
+// That every box runs says little unless one missing is found: without the
+// release of an end's key, that end waits for ever.
+#[test]
+fn without_a_release_after_an_end_not_every_box_of_the_factory_runs() {
+    let mut taken = 0;
+    for platform in systems() {
+        let settings = loaded_for(&facts(platform), serde_json::json!({}));
+        let library = KeyboardImplementation::HandyKeys;
+        let (made, _) = what_runs(&default_values(&settings), 300, platform, library);
+        let idle = crate::workflow::without_recording(&made.workflow);
+        for (at, exit) in made.workflow.exits.iter().enumerate() {
+            if exit.on != On::Release || !idle.contains(&exit.from) {
+                continue;
+            }
+            let mut without = made.workflow.clone();
+            without.exits.remove(at);
+            let found = Runnable::of(&without);
+            let mut lacks = found.not_running().iter().flat_map(|one| &one.lacks);
+            let state = exit.from;
+            let missing = |lacks: &Lacks| match lacks {
+                Lacks::Release { state: at, .. } | Lacks::WayToRest { state: at } => *at == state,
+                _ => false,
+            };
+            assert!(lacks.any(missing), "{platform:?}: a release out of {state}");
+            taken += 1;
+        }
+    }
+    println!("K1 releases taken away: {taken}");
+    assert!(taken >= 3, "{taken}");
+}
+
 #[test]
 fn every_box_of_every_kept_settings_file_runs() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../danywhere-storage/settings-files");

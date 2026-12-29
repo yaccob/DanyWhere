@@ -1,7 +1,9 @@
 //! A hold shortcut held past its hold time while another profile's keys take
-//! over, and let go of there. Where that profile's workflow has the box for
-//! letting go of it, the dictation ends with its text; where a person took
-//! that box away on the page "Workflow", the recording runs on until an end
+//! over, and let go of there. By the rules the key that holds the recording
+//! keeps the workflow it began in until it goes up, where the other one has no
+//! box for that (`switch` in `workflow-rules.json`): the dictation ends with
+//! its text, whether a person took that box away in the other profile or not.
+//! For the coordinator, the way back, the recording runs on there until an end
 //! key ends it. Dropped it never is. On every system with every keyboard
 //! library, whatever system the tests run on.
 
@@ -90,6 +92,9 @@ fn held_into(from: &Keyboard, to: &Keyboard) -> Keyboard {
     keyboard.press("ctrl+x");
     keyboard.until(keyboard.now + HOLD_MS + 100);
     assert_eq!(keyboard.phase(), (true, true), "held, it records");
+    if keyboard.at_the_desk(|desk| desk.profile(Some(to.layer))) {
+        return keyboard;
+    }
     keyboard.settings = to.settings.clone();
     keyboard.kept = to.kept.clone();
     keyboard.at_rest = to.at_rest.clone();
@@ -134,7 +139,68 @@ fn wrong_on(look: impl Fn(KeyPlatform, KeyboardImplementation) -> Vec<String>) -
 }
 
 #[test]
-fn a_dictation_held_into_a_profile_without_the_release_box_runs_on_until_an_end_key() {
+fn a_dictation_held_into_a_profile_without_the_release_box_ends_where_it_began() {
+    let wrong = wrong_on(|platform, library| {
+        let [defaults, work] = defaults_and_work(platform, library, lets_go_of_x);
+        let mut keyboard = held_through(&defaults, &work);
+        if keyboard.phase() != (false, false) || ended_and_dropped(&keyboard) != (1, 0) {
+            return vec![format!("it doesn't end with its text: {:?}", keyboard.did)];
+        }
+        if !the_next_one_works(&mut keyboard) {
+            return vec![format!("the next one: {:?}", keyboard.did)];
+        }
+        Vec::new()
+    });
+    assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
+}
+
+/// A command from outside meets the dictation where the held key keeps it: it
+/// ends it with its text, whether the other profile has the command there or
+/// not, and the key let go of afterwards does nothing more.
+#[test]
+fn a_command_ends_a_dictation_held_into_another_profile_where_it_began() {
+    let wrong = wrong_on(|platform, library| {
+        let mut wrong = Vec::new();
+        for drawn in [true, false] {
+            let [defaults, work] = without_release_and_command(platform, library, drawn);
+            let mut keyboard = held_into(&defaults, &work);
+            keyboard.command(TOGGLE);
+            let after = (keyboard.phase(), ended_and_dropped(&keyboard));
+            keyboard.release("ctrl+x");
+            let ended = (keyboard.phase(), ended_and_dropped(&keyboard));
+            if [after, ended] != [((false, false), (1, 0)); 2] {
+                let did = &keyboard.did;
+                wrong.push(format!("drawn {drawn}: {after:?}, then {ended:?}, {did:?}"));
+            } else if !the_next_one_works(&mut keyboard) {
+                wrong.push(format!("drawn {drawn}, the next one: {:?}", keyboard.did));
+            }
+        }
+        wrong
+    });
+    assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
+}
+
+/// [`defaults_and_work`], where the profile also lacks the command that ends a
+/// recording, unless it is `drawn` there.
+fn without_release_and_command(
+    platform: KeyPlatform,
+    library: KeyboardImplementation,
+    drawn: bool,
+) -> [Keyboard; 2] {
+    defaults_and_work_without(platform, library, |exits| {
+        let release = exits.iter().find(|exit| lets_go_of_x(exit));
+        let commands = exits.iter().filter(|exit| {
+            let is = exit.on == On::Command && exit.keys.as_deref() == Some(TOGGLE);
+            is && exit.from != REST && !drawn
+        });
+        commands.chain(release).collect()
+    })
+}
+
+#[test]
+fn for_the_coordinator_it_runs_on_in_a_profile_without_the_release_box() {
+    // The way back.
+    let _back = DecidedBy::Coordinator.decides_here();
     let wrong = wrong_on(|platform, library| {
         let [defaults, work] = defaults_and_work(platform, library, lets_go_of_x);
         let mut keyboard = held_through(&defaults, &work);
@@ -174,23 +240,18 @@ fn a_dictation_held_into_a_profile_with_the_release_box_ends_with_its_text() {
     assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
 }
 
-/// A command from outside meets the dictation in the profile that took over,
-/// before or after the key is let go of: it ends it with its text where that
-/// profile's circle has the command, and where a person took it away there,
-/// the recording runs on until an end key.
+/// For the coordinator a command from outside meets the dictation in the
+/// profile that took over, before or after the key is let go of: it ends it
+/// with its text where that profile's circle has the command, and where a
+/// person took it away there, the recording runs on until an end key.
 #[test]
-fn a_command_ends_a_dictation_held_into_another_profile_only_where_it_is_drawn_there() {
+fn for_the_coordinator_a_command_ends_it_only_where_the_other_profile_has_it() {
+    // The way back.
+    let _back = DecidedBy::Coordinator.decides_here();
     let wrong = wrong_on(|platform, library| {
         let mut wrong = Vec::new();
         for (drawn, let_go) in [(true, true), (true, false), (false, true), (false, false)] {
-            let [defaults, work] = defaults_and_work_without(platform, library, |exits| {
-                let release = exits.iter().find(|exit| lets_go_of_x(exit));
-                let commands = exits.iter().filter(|exit| {
-                    let is = exit.on == On::Command && exit.keys.as_deref() == Some(TOGGLE);
-                    is && exit.from != REST && !drawn
-                });
-                commands.chain(release).collect()
-            });
+            let [defaults, work] = without_release_and_command(platform, library, drawn);
             // Its release ends the recording there, before the command.
             let held_back =
                 (platform, library) == (KeyPlatform::Macos, KeyboardImplementation::HandyKeys);

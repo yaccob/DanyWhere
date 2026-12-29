@@ -175,6 +175,7 @@ fn the_key_of_a_box_that_doesnt_run_here_stays_with_the_app_in_front() {
             exit("f8 up", 1, On::Release, Some("f8"), 1, Vec::new()),
             exit("f7 ends", 1, On::Press, Some("f7"), 2, ending()),
             exit("f7 up", 2, On::Release, Some("f7"), 0, Vec::new()),
+            exit("f8 up later", 2, On::Release, Some("f8"), 2, Vec::new()),
             exit("f9 ends", 1, On::Press, Some("f9"), 0, ending()),
         ],
         ..Workflow::new(300)
