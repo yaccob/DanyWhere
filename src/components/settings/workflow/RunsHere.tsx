@@ -3,21 +3,15 @@
  * not, what is missing, with a button to the box that is (`AddRelease`): nothing
  * is added before one presses it. It is as high whatever it says, so that the
  * form stays where it is as a change makes the box run or stops it; more than
- * fits is scrolled in it. `StopsRunning` says before a change which boxes it
- * stops.
+ * fits is scrolled in it.
  */
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { WorkflowEditing, WorkflowForeseen } from "@/bindings";
+import type { WorkflowEditing } from "@/bindings";
 import type { OSType } from "@/lib/utils/keyboard";
-import type { Drawn } from "@/lib/workflowDiagram/draw";
 import { AddRelease } from "./AddRelease";
-import { boxesInWords } from "./circleNames";
 import type { Missing } from "./notRunning";
 import { WarningSign } from "./WarningSign";
-
-/** Up to how many boxes are named; of more their number is said. */
-const NAMED_AT_MOST = 4;
 
 export const RunsHere: React.FC<{
   missing: readonly Missing[];
@@ -60,44 +54,5 @@ export const RunsHere: React.FC<{
         </div>
       )}
     </div>
-  );
-};
-
-/** Which boxes run now and wouldn't once the button `change` was pressed, but
- * for those that go with it (`gone`). */
-export const StopsRunning: React.FC<{
-  change: string;
-  foreseen: WorkflowForeseen | null;
-  gone?: readonly string[];
-  editing: WorkflowEditing;
-  drawn: Drawn;
-  os: OSType;
-}> = ({ change, foreseen, gone = [], editing, drawn, os }) => {
-  const { t, i18n } = useTranslation();
-  const ids = (foreseen?.not_running ?? []).map(({ id }) => id);
-  const boxes = boxesInWords(
-    editing.exits.filter(({ id }) => ids.includes(id) && !gone.includes(id)),
-    drawn,
-    os,
-    t,
-  );
-  if (boxes.length === 0) return null;
-  const more = boxes.length - NAMED_AT_MOST;
-  return (
-    <p data-testid="change-stops-boxes">
-      <WarningSign />{" "}
-      {t("settings.workflow.notRunning.stops", {
-        count: boxes.length,
-        change,
-        what: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
-          more > 0
-            ? [
-                ...boxes.slice(0, NAMED_AT_MOST),
-                t("settings.workflow.notRunning.more", { n: String(more) }),
-              ]
-            : boxes,
-        ),
-      })}
-    </p>
   );
 };

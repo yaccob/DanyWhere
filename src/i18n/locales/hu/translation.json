@@ -3217,20 +3217,12 @@
         "needsHeld": "Itt ({{circle}}) a felvétel azt feltételezi, hogy a(z) {{keys}} le van nyomva.",
         "runsOnFree": "Itt lenyomva tartott billentyű nélkül is tovább fut: {{circle}}.",
         "leadToFree": "Vezessen ide: {{circle}}",
-        "leadAndGoes": "{{lead}}; ezzel eltűnik: {{what}}",
-        "notLedYet": "Még nem változott semmi: utána egyetlen billentyű sem vezet a munkafolyamat egy részéhez.",
         "emptyState": "üres"
       },
       "refused": {
         "holdTime": "A tartási idő {{min}} és {{max}} ms között lehet.",
         "breaks": {
           "keyTwice": "Nincs mentve: az a billentyű akkor két dolgot tenne egy állapotban.",
-          "releaseWithoutPress": "Nincs mentve: egy billentyűt ott engednének fel, ahol nem lehet lenyomva.",
-          "timeWhereNoneRuns": "Nincs mentve: ott nincs lenyomva tartott billentyű, így nem futhat tartási idő.",
-          "noWayToRest": "Nincs mentve: egy állapotból nem vezetne út vissza a nyugalomba.",
-          "recordingLeftRunning": "Nincs mentve: egy felvétel futva maradna, befejezés nélkül.",
-          "stepNeeds": "Nincs mentve: egy művelet ott futna, ahol hiányzik, amire szüksége van.",
-          "phaseConflict": "Nincs mentve: egy állapotba vezető két út után nem ugyanaz a felvétel futna, például egyszer futna egy, egyszer semmi.",
           "missingKey": "Nincs mentve: a kimenethez billentyű kell.",
           "unreadableKey": "Nincs mentve: a DanyWhere nem tudja olvasni azt a billentyűt.",
           "checkNamesPlace": "Nincs mentve: a nevek ellenőrzése egyszer történik, közvetlenül a szöveg felismerése után.",
@@ -3444,15 +3436,9 @@
           "release": "a billentyű felengedésekor"
         },
         "keyOnlyThese": "Itt csak ezek a billentyűk nyomhatók meg. Betűt ez ír: „{{typeText}}”.",
-        "noRecordingThere": "Nem változott semmi. A doboz ide vezet: {{circle}}, és ott nem fut felvétel. Először válassz másik célt.",
-        "recordingThere": "Nem változott semmi. A doboz ide vezet: {{circle}}, és ott felvétel fut. Először válassz másik célt.",
         "leadToNew": "Vezessen új állapotba",
-        "addAndLeadToNew": "Hozzáadás, és vezessen új állapotba",
         "textMissing": "Még nincs mentve: hiányzik a szöveg.",
         "keyMissing": "Még nincs mentve: hiányzik a billentyű.",
-        "removeAndLeadToNew": "Eltávolítás, és vezessen új állapotba",
-        "removeWithAndLeadToNew": "Eltávolítás ezekkel együtt: {{what}}, és vezessen új állapotba",
-        "removeAndLeadTo": "{{what}} eltávolítása, és vezessen ide: {{circle}}",
         "alwaysAlong": "Mindig hozzátartozik: {{what}}",
         "moreSettings": "További beállítások ehhez a billentyűhöz…",
         "othersNeedIt": "Nem változott semmi. „{{action}}” nélkül ezek a műveletek nem futhatnak: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Billentyű",
         "openBox": "A doboz megnyitása",
         "taken": "A(z) {{keys}} billentyűnek ebben az állapotban már van erre doboza. Válassz másik billentyűt, vagy módosítsd azt a dobozt.",
-        "restPress": "A nyugalom csak akkor kezdődik, amikor a(z) {{keys}} fel van engedve. A „koppintás” a felengedést is magában foglalja.",
-        "restPressInstead": "Koppintás",
-        "restKeys": "A nyugalom csak akkor kezdődik, amikor a(z) {{keys}} is fel van engedve. Vezesd a kimenetet előbb egy új állapotba, és ott add hozzá a felengedést.",
-        "restKeysInstead": "Új állapotba vezetés",
         "textOnlyHistory": "csak az előzményekbe",
         "earlier": "korábbi diktálásokkal",
         "asThere": "Mint itt: „{{exit}}”, {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "A név mentve.",
         "rest": "Nyugalom",
         "quoted": "„{{text}}”",
-        "removedWith": "Mentve. Vele ment az is, ami már nem fordulhat elő: {{exits}}. A „Visszavonás” visszahozza.",
-        "refused": {
-          "keyStillDown": "Nincs mentve: a(z) {{keys}} abban az állapotban már le van nyomva, és ott nem lehet még egyszer lenyomni. Előbb fel kell engedni.",
-          "keyAlreadyHeld": "Nincs mentve: a(z) {{keys}} tartási ideje abban az állapotban már letelt. Ott már csak felengedni lehet.",
-          "restWithKeyDown": "Nincs mentve: a nyugalom csak akkor kezdődik, amikor a(z) {{keys}} fel van engedve. Vezesd a kimenetet előbb egy olyan állapotba, ahol felengedik.",
-          "pressUnseen": "Nincs módosítva: a(z) {{n}}. állapotban még mentve van: „{{press}}”. Az ábrán nem látszik, mert eddig soha nem fordulhatott elő. Az új billentyűvel előfordulhatna, és nyugalomba vezetne, miközben egy billentyű még le van nyomva. Nyisd meg a(z) {{n}}. állapotot, és távolítsd el ott."
-        }
+        "removedWith": "Mentve. Vele ment az is, ami már nem fordulhat elő: {{exits}}. A „Visszavonás” visszahozza."
       },
       "addHere": {
         "hint": "Mutass egy állapotra, és megjelenik egy „+”: ott egy dobozt ad hozzá."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Doboz törlése",
-        "removalEndless": "A(z) „{{remove}}” után egyetlen billentyű sem fejezi be a felvételt itt: {{circle}}.",
         "noAction": "Nincs művelet.",
         "cannot": {
           "alreadyDown": "A(z) {{keys}} itt már le van nyomva.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Itt már fut egy felvétel, a nyomva tartás ezért nem indít újat.",
           "twoBoxes": "Ez két doboz: lenyomás és felengedés."
         },
-        "recordsThere": "Itt felvétel fut: {{circle}}, ezek után a műveletek után viszont nem. Ezért a billentyű nem oda vezet.",
-        "recordsNoneThere": "Itt nem készül felvétel: {{circle}}, ezek után a műveletek után viszont igen. Ezért a billentyű nem oda vezet.",
-        "goesWithRemoval": "A(z) „{{remove}}” ezt is eltávolítja: {{what}}.",
         "addRelease": "Felengedés hozzáadása",
         "noEndIn": "Hiányzik a befejezés itt: {{circle}}.",
         "stillMissing": "Még ki kell választani: {{what}}.",
         "notSaved": "Még nincs mentve",
         "savedAtOnce": "Mentve. A módosítások azonnal érvényesek.",
-        "changeKeyBoth": "Billentyű módosítása (lenyomás és felengedés)",
         "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Ezeknek a profiloknak saját munkafolyamatuk van, de az új billentyűt ezek is megkapják:"
         },
         "shared": "Más utak is vezetnek ide: {{circle}}, összesen {{what}}. Ott az új billentyű saját felengedést kap.",
-        "handingOn": "A mögötte lévő dobozok, amelyek átengedik ezt: {{keys}} ({{n}}), ezután az új billentyűt engedik át.",
         "pressedAt": "Ezt a billentyűt {{n}} helyen nyomják le. Ott módosítsa, ahol lenyomják."
       },
       "sharedRelease": {
@@ -3698,8 +3668,7 @@
         "own": "Saját felengedés csak ez után: {{box}}",
         "only": "Csak ez után: {{box}}",
         "all": "Mindegyikre: {{what}}",
-        "ask": "Még semmi sem változott: mire vonatkozzon a következő: „{{change}}”?",
-        "noRest": "Ez után: „{{all}}”: {{what}} Ekkor e dobozok után nem indul diktálás, amíg a tálcamenüben ezt nem választja: „{{toRest}}”."
+        "ask": "Még semmi sem változott: mire vonatkozzon a következő: „{{change}}”?"
       },
       "notRunning": {
         "runs": "Runs.",
@@ -3709,14 +3678,7 @@
         "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here.",
-        "stops_zero": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_one": "After “{{change}}”, {{count}} box no longer runs: {{what}}.",
-        "stops_two": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_few": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_many": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_other": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "more": "{{n}} more"
+        "neverHappens": "It never happens here."
       }
     }
   },

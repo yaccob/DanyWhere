@@ -3217,20 +3217,12 @@
         "needsHeld": "{{circle}} の録音は、{{keys}} を押し続けていることを前提とします。",
         "runsOnFree": "{{circle}} では、キーを押し続けなくても録音が続きます。",
         "leadToFree": "{{circle}} へ進む",
-        "leadAndGoes": "{{lead}}（同時になくなるもの: {{what}}）",
-        "notLedYet": "まだ変更していません。変更すると、ワークフローの一部へ進むキーがなくなります。",
         "emptyState": "空"
       },
       "refused": {
         "holdTime": "長押し時間は {{min}} ～ {{max}} ms の範囲で指定できます。",
         "breaks": {
           "keyTwice": "保存されませんでした: そのキーは1つの状態で2つの動作をすることになります。",
-          "releaseWithoutPress": "保存されませんでした: 押されていないはずの場所でキーが離されることになります。",
-          "timeWhereNoneRuns": "保存されませんでした: そこではキーが押されていないため、長押し時間は進みません。",
-          "noWayToRest": "保存されませんでした: ある状態から待機に戻る経路がなくなります。",
-          "recordingLeftRunning": "保存されませんでした: 録音を終了する手段がないまま、録音が動き続けることになります。",
-          "stepNeeds": "保存されませんでした: アクションが、必要なものがない場所で実行されることになります。",
-          "phaseConflict": "保存されませんでした: 同じ状態へ入る2つの経路で、そのあと続く録音が異なってしまいます（たとえば一方は録音中、もう一方は録音なし）。",
           "missingKey": "保存されませんでした: 出口にはキーが必要です。",
           "unreadableKey": "保存されませんでした: DanyWhereはそのキーを読み取れません。",
           "checkNamesPlace": "保存されません: 名前の確認は一度だけ、テキストの認識直後に行います。",
@@ -3444,15 +3436,9 @@
           "release": "キーを離したとき"
         },
         "keyOnlyThese": "ここで押せるのはこれらのキーだけです。文字は「{{typeText}}」で入力します。",
-        "noRecordingThere": "変更していません。この四角は{{circle}}へ進みますが、そこでは録音していません。先に別の行き先を選んでください。",
-        "recordingThere": "変更していません。この四角は{{circle}}へ進みますが、そこでは録音中です。先に別の行き先を選んでください。",
         "leadToNew": "新しい状態へ進める",
-        "addAndLeadToNew": "追加して新しい状態へ進める",
         "textMissing": "まだ保存されていません。テキストがありません。",
         "keyMissing": "まだ保存されていません。キーが選ばれていません。",
-        "removeAndLeadToNew": "削除して新しい状態へ進める",
-        "removeWithAndLeadToNew": "{{what}}と一緒に削除して新しい状態へ進める",
-        "removeAndLeadTo": "{{what}}を削除して {{circle}} へ進める",
         "alwaysAlong": "必ず含まれるもの: {{what}}",
         "moreSettings": "このキーのその他の設定…",
         "othersNeedIt": "変更していません。「{{action}}」がないと、次のアクションは実行できません: {{what}}。",
@@ -3601,10 +3587,6 @@
         "whichKey": "キー",
         "openBox": "その四角を開く",
         "taken": "この状態では、{{keys}} のその操作の四角がすでにあります。別のキーを選ぶか、その四角を変更してください。",
-        "restPress": "待機は、{{keys}} を離してから始まります。「タップする」には、離す動作も含まれます。",
-        "restPressInstead": "「タップする」にする",
-        "restKeys": "待機は、{{keys}} も離してから始まります。先に新しい状態へ進むようにして、そこに離す動作を追加してください。",
-        "restKeysInstead": "新しい状態へ進む",
         "textOnlyHistory": "履歴だけに残す",
         "earlier": "以前の音声入力を含める",
         "asThere": "{{circle}}の「{{exit}}」と同じ",
@@ -3614,13 +3596,7 @@
         "nameStored": "名前を保存しました。",
         "rest": "待機",
         "quoted": "「{{text}}」",
-        "removedWith": "保存しました。もう起こりえないものも一緒に消えました: {{exits}}。「元に戻す」で復元できます。",
-        "refused": {
-          "keyStillDown": "保存されませんでした: その状態では {{keys}} はすでに押されているため、もう一度押すことはできません。先に離す必要があります。",
-          "keyAlreadyHeld": "保存されませんでした: その状態では {{keys}} の長押し時間がすでに過ぎています。そこでは離すことしかできません。",
-          "restWithKeyDown": "保存されませんでした: 待機は、{{keys}} を離してから始まります。先に、そのキーを離す状態へ進むようにしてください。",
-          "pressUnseen": "変更されませんでした: 状態 {{n}} に「{{press}}」がまだ保存されています。これまでは起こりえなかったため、図には表示されていません。新しいキーでは起こりうるようになり、キーがまだ押されているのに待機へ進んでしまいます。状態 {{n}} を開いて、そこで削除してください。"
-        }
+        "removedWith": "保存しました。もう起こりえないものも一緒に消えました: {{exits}}。「元に戻す」で復元できます。"
       },
       "addHere": {
         "hint": "状態にポインタを合わせると「+」が表示され、そこに四角を追加できます。"
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "四角を削除",
-        "removalEndless": "「{{remove}}」の後は、{{circle}}の録音を終えるキーがなくなります。",
         "noAction": "動作なし。",
         "cannot": {
           "alreadyDown": "ここでは {{keys}} はすでに押されています。",
@@ -3653,15 +3628,11 @@
           "holdRecording": "ここではすでに録音中のため、押し続けても録音は始まりません。",
           "twoBoxes": "四角は2つになります: 押すと離す。"
         },
-        "recordsThere": "{{circle}}では録音中ですが、これらの動作の後は録音中ではありません。そのためキーはそこへ進みません。",
-        "recordsNoneThere": "{{circle}}では録音しませんが、これらの動作の後は録音中です。そのためキーはそこへ進みません。",
-        "goesWithRemoval": "「{{remove}}」は次のものも削除します: {{what}}。",
         "addRelease": "離したときを追加",
         "noEndIn": "{{circle}}に終わりがありません。",
         "stillMissing": "まだ選んでいないもの: {{what}}。",
         "notSaved": "まだ保存されていません",
         "savedAtOnce": "保存しました。変更はすぐに反映されます。",
-        "changeKeyBoth": "キーを変更(押すと離す)",
         "sameEntry": "同じ項目が図の{{n}}か所にあります。"
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "これらのプロファイルには独自のワークフローがありますが、新しいキーはそこにも適用されます："
         },
         "shared": "ほかの経路も{{circle}}へ進みます(合計: {{what}})。そこには新しいキー専用の「離す」が加わります。",
-        "handingOn": "この先で {{keys}} を通すボックス({{n}} 個)は、新しいキーを通すようになります。",
         "pressedAt": "このキーは {{n}} か所で押されます。押すところで変更してください。"
       },
       "sharedRelease": {
@@ -3698,8 +3668,7 @@
         "own": "{{box}}の後だけ専用の「離す」にする",
         "only": "{{box}}の後だけ",
         "all": "すべて: {{what}}",
-        "ask": "まだ変更されていません。「{{change}}」を何に適用しますか？",
-        "noRest": "「{{all}}」の後: {{what}}その場合、トレイメニューで「{{toRest}}」を選ぶまで、これらの四角の後に音声入力は始まりません。"
+        "ask": "まだ変更されていません。「{{change}}」を何に適用しますか？"
       },
       "notRunning": {
         "runs": "Runs.",
@@ -3709,14 +3678,7 @@
         "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here.",
-        "stops_zero": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_one": "After “{{change}}”, {{count}} box no longer runs: {{what}}.",
-        "stops_two": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_few": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_many": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_other": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "more": "{{n}} more"
+        "neverHappens": "It never happens here."
       }
     }
   },

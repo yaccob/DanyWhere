@@ -10957,10 +10957,6 @@ without_end: StateForeseen[];
  */
 without_rest?: StateForeseen[]; 
 /**
- * The boxes that wouldn't run any more, though they do now.
- */
-not_running?: NotRunning[]; 
-/**
  * The states other boxes lead other keys to as well, in which a box's
  * other key would get a release or a hold time of its own beside theirs.
  */

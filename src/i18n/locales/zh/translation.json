@@ -3217,20 +3217,12 @@
         "needsHeld": "在{{circle}}中，录音以按住 {{keys}} 为前提。",
         "runsOnFree": "在{{circle}}中，无需按住按键录音也会继续。",
         "leadToFree": "通向{{circle}}",
-        "leadAndGoes": "{{lead}}；同时消失：{{what}}",
-        "notLedYet": "尚未更改：之后将没有按键通向工作流的一部分。",
         "emptyState": "空"
       },
       "refused": {
         "holdTime": "按住时间可设为 {{min}} 到 {{max}} 毫秒。",
         "breaks": {
           "keyTwice": "未保存：该按键会在一个状态中做两件事。",
-          "releaseWithoutPress": "未保存：按键会在不可能被按下的地方被松开。",
-          "timeWhereNoneRuns": "未保存：那里没有按住任何按键，因此无法计算按住时间。",
-          "noWayToRest": "未保存：有个状态将没有任何路径可回到空闲。",
-          "recordingLeftRunning": "未保存：录音会一直运行而无法结束。",
-          "stepNeeds": "未保存：某个操作会在缺少所需条件的地方运行。",
-          "phaseConflict": "未保存：经两条路径进入同一个状态后，正在进行的录音会不相同，例如一个正在录音，另一个没有。",
           "missingKey": "未保存：出口需要一个按键。",
           "unreadableKey": "未保存：DanyWhere 无法读取该按键。",
           "checkNamesPlace": "未保存：名称只检查一次，就在识别文本之后。",
@@ -3444,15 +3436,9 @@
           "release": "松开按键时"
         },
         "keyOnlyThese": "这里只能按这些键。要写字母，请用“{{typeText}}”。",
-        "noRecordingThere": "未更改：此方框通向{{circle}}，而那里没有在录音。请先选择其他目标。",
-        "recordingThere": "未更改：此方框通向{{circle}}，而那里正在录音。请先选择其他目标。",
         "leadToNew": "通向新状态",
-        "addAndLeadToNew": "添加并通向新状态",
         "textMissing": "尚未保存：缺少文本。",
         "keyMissing": "尚未保存：缺少按键。",
-        "removeAndLeadToNew": "移除并通向新状态",
-        "removeWithAndLeadToNew": "连同{{what}}一起移除并通向新状态",
-        "removeAndLeadTo": "移除{{what}}并通向{{circle}}",
         "alwaysAlong": "始终包括：{{what}}",
         "moreSettings": "此按键的更多设置…",
         "othersNeedIt": "未更改：没有“{{action}}”，这些操作无法运行：{{what}}。",
@@ -3601,10 +3587,6 @@
         "whichKey": "按键",
         "openBox": "打开该方框",
         "taken": "{{keys}} 在此状态中已有对应的方框。请选择其他按键，或更改那个方框。",
-        "restPress": "松开 {{keys}} 之后才会进入空闲。“轻按”已包含松开。",
-        "restPressInstead": "改用“轻按”",
-        "restKeys": "{{keys}} 也松开之后才会进入空闲。请先让出口通向一个新状态，再在那里添加松开。",
-        "restKeysInstead": "通向新状态",
         "textOnlyHistory": "仅存入历史记录",
         "earlier": "带上之前的听写",
         "asThere": "与{{circle}} 中的“{{exit}}”相同",
@@ -3614,13 +3596,7 @@
         "nameStored": "名称已保存。",
         "rest": "空闲",
         "quoted": "“{{text}}”",
-        "removedWith": "已保存。不可能再发生的部分也一并移除：{{exits}}。“撤销”可以恢复。",
-        "refused": {
-          "keyStillDown": "未保存：{{keys}} 在那个状态中已经按下，无法在那里再次按下。必须先松开它。",
-          "keyAlreadyHeld": "未保存：在那个状态中，{{keys}} 的按住时间已过。在那里只能松开它。",
-          "restWithKeyDown": "未保存：松开 {{keys}} 之后才会进入空闲。请先让出口通向一个会松开它的状态。",
-          "pressUnseen": "未更改：状态 {{n}} 中仍保存着“{{press}}”。图中没有显示它，因为它此前不可能发生。换成新按键后它就可能发生，并会在仍有按键按下时进入空闲。请打开状态 {{n}}，在那里将其删除。"
-        }
+        "removedWith": "已保存。不可能再发生的部分也一并移除：{{exits}}。“撤销”可以恢复。"
       },
       "addHere": {
         "hint": "指向一个状态，就会出现“+”：它会在那里添加一个方框。"
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "删除方框",
-        "removalEndless": "“{{remove}}”之后，在{{circle}}中没有按键结束录音。",
         "noAction": "无操作。",
         "cannot": {
           "alreadyDown": "{{keys}} 在这里已经按下。",
@@ -3653,15 +3628,11 @@
           "holdRecording": "这里已经在录音，所以按住不会开始录音。",
           "twoBoxes": "这是两个方框:按下和松开。"
         },
-        "recordsThere": "{{circle}}中正在录音，但这些操作之后没有录音。因此按键不通向那里。",
-        "recordsNoneThere": "{{circle}}中不进行录音，但这些操作之后正在录音。因此按键不通向那里。",
-        "goesWithRemoval": "“{{remove}}”还会移除：{{what}}。",
         "addRelease": "添加松开时的方框",
         "noEndIn": "{{circle}} 中缺少结束。",
         "stillMissing": "还需选择:{{what}}。",
         "notSaved": "尚未保存",
         "savedAtOnce": "已保存。更改立即生效。",
-        "changeKeyBoth": "更改按键(按下和松开)",
         "sameEntry": "同一条目在图表中出现在 {{n}} 处。"
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "这些配置文件有自己的工作流，但也会使用新的按键："
         },
         "shared": "其他路径也通向{{circle}}，共 {{what}}。那里会为新按键另加一个松开。",
-        "handingOn": "后面放行 {{keys}} 的方框（{{n}} 个）之后会放行新按键。",
         "pressedAt": "这个按键在 {{n}} 处被按下。请在按下的地方更改。"
       },
       "sharedRelease": {
@@ -3698,8 +3668,7 @@
         "own": "仅在{{box}}之后使用单独的松开动作",
         "only": "仅在{{box}}之后",
         "all": "对全部：{{what}}",
-        "ask": "尚未更改：“{{change}}”要对哪些生效？",
-        "noRest": "选择“{{all}}”后：{{what}}这样一来，在托盘菜单中选择“{{toRest}}”之前，这些方框之后不会开始听写。"
+        "ask": "尚未更改：“{{change}}”要对哪些生效？"
       },
       "notRunning": {
         "runs": "Runs.",
@@ -3709,14 +3678,7 @@
         "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here.",
-        "stops_zero": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_one": "After “{{change}}”, {{count}} box no longer runs: {{what}}.",
-        "stops_two": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_few": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_many": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_other": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "more": "{{n}} more"
+        "neverHappens": "It never happens here."
       }
     }
   },

@@ -103,7 +103,16 @@ const Warning: React.FC<{ id: number; at: DrawnAt; box?: boolean }> = ({
  * on or the last change changed gets none: it stays as it is while the rest recedes (`restAside.ts`).
  */
 export const PictureMarks: React.FC<Props> = React.memo(
-  ({ drawn, scale, takes, chosen, stand = null, warned = NONE, why, stopped }) => {
+  ({
+    drawn,
+    scale,
+    takes,
+    chosen,
+    stand = null,
+    warned = NONE,
+    why,
+    stopped,
+  }) => {
     const line = (width: number) => ({
       fill: "none",
       strokeWidth: width,

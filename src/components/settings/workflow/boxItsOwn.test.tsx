@@ -165,9 +165,7 @@ describe("a field is for what it was opened with", () => {
         await press(
           field()
             .getAllByRole("button")
-            .find(
-              (one) => one.textContent === "Change Key (Press and Release)",
-            )!,
+            .find((one) => one.textContent === "Change Key")!,
         );
         await pressKeys("F9");
         await drawnAnew();
@@ -208,8 +206,8 @@ describe("a field is for what it was opened with", () => {
         await leadTo(0);
         expect(others(TWO_AREAS, own)).toEqual([]);
         const to = leadsNow();
-        // The press leaves its key down, so rest isn't to be chosen there.
-        if (at === "press") return expect(to).toBe(there);
+        // The press leads where one said, though its key is still down there.
+        if (at === "press") return expect(to).toBe(0);
         // It did lead back.
         expect(
           stored.exits.find(({ from, on }) => from === to && on === "release")!

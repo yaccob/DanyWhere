@@ -3217,20 +3217,12 @@
         "needsHeld": "In {{circle}} gaat de opname ervan uit dat {{keys}} ingedrukt blijft.",
         "runsOnFree": "In {{circle}} loopt ze door zonder ingedrukte toets.",
         "leadToFree": "Naar {{circle}} leiden",
-        "leadAndGoes": "{{lead}}; daarbij verdwijnt: {{what}}",
-        "notLedYet": "Nog niet gewijzigd: daarna leidt geen toets meer naar een deel van de workflow.",
         "emptyState": "leeg"
       },
       "refused": {
         "holdTime": "De houdtijd ligt tussen {{min}} en {{max}} ms.",
         "breaks": {
           "keyTwice": "Niet opgeslagen: die toets zou dan twee dingen doen in één toestand.",
-          "releaseWithoutPress": "Niet opgeslagen: een toets zou worden losgelaten waar hij niet ingedrukt kan zijn.",
-          "timeWhereNoneRuns": "Niet opgeslagen: daar is geen toets ingedrukt, dus er kan geen houdtijd lopen.",
-          "noWayToRest": "Niet opgeslagen: vanuit een toestand zou geen weg terug naar rust leiden.",
-          "recordingLeftRunning": "Niet opgeslagen: een opname zou blijven doorlopen zonder manier om hem te beëindigen.",
-          "stepNeeds": "Niet opgeslagen: een actie zou draaien waar ontbreekt wat ze nodig heeft.",
-          "phaseConflict": "Niet opgeslagen: via twee wegen naar één toestand zou daarna niet dezelfde opname lopen, bijvoorbeeld de ene keer wel een en de andere keer geen.",
           "missingKey": "Niet opgeslagen: de uitgang heeft een toets nodig.",
           "unreadableKey": "Niet opgeslagen: DanyWhere kan die toets niet lezen.",
           "checkNamesPlace": "Niet opgeslagen: namen worden één keer gecontroleerd, direct na het herkennen van de tekst.",
@@ -3444,15 +3436,9 @@
           "release": "bij het loslaten van de toets"
         },
         "keyOnlyThese": "Alleen deze toetsen kunnen hier worden ingedrukt. „{{typeText}}” schrijft een letter.",
-        "noRecordingThere": "Niet gewijzigd: het vak leidt naar {{circle}}, en daar loopt geen opname. Kies eerst een ander doel.",
-        "recordingThere": "Niet gewijzigd: het vak leidt naar {{circle}}, en daar loopt een opname. Kies eerst een ander doel.",
         "leadToNew": "Naar een nieuwe toestand leiden",
-        "addAndLeadToNew": "Toevoegen en naar een nieuwe toestand leiden",
         "textMissing": "Nog niet opgeslagen: de tekst ontbreekt.",
         "keyMissing": "Nog niet opgeslagen: de toets ontbreekt.",
-        "removeAndLeadToNew": "Verwijderen en naar een nieuwe toestand leiden",
-        "removeWithAndLeadToNew": "Samen met {{what}} verwijderen en naar een nieuwe toestand leiden",
-        "removeAndLeadTo": "{{what}} verwijderen en naar {{circle}} leiden",
         "alwaysAlong": "Hoort er altijd bij: {{what}}",
         "moreSettings": "Meer instellingen voor deze toets…",
         "othersNeedIt": "Niet gewijzigd: zonder „{{action}}” kunnen deze acties niet worden uitgevoerd: {{what}}.",
@@ -3601,10 +3587,6 @@
         "whichKey": "Toets",
         "openBox": "Dat vak openen",
         "taken": "{{keys}} heeft daarvoor in deze toestand al een vak. Kies een andere toets of wijzig dat vak.",
-        "restPress": "De rust begint pas als {{keys}} is losgelaten. Bij „tikken” hoort het loslaten erbij.",
-        "restPressInstead": "„tikken” kiezen",
-        "restKeys": "De rust begint pas als ook {{keys}} is losgelaten. Leid de uitgang eerst naar een nieuwe toestand en voeg daar het loslaten toe.",
-        "restKeysInstead": "Naar een nieuwe toestand",
         "textOnlyHistory": "alleen naar de geschiedenis",
         "earlier": "met eerdere dictaten",
         "asThere": "Zoals bij „{{exit}}” in {{circle}}",
@@ -3614,13 +3596,7 @@
         "nameStored": "Naam opgeslagen.",
         "rest": "Rust",
         "quoted": "„{{text}}”",
-        "removedWith": "Opgeslagen. Wat niet meer kan voorkomen, is mee verdwenen: {{exits}}. „Ongedaan maken” haalt het terug.",
-        "refused": {
-          "keyStillDown": "Niet opgeslagen: {{keys}} is in die toestand al ingedrukt en kan daar niet nog een keer worden ingedrukt. Eerst moet de toets worden losgelaten.",
-          "keyAlreadyHeld": "Niet opgeslagen: de houdtijd van {{keys}} is in die toestand al voorbij. Daar kan de toets alleen nog worden losgelaten.",
-          "restWithKeyDown": "Niet opgeslagen: de rust begint pas als {{keys}} is losgelaten. Leid de uitgang eerst naar een toestand waarin de toets wordt losgelaten.",
-          "pressUnseen": "Niet gewijzigd: in toestand {{n}} is „{{press}}” nog opgeslagen. Het staat niet in het diagram, omdat het tot nu toe nooit kon gebeuren. Met de nieuwe toets kan het wel gebeuren en zou het naar de rust leiden terwijl er nog een toets is ingedrukt. Open toestand {{n}} en verwijder het daar."
-        }
+        "removedWith": "Opgeslagen. Wat niet meer kan voorkomen, is mee verdwenen: {{exits}}. „Ongedaan maken” haalt het terug."
       },
       "addHere": {
         "hint": "Wijs een toestand aan en er verschijnt een „+”: die voegt daar een vak toe."
@@ -3643,7 +3619,6 @@
       },
       "form": {
         "removeBox": "Vak verwijderen",
-        "removalEndless": "Na ‘{{remove}}’ beëindigt geen toets de opname in {{circle}}.",
         "noAction": "Geen actie.",
         "cannot": {
           "alreadyDown": "{{keys}} is hier al ingedrukt.",
@@ -3653,15 +3628,11 @@
           "holdRecording": "Hier loopt al een opname, dus ingedrukt houden start er geen.",
           "twoBoxes": "Dit zijn twee vakken: indrukken en loslaten."
         },
-        "recordsThere": "In {{circle}} loopt een opname, maar na deze acties niet. Daarom leidt de toets daar niet heen.",
-        "recordsNoneThere": "In {{circle}} wordt niets opgenomen, maar na deze acties wel. Daarom leidt de toets daar niet heen.",
-        "goesWithRemoval": "„{{remove}}” verwijdert ook: {{what}}.",
         "addRelease": "Loslaten toevoegen",
         "noEndIn": "In {{circle}} ontbreekt een einde.",
         "stillMissing": "Nog te kiezen: {{what}}.",
         "notSaved": "Nog niet opgeslagen",
         "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
-        "changeKeyBoth": "Toets wijzigen (indrukken en loslaten)",
         "sameEntry": "Hetzelfde item staat op {{n}} plaatsen in het diagram."
       },
       "undo": {
@@ -3684,7 +3655,6 @@
           "ask": "Deze profielen hebben een eigen workflow, maar krijgen de nieuwe toets ook:"
         },
         "shared": "Andere wegen leiden ook naar {{circle}}, in totaal {{what}}. Daar krijgt de nieuwe toets een eigen loslaten.",
-        "handingOn": "Vakken erachter die {{keys}} doorlaten ({{n}}), laten dan de nieuwe toets door.",
         "pressedAt": "Deze toets wordt op {{n}} plaatsen ingedrukt. Wijzig hem waar hij wordt ingedrukt."
       },
       "sharedRelease": {
@@ -3698,8 +3668,7 @@
         "own": "Eigen loslaten alleen na {{box}}",
         "only": "Alleen na {{box}}",
         "all": "Voor allemaal: {{what}}",
-        "ask": "Nog niets gewijzigd: waarvoor moet „{{change}}” gelden?",
-        "noRest": "Na „{{all}}”: {{what}} Dan begint er na deze vakken geen dictaat meer tot je in het systeemvakmenu „{{toRest}}” kiest."
+        "ask": "Nog niets gewijzigd: waarvoor moet „{{change}}” gelden?"
       },
       "notRunning": {
         "runs": "Runs.",
@@ -3709,14 +3678,7 @@
         "endOfRecording": "The recording would go on at rest. An action that finishes or discards it is missing.",
         "wayToRest": "No way leads from {{circle}} back to rest.",
         "recording": "“{{action}}” isn’t possible here, since no recording runs.",
-        "neverHappens": "It never happens here.",
-        "stops_zero": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_one": "After “{{change}}”, {{count}} box no longer runs: {{what}}.",
-        "stops_two": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_few": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_many": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "stops_other": "After “{{change}}”, {{count}} boxes no longer run: {{what}}.",
-        "more": "{{n}} more"
+        "neverHappens": "It never happens here."
       }
     }
   },

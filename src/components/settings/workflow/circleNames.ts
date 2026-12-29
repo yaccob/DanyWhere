@@ -1,13 +1,7 @@
-import type {
-  EditableExit,
-  StateForeseen,
-  WorkflowEditing,
-  WorkflowForeseen,
-} from "@/bindings";
+import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Drawn, DrawnBox } from "@/lib/workflowDiagram/draw";
 import type { T } from "@/lib/workflowDiagram/fromView";
 import { formatKeyCombination, type OSType } from "@/lib/utils/keyboard";
-import { surelyDownAt } from "./possibleHere";
 import { oneTapOf } from "./landing";
 import { actionsInWords, boxEvent } from "./wayWords";
 import { commandAsTyped, type Along } from "./workflowEdits";
@@ -246,39 +240,4 @@ export const alongInWords = (
         });
       }),
   };
-};
-
-/** A state the program foresees, after the word "in" or `after`: by its number
- * once the change is made, or by the one it has. */
-export const foreseenName = (
-  { circle, number }: StateForeseen,
-  drawn: Drawn,
-  t: T,
-  after: NameAfter = "in",
-): string =>
-  number === null &&
-  drawn.states.some(({ circles }) => circles.includes(circle))
-    ? circleName(circle, drawn, t, after)
-    : drawnName(number ?? circle, drawn, t, after);
-
-/** The states in which no key would end the recording any more, as the program
- * foresees it, after the word "in". Of those a key is down in only where there
- * is no other: they lead on to another one of them. */
-export const withoutEndInWords = (
-  foreseen: WorkflowForeseen | null,
-  editing: WorkflowEditing,
-  drawn: Drawn,
-  t: T,
-): string[] => {
-  const all = foreseen?.without_end ?? [];
-  const quiet = all.filter(
-    ({ circle }) => surelyDownAt(editing, [circle]).length === 0,
-  );
-  return [
-    ...new Set(
-      (quiet.length > 0 ? quiet : all).map((state) =>
-        foreseenName(state, drawn, t),
-      ),
-    ),
-  ];
 };

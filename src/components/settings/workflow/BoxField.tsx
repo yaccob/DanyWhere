@@ -16,29 +16,19 @@ import { EntryName } from "./EntryName";
 import { placesOf } from "./entryPlaces";
 import { ExitPieces } from "./ExitPieces";
 import { FieldSection } from "./FieldSection";
-import { HeldInstead } from "./HeldInstead";
 import { HoldTime } from "./HoldTime";
-import { ImpossibleHere, impossibleWords } from "./ImpossibleHere";
 import { KeyForm } from "./KeyForm";
 import { LeadsTo } from "./LeadsTo";
-import { AskedFirst, asksFirst, OtherTarget, takesMore } from "./OtherTarget";
+import { AskedFirst, OtherTarget } from "./OtherTarget";
 import { circleNumbered } from "./pictureWalk";
-import {
-  downAfter,
-  eventsForBox,
-  keysDownAt,
-  surelyDownAt,
-  type FormEvent,
-} from "./possibleHere";
+import { eventsForBox, keysDownAt, type FormEvent } from "./possibleHere";
 import { missingOf } from "./notRunning";
 import { RemoveBox } from "./RemoveBox";
 import { RunsHere } from "./RunsHere";
 import { SharedReleaseNote } from "./SharedRelease";
-import { SharedStateNote, useOtherKey } from "./SharedStateNote";
 import { isShared, waysToRelease, type OwnRelease } from "./sharedWays";
-import { leadingTo, NEW, restAndNewFirst, restCannot } from "./stateExit";
+import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
-import { foresee } from "./useForeseen";
 import { WarningSign } from "./WarningSign";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
 
@@ -128,25 +118,19 @@ export const BoxField: React.FC<
   onRemoved,
   onUndo,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const values = useLayerValues(scope);
   const exits = editing.exits.filter((one) => box.exits.includes(one.id));
   const exit: EditableExit | undefined = exits[0];
   const ids = exits.map(({ id }) => id);
 
-  // A target or an event that changes more than the box: asked first.
+  // A target for a release several boxes lead to: asked first.
   const [asked, setAsked] = useState<string | null>(null);
-  const [askedOn, setAskedOn] = useState<FormEvent | null>(null);
   const [asksRemoval, setAsksRemoval] = useState(false);
-  // The circle it couldn't lead to, to name one that will do.
-  const [turnedDown, setTurnedDown] = useState<number | null>(null);
   useEffect(() => {
     setAsked(null);
-    setAskedOn(null);
     setAsksRemoval(false);
-    setTurnedDown(null);
   }, [editing, box.k]);
-  const otherKey = useOtherKey(scope, editing, exits);
   // At a release: what leads there. A change goes for all of it.
   const leading = waysToRelease(drawn, editing, exit, cameFrom);
   const shared = leading && isShared(leading) ? leading : null;
@@ -159,31 +143,18 @@ export const BoxField: React.FC<
       onOwnRelease({ ways: edit.ways, keys: exit?.keys ?? "" });
     else then?.();
   };
-  // Its key stays down: rest can't be next, neither from the list nor in the
-  // picture. One of an older workflow that leads there does so as before.
-  const noRest = exit?.to === 0 ? null : restCannot(editing, exits);
   const lead = async (to: string) => {
-    if (to === "0" && noRest) {
-      setAsked(null);
-      setTurnedDown(0);
-      onPicking(false);
-      return;
-    }
     const edit = leadingTo({ to, name: "" }, { exits });
     if (!edit) return;
     setAsked(null);
     setAsksRemoval(false);
-    const foreseen = await foresee(scope, edit);
-    if (asksFirst(editing, exits, to, foreseen) || shared) {
-      setTurnedDown(null);
+    if (shared) {
       setAsked(to);
       onPicking(false);
       return;
     }
-    const done = await onEdit(edit);
     // Refused, the field says why, and another circle may do.
-    setTurnedDown(done || to === NEW ? null : Number(to));
-    if (done) onPicking(false);
+    if (await onEdit(edit)) onPicking(false);
   };
   useEffect(() => {
     onTarget(picking ? (circle) => void lead(String(circle)) : null);
@@ -213,12 +184,6 @@ export const BoxField: React.FC<
     void onEdit(edit).then((done) => {
       if (done) onOpened({ ...opened, steps: [] });
     });
-  const chooseEvent = async (to: FormEvent) => {
-    setAskedOn(null);
-    const edit = eventEdit(to);
-    if (await takesMore(scope, editing, edit)) setAskedOn(to);
-    else changeEvent(edit);
-  };
   const remove = async () => {
     if (shared) {
       setAsked(null);
@@ -257,199 +222,144 @@ export const BoxField: React.FC<
   return (
     <>
       <RunsHere {...{ missing, editing, os, onAddRelease }} />
-    <KeyForm
-      testId="workflow-box"
-      keys={exit.keys ?? ""}
-      captureId={
-        exit.keys && !otherKey?.pressed_at
-          ? (now) =>
-              `${atRest ? "workflow" : "workflow_state"}:${exit.id}:${now}`
-          : undefined
-      }
-      changesBoth
-      onKey={(keys) => void onEdit({ op: "change_key", exits: ids, keys })}
-      events={eventsForBox(keysDownAt(editing, [exit.from]), exit)}
-      on={on}
-      onEvent={(to) => void chooseEvent(to)}
-      taken={exit.on === "press" && exit.from !== 0 && !!exit.keys}
-      os={os}
-      onCapturing={onCapturing}
-      keyNote={
-        exit.keys && (
-          <SharedStateNote
-            keys={exit.keys}
-            {...{ editing, drawn, os, otherKey }}
-          />
-        )
-      }
-      notes={
-        <>
-          {leading && (
-            <SharedReleaseNote
-              {...{ leading, editing, drawn, os }}
-              onOwn={(edit) => void makeAsked(edit)}
-            />
-          )}
-          {askedOn !== null && (
-            <AskedFirst
-              {...{ editing, drawn, scope, os }}
-              does={t("settings.workflow.box.ownValue", {
-                name: t("settings.workflow.edit.event"),
-                value: t(`settings.workflow.possible.events.${askedOn}`),
-              })}
-              edit={eventEdit(askedOn)}
-              onDo={changeEvent}
-              onCancel={() => setAskedOn(null)}
-            />
-          )}
-          {places > 1 && (
-            <p className="text-ink-2" data-testid="box-same-entry">
-              {t("settings.workflow.form.sameEntry", { n: String(places) })}
-            </p>
-          )}
-          {notes.map((note) => (
-            <p key={note} className="text-ink-2">
-              {note}
-            </p>
-          ))}
-          {exit.on === "time" && (
-            <HoldTime editing={editing} exits={exits} onEdit={onEdit} />
-          )}
-        </>
-      }
-      actions={<BoxSteps {...stepsProps} drawn={box.actions} />}
-      leads={
-        <>
-          <LeadsTo
-            label={target}
-            ariaLabel={target}
-            options={restAndNewFirst(canBeLedTo(editing, exit.to)).map(
-              (value) =>
-                value === NEW
-                  ? { value, label: t("settings.workflow.edit.newCircle") }
-                  : {
-                      ...stateOption(Number(value), drawn, t),
-                      ...(value === "0" &&
-                        noRest && {
-                          description: impossibleWords(
-                            noRest,
-                            os,
-                            t,
-                            i18n.language,
-                          ),
-                          disabled: true,
-                        }),
-                    },
+      <KeyForm
+        testId="workflow-box"
+        keys={exit.keys ?? ""}
+        captureId={
+          exit.keys
+            ? (now) =>
+                `${atRest ? "workflow" : "workflow_state"}:${exit.id}:${now}`
+            : undefined
+        }
+        onKey={(keys) => void onEdit({ op: "change_key", exits: ids, keys })}
+        events={eventsForBox(keysDownAt(editing, [exit.from]), exit)}
+        on={on}
+        onEvent={(to) => changeEvent(eventEdit(to))}
+        taken={exit.on === "press" && exit.from !== 0 && !!exit.keys}
+        os={os}
+        onCapturing={onCapturing}
+        notes={
+          <>
+            {leading && (
+              <SharedReleaseNote
+                {...{ leading, editing, drawn, os }}
+                onOwn={(edit) => void makeAsked(edit)}
+              />
             )}
-            selected={String(exit.to)}
-            onSelect={(value) => {
-              if (Number(value) !== exit.to) void lead(value);
-            }}
-            onPick={() => onPicking(true)}
-          />
-          {asked !== null && (
-            <OtherTarget
-              key={asked}
-              to={asked}
-              {...{ exits, editing, drawn, scope, os, prompts, shared }}
-              onDo={(edit) => void makeAsked(edit)}
-              onCancel={() => setAsked(null)}
-            />
-          )}
-          {turnedDown === 0 && asked === null && (
-            <ImpossibleHere
-              why={noRest}
-              os={os}
-              onInstead={({ to }) => to && void lead(to)}
-            />
-          )}
-          {turnedDown !== null && exit.on === "press" && exit.keys && (
-            <HeldInstead
-              editing={editing}
-              drawn={drawn}
-              os={os}
-              circle={turnedDown}
-              down={downAfter(
-                surelyDownAt(editing, [exit.from]),
-                exit.on,
-                exit.keys,
-                stepsOf(exit),
+            {places > 1 && (
+              <p className="text-ink-2" data-testid="box-same-entry">
+                {t("settings.workflow.form.sameEntry", { n: String(places) })}
+              </p>
+            )}
+            {notes.map((note) => (
+              <p key={note} className="text-ink-2">
+                {note}
+              </p>
+            ))}
+            {exit.on === "time" && (
+              <HoldTime editing={editing} exits={exits} onEdit={onEdit} />
+            )}
+          </>
+        }
+        actions={<BoxSteps {...stepsProps} drawn={box.actions} />}
+        leads={
+          <>
+            <LeadsTo
+              label={target}
+              ariaLabel={target}
+              options={restAndNewFirst(canBeLedTo(editing, exit.to)).map(
+                (value) =>
+                  value === NEW
+                    ? { value, label: t("settings.workflow.edit.newCircle") }
+                    : stateOption(Number(value), drawn, t),
               )}
-              onInstead={(free) => void lead(String(free))}
+              selected={String(exit.to)}
+              onSelect={(value) => {
+                if (Number(value) !== exit.to) void lead(value);
+              }}
+              onPick={() => onPicking(true)}
             />
-          )}
-          {after && after.number !== 0 && (
-            <>
-              {endless(after) && (
-                <p role="status" data-testid="box-no-end">
-                  <WarningSign />{" "}
-                  {t("settings.workflow.form.noEndIn", {
-                    circle: drawnName(after.number, drawn, t, "in"),
-                  })}
-                </p>
-              )}
-              {!missing.some(({ release }) => release?.circle.id === after.id) && (
-                <AddRelease
-                  circle={after}
-                  {...{ editing, os, onAddRelease }}
-                />
-              )}
-            </>
-          )}
-        </>
-      }
-      foot={
-        <>
-          {hasMore && (
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-expanded={opened.more}
-              onClick={() => onOpened({ ...opened, more: !opened.more })}
-            >
-              {t("settings.workflow.box.moreSettings")}
-            </Button>
-          )}
-          {opened.more && hasMore && (
-            <FieldSection testId="workflow-more">
-              {exit.entry && (
-                <EntryName
-                  entry={exit.entry}
-                  scope={scope}
-                  values={values}
-                  os={os}
-                />
-              )}
-              <UnseenSteps {...stepsProps} />
-              {exit.end !== null && <ExitPieces exit={exit} onEdit={onEdit} />}
-            </FieldSection>
-          )}
-          {asksRemoval && shared && (
-            <AskedFirst
-              {...{ editing, drawn, scope, os, shared }}
-              does={t("settings.workflow.form.removeBox")}
-              edit={removal(ids)}
-              onDo={(edit) => void makeAsked(edit, onRemoved)}
-              onCancel={() => setAsksRemoval(false)}
-            />
-          )}
-          <RemoveBox
-            {...{ scope, editing, drawn, os }}
-            exits={ids}
-            onRemove={() => void remove()}
-          >
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!onUndo}
-              onClick={() => onUndo?.()}
-            >
-              {t("settings.workflow.edit.undo")}
-            </Button>
-          </RemoveBox>
-        </>
-      }
-    />
+            {asked !== null && shared && (
+              <OtherTarget
+                key={asked}
+                to={asked}
+                {...{ exits, editing, drawn, scope, os, shared }}
+                onDo={(edit) => void makeAsked(edit)}
+                onCancel={() => setAsked(null)}
+              />
+            )}
+            {after && after.number !== 0 && (
+              <>
+                {endless(after) && (
+                  <p role="status" data-testid="box-no-end">
+                    <WarningSign />{" "}
+                    {t("settings.workflow.form.noEndIn", {
+                      circle: drawnName(after.number, drawn, t, "in"),
+                    })}
+                  </p>
+                )}
+                {!missing.some(
+                  ({ release }) => release?.circle.id === after.id,
+                ) && (
+                  <AddRelease
+                    circle={after}
+                    {...{ editing, os, onAddRelease }}
+                  />
+                )}
+              </>
+            )}
+          </>
+        }
+        foot={
+          <>
+            {hasMore && (
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-expanded={opened.more}
+                onClick={() => onOpened({ ...opened, more: !opened.more })}
+              >
+                {t("settings.workflow.box.moreSettings")}
+              </Button>
+            )}
+            {opened.more && hasMore && (
+              <FieldSection testId="workflow-more">
+                {exit.entry && (
+                  <EntryName
+                    entry={exit.entry}
+                    scope={scope}
+                    values={values}
+                    os={os}
+                  />
+                )}
+                <UnseenSteps {...stepsProps} />
+                {exit.end !== null && (
+                  <ExitPieces exit={exit} onEdit={onEdit} />
+                )}
+              </FieldSection>
+            )}
+            {asksRemoval && shared && (
+              <AskedFirst
+                {...{ editing, drawn, scope, os, shared }}
+                does={t("settings.workflow.form.removeBox")}
+                edit={removal(ids)}
+                onDo={(edit) => void makeAsked(edit, onRemoved)}
+                onCancel={() => setAsksRemoval(false)}
+              />
+            )}
+            <RemoveBox onRemove={() => void remove()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!onUndo}
+                onClick={() => onUndo?.()}
+              >
+                {t("settings.workflow.edit.undo")}
+              </Button>
+            </RemoveBox>
+          </>
+        }
+      />
     </>
   );
 };

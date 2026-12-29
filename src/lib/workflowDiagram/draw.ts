@@ -1317,11 +1317,12 @@ function render(
     }
     LN.path = d.join(" ");
     const box = boxes.get(Number(LN.id.slice(1, -1)));
-    const [stroke, dash, head] = box?.dead || stops(box)
-      ? [palette.mutedInk, DASHED, "g"]
-      : box?.missing === "end"
-        ? [palette.missing, DASHED, "m"]
-        : [palette.line, box?.missing ? DASHED : "", "a"];
+    const [stroke, dash, head] =
+      box?.dead || stops(box)
+        ? [palette.mutedInk, DASHED, "g"]
+        : box?.missing === "end"
+          ? [palette.missing, DASHED, "m"]
+          : [palette.line, box?.missing ? DASHED : "", "a"];
     parts.push(
       `<path d="${LN.path}" fill="none" stroke="${stroke}" stroke-width="1.2"${dash} marker-end="url(#${head})"/>`,
     );
