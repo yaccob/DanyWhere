@@ -3712,7 +3712,9 @@
           "title": "¿Cambiar también en estos perfiles?",
           "ask": "Estos perfiles tienen un flujo de trabajo propio, pero también reciben la nueva tecla:"
         },
-        "shared": "Otras teclas ({{n}}) también llevan {{circle}}. Allí la tecla nueva recibe su propio «soltar»."
+        "shared": "Otras teclas ({{n}}) también llevan {{circle}}. Allí la tecla nueva recibe su propio «soltar».",
+        "handingOn": "Las casillas de detrás que dejan pasar {{keys}} ({{n}}) dejarán pasar la tecla nueva.",
+        "pressedAt": "Esta tecla se pulsa en {{n}} lugares. Cámbiala donde se pulsa."
       }
     }
   },

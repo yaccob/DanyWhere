@@ -3712,7 +3712,9 @@
           "title": "Voleu canviar-ho també en aquests perfils?",
           "ask": "Aquests perfils tenen un flux de treball propi, però també rebran la tecla nova:"
         },
-        "shared": "Altres tecles ({{n}}) també porten {{circle}}. Allà la tecla nova rep el seu propi «deixar anar»."
+        "shared": "Altres tecles ({{n}}) també porten {{circle}}. Allà la tecla nova rep el seu propi «deixar anar».",
+        "handingOn": "Les caselles de darrere que deixen passar {{keys}} ({{n}}) deixaran passar la tecla nova.",
+        "pressedAt": "Aquesta tecla es prem en {{n}} llocs. Canvia-la allà on es prem."
       }
     }
   },

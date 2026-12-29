@@ -10940,7 +10940,17 @@ without_end: StateForeseen[];
  * The states other boxes lead other keys to as well, in which a box's
  * other key would get a release or a hold time of its own beside theirs.
  */
-shared?: SharedState[] }
+shared?: SharedState[]; 
+/**
+ * How many boxes of other keys would hand on a box's other key to the app
+ * in front in place of the one it has.
+ */
+handing_on?: number; 
+/**
+ * The hold time or the release whose other key is asked about belongs to
+ * as many presses, so it is changed at one of those; 0 where it isn't so.
+ */
+pressed_at?: number }
 /**
  * A hint of the checks, with the exit and its key where it names one.
  */

@@ -3712,7 +3712,9 @@
           "title": "Skift også i disse profiler?",
           "ask": "Disse profiler har deres egen arbejdsgang, men får også den nye tast:"
         },
-        "shared": "Andre taster ({{n}}) fører også til {{circle}}. Dér får den nye tast sit eget slip."
+        "shared": "Andre taster ({{n}}) fører også til {{circle}}. Dér får den nye tast sit eget slip.",
+        "handingOn": "Felter bagefter, der lader {{keys}} gå igennem ({{n}}), lader derefter den nye tast gå igennem.",
+        "pressedAt": "Denne tast trykkes {{n}} steder. Skift den dér, hvor den trykkes."
       }
     }
   },

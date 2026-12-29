@@ -3712,7 +3712,9 @@
           "title": "Změnit i v těchto profilech?",
           "ask": "Tyto profily mají vlastní pracovní postup, ale novou klávesu dostanou také:"
         },
-        "shared": "Do {{circle}} vedou i další klávesy ({{n}}). Nová klávesa tam dostane vlastní puštění."
+        "shared": "Do {{circle}} vedou i další klávesy ({{n}}). Nová klávesa tam dostane vlastní puštění.",
+        "handingOn": "Pole za ním, která pouštějí {{keys}} dál ({{n}}), pak pustí dál novou klávesu.",
+        "pressedAt": "Tato klávesa se stiskne na více místech ({{n}}). Změňte ji tam, kde se stiskne."
       }
     }
   },

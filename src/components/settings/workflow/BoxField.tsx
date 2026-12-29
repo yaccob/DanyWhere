@@ -42,7 +42,7 @@ import {
   targetsOf,
   type StateExit,
 } from "./stateExit";
-import { SharedStateNote } from "./SharedStateNote";
+import { SharedStateNote, useOtherKey } from "./SharedStateNote";
 import { foresee, goesWith } from "./useForeseen";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { removal, several, type WorkflowEdit } from "./workflowEdits";
@@ -170,6 +170,7 @@ export const BoxField: React.FC<
 
   // The circle it couldn't lead to, to name one that will do.
   const [turnedDown, setTurnedDown] = useState<number | null>(null);
+  const otherKey = useOtherKey(scope, editing, parts[0].exits);
   /** What a new state it is to lead to still needs. */
   const [leading, setLeading] = useNewExitDraft<StateExit>(
     "leads",
@@ -344,7 +345,7 @@ export const BoxField: React.FC<
       testId="workflow-box"
       keys={first.keys ?? ""}
       captureId={
-        first.keys
+        first.keys && !otherKey?.pressed_at
           ? (now) =>
               `${atRest ? "workflow" : "workflow_state"}:${first.id}:${now}`
           : undefined
@@ -369,7 +370,7 @@ export const BoxField: React.FC<
       onCapturing={onCapturing}
       keyNote={
         first.keys && (
-          <SharedStateNote {...{ scope, editing, drawn }} exits={removed} />
+          <SharedStateNote keys={first.keys} {...{ drawn, os, otherKey }} />
         )
       }
       notes={

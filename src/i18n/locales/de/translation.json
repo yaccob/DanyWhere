@@ -3712,7 +3712,9 @@
           "title": "Auch in diesen Profilen ändern?",
           "ask": "Diese Profile haben einen eigenen Workflow, bekommen die neue Taste aber auch:"
         },
-        "shared": "In {{circle}} führen noch andere Tasten ({{n}}). Für die neue Taste kommt dort ein eigenes Loslassen dazu."
+        "shared": "In {{circle}} führen noch andere Tasten ({{n}}). Für die neue Taste kommt dort ein eigenes Loslassen dazu.",
+        "handingOn": "Kästen dahinter, die {{keys}} durchlassen ({{n}}), lassen dann die neue Taste durch.",
+        "pressedAt": "Diese Taste wird an {{n}} Stellen gedrückt. Ändere sie am Drücken."
       }
     }
   },

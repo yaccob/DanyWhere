@@ -152,6 +152,8 @@ const openBox = async (event: string, n = 0) => {
 };
 const button = (name: string) =>
   field().queryByRole("button", { name }) as HTMLButtonElement | null;
+const changeKey = () =>
+  field().queryAllByRole("button", { name: /Change Key/ }).length;
 const said = (id: string) =>
   field().queryByTestId(id)?.textContent?.replace(/\s+/g, " ").trim() ?? null;
 const releaseOf = (workflow: Pretended, from: number) =>
@@ -179,4 +181,26 @@ test("where no other key leads there, nothing is said of it", async () => {
   await show(HELD, NOTHING);
   await openBox("press ⌃ Space");
   expect(said("key-shared-state")).toBe(null);
+  expect(said("key-handed-on")).toBe(null);
+  expect(said("key-pressed-at")).toBe(null);
+  expect(changeKey()).toBe(1);
+});
+
+test("boxes that let the key through are said, with how many", async () => {
+  await show(HELD, { ...NOTHING, handing_on: 2 });
+  await openBox("press ⌃ Space");
+  expect(said("key-handed-on")).toBe(
+    "Boxes behind it that let ⌃ Space through (2) then let the new key through.",
+  );
+  expect(rawTextIn()).toEqual([]);
+});
+
+test("the key of a release several presses lead to is changed at those, and why stands there", async () => {
+  await show(HELD, { ...NOTHING, pressed_at: 15 });
+  await openBox("release ⌃ Space");
+  expect(said("key-pressed-at")).toBe(
+    "This key is pressed in 15 places. Change it where it is pressed.",
+  );
+  expect(changeKey()).toBe(0);
+  expect(rawTextIn()).toEqual([]);
 });
