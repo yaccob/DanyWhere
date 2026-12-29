@@ -778,6 +778,8 @@ test("a command from outside into a new state adds that one entry, and the state
   await openState("Off");
   await press(button(/^Commands from/));
   await press(button("Add a Command"));
+  await pick(list("Command"), "--toggle-transcription");
+  await pick(list("Does"), /^only switch/);
   await pick(list("Where the new exit leads"), "a new state");
   await press(button("Add"));
   await settle();
