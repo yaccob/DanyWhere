@@ -469,21 +469,28 @@ export function mergedGraph(
   const states = allStates.map((s) => s.id);
   const out = new Map<number, Box[]>(states.map((s) => [s, []]));
   for (const b of allBoxes) out.get(b.from)!.push(b);
-  // States numbered by a larger picture stay apart, and so do two of
-  // different names, and those of a workflow no key leads out of yet: each is
-  // where one goes on from, with its own keys down.
+  // Only one state of a workflow's file is drawn as one, whichever keys are
+  // down in it: a box is one entry of the file, and two that do the same are
+  // two (user, 2026-12-29). States numbered by a larger picture stay apart, and
+  // so do two of different names, and those of a workflow no key leads out of
+  // yet: each is where one goes on from, with its own keys down.
   const named = [...new Set(allStates.map((s) => s.name ?? ""))].sort(
     (a, b) => Number(a !== "") - Number(b !== ""),
   );
   const isEnd = (id: number) =>
     out.get(id)!.length === 0 && graph.states[order[id]].circle !== undefined;
+  const kinds = new Map<string, number>();
   let block = new Map(
-    allStates.map((s) => [
-      s.id,
-      isEnd(s.id)
-        ? -1e6 - s.id
-        : (s.number ?? -1) + 1e6 * named.indexOf(s.name ?? ""),
-    ]),
+    allStates.map((s) => {
+      const kind = key([
+        s.number ?? -1,
+        named.indexOf(s.name ?? ""),
+        graph.states[order[s.id]].circle ?? -1,
+        isEnd(s.id) ? s.id : -1,
+      ]);
+      if (!kinds.has(kind)) kinds.set(kind, kinds.size);
+      return [s.id, kinds.get(kind)!];
+    }),
   );
   // Rest as a target is a block of its own from the start: with that of a
   // state without a number and a name, a key that leads away from rest and

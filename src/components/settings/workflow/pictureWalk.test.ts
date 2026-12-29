@@ -63,7 +63,7 @@ const ALIKE = (() => {
   return view;
 })();
 /** The same two, one of them an instruction's, which F9 alone leads on from,
- * without ending either: both are drawn as one circle. */
+ * without ending either: they are two circles all the same. */
 const RUNS_APART = (() => {
   const view = structuredClone(ALIKE);
   const { states, transitions } = view.diagram;
@@ -353,12 +353,12 @@ const says = (
       );
     }
   }
-  assert.ok(merged > 0, "no circle was merged with another one");
+  // Two states of the file stay two in the picture, also where they do the same.
+  assert.equal(merged, 0, "a circle was drawn as one with another one");
 }
 
-// A circle's sentence says what records in it, in every workflow of the tests:
-// nothing where it shows two circles that do the same and one of them records a
-// text, the other an instruction.
+// A circle's sentence says what records in it, in every workflow of the tests,
+// and no circle shows two states, also where they lead on alike.
 {
   const wrong: string[] = [];
   let both = 0;
@@ -393,7 +393,7 @@ const says = (
     }
   }
   assert.deepEqual(wrong, []);
-  assert.ok(both > 0, "no circle shows two in which something else records");
+  assert.equal(both, 0, "a circle shows two in which something else records");
 }
 
 const inGerman = await drawView(
