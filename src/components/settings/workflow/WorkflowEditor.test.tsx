@@ -115,6 +115,17 @@ const FACTORY_DEFAULTS = {
 
 const VIEW = viewOf("factory-macos");
 const EDITING = editingOf(VIEW);
+/** The same with ends that type no text after the one they insert, which
+ * would need that. */
+const PLAIN: WorkflowEditing = {
+  ...EDITING,
+  exits: EDITING.exits.map((exit) => ({
+    ...exit,
+    steps: (exit.steps as { do: string }[]).filter(
+      (step) => step.do !== "type_text",
+    ),
+  })),
+};
 const UNDO = { op: "replace", workflow: { format: 1 }, entries: [] };
 
 const show = async ({
@@ -368,7 +379,7 @@ describe("changing the workflow", () => {
   });
 
   test("a chosen box shows its steps; a change goes for its whole end", async () => {
-    await show();
+    await show({ editing: PLAIN });
     await chooseEndInList();
     const steps = screen.getByTestId("box-steps");
     expect(within(steps).getByText(/finish text recording/)).toBeTruthy();
@@ -380,10 +391,10 @@ describe("changing the workflow", () => {
   });
 
   test("a step changed right after another one never takes that change back", async () => {
-    await show();
+    await show({ editing: PLAIN });
     await chooseEndInList();
     // The program stores the steps at once and hands them out late.
-    let stored = structuredClone(EDITING);
+    let stored = structuredClone(PLAIN);
     const reads: (() => void)[] = [];
     mockCommand("getWorkflowEditing", () => {
       const now = structuredClone(stored);
@@ -428,7 +439,10 @@ describe("changing the workflow", () => {
   });
 
   test("a change answered once the page shows another profile is nothing to undo there", async () => {
-    const { rerender } = await show({ scope: { kind: "profile", id: WORK } });
+    const { rerender } = await show({
+      scope: { kind: "profile", id: WORK },
+      editing: PLAIN,
+    });
     await chooseEndInList();
     let answer = () => {};
     mockCommand(

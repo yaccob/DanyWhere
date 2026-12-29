@@ -978,7 +978,7 @@ describe("what stands in the field", () => {
     expect(
       await taken(async () => {
         await on(tapped());
-        await button("Remove “insert”");
+        await button("Remove “space”");
       }),
     ).toEqual([2, "set_steps_of_end"]);
     expect(
@@ -1224,7 +1224,7 @@ describe("a second change while the first is still being made", () => {
     const first = drawing();
     await click(tapped());
     await remove("space");
-    await remove("insert");
+    await remove("post-process");
     expect(edits().length).toBe(1);
     expect(message()).toBe(tooSoon);
     expect(screen.getByTestId("workflow-message").className).toContain(
@@ -1235,10 +1235,11 @@ describe("a second change while the first is still being made", () => {
     await drawnAgain(first);
     const after = [...TAPPED.slice(0, 5)];
     expect(boxOf(...after) === undefined).toBe(false);
+    // One of them grey: the recording's end is always part of the box.
     expect(inField().getAllByRole("button", { name: /^Remove “/ }).length).toBe(
-      2,
+      3,
     );
-    // Made again it goes in, and nothing is said of it any more.
+    // The next one goes in, and nothing is said of it any more.
     await remove("insert");
     await act(async () => answers[1]());
     expect(message()).not.toContain(tooSoon);
@@ -1330,7 +1331,7 @@ describe("a second change while the first is still being made", () => {
     await show();
     const answers = slowly();
     const text = await openText();
-    await remove("insert");
+    await remove("post-process");
     await type(text, " – sent");
     await leave(text);
     await click(boxOf("hold ⌃ Space"));
@@ -1691,7 +1692,7 @@ describe("the picture stays where it is", () => {
     expect(visibleText(place())).not.toContain(own);
     await click(tapped());
     const before = drawing();
-    await press(inField().getByRole("button", { name: "Remove “insert”" }));
+    await press(inField().getByRole("button", { name: "Remove “space”" }));
     await drawnAgain(before);
     expect(visibleText(place())).toContain(own);
     expect(visibleText(place())).not.toContain(follows);

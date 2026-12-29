@@ -199,7 +199,7 @@ const stepsOf = (edit: WorkflowEdit) =>
     : null;
 
 describe("the steps of a box", () => {
-  test("as the picture draws them: its words, one per line, in its order; those always part of it without a removal", async () => {
+  test("as the picture draws them: its words, one per line, in its order; those always part of it can't be taken away", async () => {
     await show();
     expect(stepItems().map((s) => s.getAttribute("aria-label"))).toEqual([
       "Action 1: finish text recording",
@@ -209,9 +209,10 @@ describe("the steps of a box", () => {
     // Recognizing and History stand in no box, and so under "More".
     expect(visibleText(field())).not.toContain("recognize");
     expect(
-      within(stepItems()[0]).queryAllByRole("button", { name: /Remove/ })
-        .length,
-    ).toBe(0);
+      within(stepItems()[0])
+        .getAllByRole("button", { name: /Remove/ })
+        .map((button) => button.getAttribute("aria-disabled")),
+    ).toEqual(["true"]);
     expect(
       within(stepItems()[1]).getAllByRole("button", { name: "Remove “insert”" })
         .length,
@@ -281,7 +282,7 @@ describe("the steps of a box", () => {
   test("a step removed goes for the whole end", async () => {
     await show();
     await press(
-      within(field()).getByRole("button", { name: "Remove “insert”" }),
+      within(field()).getByRole("button", { name: "Remove “enter”" }),
     );
     expect(edits.length).toBe(1);
     expect(edits[0].op).toBe("set_steps_of_end");
@@ -289,7 +290,7 @@ describe("the steps of a box", () => {
       "stop_recording",
       "recognize",
       "history",
-      "send_key",
+      "insert",
     ]);
   });
 
@@ -421,7 +422,7 @@ describe("the steps of a box", () => {
   test("the keyboard reaches every step's buttons", async () => {
     await show();
     const remove = within(field()).getByRole("button", {
-      name: "Remove “insert”",
+      name: "Remove “enter”",
     });
     act(() => remove.focus());
     expect(document.activeElement === remove).toBe(true);

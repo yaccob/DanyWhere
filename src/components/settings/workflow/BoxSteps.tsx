@@ -142,7 +142,7 @@ export const BoxSteps: React.FC<Props> = ({
   const without = steps.map((_, at) => withoutAction(steps, at, runs));
   const removable = (at: number) => without[at].cannot === null;
   /** The action whose × was pressed though it can't go: why stands there. */
-  const [stays, setStays] = useState<number | null>(null);
+  const [stays, setStays] = useState<Step | null>(null);
   /** The question where the box leads without the action at `does`. */
   const [form, setForm] = useNewExitDraft<StateExit>(
     "away",
@@ -152,7 +152,7 @@ export const BoxSteps: React.FC<Props> = ({
   const list = useRef<HTMLOListElement>(null);
   const remove = async (at: number) => {
     const { steps: next } = without[at];
-    setStays(next ? null : at);
+    setStays(next ? null : steps[at]);
     if (!next) return;
     setForm(NOTHING_CHOSEN);
     const code = starts(steps[at])
@@ -284,9 +284,13 @@ export const BoxSteps: React.FC<Props> = ({
             </button>
           )}
         </div>
-        {stays === at && cannot && (
+        {stays === step && cannot && (
           <p role="status" className="ps-4 pb-1 text-ink-2">
-            {why(cannot)}
+            {why(cannot, (action) => {
+              // As the line it stands in calls it.
+              const other = steps.findIndex((one) => one.do === action);
+              return actions[other]?.does;
+            })}
           </p>
         )}
         {starts(step) && (

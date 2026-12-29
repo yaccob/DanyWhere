@@ -50,7 +50,12 @@ export const cannotWords = ({
           }`,
         )
       : t(`${B}.actions.${action}`, { defaultValue: action });
-  const why = ({ because, action, exit }: Cannot): string => {
+  /** `called`: what an action is called at the box where that is another
+   * name, such as the text it appends. */
+  const why = (
+    { because, action, exit }: Cannot,
+    called: (action: string) => string | undefined = () => undefined,
+  ): string => {
     if (because === "neverPostProcesses")
       return refusalSentence(
         "post-process-never",
@@ -63,7 +68,7 @@ export const cannotWords = ({
       return t("settings.workflow.checkNames.besidePostProcess");
     const other = editing.exits.find(({ id }) => id === exit);
     return t(`${B}.cannot.${because}`, {
-      ...(action && { action: named(action) }),
+      ...(action && { action: called(action) ?? named(action) }),
       ...(other && { exit: exitName(other, drawn, os, t) }),
       ...(because === "wholeBox" && {
         remove: t("settings.workflow.edit.remove"),

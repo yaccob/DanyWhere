@@ -85,10 +85,7 @@ fn an_action_goes_or_moves_where_the_page_says_so_and_nowhere_else() {
             // The table says nothing of the pieces, and a branch still being
             // built, as the user's, has no way to rest before and after.
             .filter(|problem| {
-                !matches!(
-                    problem,
-                    Problem::PiecesInPart | Problem::NoWayToRest { .. }
-                )
+                !matches!(problem, Problem::PiecesInPart | Problem::NoWayToRest { .. })
             })
             .collect()
     };
