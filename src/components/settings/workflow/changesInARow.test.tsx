@@ -325,7 +325,7 @@ test("a key led where no key leads out of any more: said before, done with a but
   await show(plan);
   await openBox("release F6");
   await pick(list("Leads to"), /^state 2/);
-  const asks = screen.getByTestId("target-not-changed");
+  const asks = screen.getByTestId("box-asked-first");
   expect(ways()).toEqual(waysOf(plan));
   const lead = within(asks).getByRole("button");
   expect(lead.textContent).toContain("Lead to state 2; This Goes with It: ");
@@ -456,7 +456,7 @@ test("led into a new state, that state is empty and the one it led to goes only 
   expect(await firstTwo()).toEqual(["rest (0)", "a new state"]);
   await pick(list("Leads to"), /^a new state/);
   expect(ways()).toEqual(waysOf(plan));
-  const lead = within(screen.getByTestId("target-not-changed")).getByRole(
+  const lead = within(screen.getByTestId("box-asked-first")).getByRole(
     "button",
   );
   expect(lead.textContent).toBe(
