@@ -3683,15 +3683,21 @@
           "title": "Spremeniti tudi v teh profilih?",
           "ask": "Ti profili imajo svoj potek dela, vendar novo tipko dobijo tudi oni:"
         },
-        "shared": "Tudi druge tipke ({{n}}) vodijo v {{circle}}. Tam nova tipka dobi svojo spustitev.",
+        "shared": "Tudi druge poti vodijo v {{circle}}, skupaj {{what}}. Tam nova tipka dobi svojo spustitev.",
         "handingOn": "Okvirčki za njim, ki spustijo {{keys}} skozi ({{n}}), nato spustijo skozi novo tipko.",
         "pressedAt": "Ta tipka se pritisne na več mestih ({{n}}). Spremenite jo tam, kjer se pritisne."
       },
       "sharedRelease": {
-        "says": "Skozi ta spust vodi več okvirov ({{n}}). Kar spremenite tukaj, velja za vse.",
+        "says": "Skozi ta spust vodi: {{what}}. Kar spremenite tukaj, velja za vse.",
+        "commands_zero": "{{count}} ukazov od zunaj",
+        "commands_one": "{{count}} ukaz od zunaj",
+        "commands_two": "{{count}} ukaza od zunaj",
+        "commands_few": "{{count}} ukazi od zunaj",
+        "commands_many": "{{count}} ukazov od zunaj",
+        "commands_other": "{{count}} ukazov od zunaj",
         "own": "Lasten spust samo po {{box}}",
         "only": "Samo po {{box}}",
-        "all": "Za vse okvire ({{n}})",
+        "all": "Za vse: {{what}}",
         "ask": "Nič še ni spremenjeno: za kaj naj velja »{{change}}«?",
         "noRest": "Po »{{all}}«: {{what}} Potem se po teh okvirih narek ne začne, dokler v meniju v sistemski vrstici ne izberete »{{toRest}}«."
       }

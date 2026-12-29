@@ -302,7 +302,12 @@ fn one_box_and_then_the_new_end(rig: &Rig, id: &str, asks: bool, name: &str) -> 
     played
 }
 
+/// With the rules of `platform`, whichever system the test runs on.
 fn on(platform: KeyPlatform) {
+    crate::settings::on_system(platform, || with_its_lists(platform));
+}
+
+fn with_its_lists(platform: KeyPlatform) {
     for library in [
         KeyboardImplementation::HandyKeys,
         KeyboardImplementation::Tauri,

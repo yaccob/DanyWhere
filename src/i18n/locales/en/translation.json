@@ -3683,15 +3683,21 @@
           "title": "Change it in these profiles too?",
           "ask": "These profiles have a workflow of their own, but they get the new key too:"
         },
-        "shared": "Other keys ({{n}}) lead to {{circle}} too. There the new key gets a release of its own.",
+        "shared": "Other ways lead to {{circle}} too, {{what}} in all. There the new key gets a release of its own.",
         "handingOn": "Boxes behind it that let {{keys}} through ({{n}}) then let the new key through.",
         "pressedAt": "This key is pressed in {{n}} places. Change it where it is pressed."
       },
       "sharedRelease": {
-        "says": "{{n}} boxes lead through this release. What you change here goes for all of them.",
+        "says": "{{what}} lead through this release. What you change here goes for all of them.",
+        "commands_zero": "{{count}} commands from outside",
+        "commands_one": "{{count}} command from outside",
+        "commands_two": "{{count}} commands from outside",
+        "commands_few": "{{count}} commands from outside",
+        "commands_many": "{{count}} commands from outside",
+        "commands_other": "{{count}} commands from outside",
         "own": "Own Release Only after {{box}}",
         "only": "Only after {{box}}",
-        "all": "For All {{n}} Boxes",
+        "all": "For All: {{what}}",
         "ask": "Not changed yet: What should “{{change}}” go for?",
         "noRest": "After “{{all}}”: {{what}} Then no dictation starts after these boxes until you choose “{{toRest}}” in the tray menu."
       }

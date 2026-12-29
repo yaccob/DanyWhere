@@ -169,7 +169,7 @@ test("below the key stands before one changes it where it is let go of beside ot
   });
   await openBox("press ⌃ Space");
   expect(said("key-shared-state")).toBe(
-    "Other keys (7) lead to state 1 too. There the new key gets a release of its own.",
+    "Other ways lead to state 1 too, 1 box in all. There the new key gets a release of its own.",
   );
   const press = HELD.exits.find((exit) => exit.on === "press")!.id;
   expect(callsOf("foreseeWorkflowEdit")).toContainEqual([

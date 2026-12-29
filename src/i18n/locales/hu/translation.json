@@ -3683,15 +3683,21 @@
           "title": "Ezekben a profilokban is módosítod?",
           "ask": "Ezeknek a profiloknak saját munkafolyamatuk van, de az új billentyűt ezek is megkapják:"
         },
-        "shared": "Más billentyűk ({{n}}) is ide vezetnek: {{circle}}. Ott az új billentyű saját felengedést kap.",
+        "shared": "Más utak is vezetnek ide: {{circle}}, összesen {{what}}. Ott az új billentyű saját felengedést kap.",
         "handingOn": "A mögötte lévő dobozok, amelyek átengedik ezt: {{keys}} ({{n}}), ezután az új billentyűt engedik át.",
         "pressedAt": "Ezt a billentyűt {{n}} helyen nyomják le. Ott módosítsa, ahol lenyomják."
       },
       "sharedRelease": {
-        "says": "Ezen a felengedésen {{n}} doboz vezet át. Amit itt módosít, mindegyikre érvényes.",
+        "says": "Ezen a felengedésen átvezet: {{what}}. Amit itt módosít, mindegyikre érvényes.",
+        "commands_zero": "{{count}} kívülről érkező parancs",
+        "commands_one": "{{count}} kívülről érkező parancs",
+        "commands_two": "{{count}} kívülről érkező parancs",
+        "commands_few": "{{count}} kívülről érkező parancs",
+        "commands_many": "{{count}} kívülről érkező parancs",
+        "commands_other": "{{count}} kívülről érkező parancs",
         "own": "Saját felengedés csak ez után: {{box}}",
         "only": "Csak ez után: {{box}}",
-        "all": "Mind a(z) {{n}} dobozra",
+        "all": "Mindegyikre: {{what}}",
         "ask": "Még semmi sem változott: mire vonatkozzon a következő: „{{change}}”?",
         "noRest": "Ez után: „{{all}}”: {{what}} Ekkor e dobozok után nem indul diktálás, amíg a tálcamenüben ezt nem választja: „{{toRest}}”."
       }

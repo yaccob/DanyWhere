@@ -481,9 +481,18 @@ fn build_from(
     };
     // A recording that kept its profile's workflow takes the end's entry
     // (its post-processing, its "Append" text and keys) from the values
-    // that workflow was made from, as it takes its steps from it.
+    // that workflow was made from, as it takes its steps from it; any other
+    // from its profile's, with the workflow that profile follows, which says
+    // the key of a box's own end.
     let kept_here = followed.filter(|followed| followed.layer == profile_id);
-    let entry_from = kept_here.map_or(&layer, |followed| &followed.kept.values);
+    let with_its_workflow;
+    let entry_from = match kept_here {
+        Some(followed) => &followed.kept.values,
+        None => {
+            with_its_workflow = crate::workflow::stored::followed(inputs.stored, layer.clone());
+            &with_its_workflow
+        }
+    };
     let end = crate::end_keys::resolve(entry_from, inputs.end, inputs.binding_id);
     // The exit a person changed that stands for `choice`, in the workflow
     // the recording kept, else in its profile's.

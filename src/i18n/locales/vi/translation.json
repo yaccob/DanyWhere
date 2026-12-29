@@ -3683,15 +3683,21 @@
           "title": "Đổi cả trong các hồ sơ này?",
           "ask": "Các hồ sơ này có quy trình riêng nhưng cũng nhận phím mới:"
         },
-        "shared": "Các phím khác ({{n}}) cũng dẫn đến {{circle}}. Ở đó phím mới có thao tác nhả riêng.",
+        "shared": "Các đường khác cũng dẫn đến {{circle}}, tổng cộng {{what}}. Ở đó phím mới có thao tác nhả riêng.",
         "handingOn": "Các ô phía sau cho {{keys}} đi qua ({{n}}) sau đó sẽ cho phím mới đi qua.",
         "pressedAt": "Phím này được nhấn ở {{n}} chỗ. Hãy đổi phím tại chỗ nhấn."
       },
       "sharedRelease": {
-        "says": "{{n}} ô đi qua lần thả phím này. Những gì bạn đổi ở đây áp dụng cho tất cả.",
+        "says": "{{what}} đi qua lần thả phím này. Những gì bạn đổi ở đây áp dụng cho tất cả.",
+        "commands_zero": "{{count}} lệnh từ bên ngoài",
+        "commands_one": "{{count}} lệnh từ bên ngoài",
+        "commands_two": "{{count}} lệnh từ bên ngoài",
+        "commands_few": "{{count}} lệnh từ bên ngoài",
+        "commands_many": "{{count}} lệnh từ bên ngoài",
+        "commands_other": "{{count}} lệnh từ bên ngoài",
         "own": "Lần thả riêng chỉ sau {{box}}",
         "only": "Chỉ sau {{box}}",
-        "all": "Cho cả {{n}} ô",
+        "all": "Cho tất cả: {{what}}",
         "ask": "Chưa có gì thay đổi: “{{change}}” áp dụng cho đâu?",
         "noRest": "Sau “{{all}}”: {{what}} Khi đó không lần đọc nào bắt đầu sau các ô này cho đến khi bạn chọn “{{toRest}}” trong menu khay."
       }
