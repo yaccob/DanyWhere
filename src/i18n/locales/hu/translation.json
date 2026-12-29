@@ -3147,7 +3147,6 @@
         "changeBox": "„{{event}}” módosítása: {{circle}}",
         "boxIn": "„{{event}}” itt: {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Itt csak felengeded a billentyűt, más nem történik. A doboz megmarad, mert minden felengedés megjelenik az ábrán.",
         "key": "Billentyű: {{keys}}",
         "changeKey": "Billentyű módosítása",
         "chooseKey": "Billentyű kiválasztása",
@@ -3178,7 +3177,6 @@
         "removeState": "Állapot eltávolítása",
         "removeStateHow": "Egy állapot eltűnik, amint nyugalomból már nem lehet eljutni hozzá. Ide vezetnek:",
         "showBox": "Megjelenítés: {{box}}",
-        "removeStateRelease": "Ha egy billentyű felengedése vezet ide, távolítsd el azt a dobozt, amelyben lenyomod: maga a felengedés mindig megmarad az ábrán.",
         "addConfirm": "Hozzáadás",
         "does": "Mit tesz",
         "command": "Parancs",
@@ -3664,8 +3662,7 @@
         "notSaved": "Még nincs mentve",
         "savedAtOnce": "Mentve. A módosítások azonnal érvényesek.",
         "changeKeyBoth": "Billentyű módosítása (lenyomás és felengedés)",
-        "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán.",
-        "boxLeft": "A(z) „{{remove}}” után az ábrán marad a billentyű egy üres felengedése, amely nem csinál semmit."
+        "sameEntry": "Ugyanez a bejegyzés {{n}} helyen szerepel az ábrán."
       },
       "undo": {
         "none": "Nincs mit visszavonni.",

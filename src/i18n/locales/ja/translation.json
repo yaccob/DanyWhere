@@ -3147,7 +3147,6 @@
         "changeBox": "{{circle}}の「{{event}}」を変更",
         "boxIn": "{{circle}}の「{{event}}」",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "ここではキーが離されるだけで、ほかには何も起こりません。キーを離す操作は必ず図に描かれるため、四角は残ります。",
         "key": "キー: {{keys}}",
         "changeKey": "キーを変更",
         "chooseKey": "キーを選択",
@@ -3178,7 +3177,6 @@
         "removeState": "状態を削除",
         "removeStateHow": "状態は、待機からそこへ進めなくなると消えます。ここへ進む四角：",
         "showBox": "表示：{{box}}",
-        "removeStateRelease": "キーを離してここへ進む場合は、そのキーを押す四角を削除してください。離す四角だけは必ず図に残ります。",
         "addConfirm": "追加",
         "does": "動作",
         "command": "コマンド",
@@ -3664,8 +3662,7 @@
         "notSaved": "まだ保存されていません",
         "savedAtOnce": "保存しました。変更はすぐに反映されます。",
         "changeKeyBoth": "キーを変更(押すと離す)",
-        "sameEntry": "同じ項目が図の{{n}}か所にあります。",
-        "boxLeft": "「{{remove}}」の後も、キーを離す空の操作が図に残りますが、何もしません。"
+        "sameEntry": "同じ項目が図の{{n}}か所にあります。"
       },
       "undo": {
         "none": "元に戻す変更はありません。",

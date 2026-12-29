@@ -4,17 +4,15 @@
 //! is what is told once it went in ([`Told`]), and what the copy's picture
 //! shows and warns of is what the page would show then ([`Drawing`]).
 
-use std::collections::BTreeSet;
 
 use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
 
-use super::left_picture::touched;
 use crate::append_text::KeyPlatform;
 use crate::profile_layers::Scope;
 use crate::settings::AppSettings;
-use crate::workflow::diagram::{WorkflowMoves, WorkflowState};
+use crate::workflow::diagram::WorkflowState;
 use crate::workflow::edit::{key_of_box, Edit, Told};
 use crate::workflow::keys::same_key;
 use crate::workflow::mend::dead_in;
@@ -26,12 +24,6 @@ use crate::workflow::view::Drawing;
 pub struct WorkflowForeseen {
     /// What would be told of it: what goes along.
     pub told: Told,
-    /// Of the exits it takes away those whose box stays: a key that is down is
-    /// let go of, and each release is drawn, also where nothing waits for it.
-    pub stays: Vec<String>,
-    /// The states those boxes lead to then, without anything they do.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub stays_to: Vec<StateForeseen>,
     /// The states in which a recording would run that no key ends with its
     /// text any more, though one does now, or that aren't there yet.
     pub without_end: Vec<StateForeseen>,
@@ -121,8 +113,6 @@ pub fn foreseen(
         if let Some(pressed_at) = code.and_then(|code| key_of_box::several_presses(code)) {
             return Ok(WorkflowForeseen {
                 told: Told::Unchanged,
-                stays: Vec::new(),
-                stays_to: Vec::new(),
                 without_end: Vec::new(),
                 without_rest: Vec::new(),
                 shared: Vec::new(),
@@ -140,11 +130,8 @@ pub fn foreseen(
     let edit: Edit =
         serde_json::from_value(asked).map_err(|error| format!("unreadable:{error}"))?;
     let (shared, handing_on) = beside(&edit, &was)?;
-    let (stays, stays_to) = staying(&edit, &was, &is);
     Ok(WorkflowForeseen {
         told,
-        stays,
-        stays_to,
         without_end: losing_their_end(&was, &is),
         without_rest: newly((&was, &dead_in(&was)), (&is, &dead_in(&is))),
         shared,
@@ -181,46 +168,6 @@ fn beside(edit: &Edit, was: &Drawing) -> Result<(Vec<SharedState>, u32), String>
     };
     let shared = along.shared.into_iter().map(of).collect();
     Ok((shared, count(along.handing_on.len())))
-}
-
-/// The exits `edit` names that `was` has and `is` hasn't, though `is` draws the
-/// release of their key where they were, and the states that leads to.
-fn staying(edit: &Edit, was: &Drawing, is: &Drawing) -> (Vec<String>, Vec<StateForeseen>) {
-    let mut named = BTreeSet::new();
-    touched(edit, &mut named);
-    let there = |id: &str| is.made.workflow.exits.iter().any(|exit| exit.id == id);
-    let mut leads: Vec<StateForeseen> = Vec::new();
-    let mut drawn = |circle: u32, keys: &str| {
-        let ways = is.diagram.transitions.iter().filter(|way| {
-            way.on == WorkflowMoves::Release
-                && way.exit.is_none()
-                && is.diagram.states[way.from as usize].circle == circle
-                && same_key(&way.keys, keys)
-        });
-        let before = ways.clone().count();
-        for to in ways.filter_map(|way| way.to) {
-            let state = &is.diagram.states[to as usize];
-            let one = StateForeseen {
-                circle: state.circle,
-                number: state.number,
-            };
-            if !leads.contains(&one) {
-                leads.push(one);
-            }
-        }
-        before > 0
-    };
-    let releases = was.diagram.transitions.iter();
-    let releases = releases.filter(|way| way.on == WorkflowMoves::Release);
-    let staying: BTreeSet<&String> = releases
-        .filter_map(|way| Some((way, way.exit.as_ref()?)))
-        .filter(|(way, id)| {
-            let circle = was.diagram.states[way.from as usize].circle;
-            named.contains(id.as_str()) && !there(id) && drawn(circle, &way.keys)
-        })
-        .map(|(_, id)| id)
-        .collect();
-    (staying.into_iter().cloned().collect(), leads)
 }
 
 /// The states of `is` the page would warn of, for a recording no key ends, and

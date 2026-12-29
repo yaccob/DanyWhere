@@ -3147,7 +3147,6 @@
         "changeBox": "Spremeni »{{event}}« v {{circle}}",
         "boxIn": "»{{event}}« v {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Tukaj se tipka samo spusti in nič drugega se ne zgodi. Okvir ostane, saj je vsaka spustitev tipke narisana.",
         "key": "Tipka: {{keys}}",
         "changeKey": "Spremeni tipko",
         "chooseKey": "Izberi tipko",
@@ -3178,7 +3177,6 @@
         "removeState": "Odstrani stanje",
         "removeStateHow": "Stanje izgine, ko iz mirovanja do njega ni več mogoče priti. Sem vodijo:",
         "showBox": "Pokaži: {{box}}",
-        "removeStateRelease": "Če sem vodi spustitev tipke, odstrani okvir, v katerem jo pritisneš: sama spustitev vedno ostane v diagramu.",
         "addConfirm": "Dodaj",
         "does": "Izvede",
         "command": "Ukaz",
@@ -3664,8 +3662,7 @@
         "notSaved": "Še ni shranjeno",
         "savedAtOnce": "Shranjeno. Spremembe veljajo takoj.",
         "changeKeyBoth": "Spremeni tipko (pritisk in spustitev)",
-        "sameEntry": "Mesta na sliki z istim vnosom: {{n}}.",
-        "boxLeft": "Po »{{remove}}« v diagramu ostane prazna spustitev tipke, ki ne naredi ničesar."
+        "sameEntry": "Mesta na sliki z istim vnosom: {{n}}."
       },
       "undo": {
         "none": "Ničesar ni za razveljaviti.",

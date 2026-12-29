@@ -3147,7 +3147,6 @@
         "changeBox": "“{{event}}” in {{circle}} wijzigen",
         "boxIn": "“{{event}}” in {{circle}}",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Hier gaat de toets alleen omhoog en gebeurt er verder niets. Het vak blijft staan, want elk loslaten van een toets wordt getekend.",
         "key": "Toets: {{keys}}",
         "changeKey": "Toets wijzigen",
         "chooseKey": "Toets kiezen",
@@ -3178,7 +3177,6 @@
         "removeState": "Toestand verwijderen",
         "removeStateHow": "Een toestand verdwijnt zodra je er vanuit rust niet meer kunt komen. Hierheen leiden:",
         "showBox": "Tonen: {{box}}",
-        "removeStateRelease": "Leidt het loslaten van een toets hierheen, verwijder dan het vak waarin die wordt ingedrukt: het loslaten alleen blijft altijd in het diagram staan.",
         "addConfirm": "Toevoegen",
         "does": "Doet",
         "command": "Opdracht",
@@ -3664,8 +3662,7 @@
         "notSaved": "Nog niet opgeslagen",
         "savedAtOnce": "Opgeslagen. Wijzigingen gelden meteen.",
         "changeKeyBoth": "Toets wijzigen (indrukken en loslaten)",
-        "sameEntry": "Hetzelfde item staat op {{n}} plaatsen in het diagram.",
-        "boxLeft": "Na ‘{{remove}}’ blijft er in het diagram een leeg loslaten van de toets staan, dat niets doet."
+        "sameEntry": "Hetzelfde item staat op {{n}} plaatsen in het diagram."
       },
       "undo": {
         "none": "Er is niets om ongedaan te maken.",

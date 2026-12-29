@@ -8,12 +8,11 @@
 //! from rest on. What comes of it is drawn, by these rules:
 //! - a press that does nothing, or leaves its circle as it is and does
 //!   nothing, isn't drawn;
-//! - a key down for which its circle has no release goes up all the same,
-//!   back to the same circle without it, and does nothing;
-//! - but where a recording runs on that way and nothing the drawing has ends
-//!   it or leads on, there is nothing to follow: the state is drawn once, with
-//!   a place for each release that is missing ([`WorkflowMissingEnd`]), and
-//!   nothing behind it (user, 2026-12-29);
+//! - a key down for which its circle has no release goes up all the same and
+//!   does nothing. Nothing is stored for it, so it is no way of the drawing: the
+//!   circle is drawn once, with that key down and up, with its boxes for both
+//!   and a place for each release that is missing ([`WorkflowMissingEnd`];
+//!   user, 2026-12-29). So is each circle one box of it leads to ([`as_one`]);
 //! - a key still down in a circle without a recording is followed where that
 //!   circle, or one further on, waits for it;
 //! - a key handed on to the app in front (a step, or the exit for any other
@@ -35,7 +34,7 @@
 //! The window lays it out and names the keys; nothing of it is worked out
 //! there a second time.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 use serde::Serialize;
 use specta::Type;
@@ -66,14 +65,14 @@ pub struct WorkflowDiagram {
     /// Every way out of a state, in the order the states were found and
     /// their circles' exits are listed.
     pub transitions: Vec<WorkflowTransition>,
-    /// Where an end is missing: no way of the drawing, and nothing is stored
+    /// Where a release is missing: no way of the drawing, and nothing is stored
     /// for it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub missing_ends: Vec<WorkflowMissingEnd>,
 }
 
-/// The place of a release that isn't there, of a key down in a state whose
-/// recording nothing ends or leads on from.
+/// The place of a release that isn't there, of a key that may be down in a
+/// state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct WorkflowMissingEnd {
     /// The index of the state it is missing in.
@@ -82,6 +81,8 @@ pub struct WorkflowMissingEnd {
     pub keys: String,
     /// The main key of `keys`: the key that would go up.
     pub main_key: String,
+    /// A recording runs there that nothing ends or leads on from.
+    pub without_end: bool,
 }
 
 /// A circle with the keys down in it.
@@ -92,7 +93,9 @@ pub struct WorkflowState {
     /// (`numbers/drawn.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub number: Option<u32>,
-    /// The keys down, as the workflow names them, in their order.
+    /// The keys down, as the workflow names them, in their order; not those
+    /// that may be up already, since their release isn't there
+    /// ([`WorkflowDiagram::missing_ends`]).
     pub held: Vec<String>,
     /// The main keys of `held`, in the same order: what is down for the
     /// workflow, since a combination ends with its main key. A key of
@@ -128,8 +131,7 @@ pub struct WorkflowTransition {
     pub modifiers: Vec<String>,
     /// The index of the state it leads to; none for rest.
     pub to: Option<u32>,
-    /// The exit it takes; none for a key that goes up where its circle
-    /// waits for no release.
+    /// The exit it takes.
     pub exit: Option<String>,
     pub steps: Vec<WorkflowStep>,
 }
@@ -478,66 +480,105 @@ fn runs_of(workflow: &Workflow, heard: Option<&HashSet<String>>) -> Runs {
     }
 }
 
-/// The runs in which a recording goes on that nothing drawn ends or leads on
-/// from: every key down there only goes up without an exit, and so in each run
-/// that comes of it.
-fn without_a_way_on(
-    Runs {
-        runs, ways, idle, ..
-    }: &Runs,
-) -> HashSet<usize> {
-    let mut leads_on: HashSet<usize> = HashSet::new();
-    let mut into: Vec<Vec<usize>> = vec![Vec::new(); runs.len()];
+/// The runs the drawing shows as one: each run's first one. A key whose release
+/// its circle doesn't have goes up without a way of the drawing, so the circle
+/// is the same state with it down and up. And one box leads to one state: where
+/// two such runs both have it, those it leads to are one as well. `ways` with
+/// each label's number; `none`: whether that one is of no exit.
+fn as_one(ways: &[Signature], none: impl Fn(usize) -> bool) -> Vec<usize> {
+    let mut first: Vec<usize> = (0..ways.len()).collect();
+    let mut leads: Vec<BTreeMap<usize, BTreeSet<usize>>> = vec![BTreeMap::new(); ways.len()];
+    let mut same: Vec<(usize, usize)> = Vec::new();
     for (at, out) in ways.iter().enumerate() {
         for (label, to) in out {
-            match (&label.exit, to) {
-                (None, Some(to)) => into[*to].push(at),
-                _ => {
-                    leads_on.insert(at);
+            match to {
+                Some(to) if none(*label) => same.push((at, *to)),
+                Some(to) => {
+                    leads[at].entry(*label).or_default().insert(*to);
                 }
+                None => {}
             }
         }
     }
-    let mut open: Vec<usize> = leads_on.iter().copied().collect();
-    while let Some(at) = open.pop() {
-        let before = into[at].iter().copied();
-        open.extend(before.filter(|from| leads_on.insert(*from)));
+    let find = |first: &[usize], mut at: usize| {
+        while first[at] != at {
+            at = first[at];
+        }
+        at
+    };
+    while let Some((a, b)) = same.pop() {
+        let (a, b) = (find(&first, a), find(&first, b));
+        if a == b {
+            continue;
+        }
+        let (one, other) = (a.min(b), a.max(b));
+        first[other] = one;
+        for (label, to) in std::mem::take(&mut leads[other]) {
+            let here = leads[one].entry(label).or_default();
+            here.extend(to);
+            // One stands for all of them from now on.
+            let kept = here.pop_first();
+            same.extend(here.iter().filter_map(|to| Some((kept?, *to))));
+            here.clear();
+            here.extend(kept);
+        }
     }
-    let stands = |at: &usize| !leads_on.contains(at) && !idle.contains(&runs[*at].state);
-    (0..runs.len()).filter(stands).collect()
+    (0..ways.len()).map(|at| find(&first, at)).collect()
 }
 
 /// `workflow` unfolded by the keys down, from rest.
 pub fn diagram(workflow: &Workflow) -> WorkflowDiagram {
-    let mut drawn = drawn_from(runs_of(workflow, None));
+    let (mut drawn, _) = drawn_from(&runs_of(workflow, None));
     drawn::give(workflow, &mut drawn.states);
     drawn
 }
 
-/// The drawing the runs of a workflow make.
-fn drawn_from(all: Runs) -> WorkflowDiagram {
-    let without = without_a_way_on(&all);
-    let Runs { runs, ways, .. } = all;
+/// The drawing the runs of a workflow make, and each run's state in it.
+fn drawn_from(all: &Runs) -> (WorkflowDiagram, Vec<Option<u32>>) {
+    let Runs {
+        runs, ways, idle, ..
+    } = all;
+    let mut labels: HashMap<&Label, usize> = HashMap::new();
+    let mut label_list: Vec<&Label> = Vec::new();
+    let mut each: Vec<Signature> = Vec::new();
+    for out in ways {
+        let mut signature = Signature::new();
+        for (label, to) in out {
+            let number = *labels.entry(label).or_insert(label_list.len());
+            if number == label_list.len() {
+                label_list.push(label);
+            }
+            signature.push((number, *to));
+        }
+        each.push(signature);
+    }
+    // The runs that are one, each with all their ways and the keys down in all
+    // of them.
+    let one = as_one(&each, |label| label_list[label].exit.is_none());
+    let mut drawn: Vec<Signature> = vec![Vec::new(); runs.len()];
+    let mut shown: Vec<Option<(u32, Vec<String>)>> = vec![None; runs.len()];
+    for (at, out) in each.into_iter().enumerate() {
+        let of = one[at];
+        drawn[of].extend(out.into_iter().map(|(label, to)| {
+            let to = to.filter(|_| label_list[label].exit.is_some());
+            (label, to.map(|to| one[to]))
+        }));
+        let (circle, held) = seen(&runs[at]);
+        match &mut shown[of] {
+            Some((_, all)) => all.retain(|keys| held.contains(keys)),
+            none => *none = Some((circle, held)),
+        }
+    }
     // The states: runs that show the same and go on alike, found by splitting
     // those that show the same until each goes on alike.
-    let mut labels: HashMap<Label, usize> = HashMap::new();
-    let drawn: Vec<Signature> = ways
-        .iter()
-        .map(|out| {
-            let number = |(label, to): &Way| {
-                let count = labels.len();
-                (*labels.entry(label.clone()).or_insert(count), *to)
-            };
-            out.iter().map(number).collect()
-        })
-        .collect();
-    let groups: Vec<usize> = (0..runs.len()).collect();
+    let groups: Vec<usize> = (0..runs.len()).filter(|at| one[*at] == *at).collect();
     let mut state: HashMap<usize, usize> = HashMap::new();
     {
-        let mut shown: HashMap<(u32, Vec<String>), usize> = HashMap::new();
+        let mut alike: HashMap<&(u32, Vec<String>), usize> = HashMap::new();
         for at in &groups {
-            let count = shown.len();
-            state.insert(*at, *shown.entry(seen(&runs[*at])).or_insert(count));
+            let Some(shown) = &shown[*at] else { continue };
+            let count = alike.len();
+            state.insert(*at, *alike.entry(shown).or_insert(count));
         }
     }
     loop {
@@ -562,11 +603,6 @@ fn drawn_from(all: Runs) -> WorkflowDiagram {
     }
 
     // The states in the order they are found from rest, each drawn once.
-    let label_list: Vec<&Label> = {
-        let mut list: Vec<(&Label, usize)> = labels.iter().map(|(l, id)| (l, *id)).collect();
-        list.sort_by_key(|(_, id)| *id);
-        list.into_iter().map(|(label, _)| label).collect()
-    };
     let mut number: HashMap<usize, u32> = HashMap::new();
     let mut shown_from: Vec<usize> = Vec::new();
     let mut transitions = Vec::new();
@@ -581,17 +617,20 @@ fn drawn_from(all: Runs) -> WorkflowDiagram {
             .map(|(label, to)| (label_list[*label], *to))
             .collect();
         out.sort_by(|a, b| a.0.cmp(b.0));
+        let without_end =
+            !idle.contains(&runs[at].state) && out.iter().all(|(label, _)| label.exit.is_none());
         let mut done: HashSet<(usize, Option<usize>)> = HashSet::new();
         for (label, to) in out {
             let target = to.map(|to| state[&to]);
             if !done.insert((labels[label], target)) {
                 continue;
             }
-            if without.contains(&at) {
+            if label.exit.is_none() {
                 missing_ends.push(WorkflowMissingEnd {
                     from,
                     keys: label.keys.clone(),
                     main_key: main_key(&label.keys),
+                    without_end,
                 });
                 continue;
             }
@@ -618,22 +657,25 @@ fn drawn_from(all: Runs) -> WorkflowDiagram {
             });
         }
     }
-    WorkflowDiagram {
+    let of_run = one
+        .iter()
+        .map(|at| number.get(&state[at]).copied())
+        .collect();
+    let diagram = WorkflowDiagram {
         states: shown_from
             .into_iter()
-            .map(|at| {
-                let (circle, held) = seen(&runs[at]);
-                WorkflowState {
-                    circle,
-                    number: None,
-                    main_keys: held.iter().map(|keys| main_key(keys)).collect(),
-                    held,
-                }
+            .filter_map(|at| shown[at].take())
+            .map(|(circle, held)| WorkflowState {
+                circle,
+                number: None,
+                main_keys: held.iter().map(|keys| main_key(keys)).collect(),
+                held,
             })
             .collect(),
         transitions,
         missing_ends,
-    }
+    };
+    (diagram, of_run)
 }
 
 /// What of a drawing is never come to ([`unreached`]), by the indices of its
@@ -673,28 +715,24 @@ pub fn unreached(
     } = runs_of(workflow, Some(heard));
     // Not followed to the end, nothing is said but that a key isn't heard.
     let whole = !cut;
-    type Seen = (u32, Vec<String>);
-    let mut seen: HashSet<Seen> = HashSet::new();
-    let mut happens: HashSet<(Seen, WorkflowMoves, String, Option<String>)> = HashSet::new();
-    for (run, ways) in runs.iter().zip(&ways) {
-        let here = self::seen(run);
-        for (label, _) in ways {
-            happens.insert((
-                here.clone(),
-                label.on,
-                label.keys.clone(),
-                label.exit.clone(),
-            ));
-        }
-        seen.insert(here);
+    // The states of the drawing that show a run, by what is seen of it.
+    let mut shown_by: HashMap<(u32, Vec<String>), BTreeSet<u32>> = HashMap::new();
+    let all = runs_of(workflow, None);
+    for (run, state) in all.runs.iter().zip(drawn_from(&all).1) {
+        shown_by.entry(seen(run)).or_default().extend(state);
     }
-    let seen_as = |state: &WorkflowState| (state.circle, state.held.clone());
-    let states = diagram
-        .states
-        .iter()
-        .zip(0u32..)
-        .filter(|(state, _)| whole && !seen.contains(&seen_as(state)))
-        .map(|(_, index)| index)
+    let mut come_to: HashSet<u32> = HashSet::new();
+    let mut happens: HashSet<(u32, WorkflowMoves, &str, Option<&str>)> = HashSet::new();
+    for (run, ways) in runs.iter().zip(&ways) {
+        for &here in shown_by.get(&seen(run)).into_iter().flatten() {
+            let ways = ways.iter().map(|(label, _)| label);
+            happens.extend(ways.map(|way| (here, way.on, &*way.keys, way.exit.as_deref())));
+            come_to.insert(here);
+        }
+    }
+    let states = (0u32..).take(diagram.states.len());
+    let states = states
+        .filter(|index| whole && !come_to.contains(index))
         .collect();
     let transitions = diagram
         .transitions
@@ -702,10 +740,10 @@ pub fn unreached(
         .zip(0u32..)
         .filter(|(transition, _)| {
             let way = (
-                seen_as(&diagram.states[transition.from as usize]),
+                transition.from,
                 transition.on,
-                transition.keys.clone(),
-                transition.exit.clone(),
+                &*transition.keys,
+                transition.exit.as_deref(),
             );
             unheard(transition) || (whole && !happens.contains(&way))
         })

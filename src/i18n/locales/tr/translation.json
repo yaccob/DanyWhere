@@ -3147,7 +3147,6 @@
         "changeBox": "{{circle}} “{{event}}” öğesini değiştir",
         "boxIn": "{{circle}} “{{event}}”",
         "boxDoes": "{{event}}: {{does}}",
-        "notAnExit": "Burada tuş yalnızca bırakılır, başka bir şey olmaz. Bir tuşun her bırakılışı çizildiği için kutu yerinde kalır.",
         "key": "Tuş: {{keys}}",
         "changeKey": "Tuşu Değiştir",
         "chooseKey": "Tuş Seç",
@@ -3178,7 +3177,6 @@
         "removeState": "Durumu Kaldır",
         "removeStateHow": "Bir durum, beklemeden artık ona ulaşılamadığında kaybolur. Buraya götürenler:",
         "showBox": "Göster: {{box}}",
-        "removeStateRelease": "Buraya bir tuşun bırakılması götürüyorsa o tuşa basılan kutuyu kaldır: tek başına bırakma şemada her zaman kalır.",
         "addConfirm": "Ekle",
         "does": "Yapar",
         "command": "Komut",
@@ -3664,8 +3662,7 @@
         "notSaved": "Henüz kaydedilmedi",
         "savedAtOnce": "Kaydedildi. Değişiklikler hemen geçerli olur.",
         "changeKeyBoth": "Tuşu Değiştir (Basma ve Bırakma)",
-        "sameEntry": "Aynı kayıt şemada {{n}} yerde duruyor.",
-        "boxLeft": "\"{{remove}}\" sonrasında diyagramda tuşun boş bir bırakılışı kalır; hiçbir şey yapmaz."
+        "sameEntry": "Aynı kayıt şemada {{n}} yerde duruyor."
       },
       "undo": {
         "none": "Geri alınacak bir şey yok.",

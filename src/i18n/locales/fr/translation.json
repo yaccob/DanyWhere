@@ -3147,7 +3147,6 @@
         "changeBox": "Modifier « {{event}} » dans {{circle}}",
         "boxIn": "« {{event}} » dans {{circle}}",
         "boxDoes": "{{event}} : {{does}}",
-        "notAnExit": "Ici, la touche est seulement relâchée, rien d'autre ne se passe. La boîte reste, car chaque relâchement de touche est dessiné.",
         "key": "Touche : {{keys}}",
         "changeKey": "Changer la touche",
         "chooseKey": "Choisir la touche",
@@ -3178,7 +3177,6 @@
         "removeState": "Supprimer l'état",
         "removeStateHow": "Un état disparaît dès qu'on ne peut plus y arriver depuis le repos. Mènent ici :",
         "showBox": "Afficher : {{box}}",
-        "removeStateRelease": "Si le relâchement d'une touche mène ici, supprimez la boîte où elle est enfoncée : le relâchement seul reste toujours dans le schéma.",
         "addConfirm": "Ajouter",
         "does": "Fait",
         "command": "Commande",
@@ -3664,8 +3662,7 @@
         "notSaved": "Pas encore enregistré",
         "savedAtOnce": "Enregistré. Les modifications s'appliquent aussitôt.",
         "changeKeyBoth": "Changer la touche (appui et relâchement)",
-        "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma.",
-        "boxLeft": "Après « {{remove}} », il reste dans le diagramme un relâchement vide de la touche, qui ne fait rien."
+        "sameEntry": "La même entrée se trouve à {{n}} endroits du schéma."
       },
       "undo": {
         "none": "Il n'y a rien à annuler.",
