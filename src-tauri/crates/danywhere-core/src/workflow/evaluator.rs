@@ -520,8 +520,7 @@ impl Evaluator {
     /// those of its state whose key is where their event needs it.
     pub fn possible<'e>(&'e self, place: &Place) -> Vec<&'e Exit> {
         let ways = self.ways_from(place.state).iter();
-        let running = ways.filter(|way| self.runs(place, &way.exit));
-        running.filter(|way| {
+        ways.filter(|way| {
             let mut down = place.down.iter();
             let is = match way.exit.on {
                 On::Press if is_other(&way.exit) => KeyIs::Up,
@@ -534,7 +533,7 @@ impl Evaluator {
                     .find(|down| self.waits(way, &way.exit.on, down))
                     .map_or(KeyIs::Up, Down::is),
             };
-            rules().after(&way.exit.on, is).is_some()
+            rules().after(&way.exit.on, is).is_some() && self.runs(place, &way.exit)
         })
         .map(|way| &way.exit)
         .collect()
@@ -596,8 +595,8 @@ impl Evaluator {
     ) -> Option<&'e Way> {
         rules().after(&On::Time, down.is())?;
         let ways = self.ways_from(place.state).iter();
-        let mut drawn = ways.filter(|way| !left_out(&way.exit) && self.runs(place, &way.exit));
-        drawn.find(|way| self.waits(way, &On::Time, down))
+        let mut drawn = ways.filter(|way| !left_out(&way.exit));
+        drawn.find(|way| self.waits(way, &On::Time, down) && self.runs(place, &way.exit))
     }
 
     /// The exit for the hold time at `place` that passes first, the key it
@@ -986,27 +985,29 @@ impl Evaluator {
         }
         let presses = || {
             let ways = self.ways_from(place.state).iter();
-            let presses = ways.filter(|way| way.exit.on == On::Press);
-            presses.filter(|way| !left_out(&way.exit) && self.runs(place, &way.exit))
+            ways.filter(|way| way.exit.on == On::Press && !left_out(&way.exit))
         };
+        let runs = |way: &&Way| self.runs(place, &way.exit);
         let named = |way: &&Way| {
             let named = way.exit.keys.as_deref().filter(|_| !is_other(&way.exit));
             named.is_some_and(|named| crate::key_sides::same_press(named, keys))
         };
         let as_named = |way: &&Way| way.exit.keys.as_deref() == Some(keys);
-        if let Some(way) = presses().find(as_named).or_else(|| presses().find(named)) {
+        let as_named = presses().filter(as_named).find(runs);
+        if let Some(way) = as_named.or_else(|| presses().filter(named).find(runs)) {
             return Some(&way.exit);
         }
         let pressed = self.read(keys)?;
         let without = presses().filter_map(|way| {
             let own = way.keys.as_ref()?;
             let mut more = self.modifiers_more(place, &way.exit).into_iter();
-            more.any(|more| own.is_with_all(&pressed, more))
+            (more.any(|more| own.is_with_all(&pressed, more)) && runs(&way))
                 .then(|| (own.modifiers().count_ones(), way))
         });
         // The first of the closest ones, in the order of the exits.
         let closest = without.reduce(|a, b| if b.0 > a.0 { b } else { a });
-        let other = || presses().find(|way| is_other(&way.exit) && pressed.has_main());
+        let others = || presses().filter(|way| is_other(&way.exit) && pressed.has_main());
+        let other = || others().find(runs);
         closest
             .map(|(_, way)| way)
             .or_else(other)
