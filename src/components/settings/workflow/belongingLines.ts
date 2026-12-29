@@ -144,7 +144,12 @@ export const waysOf = (drawn: Drawn, meant: Meant | null): Ways => {
       (l) => l.k === meant.k && l.into === meant.into,
     );
     const boxes = drawn.boxes.filter(({ k }) => own.some((l) => l.k === k));
-    const ends = boxes.map(({ from, to }) => (meant.into ? from : (to ?? 0)));
+    const ends = [
+      ...boxes.map(({ from, to }) => (meant.into ? from : (to ?? 0))),
+      ...drawn.missing
+        .filter(({ k }) => own.some((l) => l.k === k))
+        .map(({ from }) => from),
+    ];
     return {
       lines: own,
       boxes,
