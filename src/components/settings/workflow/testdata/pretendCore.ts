@@ -634,7 +634,8 @@ const shownOf = (exits: EditableExit[]) => {
 /** What the program tells of `edit`, which made `next` of `workflow`: what
  * went along, and what left the picture since only a command leads there
  * (`page/left_picture.rs`). A state that only waits for the changed box's own
- * key to go up before rest, and that nothing else leads to, is part of it. */
+ * key to go up before rest, and that no other box leads to, is part of it; a
+ * command that leads there is no box. */
 export const toldOf = (
   workflow: Pretended,
   next: Pretended,
@@ -649,7 +650,10 @@ export const toldOf = (
     workflow.exits
       .filter(({ from }) => from === circle)
       .every((exit) => keys.some((one) => same(one, exit.keys ?? ""))) &&
-    workflow.exits.every(({ id, to }) => to !== circle || named.includes(id));
+    workflow.exits.every(
+      ({ id, on, to }) =>
+        on === "command" || to !== circle || named.includes(id),
+    );
   const [was, is] = [shownOf(workflow.exits), shownOf(next.exits)];
   const there = new Set(editingOf(next).circles);
   const kept = new Set(next.exits.map(({ id }) => id));
