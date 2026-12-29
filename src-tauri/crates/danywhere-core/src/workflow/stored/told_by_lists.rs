@@ -18,10 +18,16 @@
 //!   post-processing at all, is remembered beside the boxes ([`BESIDE_CHOICE`])
 //!   and there again with the choice it was drawn beside, however many
 //!   choices came between;
-//! - an end shortcut that is new gets a box wherever the others have one,
-//!   leading where they lead and doing what they do there, with what its own
-//!   entry says otherwise; where they differ among themselves nobody says
-//!   which it is like;
+//! - an end shortcut that is new ends every recording the lists have an end
+//!   for: it gets a box in each such state its key can be pressed in, one a
+//!   person drew without any of the lists' ends too. The box is the lists' own
+//!   for that phase, whatever a person made of the other ends' boxes, which
+//!   stay as they are. The ends the lists had before get no box with it: one
+//!   that isn't in a state may have been taken away there. A spoken
+//!   instruction a person drew beside lists without a shortcut for one gets
+//!   none: the lists say nothing of an end there. Where the key has a box of
+//!   the person's own already, nobody says which of the two is meant; only in
+//!   a recording of their own one that ends it stays without a question;
 //! - one taken away loses its boxes where they are the lists' own or do what
 //!   another end does in that phase, and one with another key gets it at its boxes;
 //! - a start, hold or instruction shortcut that is new or gone, or has
@@ -147,6 +153,16 @@ impl Listed {
             |exit: &&Exit| exit.on == like.on && (exit.on != On::Command || exit.keys == like.keys);
         let exits = || self.made.workflow.exits.iter().filter(of_it);
         exits().find(same).or_else(|| exits().next())
+    }
+
+    /// The box out of a state of `phase` on a press of the key of `origin`.
+    fn pressed(&self, origin: &Origin, phase: Option<&Phase>) -> Option<&Exit> {
+        let mut exits = self.made.workflow.exits.iter();
+        exits.find(|exit| {
+            on_press(exit)
+                && self.made.origins.get(&exit.id) == Some(origin)
+                && self.phases.get(&exit.from) == phase
+        })
     }
 }
 
@@ -490,33 +506,30 @@ struct NewBox {
     origin: Origin,
     from: u32,
     keys: String,
-    to: u32,
     steps: Vec<Step>,
     pieces: Option<PiecesOverride>,
-}
-
-/// What the end shortcuts drawn in the states of one phase do.
-struct Like {
-    phase: Option<Phase>,
-    to: u32,
-    steps: Vec<Step>,
-    pieces: Option<PiecesOverride>,
-    keys: BTreeSet<String>,
-    circles: BTreeSet<u32>,
-}
-
-impl Like {
-    fn does_the_same(&self, other: &Self) -> bool {
-        (self.to, &self.steps, &self.pieces) == (other.to, &other.steps, &other.pieces)
-    }
 }
 
 fn on_press(exit: &Exit) -> bool {
     exit.on == On::Press
 }
 
-/// The boxes of the end shortcuts the lists have new; `None` where nobody
-/// says where one goes, or where another entry is new.
+/// Whether a person drew a box in state `circle` that ends the recording on a
+/// press of `keys`.
+fn ends_there(workflow: &Workflow, circle: u32, keys: &str) -> bool {
+    workflow.exits_from(circle).any(|exit| {
+        let its = |other: &str| other != OTHER_KEY && same_press(other, keys);
+        on_press(exit)
+            && exit.keys.as_deref().is_some_and(its)
+            && exit
+                .steps
+                .iter()
+                .any(|step| step.action == Action::StopRecording)
+    })
+}
+
+/// The boxes of the end shortcuts the lists have new, each as the lists have
+/// it; `None` where one goes nowhere, or where another entry is new.
 fn new_boxes(
     workflow: &Workflow,
     origins: &HashMap<String, Origin>,
@@ -553,63 +566,27 @@ fn new_boxes(
             continue;
         }
         let keys = end.shortcut.trim();
-        // What the others do in each phase, and where that is.
-        let mut like: Vec<Like> = Vec::new();
-        for other in &workflow.exits {
-            let others = on_press(other)
-                && matches!(
-                    origins.get(&other.id),
-                    Some(Origin::Ends(EndChoice::Key(_)))
-                );
-            let phase = phases.get(&other.from);
-            // One that goes with this change says nothing about it.
-            let Some(listed) = others
-                .then(|| is.exit(&origins[&other.id], phase, other))
-                .flatten()
-            else {
-                continue;
-            };
-            let its = is.exit(&origin, phase, other)?;
-            let (steps, pieces) = merged(other, listed, its)?;
-            let one = Like {
-                phase: phase.copied(),
-                to: other.to,
-                steps,
-                pieces,
-                keys: other.keys.iter().cloned().collect(),
-                circles: BTreeSet::from([other.from]),
-            };
-            match like.iter_mut().find(|like| like.phase == one.phase) {
-                Some(like) if !like.does_the_same(&one) => return None,
-                Some(like) => {
-                    like.keys.extend(one.keys);
-                    like.circles.extend(one.circles);
-                }
-                None => like.push(one),
-            }
-        }
+        let of_a_key = |exit: &Exit| {
+            on_press(exit) && matches!(origins.get(&exit.id), Some(Origin::Ends(EndChoice::Key(_))))
+        };
         let mut any = false;
         for circle in workflow.circle_numbers() {
-            let like = like
-                .iter()
-                .find(|like| like.phase.as_ref() == phases.get(&circle));
-            let down = |keys: &str| !can_press(held_in(workflow, circle), keys);
-            // There too where none of the others can be pressed, whose keys
-            // are down.
-            let there = |like: &&Like| {
-                like.circles.contains(&circle) || like.keys.iter().all(|keys| down(keys))
-            };
-            let Some(like) = like.filter(there).filter(|_| !down(keys)) else {
+            let Some(listed) = is.pressed(&origin, phases.get(&circle)) else {
                 continue;
             };
+            let beside_others = workflow.exits_from(circle).any(of_a_key);
+            if !can_press(held_in(workflow, circle), keys)
+                || (!beside_others && ends_there(workflow, circle, keys))
+            {
+                continue;
+            }
             any = true;
             new.push(NewBox {
                 origin: origin.clone(),
                 from: circle,
                 keys: keys.to_string(),
-                to: like.to,
-                steps: like.steps.clone(),
-                pieces: like.pieces.clone(),
+                steps: listed.steps.clone(),
+                pieces: listed.pieces.clone(),
             });
         }
         if !any {
@@ -634,7 +611,7 @@ fn add(workflow: &mut Workflow, new: Vec<NewBox>, is: &Listed) -> Option<()> {
             on: On::Press,
             keys: Some(one.keys),
             ms: None,
-            to: one.to,
+            to: REST,
             steps: one.steps,
             pieces: one.pieces,
             extra: Extra::new(),

@@ -3477,6 +3477,14 @@
         "ask": "Thay đổi này thay thế một quy trình do chính bạn đã sửa, và các chỉnh sửa của bạn trong đó sẽ mất. Áp dụng cho:",
         "yes": "Thay thế"
       },
+      "changesBoxes": {
+        "title": "Thay đổi cả các ô trong quy trình của bạn?",
+        "ask": "Việc này cũng thay đổi các ô trong một quy trình mà bạn đã tự thay đổi:",
+        "changed": "thay đổi: {{boxes}}",
+        "added": "mới: {{boxes}}",
+        "gone": "bị xóa: {{boxes}}",
+        "yes": "Thay đổi"
+      },
       "stays": {
         "title": "Hãy thay đổi trong quy trình",
         "detail": "Thay đổi này không khớp với quy trình do chính bạn đã sửa, nên không có gì được thay đổi. Hãy thay đổi ở đó, trong ô liên quan. Áp dụng cho: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "Chưa lưu: {{keys}} đang được nhấn sẵn trong trạng thái đó nên không thể nhấn thêm lần nữa ở đó. Trước tiên phải nhả phím ra.",
           "keyAlreadyHeld": "Chưa lưu: thời gian giữ của {{keys}} đã hết trong trạng thái đó. Ở đó chỉ còn có thể nhả phím.",
-          "restWithKeyDown": "Chưa lưu: trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mà ở đó phím được nhả ra."
+          "restWithKeyDown": "Chưa lưu: trạng thái nghỉ chỉ bắt đầu khi đã nhả {{keys}}. Trước tiên hãy dẫn lối ra đến một trạng thái mà ở đó phím được nhả ra.",
+          "pressUnseen": "Chưa thay đổi: ở trạng thái {{n}} vẫn còn lưu “{{press}}”. Sơ đồ không hiển thị vì cho đến nay điều đó không bao giờ có thể xảy ra. Với phím mới, điều đó có thể xảy ra và sẽ dẫn đến trạng thái nghỉ trong khi một phím vẫn đang được nhấn. Hãy mở trạng thái {{n}} và xóa nó ở đó."
         }
       },
       "addHere": {

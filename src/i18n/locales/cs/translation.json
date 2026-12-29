@@ -3477,6 +3477,14 @@
         "ask": "Tato změna nahradí pracovní postup, který jste sami upravili, a vaše úpravy se ztratí. Týká se:",
         "yes": "Nahradit"
       },
+      "changesBoxes": {
+        "title": "Změnit i pole ve vašem pracovním postupu?",
+        "ask": "Tím se změní i pole v pracovním postupu, který jste sami změnili:",
+        "changed": "změněná: {{boxes}}",
+        "added": "nová: {{boxes}}",
+        "gone": "odebraná: {{boxes}}",
+        "yes": "Změnit"
+      },
       "stays": {
         "title": "Změňte to v pracovním postupu",
         "detail": "Tato změna se nehodí do pracovního postupu, který jste sami upravili, a proto se nic nezměnilo. Změňte to tam, v poli, kterého se to týká. Týká se: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "Neuloženo: {{keys}} už je v tom stavu stisknutá a nejde tam stisknout znovu. Nejdřív se musí pustit.",
           "keyAlreadyHeld": "Neuloženo: doba držení {{keys}} už v tom stavu uplynula. Tam se dá už jen pustit.",
-          "restWithKeyDown": "Neuloženo: klid začíná, až když se {{keys}} pustí. Veď výstup nejdřív do stavu, ve kterém se pustí."
+          "restWithKeyDown": "Neuloženo: klid začíná, až když se {{keys}} pustí. Veď výstup nejdřív do stavu, ve kterém se pustí.",
+          "pressUnseen": "Nezměněno: ve stavu {{n}} je ještě uloženo „{{press}}“. V diagramu to není, protože to dosud nikdy nemohlo nastat. S novou klávesou by to nastat mohlo a vedlo by to do klidu, zatímco je ještě stisknutá klávesa. Otevři stav {{n}} a odstraň to tam."
         }
       },
       "addHere": {

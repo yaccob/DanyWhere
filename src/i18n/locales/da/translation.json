@@ -3477,6 +3477,14 @@
         "ask": "Denne ændring erstatter en arbejdsgang, du selv har ændret, og dine ændringer i den går tabt. Det gælder:",
         "yes": "Erstat"
       },
+      "changesBoxes": {
+        "title": "Vil du også ændre bokse i din arbejdsgang?",
+        "ask": "Det ændrer også bokse i en arbejdsgang, du selv har ændret:",
+        "changed": "ændret: {{boxes}}",
+        "added": "nye: {{boxes}}",
+        "gone": "fjernet: {{boxes}}",
+        "yes": "Ændr"
+      },
       "stays": {
         "title": "Skift det i arbejdsgangen",
         "detail": "Denne ændring passer ikke ind i en arbejdsgang, du selv har ændret, så intet er ændret. Skift det dér, i den boks, det handler om. Det gælder: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "Ikke gemt: {{keys}} er allerede nede i den tilstand og kan ikke trykkes ned igen dér. Den skal slippes først.",
           "keyAlreadyHeld": "Ikke gemt: Holdetiden for {{keys}} er allerede gået i den tilstand. Dér kan den kun slippes.",
-          "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes."
+          "restWithKeyDown": "Ikke gemt: Hvile begynder først, når {{keys}} er sluppet. Før først udgangen til en tilstand, hvor den slippes.",
+          "pressUnseen": "Ikke ændret: I tilstand {{n}} er »{{press}}« stadig gemt. Det står ikke i diagrammet, fordi det hidtil aldrig kunne ske. Med den nye tast kunne det ske og ville føre til hvile, mens en tast stadig er nede. Åbn tilstand {{n}}, og fjern det dér."
         }
       },
       "addHere": {

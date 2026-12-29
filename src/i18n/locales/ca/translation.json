@@ -3477,6 +3477,14 @@
         "ask": "Aquest canvi substitueix un flux de treball que heu modificat vós mateix, i se'n perden les modificacions. Afecta:",
         "yes": "Substitueix"
       },
+      "changesBoxes": {
+        "title": "Voleu canviar també requadres del vostre flux de treball?",
+        "ask": "Això també canvia requadres d'un flux de treball que heu canviat vosaltres mateixos:",
+        "changed": "canviats: {{boxes}}",
+        "added": "nous: {{boxes}}",
+        "gone": "eliminats: {{boxes}}",
+        "yes": "Canvia"
+      },
       "stays": {
         "title": "Canvieu-ho al flux de treball",
         "detail": "Aquest canvi no encaixa en un flux de treball que heu modificat vós mateix, per això no s'ha canviat res. Canvieu-ho allà, al requadre que correspongui. Afecta: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "No desat: {{keys}} ja està premuda en aquell estat i no s'hi pot tornar a prémer. Primer cal deixar-la anar.",
           "keyAlreadyHeld": "No desat: el temps de manteniment de {{keys}} ja s'ha acabat en aquell estat. Allà només es pot deixar anar.",
-          "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar."
+          "restWithKeyDown": "No desat: el repòs no comença fins que es deixa anar {{keys}}. Porta primer la sortida a un estat on es deixi anar.",
+          "pressUnseen": "No canviat: a l'estat {{n}} encara hi ha desat «{{press}}». No és al diagrama perquè fins ara no podia passar mai. Amb la tecla nova podria passar i portaria al repòs mentre encara hi ha una tecla premuda. Obre l'estat {{n}} i elimina-ho allà."
         }
       },
       "addHere": {

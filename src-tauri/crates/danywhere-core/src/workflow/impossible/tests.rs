@@ -2,7 +2,7 @@
 //! workflow with every release a box of its own, and on an older one that
 //! breaks some of it already.
 
-use super::super::edit::{apply, EditContext, Target};
+use super::super::edit::{apply, EditContext, Refused, Target};
 use super::super::tests::{ending, exit, on_macos};
 use super::super::{from_lists, Action, Exit, Step, REST};
 use super::*;
@@ -13,9 +13,7 @@ fn factory() -> Workflow {
     Workflow::from_json(&stored).unwrap()
 }
 
-/// What `edit` of `workflow` is refused with; empty where it isn't for what
-/// can't be.
-fn refused(workflow: &Workflow, edit: Edit) -> String {
+fn made(workflow: &Workflow, edit: &Edit) -> Result<Workflow, Refused> {
     let checks = on_macos();
     let values = crate::settings::loaded_for(
         &crate::settings::SystemFacts {
@@ -26,7 +24,14 @@ fn refused(workflow: &Workflow, edit: Edit) -> String {
     );
     let values = values.default_values.unwrap();
     let lists = &from_lists(&values, 300, checks.platform, checks.library);
-    let refused = apply(workflow, &edit, &EditContext { checks, lists }).err();
+    let edited = apply(workflow, edit, &EditContext { checks, lists })?;
+    Ok(edited.workflow)
+}
+
+/// What `edit` of `workflow` is refused with; empty where it isn't for what
+/// can't be.
+fn refused(workflow: &Workflow, edit: Edit) -> String {
+    let refused = made(workflow, &edit).err();
     let code = refused.map(|refused| refused.code).unwrap_or_default();
     let ours = [STILL_DOWN, ALREADY_HELD, REST_WITH_KEY];
     if ours.iter().any(|one| code.starts_with(one)) {
@@ -114,6 +119,97 @@ fn rest_is_not_come_to_with_a_key_down() {
     let mut workflow = factory();
     workflow.exits.retain(|exit| exit.id != "x8");
     assert_eq!(refused(&workflow, command), "rest-with-key-down:ctrl+space");
+}
+
+/// The factory's workflow with a state F9 switches to, and `more` out of it;
+/// 41 waits for F9's release.
+fn switch(more: Vec<Exit>) -> Workflow {
+    let mut workflow = factory();
+    workflow.exits.extend([
+        exit("there", REST, On::Press, Some("f9"), 40, vec![]),
+        exit("up", 41, On::Release, Some("f9"), REST, vec![]),
+    ]);
+    workflow.exits.extend(more);
+    workflow
+}
+
+fn other_key(exit: &str) -> Edit {
+    Edit::ChangeKey {
+        exits: vec![exit.to_string()],
+        keys: "f8".to_string(),
+    }
+}
+
+/// A key whose release nothing waits for may have gone up, as completing has
+/// it: there and back by one key, each of the two boxes gets another, and only
+/// it and the release that is its own.
+#[test]
+fn a_key_nothing_waits_for_is_not_down_at_rest() {
+    let back = exit("back", 40, On::Press, Some("f9"), 41, vec![]);
+    let workflow = switch(vec![back]);
+    for (changed, its) in [("there", vec!["there"]), ("back", vec!["up", "back"])] {
+        let now = made(&workflow, &other_key(changed)).unwrap();
+        let is = |workflow: &Workflow| -> Vec<Exit> {
+            let exits = workflow.exits.iter().cloned();
+            exits
+                .map(|exit| Exit {
+                    extra: Default::default(),
+                    ..exit
+                })
+                .collect()
+        };
+        let mut wanted = is(&workflow);
+        for exit in wanted.iter_mut().filter(|e| its.contains(&e.id.as_str())) {
+            exit.keys = Some("f8".to_string());
+        }
+        assert_eq!(is(&now), wanted, "{changed}");
+    }
+}
+
+/// Another state led back from by the same key shares the state that waits for
+/// its release: one of the two boxes on another key, that one is let go of
+/// there beside it, and which of them is down hangs on the way.
+#[test]
+fn a_key_down_on_some_ways_alone_is_not_down_at_rest() {
+    let workflow = switch(vec![
+        exit("back", 40, On::Press, Some("f9"), 41, vec![]),
+        exit("other", REST, On::Press, Some("f7"), 43, vec![]),
+        exit("other back", 43, On::Press, Some("f9"), 41, vec![]),
+    ]);
+    let on = |workflow: &Workflow, key: &str| -> Vec<(u32, On)> {
+        let exits = workflow.exits.iter();
+        let its = exits.filter(|exit| exit.keys.as_deref() == Some(key));
+        its.map(|exit| (exit.from, exit.on.clone())).collect()
+    };
+    let had = on(&workflow, "f9");
+    let (press, release) = (On::Press, (41, On::Release));
+    for (changed, wanted, stay) in [
+        ("there", vec![(REST, press.clone())], had.len() - 1),
+        ("other", vec![(REST, press.clone())], had.len()),
+        (
+            "back",
+            vec![(40, press.clone()), release.clone()],
+            had.len() - 1,
+        ),
+        ("other back", vec![(43, press), release], had.len() - 1),
+    ] {
+        let now = made(&workflow, &other_key(changed)).unwrap();
+        assert_eq!(on(&now, "f8"), wanted, "{changed}");
+        assert_eq!(on(&now, "f9").len(), stay, "{changed}");
+    }
+}
+
+/// One whose release a box waits for is down until then: a press that could
+/// never come before would lead to rest with both.
+#[test]
+fn a_key_a_box_waits_for_is_down_at_rest() {
+    let workflow = switch(vec![
+        exit("let go", 40, On::Release, Some("f9"), 42, vec![]),
+        exit("back", 42, On::Press, Some("f9"), 41, vec![]),
+        exit("never", 40, On::Press, Some("f9"), REST, vec![]),
+    ]);
+    let refused = refused(&workflow, other_key("there"));
+    assert_eq!(refused, "rest-with-key-down:f8");
 }
 
 /// An older file ends with a key down; it may get another such end, but no

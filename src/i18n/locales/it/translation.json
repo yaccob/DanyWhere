@@ -3477,6 +3477,14 @@
         "ask": "Questa modifica sostituisce un flusso di lavoro che hai modificato tu, e le tue modifiche vanno perse. Riguarda:",
         "yes": "Sostituisci"
       },
+      "changesBoxes": {
+        "title": "Modificare anche riquadri nel tuo flusso di lavoro?",
+        "ask": "Questo modifica anche riquadri di un flusso di lavoro che hai modificato tu:",
+        "changed": "modificati: {{boxes}}",
+        "added": "nuovi: {{boxes}}",
+        "gone": "rimossi: {{boxes}}",
+        "yes": "Modifica"
+      },
       "stays": {
         "title": "Modificalo nel flusso di lavoro",
         "detail": "Questa modifica non si adatta a un flusso di lavoro che hai modificato tu, quindi non è stato cambiato nulla. Modificalo lì, nel riquadro interessato. Riguarda: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "Non salvato: {{keys}} è già premuto in quello stato e lì non si può premere di nuovo. Prima va rilasciato.",
           "keyAlreadyHeld": "Non salvato: il tempo di pressione di {{keys}} è già scaduto in quello stato. Lì si può solo rilasciare.",
-          "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato."
+          "restWithKeyDown": "Non salvato: il riposo inizia solo quando {{keys}} è stato rilasciato. Porta prima l'uscita a uno stato in cui viene rilasciato.",
+          "pressUnseen": "Non modificato: nello stato {{n}} è ancora salvato «{{press}}». Non è nel diagramma perché finora non poteva mai succedere. Con il nuovo tasto potrebbe succedere e porterebbe al riposo mentre un tasto è ancora premuto. Apri lo stato {{n}} e rimuovilo lì."
         }
       },
       "addHere": {

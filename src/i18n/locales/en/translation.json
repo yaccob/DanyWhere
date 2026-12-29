@@ -3477,6 +3477,14 @@
         "ask": "This change replaces a workflow you changed yourself, and your changes to it are lost. Affected:",
         "yes": "Replace"
       },
+      "changesBoxes": {
+        "title": "Change boxes in your workflow too?",
+        "ask": "This also changes boxes in a workflow you changed yourself:",
+        "changed": "changed: {{boxes}}",
+        "added": "new: {{boxes}}",
+        "gone": "removed: {{boxes}}",
+        "yes": "Change"
+      },
       "stays": {
         "title": "Change This in the Workflow",
         "detail": "This change doesn't fit into a workflow you changed yourself, so nothing was changed. Change it there, in the box it is about. Affected: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "Not saved: {{keys}} is already down in that state and can't be pressed again there. It has to be let go of first.",
           "keyAlreadyHeld": "Not saved: the hold time of {{keys}} is already over in that state. It can only be let go of there.",
-          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of."
+          "restWithKeyDown": "Not saved: rest begins only once {{keys}} is let go of. Lead to a state first in which it is let go of.",
+          "pressUnseen": "Not changed: “{{press}}” is still saved in state {{n}}. The diagram doesn't show it because it could never happen until now. With the new key it could, and it would lead to rest while a key is still down. Open state {{n}} and remove it there."
         }
       },
       "addHere": {

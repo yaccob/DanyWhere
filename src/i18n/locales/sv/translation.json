@@ -3477,6 +3477,14 @@
         "ask": "Den här ändringen ersätter ett arbetsflöde som du själv har ändrat, och dina ändringar i det går förlorade. Det gäller:",
         "yes": "Ersätt"
       },
+      "changesBoxes": {
+        "title": "Ändra även rutor i ditt arbetsflöde?",
+        "ask": "Det här ändrar även rutor i ett arbetsflöde som du själv har ändrat:",
+        "changed": "ändrade: {{boxes}}",
+        "added": "nya: {{boxes}}",
+        "gone": "borttagna: {{boxes}}",
+        "yes": "Ändra"
+      },
       "stays": {
         "title": "Ändra detta i arbetsflödet",
         "detail": "Den här ändringen passar inte in i ett arbetsflöde som du själv har ändrat, så ingenting har ändrats. Ändra det där, i rutan det gäller. Det gäller: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "Inte sparat: {{keys}} är redan nedtryckt i det tillståndet och kan inte tryckas ned igen där. Den måste släppas först.",
           "keyAlreadyHeld": "Inte sparat: hålltiden för {{keys}} har redan gått i det tillståndet. Där kan den bara släppas.",
-          "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps."
+          "restWithKeyDown": "Inte sparat: vila börjar först när {{keys}} har släppts. Led först utgången till ett tillstånd där den släpps.",
+          "pressUnseen": "Inte ändrat: i tillstånd {{n}} är ”{{press}}” fortfarande sparat. Det syns inte i diagrammet eftersom det hittills aldrig kunde hända. Med den nya tangenten skulle det kunna hända och leda till vila medan en tangent fortfarande är nedtryckt. Öppna tillstånd {{n}} och ta bort det där."
         }
       },
       "addHere": {

@@ -69,7 +69,9 @@ import { usePreviousWorkflow } from "./PreviousState";
 import { useDrawnWorkflow } from "./useDrawnWorkflow";
 import { usePictureKeys } from "./usePictureKeys";
 import { leaveField } from "@/lib/fieldSaves";
+import { unseenPressOf } from "./unseenPress";
 import { useWorkflowChanges } from "./useWorkflowChanges";
+import { exitEvent } from "./wayWords";
 import { WorkflowBar, type Panel } from "./WorkflowBar";
 import { WorkflowField } from "./WorkflowField";
 import { WorkflowPanel } from "./WorkflowPanel";
@@ -278,7 +280,8 @@ export const WorkflowSettings: React.FC = () => {
   const keepFocus = useCallback(() => {
     const on = document.activeElement;
     const el = picture.current;
-    if (!el || (on && on !== document.body && !on.matches(":disabled"))) return;
+    const isLost = (on: Element) => on.matches(":disabled, [inert] *");
+    if (!el || (on && on !== document.body && !isLost(on))) return;
     if (byMouse.current) el.dataset.pressed = "";
     toPicture();
   }, [toPicture]);
@@ -346,6 +349,10 @@ export const WorkflowSettings: React.FC = () => {
     nameAlong: (circles, exits) =>
       alongInWords({ circles, exits }, editing?.exits ?? [], drawn, os, t),
     opening,
+    unseenOf: (ids) => {
+      const found = editing && drawn && unseenPressOf(editing, drawn, ids);
+      return found && { n: found.n, press: exitEvent(found.press, os, t) };
+    },
     boxesOf: (ids) => {
       const boxes = (drawn?.boxes ?? []).filter((box) =>
         box.exits.some((id) => ids.includes(id)),
@@ -378,7 +385,7 @@ export const WorkflowSettings: React.FC = () => {
    * it stays where it is on the screen (`WorkflowPicture`). */
   const [goesOn, setGoesOn] = useState(0);
   const goOn = () => setGoesOn((n) => n + 1);
-  /** The picture a box was added in, whose own isn't there yet. */
+  /** The picture a box was added in, until its own is there. */
   const [addedIn, setAddedIn] = useState<typeof drawn>(null);
   const waitsForBox = drawn !== null && addedIn === drawn;
   const drawnNow = useRef(drawn);
@@ -387,6 +394,14 @@ export const WorkflowSettings: React.FC = () => {
   useLayoutEffect(() => {
     if (waitsForBox) keepFocus();
   }, [waitsForBox, keepFocus]);
+  // Its form stays until the box is there, or a picture without it.
+  useLayoutEffect(() => {
+    if (addedIn === null || addedIn === drawn) return;
+    setAddedIn(null);
+    setOpened(CLOSED);
+    setAdding(false);
+    setReleasing(null);
+  }, [addedIn, drawn]);
   /** `stillSays`: the field opens by the change just made, and what the page
    * says of that stays. */
   const open = (next: Chosen, from: HTMLElement | null, stillSays = false) => {
@@ -600,6 +615,7 @@ export const WorkflowSettings: React.FC = () => {
     drawn,
     view: inPicture?.view,
     editing: inPicture?.editing,
+    scope,
     os,
     takes,
     stand,
@@ -671,9 +687,8 @@ export const WorkflowSettings: React.FC = () => {
     // What else is begun in the field stays there, not at what opens next.
     if (keepBegun.current()) newOpening();
     setClicked(false);
-    setOpened(CLOSED);
-    setAdding(false);
-    setReleasing(null);
+    // Also of a form that stood there only because one was begun in it.
+    setAdding(adds);
     added(exit);
   };
   /** Opens a new box at a state: the one where `release` is let go of, or an
@@ -711,6 +726,7 @@ export const WorkflowSettings: React.FC = () => {
       // What lies over the page has Escape first.
       capturing={capturing || openPanel !== null}
       takesFocus={byList && !adding && !waitsForBox}
+      waits={waitsForBox}
       message={saidIn === "field" ? message : null}
       busy={drawing ? t("settings.workflow.drawing.busy") : null}
     >

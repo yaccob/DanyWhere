@@ -18,9 +18,10 @@ import { ExitPieces } from "./ExitPieces";
 import { FieldSection } from "./FieldSection";
 import { HeldInstead } from "./HeldInstead";
 import { HoldTime } from "./HoldTime";
+import { ImpossibleHere, impossibleWords } from "./ImpossibleHere";
 import { KeyForm } from "./KeyForm";
 import { LeadsTo } from "./LeadsTo";
-import { AskedFirst, asksFirst, OtherTarget, takesAway } from "./OtherTarget";
+import { AskedFirst, asksFirst, OtherTarget, takesMore } from "./OtherTarget";
 import { circleNumbered } from "./pictureWalk";
 import {
   downAfter,
@@ -33,7 +34,7 @@ import { RemoveBox } from "./RemoveBox";
 import { SharedReleaseNote } from "./SharedRelease";
 import { SharedStateNote, useOtherKey } from "./SharedStateNote";
 import { askShared, waysTo, type OwnRelease, type Shared } from "./sharedWays";
-import { leadingTo, NEW, restAndNewFirst } from "./stateExit";
+import { leadingTo, NEW, restAndNewFirst, restCannot } from "./stateExit";
 import { standsInNoBox, stepsOf } from "./stepsOfExit";
 import { foresee } from "./useForeseen";
 import { WarningSign } from "./WarningSign";
@@ -125,7 +126,7 @@ export const BoxField: React.FC<
   onRemoved,
   onUndo,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const values = useLayerValues(scope);
   const exits = editing.exits.filter((one) => box.exits.includes(one.id));
   const exit: EditableExit | undefined = exits[0];
@@ -135,13 +136,14 @@ export const BoxField: React.FC<
   const [asked, setAsked] = useState<string | null>(null);
   const [askedOn, setAskedOn] = useState<FormEvent | null>(null);
   const [asksRemoval, setAsksRemoval] = useState(false);
+  // The circle it couldn't lead to, to name one that will do.
+  const [turnedDown, setTurnedDown] = useState<number | null>(null);
   useEffect(() => {
     setAsked(null);
     setAskedOn(null);
     setAsksRemoval(false);
+    setTurnedDown(null);
   }, [editing, box.k]);
-  // The circle it couldn't lead to, to name one that will do.
-  const [turnedDown, setTurnedDown] = useState<number | null>(null);
   const otherKey = useOtherKey(scope, editing, exits);
   const boxes = (exit?.on === "release" && otherKey?.pressed_at) || 0;
   const shared: Shared | null =
@@ -161,7 +163,16 @@ export const BoxField: React.FC<
       onOwnRelease({ ways: edit.ways, keys: exit?.keys ?? "" });
     else then?.();
   };
+  // Its key stays down: rest can't be next, neither from the list nor in the
+  // picture. One of an older workflow that leads there does so as before.
+  const noRest = exit?.to === 0 ? null : restCannot(editing, exits);
   const lead = async (to: string) => {
+    if (to === "0" && noRest) {
+      setAsked(null);
+      setTurnedDown(0);
+      onPicking(false);
+      return;
+    }
     const edit = leadingTo({ to, name: "" }, { exits });
     if (!edit) return;
     setAsked(null);
@@ -217,7 +228,7 @@ export const BoxField: React.FC<
   const chooseEvent = async (to: FormEvent) => {
     setAskedOn(null);
     const edit = eventEdit(to);
-    if (takesAway(editing, await foresee(scope, edit))) setAskedOn(to);
+    if (await takesMore(scope, editing, edit)) setAskedOn(to);
     else changeEvent(edit);
   };
   const remove = async () => {
@@ -321,7 +332,19 @@ export const BoxField: React.FC<
               (value) =>
                 value === NEW
                   ? { value, label: t("settings.workflow.edit.newCircle") }
-                  : stateOption(Number(value), drawn, t),
+                  : {
+                      ...stateOption(Number(value), drawn, t),
+                      ...(value === "0" &&
+                        noRest && {
+                          description: impossibleWords(
+                            noRest,
+                            os,
+                            t,
+                            i18n.language,
+                          ),
+                          disabled: true,
+                        }),
+                    },
             )}
             selected={String(exit.to)}
             onSelect={(value) => {
@@ -336,6 +359,13 @@ export const BoxField: React.FC<
               {...{ exits, editing, drawn, scope, os, prompts, shared }}
               onDo={(edit) => void makeAsked(edit)}
               onCancel={() => setAsked(null)}
+            />
+          )}
+          {turnedDown === 0 && asked === null && (
+            <ImpossibleHere
+              why={noRest}
+              os={os}
+              onInstead={({ to }) => to && void lead(to)}
             />
           )}
           {turnedDown !== null && exit.on === "press" && exit.keys && (

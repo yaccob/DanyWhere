@@ -7467,6 +7467,16 @@ paid_only?: boolean;
  */
 free_only?: boolean }
 /**
+ * What a change of the lists makes of the boxes of a workflow a person
+ * changed: how many do something else then, are new and are gone. A command
+ * from outside is no box.
+ */
+export type OtherBoxes = { 
+/**
+ * `default` for the defaults, else the profile's id.
+ */
+layer: string; changed: number; added: number; gone: number }
+/**
  * Whether the dictation in progress sends context (the speech bubble).
  */
 export type OverlayDictationContext = boolean
@@ -8519,6 +8529,11 @@ blocked?: string[];
  * The layers whose changed workflow the change goes into.
  */
 carried?: string[]; 
+/**
+ * How many boxes that changes in each of them; one whose boxes all stay as
+ * they are isn't among these.
+ */
+boxes?: OtherBoxes[]; 
 /**
  * The profiles that keep their lists and their choice as their own,
  * since their changed workflow doesn't take the change of the defaults.

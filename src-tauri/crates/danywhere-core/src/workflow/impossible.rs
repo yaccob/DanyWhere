@@ -6,6 +6,7 @@
 //! A workflow read from a file may have any of it and runs all the same;
 //! only a change that brings it is turned down ([`brought`]).
 
+use super::down::Down;
 use super::edit::Edit;
 use super::keys::same_key;
 use super::keys_at::walks;
@@ -69,7 +70,9 @@ pub(super) fn impossible(workflow: &Workflow) -> Vec<Impossible> {
 /// something that can't be: its code with the key (`key-still-down:f9`). An
 /// undo brings back what was there. Rest with a key down is turned down only
 /// where the workflow had none: one the lists make, or an older file, says
-/// so of every end a press takes.
+/// so of every end a press takes. And only where the key is surely down there,
+/// as completing has it ([`Down::after`]): one whose release the state before
+/// has no exit for may have gone up, and one that is down on some ways alone.
 pub(super) fn brought(before: &Workflow, after: &Workflow, edit: &Edit) -> Option<String> {
     if matches!(edit, Edit::Replace { .. }) {
         return None;
@@ -80,8 +83,16 @@ pub(super) fn brought(before: &Workflow, after: &Workflow, edit: &Edit) -> Optio
     }
     let had = impossible(before);
     let older = had.iter().any(|one| one.code == REST_WITH_KEY);
+    let down = Down::of(after);
+    let stays_down = |one: &Impossible| {
+        let mut exits = after.exits.iter();
+        let taken = exits.find(|exit| exit.id == one.exit);
+        let held = taken.and_then(|exit| down.after(exit)).unwrap_or_default();
+        held.values().any(|key| same_key(&key.name, &one.keys))
+    };
     has.into_iter()
-        .find(|one| !had.contains(one) && !(older && one.code == REST_WITH_KEY))
+        .filter(|one| one.code != REST_WITH_KEY || !older && stays_down(one))
+        .find(|one| !had.contains(one))
         .map(|one| format!("{}:{}", one.code, one.keys))
 }
 

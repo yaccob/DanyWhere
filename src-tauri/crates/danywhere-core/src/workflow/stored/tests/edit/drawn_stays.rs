@@ -7,6 +7,7 @@
 use super::*;
 use crate::end_keys::{EndChoice, EndKey};
 use crate::settings::PostProcessMode;
+use crate::workflow::checks::phases_of;
 use crate::workflow::complete::changing::older;
 use crate::workflow::edit::HOLD_MS_MIN;
 use crate::workflow::tests::users_keys::users_keys;
@@ -679,16 +680,42 @@ fn undraw_the_clipboard(memory: &MemoryFile, id: &str) {
     );
 }
 
-/// One end was drawn otherwise than the others: which of them a new one is
-/// like nobody says.
+/// One end was drawn otherwise than the others: a new one does in every phase
+/// what the lists say of it, and takes nothing over from what was drawn.
 #[test]
-fn a_new_end_is_refused_where_the_ends_there_do_different_things() {
-    let memory = drawn(D, WithInstructionKey, true);
-    refused(&memory, "the new end", || {
-        change_list(&memory, D, "end_keys", |ends| {
-            ends.push(new_end("f7", "{Tab}", false))
-        })
-    });
+fn a_new_end_does_as_the_lists_say_where_the_ends_there_do_different_things() {
+    for (at, change, read) in PLACES {
+        let add = |memory: &MemoryFile| {
+            change_list(memory, change, "end_keys", |ends| {
+                ends.push(new_end("f7", "{Tab}", false))
+            })
+            .unwrap()
+        };
+        let undrawn = with_keys(WithInstructionKey, true);
+        add(&undrawn);
+        let (listed, _) = what_runs(&crate::settings::load(&undrawn), read);
+        let listed_in = phases_of(&listed.workflow);
+
+        let memory = drawn(at, WithInstructionKey, true);
+        let before = runs_drawn(&memory, read);
+        add(&memory);
+        let now = runs_drawn(&memory, read);
+        let told = differs(&before, &now);
+        assert!(told.changed.is_empty() && told.removed.is_empty(), "{read}");
+        assert!(!told.added.is_empty(), "{read}");
+        let phases = phases_of(&now.workflow);
+        for exit in &told.added {
+            assert_eq!(now.origins.get(&exit.id), Some(&ends_with("added")));
+            let mut its = listed.workflow.exits.iter().filter(|other| {
+                other.on == On::Press
+                    && listed.origins.get(&other.id) == Some(&ends_with("added"))
+                    && listed_in.get(&other.from) == phases.get(&exit.from)
+            });
+            let its = its.next().unwrap();
+            assert_eq!(exit.steps, its.steps, "{read}");
+            assert_eq!(exit.pieces, its.pieces, "{read}");
+        }
+    }
 }
 
 /// What the lists say of one end changes at its boxes alone, and only the

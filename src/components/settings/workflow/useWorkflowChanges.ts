@@ -142,6 +142,9 @@ interface Asked {
   /** The boxes these exits are drawn as: how many, the key they are on, and
    * whether all there is is a start at rest. */
   boxesOf: (ids: string[]) => OnKey;
+  /** What is stored unseen where the key of these exits is down, in words
+   * (`unseenPress.ts`). */
+  unseenOf: (ids: string[]) => { press: string; n: string } | null;
   /** Closes the field: another workflow took this one's place. */
   close: () => void;
   /** Which opening of the field the page shows (`FieldOpening`). */
@@ -170,6 +173,7 @@ export const useWorkflowChanges = ({
   close,
   nameAlong,
   boxesOf,
+  unseenOf,
   opening,
 }: Asked) => {
   const { t, i18n } = useTranslation();
@@ -179,6 +183,8 @@ export const useWorkflowChanges = ({
   nameNow.current = nameAlong;
   const boxesNow = useRef(boxesOf);
   boxesNow.current = boxesOf;
+  const unseenNow = useRef(unseenOf);
+  unseenNow.current = unseenOf;
   const openingNow = useRef(opening);
   openingNow.current = opening;
   const [message, setMessage] = useState<Message | null>(null);
@@ -315,6 +321,7 @@ export const useWorkflowChanges = ({
             os,
             undefined,
             (exits) => named([], exits).exits,
+            renamed?.only ? unseenNow.current(renamed.only) : null,
           );
           // On Linux an end is heard only on a key that starts too: there the
           // boxes go to the new one together, or not at all.

@@ -203,10 +203,14 @@ describe("a field is for what it was opened with", () => {
         expect(others(TWO_AREAS, own)).toEqual([]);
         await between();
         expect(others(TWO_AREAS, own)).toEqual([]);
+        const leadsNow = () => stored.exits.find(({ id }) => id === end.id)!.to;
+        const there = leadsNow();
         await leadTo(0);
         expect(others(TWO_AREAS, own)).toEqual([]);
+        const to = leadsNow();
+        // The press leaves its key down, so rest isn't to be chosen there.
+        if (at === "press") return expect(to).toBe(there);
         // It did lead back.
-        const { to } = stored.exits.find(({ id }) => id === end.id)!;
         expect(
           stored.exits.find(({ from, on }) => from === to && on === "release")!
             .to,

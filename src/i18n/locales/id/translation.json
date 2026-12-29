@@ -3477,6 +3477,14 @@
         "ask": "Perubahan ini menggantikan alur kerja yang Anda ubah sendiri, dan perubahan Anda di dalamnya hilang. Yang terdampak:",
         "yes": "Ganti"
       },
+      "changesBoxes": {
+        "title": "Ubah juga kotak di alur kerja Anda?",
+        "ask": "Ini juga mengubah kotak di alur kerja yang Anda ubah sendiri:",
+        "changed": "diubah: {{boxes}}",
+        "added": "baru: {{boxes}}",
+        "gone": "dihapus: {{boxes}}",
+        "yes": "Ubah"
+      },
       "stays": {
         "title": "Ubah ini di alur kerja",
         "detail": "Perubahan ini tidak cocok dengan alur kerja yang Anda ubah sendiri, jadi tidak ada yang diubah. Ubah di sana, di kotak yang bersangkutan. Yang terdampak: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "Tidak disimpan: {{keys}} sudah ditekan dalam keadaan itu dan tidak bisa ditekan lagi di sana. Tombol itu harus dilepas dulu.",
           "keyAlreadyHeld": "Tidak disimpan: waktu tahan {{keys}} sudah habis dalam keadaan itu. Di sana tombol itu hanya bisa dilepas.",
-          "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas."
+          "restWithKeyDown": "Tidak disimpan: diam baru dimulai setelah {{keys}} dilepas. Arahkan dulu jalur keluar ke keadaan tempat tombol itu dilepas.",
+          "pressUnseen": "Tidak diubah: di keadaan {{n}} masih tersimpan “{{press}}”. Itu tidak ada di diagram karena sampai sekarang tidak pernah bisa terjadi. Dengan tombol baru itu bisa terjadi dan akan mengarah ke diam saat sebuah tombol masih ditekan. Buka keadaan {{n}} dan hapus di sana."
         }
       },
       "addHere": {

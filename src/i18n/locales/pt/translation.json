@@ -3477,6 +3477,14 @@
         "ask": "Esta alteração substitui um fluxo de trabalho que você mesmo alterou, e as suas alterações nele são perdidas. Afeta:",
         "yes": "Substituir"
       },
+      "changesBoxes": {
+        "title": "Alterar também caixas do seu fluxo de trabalho?",
+        "ask": "Isto também altera caixas de um fluxo de trabalho que você mesmo alterou:",
+        "changed": "alteradas: {{boxes}}",
+        "added": "novas: {{boxes}}",
+        "gone": "removidas: {{boxes}}",
+        "yes": "Alterar"
+      },
       "stays": {
         "title": "Altere isto no fluxo de trabalho",
         "detail": "Esta alteração não se encaixa em um fluxo de trabalho que você mesmo alterou, por isso nada foi alterado. Altere lá, na caixa correspondente. Afeta: {{layers}}.",
@@ -3612,7 +3620,8 @@
         "refused": {
           "keyStillDown": "Não salvo: {{keys}} já está pressionada naquele estado e não pode ser pressionada ali de novo. Primeiro é preciso soltá-la.",
           "keyAlreadyHeld": "Não salvo: o tempo de segurar de {{keys}} já acabou naquele estado. Ali só é possível soltá-la.",
-          "restWithKeyDown": "Não salvo: o repouso só começa quando {{keys}} é solta. Leve primeiro a saída a um estado em que ela seja solta."
+          "restWithKeyDown": "Não salvo: o repouso só começa quando {{keys}} é solta. Leve primeiro a saída a um estado em que ela seja solta.",
+          "pressUnseen": "Não alterado: no estado {{n}} ainda está salvo “{{press}}”. Isso não aparece no diagrama porque até agora nunca podia acontecer. Com a nova tecla poderia acontecer e levaria ao repouso enquanto uma tecla ainda está pressionada. Abra o estado {{n}} e remova isso ali."
         }
       },
       "addHere": {

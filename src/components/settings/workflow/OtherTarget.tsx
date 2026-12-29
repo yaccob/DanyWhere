@@ -1,12 +1,14 @@
 /**
- * DanyWhere: said at a box that is there once another target, or another event,
- * was chosen for it that changes more than that (user, 2026-12-29: nothing goes or
- * changes by itself): a part of the workflow no key would lead to any more, or
- * a state in which something else runs than after the box's actions. Nothing is
- * changed before one presses the button, which names all it does; it is one
- * step for "Undo".
+ * DanyWhere: said where a change takes more along than what one clicked (user,
+ * 2026-12-29: nothing goes or changes by itself): another target or event of a
+ * box, a new box, the removal of an entry the picture doesn't show. What goes
+ * is a part of the workflow no key would lead to any more; a target may also
+ * be a state in which something else runs than after the box's actions. Nothing
+ * is changed before one presses the button, which names all it does; it is one
+ * step for "Undo". Where nothing goes along the change is one click
+ * (`useAskedFirst`).
  */
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { EditableExit, WorkflowEditing } from "@/bindings";
 import type { Scope } from "@/lib/profileScope";
@@ -23,7 +25,7 @@ import type { Shared } from "./sharedWays";
 import { doingNow, leadingTo, NEW } from "./stateExit";
 import { phaseOf, stepsOf } from "./stepsOfExit";
 import { useAlongWords } from "./useAlongWords";
-import { goesWith, type foresee } from "./useForeseen";
+import { foresee, goesWith } from "./useForeseen";
 import { useRefusal } from "./useRefusal";
 import { WarningSign } from "./WarningSign";
 import {
@@ -61,6 +63,36 @@ export const takesAway = (
         editing.exits.some(({ from }) => from === circle),
     )
   );
+};
+
+/** Whether something else would go with `edit`, so that it is asked first. */
+export const takesMore = async (
+  scope: Scope,
+  editing: WorkflowEditing,
+  edit: WorkflowEdit,
+): Promise<boolean> => takesAway(editing, await foresee(scope, edit));
+
+/** `edit` made by one click (`change`), or asked about first where something
+ * else would go with it (`asked`: then `AskedFirst` stands in the place of the
+ * button). Another edit is another question. */
+export const useAskedFirst = (
+  scope: Scope,
+  editing: WorkflowEditing,
+  edit: WorkflowEdit | null,
+  onDo: (edit: WorkflowEdit) => void,
+) => {
+  const [about, setAbout] = useState<string | null>(null);
+  const now = edit && JSON.stringify(edit);
+  useEffect(() => setAbout(null), [editing, now]);
+  return {
+    asked: about !== null && about === now,
+    change: async () => {
+      if (!edit) return;
+      if (await takesMore(scope, editing, edit)) setAbout(now);
+      else onDo(edit);
+    },
+    cancel: () => setAbout(null),
+  };
 };
 
 /** Whether leading the box to `to` is asked first, by what the program foresaw
